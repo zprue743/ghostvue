@@ -1,0 +1,241 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostMention",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Suggestions while someone writes: people after @, topics after #, commands after /. Choosing one replaces only the trigger text at the caret. The application filters and renders the options. The root owns the text and renders no element except a live region.",
+  "summary": "Suggestions for people, topics or commands inside a text field.",
+  "relations": {
+    "family": "mention",
+    "root": "GhostMention",
+    "members": [
+      "GhostMentionInput",
+      "GhostMentionContent",
+      "GhostMentionOption",
+      "GhostMentionEmpty"
+    ]
+  },
+  "props": [
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "default": "",
+      "required": false,
+      "description": "Initial uncontrolled text and form reset baseline. Read once at setup.",
+      "deprecated": false
+    },
+    {
+      "name": "loading",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Results are on the way, so no suggestion can be chosen by key.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostMentionMessages>",
+      "required": false,
+      "description": "Text overrides.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "string",
+      "required": false,
+      "description": "Controlled text.",
+      "deprecated": false
+    },
+    {
+      "name": "triggers",
+      "type": "readonly GhostMentionTrigger[]",
+      "required": false,
+      "description": "Characters that start suggestions. Defaults to `@`.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "string",
+      "description": "The whole text."
+    }
+  ],
+  "events": [
+    {
+      "name": "search",
+      "payloadType": "GhostMentionSearch",
+      "description": "A suggestion started or its query changed. `requestId` lets you drop late results."
+    },
+    {
+      "name": "select",
+      "payloadType": "GhostMentionSelection",
+      "description": "The field contains a chosen suggestion. The only record of the mention, with its value, text and position."
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostMentionSlotProps",
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "description": "Whether the list is shown."
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "description": "Text between the trigger and the caret."
+        },
+        {
+          "name": "trigger",
+          "type": "string | undefined",
+          "description": "Character of the active suggestion. Render its options."
+        }
+      ],
+      "description": "GhostMentionInput and GhostMentionContent."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the field."
+    },
+    {
+      "name": "close",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Closes the list and dismisses the active trigger, as Escape does."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "GhostMentionField | null",
+      "description": "Native text field, or null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the field."
+    }
+  ],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST124"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "announcer",
+        "description": "Visually hidden polite live region for the number of suggestions, loading, and a suggestion that does not fit."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "textbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/",
+    "keyboard": {
+      "ArrowDown": "While an option is highlighted, moves the highlight down and wraps. The caret stays.",
+      "ArrowUp": "While an option is highlighted, moves the highlight up and wraps. The caret stays.",
+      "Enter": "Chooses the highlighted option, without a line break and without sending the message. Otherwise native.",
+      "Tab": "Chooses the highlighted option. Otherwise native.",
+      "Shift+Tab": "Native. Leaves the field, which closes the list.",
+      "Escape": "Closes the open list and keeps it closed for that trigger. A dialog around the field stays open."
+    },
+    "requiredAriaAttributes": [
+      "aria-autocomplete",
+      "aria-controls",
+      "aria-activedescendant",
+      "aria-selected"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-mention.spec.ts",
+              "title": "GhostMention @component:GhostMention › the arrows move the highlight, and Tab chooses @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-mention.spec.ts",
+              "title": "GhostMention @component:GhostMention › the arrows move the highlight, and Tab chooses @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-mention.spec.ts",
+              "title": "GhostMention @component:GhostMention › replaces only the trigger text, and one undo restores it @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-mention.spec.ts",
+              "title": "GhostMention @component:GhostMention › Enter sends only while there is nothing to choose @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-mention.spec.ts",
+              "title": "GhostMention @component:GhostMention › the arrows move the highlight, and Tab chooses @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-mention.spec.ts",
+              "title": "GhostMention @component:GhostMention › Shift+Tab leaves the field and closes the list @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-mention.spec.ts",
+              "title": "GhostMention @component:GhostMention › Escape closes the list for one trigger, then the dialog @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "mention/headless"
+  ],
+  "spec": {
+    "path": "docs/components/mention-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

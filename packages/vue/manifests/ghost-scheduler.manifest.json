@@ -26,6 +26,13 @@
       "deprecated": false
     },
     {
+      "name": "defaultSelectedEvents",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "Turns selection on without `selectedEvents` and sets the first\nselection. An empty array starts with none. Read once; no effect while\n`selectedEvents` is bound.",
+      "deprecated": false
+    },
+    {
       "name": "eventAttrs",
       "type": "((event: TEvent) => SchedulerEventAttrs | undefined)",
       "required": false,
@@ -131,6 +138,14 @@
       "default": "single",
       "required": false,
       "description": "Used only when `selectedEvents` is bound.",
+      "deprecated": false
+    },
+    {
+      "name": "shadedIntervals",
+      "type": "readonly SchedulerShadedInterval[]",
+      "default": "[]",
+      "required": false,
+      "description": "App-supplied spans with a meaning, such as the hours an office is\nclosed, drawn behind the events and listed as text. Display only: events\ncan still be moved there. An interval that does not end after its start\nis left out.",
       "deprecated": false
     },
     {
@@ -248,6 +263,12 @@
       "kind": "method",
       "type": "(id: SchedulerEventId) => boolean",
       "description": "Opens Reschedule for the event, as its button does. `false` when the\nevent is not shown, not editable, `requestReschedule` is not bound, the\neditor is already open, or a drag is active."
+    },
+    {
+      "name": "scrollToTime",
+      "kind": "method",
+      "type": "(instant: import('@internationalized/date').ZonedDateTime) => boolean",
+      "description": "Scrolls the scheduler, and nothing around it, so that the instant is at\nthe top: its position in the timeline, or its day in the agenda. Focus\ndoes not move. `false` when the instant is outside `range`, or while an\nevent is dragged. `true` otherwise, also when there is nothing to scroll."
     }
   ],
   "host": {
@@ -278,6 +299,7 @@
     "GHOST108",
     "GHOST109",
     "GHOST110",
+    "GHOST111",
     "GHOST123"
   ],
   "styling": {
@@ -291,12 +313,16 @@
         "description": "Visible zone label, followed by a sentence for each clock change in the range, the selected interval and the current time. Both views are described by it."
       },
       {
+        "name": "shaded-list",
+        "description": "Named list of the shaded intervals that meet the range, in time order, after the zone label. Visible with the agenda and visually hidden with the timeline, whose bands show the same labels."
+      },
+      {
         "name": "timeline",
         "description": "The named role=\"grid\" scroll surface of the timeline. Every fallthrough attribute other than class and style lands here; it sets --ghost-scheduler-range-minutes."
       },
       {
         "name": "axis",
-        "description": "aria-hidden layer for hour labels, day starts, clock-change markers, the selected interval and the now marker. Give it the timeline's height."
+        "description": "aria-hidden layer for hour labels, day starts, clock-change markers, the shaded intervals, the selected interval and the now marker. Give it the timeline's height."
       },
       {
         "name": "hour",
@@ -309,6 +335,10 @@
       {
         "name": "clock-change",
         "description": "A clock-change marker with its sentence; data-direction is forward or back."
+      },
+      {
+        "name": "shaded-interval",
+        "description": "One shaded interval, clipped to the range (offset and length), with its label as text. First in the axis, so everything else is drawn over it."
       },
       {
         "name": "selected-interval",
@@ -352,7 +382,7 @@
       },
       {
         "name": "select-button",
-        "description": "Native toggle button with aria-pressed when selectedEvents is bound (tabindex=\"-1\" in the timeline). Shows the short selectButtonLabel text; its aria-label adds the event title. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
+        "description": "Native toggle button with aria-pressed when selectedEvents is bound or defaultSelectedEvents is supplied (tabindex=\"-1\" in the timeline). Shows the short selectButtonLabel text; its aria-label adds the event title. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
       },
       {
         "name": "event-status",
@@ -470,7 +500,7 @@
       {
         "name": "data-selected",
         "values": [],
-        "description": "Present on selected events when selectedEvents is bound."
+        "description": "Present on selected events when selectedEvents is bound or defaultSelectedEvents is supplied."
       },
       {
         "name": "data-pending",
@@ -555,7 +585,7 @@
       "PageUp": "Timeline: the nearest earlier row whose start is at least one visible timeline height of elapsed time earlier, else the first row.",
       "Enter": "Timeline: on an editable row, opens Reschedule with focus in the Date field; otherwise nothing. On a Reschedule or Select button, activates it. In Start time, Duration in minutes, the Date input with its calendar closed, or the occurrence group, commits the field and saves.",
       "F2": "Timeline: same as Enter on a row.",
-      "Space": "Timeline: when selectedEvents is bound, toggles the row's selection (single mode selects it, or clears it when it is the selected event). On a button, activates it.",
+      "Space": "Timeline: when selectedEvents is bound or defaultSelectedEvents is supplied, toggles the row's selection (single mode selects it, or clears it when it is the selected event). On a button, activates it.",
       "Escape": "During an active drag on the timeline, of an event or its end edge: cancels it without a request (default-prevented only then). In the editor: an open date picker closes first; otherwise Cancel while editing and Close while a request is outstanding, with focus back on the event. Otherwise not handled on a row, so an enclosing dialog may close."
     },
     "requiredAriaAttributes": [
@@ -788,7 +818,8 @@
     "scheduler/two-resources",
     "scheduler/read-only-day",
     "scheduler/clock-change-week",
-    "scheduler/resize-events"
+    "scheduler/resize-events",
+    "scheduler/business-hours"
   ],
   "spec": {
     "path": "docs/components/scheduler-spec.md",

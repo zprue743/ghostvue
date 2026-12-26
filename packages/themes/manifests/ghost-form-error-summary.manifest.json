@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostFormErrorSummary",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Lists every error of a GhostForm after a failed submit and takes focus. Each entry links to its field. Renders nothing while there is no error. Native attributes fall through to the root. The themed wrapper adds no props.",
+  "summary": "Lists the errors of a form with links to its fields.",
+  "relations": {
+    "family": "form-error-summary",
+    "root": "GhostFormErrorSummary",
+    "wraps": {
+      "name": "GhostFormErrorSummary",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The group. It can take focus and is not a Tab stop."
+      },
+      {
+        "name": "title",
+        "description": "The heading."
+      },
+      {
+        "name": "list",
+        "description": "The list of entries."
+      },
+      {
+        "name": "item",
+        "description": "One entry."
+      },
+      {
+        "name": "link",
+        "description": "The link or button of an entry. Omitted for an entry in plain text."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "group",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
+    "keyboard": {
+      "Tab": "Moves from the focused summary to its first link or button.",
+      "Enter": "Focuses the control of the entry.",
+      "Space": "Focuses the control of an entry that is a button."
+    },
+    "requiredAriaAttributes": [
+      "aria-labelledby"
+    ]
+  },
+  "examples": [
+    "form-error-summary/profile",
+    "form-error-summary/tabs",
+    "form-error-summary/server-error"
+  ],
+  "spec": {
+    "path": "docs/components/form-error-summary-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation."
+  }
+}

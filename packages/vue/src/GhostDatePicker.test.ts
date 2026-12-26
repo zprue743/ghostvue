@@ -226,6 +226,28 @@ describe('GhostDatePicker native form ownership', () => {
     expect(hidden('due')?.value).toBe('2026-01-01')
     expect((input.element as HTMLInputElement).value).toBe('2026-01-01')
   })
+
+  it('resets to empty when the default has the shape of the other mode', async () => {
+    const onUpdate = vi.fn()
+    const wrapper = mountPicker({
+      props: {
+        name: 'due',
+        defaultValue: { start: d(2026, 1, 1), end: d(2026, 1, 3) },
+        'onUpdate:modelValue': onUpdate,
+      },
+    })
+    const input = wrapper.get('input[type="text"]')
+    await input.setValue('2026-02-02')
+    await input.trigger('blur')
+    expect(hidden('due')?.value).toBe('2026-02-02')
+
+    ;(wrapper.get('form').element as HTMLFormElement).reset()
+    await waitForFormResetDeferral()
+    await settle()
+
+    expect(onUpdate).toHaveBeenLastCalledWith(null)
+    expect(hidden('due')?.value).toBe('')
+  })
 })
 
 describe('GhostDatePickerInput', () => {

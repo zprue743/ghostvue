@@ -16,17 +16,26 @@ import type { GhostAlertDialogMessages } from './ghost-alert-dialog'
 import type { GhostAvatarGroupMessages } from './ghost-avatar-group'
 import type { BarChartMessages } from './ghost-bar-chart'
 import type { BoardMessages } from './ghost-board'
+import type { GhostBulletChartMessages } from './ghost-bullet-chart'
+import type { GhostCarouselMessages } from './ghost-carousel'
 import type { GhostCitationMessages } from './ghost-citation'
 import type { GhostCodeBlockMessages } from './ghost-code-block'
+import type { GhostColorPickerMessages } from './ghost-color-picker'
 import type { GhostComboboxMessages } from './ghost-combobox'
 import type { GhostCopyButtonMessages } from './ghost-copy-button'
+import type { GhostDataTablePresetMessages } from './ghost-data-table-preset'
+import type { GhostDateTimePickerMessages } from './ghost-date-time-picker'
 import type { GhostDiffMessages } from './ghost-diff'
 import type { GhostEditableMessages } from './ghost-editable'
 import type { GhostFileUploadMessages } from './ghost-file-upload'
+import type { GhostFloatingActionBarMessages } from './ghost-floating-action-bar'
+import type { GhostFormErrorSummaryMessages } from './ghost-form-error-summary'
 import type { GanttMessages } from './ghost-gantt'
 import type { LineChartMessages } from './ghost-line-chart'
 import type { GhostLinkElement } from './ghost-link'
+import type { GhostMentionMessages } from './ghost-mention'
 import type { GhostPasswordInputMessages } from './ghost-password-input'
+import type { GhostPieChartMessages } from './ghost-pie-chart'
 import type { GhostPortalTarget } from './ghost-portal'
 import type { GhostPromptComposerMessages } from './ghost-prompt-composer'
 import type { GhostQueryBuilderMessages } from './ghost-query-builder'
@@ -35,9 +44,12 @@ import type { GhostRatingMessages } from './ghost-rating'
 import type { SchedulerMessages } from './ghost-scheduler'
 import type { GhostSelectMessages } from './ghost-select'
 import type { GhostSliderMessages } from './ghost-slider'
+import type { GhostSparklineMessages } from './ghost-sparkline'
 import type { GhostTagsInputMessages } from './ghost-tags-input'
+import type { GhostTimePickerMessages } from './ghost-time-picker'
 import type { GhostToolCallMessages } from './ghost-tool-call'
 import type { GhostTransferMessages } from './ghost-transfer'
+import type { GhostTreeSelectMessages } from './ghost-tree-select'
 
 /**
  * Turns the `href` of a {@link GhostLink} into the application's router link: the
@@ -61,17 +73,26 @@ export interface GhostConfigMessages {
   avatarGroup?: Partial<GhostAvatarGroupMessages> | undefined
   barChart?: Partial<BarChartMessages> | undefined
   board?: Partial<BoardMessages> | undefined
+  bulletChart?: Partial<GhostBulletChartMessages> | undefined
+  carousel?: Partial<GhostCarouselMessages> | undefined
   citation?: Partial<GhostCitationMessages> | undefined
   codeBlock?: Partial<GhostCodeBlockMessages> | undefined
+  colorPicker?: Partial<GhostColorPickerMessages> | undefined
   combobox?: Partial<GhostComboboxMessages> | undefined
   commandPalette?: Partial<GhostComboboxMessages> | undefined
   copyButton?: Partial<GhostCopyButtonMessages> | undefined
+  dataTablePreset?: Partial<GhostDataTablePresetMessages> | undefined
+  dateTimePicker?: Partial<GhostDateTimePickerMessages> | undefined
   diff?: Partial<GhostDiffMessages> | undefined
   editable?: Partial<GhostEditableMessages> | undefined
   fileUpload?: Partial<GhostFileUploadMessages> | undefined
+  floatingActionBar?: Partial<GhostFloatingActionBarMessages> | undefined
+  formErrorSummary?: Partial<GhostFormErrorSummaryMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined
+  mention?: Partial<GhostMentionMessages> | undefined
   passwordInput?: Partial<GhostPasswordInputMessages> | undefined
+  pieChart?: Partial<GhostPieChartMessages> | undefined
   promptComposer?: Partial<GhostPromptComposerMessages> | undefined
   queryBuilder?: Partial<GhostQueryBuilderMessages> | undefined
   rating?: Partial<GhostRatingMessages> | undefined
@@ -79,9 +100,12 @@ export interface GhostConfigMessages {
   scheduler?: Partial<SchedulerMessages> | undefined
   select?: Partial<GhostSelectMessages> | undefined
   slider?: Partial<GhostSliderMessages> | undefined
+  sparkline?: Partial<GhostSparklineMessages> | undefined
   tagsInput?: Partial<GhostTagsInputMessages> | undefined
+  timePicker?: Partial<GhostTimePickerMessages> | undefined
   toolCall?: Partial<GhostToolCallMessages> | undefined
   transfer?: Partial<GhostTransferMessages> | undefined
+  treeSelect?: Partial<GhostTreeSelectMessages> | undefined
 }
 
 /**

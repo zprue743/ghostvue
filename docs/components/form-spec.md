@@ -51,7 +51,7 @@ unresolvedQuestions: []
 > ([#420](https://github.com/zprue743/ghostvue/issues/420)) remains **blocked
 > until this revised specification PR merges** into `master`.
 
-> **Amendment (approved 2026-12-25, implemented in parts):** errors that stay with
+> **Amendment (approved 2026-12-25, implemented):** errors that stay with
 > their field and their row, one check for a whole step, and forms without a
 > schema. See [Errors, steps and forms without a schema](#form-behavior-amendment).
 > Everything above that section describes what ships today.
@@ -1518,9 +1518,8 @@ decisions for `#420`:
 > **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
 > [PR #1109](https://github.com/zprue743/ghostvue/pull/1109). Design approval only. Where a part differs from the text above, it
 > replaces it once it ships. [Server errors stay](#form-app-errors),
-> [Errors follow their row](#form-row-state),
-> [Check a step](#form-validate-fields) and
-> [Forms without a schema](#form-without-schema) are implemented.
+> [Errors follow their row](#form-row-state), [Check a step](#form-validate-fields)
+> and [Forms without a schema](#form-without-schema) are implemented.
 
 | Part                                             | What changes for a user                                             | New public API                                     |
 | ------------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------- |

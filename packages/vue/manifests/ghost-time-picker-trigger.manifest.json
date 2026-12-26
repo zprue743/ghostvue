@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostTimePickerTrigger",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Opens the list and focuses the field. Not a Tab stop, because the arrow keys of the field open the same list.",
+  "summary": "Button that opens the list of times.",
+  "relations": {
+    "family": "time-picker",
+    "root": "GhostTimePicker"
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Visible content. Defaults to a decorative clock."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the rendered element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Rendered DOM element, or null before mount and while it is not rendered."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the rendered element."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "button"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTimePicker",
+          "GhostDateTimePicker"
+        ],
+        "required": true,
+        "description": "Time value, open state and limits."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "The button that opens the list."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "The list is open. On the trigger and the content."
+      },
+      {
+        "name": "closed",
+        "description": "The list is closed. On the trigger."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "button",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-expanded",
+      "aria-controls"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/time-picker-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation."
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostColorPicker",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed parts of the @ghostvue/vue GhostColorPicker. The trigger looks like GhostSelectTrigger and takes its size and block props, the content looks like GhostPopoverContent, and the panel uses the recipes of GhostSlider, GhostInput and GhostColorSwatch. GhostColorPicker is the headless root.",
+  "summary": "Styled form field for one hex color.",
+  "relations": {
+    "family": "color-picker",
+    "root": "GhostColorPicker",
+    "wraps": {
+      "name": "GhostColorPicker",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": false,
+      "props": [],
+      "description": "GhostColorPickerTrigger and GhostColorPickerContent, or only GhostColorPickerPanel."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the trigger, or the first control when there is no trigger."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "The closed field."
+      },
+      {
+        "name": "swatch",
+        "description": "Decorative swatch of the default content."
+      },
+      {
+        "name": "value",
+        "description": "Text of the default content: the label of the matching swatch, the hex value or the empty text."
+      },
+      {
+        "name": "content",
+        "description": "The floating dialog. data-placement names the resolved side."
+      },
+      {
+        "name": "panel",
+        "description": "Group around the controls. data-dir is the text direction."
+      },
+      {
+        "name": "swatches",
+        "description": "Radio group of the prepared colors. Absent without swatches."
+      },
+      {
+        "name": "swatch-option",
+        "description": "Label around one native radio and its GhostColorSwatch."
+      },
+      {
+        "name": "area",
+        "description": "Square for the pointer: saturation from start to end, brightness from bottom to top. Hidden from assistive technology."
+      },
+      {
+        "name": "area-thumb",
+        "description": "Mark at the current point of the area. Its start corner is the point."
+      },
+      {
+        "name": "hue",
+        "description": "A GhostSlider, as the three below. Its track and thumb have the hooks of GhostSlider."
+      },
+      {
+        "name": "saturation",
+        "description": "Saturation slider."
+      },
+      {
+        "name": "brightness",
+        "description": "Brightness slider."
+      },
+      {
+        "name": "opacity",
+        "description": "Opacity slider. Absent without alpha."
+      },
+      {
+        "name": "hex",
+        "description": "The text field, a GhostInput."
+      },
+      {
+        "name": "error",
+        "description": "Message below the text field. Always rendered, and empty without an error."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "On the trigger and the content while open."
+      },
+      {
+        "name": "closed",
+        "description": "On the trigger while closed, and on the content while it closes."
+      },
+      {
+        "name": "checked",
+        "description": "On the swatch option of the current color."
+      },
+      {
+        "name": "unchecked",
+        "description": "On every other swatch option."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-color-picker-hue",
+        "description": "Current hue in degrees, for your own gradients."
+      },
+      {
+        "name": "--ghost-color-picker-color",
+        "description": "Current color without its opacity, as #rrggbb."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-placeholder",
+        "values": [],
+        "description": "Present on the value while there is no color."
+      },
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "Present on a disabled trigger or panel."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "combobox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "color-picker/brand-color",
+    "color-picker/inline",
+    "color-picker/opacity",
+    "color-picker/save-on-change"
+  ],
+  "spec": {
+    "path": "docs/components/color-picker-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

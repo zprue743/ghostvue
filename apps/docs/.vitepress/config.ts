@@ -23,6 +23,7 @@ import {
 } from './theme/restore-theme'
 import { renderLocalSearchDocument } from './search-local'
 import { DEMO_CSS_LAYER_PRELUDE, demoCssLayersPlugin } from './demo-css-layers'
+import { directPackageImportsPlugin } from './direct-package-imports'
 
 function packageSrc(relative: string): string {
   return fileURLToPath(
@@ -86,6 +87,14 @@ export default {
   vite: {
     plugins: [
       demoCssLayersPlugin(),
+      directPackageImportsPlugin({
+        '@ghostvue/themes': packageSrc(
+          'themes/src/.registries/public-api.generated.ts',
+        ),
+        '@ghostvue/vue': packageSrc(
+          'vue/src/.registries/public-api.generated.ts',
+        ),
+      }),
       {
         name: 'ghost-docs-theme-host',
         transformIndexHtml(html) {
@@ -93,6 +102,15 @@ export default {
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        // Components shared by several examples get files of their own, many
+        // under 1 kB. Fold the smallest into a neighbor: the examples index
+        // runs three whole screens and would request over 120 files. A higher
+        // limit makes ordinary pages download code they do not use.
+        output: { experimentalMinChunkSize: 1_500 },
+      },
+    },
     server: {
       fs: {
         // Example SFCs live at the repository root, outside apps/docs.

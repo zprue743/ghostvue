@@ -1,0 +1,322 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostTimePicker",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Renderless root of a time of day. People type the time the way they write it or pick it from a list. Text that is not an allowed time is kept and reported, and never replaces the value.",
+  "summary": "Time field to type in or pick from a list.",
+  "relations": {
+    "family": "time-picker",
+    "root": "GhostTimePicker",
+    "members": [
+      "GhostTimePickerInput",
+      "GhostTimePickerTrigger",
+      "GhostTimePickerContent"
+    ]
+  },
+  "props": [
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Initial uncontrolled visibility of the list.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "GhostTimePickerValue",
+      "default": null,
+      "required": false,
+      "description": "Initial uncontrolled value and form-reset target.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables every part and omits the field from form submit.",
+      "deprecated": false
+    },
+    {
+      "name": "form",
+      "type": "string",
+      "required": false,
+      "description": "ID of the owner form when it is not an ancestor.",
+      "deprecated": false
+    },
+    {
+      "name": "hourCycle",
+      "type": "GhostTimePickerHourCycle",
+      "required": false,
+      "description": "12-hour or 24-hour text. Omitted, the locale decides.",
+      "deprecated": false
+    },
+    {
+      "name": "invalid",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Consumer-owned validity. Adds the external-invalid error.",
+      "deprecated": false
+    },
+    {
+      "name": "isTimeDisabled",
+      "type": "((time: Time) => boolean)",
+      "required": false,
+      "description": "Marks single times unavailable. Synchronous and pure.",
+      "deprecated": false
+    },
+    {
+      "name": "listStep",
+      "type": "number",
+      "default": 30,
+      "required": false,
+      "description": "Minutes between times in the list. Rounded up to a multiple of step, and at least 5.",
+      "deprecated": false
+    },
+    {
+      "name": "locale",
+      "type": "string",
+      "required": false,
+      "description": "Text format and accepted AM and PM words. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
+      "deprecated": false
+    },
+    {
+      "name": "maxValue",
+      "type": "Time",
+      "required": false,
+      "description": "Latest time, inclusive. Earlier than minValue means that the range runs through midnight.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostTimePickerMessages>",
+      "required": false,
+      "description": "Localized text of the errors, the button and the list. Omitted entries use the English defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "minValue",
+      "type": "Time",
+      "required": false,
+      "description": "Earliest time, inclusive.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "GhostTimePickerValue",
+      "required": false,
+      "description": "Controlled value. undefined is uncontrolled and null is empty.",
+      "deprecated": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "required": false,
+      "description": "Name of the hidden input that submits HH:mm.",
+      "deprecated": false
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "required": false,
+      "description": "Controlled visibility of the list.",
+      "deprecated": false
+    },
+    {
+      "name": "readonly",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "The text can be focused and copied, but not edited, and the list stays closed.",
+      "deprecated": false
+    },
+    {
+      "name": "required",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Applies the native required constraint.",
+      "deprecated": false
+    },
+    {
+      "name": "step",
+      "type": "number",
+      "default": 1,
+      "required": false,
+      "description": "Allowed minutes between values, counted from minValue, or from midnight. A whole number from 1 to 720.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "GhostTimePickerValue",
+      "description": "The committed time. Emits a different time once, or null when the field was emptied."
+    },
+    {
+      "prop": "open",
+      "event": "update:open",
+      "type": "boolean",
+      "description": "Whether the list is open. Emits requests to open and close it."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostTimePickerSlotProps",
+      "props": [
+        {
+          "name": "clear",
+          "type": "() => void",
+          "description": "Commits null when editable."
+        },
+        {
+          "name": "close",
+          "type": "() => void",
+          "description": "Requests close."
+        },
+        {
+          "name": "errors",
+          "type": "GhostTimePickerError[]",
+          "description": "Errors currently shown to the user, as { code, message }."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "description": "Whether the list is visible."
+        },
+        {
+          "name": "openList",
+          "type": "() => void",
+          "description": "Requests open."
+        },
+        {
+          "name": "pending",
+          "type": "boolean",
+          "description": "true while text is not committed."
+        },
+        {
+          "name": "value",
+          "type": "GhostTimePickerValue",
+          "description": "Committed value."
+        }
+      ],
+      "description": "The parts of the picker."
+    }
+  ],
+  "exposed": [],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "hidden-input",
+    "externalOwner": true,
+    "emptySubmission": "empty-string",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "unchanged"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST124",
+    "GHOST175"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "input",
+        "description": "The text field."
+      },
+      {
+        "name": "trigger",
+        "description": "The button that opens the list."
+      },
+      {
+        "name": "content",
+        "description": "The positioned surface around the list. Rendered only while it is open."
+      },
+      {
+        "name": "listbox",
+        "description": "The list of times inside the content."
+      },
+      {
+        "name": "option",
+        "description": "One time."
+      },
+      {
+        "name": "error-description",
+        "description": "Visually hidden errors that no GhostField shows. They describe the input."
+      }
+    ],
+    "states": [
+      {
+        "name": "invalid",
+        "description": "The input has an error, or the invalid prop is set."
+      },
+      {
+        "name": "disabled",
+        "description": "The input is disabled, or isTimeDisabled excludes the option."
+      },
+      {
+        "name": "readonly",
+        "description": "The input is read-only."
+      },
+      {
+        "name": "open",
+        "description": "The list is open. On the trigger and the content."
+      },
+      {
+        "name": "closed",
+        "description": "The list is closed. On the trigger."
+      },
+      {
+        "name": "checked",
+        "description": "The option is the committed time."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "combobox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
+    "keyboard": {
+      "ArrowDown": "Opens the list. In an open list, highlights the next enabled time.",
+      "ArrowUp": "Opens the list. In an open list, highlights the previous enabled time.",
+      "Alt+ArrowDown": "Opens the list.",
+      "Alt+ArrowUp": "Closes the list without a change.",
+      "Enter": "Commits the highlighted time, or else the changed text. Submits the form when there is nothing to commit.",
+      "Escape": "Closes the list. When it is closed, restores the committed text.",
+      "Tab": "Closes the list, commits the text and moves on. Does not choose the highlighted time."
+    },
+    "requiredAriaAttributes": [
+      "aria-expanded",
+      "aria-controls",
+      "aria-activedescendant",
+      "aria-invalid",
+      "aria-selected"
+    ]
+  },
+  "examples": [
+    "time-picker/basic",
+    "time-picker/appointment",
+    "time-picker/night-shift",
+    "time-picker/headless"
+  ],
+  "spec": {
+    "path": "docs/components/time-picker-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation."
+  }
+}

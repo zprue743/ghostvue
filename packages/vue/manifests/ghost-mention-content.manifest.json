@@ -1,0 +1,151 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostMentionContent",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Floating list at the trigger character. It exists only while a suggestion is active, and it is hidden until there are options, a loading state or a text for no results.",
+  "summary": "Popup list of suggestions at the caret.",
+  "relations": {
+    "family": "mention",
+    "root": "GhostMention"
+  },
+  "props": [
+    {
+      "name": "flip",
+      "type": "boolean | GhostComboboxFlipOptions",
+      "default": true,
+      "required": false,
+      "description": "Moves the list above the line when it would overflow below.",
+      "deprecated": false
+    },
+    {
+      "name": "offset",
+      "type": "boolean | GhostComboboxOffsetOptions",
+      "required": false,
+      "description": "Distance from the trigger character, in pixels or as Floating UI offsets.",
+      "deprecated": false
+    },
+    {
+      "name": "placement",
+      "type": "Placement",
+      "default": "bottom-start",
+      "required": false,
+      "description": "Side and alignment of the list at the trigger character.",
+      "deprecated": false
+    },
+    {
+      "name": "portal",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Renders the list in `portalTo` instead of in place.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "required": false,
+      "description": "Where the open list is rendered. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
+      "deprecated": false
+    },
+    {
+      "name": "shift",
+      "type": "boolean | GhostComboboxShiftOptions",
+      "default": true,
+      "required": false,
+      "description": "Moves the list sideways to keep it in view.",
+      "deprecated": false
+    },
+    {
+      "name": "strategy",
+      "type": "Strategy",
+      "default": "absolute",
+      "required": false,
+      "description": "CSS positioning strategy.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": false,
+      "props": [],
+      "description": "GhostMentionOption parts and one GhostMentionEmpty."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The list surface. `null` while no suggestion is active."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostMention"
+        ],
+        "required": true,
+        "description": "Text, suggestions and open state."
+      }
+    ],
+    "portal": "default"
+  },
+  "warnings": [
+    "GHOST123"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "Floating surface. data-placement names the resolved side while open."
+      },
+      {
+        "name": "listbox",
+        "description": "The element with role=listbox. It drops the role while open without options and not loading."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "The list is shown."
+      },
+      {
+        "name": "closed",
+        "description": "A suggestion is active but there is nothing to show, so the content is hidden."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-mention-available-height",
+        "description": "Set by the component while open: room in pixels between the trigger and the end of the window or clipping ancestor. Cap the list's max-block-size with it."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "listbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/mention-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

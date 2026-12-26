@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostColorPickerTrigger",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed GhostColorPickerTrigger with the surface of a GhostSelectTrigger, a swatch and the color as text. Takes its content width unless a GhostField stretches it, or block is set.",
+  "summary": "Styled field that opens the color panel.",
+  "relations": {
+    "family": "color-picker",
+    "root": "GhostColorPicker",
+    "wraps": {
+      "name": "GhostColorPickerTrigger",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "block",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Fills the inline size of the container. Without it the field takes its content width, unless a GhostField stretches it.",
+      "deprecated": false
+    },
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Height, text size and padding from `control.size.<size>`, like a GhostSelectTrigger of the same size. The open content does not change.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The rendered element, or null before mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "The closed field, with the surface and the chevron of ghost-select-trigger."
+      }
+    ],
+    "states": [
+      {
+        "name": "block",
+        "description": "data-block fills the container's inline size."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-size",
+        "values": [
+          "sm",
+          "lg"
+        ],
+        "description": "Control size on the trigger. Absent for the default md size."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "combobox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/color-picker-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

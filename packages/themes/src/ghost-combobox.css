@@ -2,22 +2,73 @@
  * Themed GhostCombobox surfaces. Uses semantic --ghost-* tokens only.
  */
 @layer ghostvue-theme {
+  /*
+   * `data-size` follows GhostButton and GhostInput: a missing attribute is
+   * `md`. The --_ghost-combobox-* properties are per-instance wiring, not
+   * public API. The open list does not change with size.
+   */
   :where(
-    .ghost-theme .ghost-combobox-input,
-    .ghost-themed-scope .ghost-combobox-input,
-    .ghost-combobox-input[data-themed]
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-combobox-input, .ghost-combobox-trigger),
+    :is(.ghost-combobox-input, .ghost-combobox-trigger)[data-themed]
   ) {
+    --_ghost-combobox-min: var(--ghost-control-size-md-min);
+    --_ghost-combobox-font: var(--ghost-control-size-md-font);
+    --_ghost-combobox-padding-block: var(--ghost-control-size-md-padding-block);
+    --_ghost-combobox-padding-inline: var(
+      --ghost-control-size-md-padding-inline
+    );
+
     background-color: var(--ghost-surface-bg);
     border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
     border-radius: var(--ghost-action-radius);
     box-sizing: border-box;
     color: var(--ghost-text-default);
+    font-size: var(--_ghost-combobox-font);
+    min-block-size: var(--_ghost-combobox-min);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-combobox-input, .ghost-combobox-trigger)[data-size='sm'],
+    :is(
+        .ghost-combobox-input,
+        .ghost-combobox-trigger
+      )[data-themed][data-size='sm']
+  ) {
+    --_ghost-combobox-min: var(--ghost-control-size-sm-min);
+    --_ghost-combobox-font: var(--ghost-control-size-sm-font);
+    --_ghost-combobox-padding-block: var(--ghost-control-size-sm-padding-block);
+    --_ghost-combobox-padding-inline: var(
+      --ghost-control-size-sm-padding-inline
+    );
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-combobox-input, .ghost-combobox-trigger)[data-size='lg'],
+    :is(
+        .ghost-combobox-input,
+        .ghost-combobox-trigger
+      )[data-themed][data-size='lg']
+  ) {
+    --_ghost-combobox-min: var(--ghost-control-size-lg-min);
+    --_ghost-combobox-font: var(--ghost-control-size-lg-font);
+    --_ghost-combobox-padding-block: var(--ghost-control-size-lg-padding-block);
+    --_ghost-combobox-padding-inline: var(
+      --ghost-control-size-lg-padding-inline
+    );
+  }
+
+  :where(
+    .ghost-theme .ghost-combobox-input,
+    .ghost-themed-scope .ghost-combobox-input,
+    .ghost-combobox-input[data-themed]
+  ) {
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
-    font-size: var(--ghost-control-size-md-font);
-    min-block-size: var(--ghost-control-size-md-min);
-    padding-block: var(--ghost-control-size-md-padding-block);
-    padding-inline: var(--ghost-control-size-md-padding-inline);
+    padding-block: var(--_ghost-combobox-padding-block);
+    padding-inline: var(--_ghost-combobox-padding-inline);
     width: 100%;
   }
 
@@ -40,15 +91,9 @@
     .ghost-combobox-trigger[data-themed]
   ) {
     align-items: center;
-    background-color: var(--ghost-surface-bg);
-    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
-    border-radius: var(--ghost-action-radius);
-    color: var(--ghost-text-default);
     display: inline-flex;
-    font-size: var(--ghost-control-size-md-font);
     justify-content: center;
-    min-block-size: var(--ghost-control-size-md-min);
-    min-inline-size: var(--ghost-control-size-md-min);
+    min-inline-size: var(--_ghost-combobox-min);
     padding-inline: var(--ghost-space-inset-sm);
   }
 
@@ -141,6 +186,8 @@
     );
     /* Long option labels wrap inside the viewport instead of widening it. */
     max-inline-size: calc(100vw - 2 * var(--ghost-space-inset-lg));
+    /* At least as wide as the input, which wins over the maximum above. */
+    min-inline-size: var(--ghost-combobox-input-width, auto);
     overflow: auto;
     overflow-wrap: anywhere;
     padding: var(--ghost-space-inset-2xs);

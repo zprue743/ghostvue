@@ -526,6 +526,16 @@ function choose(triggerSelector: string, value: string): ExampleStep {
   }
 }
 
+/** Picks the option with `value` in the example's native select. */
+function pick(value: string): ExampleStep {
+  return () => {
+    const select = document.body.querySelector('select')
+    if (!select) throw new Error('No native select')
+    select.value = value
+    select.dispatchEvent(new Event('change'))
+  }
+}
+
 /** Clicks the first match until none is left, as removing items does. */
 function clickUntilGone(selector: string): ExampleStep {
   return async () => {
@@ -542,13 +552,21 @@ function clickUntilGone(selector: string): ExampleStep {
 /** Types `value` into the first match and presses Enter in it. */
 function enter(selector: string, value: string): ExampleStep {
   return async () => {
+    await write(selector, value)()
+    find(selector).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    )
+  }
+}
+
+/** Replaces the text of the field at `selector`. */
+function write(selector: string, value: string): ExampleStep {
+  return async () => {
     const input = find(selector) as HTMLInputElement
+    input.focus()
     input.value = value
     input.dispatchEvent(new Event('input', { bubbles: true }))
     await flushPromises()
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
-    )
   }
 }
 
@@ -582,6 +600,10 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-board-part="move-confirm"]'),
     click('[data-board-part="move-cancel"]'),
   ],
+  // No teams leaves the empty slot in place of the drawing and the table.
+  'pie-chart/missing-parts': [pick('empty')],
+  // An empty bucket has no segments, so the chart shows its empty slot.
+  'bullet-chart/storage': [toggle('Show an empty bucket')],
   /*
    * An editable text shows its field only during an edit, its buttons only
    * when an edit waits for them, and its message only for a refused draft.
@@ -591,10 +613,33 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-part="trigger"]'),
     enter('.ghost-editable [data-part="input"]', ''),
   ],
+  /* The parts of a mention list exist only after its trigger is typed. */
+  'mention/headless': [write('.ghost-mention-input', '#')],
+  'mention/comment-box': [write('.ghost-mention-input', '@')],
+  'mention/chat-composer': [write('.ghost-mention-input', '@x')],
   /* Taking the only report out leaves an empty list with its text. */
   'transfer/form': [
     click('[data-part="target"] [role="option"]'),
     click('[data-part="remove"]'),
+  ],
+  /* The tree, its search results and its texts exist only in the open field. */
+  'tree-select/headless': [
+    click('.ghost-tree-select-trigger'),
+    write('.ghost-tree-select-content [data-part="search"]', 'poe'),
+    write('.ghost-tree-select-content [data-part="search"]', 'zzz'),
+  ],
+  'tree-select/category-field': [
+    click('.ghost-tree-select-trigger'),
+    write('.ghost-tree-select-content [data-part="search"]', 'light'),
+    write('.ghost-tree-select-content [data-part="search"]', 'zzz'),
+  ],
+  /* The controls exist only in the open field. */
+  'color-picker/headless': [click('.ghost-color-picker-trigger')],
+  'color-picker/brand-color': [click('.ghost-color-picker-trigger')],
+  'color-picker/opacity': [click('.ghost-color-picker-trigger')],
+  'tree-select/server-search': [
+    click('.ghost-tree-select-trigger'),
+    write('.ghost-tree-select-content [data-part="search"]', 'lon'),
   ],
   /*
    * Charting an empty response stands in for a source that returned nothing,

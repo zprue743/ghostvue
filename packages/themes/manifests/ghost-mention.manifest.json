@@ -1,0 +1,140 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostMention",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed parts of the @ghostvue/vue GhostMention. The field is the themed GhostTextarea, or the component in `as`, and the list uses the tokens of the GhostCombobox list. GhostMention, GhostMentionOption and GhostMentionEmpty are the headless parts.",
+  "summary": "Styled suggestions inside a text field.",
+  "relations": {
+    "family": "mention",
+    "root": "GhostMention",
+    "wraps": {
+      "name": "GhostMention",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostMentionSlotProps",
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "description": "Whether the list is shown."
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "description": "Text between the trigger and the caret."
+        },
+        {
+          "name": "trigger",
+          "type": "string | undefined",
+          "description": "Character of the active suggestion. Render its options."
+        }
+      ],
+      "description": "GhostMentionInput and GhostMentionContent."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the field."
+    },
+    {
+      "name": "close",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Closes the list and dismisses the active trigger, as Escape does."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "GhostMentionField | null",
+      "description": "Native text field, or null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the field."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "input",
+        "description": "The text field, from GhostMentionInput."
+      },
+      {
+        "name": "content",
+        "description": "Floating surface of the list, from GhostMentionContent."
+      },
+      {
+        "name": "listbox",
+        "description": "The options inside the content."
+      },
+      {
+        "name": "option",
+        "description": "One suggestion, from GhostMentionOption."
+      },
+      {
+        "name": "empty",
+        "description": "Text for no results, from GhostMentionEmpty."
+      },
+      {
+        "name": "announcer",
+        "description": "Visually hidden polite live region for the number of suggestions, loading, and a suggestion that does not fit."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "Content data-state while the list is shown."
+      },
+      {
+        "name": "closed",
+        "description": "Content data-state while there is nothing to show."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-highlighted",
+        "values": [],
+        "description": "Present on the option that Enter would choose."
+      },
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "Present on an option that cannot be chosen."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "textbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "mention/comment-box",
+    "mention/chat-composer",
+    "mention/remote-search",
+    "mention/resolve-ids",
+    "mention/in-dialog"
+  ],
+  "spec": {
+    "path": "docs/components/mention-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

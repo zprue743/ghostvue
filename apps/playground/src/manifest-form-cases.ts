@@ -1,7 +1,8 @@
-import { h, type Component, type FunctionalComponent } from 'vue'
+import { h, mergeProps, type Component, type FunctionalComponent } from 'vue'
 
 import {
   CalendarDate,
+  CalendarDateTime,
   GhostButton,
   GhostCheckbox,
   GhostCheckboxCard,
@@ -10,12 +11,19 @@ import {
   GhostComboboxContent,
   GhostComboboxInput,
   GhostComboboxOption,
+  GhostColorPicker,
+  GhostColorPickerContent,
+  GhostColorPickerPanel,
+  GhostColorPickerTrigger,
   GhostDatePicker,
   GhostDatePickerInput,
+  GhostDateTimePicker,
   GhostEditable,
   GhostFileUpload,
   GhostFileUploadTrigger,
   GhostInput,
+  GhostMention,
+  GhostMentionInput,
   GhostNumberInput,
   GhostPasswordInput,
   GhostPinInput,
@@ -32,7 +40,13 @@ import {
   GhostSwitch,
   GhostTagsInput,
   GhostTextarea,
+  GhostTimePicker,
+  GhostTimePickerInput,
   GhostTransfer,
+  GhostTreeSelect,
+  GhostTreeSelectContent,
+  GhostTreeSelectTrigger,
+  Time,
 } from '@ghostvue/vue'
 
 /**
@@ -86,6 +100,34 @@ const datePicker: ManifestFormCase = {
   children: () => h(GhostDatePickerInput, label),
 }
 
+const colorPicker: ManifestFormCase = {
+  component: GhostColorPicker,
+  initial: '#aa0000',
+  other: '#0000aa',
+  children: () => [
+    h(GhostColorPickerTrigger, label),
+    h(GhostColorPickerContent, null, () => h(GhostColorPickerPanel)),
+  ],
+}
+
+const treeSelect: ManifestFormCase = {
+  component: GhostTreeSelect,
+  props: { items: options.map((value) => ({ value, label: value })) },
+  initial: 'a',
+  other: 'b',
+  children: () => [h(GhostTreeSelectTrigger, label), h(GhostTreeSelectContent)],
+}
+
+/** The field takes the native attributes, and the root the value. */
+const mentionInput: ManifestFormCase = {
+  component: ((_, { attrs: { name, form, ...root } }) =>
+    h(GhostMention, root, () =>
+      h(GhostMentionInput, mergeProps(label, { name, form })),
+    )) satisfies FunctionalComponent,
+  initial: 'a',
+  other: 'b',
+}
+
 /** `owner` is what gets the `form` attribute: the group, or each item. */
 const group = (
   component: Component,
@@ -129,8 +171,18 @@ export const manifestFormCases: Readonly<Record<string, ManifestFormCase>> = {
   },
   GhostCheckboxCard: group(GhostCheckboxGroup, GhostCheckboxCard, 'item'),
   GhostCheckboxGroup: group(GhostCheckboxGroup, GhostCheckbox, 'group'),
+  GhostColorPicker: colorPicker,
   GhostCombobox: combobox,
   GhostDatePicker: datePicker,
+  GhostDateTimePicker: {
+    component: GhostDateTimePicker as Component,
+    initial: new CalendarDateTime(2026, 1, 1, 9),
+    other: new CalendarDateTime(2026, 1, 2, 9),
+    children: () => [
+      h(GhostDatePickerInput, { 'aria-label': 'Date' }),
+      h(GhostTimePickerInput, { 'aria-label': 'Time' }),
+    ],
+  },
   GhostEditable: {
     component: GhostEditable,
     props: { label: 'Control' },
@@ -149,6 +201,7 @@ export const manifestFormCases: Readonly<Record<string, ManifestFormCase>> = {
     initial: 'a',
     other: 'b',
   },
+  GhostMentionInput: mentionInput,
   GhostNumberInput: {
     component: GhostNumberInput,
     props: label,
@@ -197,6 +250,12 @@ export const manifestFormCases: Readonly<Record<string, ManifestFormCase>> = {
     initial: 'a',
     other: 'b',
   },
+  GhostTimePicker: {
+    component: GhostTimePicker,
+    initial: new Time(9),
+    other: new Time(10),
+    children: () => h(GhostTimePickerInput, label),
+  },
   GhostTransfer: {
     component: GhostTransfer,
     props: {
@@ -206,4 +265,5 @@ export const manifestFormCases: Readonly<Record<string, ManifestFormCase>> = {
     initial: ['a'],
     other: ['b'],
   },
+  GhostTreeSelect: treeSelect,
 }

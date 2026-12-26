@@ -785,4 +785,71 @@ describe('GhostCalendar grid keys and name', () => {
       wrapper.get('[data-part="grid"]').attributes('aria-labelledby'),
     ).toBe(heading)
   })
+
+  it('takes the month as its name when nothing else names it', async () => {
+    const month = shallowRef(JUNE_2024)
+    const heading = ref(false)
+    const wrapper = mountCalendar(
+      () => ({ visibleMonth: month.value, today: FIXED_TODAY }),
+      {
+        default: () => [
+          heading.value ? h(GhostCalendarHeading) : null,
+          h(GhostCalendarGrid),
+        ],
+      },
+    )
+    const grid = wrapper.get('[data-part="grid"]')
+    expect(grid.attributes('aria-label')).toBe('June 2024')
+    expect(grid.attributes('aria-labelledby')).toBeUndefined()
+
+    month.value = new CalendarDate(2024, 7, 1)
+    await flushPromises()
+    expect(grid.attributes('aria-label')).toBe('July 2024')
+
+    heading.value = true
+    await flushPromises()
+    expect(grid.attributes('aria-label')).toBeUndefined()
+    expect(grid.attributes('aria-labelledby')).toBe(
+      wrapper.get('[data-part="heading"]').attributes('id'),
+    )
+
+    heading.value = false
+    await flushPromises()
+    expect(grid.attributes('aria-label')).toBe('July 2024')
+  })
+
+  it.each([{ 'aria-label': 'Delivery day' }, { 'aria-labelledby': 'title' }])(
+    'keeps the name the consumer gives it: %o',
+    (name) => {
+      const wrapper = mountCalendar(
+        () => ({ defaultVisibleMonth: JUNE_2024, today: FIXED_TODAY }),
+        { default: () => h(GhostCalendarGrid, name) },
+      )
+      const grid = wrapper.get('[data-part="grid"]').element
+      expect(grid.getAttribute('aria-label')).toBe(name['aria-label'] ?? null)
+      expect(grid.getAttribute('aria-labelledby')).toBe(
+        name['aria-labelledby'] ?? null,
+      )
+    },
+  )
+
+  it('is named in server markup too', async () => {
+    const render = (parts: () => unknown[]) =>
+      renderToString(
+        createSSRApp({
+          render: () =>
+            h(
+              GhostCalendar,
+              { defaultVisibleMonth: JUNE_2024, today: FIXED_TODAY },
+              { default: parts },
+            ),
+        }),
+      )
+    expect(await render(() => [h(GhostCalendarGrid)])).toContain(
+      'aria-label="June 2024"',
+    )
+    expect(
+      await render(() => [h(GhostCalendarHeading), h(GhostCalendarGrid)]),
+    ).not.toContain('aria-label="June 2024"')
+  })
 })

@@ -181,6 +181,43 @@ playgroundTest.describe('GhostCalendar keyboard', () => {
     },
   )
 
+  playgroundTest(
+    'a grid without a heading is named by the month it shows',
+    async ({ page, playgroundUrl }) => {
+      await page.goto(`${playgroundUrl}/calendar-focus.html`)
+      const region = page.getByRole('region', { name: 'No heading' })
+
+      await region.locator('[data-ghost-calendar-date="2024-08-20"]').focus()
+      await expect(
+        region.getByRole('grid', { name: 'August 2024', exact: true }),
+      ).toBeVisible()
+      await page.keyboard.press('PageDown')
+      await expect(
+        region.getByRole('grid', { name: 'September 2024', exact: true }),
+      ).toBeVisible()
+      await expectNoAxeViolations(page, {
+        include: 'section[aria-label="No heading"]',
+      })
+    },
+  )
+
+  for (const { name, stop } of [
+    { name: 'Past and future dates', stop: '2024-10-09' },
+    { name: 'Only past dates', stop: '2024-08-20' },
+  ]) {
+    playgroundTest(
+      `several dates open on a month that Tab can enter: ${name}`,
+      async ({ page, playgroundUrl }) => {
+        await page.goto(`${playgroundUrl}/calendar-focus.html`)
+        const region = page.getByRole('region', { name })
+        const stops = region.locator('[data-ghost-calendar-date][tabindex="0"]')
+        await expect(stops).toHaveCount(1)
+        await expect(stops).toHaveAttribute('data-ghost-calendar-date', stop)
+        await expect(stops).toBeEnabled()
+      },
+    )
+  }
+
   for (const limit of [
     {
       name: 'First supported date',

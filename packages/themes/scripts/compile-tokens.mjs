@@ -1,7 +1,7 @@
-import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { replaceFile } from '../../../scripts/lib/replace-file.js'
 import { writeThemeTokenOutputs } from './lib/token-files.js'
 import {
   builtInPaletteSheets,
@@ -20,11 +20,10 @@ console.log(`Wrote ${paths.manifest}`)
 console.log(`Wrote ${paths.docs}`)
 
 const generatedDir = join(packageRoot, 'src/generated')
-await mkdir(generatedDir, { recursive: true })
 for (const input of FLAGSHIP_THEME_INPUTS) {
   const theme = defineTheme(input)
   const cssPath = join(generatedDir, `${theme.name}.css`)
-  await writeFile(cssPath, theme.css)
+  await replaceFile(cssPath, theme.css)
   console.log(`Wrote ${cssPath}`)
 }
 
@@ -32,11 +31,10 @@ for (const input of FLAGSHIP_THEME_INPUTS) {
 // sheet plus a difference sheet per built-in palette, from the same
 // computation that defineTheme stamps its paletteCss with.
 const palettesDir = join(generatedDir, 'palettes')
-await mkdir(palettesDir, { recursive: true })
 const palettes = builtInPaletteSheets()
 const paletteFiles = { shared: palettes.shared, ...palettes.differences }
 for (const [name, css] of Object.entries(paletteFiles)) {
   const cssPath = join(palettesDir, `${name}.css`)
-  await writeFile(cssPath, css)
+  await replaceFile(cssPath, css)
   console.log(`Wrote ${cssPath}`)
 }

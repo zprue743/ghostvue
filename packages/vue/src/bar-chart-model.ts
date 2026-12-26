@@ -41,7 +41,7 @@ const GAP_MIN_LENGTH = 3
 const SEGMENT_GAP = 1
 const ZERO_MARK_SIZE = 3
 /** Distance of the incomplete mark's center from the end of the bar. */
-const INCOMPLETE_MARK_OFFSET = 3
+export const INCOMPLETE_MARK_OFFSET = 3
 /** Room for half of the last value label past the end of a horizontal axis. */
 const HORIZONTAL_END_INSET = 12
 
@@ -97,7 +97,7 @@ export function patternTile(pattern: BarChartPattern): PatternTile | undefined {
 
 /** The series' own pattern, or one by index. */
 export function seriesPattern(
-  series: BarChartSeries,
+  series: Pick<BarChartSeries, 'key' | 'pattern'>,
   seriesIndex: number,
 ): BarChartPattern {
   return series.pattern ?? at(PATTERN_ORDER, seriesIndex % PATTERN_ORDER.length)
@@ -168,7 +168,7 @@ export function readBarChartGeometry(
  * Hides floating-point noise such as 0.1 + 0.2 before a sum is formatted. A
  * whole sum has none, and rounding would change the digits of a large one.
  */
-function roundSum(value: number): number {
+export function roundSum(value: number): number {
   if (Number.isInteger(value)) return value
   const rounded = Number(value.toPrecision(12))
   return Object.is(rounded, -0) ? 0 : rounded

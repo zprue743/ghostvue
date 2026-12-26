@@ -1,12 +1,19 @@
-// Render functions that pick the headless GhostSelect, GhostSlider or GhostCombobox type
-// arguments directly. A type argument that narrows the `update:modelValue`
+// Render functions that pick the type arguments of a headless component
+// directly. A type argument that narrows the `update:modelValue`
 // payload must come with the prop that makes the component emit it, because
 // templates infer the argument from that prop and `h()` does not. Each
 // `@ts-expect-error` row omits that prop, so it must keep failing. Mirrors
 // `packages/themes/type-tests-strict/ExplicitTypeArguments.ts`.
 import { h } from 'vue'
 
-import { GhostCombobox, GhostSelect, GhostSlider } from '../src'
+import {
+  GhostCalendar,
+  GhostCombobox,
+  GhostDatePicker,
+  GhostSelect,
+  GhostSlider,
+  GhostTree,
+} from '../src'
 
 import { markUsed } from './mark-used'
 
@@ -51,6 +58,25 @@ const range = h(GhostSlider<true>, {
 // @ts-expect-error `GhostSlider<true>` needs `range`.
 const singleAsRange = h(GhostSlider<true>, {})
 
+// A mode other than `'single'` needs `selectionMode`.
+const manyPaths = h(GhostTree<'multiple'>, {
+  selectionMode: 'multiple',
+  'onUpdate:modelValue': onLabels,
+})
+// @ts-expect-error `GhostTree<'multiple'>` needs `selectionMode`.
+const onePathAsMany = h(GhostTree<'multiple'>, {
+  'onUpdate:modelValue': onLabels,
+})
+const stay = h(GhostCalendar<'range'>, { selectionMode: 'range' })
+// @ts-expect-error `GhostCalendar<'range'>` needs `selectionMode`.
+const dayAsStay = h(GhostCalendar<'range'>, {})
+const daysOff = h(GhostCalendar<'multiple'>, { selectionMode: 'multiple' })
+// @ts-expect-error `GhostCalendar<'multiple'>` needs `selectionMode`.
+const dayAsDaysOff = h(GhostCalendar<'multiple'>, {})
+const pickedStay = h(GhostDatePicker<'range'>, { selectionMode: 'range' })
+// @ts-expect-error `GhostDatePicker<'range'>` needs `selectionMode`.
+const pickedDayAsStay = h(GhostDatePicker<'range'>, {})
+
 // `GhostCombobox<true>` emits `string[]` only with `multiple`.
 const people = h(GhostCombobox<true>, {
   multiple: true,
@@ -79,6 +105,14 @@ const inferredSelect = h(GhostSelect, { defaultValue: 'us-east' })
 const inferredSlider = h(GhostSlider, { range: true })
 const bareSelect = h(GhostSelect)
 const bareSlider = h(GhostSlider)
+const onePath = h(GhostTree<'single'>, {})
+const eitherTree = h(GhostTree<'single' | 'multiple'>, {})
+const oneDay = h(GhostCalendar<'single'>, {})
+const pickedDay = h(GhostDatePicker<'single'>, {})
+const inferredTree = h(GhostTree, { selectionMode: 'multiple' })
+const bareTree = h(GhostTree)
+const bareCalendar = h(GhostCalendar)
+const barePicker = h(GhostDatePicker)
 
 // The props type still resolves through the re-typed export.
 const sliderProps: NonNullable<Parameters<typeof GhostSlider>[0]> = {
@@ -93,6 +127,22 @@ const selectProps: NonNullable<Parameters<typeof GhostSelect>[0]> = {
 }
 
 markUsed(
+  manyPaths,
+  onePathAsMany,
+  stay,
+  dayAsStay,
+  daysOff,
+  dayAsDaysOff,
+  pickedStay,
+  pickedDayAsStay,
+  onePath,
+  eitherTree,
+  oneDay,
+  pickedDay,
+  inferredTree,
+  bareTree,
+  bareCalendar,
+  barePicker,
   people,
   personAsPeople,
   person,

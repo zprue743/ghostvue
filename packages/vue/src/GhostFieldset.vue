@@ -9,6 +9,7 @@ import {
   watch,
 } from 'vue'
 
+import { getFormErrorBridge } from './control-error-bridge'
 import { logGhostCode } from './dev-codes'
 import type {
   GhostFieldsetErrorSlotProps,
@@ -70,7 +71,21 @@ const groupName = computed(() =>
 watch(
   groupName,
   (name, _previous, onCleanup) => {
-    if (formContext && name) onCleanup(formContext.registerField(name))
+    if (!formContext || !name) return
+    const unregister = formContext.registerField(name)
+    const unregisterHandle = getFormErrorBridge(formContext)?.registerField(
+      name,
+      {
+        element: () => element.value,
+        controlId: () => fieldsetId.value,
+        disabled: () => props.disabled,
+        hidesErrors: () => props.invalid === false,
+      },
+    )
+    onCleanup(() => {
+      unregister()
+      unregisterHandle?.()
+    })
   },
   { immediate: true, flush: 'sync' },
 )

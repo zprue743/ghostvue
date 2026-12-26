@@ -5,6 +5,7 @@ import {
   GhostDataTablePreset,
   GhostDataTableTable,
   defineDataTableColumns,
+  type GhostDataTablePresetExposed,
   type GhostDataTableThemedExposed,
 } from '../src/components'
 
@@ -23,11 +24,24 @@ const expandIndicatorColumns = [
   helper.accessorKey('amount', { id: 'expandIndicator', header: 'Amount' }),
 ]
 const root = useTemplateRef<GhostDataTableThemedExposed<Invoice>>('root')
+const preset = useTemplateRef<GhostDataTablePresetExposed>('preset')
+type ThemedPresetRef = InstanceType<typeof GhostDataTablePreset>
+function returnTo(instance: ThemedPresetRef): boolean {
+  instance.scrollToOffset(preset.value?.getScrollOffset() ?? 0)
+  instance.invalidateTabbableCache(['inv-1'])
+  // @ts-expect-error The visible range stays internal to the preset.
+  String(instance.range)
+  return instance.scrollToRow('inv-1', { align: 'nearest' })
+}
+const presetRef = (instance: unknown) => {
+  if (instance) returnTo(instance as ThemedPresetRef)
+}
 function firstPage() {
   root.value?.setPageIndex(1)
 }
 function resetSort() {
   root.value?.toggleSorting('footer', true)
+  root.value?.toggleRowSelected('inv-2', undefined, { range: true })
   root.value?.clearSorting()
 }
 </script>
@@ -51,6 +65,25 @@ function resetSort() {
           {{ value.toUpperCase() }}
         </template>
       </GhostDataTableTable>
+      <GhostDataTablePreset
+        ref="preset"
+        :columns="columns"
+        :virtualization="{ rowHeight: 48, rowHeightMode: 'measured' }"
+      />
+      <!-- @vue-expect-error `rowSize` is not a virtualization setting. -->
+      <GhostDataTablePreset
+        :ref="presetRef"
+        :columns="columns"
+        :virtualization="{
+          rowHeight: 48,
+          rowSize: 48,
+        }"
+      />
+      <GhostDataTablePreset
+        :columns="columns"
+        enable-range-selection
+        :messages="{ rangeSelected: (count) => `${count.toFixed(0)} rows` }"
+      />
       <GhostDataTablePreset :columns="columns" :layout-slots="['bulkActions']">
         <template #footer="{ value }">{{ value.toFixed(2) }}</template>
         <template #bulkActions="{ selectedCount, clearSelection }">

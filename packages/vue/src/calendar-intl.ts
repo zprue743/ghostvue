@@ -75,19 +75,21 @@ function formatDay(
   const day = new Date(0)
   // ISO years count 1 BC as year 0.
   day.setUTCFullYear(isBc ? 1 - date.year : date.year, date.month - 1, date.day)
-  const settings: Intl.DateTimeFormatOptions = {
+  return dayFormatter(locale, {
     ...options,
     ...(isBc || date.year < 100 ? { era: 'short' } : {}),
-    timeZone: 'UTC',
-  }
-  let formatter = new Intl.DateTimeFormat(locale, settings)
-  if (!GREGORIAN_DAYS.test(formatter.resolvedOptions().calendar)) {
-    formatter = new Intl.DateTimeFormat(locale, {
-      ...settings,
-      calendar: 'gregory',
-    })
-  }
-  return formatter.format(day)
+  }).format(day)
+}
+
+function dayFormatter(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const settings: Intl.DateTimeFormatOptions = { ...options, timeZone: 'UTC' }
+  const formatter = new Intl.DateTimeFormat(locale, settings)
+  return GREGORIAN_DAYS.test(formatter.resolvedOptions().calendar)
+    ? formatter
+    : new Intl.DateTimeFormat(locale, { ...settings, calendar: 'gregory' })
 }
 
 export function formatMonthYearLabel(
@@ -110,4 +112,32 @@ export function formatCalendarDateLabel(
     day: 'numeric',
     year: 'numeric',
   })
+}
+
+/** Names of the twelve months, in the words of the month heading. */
+export function formatMonthNames(locale: string): string[] {
+  const formatter = dayFormatter(locale, { month: 'long' })
+  return Array.from({ length: 12 }, (_, index) =>
+    formatter.format(new Date(Date.UTC(2024, index, 1))),
+  )
+}
+
+/**
+ * The years as the month heading counts them. `month` matters where a count
+ * starts in the middle of a year, as in the Japanese calendar. One formatter
+ * serves the whole list, because creating one is what takes the time.
+ */
+export function formatYearLabels(
+  years: readonly number[],
+  month: number,
+  locale: string,
+): string[] {
+  const formatter = dayFormatter(locale, { year: 'numeric' })
+  return years.map((year) =>
+    year < 100
+      ? formatDay(new CalendarDateValue(year, month, 1), locale, {
+          year: 'numeric',
+        })
+      : formatter.format(new Date(Date.UTC(year, month - 1, 1))),
+  )
 }

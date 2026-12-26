@@ -6,6 +6,7 @@ import {
   h,
   type Component,
   type FunctionalComponent,
+  type VNode,
   type VNodeChild,
 } from 'vue'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -36,6 +37,11 @@ const {
   GhostComboboxTrigger,
   GhostContextMenuGroup,
   GhostMenubarGroup,
+  GhostMention,
+  GhostMentionContent,
+  GhostMentionEmpty,
+  GhostMentionInput,
+  GhostMentionOption,
   GhostPromptComposer,
   GhostPromptComposerStop,
   GhostSegmentedControl,
@@ -53,6 +59,22 @@ const render =
   () =>
     content()
 
+/** Its list opens at a caret behind a trigger character. */
+const openMention = (content: () => VNodeChild) =>
+  render(() =>
+    h(GhostMention, { defaultValue: '@' }, () => [
+      h(GhostMentionInput, {
+        onVnodeMounted: ({ component }: VNode) => {
+          const field = component?.subTree.el as HTMLTextAreaElement
+          field.focus()
+          field.setSelectionRange(1, 1)
+          document.dispatchEvent(new Event('selectionchange'))
+        },
+      }),
+      h(GhostMentionContent, null, content),
+    ]),
+  )
+
 /** Parts that no example renders, renders in every place, or only after a delay. */
 const partMounts: Record<string, Component> = {
   'citation without a destination': render(() => [
@@ -64,6 +86,10 @@ const partMounts: Record<string, Component> = {
   ),
   'context menu group': render(() => h(GhostContextMenuGroup)),
   'menubar group': render(() => h(GhostMenubarGroup)),
+  'mention option': openMention(() =>
+    h(GhostMentionOption, { value: 'a', textValue: 'a' }),
+  ),
+  'mention empty': openMention(() => h(GhostMentionEmpty)),
   'prompt composer stop button': render(() =>
     h(GhostPromptComposer, { busy: true }, () => h(GhostPromptComposerStop)),
   ),
@@ -132,7 +158,13 @@ describe('host records', () => {
   it('match what every component renders', () => {
     const violations = manifests.flatMap((manifest) => {
       const key = `${manifest.package}:${manifest.name}`
-      const observations = observed.get(key)
+      // The themes package exports some headless roots unchanged.
+      const isHeadless =
+        (themed as Record<string, unknown>)[manifest.name] ===
+        headlessComponents[manifest.name]
+      const observations = observed.get(
+        isHeadless ? `@ghostvue/vue:${manifest.name}` : key,
+      )
       if (!observations) return [`${key} is not rendered`]
       // A themed manifest inherits what it does not record. Until its
       // specification is approved it has no relations, only the same name.

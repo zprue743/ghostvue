@@ -27,6 +27,12 @@ export interface SchedulerInterval {
   readonly end: ZonedDateTime
 }
 
+/** A time span with a meaning, such as "Closed". Display only. */
+export interface SchedulerShadedInterval extends SchedulerInterval {
+  /** Plain text. What the shading means. */
+  readonly label: string
+}
+
 /**
  * The fields the scheduler reads from an event. Application records extend
  * this type; the scheduler passes the whole record to slots unchanged.
@@ -224,6 +230,16 @@ export interface SchedulerMessages {
   /** "Selected time: 9:00 AM to 10:00 AM." */
   selectedInterval: (
     interval: SchedulerInterval,
+    format: SchedulerFormat,
+  ) => string
+  /** Name of the list of shaded intervals. "Shaded times" */
+  shadedIntervals: string
+  /**
+   * One entry of that list: the label and `SchedulerFormat.interval`.
+   * "Closed, Tuesday, June 8 at 6:00 PM to Wednesday, June 9 at 12:00 AM"
+   */
+  shadedInterval: (
+    interval: SchedulerShadedInterval,
     format: SchedulerFormat,
   ) => string
   /** Agenda day with no events. "No appointments" */
@@ -426,6 +442,13 @@ export interface SchedulerExposed {
    * editor is already open, or a drag is active.
    */
   openReschedule: (id: SchedulerEventId) => boolean
+  /**
+   * Scrolls the scheduler, and nothing around it, so that the instant is at
+   * the top: its position in the timeline, or its day in the agenda. Focus
+   * does not move. `false` when the instant is outside `range`, or while an
+   * event is dragged. `true` otherwise, also when there is nothing to scroll.
+   */
+  scrollToTime: (instant: ZonedDateTime) => boolean
   /** Sends a polite message through the scheduler's status element. */
   announce: (message: string) => void
 }
@@ -495,13 +518,22 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
    */
   resizable?: boolean | ((event: TEvent) => boolean)
   /**
-   * Controlled event selection (`v-model:selectedEvents`). When omitted,
-   * events have no selection state. IDs of hidden or absent events are kept.
+   * Controlled event selection (`v-model:selectedEvents`). Omit it for a
+   * selection the scheduler keeps (`defaultSelectedEvents`), or for no
+   * selection state at all. IDs of hidden or absent events are kept.
    * @default undefined
    */
   selectedEvents?: readonly SchedulerEventId[] | undefined
   /**
-   * Used only when `selectedEvents` is bound.
+   * Turns selection on without `selectedEvents` and sets the first
+   * selection. An empty array starts with none. Read once; no effect while
+   * `selectedEvents` is bound.
+   * @default undefined
+   */
+  defaultSelectedEvents?: readonly SchedulerEventId[] | undefined
+  /**
+   * Used only when `selectedEvents` is bound or `defaultSelectedEvents` is
+   * supplied.
    * @default 'single'
    */
   selectionMode?: SchedulerSelectionMode
@@ -511,6 +543,14 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
    * @default undefined
    */
   selectedInterval?: SchedulerInterval | undefined
+  /**
+   * App-supplied spans with a meaning, such as the hours an office is
+   * closed, drawn behind the events and listed as text. Display only: events
+   * can still be moved there. An interval that does not end after its start
+   * is left out.
+   * @default []
+   */
+  shadedIntervals?: readonly SchedulerShadedInterval[]
   /**
    * Wall-clock snapping step for direct dragging on the timeline. A drag
    * snaps to instants whose wall clock in `timeZone` reads a whole multiple
@@ -562,7 +602,8 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
 export interface GhostSchedulerEmits {
   /**
    * Selected event IDs. Emits the full next array after `Space` on a
-   * timeline row or a Select toggle, only when `selectedEvents` is bound.
+   * timeline row or a Select toggle, only when `selectedEvents` is bound or
+   * `defaultSelectedEvents` is supplied.
    * IDs of hidden, out-of-range or absent events are kept, never pruned.
    */
   'update:selectedEvents': [selectedEvents: SchedulerEventId[]]

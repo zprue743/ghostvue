@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "color-picker",
+  "docs": {
+    "title": "GhostColorPicker",
+    "specStatus": "approved",
+    "link": "/components/color-picker",
+    "specLink": "/specs/color-picker",
+    "category": "forms",
+    "sidebarLabel": "Color picker"
+  },
+  "vueBarrel": [
+    "export { default as GhostColorPicker } from './GhostColorPicker.vue'",
+    "export { default as GhostColorPickerTrigger } from './GhostColorPickerTrigger.vue'",
+    "export { default as GhostColorPickerContent } from './GhostColorPickerContent.vue'",
+    "export { default as GhostColorPickerPanel } from './GhostColorPickerPanel.vue'",
+    "export type {\n  GhostColorPickerContentProps,\n  GhostColorPickerExposed,\n  GhostColorPickerMessages,\n  GhostColorPickerPartExposed,\n  GhostColorPickerProps,\n  GhostColorPickerSwatch,\n  GhostColorPickerTriggerElement,\n  GhostColorPickerTriggerProps,\n  GhostColorPickerTriggerSlotProps,\n} from './ghost-color-picker'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostColorPickerTrigger,\n  type GhostColorPickerTriggerSize,\n} from './ghost-color-picker-trigger'",
+    "export { GhostColorPickerContent } from './ghost-color-picker-content'",
+    "export { GhostColorPickerPanel } from './ghost-color-picker-panel'",
+    "export {\n  GhostColorPicker,\n  type GhostColorPickerContentProps,\n  type GhostColorPickerExposed,\n  type GhostColorPickerMessages,\n  type GhostColorPickerPartExposed,\n  type GhostColorPickerProps,\n  type GhostColorPickerSwatch,\n  type GhostColorPickerTriggerElement,\n  type GhostColorPickerTriggerProps,\n  type GhostColorPickerTriggerSlotProps,\n} from '@ghostvue/vue'"
+  ],
+  "themes": {
+    "shared": ["GhostColorPicker"]
+  },
+  "examples": [
+    {
+      "id": "color-picker/brand-color",
+      "title": "Brand color in a form",
+      "description": "A labelled, required field with named swatches.",
+      "layer": "themed"
+    },
+    {
+      "id": "color-picker/inline",
+      "title": "Always visible",
+      "description": "The panel without a trigger, next to the chart that it colors.",
+      "layer": "themed"
+    },
+    {
+      "id": "color-picker/opacity",
+      "title": "Opacity",
+      "description": "With alpha, a slider for the opacity and eight-digit values.",
+      "layer": "themed"
+    },
+    {
+      "id": "color-picker/save-on-change",
+      "title": "Save on each change",
+      "description": "Waits until the color rests before it sends a request.",
+      "layer": "themed"
+    },
+    {
+      "id": "color-picker/headless",
+      "title": "Headless color picker",
+      "description": "The unstyled parts with your own CSS.",
+      "layer": "headless"
+    }
+  ]
+}

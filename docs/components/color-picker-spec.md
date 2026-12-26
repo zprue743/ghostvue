@@ -12,7 +12,13 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion.'
-manifests: []
+manifests:
+  - packages/themes/manifests/ghost-color-picker-trigger.manifest.json
+  - packages/themes/manifests/ghost-color-picker.manifest.json
+  - packages/vue/manifests/ghost-color-picker-content.manifest.json
+  - packages/vue/manifests/ghost-color-picker-panel.manifest.json
+  - packages/vue/manifests/ghost-color-picker-trigger.manifest.json
+  - packages/vue/manifests/ghost-color-picker.manifest.json
 sections:
   purpose:
     applicable: true
@@ -45,8 +51,8 @@ unresolvedQuestions: []
 
 # GhostColorPicker specification
 
-**Status:** Approved for 0.9.0 on 2026-12-25. Not implemented yet. It renders
-[GhostColorSwatch](/specs/color-swatch), which is built first.
+**Status:** Approved for 0.9.0 on 2026-12-25 and implemented. The manual
+screen reader checks are open.
 
 **Related:** [GhostSlider](/specs/slider), [GhostPopover](/specs/popover),
 [GhostRadioGroup](/specs/radio-group) and [GhostInput](/specs/input).
