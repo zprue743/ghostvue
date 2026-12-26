@@ -209,13 +209,34 @@ async function run(
  * stage. Running the stages
  * one after another, stopping at the first failure, is then what `pnpm verify`
  * itself runs, and the stage list follows `package.json` as it changes.
+ *
+ * A `pnpm run "/^prefix:/"` step, which runs every script with that prefix at
+ * the same time, becomes those scripts one after another. A script that only
+ * names another one, such as `pnpm typecheck`, becomes that script's stage.
  */
 function scriptStages(
   scripts: Record<string, string>,
   name: string,
 ): string[][] {
-  const body = scripts[name]
-  if (body === undefined) throw new Error(`Missing root script ${name}`)
+  const source = scripts[name]
+  if (source === undefined) throw new Error(`Missing root script ${name}`)
+  const body = source.replaceAll(
+    /pnpm run "\/\^([\w-]+:)\/"/gu,
+    (_step, prefix: string) =>
+      Object.keys(scripts)
+        .filter((script) => script.startsWith(prefix))
+        .map((script) => `pnpm ${script}`)
+        .join(' && '),
+  )
+  const alias = /^pnpm ([\w:-]+)$/u.exec(body)?.[1]
+  if (
+    alias !== undefined &&
+    alias in scripts &&
+    !(`pre${name}` in scripts) &&
+    !(`post${name}` in scripts)
+  ) {
+    return scriptStages(scripts, alias)
+  }
   const steps = body.split(' && ').map((step) => step.trim().split(/\s+/u))
   const splittable =
     steps.length > 1 &&
