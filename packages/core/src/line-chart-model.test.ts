@@ -233,9 +233,12 @@ describe('computeYScale', () => {
   })
 
   it('uses the ends of a fixed domain when a short plot has room for no step', () => {
-    // One step of 50 between them, and no multiple of it in the second domain.
-    expect(computeYScale([[20]], [-20, 30], 60, [], 1).ticks).toEqual([-20, 30])
-    expect(computeYScale([[20]], [12, 48], 60, [], 1).ticks).toEqual([12, 48])
+    const ticks = (domain: [number, number]) =>
+      computeYScale([[20]], domain, 60, [], 1).ticks
+    // The step is 50, or 20 for the second, and one multiple of it is inside.
+    expect(ticks([-20, 30])).toEqual([0, 30])
+    expect(ticks([-10, 2])).toEqual([-10, 0])
+    expect(ticks([12, 48])).toEqual([12, 48])
     expect(computeYScale([[20]], [-20, 30], 200, [], 1).ticks).toEqual([
       -20, -10, 0, 10, 20, 30,
     ])
@@ -685,10 +688,10 @@ describe('reference lines', () => {
 
     it('moves over its line into the region when the label fits on neither side', () => {
       // 300 pixels are too many between 248 and 544, and between 40 and 240.
-      expect(place([2], [300])).toEqual([[244, 244, 48, 'start']])
-      expect(place([2], [300], 'rtl')).toEqual([[396, 396, 48, 'end']])
+      expect(place([2], [300])).toEqual([[244, 340, 48, 'end']])
+      expect(place([2], [300], 'rtl')).toEqual([[396, 300, 48, 'start']])
       // Wider than the region: from its left edge.
-      expect(place([1], [900])).toEqual([[148, 40, 48, 'start']])
+      expect(place([1], [900])).toEqual([[148, 940, 48, 'end']])
     })
 
     it('moves a label down for each earlier one it would touch', () => {

@@ -254,6 +254,9 @@ export interface ChartExtent {
  * tick must be above the previous one: near the limits of floating point (a
  * domain such as [1, 1 + EPSILON], or an index beyond the safe integers) a step
  * can stop moving the value, and an unbounded loop would hang render or SSR.
+ *
+ * A short plot has steps so large that a domain can hold one multiple or none.
+ * One tick gives no scale, so the end farthest from it is added, or both ends.
  */
 export function ticksBetween(low: number, high: number, step: number) {
   const ticks: number[] = []
@@ -264,7 +267,9 @@ export function ticksBetween(low: number, high: number, step: number) {
     if (tick > high + step * 1e-9 || tick <= (ticks[i - 1] ?? -Infinity)) break
     ticks.push(tick)
   }
-  return ticks
+  if (ticks.length > 1) return ticks
+  const [only = low] = ticks
+  return only - low > high - only ? [low, only] : [only, high]
 }
 
 /** Intervals between ticks that fit into `length` pixels. */
@@ -276,8 +281,7 @@ export const intervalsIn = (length: number, tickPixels: number) =>
  * at or above the largest value, so zero is always on the scale; no values, or
  * only zeros, give `[0, 1]`. Ticks use steps of 1, 2 or 5 times a power of
  * ten, about one per `tickPixels` of `length`, and are never fractional when
- * every value and the domain are integers. When fewer than two of them fit a
- * fixed domain, its own ends are the ticks. `include` replaces the zero; one of
+ * every value and the domain are integers. `include` replaces the zero; one of
  * the values makes the scale fit them.
  */
 export function computeScale(
@@ -315,10 +319,7 @@ export function computeScale(
     // Rounding can still collapse a domain at the floating-point limit.
     if (high <= low) high = low + Math.max(step, Math.abs(low) * 1e-9, 1e-300)
   }
-  const domain = [low, high] as const
-  const ticks = ticksBetween(low, high, step)
-  // A short plot has steps so large that a fixed domain can lie between two.
-  return { domain, ticks: ticks.length > 1 ? ticks : domain, fixed }
+  return { domain: [low, high], ticks: ticksBetween(low, high, step), fixed }
 }
 
 /**

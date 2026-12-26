@@ -780,8 +780,9 @@ have no listeners.
   layout; the legend is always rendered.
 - **Ticks.** Y ticks use steps of 1, 2 or 5 times a power of ten, about one per
   40 pixels of height (times the [text size](#line-chart-text-size) factor),
-  never fractional when every value and the domain are integers. When fewer than
-  two of them fit a fixed `yDomain`, its two ends are the ticks. X ticks label
+  never fractional when every value and the domain are integers. When only one
+  of them fits a fixed `yDomain`, the end farthest from it is a tick too. When
+  none does, both ends are. X ticks label
   every _k_-th point so labels are at least the minimum spacing apart, always
   including the first point.
 - **Geometry variables**, read once per measurement from the root's computed
@@ -2197,8 +2198,8 @@ The order of these texts is lines, bands, marked points, hidden series.
   placed as the label of a reference line at the band's upper end.
 - **Marked points** are lines from top to bottom at the point's x position, with
   `stroke-dasharray="2 4"`. The label starts at the top of the region, on the side
-  toward the end, and changes side when it would leave the region. When neither
-  side has the room, it moves over its line until it is inside the region. A label
+  toward the end, and changes side when it would leave the region. When the
+  other side has no room either, it moves over its line until it is inside. A label
   that would touch an earlier one moves down one line. All three need the label's
   measured width, so server markup and the first render put every label on the end
   side in the first line.
