@@ -1,7 +1,11 @@
 import type { CDPSession, Locator, Page } from '@playwright/test'
 
 import { axeScan, expectNoAxeViolations } from '../support/axe'
-import { doubleTextSize, expectChartTextFits } from '../support/chart-text'
+import {
+  doubleTextSize,
+  expectChartTextFits,
+  nestedChartStyleChanges,
+} from '../support/chart-text'
 import { waitForExamplePreview } from '../support/examples'
 import {
   expect,
@@ -505,6 +509,22 @@ test.describe('GhostBarChart @component:GhostBarChart', () => {
         }
       }
     }
+  })
+
+  test('the themed recipe does not reach a chart in a slot', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'bar-chart/themed',
+    )
+    const chart = preview.locator('[data-ghost-bar-chart]').first()
+    // Inspecting a value adds the readout to the parts that are compared.
+    await chart.getByRole('gridcell').first().focus()
+    await expect(chart.locator('[data-part="readout"]')).toBeVisible()
+    expect(await nestedChartStyleChanges(chart)).toEqual([])
   })
 
   test('playground: negative values, orientation, RTL, fixed domain, empty state and dialogs', async ({

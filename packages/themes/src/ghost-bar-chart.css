@@ -6,7 +6,8 @@
  * styles the chart sees no change until it imports this file
  * (docs/components/line-chart-spec.md#line-chart-themed-recipe-amendment).
  *
- * It styles only the documented hooks: the `[data-ghost-bar-chart]` root marker,
+ * It styles only the documented hooks of the chart itself, not those of a
+ * component in its slots: the `[data-ghost-bar-chart]` root marker,
  * `data-part` values and state attributes. Every rule starts at a theme scope,
  * so outside `.ghost-theme` or `.ghost-themed-scope` the recipe does nothing.
  *
@@ -128,46 +129,82 @@
     }
 
     /* A hidden series is struck through, so its state needs no color. */
-    & :where([data-part='legend-item'][data-hidden]) > :where(svg) {
+    &
+      > :where([data-part='legend'])
+      > :where([data-part='legend-item'][data-hidden])
+      > :where(svg) {
       opacity: 0.4;
     }
 
-    & :where([data-part='legend-item'][data-hidden]) > :where(span) {
+    &
+      > :where([data-part='legend'])
+      > :where([data-part='legend-item'][data-hidden])
+      > :where(span) {
       text-decoration: line-through;
     }
 
     /* The other series, while a legend button has the pointer or focus. */
-    & :where([data-dimmed]) {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='drawing'])
+      :where([data-dimmed]) {
       opacity: 0.25;
     }
 
-    & :where([data-series-index='0'], [data-series-index='4']) {
-      --_ghost-bar-chart-series: var(--ghost-chart-series-0);
-    }
-    & :where([data-series-index='1'], [data-series-index='5']) {
-      --_ghost-bar-chart-series: var(--ghost-chart-series-1);
-    }
-    & :where([data-series-index='2'], [data-series-index='6']) {
-      --_ghost-bar-chart-series: var(--ghost-chart-series-2);
-    }
-    & :where([data-series-index='3'], [data-series-index='7']) {
-      --_ghost-bar-chart-series: var(--ghost-chart-series-3);
-    }
-
-    & :where([data-series-index]) {
+    & > :where([data-part='legend']) > :where([data-series-index]),
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='drawing'])
+      :where([data-series-index]),
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout'])
+      > :where([data-series-index]) {
       color: var(--_ghost-bar-chart-series);
+
+      &:where([data-series-index='0'], [data-series-index='4']) {
+        --_ghost-bar-chart-series: var(--ghost-chart-series-0);
+      }
+
+      &:where([data-series-index='1'], [data-series-index='5']) {
+        --_ghost-bar-chart-series: var(--ghost-chart-series-1);
+      }
+
+      &:where([data-series-index='2'], [data-series-index='6']) {
+        --_ghost-bar-chart-series: var(--ghost-chart-series-2);
+      }
+
+      &:where([data-series-index='3'], [data-series-index='7']) {
+        --_ghost-bar-chart-series: var(--ghost-chart-series-3);
+      }
     }
 
     /*
      * Text keeps the text color, so a series color an app sets needs only the
      * 3:1 of a shape. In the readout a small square shows it.
      */
-    & :where([data-part='legend-item']) > :where(span),
-    & :where([data-part='readout-row'], [data-part='value-label']) {
+    &
+      > :where([data-part='legend'])
+      > :where([data-part='legend-item'])
+      > :where(span),
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='drawing'])
+      :where([data-part='value-label']),
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout'])
+      > :where([data-part='readout-row']) {
       color: var(--ghost-surface-fg);
     }
 
-    & :where([data-part='readout-row'])::before {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout'])
+      > :where([data-part='readout-row'])::before {
       background-color: var(--_ghost-bar-chart-series);
       block-size: 0.625rem;
       content: '';
@@ -176,23 +213,35 @@
       margin-inline-end: var(--ghost-space-gap-xs);
     }
 
-    & :where([data-part='tick'], [data-part='axis-title']) {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='drawing'])
+      :where([data-part='tick'], [data-part='axis-title']) {
       fill: var(--ghost-text-muted);
       font-size: 0.75rem;
     }
 
     /* Reference lines and bands are not series: a neutral color. */
-    & :where([data-reference-index]) {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='drawing'])
+      :where([data-reference-index]) {
       color: var(--ghost-text-muted);
       font-size: 0.75rem;
     }
 
-    & :where([data-part='value-label']) {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='drawing'])
+      :where([data-part='value-label']) {
       font-size: 0.75rem;
     }
 
     /* What sets a line off from the bars, and a value from a line through it. */
-    & :where([data-part='reference-line-casing'], [data-part='value-label']) {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='drawing'])
+      :where([data-part='reference-line-casing'], [data-part='value-label']) {
       stroke: var(--ghost-surface-bg);
     }
 
@@ -200,24 +249,38 @@
      * The focused cell's own box is the focus indicator. A second ring in the
      * contrast color keeps it visible on a bar of a similar color.
      */
-    & :where([data-part='cell']) {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='grid'])
+      > :where([data-part='row'])
+      > :where([data-part='cell']) {
       border-radius: 0.125rem;
       outline: none;
     }
 
-    & :where([data-part='cell'][data-opened]) {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='grid'])
+      > :where([data-part='row'])
+      > :where([data-part='cell'][data-opened]) {
       outline: var(--ghost-focus-ring-width) solid var(--ghost-surface-fg);
       outline-offset: 1px;
     }
 
-    & :where([data-part='cell'][data-focus-visible]) {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='grid'])
+      > :where([data-part='row'])
+      > :where([data-part='cell'][data-focus-visible]) {
       box-shadow: 0 0 0 var(--ghost-focus-ring-offset)
         var(--ghost-focus-ring-contrast);
       outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
       outline-offset: var(--ghost-focus-ring-offset);
     }
 
-    & :where([data-part='grid'][data-press-activates]) {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='grid'][data-press-activates]) {
       cursor: pointer;
     }
 
@@ -225,7 +288,10 @@
      * The readout sits in its band above the plot, beside the inspected bars.
      * `--ghost-bar-chart-readout-x` counts from the left edge in both directions.
      */
-    & :where([data-part='readout']) {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout']) {
       --_ghost-bar-chart-readout-start: var(--ghost-bar-chart-readout-x);
       --_ghost-bar-chart-readout-end: calc(
         100% - var(--ghost-bar-chart-readout-x)
@@ -249,13 +315,19 @@
     }
 
     @container ghost-bar-chart (inline-size < 16rem) {
-      & :where([data-part='readout']) {
+      &
+        > :where([data-part='plot'])
+        > :where([data-part='readout-band'])
+        > :where([data-part='readout']) {
         padding-inline: var(--ghost-space-inset-2xs);
         white-space: normal;
       }
     }
 
-    & :where([data-part='readout'][data-side='start']) {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout'][data-side='start']) {
       inset-inline-start: clamp(
         0.25rem,
         var(--_ghost-bar-chart-readout-start),
@@ -263,7 +335,10 @@
       );
     }
 
-    & :where([data-part='readout'][data-side='end']) {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout'][data-side='end']) {
       inset-inline-end: clamp(
         0.25rem,
         var(--_ghost-bar-chart-readout-end),
@@ -271,14 +346,21 @@
       );
     }
 
-    &:where([data-dir='rtl']) :where([data-part='readout']) {
+    &:where([data-dir='rtl'])
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout']) {
       --_ghost-bar-chart-readout-start: calc(
         100% - var(--ghost-bar-chart-readout-x)
       );
       --_ghost-bar-chart-readout-end: var(--ghost-bar-chart-readout-x);
     }
 
-    & :where([data-part='readout-heading'], [data-part='readout-total']) {
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout'])
+      > :where([data-part='readout-heading'], [data-part='readout-total']) {
       font-weight: var(--ghost-type-weight-semibold);
     }
 
@@ -297,7 +379,7 @@
       text-align: start;
     }
 
-    & :where([data-part^='caption-reference-']) {
+    & > :where([data-part='table']) :where([data-part^='caption-reference-']) {
       display: block;
       font-weight: var(--ghost-type-weight-regular);
     }
@@ -316,7 +398,9 @@
       }
     }
 
-    & :where([data-part='table-button'][data-opened]) {
+    &
+      > :where([data-part='table'])
+      :where([data-part='table-button'][data-opened]) {
       border-color: var(--ghost-border-strong);
       font-weight: var(--ghost-type-weight-semibold);
     }
@@ -333,24 +417,47 @@
      * background. The fill pattern tells the series apart there.
      */
     @media (forced-colors: active) {
-      & :where([data-series-index], [data-reference-index]) {
+      & > :where([data-part='legend']) > :where([data-series-index]),
+      &
+        > :where([data-part='plot'])
+        > :where([data-part='drawing'])
+        :where([data-series-index], [data-reference-index]),
+      &
+        > :where([data-part='plot'])
+        > :where([data-part='readout-band'])
+        > :where([data-part='readout'])
+        > :where([data-series-index]) {
         color: CanvasText;
       }
 
-      & :where([data-part='tick'], [data-part='axis-title']) {
+      &
+        > :where([data-part='plot'])
+        > :where([data-part='drawing'])
+        :where([data-part='tick'], [data-part='axis-title']) {
         fill: CanvasText;
       }
 
-      & :where([data-part='reference-line-casing'], [data-part='value-label']) {
+      &
+        > :where([data-part='plot'])
+        > :where([data-part='drawing'])
+        :where([data-part='reference-line-casing'], [data-part='value-label']) {
         stroke: Canvas;
       }
 
       /* Every square would be the same color. */
-      & :where([data-part='readout-row'])::before {
+      &
+        > :where([data-part='plot'])
+        > :where([data-part='readout-band'])
+        > :where([data-part='readout'])
+        > :where([data-part='readout-row'])::before {
         display: none;
       }
 
-      & :where([data-part='cell'][data-focus-visible]) {
+      &
+        > :where([data-part='plot'])
+        > :where([data-part='grid'])
+        > :where([data-part='row'])
+        > :where([data-part='cell'][data-focus-visible]) {
         outline-color: Highlight;
       }
     }

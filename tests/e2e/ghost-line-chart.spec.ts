@@ -1,7 +1,11 @@
 import type { CDPSession, Locator, Page } from '@playwright/test'
 
 import { axeScan, expectNoAxeViolations } from '../support/axe'
-import { doubleTextSize, expectChartTextFits } from '../support/chart-text'
+import {
+  doubleTextSize,
+  expectChartTextFits,
+  nestedChartStyleChanges,
+} from '../support/chart-text'
 import { waitForExamplePreview } from '../support/examples'
 import {
   expect,
@@ -643,6 +647,22 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
         }
       }
     }
+  })
+
+  test('the themed recipe does not reach a chart in a slot', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/themed',
+    )
+    const chart = preview.locator('[data-ghost-line-chart]').first()
+    // Inspecting a value adds the readout to the parts that are compared.
+    await chart.getByRole('gridcell').first().focus()
+    await expect(chart.locator('[data-part="readout"]')).toBeVisible()
+    expect(await nestedChartStyleChanges(chart)).toEqual([])
   })
 
   test('KPI tiles: Week 4 deltas in words, No data, not comparable, no Tab stops', async ({

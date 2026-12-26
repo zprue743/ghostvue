@@ -113,3 +113,61 @@ export async function expectChartTextFits(
     await page.keyboard.press(next)
   }
 }
+
+/**
+ * Compares a chart that has no recipe of its own inside the `empty` part of a
+ * themed chart with the same chart outside it. The recipe must not reach it.
+ */
+export async function nestedChartStyleChanges(
+  root: Locator,
+): Promise<string[]> {
+  return root.evaluate((element) => {
+    const properties = [
+      'color',
+      'fill',
+      'stroke',
+      'opacity',
+      'display',
+      'position',
+      'border-top',
+      'border-top-left-radius',
+      'background-color',
+      'outline',
+      'box-shadow',
+      'cursor',
+      'padding-top',
+      'font-size',
+      'font-weight',
+      'text-decoration-line',
+      'white-space',
+    ]
+    const copy = element.cloneNode(true)
+    if (!(copy instanceof HTMLElement)) return ['No chart']
+    for (const name of copy.getAttributeNames())
+      if (name.startsWith('data-ghost-')) copy.removeAttribute(name)
+    const read = (parent: Element) => {
+      // Inherited values are the same in both places.
+      const host = document.createElement('div')
+      host.style.cssText =
+        'all: initial; display: block; color: rgb(1, 2, 3); font-size: 16px'
+      host.append(copy)
+      parent.append(host)
+      const styles = [...copy.querySelectorAll('[data-part]')].map((part) => {
+        const style = getComputedStyle(part)
+        return `${part.getAttribute('data-part') ?? ''}: ${properties
+          .map((property) => `${property} ${style.getPropertyValue(property)}`)
+          .join('; ')}`
+      })
+      host.remove()
+      return styles
+    }
+    const empty = document.createElement('div')
+    empty.dataset['part'] = 'empty'
+    element.append(empty)
+    const nested = read(empty)
+    empty.remove()
+    const outside = read(document.body)
+    if (outside.length === 0) return ['No parts']
+    return nested.filter((style, index) => style !== outside[index])
+  })
+}

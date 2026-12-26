@@ -251,7 +251,7 @@
       },
       {
         "name": "scroller",
-        "description": "Region around the table that scrolls sideways. A focused cell is scrolled into view, clear of headers that stay in place."
+        "description": "Region around the table that scrolls sideways, named by label. A focused cell is scrolled into view, clear of headers that stay in place."
       },
       {
         "name": "grid",

@@ -141,6 +141,10 @@ describe('structure', () => {
       'aria-readonly': 'true',
       'aria-describedby': part('summary')[0]?.attributes('id'),
     })
+    expect(part('scroller')[0]?.attributes()).toMatchObject({
+      role: 'region',
+      'aria-label': 'Requests',
+    })
     expect(texts('column-header')).toEqual([
       'Weekday',
       '09:00',
