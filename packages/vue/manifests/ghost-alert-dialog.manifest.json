@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostAlertDialog",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless confirmation for one action, built on GhostDialog. It calls the action once, waits for the promise it returns and then closes. Meanwhile neither Cancel nor Escape closes it, and a second press does nothing. A failed action keeps the dialog open with a message, and the confirm button retries. Focus starts on Cancel, or on an element with data-autofocus in the default slot.",
   "summary": "Confirmation dialog that runs one action and waits for it.",
+  "relations": {
+    "family": "alert-dialog",
+    "root": "GhostAlertDialog"
+  },
   "props": [
     {
       "name": "action",
@@ -62,7 +66,6 @@
     {
       "name": "portalTo",
       "type": "GhostPortalTarget",
-      "default": "body",
       "required": false,
       "description": "Teleport target of the surface and the backdrop.",
       "deprecated": false
@@ -100,6 +103,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
       "props": [
         {
           "name": "pending",
@@ -111,6 +115,7 @@
     },
     {
       "name": "trigger",
+      "receivesBindings": true,
       "props": [
         {
           "name": "open",
@@ -122,6 +127,23 @@
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div",
+    "attributesPart": "content"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "default"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST123",
+    "GHOST215"
+  ],
   "styling": {
     "parts": [
       {

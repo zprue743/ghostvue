@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostAlertDialog",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed alert dialog: the headless GhostAlertDialog on the themed dialog surface, with themed buttons and a spinner in the confirm button while the action runs. Importing it loads the default stylesheet.",
   "summary": "Styled confirmation dialog that runs one action and waits for it.",
+  "relations": {
+    "family": "alert-dialog",
+    "root": "GhostAlertDialog",
+    "wraps": {
+      "name": "GhostAlertDialog",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "action",
@@ -108,6 +116,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
       "props": [
         {
           "name": "pending",
@@ -119,6 +128,7 @@
     },
     {
       "name": "trigger",
+      "receivesBindings": true,
       "props": [
         {
           "name": "open",

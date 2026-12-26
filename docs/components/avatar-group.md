@@ -39,15 +39,16 @@ whole list. The count is `total` minus the shown avatars.
 
 The `overflow` slot replaces the count. Here it is a button that opens a
 [popover](./popover.md) with the hidden people. The slot replaces the hidden
-label too, so give your control a name; `label` has the default one.
+label too, so give your control a name.
 
+The slot props are `hiddenItems`, `hiddenCount` and `label`, the default name.
 `hiddenItems` holds the loaded people who are not shown. With `total`, that can
 be fewer than `hiddenCount`.
 
 ## Links to each person {#item-slot}
 
-The `item` slot replaces one avatar and its hidden name. Extra fields on your
-items keep their type:
+The `item` slot replaces one avatar and its hidden name. Its slot props are `item`
+and `index`, and extra fields on your items keep their type:
 
 ```vue
 <GhostAvatarGroup :items="authors" aria-label="Authors">
@@ -151,9 +152,9 @@ Select on these attributes instead of element structure. They are stable public 
 | `messages` | `Partial<GhostAvatarGroupMessages>` | `"{}"`   | Text overrides, merged over the defaults.                                                               |
 | `total`    | `number`                            | —        | The real size of the group when `items` holds only some of it. Ignored when it is below `items.length`. |
 
-| Slot       | Slot props | Description                                                                                                                          |
-| ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `item`     | —          | One person. Replaces the avatar and its hidden name, so it supplies the name. Nothing around it is hidden from assistive technology. |
-| `overflow` | —          | The count of hidden people. Replaces the visible count and its hidden label.                                                         |
+| Slot       | Slot props                                                              | Description                                                                                                                          |
+| ---------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `item`     | `index: number`, `item: TItem`                                          | One person. Replaces the avatar and its hidden name, so it supplies the name. Nothing around it is hidden from assistive technology. |
+| `overflow` | `hiddenCount: number`, `hiddenItems: readonly TItem[]`, `label: string` | The count of hidden people. Replaces the visible count and its hidden label.                                                         |
 
 <!-- @generated docs-api:vue/ghost-avatar-group end -->

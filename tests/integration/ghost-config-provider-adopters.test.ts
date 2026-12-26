@@ -320,6 +320,17 @@ const submenu: Surface = (library, content) =>
     ]),
   ])
 
+const alertDialog: Surface = (library, content) =>
+  h(part(library, 'GhostAlertDialog'), {
+    'data-testid': 'surface',
+    defaultOpen: true,
+    title: 'Delete project?',
+    description: 'This cannot be undone.',
+    confirmLabel: 'Delete',
+    action: () => undefined,
+    ...content,
+  })
+
 /** Narrow viewport, where the panel is a drawer. */
 const shell: Surface = (library, content) =>
   h(part(library, 'GhostNavigationShell'), { open: true }, () => [
@@ -356,6 +367,7 @@ describe.each(layers)('teleported surfaces, %s', (_layer, library) => {
     ...rows,
     ...Object.entries(backdrops),
     ...Object.entries({
+      GhostAlertDialog: alertDialog,
       GhostSubmenuContent: submenu,
       GhostNavigationShellPanel: shell,
     }),

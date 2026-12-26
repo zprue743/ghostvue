@@ -74,6 +74,31 @@ const chicago = (local: string) =>
   parseZonedDateTime(`2027-06-08T${local}-05:00[America/Chicago]`)
 
 const rows: Record<Family, Row> = {
+  alertDialog: {
+    render: (part, props) =>
+      h(part('GhostAlertDialog'), {
+        defaultOpen: true,
+        title: 'Delete project?',
+        description: 'This cannot be undone.',
+        confirmLabel: 'Delete',
+        action: () => undefined,
+        ...props,
+      }),
+    member: 'cancel',
+    fallback: 'Cancel',
+  },
+  avatarGroup: {
+    render: (part, props) =>
+      h(part('GhostAvatarGroup'), {
+        'aria-label': 'Reviewers',
+        items: [{ id: 'ada', name: 'Ada' }],
+        total: 3,
+        ...props,
+      }),
+    member: 'overflow',
+    callable: true,
+    fallback: '2 more',
+  },
   barChart: {
     render: (part, props) =>
       h(part('GhostBarChart'), {

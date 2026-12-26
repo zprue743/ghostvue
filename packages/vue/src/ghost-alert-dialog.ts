@@ -47,10 +47,10 @@ export interface GhostAlertDialogProps {
    */
   returnFocus?: (() => HTMLElement | null) | undefined
   /**
-   * Teleport target of the surface and the backdrop.
-   * @default 'body'
+   * Teleport target of the surface and the backdrop. When not set, the nearest
+   * `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
   /**
    * Text overrides, merged over the defaults.
    * @default {}

@@ -8,11 +8,11 @@ import {
   GhostMeter,
   type GhostMeterExposed,
 } from '../../packages/themes/src/ghost-meter'
-import { compileThemeTokens } from '../../packages/themes/scripts/lib/compile-tokens.js'
 import {
   defineTheme,
   FLAGSHIP_THEME_INPUTS,
 } from '../../packages/themes/scripts/lib/define-theme.js'
+import { compileThemeTokens } from '../../packages/themes/scripts/lib/token-files.js'
 import { wcagContrastRatio } from '../support/wcag-contrast'
 
 const css = readFileSync(

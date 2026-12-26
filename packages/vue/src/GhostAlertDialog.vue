@@ -15,6 +15,7 @@ import type {
   GhostAlertDialogSlots,
 } from './ghost-alert-dialog'
 import type { GhostButtonExposed } from './ghost-button'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostDialogContentExposed } from './ghost-dialog'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import GhostButton from './GhostButton.vue'
@@ -40,7 +41,7 @@ const props = withDefaults(
     defaultOpen: false,
     confirmDisabled: false,
     returnFocus: undefined,
-    portalTo: 'body',
+    portalTo: undefined,
     messages: () => ({}),
   },
 )
@@ -55,6 +56,8 @@ const scopeAttrs = useConsumerScopeAttrs()
 const content = useTemplateRef<GhostDialogContentExposed>('content')
 const cancelButton = useTemplateRef<GhostButtonExposed>('cancelButton')
 const confirmButton = useTemplateRef<GhostButtonExposed>('confirmButton')
+
+const configMessages = useConfigMessages('alertDialog', () => props.messages)
 
 const isOpen = useControllableState<boolean>({
   prop: () => props.open,
@@ -126,7 +129,8 @@ async function confirm(): Promise<void> {
   if (run !== current) return
   endRun()
   if (failure) {
-    const failed = props.messages.failed ?? 'That did not work. Try again.'
+    const failed =
+      configMessages.value?.failed ?? 'That did not work. Try again.'
     error.value = typeof failed === 'function' ? failed(failure.error) : failed
   } else {
     isOpen.value = false
@@ -172,7 +176,7 @@ const blocked = { 'aria-disabled': 'true', 'data-state': 'disabled' } as const
       </div>
       <div role="alert" data-part="error">{{ error }}</div>
       <span role="status" :style="visuallyHiddenStyle">{{
-        pending ? (messages.pending ?? 'Working') : ''
+        pending ? (configMessages?.pending ?? 'Working') : ''
       }}</span>
       <div data-part="actions">
         <GhostButton
@@ -180,7 +184,7 @@ const blocked = { 'aria-disabled': 'true', 'data-state': 'disabled' } as const
           data-part="cancel"
           v-bind="pending ? blocked : {}"
           @click="requestOpen(false)"
-          >{{ messages.cancel ?? 'Cancel' }}</GhostButton
+          >{{ configMessages?.cancel ?? 'Cancel' }}</GhostButton
         >
         <GhostButton
           ref="confirmButton"

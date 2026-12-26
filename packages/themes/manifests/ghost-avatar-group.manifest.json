@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostAvatarGroup",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed avatar group: the headless GhostAvatarGroup with overlapping themed avatars and a round count. Importing it loads the default stylesheet and scopes styles to this instance.",
   "summary": "Styled row of overlapping avatars with a count.",
+  "relations": {
+    "family": "avatar-group",
+    "root": "GhostAvatarGroup",
+    "wraps": {
+      "name": "GhostAvatarGroup",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "items",
@@ -50,12 +58,43 @@
   "slots": [
     {
       "name": "item",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostAvatarGroupItemSlotProps<TItem>",
+      "props": [
+        {
+          "name": "index",
+          "type": "number",
+          "description": "Slot prop `index`."
+        },
+        {
+          "name": "item",
+          "type": "TItem",
+          "description": "Slot prop `item`."
+        }
+      ],
       "description": "One person. Replaces the avatar and its hidden name, so it supplies the name. Nothing around it is hidden from assistive technology."
     },
     {
       "name": "overflow",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostAvatarGroupOverflowSlotProps<TItem>",
+      "props": [
+        {
+          "name": "hiddenCount",
+          "type": "number",
+          "description": "The number of people who are not shown."
+        },
+        {
+          "name": "hiddenItems",
+          "type": "readonly TItem[]",
+          "description": "The loaded people who are not shown. Shorter than the count with `total`."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "`messages.overflow` for the count."
+        }
+      ],
       "description": "The count of hidden people. Replaces the visible count and its hidden label."
     }
   ],

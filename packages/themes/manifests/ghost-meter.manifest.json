@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostMeter",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed meter: the headless GhostMeter with the track of GhostProgress. The fill is the accent color without a level, and the success, warning or danger color for optimum, suboptimum and critical. Say the level in text as well. Importing it loads the default stylesheet and scopes styles to this instance.",
   "summary": "Styled meter bar whose color follows the level.",
+  "relations": {
+    "family": "meter",
+    "root": "GhostMeter",
+    "wraps": {
+      "name": "GhostMeter",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "high",

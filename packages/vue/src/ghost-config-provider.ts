@@ -12,6 +12,8 @@ import {
   type Ref,
 } from 'vue'
 
+import type { GhostAlertDialogMessages } from './ghost-alert-dialog'
+import type { GhostAvatarGroupMessages } from './ghost-avatar-group'
 import type { BarChartMessages } from './ghost-bar-chart'
 import type { BoardMessages } from './ghost-board'
 import type { GhostCodeBlockMessages } from './ghost-code-block'
@@ -47,6 +49,8 @@ export type GhostLinkResolver = (
  * left out keeps the string of the next provider out, then the English default.
  */
 export interface GhostConfigMessages {
+  alertDialog?: Partial<GhostAlertDialogMessages> | undefined
+  avatarGroup?: Partial<GhostAvatarGroupMessages> | undefined
   barChart?: Partial<BarChartMessages> | undefined
   board?: Partial<BoardMessages> | undefined
   codeBlock?: Partial<GhostCodeBlockMessages> | undefined

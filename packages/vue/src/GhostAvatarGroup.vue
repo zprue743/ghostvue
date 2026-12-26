@@ -8,6 +8,7 @@ import type {
   GhostAvatarGroupProps,
   GhostAvatarGroupSlots,
 } from './ghost-avatar-group'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import GhostAvatar from './GhostAvatar.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
@@ -33,6 +34,8 @@ defineSlots<GhostAvatarGroupSlots<TItem>>()
 const attrs = useAttrs()
 const element = useTemplateRef<HTMLUListElement>('element')
 
+const configMessages = useConfigMessages('avatarGroup', () => props.messages)
+
 const shownItems = computed(() => {
   const { items, max } = props
   // `NaN >= 0` is false too, so every unusable `max` shows everyone.
@@ -42,7 +45,7 @@ const shownItems = computed(() => {
 })
 
 const hidden = computed(() => {
-  const { items, total, messages } = props
+  const { items, total } = props
   const size =
     total !== undefined && Number.isFinite(total)
       ? Math.max(Math.floor(total), items.length)
@@ -51,7 +54,9 @@ const hidden = computed(() => {
   return {
     hiddenItems: items.slice(shownItems.value.length),
     hiddenCount,
-    label: messages.overflow?.(hiddenCount) ?? `${String(hiddenCount)} more`,
+    label:
+      configMessages.value?.overflow?.(hiddenCount) ??
+      `${String(hiddenCount)} more`,
   }
 })
 
