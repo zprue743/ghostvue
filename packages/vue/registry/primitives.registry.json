@@ -102,7 +102,10 @@
     "pie-chart",
     "mention",
     "tree-select",
-    "color-picker"
+    "color-picker",
+    "form-error-summary",
+    "time-picker",
+    "date-time-picker"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -466,7 +469,10 @@
     "ghost-prompt-composer.css",
     "ghost-mention.css",
     "ghost-tree-select.css",
-    "ghost-color-picker.css"
+    "ghost-color-picker.css",
+    "ghost-form-error-summary.css",
+    "ghost-time-picker.css",
+    "ghost-date-time-picker.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

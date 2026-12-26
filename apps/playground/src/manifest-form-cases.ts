@@ -2,6 +2,7 @@ import { h, mergeProps, type Component, type FunctionalComponent } from 'vue'
 
 import {
   CalendarDate,
+  CalendarDateTime,
   GhostButton,
   GhostCheckbox,
   GhostCheckboxCard,
@@ -16,6 +17,7 @@ import {
   GhostColorPickerTrigger,
   GhostDatePicker,
   GhostDatePickerInput,
+  GhostDateTimePicker,
   GhostEditable,
   GhostFileUpload,
   GhostFileUploadTrigger,
@@ -38,10 +40,13 @@ import {
   GhostSwitch,
   GhostTagsInput,
   GhostTextarea,
+  GhostTimePicker,
+  GhostTimePickerInput,
   GhostTransfer,
   GhostTreeSelect,
   GhostTreeSelectContent,
   GhostTreeSelectTrigger,
+  Time,
 } from '@ghostvue/vue'
 
 /**
@@ -169,6 +174,15 @@ export const manifestFormCases: Readonly<Record<string, ManifestFormCase>> = {
   GhostColorPicker: colorPicker,
   GhostCombobox: combobox,
   GhostDatePicker: datePicker,
+  GhostDateTimePicker: {
+    component: GhostDateTimePicker as Component,
+    initial: new CalendarDateTime(2026, 1, 1, 9),
+    other: new CalendarDateTime(2026, 1, 2, 9),
+    children: () => [
+      h(GhostDatePickerInput, { 'aria-label': 'Date' }),
+      h(GhostTimePickerInput, { 'aria-label': 'Time' }),
+    ],
+  },
   GhostEditable: {
     component: GhostEditable,
     props: { label: 'Control' },
@@ -235,6 +249,12 @@ export const manifestFormCases: Readonly<Record<string, ManifestFormCase>> = {
     props: label,
     initial: 'a',
     other: 'b',
+  },
+  GhostTimePicker: {
+    component: GhostTimePicker,
+    initial: new Time(9),
+    other: new Time(10),
+    children: () => h(GhostTimePickerInput, label),
   },
   GhostTransfer: {
     component: GhostTransfer,

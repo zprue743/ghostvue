@@ -78,10 +78,6 @@ const inputId = computed(() => {
     : generatedId.value
 })
 
-const pairParts = computed<readonly GhostDatePickerPart[]>(() =>
-  props.part === 'single' ? ['single'] : ['start', 'end'],
-)
-
 const partErrors = computed(() => context.errorsFor(props.part))
 const isDisabled = computed(() => context.isDisabled.value || props.disabled)
 const isInvalid = computed(() => props.invalid || partErrors.value.length > 0)
@@ -115,8 +111,11 @@ function handleInput(event: Event): void {
   }
 }
 
-function hasDirtyPair(): boolean {
-  return pairParts.value.some((part) => context.isDirty(part))
+/** Escape reverts both inputs of a range. */
+function hasDirtyText(): boolean {
+  return props.part === 'single'
+    ? context.isDirty('single')
+    : context.isDirty('start') || context.isDirty('end')
 }
 
 function handleKeydown(event: KeyboardEvent): void {
@@ -130,13 +129,13 @@ function handleKeydown(event: KeyboardEvent): void {
   // its error behind, and that error would block the form.
   if (event.key === 'Enter') {
     // Commit instead of letting this keystroke submit the form implicitly.
-    if (hasDirtyPair()) event.preventDefault()
+    if (context.pending.value) event.preventDefault()
     context.commitText()
     return
   }
   if (event.key === 'Escape' && !context.isOpen.value) {
     // Consumed so an enclosing dialog does not also close on this Escape.
-    if (hasDirtyPair()) event.preventDefault()
+    if (hasDirtyText()) event.preventDefault()
     context.revertText()
   }
 }
@@ -154,7 +153,7 @@ function handleBlur(event: FocusEvent): void {
   ) {
     return
   }
-  context.commitText()
+  context.handleFocusOut(event)
 }
 
 function handleInvalid(event: Event): void {

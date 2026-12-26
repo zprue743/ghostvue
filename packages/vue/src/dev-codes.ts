@@ -905,6 +905,41 @@ export const ghostCodes = {
       'GhostFieldset "{id}" has no legend, so screen readers do not say what its fields belong to. Fill the legend slot, or pass aria-label or aria-labelledby.',
     relatedDocs: './components/fieldset.md#name-the-group',
   },
+  GHOST173: {
+    level: 'warn',
+    title: 'GhostFormErrorSummary in a form context made by hand',
+    message:
+      'GhostFormErrorSummary renders nothing here, because the form context it found does not come from GhostForm or useGhostForm. Put it inside one of those.',
+    relatedDocs: './components/form-error-summary.md#basic-use',
+  },
+  GHOST174: {
+    level: 'warn',
+    title: 'GhostFormErrorSummary entry without a control to focus',
+    message:
+      'GhostFormErrorSummary found no enabled, visible control for "{path}" after its entry was pressed. Show the field in a select handler. If that takes longer than one update, call preventDefault() in it and focusItem("{path}") once the field is there.',
+    relatedDocs: './components/form-error-summary.md#fields-that-are-not-shown',
+  },
+  GHOST175: {
+    level: 'warn',
+    title: 'GhostTimePicker misconfigured',
+    message:
+      'GhostTimePicker accepts no time and does not open its list: {problem}. Make a value with new Time(9, 30) or parseTime("09:30"), both exported from @ghostvue/vue.',
+    relatedDocs: './components/time-picker.md#api',
+  },
+  GHOST176: {
+    level: 'warn',
+    title: 'Repeated time without a choice',
+    message:
+      '{time} occurs twice on this date, because clocks go back, and GhostDateTimePicker has no GhostDateTimePickerOccurrence to ask which one is meant. The time cannot be committed. Add the part after the time field. If your own control uses the occurrences and chooseOccurrence slot props, ignore this warning.',
+    relatedDocs: './components/date-time-picker.md#clock-changes',
+  },
+  GHOST177: {
+    level: 'warn',
+    title: 'GhostDateTimePicker misconfigured',
+    message:
+      'GhostDateTimePicker accepts no value and opens no popup: {problem}. Make a value with parseDateTime() or parseZonedDateTime(), both exported from @ghostvue/vue.',
+    relatedDocs: './components/date-time-picker.md#api',
+  },
   // Reserved range GHOST180–GHOST189: AI chat components
   GHOST180: {
     level: 'warn',

@@ -85,6 +85,10 @@ const changes: Record<string, (form: Locator, page: Page) => Promise<void>> = {
     await form.getByRole('textbox').fill('2026-01-09')
     await form.getByRole('textbox').press('Tab')
   },
+  async GhostDateTimePicker(form) {
+    await form.getByRole('textbox', { name: 'Date' }).fill('2026-01-09')
+    await form.getByRole('textbox', { name: 'Date' }).press('Enter')
+  },
   async GhostEditable(form) {
     await form.locator('[data-part=trigger]').click()
     await form.getByRole('textbox').fill('c')
@@ -124,6 +128,10 @@ const changes: Record<string, (form: Locator, page: Page) => Promise<void>> = {
   async GhostTagsInput(form) {
     await form.getByRole('textbox').fill('c')
     await form.getByRole('textbox').press('Enter')
+  },
+  async GhostTimePicker(form) {
+    await form.getByRole('textbox').fill('11:00 AM')
+    await form.getByRole('textbox').press('Tab')
   },
   async GhostTransfer(form) {
     await form.getByRole('option', { name: 'b' }).click()

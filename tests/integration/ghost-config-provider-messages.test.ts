@@ -256,6 +256,16 @@ const rows: Record<Family, Row> = {
     // An announcement keeps its words until the next one.
     act: selectRowRange,
   },
+  dateTimePicker: {
+    render: (part, props) =>
+      h(part('GhostDateTimePicker'), props, () => [
+        h(part('GhostDatePickerInput'), { 'aria-label': 'Date' }),
+        h(part('GhostTimePickerInput'), { 'aria-label': 'Time' }),
+        h(part('GhostTimePickerTrigger')),
+      ]),
+    member: 'trigger',
+    fallback: 'Choose a time',
+  },
   diff: {
     render: (part, props) =>
       h(part('GhostDiff'), { before: 'a\n', after: 'a\n', ...props }),
@@ -304,6 +314,27 @@ const rows: Record<Family, Row> = {
     member: 'opened',
     callable: true,
     fallback: 'Actions available',
+  },
+  formErrorSummary: {
+    render: (part, props) =>
+      h(
+        headless.GhostForm,
+        {
+          schema: {
+            '~standard': {
+              version: 1,
+              vendor: 'test',
+              validate: (value: unknown) => ({ value }),
+            },
+          },
+          values: {},
+          initialIssues: [{ message: 'Not saved.' }],
+        },
+        () => [h(part('GhostFormErrorSummary'), props)],
+      ),
+    member: 'title',
+    callable: true,
+    fallback: 'There is a problem',
   },
   gantt: {
     render: (part, props) =>
@@ -463,6 +494,15 @@ const rows: Record<Family, Row> = {
     member: 'removeLabel',
     callable: true,
     fallback: 'Remove bug',
+  },
+  timePicker: {
+    render: (part, props) =>
+      h(part('GhostTimePicker'), props, () => [
+        h(part('GhostTimePickerInput'), { 'aria-label': 'Start' }),
+        h(part('GhostTimePickerTrigger')),
+      ]),
+    member: 'trigger',
+    fallback: 'Choose a time',
   },
   toolCall: {
     render: (part, props) =>

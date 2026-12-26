@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "time-picker",
+  "docs": {
+    "title": "GhostTimePicker",
+    "specStatus": "approved",
+    "link": "/components/time-picker",
+    "specLink": "/specs/time-picker",
+    "category": "forms",
+    "sidebarLabel": "Time picker"
+  },
+  "vueBarrel": [
+    "export { default as GhostTimePicker } from './GhostTimePicker.vue'",
+    "export { default as GhostTimePickerInput } from './GhostTimePickerInput.vue'",
+    "export { default as GhostTimePickerTrigger } from './GhostTimePickerTrigger.vue'",
+    "export { default as GhostTimePickerContent } from './GhostTimePickerContent.vue'",
+    "export { useGhostTimePicker } from './use-ghost-time-picker'",
+    "export { parseTime, Time } from './time-picker-public-time'",
+    "export type {\n  GhostTimePickerContentProps,\n  GhostTimePickerError,\n  GhostTimePickerErrorCode,\n  GhostTimePickerHourCycle,\n  GhostTimePickerInputExposed,\n  GhostTimePickerInputProps,\n  GhostTimePickerMessages,\n  GhostTimePickerOption,\n  GhostTimePickerPartExposed,\n  GhostTimePickerProps,\n  GhostTimePickerSlotProps,\n  GhostTimePickerValue,\n  UseGhostTimePickerOptions,\n  UseGhostTimePickerReturn,\n} from './ghost-time-picker'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostTimePicker,\n  type GhostTimePickerError,\n  type GhostTimePickerHourCycle,\n  type GhostTimePickerMessages,\n  type GhostTimePickerSlotProps,\n  type GhostTimePickerValue,\n} from './ghost-time-picker'",
+    "export {\n  GhostTimePickerInput,\n  type GhostTimePickerInputExposed,\n  type GhostTimePickerInputSize,\n} from './ghost-time-picker-input'",
+    "export {\n  GhostTimePickerTrigger,\n  type GhostTimePickerPartExposed,\n} from './ghost-time-picker-trigger'",
+    "export {\n  GhostTimePickerContent,\n  type GhostTimePickerOption,\n} from './ghost-time-picker-content'",
+    "export { parseTime, Time } from '@ghostvue/vue'"
+  ],
+  "examples": [
+    {
+      "id": "time-picker/basic",
+      "title": "Opening hours",
+      "description": "A meeting time between 8:00 AM and 6:00 PM, typed or picked.",
+      "layer": "themed"
+    },
+    {
+      "id": "time-picker/appointment",
+      "title": "Appointment slots",
+      "description": "15-minute steps with booked times, inside GhostForm.",
+      "layer": "themed"
+    },
+    {
+      "id": "time-picker/night-shift",
+      "title": "Night shift",
+      "description": "A range that runs through midnight, shown in 24-hour text.",
+      "layer": "themed"
+    },
+    {
+      "id": "time-picker/headless",
+      "title": "Headless",
+      "description": "The unstyled parts with a custom option and your own CSS.",
+      "layer": "headless"
+    }
+  ]
+}

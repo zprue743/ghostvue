@@ -28,6 +28,11 @@ import type { GhostDiffMessages } from './ghost-diff'
 import type { GhostEditableMessages } from './ghost-editable'
 import type { GhostFileUploadMessages } from './ghost-file-upload'
 import type { GhostFloatingActionBarMessages } from './ghost-floating-action-bar'
+import type { GhostDateTimePickerMessages } from './ghost-date-time-picker'
+import type { GhostDiffMessages } from './ghost-diff'
+import type { GhostEditableMessages } from './ghost-editable'
+import type { GhostFileUploadMessages } from './ghost-file-upload'
+import type { GhostFormErrorSummaryMessages } from './ghost-form-error-summary'
 import type { GanttMessages } from './ghost-gantt'
 import type { LineChartMessages } from './ghost-line-chart'
 import type { GhostLinkElement } from './ghost-link'
@@ -44,6 +49,7 @@ import type { GhostSelectMessages } from './ghost-select'
 import type { GhostSliderMessages } from './ghost-slider'
 import type { GhostSparklineMessages } from './ghost-sparkline'
 import type { GhostTagsInputMessages } from './ghost-tags-input'
+import type { GhostTimePickerMessages } from './ghost-time-picker'
 import type { GhostToolCallMessages } from './ghost-tool-call'
 import type { GhostTransferMessages } from './ghost-transfer'
 import type { GhostTreeSelectMessages } from './ghost-tree-select'
@@ -83,6 +89,11 @@ export interface GhostConfigMessages {
   editable?: Partial<GhostEditableMessages> | undefined
   fileUpload?: Partial<GhostFileUploadMessages> | undefined
   floatingActionBar?: Partial<GhostFloatingActionBarMessages> | undefined
+  dateTimePicker?: Partial<GhostDateTimePickerMessages> | undefined
+  diff?: Partial<GhostDiffMessages> | undefined
+  editable?: Partial<GhostEditableMessages> | undefined
+  fileUpload?: Partial<GhostFileUploadMessages> | undefined
+  formErrorSummary?: Partial<GhostFormErrorSummaryMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined
   mention?: Partial<GhostMentionMessages> | undefined
@@ -97,6 +108,7 @@ export interface GhostConfigMessages {
   slider?: Partial<GhostSliderMessages> | undefined
   sparkline?: Partial<GhostSparklineMessages> | undefined
   tagsInput?: Partial<GhostTagsInputMessages> | undefined
+  timePicker?: Partial<GhostTimePickerMessages> | undefined
   toolCall?: Partial<GhostToolCallMessages> | undefined
   transfer?: Partial<GhostTransferMessages> | undefined
   treeSelect?: Partial<GhostTreeSelectMessages> | undefined

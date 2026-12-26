@@ -356,8 +356,19 @@ export interface UseGhostDatePickerReturn {
   applyFormReset: () => void
 }
 
+/** What the parts show of an error. Each root has its own codes. */
+export type GhostDatePickerShownError = Pick<GhostDatePickerError, 'message'>
+
 /** Internal context shared by DatePicker parts. */
-export interface GhostDatePickerContext extends UseGhostDatePickerReturn {
+export interface GhostDatePickerContext extends Omit<
+  UseGhostDatePickerReturn,
+  'errors' | 'errorsFor'
+> {
+  errorsFor: (part: GhostDatePickerPart) => readonly GhostDatePickerShownError[]
+  /** The trigger opens the calendar, after a check of the text. */
+  openFromTrigger: () => void
+  /** The input or the trigger lost focus. */
+  handleFocusOut: (event: FocusEvent) => void
   contentId: ComputedRef<string>
   hintId: ComputedRef<string>
   errorId: (part: GhostDatePickerPart) => string
@@ -370,7 +381,7 @@ export interface GhostDatePickerContext extends UseGhostDatePickerReturn {
   today: ComputedRef<CalendarDate | undefined>
   formatHint: ComputedRef<string>
   /** Errors to show in the open dialog's error summary (empty when hidden). */
-  summaryErrors: ComputedRef<GhostDatePickerError[]>
+  summaryErrors: ComputedRef<readonly GhostDatePickerShownError[]>
   /** Increments after each applied form reset so inputs resync their DOM. */
   resetVersion: Ref<number>
   registerInput: (
@@ -396,7 +407,9 @@ export interface GhostDatePickerContext extends UseGhostDatePickerReturn {
    * the input's host field. The input links the description only when this
    * is non-empty (spec FE2).
    */
-  describedErrorsFor: (part: GhostDatePickerPart) => GhostDatePickerError[]
+  describedErrorsFor: (
+    part: GhostDatePickerPart,
+  ) => readonly GhostDatePickerShownError[]
   /** Registered by `GhostDatePickerCalendar` while mounted. */
   calendarFocus: Ref<{
     ready: ComputedRef<boolean>

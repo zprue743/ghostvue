@@ -475,6 +475,15 @@ const context: GhostDatePickerContext = {
     inputs.value = next
   },
   inputElement: (part) => inputs.value[part] ?? null,
+  openFromTrigger() {
+    // Open even if the commit fails, so the calendar can correct invalid text.
+    // Cancelling keeps the invalid draft.
+    picker.commitText()
+    picker.openCalendar()
+  },
+  handleFocusOut() {
+    picker.commitText()
+  },
   setTriggerElement(element) {
     triggerElement.value = element
   },

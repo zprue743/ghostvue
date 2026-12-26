@@ -22,13 +22,15 @@ import {
   type GhostControlError,
   type GhostControlErrorSource,
   type GhostFormErrorBridge,
+  type GhostFormSummaryHandle,
 } from './control-error-bridge'
-import { afterNativeFormReset, afterNativeFormResetSettled } from './form-reset'
 import {
-  isDisabledElement,
-  isFocusable,
-  getTabbableElements,
-} from './get-tabbable-elements'
+  compareDocumentOrder,
+  findInvalidControl,
+  type GhostFormFieldEntry,
+} from './form-field-target'
+import { afterNativeFormReset, afterNativeFormResetSettled } from './form-reset'
+import { isFocusable } from './get-tabbable-elements'
 import {
   ghostFormContextKey,
   type GhostFormContext,
@@ -396,28 +398,6 @@ function resolveHtmlFormElement(
   return null
 }
 
-function focusFirstInvalidControl(formEl: HTMLFormElement): void {
-  const candidates = formEl.querySelectorAll<HTMLElement>(
-    '[aria-invalid="true"]',
-  )
-  for (const candidate of candidates) {
-    if (isDisabledElement(candidate)) {
-      continue
-    }
-    if (isFocusable(candidate)) {
-      candidate.focus()
-      return
-    }
-    // Composite hosts (such as GhostRadioGroup <fieldset aria-invalid="true">)
-    // are not themselves focusable; move focus to their first enabled tab stop.
-    const firstTabbable = getTabbableElements(candidate)[0]
-    if (firstTabbable && !isDisabledElement(firstTabbable)) {
-      firstTabbable.focus()
-      return
-    }
-  }
-}
-
 /**
  * Schema-backed form orchestration built on Standard Schema v1 (`~standard`),
  * progressive error visibility, monotonic async epochs, and native reset
@@ -540,7 +520,10 @@ export function useGhostForm<
     return errors ? resolveFieldMessages(formMessages, errors) : formMessages
   }
 
-  const controlErrorBridge: GhostFormErrorBridge = {
+  const mountedFields = shallowRef<readonly GhostFormFieldEntry[]>([])
+  const summaries = shallowRef<readonly GhostFormSummaryHandle[]>([])
+
+  const errorBridge: GhostFormErrorBridge = {
     register(path, source) {
       const entry: ControlSourceEntry = { path, source }
       controlSources.value = [...controlSources.value, entry]
@@ -550,10 +533,35 @@ export function useGhostForm<
         )
       }
     },
+    registerField(path, handle) {
+      const entry: GhostFormFieldEntry = { path, handle }
+      mountedFields.value = [...mountedFields.value, entry]
+      return () => {
+        mountedFields.value = mountedFields.value.filter(
+          (candidate) => candidate !== entry,
+        )
+      }
+    },
+    registerSummary(handle) {
+      summaries.value = [...summaries.value, handle]
+      return () => {
+        summaries.value = summaries.value.filter(
+          (candidate) => candidate !== handle,
+        )
+      }
+    },
+    fields: () => mountedFields.value,
+    summaries: () => summaries.value,
+    fieldErrors: () => fieldErrors.value,
+    formErrors: () => formErrors.value,
+    hasSubmitted: () => hasSubmittedState.value,
+    isAttempting: () => isSubmittingState.value || isFocusPending.value,
   }
 
   const isValidatingState = shallowRef(false)
   const isSubmittingState = shallowRef(false)
+  // A submit ended with errors and moves focus after the next DOM update.
+  const isFocusPending = shallowRef(false)
   const hasSubmittedState = shallowRef(false)
   const submitCountState = shallowRef(0)
   const isValidating = computed(() => isValidatingState.value)
@@ -1095,6 +1103,7 @@ export function useGhostForm<
 
     if (submitIssues.length > 0) {
       if (isCurrentSubmit(currentSubmitId)) {
+        isFocusPending.value = true
         isSubmittingState.value = false
       }
       const invalidPayload: GhostFormInvalidPayload<TValues> = {
@@ -1104,19 +1113,26 @@ export function useGhostForm<
         values: currentValues,
         event,
       }
-      options.onInvalid?.(invalidPayload)
+      try {
+        options.onInvalid?.(invalidPayload)
 
-      if (toValue(options.focusInvalidOnSubmit) ?? true) {
-        await nextTick()
-        const formEl = element.value
-        if (
-          formEl &&
-          formEl.isConnected &&
-          isCurrentValidation(runId) &&
-          isCurrentSubmit(currentSubmitId) &&
-          !isFocusInExternalTrappedScope(formEl)
-        ) {
-          focusFirstInvalidControl(formEl)
+        if (toValue(options.focusInvalidOnSubmit) ?? true) {
+          await nextTick()
+          const formEl = element.value
+          if (
+            formEl &&
+            formEl.isConnected &&
+            isCurrentValidation(runId) &&
+            isCurrentSubmit(currentSubmitId) &&
+            !isFocusInExternalTrappedScope(formEl) &&
+            !focusSummary()
+          ) {
+            findInvalidControl(formEl)?.focus()
+          }
+        }
+      } finally {
+        if (isCurrentSubmit(currentSubmitId)) {
+          isFocusPending.value = false
         }
       }
 
@@ -1130,6 +1146,8 @@ export function useGhostForm<
     const pendingWaits: Promise<void>[] = []
     const failures: unknown[] = []
     let isTracking = true
+    // The payload's helpers set this, which the type checker cannot see.
+    let hasReportedErrors = false as boolean
 
     // Each promise gets its rejection handler on registration, not when the
     // loop below reaches it: work added while an earlier batch is pending could
@@ -1169,12 +1187,14 @@ export function useGhostForm<
         ) {
           return
         }
+        hasReportedErrors ||= messages.length > 0
         setFieldErrors(target, messages)
       },
       setFormErrors(messages): void {
         if (!isCurrentSubmit(currentSubmitId)) {
           return
         }
+        hasReportedErrors ||= messages.length > 0
         setFormErrors(messages)
       },
       reset(): void {
@@ -1206,12 +1226,49 @@ export function useGhostForm<
       return { status: 'aborted' }
     }
 
+    // Errors from the handler end the attempt too. Only a summary moves focus
+    // for them, and only for someone who still waits at the form.
+    const showsSummary =
+      hasReportedErrors &&
+      isInvalid.value &&
+      summaries.value.length > 0 &&
+      (toValue(options.focusInvalidOnSubmit) ?? true)
+    isFocusPending.value = showsSummary
     isSubmittingState.value = false
+    if (showsSummary) {
+      await nextTick()
+      if (isCurrentSubmit(currentSubmitId)) {
+        if (isFocusInFormOrNowhere()) focusSummary()
+        isFocusPending.value = false
+      }
+    }
     if (failures.length > 0) {
       // Failures are recorded as they happen, so the first is the original.
       throw failures[0]
     }
     return { status: 'submitted', output }
+  }
+
+  function isFocusInFormOrNowhere(): boolean {
+    const formEl = element.value
+    if (!formEl?.isConnected) return false
+    const active = formEl.ownerDocument.activeElement
+    return (
+      !active || active === formEl.ownerDocument.body || formEl.contains(active)
+    )
+  }
+
+  /** Focuses the first summary that asks for it. */
+  function focusSummary(): boolean {
+    const [first] = summaries.value
+      .filter((summary) => summary.focusOnSubmit())
+      .flatMap((summary) => summary.element() ?? [])
+      .filter((summary) => isFocusable(summary))
+      .sort(compareDocumentOrder)
+    if (!first) return false
+    for (const summary of summaries.value) summary.silence()
+    first.focus()
+    return true
   }
 
   function clearAllErrorsState(): void {
@@ -1224,6 +1281,7 @@ export function useGhostForm<
     submitEpoch += 1
     isValidatingState.value = false
     isSubmittingState.value = false
+    isFocusPending.value = false
     hasSubmittedState.value = false
     submitCountState.value = 0
     revealedPaths.clear()
@@ -1479,7 +1537,7 @@ export function useGhostForm<
   }
 
   if (instance && (options.provideContext ?? true)) {
-    attachFormErrorBridge(contextValue, controlErrorBridge)
+    attachFormErrorBridge(contextValue, errorBridge)
     provide(ghostFormContextKey, contextValue)
   }
 
