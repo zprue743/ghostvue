@@ -420,6 +420,19 @@ an off-screen next stop revealed; nested popovers; a popover inside a modal
 the last stop; axe with focus outside the open popover. A unit test covers the
 shared neighbor helper.
 
+## Review for 0.9.0 (proposed) {#review-0-9-0}
+
+> [!IMPORTANT]
+> **Proposed, not approved.** The review adds nothing to `GhostPopover`.
+
+- **`disabled` on the root** is not added. A popover opens only from its
+  trigger's own press, so `disabled` on `GhostPopoverTrigger` already covers it.
+  A working button that does nothing would confuse people. Tooltips and hover
+  cards differ, because their trigger has another job; they get
+  [their own prop](/specs/tooltip#root-disabled).
+- **Arrows** are not added, for the
+  [reasons in the tooltip specification](/specs/tooltip#not-added-0-9-0).
+
 ## Open architectural questions
 
 None.
