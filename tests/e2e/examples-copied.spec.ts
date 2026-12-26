@@ -72,6 +72,13 @@ test.beforeAll(async () => {
     ...(Object.fromEntries(examples) as Record<string, CopiedFiles>),
     ...(Object.fromEntries(copies) as Record<string, CopiedFiles>),
     'board-columns': board,
+    // A server that a lost connection keeps away, as it does for `fetch`.
+    'billing-connection': change(
+      billing,
+      'billing-server.ts',
+      /^ {4}list\(\{.+\{\n/mu,
+      `$&if (!navigator.onLine) return Promise.reject(new TypeError('Failed to fetch'))\n`,
+    ),
     'without-provider': change(
       billing,
       'BillingApp.vue',
@@ -260,6 +267,53 @@ test.describe('copied screens', () => {
       expect(problems).toEqual([])
     })
   }
+
+  test('billing keeps its invoices when the connection is lost', async ({
+    page,
+    context,
+  }) => {
+    const problems = await open(page, 'billing-connection')
+    const section = page.getByRole('region', {
+      name: 'When the server says no',
+    })
+    const status = section.getByRole('status')
+    const table = section.getByRole('table', { name: 'Invoice reminders' })
+    const disputed = section.getByRole('button', {
+      name: 'Disputed',
+      exact: true,
+    })
+    const again = section.getByRole('button', { name: 'Try again' })
+    const lost =
+      'The server did not respond. Still showing unpaid invoices from before.'
+    await expect(status).toHaveText('2,300 unpaid invoices')
+    await table
+      .getByRole('checkbox', { name: 'Select invoice INV-2002' })
+      .focus()
+    await page.keyboard.press('Space')
+
+    await context.setOffline(true)
+    await disputed.focus()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText(lost)
+    await expect(disputed).toBeFocused()
+    await expect(table.getByRole('row', { name: /INV-2002/u })).toBeVisible()
+    await expect(section.getByText('1 selected', { exact: true })).toBeVisible()
+    await expectNoAxeViolations(page)
+
+    // Still no connection: the button stays, with focus, for the next try.
+    await again.focus()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText(lost)
+    await expect(again).toBeFocused()
+
+    await context.setOffline(false)
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('140 disputed invoices')
+    await expect(again).toHaveCount(0)
+    await expect(disputed).toBeFocused()
+    await expect(section.getByText('1 selected', { exact: true })).toBeVisible()
+    expect(problems).toEqual([])
+  })
 
   for (const [name, heading] of [
     ['deploy-console', 'Commands'],

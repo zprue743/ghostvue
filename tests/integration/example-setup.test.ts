@@ -1,14 +1,19 @@
 /** @vitest-environment node */
 
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path/posix'
+import { join, relative, resolve } from 'node:path/posix'
 
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 import { ghostExamples, ghostExampleSourcePath } from '../../examples/registry'
 import { exampleSandbox, sandboxExamplePath } from '../../examples/sandbox'
 import { exampleSetup, extraPackages } from '../../examples/setup'
-import { copiedScreen, installedPackages } from '../support/copied-app'
+import {
+  copiedScreen,
+  installedPackages,
+  type CopiedFiles,
+} from '../support/copied-app'
 
 const examples = ghostExamples.map(({ id, layer }) => ({
   id,
@@ -45,6 +50,56 @@ function packageOf(specifier: string): string {
 
 function withoutComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//gu, '')
+}
+
+/**
+ * Type errors in copied files, with the options of the project that
+ * `npm create vite` makes for Vue and TypeScript. The files exist only here,
+ * and GhostVue comes from source.
+ */
+function typeErrors(files: CopiedFiles): string[] {
+  const folder = resolve('.copied-screen/app')
+  const sources = new Map(
+    Object.entries(files).map(([path, text]) => [join(folder, path), text]),
+  )
+  const options: ts.CompilerOptions = {
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    target: ts.ScriptTarget.ESNext,
+    lib: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'],
+    types: [],
+    strict: true,
+    noEmit: true,
+    noUnusedLocals: true,
+    noUnusedParameters: true,
+    erasableSyntaxOnly: true,
+    noFallthroughCasesInSwitch: true,
+    verbatimModuleSyntax: true,
+    skipLibCheck: true,
+    paths: { '@ghostvue/vue': [resolve('packages/vue/src/index.ts')] },
+  }
+  const disk = ts.createCompilerHost(options)
+  delete disk.directoryExists
+  const host: ts.CompilerHost = {
+    ...disk,
+    fileExists: (path) => sources.has(path) || disk.fileExists(path),
+    readFile: (path) => sources.get(path) ?? disk.readFile(path),
+    getSourceFile: (path, version, ...rest) => {
+      const text = sources.get(path)
+      return text === undefined
+        ? disk.getSourceFile(path, version, ...rest)
+        : ts.createSourceFile(path, text, version)
+    },
+  }
+  const program = ts.createProgram([...sources.keys()], options, host)
+  return [...sources.keys()].flatMap((path) =>
+    ts
+      .getPreEmitDiagnostics(program, program.getSourceFile(path))
+      .map(
+        ({ messageText }) =>
+          `${relative(folder, path)}: ${ts.flattenDiagnosticMessageText(messageText, '\n')}`,
+      ),
+  )
 }
 
 describe('a copied example', () => {
@@ -247,5 +302,31 @@ describe('the source of an example screen', () => {
     visit('main.ts')
     expect(problems).toEqual([])
     expect(Object.keys(files).sort()).toEqual([...reached].sort())
+  })
+})
+
+describe('a copied screen', () => {
+  // This repository compiles with options that a new project leaves off. One of
+  // them, `exactOptionalPropertyTypes`, once hid errors that readers got.
+  it.each([
+    'billing',
+    'billing-headless',
+    'deploy-console',
+    'workspace-settings',
+  ])(
+    '%s has TypeScript files that compile in a new Vite project',
+    async (page) => {
+      const files = Object.entries(await copiedScreen(page)).filter(
+        ([path]) => path.endsWith('.ts') && !path.endsWith('main.ts'),
+      )
+      expect(files.length).toBeGreaterThan(0)
+      expect(typeErrors(Object.fromEntries(files))).toEqual([])
+    },
+  )
+
+  it('notices a type error', () => {
+    expect(
+      typeErrors({ 'one.ts': "export const one: number = 'one'\n" }),
+    ).toEqual([expect.stringMatching(/^one\.ts: Type 'string'/u)])
   })
 })

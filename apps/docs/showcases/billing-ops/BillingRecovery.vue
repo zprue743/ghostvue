@@ -81,6 +81,8 @@ const request = useGhostDataTableServerRequest()
 const rows = shallowRef<ServerInvoice[]>([])
 const total = ref(0)
 const loading = ref(true)
+/** The last page did not arrive. The rows on screen are from before it. */
+const loadFailed = ref(false)
 const status = ref<ServerInvoiceStatus>('Unpaid')
 /** The status that the rows and the total on screen were loaded for. */
 const loadedStatus = ref<ServerInvoiceStatus>('Unpaid')
@@ -100,14 +102,34 @@ async function loadPage({
   request.begin(requestId)
   loading.value = true
   const requested = statusOf(query.columnFilters)
-  const page = await server.list({ status: requested, ...query.pagination })
+  const page = await server
+    .list({ status: requested, ...query.pagination })
+    .catch(() => undefined)
   // An answer to an older question must not replace a newer one.
   if (!request.isLatest(requestId)) return
+  loading.value = false
+  loadFailed.value = !page
+  if (!page) return
+  // "Try again" goes away now. Its focus moves to the filter of these rows.
+  if (document.activeElement?.matches('[data-load-again]'))
+    section.value
+      ?.querySelector<HTMLElement>('[aria-pressed="true"]')
+      ?.focus({ preventScroll: true })
   rows.value = page.rows
   total.value = page.total
   loadedStatus.value = requested
-  loading.value = false
 }
+
+/** What the rows on screen are, for the line under the table. */
+const listStatus = computed(() => {
+  if (loading.value) return `Loading ${status.value.toLowerCase()} invoices…`
+  const loaded = loadedStatus.value.toLowerCase()
+  if (!loadFailed.value)
+    return `${number.format(total.value)} ${loaded} ${total.value === 1 ? 'invoice' : 'invoices'}`
+  return rows.value.length > 0
+    ? `The server did not respond. Still showing ${loaded} invoices from before.`
+    : 'The server did not respond.'
+})
 
 onMounted(() => {
   table.value?.retry()
@@ -415,7 +437,7 @@ async function undo(token: string): Promise<void> {
         :show-global-filter="false"
         contain-horizontal
         scroll-label="Invoice reminders table"
-        empty-title="No invoices"
+        :empty-title="loadFailed ? 'Invoices did not load' : 'No invoices'"
         :empty-heading-level="3"
         select-all-label="Select all invoices on this page"
         :row-selection-label="(rowId) => `Select invoice ${String(rowId)}`"
@@ -476,13 +498,17 @@ async function undo(token: string): Promise<void> {
           >
         </template>
         <template #footer="{ pagination: page, pageCount, setPageIndex }">
-          <span role="status">
-            {{
-              loading
-                ? `Loading ${status.toLowerCase()} invoices…`
-                : `${number.format(total)} ${loadedStatus.toLowerCase()} ${total === 1 ? 'invoice' : 'invoices'}`
-            }}
-          </span>
+          <span role="status">{{ listStatus }}</span>
+          <GhostButton
+            v-if="loadFailed"
+            size="sm"
+            tone="neutral"
+            variant="outline"
+            data-load-again
+            :loading="loading"
+            @click="table?.retry()"
+            >Try again</GhostButton
+          >
           <GhostPagination
             size="sm"
             :model-value="page.pageIndex"
