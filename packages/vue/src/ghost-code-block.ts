@@ -174,7 +174,7 @@ export interface GhostCodeLinesProps {
    * warns in development and counts from 1.
    * @default 1
    */
-  startLine?: number
+  startLine?: number | undefined
   /**
    * Shows the numbers. `false` keeps only the highlights.
    * @default true
@@ -186,7 +186,7 @@ export interface GhostCodeLinesProps {
    * matter.
    * @default []
    */
-  highlightedLines?: readonly number[]
+  highlightedLines?: readonly number[] | undefined
 }
 
 /** Slots of {@link GhostCodeLines}. */
