@@ -176,8 +176,8 @@ async function onSearch(payload: {
   failed.value = error
 }
 
-function onAssign(value: string | string[] | undefined): void {
-  if (typeof value !== 'string') return
+function onAssign(value: string | undefined): void {
+  if (value === undefined) return
   assigneeId.value = value
   const person = directory.find((entry) => entry.id === value)
   if (person) status.value = `Assigned to ${person.name}.`

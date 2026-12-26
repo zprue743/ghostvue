@@ -53,6 +53,10 @@ fallthrough attributes. The themed styles land on the anchor the router
 component renders. GhostVue does not bundle or import `vue-router`; the example
 defines a small stand-in so it runs on its own.
 
+To do this for every link of an application, set `resolveLink` on a
+[config provider](./config-provider.md#links). It applies to links that have no
+`as`.
+
 `as` is a type parameter, so with `vueCompilerOptions.strictTemplates` the
 target's props are checked: `<GhostLink :as="RouterLink" to="/settings">`
 types `to`, and leaving out a required prop is a compile-time error. An element
@@ -119,8 +123,8 @@ it to an anchor you render yourself.
 
 <GhostExample id="link/basic" />
 
-Native `href`, `target`, and event listeners fall through to the root host. The
-default `as` value is `a`. Style it through the `ghost-link` class and the
+Native `href`, `target`, and event listeners fall through to the root host. Without
+`as`, the root is a native `a`. Style it through the `ghost-link` class and the
 `data-part` and `data-state` hooks.
 
 ### Composable {#composable}
@@ -155,12 +159,12 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-link.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop          | Type                          | Default              | Description                                                                                                                    |
-| ------------- | ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `as`          | `GhostLinkElement \| TTarget` | `"a"`                | Host element or router component (`RouterLink`, `NuxtLink`, …). The type parameter `TTarget` types a component target's props. |
-| `disabled`    | `boolean`                     | `false`              | Removes `href`, sets `aria-disabled`, and cancels activation.                                                                  |
-| `external`    | `boolean`                     | `false`              | Shows the external icon for same-tab outbound links.                                                                           |
-| `newTabLabel` | `string`                      | `"Opens in new tab"` | Visually hidden hint when `target="_blank"`.                                                                                   |
+| Prop          | Type                          | Default              | Description                                                                                                                                                                                                        |
+| ------------- | ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `as`          | `GhostLinkElement \| TTarget` | —                    | Host element or router component (`RouterLink`, `NuxtLink`, …). Unset renders a native `a`, or what the `resolveLink` of a config provider returns. The type parameter `TTarget` types a component target's props. |
+| `disabled`    | `boolean`                     | `false`              | Removes `href`, sets `aria-disabled`, and cancels activation.                                                                                                                                                      |
+| `external`    | `boolean`                     | `false`              | Shows the external icon for same-tab outbound links.                                                                                                                                                               |
+| `newTabLabel` | `string`                      | `"Opens in new tab"` | Visually hidden hint when `target="_blank"`.                                                                                                                                                                       |
 
 | Slot                | Slot props | Description                                                                                |
 | ------------------- | ---------- | ------------------------------------------------------------------------------------------ |

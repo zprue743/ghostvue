@@ -11,7 +11,7 @@
   },
   "vueBarrel": [
     "export { default as GhostLineChart } from './GhostLineChart.vue'",
-    "export type {\n  GhostLineChartEmits,\n  GhostLineChartProps,\n  GhostLineChartSlots,\n  LineChartActivation,\n  LineChartDash,\n  LineChartDirection,\n  LineChartExposed,\n  LineChartFocusOptions,\n  LineChartMarker,\n  LineChartMeasuredObservation,\n  LineChartMessages,\n  LineChartObservation,\n  LineChartPoint,\n  LineChartPointKey,\n  LineChartPointRef,\n  LineChartReadoutRow,\n  LineChartReadoutSlotProps,\n  LineChartReferenceLine,\n  LineChartReferenceLineText,\n  LineChartSeries,\n  LineChartSeriesKey,\n  LineChartSize,\n  LineChartValue,\n} from './ghost-line-chart'"
+    "export type {\n  GhostLineChartEmits,\n  GhostLineChartProps,\n  GhostLineChartSlots,\n  LineChartActivation,\n  LineChartDash,\n  LineChartDirection,\n  LineChartExposed,\n  LineChartFocusOptions,\n  LineChartMarker,\n  LineChartMeasuredObservation,\n  LineChartMessages,\n  LineChartObservation,\n  LineChartPoint,\n  LineChartPointKey,\n  LineChartPointRef,\n  LineChartReadoutRow,\n  LineChartReadoutSlotProps,\n  LineChartReferenceBand,\n  LineChartReferenceBandText,\n  LineChartReferenceLine,\n  LineChartReferenceLineText,\n  LineChartReferencePoint,\n  LineChartReferencePointText,\n  LineChartSeries,\n  LineChartSeriesKey,\n  LineChartSize,\n  LineChartValue,\n} from './ghost-line-chart'"
   ],
   "examples": [
     {
@@ -27,9 +27,21 @@
       "layer": "headless"
     },
     {
+      "id": "line-chart/bands-and-marks",
+      "title": "Normal range and marked points",
+      "description": "Response time with a band for the normal range and three marked weeks. Labels that would touch move down a line, and the last one changes side. Bands and marks are not in the legend or the keyboard path; the summary and the table caption state each one once.",
+      "layer": "headless"
+    },
+    {
       "id": "line-chart/irregular-dates",
       "title": "Points at irregular dates",
       "description": "Open bugs counted at seven releases that are 4 to 41 days apart. The distance between points follows the calendar, labels that would be too close are left out, and the arrow keys and the exact values still step from release to release.",
+      "layer": "headless"
+    },
+    {
+      "id": "line-chart/area-and-step",
+      "title": "Area and step",
+      "description": "Storage over ten days as an area that stays empty where a reading is missing, and seats by month as steps that hold each value until the next month. Keys, cell names and the exact values are the same as on a straight line.",
       "layer": "headless"
     },
     {
@@ -42,6 +54,18 @@
       "id": "line-chart/small",
       "title": "Small trend charts",
       "description": "Three one-series charts side by side, each with its latest value as text next to the title. Smaller axes and a 10rem plot; the keyboard, readout and exact values work as in the full-size chart.",
+      "layer": "headless"
+    },
+    {
+      "id": "line-chart/show-and-hide",
+      "title": "Legend that shows and hides teams",
+      "description": "Four teams, one of them ten times larger than the rest. Legend buttons hide and show a team in the lines, the readout and the table, and a \"Show only\" menu picks one team. The scale follows what is shown, and every team keeps its color.",
+      "layer": "headless"
+    },
+    {
+      "id": "line-chart/linked-charts",
+      "title": "Two linked charts",
+      "description": "Response time as lines above requests as columns, for the same ten weeks. Pointing at a week or moving to it with the arrow keys shows that week in both charts, and one Escape closes both readouts.",
       "layer": "headless"
     }
   ]

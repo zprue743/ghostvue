@@ -91,8 +91,9 @@
     padding-inline: var(--ghost-space-inset-xs);
   }
 
+  /* A pseudo-element is not allowed inside :where(), so it follows it. */
   :where(.ghost-tags-input[data-themed])
-    > :where([data-part='input']::placeholder) {
+    > :where([data-part='input'])::placeholder {
     color: var(--ghost-text-muted);
     opacity: 1;
   }

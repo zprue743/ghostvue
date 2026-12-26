@@ -67,10 +67,11 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > **Amendment (approved 2026-12-24):** the open list's height and scroll
 > position are specified in the [List height amendment](#list-height-amendment).
 
-> **Amendment (approved 2026-12-25, not implemented yet):** types that follow
-> `multiple`, a themed `size`, and a list as wide as its input. See
-> [Types, size and list width](#types-size-width-amendment). Everything above
-> that section describes what ships today.
+> **Amendment (approved 2026-12-25):** types that follow `multiple`, a themed
+> `size`, and a list as wide as its input. See
+> [Types, size and list width](#types-size-width-amendment). The types and the
+> `virtualized` description ship in 0.9.0. The size and the list width are not
+> implemented yet.
 
 ## Purpose and user problems
 
@@ -499,7 +500,8 @@ performance optimization for very large unvirtualized lists.
 Themed CSS uses `--ghost-*` tokens only (mirrors Select).
 Because DOM focus stays in the input, the themed highlighted option draws the
 focus-ring token inset, like a focused Select option; the muted highlight fill
-alone is under 3:1 against the panel and matches the checked fill.
+alone is under 3:1 against the panel and matches the checked fill. A checked
+option has a bar at its start edge, as in Select.
 Content merges consumer `class` (string, array, or object) and `style` with
 `ghost-combobox-content` and its floating position styles, portaled or inline.
 
@@ -676,8 +678,9 @@ open content. Roles, names, keys, props, events and types do not change.
 ## Types, size and list width (approved) {#types-size-width-amendment}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25 for 0.9.0, not implemented yet.** Until a part
-> ships, everything above this section describes what consumers have.
+> **Approved by @zprue743 on 2026-12-25 for 0.9.0.** The [types](#narrowed-combobox-types)
+> and the [`virtualized`](#virtualized-wording) description are implemented and replace
+> what is above. The size and the list width are not implemented yet.
 
 | Part                                  | What an app can do that it cannot do today                             | New public API                                     |
 | ------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------- |

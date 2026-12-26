@@ -143,7 +143,7 @@ The mode decides the model type, so a consumer never narrows a union by hand:
   `enableRowSelection`: it only ever selects several rows, so there is no mode to
   choose.
 - **Checked by.** Strict-template fixtures (`ModelUnions.vue`,
-  `ModelNarrowing.vue`). `Combobox`, `Tree`, `Accordion`, `ToggleGroup`,
+  `ModelNarrowing.vue`). `Tree`, `Accordion`, `ToggleGroup`,
   `Calendar` and `DatePicker` still emit wide unions and need rows there.
 - **Migration.** Narrow what the control emits and keep accepting the wider prop
   type, as `GhostSlider` does. A consumer who bound a wide ref then still
@@ -289,8 +289,11 @@ export interface GhostTimePickerMessages {
   `GhostFieldError`-style content that the consumer writes
   is a slot, not a message.
 - **Checked by.** Component tests that override one member and expect the others
-  unchanged. Nothing finds a hard-coded string yet; the task that adds provider
-  messages owns that check.
+  unchanged. `tests/integration/built-in-strings.test.ts` finds fixed text in
+  component templates. Strings built in script are found in review.
+- **Provider.** A root that gains `messages` adds its key to
+  `GhostConfigMessages` and reads it with `useConfigMessages`;
+  `tests/integration/ghost-config-provider-messages.test.ts` fails without a row.
 - **Migration.** `<GhostPagination next-label="Older" />` keeps working.
   `:messages="{ next: 'Older' }"` becomes the documented spelling once it exists.
 

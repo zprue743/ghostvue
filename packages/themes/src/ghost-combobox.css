@@ -173,6 +173,31 @@
   ) {
     background-color: var(--ghost-surface-muted-bg);
     font-weight: var(--ghost-type-weight-medium);
+    position: relative;
+  }
+
+  /*
+   * The highlighted option has the same muted fill, so a bar at the row's
+   * start marks each checked option, as in GhostSelect. It sits in the row's
+   * padding, inside the inset ring, and moves no text.
+   */
+  :where(
+    .ghost-theme
+      .ghost-combobox-content
+      [data-part='option'][data-state='checked'],
+    .ghost-themed-scope
+      .ghost-combobox-content
+      [data-part='option'][data-state='checked'],
+    .ghost-combobox-content[data-themed]
+      [data-part='option'][data-state='checked']
+  )::before {
+    background-color: var(--ghost-action-primary-bg);
+    border-radius: var(--ghost-radius-pill);
+    content: '';
+    inline-size: var(--ghost-focus-ring-width);
+    inset-block: var(--ghost-space-inset-2xs);
+    inset-inline-start: var(--ghost-space-inset-2xs);
+    position: absolute;
   }
 
   :where(
@@ -323,6 +348,19 @@
       forced-color-adjust: none;
       /* A focus ring drawn inset on the row must contrast with Highlight. */
       outline-color: HighlightText;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-combobox-content
+        [data-part='option'][data-state='checked'],
+      .ghost-themed-scope
+        .ghost-combobox-content
+        [data-part='option'][data-state='checked'],
+      .ghost-combobox-content[data-themed]
+        [data-part='option'][data-state='checked']
+    )::before {
+      background-color: HighlightText;
     }
   }
 

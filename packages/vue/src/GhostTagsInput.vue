@@ -13,6 +13,7 @@ import {
 
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { useNativeFormReset } from './form-reset'
+import { useConfigMessages } from './ghost-config-provider'
 import { ghostFieldContextKey } from './ghost-field'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
@@ -42,6 +43,8 @@ const props = withDefaults(
     invalid: false,
   },
 )
+
+const configMessages = useConfigMessages('tagsInput', () => props.messages)
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
 defineSlots<{ tag(props: { value: string }): unknown }>()
 
@@ -132,7 +135,7 @@ function canEdit(): boolean {
 function message<K extends keyof GhostTagsInputMessages>(
   key: K,
 ): GhostTagsInputMessages[K] {
-  return props.messages?.[key] ?? defaultMessages[key]
+  return configMessages.value?.[key] ?? defaultMessages[key]
 }
 
 function removeLabel(value: string): string {

@@ -564,10 +564,21 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
     ]
   })
 
+  /**
+   * What a form reset restores. A `defaultValue` in the shape of the other mode
+   * selected nothing at mount, so it resets to no selection. Emitting it would
+   * also hand the parent a value its `update:modelValue` type excludes.
+   */
+  function resetValue(): GhostComboboxValue {
+    const value = toValue(options.defaultValue)
+    if (multiple.value) {
+      return Array.isArray(value) ? value : []
+    }
+    return Array.isArray(value) ? undefined : value
+  }
+
   function applyFormReset(): void {
-    selectedValue.value =
-      toValue(options.defaultValue) ??
-      (multiple.value ? ([] as string[]) : undefined)
+    selectedValue.value = resetValue()
     searchValue.value = toValue(options.defaultSearch) ?? ''
     queryRestored = true
     void nextTick(() => {

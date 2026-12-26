@@ -607,6 +607,46 @@ describe('GhostCombobox', () => {
     expect((input.element as HTMLInputElement).value).toBe('Banana')
   })
 
+  it.each([
+    { mode: 'multiple', multiple: true, defaultValue: 'b', expected: [] },
+    {
+      mode: 'single',
+      multiple: false,
+      defaultValue: ['b'],
+      expected: undefined,
+    },
+  ])(
+    'resets a $mode combobox to no selection when defaultValue has the shape of the other mode',
+    async ({ multiple, defaultValue, expected }) => {
+      const onModel = vi.fn<(value: GhostComboboxValue) => void>()
+      const wrapper = mountAttached({
+        render: () =>
+          h('form', null, [
+            h(
+              GhostCombobox,
+              { multiple, defaultValue, 'onUpdate:modelValue': onModel },
+              () => [
+                h(GhostComboboxInput),
+                h(GhostComboboxContent, { portal: false }, () => [
+                  h(GhostComboboxOption, { value: 'a' }, () => 'Apple'),
+                  h(GhostComboboxOption, { value: 'b' }, () => 'Banana'),
+                ]),
+              ],
+            ),
+          ]),
+      })
+      await flushPromises()
+      await wrapper.get('[data-value="a"]').trigger('click')
+      onModel.mockClear()
+
+      await wrapper.get('form').trigger('reset')
+      await waitForFormResetDeferral()
+      await nextTick()
+
+      expect(onModel.mock.calls).toEqual([[expected]])
+    },
+  )
+
   describe('IME composition', () => {
     function imeFixture(handlers: {
       onKeydown: (event: KeyboardEvent) => void

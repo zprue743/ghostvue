@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="TTarget extends GhostLinkElement = 'a'">
-import { computed, useAttrs, useTemplateRef } from 'vue'
+import { computed, mergeProps, useAttrs, useTemplateRef } from 'vue'
 
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
+import { useConfigField } from './ghost-config-provider'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import type { GhostLinkElement, GhostLinkExposed } from './ghost-link'
 import { resolveGhostLinkHtmlElement } from './ghost-link'
@@ -16,7 +17,8 @@ defineOptions({
 // declared keys inside this component. See
 // docs/standards/typescript.md#polymorphic-as.
 const {
-  as = 'a',
+  // No default on purpose: a config provider may decide.
+  as,
   // Vue already casts an absent Boolean prop to `false`, so the lint rule
   // sees these defaults as redundant; they keep the default in the manifest
   // and docs API table.
@@ -30,8 +32,8 @@ const {
     // `| GhostLinkElement` keeps `h(Component, props)` and `mount()` working:
     // relating this generic SFC to a non-generic function type can infer a
     // single member of the constraint, which then rejects the props.
-    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
-    as?: TTarget | GhostLinkElement
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents, vue/require-default-prop -- see above
+    as?: TTarget | GhostLinkElement | undefined
     disabled?: boolean
     external?: boolean
     newTabLabel?: string
@@ -39,8 +41,8 @@ const {
     TTarget,
     'a',
     'as' | 'disabled' | 'external' | 'newTabLabel',
-    // `hostAttrs` drops `href` and `useGhostLink` restores it only on a
-    // native anchor, so a component target never receives it.
+    // `hostAttrs` drops the link's `href` and `useGhostLink` restores it only
+    // on a native anchor, so a component target never receives it.
     'href'
   >
 >()
@@ -73,6 +75,33 @@ const relAttr = computed(() => {
   return typeof value === 'string' ? value : undefined
 })
 
+const resolveLink = useConfigField('resolveLink')
+
+// Only a plain same-tab link to somewhere is the router's business. Anything
+// that asks the browser for more keeps its native anchor.
+const resolved = computed(() => {
+  const download = attrs['download']
+  if (
+    as !== undefined ||
+    disabled ||
+    external ||
+    hrefAttr.value === undefined ||
+    (download !== undefined && download !== null && download !== false) ||
+    (targetAttr.value !== undefined &&
+      targetAttr.value !== '' &&
+      targetAttr.value.toLowerCase() !== '_self')
+  ) {
+    return undefined
+  }
+  return resolveLink.value?.(hrefAttr.value)
+})
+
+const hostElement = computed(() => as ?? resolved.value?.as ?? 'a')
+
+function text(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined
+}
+
 const newTabHintText = computed(() => ` (${newTabLabel})`)
 
 const {
@@ -82,27 +111,33 @@ const {
   showNewTabHint,
   rootProps,
 } = useGhostLink({
-  as: () => as,
+  as: hostElement,
   disabled: () => disabled,
   external: () => external,
-  href: () => hrefAttr.value,
-  target: () => targetAttr.value,
-  rel: () => relAttr.value,
+  href: () => text(resolved.value?.['href']) ?? hrefAttr.value,
+  target: () => targetAttr.value ?? text(resolved.value?.['target']),
+  rel: () => relAttr.value ?? text(resolved.value?.['rel']),
 })
 
 const hostAttrs = computed(() => {
-  const rest: Record<string, unknown> = {}
+  let rest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(attrs)) {
-    if (key === 'href' || key === 'rel') {
+    // An unset attribute must not hide a value the resolver returned.
+    if (key === 'href' || key === 'rel' || value === undefined) {
       continue
     }
     rest[key] = value
+  }
+  if (resolved.value) {
+    const returned: Record<string, unknown> = { ...resolved.value }
+    delete returned['as']
+    rest = mergeProps(returned, rest)
   }
 
   const merged: Record<string, unknown> = {
     ...rest,
     ...rootProps.value,
-    class: [attrs.class, rootProps.value.class],
+    class: [rest['class'], rootProps.value.class],
   }
 
   if (isDisabled.value && isComponentHost.value) {
@@ -138,7 +173,7 @@ defineExpose<GhostLinkExposed>({
 
 <template>
   <component
-    :is="as"
+    :is="hostElement"
     ref="host"
     v-bind="hostAttrs"
     @click.capture="handleActivationCapture"
