@@ -9,11 +9,11 @@ export default defineConfig(({ mode }) => ({
     lib: {
       // `resolver` is Node-side build tooling (`@ghostvue/vue/resolver`); it
       // shares no modules with the component entry, so no shared chunk forms.
-      // `xray` does share some, so it is a build of its own (`--mode xray`):
-      // no import of an application may load a part of the inspector.
+      // `xray` and `devtools` do share some, so they are a build of their own
+      // (`--mode xray`): no other import may load a part of the inspector.
       entry:
         mode === 'xray'
-          ? { xray: 'src/xray.ts' }
+          ? { xray: 'src/xray.ts', devtools: 'src/devtools.ts' }
           : { ghostvue: 'src/index.ts', resolver: 'src/resolver.ts' },
       formats: ['es'],
       fileName: (_format, entryName) => `${entryName}.js`,
@@ -27,6 +27,8 @@ export default defineConfig(({ mode }) => ({
         '@floating-ui/dom',
         /^@ghostvue\/core\//,
         '@internationalized/date',
+        // Optional peer of the `devtools` entry.
+        '@vue/devtools-api',
       ],
     },
   },

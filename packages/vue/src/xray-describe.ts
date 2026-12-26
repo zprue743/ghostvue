@@ -1,3 +1,5 @@
+import type { ComponentInternalInstance } from 'vue'
+
 import type { GhostDiagnostic } from './ghost-diagnostic'
 import { xrayBridge } from './xray-bridge'
 import { closestPart, partComponents, partScope } from './xray-measure'
@@ -41,7 +43,6 @@ export function describePart(element: Element): GhostXrayPart | undefined {
       states[name] = value
     }
   }
-  const owners = partComponents(part)
   return {
     element: part,
     part: part.getAttribute('data-part') ?? '',
@@ -49,14 +50,21 @@ export function describePart(element: Element): GhostXrayPart | undefined {
     states,
     aria,
     ...readTokens(part),
-    diagnostics: (xrayBridge()?.diagnostics ?? [])
-      .filter(({ instance }) => {
-        const raisedIn = instance?.deref()
-        return raisedIn !== undefined && owners.has(raisedIn)
-      })
-      .map(({ diagnostic }) => diagnostic)
-      .reverse(),
+    diagnostics: componentDiagnostics(partComponents(part)),
   }
+}
+
+/** The warnings raised in one of the components, newest first. */
+export function componentDiagnostics(
+  components: ReadonlySet<ComponentInternalInstance>,
+): GhostDiagnostic[] {
+  return (xrayBridge()?.diagnostics ?? [])
+    .filter(({ instance }) => {
+      const raisedIn = instance?.deref()
+      return raisedIn !== undefined && components.has(raisedIn)
+    })
+    .map(({ diagnostic }) => diagnostic)
+    .reverse()
 }
 
 /** A token that a declaration reads, such as `var(--ghost-color-text`. */

@@ -1,6 +1,14 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, onMounted, ref, withCtx } from 'vue'
+import {
+  defineComponent,
+  h,
+  nextTick,
+  onMounted,
+  ref,
+  withCtx,
+  type Component,
+} from 'vue'
 
 import { logGhostCode } from './dev-codes'
 import { useFocusScope } from './use-focus-scope'
@@ -83,6 +91,50 @@ describe('Ghost X-Ray warnings', () => {
     const part = start().describe(wrapper.element as Element)
     expect(codes(part?.diagnostics ?? [])).toEqual(['GHOST006'])
     expect(part?.scope).toBe('plain')
+  })
+
+  it('looks through the scope of a themed component, but not into its slot', () => {
+    vi.spyOn(console, 'warn').mockReturnValue()
+    const GhostPlain = defineComponent({
+      name: 'GhostPlain',
+      render: () => h('b', { 'data-part': 'root' }),
+    })
+    const Themed = defineComponent({
+      setup(_, { slots }) {
+        logGhostCode('GHOST006')
+        return () =>
+          h('span', { class: 'ghost-themed-scope' }, [
+            h(GhostPlain),
+            slots['default']?.(),
+          ])
+      },
+    })
+    const AppPlain = defineComponent(() => {
+      logGhostCode('GHOST001', { from: 'a', to: 'b' })
+      return () => h(Themed)
+    })
+    const xray = start()
+    const describeIn = (component: Component, selector: string) =>
+      xray.describe(mount(component).get(selector).element)
+    // Also through a component of the application around it.
+    expect(codes(describeIn(AppPlain, 'b')?.diagnostics ?? [])).toEqual([
+      'GHOST006',
+      'GHOST001',
+    ])
+    const page = defineComponent({
+      components: { Themed },
+      render: () =>
+        h(
+          Themed,
+          withCtx(() => [
+            h('p', { 'data-part': 'note' }),
+            h(GhostPlain, { id: 'own' }),
+          ]),
+        ),
+    })
+    for (const selector of ['p', '#own']) {
+      expect(describeIn(page, selector)?.diagnostics).toEqual([])
+    }
   })
 
   it('does not attach it to a part that the page puts in a slot', () => {

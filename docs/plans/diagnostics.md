@@ -20,7 +20,7 @@ changes.
 | Read a warning while developing    | The console: `[ghostvue GHOST001] … See <link>`                                           |
 | Look up a code                     | The [warnings page](../warnings.md), generated from the source, with one heading per code |
 | Look up a code from a coding agent | `get_doc` of the [MCP server](../tooling/mcp-server.md) reads one heading of that page    |
-| See the warnings of the open page  | [Ghost X-Ray](./x-ray.md), approved and not built, lists them                             |
+| See the warnings of the open page  | [Ghost X-Ray](./x-ray.md) lists them                                                      |
 | Act on a warning in code           | Nothing                                                                                   |
 
 The gap is the last row: one function.

@@ -59,6 +59,8 @@ const RECIPE_CLASS = /^ghost-[a-z0-9]+(?:-[a-z0-9]+)*$/
 const COMPONENT_NAME = /^Ghost[A-Z]/
 /** Shared scope classes that name no component. */
 const NON_COMPONENT_CLASSES = new Set(['ghost-themed-scope'])
+/** The element that many themed components put around their part. */
+const THEMED_SCOPE_SELECTOR = '.ghost-themed-scope:not([data-part])'
 
 /**
  * Component prefix for a part. Part names alone repeat across components
@@ -104,17 +106,23 @@ function withoutPart(scope: string, part: string): string {
   return part && scope.endsWith(suffix) ? scope.slice(0, -suffix.length) : scope
 }
 
+/** `ctx` is the component whose template wrote the vnode. */
+interface OwnedVNode {
+  ctx?: ComponentInternalInstance | null
+}
+
 /** What Vue writes on an element in development. */
 interface VueElement extends Element {
-  __vnode?: { ctx?: ComponentInternalInstance | null }
+  __vnode?: OwnedVNode
   __vueParentComponent?: ComponentInternalInstance | null
 }
 
 /**
  * The components that own `element`: the one whose template contains it, and
- * each one around whose only element it is. The component that rendered it is
- * not always one of them, because an element in a slot belongs to the template
- * that filled the slot. Vue records this only in development.
+ * each one around whose only element it is, apart from a themed scope. The
+ * component that rendered it is not always one of them, because an element in a
+ * slot belongs to the template that filled the slot. Vue records this only in
+ * development.
  */
 export function partComponents(
   element: Element,
@@ -122,9 +130,22 @@ export function partComponents(
   const { __vnode, __vueParentComponent } = element as VueElement
   const owners = new Set<ComponentInternalInstance>()
   if (__vnode?.ctx) owners.add(__vnode.ctx)
+  let root = element
+  let inner: ComponentInternalInstance | undefined
   let around = __vueParentComponent
-  while (around?.subTree.el === element) {
+  while (around) {
+    if (around.subTree.el !== root) {
+      const scope = root.parentElement
+      const isScoped =
+        scope !== null &&
+        around.subTree.el === scope &&
+        (inner?.vnode as OwnedVNode | undefined)?.ctx === around &&
+        scope.matches(THEMED_SCOPE_SELECTOR)
+      if (!isScoped) break
+      root = scope
+    }
     owners.add(around)
+    inner = around
     around = around.parent
   }
   return owners
@@ -193,6 +214,24 @@ export function closestPart(element: Element | null): Element | null {
     if (node.matches(XRAY_PART_SELECTOR)) return node
   }
   return null
+}
+
+/** The document and its open shadow roots, with the parts in all of them. */
+export function findParts(skip?: Element): { roots: Node[]; parts: Element[] } {
+  const roots: Node[] = [document]
+  const parts: Element[] = []
+  const visit = (root: ParentNode) => {
+    for (const node of root.querySelectorAll('*')) {
+      if (node === skip) continue
+      if (node.matches(XRAY_PART_SELECTOR)) parts.push(node)
+      if (node.shadowRoot) {
+        roots.push(node.shadowRoot)
+        visit(node.shadowRoot)
+      }
+    }
+  }
+  visit(document)
+  return { roots, parts }
 }
 
 /** The focused element, also inside open shadow roots. */
