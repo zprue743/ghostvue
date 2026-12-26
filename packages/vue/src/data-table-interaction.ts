@@ -198,3 +198,28 @@ export function useDataTableDetailRowFocus<TData>(
     { flush: 'pre' },
   )
 }
+
+/**
+ * Focus while rows change place: Vue moves a row by taking it out of the
+ * document for a moment, which drops the focus of a control in it on `<body>`.
+ * Focus goes back to that control unless the app has moved it.
+ */
+export function useDataTableRowMoveFocus<TData>(
+  table: UseGhostDataTableReturn<TData>,
+): void {
+  // Before the render, while the control still has focus.
+  watch(table.getRowModel, () => {
+    const control = document.activeElement
+    if (
+      !(control instanceof HTMLElement) ||
+      !control.closest('[data-ghost-data-table] tbody')
+    ) {
+      return
+    }
+    void nextTick(() => {
+      if (control.isConnected && document.activeElement === document.body) {
+        control.focus({ preventScroll: true })
+      }
+    })
+  })
+}

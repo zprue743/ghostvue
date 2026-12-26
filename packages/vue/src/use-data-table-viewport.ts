@@ -39,6 +39,7 @@ import {
   getScrollOffsetForIndex,
   normalizeItemSize,
   normalizeVirtualCount,
+  type VirtualScrollAlign,
   type VirtualSizeChange,
   type VirtualSizeIndex,
   type VirtualSpacer,
@@ -315,6 +316,53 @@ export function useDataTableViewport(
     viewportSize.value = element.clientHeight
   }
 
+  /** The last revealed row, kept until the rows around it are measured. */
+  let reveal:
+    | { rowId: DataTableRowId; align: VirtualScrollAlign; top: number }
+    | undefined
+  /** Target of a smooth scroll that is still running. */
+  let glideTop: number | undefined
+  let glideTimer: ReturnType<typeof setTimeout> | undefined
+  /** The window the DOM holds. */
+  let renderedWindow: VirtualWindow | undefined
+
+  /** The offset is where it was set, or at the end of a body that shrank. */
+  function isScrolledTo(element: HTMLElement, top: number): boolean {
+    const end = element.scrollHeight - element.clientHeight
+    return Math.abs(element.scrollTop - Math.min(top, end)) <= 1
+  }
+
+  /**
+   * Follows a smooth scroll until the offset rests. Its target came from
+   * estimated heights, so a revealed row is then aligned once more. A scroll
+   * that the user stopped is left where it is.
+   */
+  function followGlide(top: number): void {
+    glideTop = top
+    let last: number | undefined
+    const check = (): void => {
+      const element = options.element.value
+      if (!element) return
+      if (element.scrollTop !== last) {
+        last = element.scrollTop
+        glideTimer = setTimeout(check, 100)
+        return
+      }
+      glideTop = undefined
+      const target = reveal
+      reveal = undefined
+      if (!target || !isScrolledTo(element, top)) return
+      const index = positions.value.displayIndexOf(target.rowId)
+      if (index !== undefined) revealIndex(index, target.align)
+    }
+    check()
+  }
+
+  function stopFollowing(): void {
+    clearTimeout(glideTimer)
+    glideTop = reveal = undefined
+  }
+
   let frame: number | undefined
   function onScroll(): void {
     if (frame !== undefined) return
@@ -415,8 +463,10 @@ export function useDataTableViewport(
     if (!element) return
     const max = Math.max(0, element.scrollHeight - element.clientHeight)
     const clamped = Math.min(max, Math.max(0, top))
+    stopFollowing()
     if (behavior === 'smooth' && typeof element.scrollTo === 'function') {
       element.scrollTo({ top: clamped, behavior })
+      followGlide(clamped)
       return
     }
     element.scrollTop = clamped
@@ -426,7 +476,7 @@ export function useDataTableViewport(
 
   function revealIndex(
     displayIndex: number,
-    align: DataTableScrollToRowOptions['align'] = 'nearest',
+    align: VirtualScrollAlign = 'nearest',
     behavior: ScrollBehavior = 'auto',
   ): boolean {
     const element = options.element.value
@@ -444,6 +494,18 @@ export function useDataTableViewport(
     )
     if (offset === undefined) return false
     scrollElementTo(offset + preBodySize.value - padding.start, behavior)
+    // Rows that mount now can differ from their estimate and push the target
+    // out of view, so `measure` aligns it again.
+    const next = windowState.value.window
+    const rowId = rowIdAt(displayIndex)
+    if (
+      rowId !== undefined &&
+      (glideTop !== undefined ||
+        next.start !== renderedWindow?.start ||
+        next.end !== renderedWindow.end)
+    ) {
+      reveal = { rowId, align, top: element.scrollTop }
+    }
     return true
   }
 
@@ -594,9 +656,9 @@ export function useDataTableViewport(
   function measure(rendered = true): void {
     const element = options.element.value
     if (!element || !mounted.value) return
-    // The window the DOM was rendered for. Sizes stored below can already
-    // move `windowState` on, before the next render replaces these rows.
-    const renderedWindow = windowState.value.window
+    // Sizes stored below can already move `windowState` on, before the next
+    // render replaces these rows.
+    renderedWindow = windowState.value.window
     const table = tableElement()
     observePreBody(table)
     const elementTop = element.getBoundingClientRect().top + element.clientTop
@@ -698,7 +760,17 @@ export function useDataTableViewport(
       )
     }
     if (cacheChanged || changes.length > 0) triggerRef(sizeCaches)
-    if (anchorDelta !== 0) element.scrollTop += anchorDelta
+    // Writing the offset would stop a smooth scroll on its way.
+    if (glideTop === undefined) {
+      const target = reveal
+      reveal = undefined
+      const index =
+        target && changes.length > 0 && isScrolledTo(element, target.top)
+          ? positions.value.displayIndexOf(target.rowId)
+          : undefined
+      if (target && index !== undefined) revealIndex(index, target.align)
+      else if (anchorDelta !== 0) element.scrollTop += anchorDelta
+    }
     readScroll()
     if (table) observeRows(table)
     if (dev && rendered) checkCatcher(element)
@@ -1205,6 +1277,9 @@ export function useDataTableViewport(
 
   // ---- Focus --------------------------------------------------------------
 
+  /** The focused control inside the viewport while Vue updates the rows. */
+  let focusBeforeRender: HTMLElement | undefined
+
   function onFocusin(event: FocusEvent): void {
     const element = options.element.value
     const target = event.target
@@ -1238,6 +1313,11 @@ export function useDataTableViewport(
     if (!element) return
     const next = event.relatedTarget
     if (next instanceof Node && element.contains(next)) return
+    if (!next && focusBeforeRender) return
+    releaseFocus()
+  }
+
+  function releaseFocus(): void {
     catcherTabIndex.value = 0
     pinnedRowId.value = undefined
     focusRowId.value = undefined
@@ -1259,6 +1339,7 @@ export function useDataTableViewport(
       if (!queryChanged(previous, next)) return
       const element = options.element.value
       if (!element) return
+      stopFollowing()
       element.scrollTop = 0
       readScroll()
     },
@@ -1327,6 +1408,26 @@ export function useDataTableViewport(
     resetSearchState()
   })
 
+  // Vue moves a row that changes place by taking it out of the document for a
+  // moment, which drops focus on `<body>`. The row stays pinned meanwhile.
+  watch([windowState, rowModel], () => {
+    const control = document.activeElement
+    if (focusBeforeRender || !(control instanceof HTMLElement)) return
+    if (!options.element.value?.contains(control)) return
+    focusBeforeRender = control
+    void nextTick(() => {
+      focusBeforeRender = undefined
+      const element = options.element.value
+      if (!element || element.contains(document.activeElement)) return
+      if (
+        document.activeElement === document.body &&
+        element.contains(control)
+      ) {
+        focusElement(control)
+      } else releaseFocus()
+    })
+  })
+
   watch(
     [windowState, rowModel, measuredMode],
     () => {
@@ -1392,6 +1493,7 @@ export function useDataTableViewport(
   onBeforeUnmount(() => {
     resetSearchState()
     searchEpoch += 1
+    stopFollowing()
     if (frame !== undefined) cancelAnimationFrame(frame)
     viewportObserver?.disconnect()
     rowObserver?.disconnect()

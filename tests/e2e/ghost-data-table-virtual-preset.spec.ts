@@ -11,8 +11,15 @@ import { expect, playgroundTest as test } from '../support/playground'
  * column, an expansion column and a button in every row.
  */
 
-type TableFixture = Record<'sortDescending', () => void> &
-  Record<'filterStatus', (value: string) => void>
+interface TableFixture {
+  sortDescending: () => void
+  filterStatus: (value: string) => void
+  moveRow: (rowId: string, to: number) => Promise<void>
+  scrollToRow: (
+    rowId: string,
+    options: { align: string; behavior: 'auto' | 'smooth' },
+  ) => boolean
+}
 
 async function openTable(
   page: Page,
@@ -67,8 +74,111 @@ test.describe('themed virtual rows @component:GhostDataTablePreset', () => {
       await expect(control).toBeFocused()
       await expect(rowOf(control)).toBeInViewport()
       expect(await top(rowOf(control))).toBeGreaterThanOrEqual(
-        (await bottom(header)) - 1,
+        (await bottom(header.locator('th').first())) - 1,
       )
+    })
+  }
+
+  for (const align of ['start', 'center', 'end', 'nearest']) {
+    test(`scrolls to a row between rows of very different heights (${align}) @cross-browser`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { header, viewport } = await openTable(
+        page,
+        playgroundUrl,
+        'rows=measured&uneven',
+      )
+      const row = rowOf(page.getByRole('button', { name: 'Open INV-300' }))
+      for (const behavior of ['auto', 'smooth'] as const) {
+        await viewport.evaluate((element) => {
+          element.scrollTop = 0
+        })
+        await expect(row).toHaveCount(0)
+        await page.evaluate(
+          (options) =>
+            (
+              window as unknown as { tableFixture: TableFixture }
+            ).tableFixture.scrollToRow('INV-300', options),
+          { align, behavior },
+        )
+        await expect(async () => {
+          const above =
+            (await top(row)) - (await bottom(header.locator('th').first()))
+          const below = (await bottom(viewport)) - (await bottom(row))
+          expect(above).toBeGreaterThanOrEqual(-1)
+          expect(below).toBeGreaterThanOrEqual(-1)
+          if (align === 'start') expect(above).toBeLessThanOrEqual(1)
+          if (align === 'end') expect(below).toBeLessThanOrEqual(2)
+          if (align === 'center') {
+            expect(Math.abs(above - below)).toBeLessThanOrEqual(3)
+          }
+        }).toPass({ timeout: 5000 })
+      }
+    })
+  }
+
+  test('leaves the table where the user stops a smooth scroll', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { viewport } = await openTable(
+      page,
+      playgroundUrl,
+      'rows=measured&uneven',
+    )
+    await page.evaluate(() =>
+      (
+        window as unknown as { tableFixture: TableFixture }
+      ).tableFixture.scrollToRow('INV-300', {
+        align: 'start',
+        behavior: 'smooth',
+      }),
+    )
+    const stopped = await viewport.evaluate(async (element) => {
+      element.scrollTop = 0
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      return element.scrollTop
+    })
+    expect(stopped).toBe(0)
+  })
+
+  for (const rows of ['fixed', 'off']) {
+    test(`keeps focus on a control whose row changes place (rows=${rows}) @cross-browser`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { viewport } = await openTable(page, playgroundUrl, `rows=${rows}`)
+      const control = page.getByRole('button', { name: 'Open INV-005' })
+      await control.focus()
+      const move = (to: number) =>
+        page.evaluate(
+          (index) =>
+            (
+              window as unknown as { tableFixture: TableFixture }
+            ).tableFixture.moveRow('INV-005', index),
+          to,
+        )
+      for (const to of [1, 9, 0]) {
+        await move(to)
+        await expect(control).toBeFocused()
+      }
+      if (rows === 'off') return
+
+      // Far outside the window, and passed by the window in both directions.
+      await move(250)
+      await expect(control).toBeFocused()
+      for (const scrollTop of [24000, 0, 24000]) {
+        await viewport.evaluate((element, value) => {
+          element.scrollTop = value
+        }, scrollTop)
+        await expect(
+          page.getByRole('button', {
+            name: scrollTop ? 'Open INV-500' : 'Open INV-001',
+          }),
+        ).toBeVisible()
+        await expect(control).toBeFocused()
+      }
     })
   }
 
@@ -366,7 +476,7 @@ test.describe('themed virtual rows with a coarse pointer @component:GhostDataTab
     const control = page.getByRole('button', { name: 'Open INV-300' })
     await expect(control).toBeFocused()
     expect(await top(rowOf(control))).toBeGreaterThanOrEqual(
-      (await bottom(header)) - 1,
+      (await bottom(header.locator('th').first())) - 1,
     )
   })
 })

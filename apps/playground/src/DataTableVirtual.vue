@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef } from 'vue'
 
 import {
   GhostButton,
@@ -9,6 +9,7 @@ import {
   type DataTableColumnFilter,
   type DataTableColumnSort,
   type DataTableRowId,
+  type DataTableScrollToRowOptions,
   type GhostDataTablePresetExposed,
 } from '@ghostvue/themes'
 
@@ -17,6 +18,7 @@ import {
  * `?disabled` and `?long` (long header labels) the look. `off` renders the same
  * table without virtualization, over fewer rows, to compare against. `?range`
  * turns range selection on, and `?locked` keeps INV-006 out of the selection.
+ * `?uneven` gives the rows names of very different lengths.
  */
 const query = new URLSearchParams(window.location.search)
 const rows = query.get('rows') ?? 'fixed'
@@ -29,17 +31,20 @@ interface Invoice {
   amount: number
 }
 
-const invoices: Invoice[] = Array.from(
-  { length: rows === 'off' ? 12 : 500 },
-  (_, index) => ({
+function customerName(index: number): string {
+  if (query.has('uneven')) return 'Northstar Studio '.repeat((index * 7) % 13)
+  return index % 2
+    ? 'Northstar Studio'
+    : 'Fieldwork Laboratories and Field Research Company'
+}
+
+const invoices = shallowRef<Invoice[]>(
+  Array.from({ length: rows === 'off' ? 12 : 500 }, (_, index) => ({
     id: `INV-${String(index + 1).padStart(3, '0')}`,
-    customer:
-      index % 2
-        ? 'Northstar Studio'
-        : 'Fieldwork Laboratories and Field Research Company',
+    customer: customerName(index),
     status: index % 3 ? 'Paid' : 'Open',
     amount: (index * 7919) % 5000,
-  }),
+  })),
 )
 
 const helper = defineDataTableColumns<Invoice>()
@@ -97,6 +102,17 @@ Object.assign(window, {
     filterStatus: (value: string) => {
       columnFilters.value = [{ id: 'status', value }]
     },
+    // Live data that puts one row in another place, in a table without a sort.
+    moveRow: async (rowId: string, to: number) => {
+      sorting.value = []
+      await nextTick()
+      const next = invoices.value.filter(({ id }) => id !== rowId)
+      next.splice(to, 0, ...invoices.value.filter(({ id }) => id === rowId))
+      invoices.value = next
+      await nextTick()
+    },
+    scrollToRow: (rowId: string, options: DataTableScrollToRowOptions) =>
+      preset.value?.scrollToRow(rowId, options),
   },
 })
 </script>

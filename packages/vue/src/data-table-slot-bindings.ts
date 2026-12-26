@@ -8,6 +8,7 @@ import {
   getDataTableRowSelectionCheckboxProps,
   getDataTableSortButtonProps,
   useDataTableDetailRowFocus,
+  useDataTableRowMoveFocus,
 } from './data-table-interaction'
 import { isSendableRowId } from './data-table-query-selection'
 import { defaultSortAnnouncementLabel } from './data-table-sort-labels'
@@ -335,6 +336,7 @@ export function useDataTableSlotBindings<TData>(
   }
 
   useDataTableDetailRowFocus(table, { detailRowId, expandButtonId })
+  useDataTableRowMoveFocus(table)
 
   function toggleAllRowsSelected(value?: boolean): void {
     table.toggleAllRowsSelected(value)
