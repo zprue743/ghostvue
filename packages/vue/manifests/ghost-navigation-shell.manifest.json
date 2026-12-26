@@ -33,6 +33,14 @@
       "deprecated": false
     },
     {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Initial state of the drawer when `open` is omitted. The wide layout has no drawer and resets it.",
+      "deprecated": false
+    },
+    {
       "name": "messages",
       "type": "Partial<GhostNavigationShellMessages>",
       "required": false,

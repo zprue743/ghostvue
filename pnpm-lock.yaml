@@ -155,6 +155,10 @@ importers:
       vue:
         specifier: 3.5.45
         version: 3.5.45(typescript@6.0.3)
+    devDependencies:
+      vue-router:
+        specifier: 5.5.1
+        version: 5.5.1(@vue/compiler-sfc@3.5.45)(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.68.5)(vite@8.4.0(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))(vue@3.5.45(typescript@6.0.3))
 
   packages/cli:
     devDependencies:

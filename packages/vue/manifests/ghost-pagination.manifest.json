@@ -57,6 +57,13 @@
       "deprecated": false
     },
     {
+      "name": "getPageHref",
+      "type": "((page: number) => string)",
+      "required": false,
+      "description": "Address of a page. When set, every control is a link instead of a button and emits nothing: bind `modelValue` to the page in the address. Links use the `resolveLink` of the nearest `GhostConfigProvider`.",
+      "deprecated": false
+    },
+    {
       "name": "getPageLabel",
       "type": "((page: number) => string)",
       "required": false,
@@ -145,6 +152,24 @@
       "description": "Visible glyph inside each ellipsis marker; defaults to an `aria-hidden` `…`."
     },
     {
+      "name": "first",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Glyph of the first page control; defaults to `«`. The control keeps its `aria-label`, so give an icon `aria-hidden=\"true\"`."
+    },
+    {
+      "name": "last",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Glyph of the last page control; defaults to `»`. The control keeps its `aria-label`, so give an icon `aria-hidden=\"true\"`."
+    },
+    {
+      "name": "next",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Glyph of the next page control; defaults to `›`. The control keeps its `aria-label`, so give an icon `aria-hidden=\"true\"`."
+    },
+    {
       "name": "page",
       "receivesBindings": true,
       "props": [
@@ -156,10 +181,16 @@
         {
           "name": "page",
           "type": "number",
-          "description": "The 1-based page number this button selects."
+          "description": "The 1-based page number this control selects."
         }
       ],
-      "description": "Visible content of a numbered page button; defaults to the page number. The button keeps its `aria-label`."
+      "description": "Visible content of a numbered page control; defaults to the page number. The control keeps its `aria-label`."
+    },
+    {
+      "name": "previous",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Glyph of the previous page control; defaults to `‹`. The control keeps its `aria-label`, so give an icon `aria-hidden=\"true\"`."
     }
   ],
   "exposed": [
@@ -255,8 +286,8 @@
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/",
     "keyboard": {
       "Tab": "Moves focus through every rendered control in order. Each control is its own tab stop (no roving tabindex); controls inactive at the first or last page stay focusable.",
-      "Enter": "Activates the focused control (native button). Inactive edge controls (`aria-disabled=\"true\"`) and the current page ignore it. Focus stays on the control.",
-      "Space": "Activates the focused control (native button) with the same rules as Enter."
+      "Enter": "Activates the focused control (native button, or a link with `getPageHref`). Inactive edge controls (`aria-disabled=\"true\"`) and the current page ignore it. Focus stays on the control. A link that has nowhere left to go hands focus to the current page when a router component is replaced.",
+      "Space": "Activates the focused button with the same rules as Enter. Links, with `getPageHref`, leave it to the browser."
     },
     "requiredAriaAttributes": [
       "aria-label",

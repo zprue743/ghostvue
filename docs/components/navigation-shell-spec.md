@@ -158,12 +158,10 @@ export type GhostNavigationShellLayout = 'wide' | 'narrow'
 | Prop              | Type                                    | Default     | Contract                                                                                                                                                                                    |
 | ----------------- | --------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `open`            | `boolean \| undefined`                  | `undefined` | Controlled state of the drawer. Omit it and the shell keeps its own state, starting closed.                                                                                                 |
+| `defaultOpen`     | `boolean`                               | `false`     | Initial state of the drawer when `open` is omitted. Read once, see [the rules](#navigation-shell-default-open).                                                                             |
 | `breakpoint`      | `GhostNavigationShellBreakpoint`        | `'md'`      | Viewport width from which the layout is wide. `md` is `48rem` and `lg` is `64rem`. See [Custom breakpoints](#navigation-shell-custom) for lengths.                                          |
 | `closeOnNavigate` | `boolean`                               | `true`      | Closes the drawer when the user follows a link in it or goes back or forward in history.                                                                                                    |
 | `messages`        | `Partial<GhostNavigationShellMessages>` | omitted     | Built-in text of the parts: `label`, `menu` and `close`, by the [messages convention](../standards/public-api.md#convention-messages). `label` and `closeLabel` on the panel win over them. |
-
-There is no `defaultOpen`. A page that starts under an open menu is not a use
-the shell supports.
 
 #### `GhostNavigationShellTrigger`
 

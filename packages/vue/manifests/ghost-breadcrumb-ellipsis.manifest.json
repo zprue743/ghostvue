@@ -91,7 +91,8 @@
     "keyboard": {
       "Enter": "Opens the collapsed segment popover.",
       "Space": "Opens the collapsed segment popover.",
-      "Escape": "Closes the popover via nested GhostPopover."
+      "Escape": "Closes the popover via nested GhostPopover.",
+      "Enter on a link": "Follows the link, closes the popover and returns focus to the trigger."
     },
     "requiredAriaAttributes": [
       "aria-label"

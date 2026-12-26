@@ -35,6 +35,36 @@
   "events": [],
   "slots": [
     {
+      "name": "ellipsis",
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "placement",
+          "type": "'end' | 'start'",
+          "description": "Whether the marker stands for pages before (`start`) or after (`end`) the current window."
+        }
+      ],
+      "description": "Forwarded ellipsis slot."
+    },
+    {
+      "name": "first",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Forwarded first slot."
+    },
+    {
+      "name": "last",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Forwarded last slot."
+    },
+    {
+      "name": "next",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Forwarded next slot."
+    },
+    {
       "name": "page",
       "receivesBindings": true,
       "props": [
@@ -52,16 +82,10 @@
       "description": "Forwarded page slot."
     },
     {
-      "name": "ellipsis",
-      "receivesBindings": true,
-      "props": [
-        {
-          "name": "placement",
-          "type": "'end' | 'start'",
-          "description": "Whether the marker stands for pages before (`start`) or after (`end`) the current window."
-        }
-      ],
-      "description": "Forwarded ellipsis slot."
+      "name": "previous",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Forwarded previous slot."
     }
   ],
   "exposed": [
@@ -103,7 +127,8 @@
   "examples": [
     "pagination/themed",
     "pagination/controlled",
-    "pagination/ellipsis"
+    "pagination/ellipsis",
+    "pagination/page-size"
   ],
   "spec": {
     "path": "docs/components/pagination-spec.md",

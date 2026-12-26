@@ -649,28 +649,17 @@ receives the slot props; the docs show the composable.
    `step.fields.some((path) => form.isFieldInvalid(path))`. Only revealed
    errors count, so steps the user has not reached do not show as invalid
    early.
-3. Before moving forward, the app calls `validateField(path)` for each of the
-   current step's paths **one after another**. Calls must not run in parallel:
-   each call starts a whole-schema validation pass, and a newer pass
-   supersedes an older one.
-4. After the last call settles, the app decides from the form's **committed
-   state**, not from the return values: it moves only when
-   `form.isPending.value` is `false` and no path of the step is invalid
-   (`!step.fields.some((path) => form.isFieldInvalid(path))`). The last pass
-   that was not superseded commits errors for every revealed path of the step,
-   so this catches an earlier call that was superseded by an edit and resolved
-   to `[]`.
-5. The pending guard is inside `goTo`, which serves both the stepper's
+3. Before moving forward, the app calls
+   [`validateFields(step.fields)`](/specs/form#form-validate-fields). It checks
+   all the step's fields in one pass of the schema and answers with one status.
+4. The app moves only for `valid`. `superseded` means that a newer check, a
+   reset or an unmount took over, so the app stays where it is. If the user edits
+   a field while the check runs, `validateFields` waits for the check that the
+   edit started and answers for the new value.
+5. The check is inside `goTo`, which serves both the stepper's
    `update:modelValue` and the Next button, together with the latest-wins
-   request counter from [Async behavior](#async-behavior).
-
-One `GhostForm` limitation remains: if the **final** `validateField` call is
-itself superseded and the newer pass is still running, step 4 sees
-`isPending` and refuses the move, so the user presses Next again. A
-`validateField` result that tells "superseded" apart from "valid" would let the
-recipe wait instead; that is a `GhostForm` change, out of scope here, and
-recorded as a follow-up in
-[Open architectural questions](#open-architectural-questions).
+   request counter from [Async behavior](#async-behavior). The counter still
+   matters: a later move back runs no check, and has to win over a slow one.
 
 ## Booking-wizard walkthrough {#booking-wizard-walkthrough}
 
@@ -707,15 +696,14 @@ async function goTo(target: StepValue) {
   const id = ++request
   const from = wizard[indexOf(current.value)]
   if (indexOf(target) > indexOf(current.value)) {
-    for (const path of from.fields) await form.validateField(path)
+    const { status } = await form.validateFields(from.fields)
     if (id !== request) return // a newer move superseded this one
-    if (form.isPending.value) return
-    if (from.fields.some((path) => form.isFieldInvalid(path))) return
+    if (status !== 'valid') return
     completed.value = new Set(completed.value).add(from.value)
   }
   current.value = target
   await nextTick()
-  headings.value[target]?.focus() // tabindex="-1" h2 of the new step
+  heading.value?.focus() // tabindex="-1" heading of the new step
 }
 ```
 
@@ -735,8 +723,8 @@ cast because the value type is `GhostStepperValue<TStep>`.
 1. **Start.** `current` is `dates`. Only step 1 is navigable; steps 2 to 5 are
    disabled triggers. The server renders the same markup.
 2. **Move forward after the step validates.** The user fills Dates and presses
-   Next. The app validates `checkIn`, then `checkOut`. The form is not pending
-   and neither path is invalid, so it adds `dates` to `completed` and sets
+   Next. The app validates `checkIn` and `checkOut` in one pass. The status is
+   `valid`, so it adds `dates` to `completed` and sets
    `current` to `guests`, then focuses the Guests heading. The stepper shows step 1 `complete` ("Completed"), step 2
    `current`, and steps 3 to 5 disabled. If `checkOut` fails, the app stays on
    Dates, `GhostField` shows the error, and step 1 becomes `invalid` because
@@ -916,11 +904,8 @@ None blocking. Decisions taken in review:
   Uncontrolled is scoped to steppers whose triggers are the only navigation;
   wizards are controlled. An exposed move can be added later without a
   breaking change.
-- **`GhostForm` follow-up (non-blocking, tracked separately).** A way for
-  `validateField` to report that its pass was superseded, so a wizard using an
-  async schema can wait for the newer pass instead of refusing the move. Until
-  then the recipe decides from committed form state and refuses the move while
-  the form is pending.
+- **`GhostForm` follow-up: closed.** `validateFields` reports a check that was
+  superseded, so the recipe no longer decides from committed form state.
 
 ## Wizard recipes amendment (proposed) {#wizard-recipes-amendment}
 
