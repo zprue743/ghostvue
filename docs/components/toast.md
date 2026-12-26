@@ -335,6 +335,34 @@ an `action`, as the example does, or pass `duration: null`. Announcement follows
 the same outcome match. The `solid` variant swaps the status foreground and
 background and has no gradient. There is no `info` tone; use `neutral`.
 
+### Swipe to dismiss {#swipe}
+
+Set `swipe-to-dismiss` on the provider to let people push a toast away with a finger
+or a pen:
+
+```vue
+<GhostToastProvider swipe-to-dismiss>
+```
+
+A sideways movement of 8 pixels starts the swipe, to either side. Letting go 48
+pixels or more from the start dismisses the toast, as Close does. Letting go earlier,
+or a second finger, puts it back. The countdown waits during the swipe. A swipe that
+starts on a button does not press it, and one that starts in a form field, or where
+your own `pointerdown` handler called `preventDefault()`, does nothing. The mouse
+still selects text.
+
+Swiping is never the only way out. If you render your own content, keep a dismiss
+button in it.
+
+### Countdown bar {#countdown}
+
+<GhostExample id="toast/countdown" />
+
+A record has `duration`, `remainingMs` and `pauseReasons`, which is enough for a CSS
+animation in the `toast` slot. Give the bar a new `key` when the time changes, and
+use a negative delay to start it where the countdown is. Hide it from assistive
+technology with `aria-hidden`.
+
 ### Extra data for one toast {#toast-extra-data}
 
 A toast record holds only what `toast()` accepts. For anything else, such as an
@@ -401,14 +429,35 @@ owns the region, the keyed stack, and both announcers.
 
 The themed toast plays a short enter animation (fade and rise by
 `--ghost-motion-translate` over `--ghost-motion-enter-duration` with
-`--ghost-motion-enter-easing`) once, when its element is inserted. There is no
-exit animation: dismissed toasts unmount immediately. With
-`prefers-reduced-motion: reduce` there is no animation at all.
+`--ghost-motion-enter-easing`) once, when its element is inserted. A dismissed toast
+fades back toward the edge it came from over `--ghost-motion-exit-duration`, and a
+swiped one fades where it was released. With `prefers-reduced-motion: reduce` there
+is no animation at all, and a dismissed toast is removed at once.
 
-The viewport keys each toast by id, so `update()` and a repeated `toast()` with
+The dismissal itself never waits for the fade. `toasts`, `onDismiss`, focus and the
+next waiting toast change right away. What is left on screen is only a picture: it is
+`inert`, has `data-state="closed"`, and keeps the props that your `toast` slot gave
+its root. Content inside the toast that reads your own state stays live. In a test,
+wait until a dismissed toast is gone, or look for `[data-state="open"]`.
+
+The fade works for the default content and for a `toast` slot with one root element
+that is a `GhostToast`, also inside your own component. Other slot content, and a
+stack that you render in the `default` slot, leaves at once. A headless toast waits
+for the CSS transition or animation that you give it:
+
+```css
+.my-toast {
+  transition: opacity 120ms;
+}
+.my-toast[data-state='closed'] {
+  opacity: 0;
+}
+```
+
+The viewport keeps one element for each toast, so `update()` and a repeated `toast()` with
 the same `id` patch the existing element and the animation does not replay,
 even when the update changes the type or tone. A new id is a new toast and
-animates in.
+animates in. That includes an id that you use again after its toast was dismissed.
 
 ## Server rendering
 
@@ -532,18 +581,22 @@ headless `toast/basic` (one informational toast) and `toast/persist-error`
 
 ### Styling hooks
 
-| Part                | Class                     | `data-part`           | Other hooks                              |
-| ------------------- | ------------------------- | --------------------- | ---------------------------------------- |
-| Viewport            | `ghost-toast-viewport`    | `viewport`            | `data-ghost-live`                        |
-| Toast               | `ghost-toast`             | `root`                | `data-ghost-toast`, `data-type="error"`  |
-| Title               | `ghost-toast-title`       | `title`               | none                                     |
-| Description         | `ghost-toast-description` | `description`         | none                                     |
-| Action              | `ghost-toast-action`      | `action`              | none                                     |
-| Close               | `ghost-toast-close`       | `close`               | none                                     |
-| Polite announcer    | none                      | `announcer-polite`    | visually hidden, not for visible styling |
-| Assertive announcer | none                      | `announcer-assertive` | visually hidden, not for visible styling |
+| Part                | Class                     | `data-part`           | Other hooks                                                   |
+| ------------------- | ------------------------- | --------------------- | ------------------------------------------------------------- |
+| Viewport            | `ghost-toast-viewport`    | `viewport`            | `data-ghost-live`                                             |
+| Toast               | `ghost-toast`             | `root`                | `data-ghost-toast`, `data-state`, `data-type`, `data-swiping` |
+| Title               | `ghost-toast-title`       | `title`               | none                                                          |
+| Description         | `ghost-toast-description` | `description`         | none                                                          |
+| Action              | `ghost-toast-action`      | `action`              | none                                                          |
+| Close               | `ghost-toast-close`       | `close`               | none                                                          |
+| Polite announcer    | none                      | `announcer-polite`    | visually hidden, not for visible styling                      |
+| Assertive announcer | none                      | `announcer-assertive` | visually hidden, not for visible styling                      |
 
-`data-type` is omitted for default toasts. The themed toast adds
+`data-type` is omitted for default toasts. During a
+[swipe](#swipe) the toast has `data-swiping`, and `--ghost-toast-swipe-x` holds the
+signed distance in pixels. Both stay while a swiped toast fades out. A headless app that turns swiping on moves the toast
+itself, for example with `transform: translateX(var(--ghost-toast-swipe-x))`. The
+themed toast adds
 `data-themed`, and `data-variant` and `data-tone` when they are not the
 defaults.
 
@@ -553,17 +606,23 @@ defaults.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component               | Hook                                       | Description                                                                            |
-| ----------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `GhostToast`            | `data-part="root"`                         | Toast root, also marked data-ghost-toast.                                              |
-| `GhostToast`            | `data-type`: `success`, `warning`, `error` | The toast's `type`; omitted for default toasts.                                        |
-| `GhostToastAction`      | `data-part="action"`                       | Action button.                                                                         |
-| `GhostToastClose`       | `data-part="close"`                        | Dismiss button.                                                                        |
-| `GhostToastDescription` | `data-part="description"`                  | Toast description.                                                                     |
-| `GhostToastTitle`       | `data-part="title"`                        | Toast title.                                                                           |
-| `GhostToastViewport`    | `data-part="viewport"`                     | Notification region host.                                                              |
-| `GhostToastViewport`    | `data-part="announcer-polite"`             | Visually hidden polite live region (role=status). Not a styling hook for visible UI.   |
-| `GhostToastViewport`    | `data-part="announcer-assertive"`          | Visually hidden assertive live region (role=alert). Not a styling hook for visible UI. |
+| Component               | Hook                                       | Description                                                                                                                |
+| ----------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `GhostToast`            | `data-part="root"`                         | Toast root, also marked data-ghost-toast.                                                                                  |
+| `GhostToast`            | `data-state="open"`                        | The toast is shown.                                                                                                        |
+| `GhostToast`            | `data-state="closed"`                      | The toast was dismissed and is inert while it plays its own CSS exit motion.                                               |
+| `GhostToast`            | `data-type`: `success`, `warning`, `error` | The toast's `type`; omitted for default toasts.                                                                            |
+| `GhostToast`            | `data-swiping` (presence)                  | Present while a finger or pen moves the toast, and while a swiped toast fades out. Needs `swipeToDismiss` on the provider. |
+| `GhostToast`            | `--ghost-toast-swipe-x`                    | Signed distance of the swipe in pixels, set while `data-swiping` is present. Move the toast by it.                         |
+| `GhostToastAction`      | `data-part="action"`                       | Action button.                                                                                                             |
+| `GhostToastClose`       | `data-part="close"`                        | Dismiss button.                                                                                                            |
+| `GhostToastDescription` | `data-part="description"`                  | Toast description.                                                                                                         |
+| `GhostToastTitle`       | `data-part="title"`                        | Toast title.                                                                                                               |
+| `GhostToastViewport`    | `data-part="viewport"`                     | Notification region host.                                                                                                  |
+| `GhostToastViewport`    | `data-part="announcer-polite"`             | Visually hidden polite live region (role=status). Not a styling hook for visible UI.                                       |
+| `GhostToastViewport`    | `data-part="announcer-assertive"`          | Visually hidden assertive live region (role=alert). Not a styling hook for visible UI.                                     |
+| `GhostToastViewport`    | `data-state="open"`                        | On the root of each toast that is shown.                                                                                   |
+| `GhostToastViewport`    | `data-state="closed"`                      | On the root of a dismissed toast while it plays its own CSS exit motion, together with inert.                              |
 
 <!-- @generated docs-api:styling/ghost-toast end -->
 
@@ -601,11 +660,12 @@ provider's `portalTo` and carries its `dir`. The two announcers stay in `<body>`
 
 ## Provider and viewport props
 
-| Prop (provider) | Default           | Contract                                                                      |
-| --------------- | ----------------- | ----------------------------------------------------------------------------- |
-| `duration`      | `8000`            | Default interval. `0` persists. Not used for errors or toasts with an action. |
-| `limit`         | `3`               | Visible toasts. An invalid value warns (`GHOST008`) and uses 3.               |
-| `label`         | `'Notifications'` | Accessible name of the viewport region.                                       |
+| Prop (provider)  | Default           | Contract                                                                                   |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------ |
+| `duration`       | `8000`            | Default interval. `0` persists. Not used for errors or toasts with an action.              |
+| `limit`          | `3`               | Visible toasts. An invalid value warns (`GHOST008`) and uses 3.                            |
+| `label`          | `'Notifications'` | Accessible name of the viewport region.                                                    |
+| `swipeToDismiss` | `false`           | Lets a sideways swipe with touch or a pen dismiss a toast. See [Swipe to dismiss](#swipe). |
 
 | Prop (viewport) | Default        | Contract                                                                                                                                                                                            |
 | --------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
