@@ -62,13 +62,13 @@ ordinary usage. It stays optional for consumers.
 
 Each failure group has a fixture in `packages/themes/type-tests-strict/`:
 
-| Group                                                                                      | Fixture                     | Status                                                                                       |
-| ------------------------------------------------------------------------------------------ | --------------------------- | -------------------------------------------------------------------------------------------- |
-| 1. Native attributes and listeners (`id`, `name`, `placeholder`, `href`, `role`, `@click`) | `FallthroughAttributes.vue` | Passes                                                                                       |
-| 2. Props for a component `as` target (`:as="RouterLink" to="/settings"`)                   | `PolymorphicAs.vue`         | Passes for links, triggers and overlay close parts (see [Polymorphic `as`](#polymorphic-as)) |
-| 3. `v-model` onto a narrower ref than the emitted union                                    | `ModelUnions.vue`           | Passes (see [`v-model` unions](#v-model-unions-group-3))                                     |
-| 4. `data-gradient` and `data-material` on plain elements and components                    | `UtilityAttributes.vue`     | Passes                                                                                       |
-| 5. Opt-in `data-layout`, `data-layout-gap`, `data-layout-fit` and `--ghost-layout-min`     | `LayoutAttributes.vue`      | Passes                                                                                       |
+| Group                                                                                            | Fixture                     | Status                                                                                       |
+| ------------------------------------------------------------------------------------------------ | --------------------------- | -------------------------------------------------------------------------------------------- |
+| 1. Native attributes and listeners (`id`, `name`, `placeholder`, `href`, `role`, `@click`)       | `FallthroughAttributes.vue` | Passes                                                                                       |
+| 2. Props for a component `as` target (`:as="RouterLink" to="/settings"`)                         | `PolymorphicAs.vue`         | Passes for links, triggers and overlay close parts (see [Polymorphic `as`](#polymorphic-as)) |
+| 3. `v-model` onto a narrower ref than the emitted union                                          | `ModelUnions.vue`           | Passes (see [`v-model` unions](#v-model-unions-group-3))                                     |
+| 4. The [theme utility attributes](#data-and-utility-attributes) on plain elements and components | `UtilityAttributes.vue`     | Passes                                                                                       |
+| 5. Opt-in `data-layout`, `data-layout-gap`, `data-layout-fit` and `--ghost-layout-min`           | `LayoutAttributes.vue`      | Passes                                                                                       |
 
 `AllComponents.ts` checks groups 1 and 4 for every component exported from
 `@ghostvue/vue` and `@ghostvue/themes`, so a new component that does not admit
@@ -171,11 +171,25 @@ Vue's `HTMLAttributes` declares no `data-*` keys, so strict templates reject any
 data attribute on a plain element, GhostVue or not. On a component, vue-tsc
 camelizes `data-testid` to `dataTestid` before matching it against props.
 
-- `@ghostvue/themes` types its own utilities: it adds `data-gradient` and
-  `data-material` to Vue's `HTMLAttributes` (plain elements) and `dataGradient`
-  and `dataMaterial` to `GhostCustomAttributes` (every GhostVue component). The
-  built-in values autocomplete, and other strings are accepted for theme-defined
-  ones.
+- `@ghostvue/themes` types its own utilities. It adds the attributes below to
+  Vue's `HTMLAttributes` (plain elements) and their camelized names, such as
+  `dataGhostMode`, to `GhostCustomAttributes` (every GhostVue component). The
+  built-in values autocomplete.
+
+  | Attribute            | Accepts                                                                                            |
+  | -------------------- | -------------------------------------------------------------------------------------------------- |
+  | `data-ghost-theme`   | A built-in palette name, or any string for your own palette                                        |
+  | `data-ghost-mode`    | `light`, `dark`                                                                                    |
+  | `data-ghost-density` | `compact`, `comfortable`, `spacious`                                                               |
+  | `data-elevation`     | `0` to `5`, as a string or a number                                                                |
+  | `data-material`      | `glass`, `grain`, `solid`, or any string for a material you add                                    |
+  | `data-gradient`      | `accent`, `aurora`, `border`, or any string for a gradient you add                                 |
+  | `data-motion`        | `standard`, `decelerate`, `accelerate`, `spring-gentle`, `spring-snappy`, `spring-bouncy`, `enter` |
+  | `data-interactive`   | `spotlight`, or empty for no effect                                                                |
+
+  In the closed sets any other value is an error, also without
+  `strictTemplates`, because Vue checks the values of attributes it knows.
+
 - The [layout utilities](../themes/layout.md#typing) are typed only for apps
   that reference the types-only `@ghostvue/themes/layout` entry. It adds
   `data-layout`, `data-layout-gap` and `data-layout-fit` with closed value
