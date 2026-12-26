@@ -952,6 +952,16 @@ export const tokens = {
       dark: "#2e79f5",
     },
   },
+  "color.control.border": {
+    name: "color.control.border",
+    type: "color",
+    tier: "primitive",
+    description: "Light-mode edge of form controls, between neutral 400 and 500. At least 3:1 on the canvas and lighter than the hover border.",
+    value: {
+      light: "#828fa1",
+      dark: "#828fa1",
+    },
+  },
   "color.danger.100": {
     name: "color.danger.100",
     type: "color",
@@ -2550,6 +2560,17 @@ export const tokens = {
     value: {
       light: "#ffffff",
       dark: "#ffffff",
+    },
+  },
+  "control.border": {
+    name: "control.border",
+    cssVar: "--ghost-control-border",
+    type: "color",
+    tier: "semantic",
+    description: "Resting border of text fields and select triggers. At least 3:1 on surface.bg.",
+    value: {
+      light: "#828fa1",
+      dark: "#60666e",
     },
   },
   "control.height.28": {
@@ -5590,6 +5611,7 @@ export const semanticTokens = {
   "chart.series.1": tokens["chart.series.1"],
   "chart.series.2": tokens["chart.series.2"],
   "chart.series.3": tokens["chart.series.3"],
+  "control.border": tokens["control.border"],
   "control.size.lg.font": tokens["control.size.lg.font"],
   "control.size.lg.min": tokens["control.size.lg.min"],
   "control.size.lg.padding.block": tokens["control.size.lg.padding.block"],

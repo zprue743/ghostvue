@@ -242,7 +242,7 @@
         "description": "Surface of the frame."
       },
       {
-        "name": "--ghost-border-default",
+        "name": "--ghost-control-border",
         "description": "Border of the frame."
       },
       {

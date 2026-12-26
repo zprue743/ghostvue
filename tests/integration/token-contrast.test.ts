@@ -450,6 +450,34 @@ describe('semantic contrast gate', () => {
     }
   })
 
+  it('holds the form control border to 3:1 on the canvas in every shipped palette and mode', async () => {
+    const pair = { fg: 'control.border', bg: 'surface.bg' }
+    const catalogs = [
+      (await compileThemeTokens(tokensDir)).tokens,
+      ...FLAGSHIP_THEME_INPUTS.map((input) => defineTheme(input).tokens),
+    ]
+    for (const tokens of catalogs) {
+      const rows = evaluateContrast(tokens).filter(
+        ({ fg, bg }) => fg === pair.fg && bg === pair.bg,
+      )
+      expect(rows.map(({ mode }) => mode)).toEqual(['light', 'dark'])
+      for (const row of rows) {
+        expect(row.passesWcagAa).toBe(true)
+        expect(row.wcag).toBeGreaterThanOrEqual(3)
+      }
+      const quiet = tokens.map((token) =>
+        token.name === 'control.border'
+          ? { ...token, value: { light: '#bcc4d1', dark: '#464b50' } }
+          : token,
+      )
+      expect(
+        evaluateContrast(quiet)
+          .filter(({ fg }) => fg === pair.fg)
+          .map(({ passesWcagAa }) => passesWcagAa),
+      ).toEqual([false, false])
+    }
+  })
+
   it('meets 3:1 non-text contrast for the unchecked Switch in both modes and for the dark Slider track across all themes', async () => {
     const switchCss = readFileSync(
       resolve(process.cwd(), 'packages/themes/src/ghost-switch.css'),

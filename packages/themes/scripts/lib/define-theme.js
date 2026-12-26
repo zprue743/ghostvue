@@ -88,6 +88,7 @@ const OVERRIDE_TOKENS = [
   'border.hairline',
   'border.primary',
   'border.focus',
+  'control.border',
 ]
 /**
  * Pairs checked only when a theme has overrides. Generated palettes keep these
@@ -267,7 +268,7 @@ function resolveOverrideColor(token, mode, raw) {
     throw new DefineThemeError(`${label} is outside the sRGB gamut: "${raw}"`)
   }
   if (parsed.alpha === undefined || parsed.alpha >= 1) return hex
-  if (!token.startsWith('border.') || token === 'border.focus') {
+  if (!/^(?:border|control)\./.test(token) || token === 'border.focus') {
     throw new DefineThemeError(
       `${label} must be opaque so its contrast can be checked: "${raw}"`,
     )
@@ -824,7 +825,8 @@ function applyPrimitiveTint(primitives, seeds, ink) {
     }
   })
   // Retint the dark surface/elevation slate progression onto the theme's
-  // neutral hue (or chroma 0 for monochrome themes) while keeping hex literals
+  // neutral hue (or chroma 0 for monochrome themes), and the light edge of form
+  // controls with it, while keeping hex literals
   // for static WCAG AA evaluation.
   for (const path of [
     'color.surface.dark.canvas',
@@ -835,6 +837,7 @@ function applyPrimitiveTint(primitives, seeds, ink) {
     'color.raised.3',
     'color.raised.4',
     'color.raised.5',
+    'color.control.border',
     // Opt-in: every token that reads the ink, in either mode, follows.
     ...(ink === 'tinted' ? ['color.ink', 'color.mist'] : []),
   ]) {
@@ -864,6 +867,35 @@ function applyOverrides(semantic, semanticDark, overrides) {
 }
 
 /**
+ * Keeps the edge of form controls visible on a page color the caller set: when
+ * the generated border is under 3:1 there, takes the quietest neutral that
+ * reaches it. A `control.border` override is left alone.
+ */
+function fitControlBorder(tokens, semantic, semanticDark, overrides) {
+  const names = new Set(overrides.map(([token]) => token))
+  if (!names.has('surface.bg') || names.has('control.border')) return false
+  const tokensByName = new Map(tokens.map((token) => [token.name, token]))
+  const surface = tokensByName.get('surface.bg')
+  const border = tokensByName.get('control.border')
+  let changed = false
+  for (const mode of ['light', 'dark']) {
+    const contrastOf = (hex) => wcagContrast(hex, surface.value[mode])
+    if (contrastOf(border.value[mode]) >= WCAG_AA_GRAPHICS) continue
+    const [quietest] = [
+      ...rampCandidates(tokensByName, 'neutral', 'light'),
+      ...rampCandidates(tokensByName, 'neutral', 'dark'),
+    ]
+      .filter((hex) => contrastOf(hex) >= WCAG_AA_GRAPHICS)
+      .sort((left, right) => contrastOf(left) - contrastOf(right))
+    if (!quietest) continue
+    if (mode === 'light') setTokenValue(semantic, 'control.border', quietest)
+    else setOverlayTokenValue(semanticDark, 'control.border', 'color', quietest)
+    changed = true
+  }
+  return changed
+}
+
+/**
  * The pairs a theme with `overrides` must meet. Chart series colors are one
  * fixed set that no input changes, so on a surface the caller set they are the
  * caller's to check: a failure here would reject a brand's page color with no
@@ -873,7 +905,10 @@ function overrideContrastPairs(tokens, overrides) {
   const names = new Set(overrides.map(([token]) => token))
   return [
     ...contrastPairs(tokens).filter(
-      ({ fg, bg }) => !(fg.startsWith('chart.series.') && names.has(bg)),
+      ({ fg, bg }) =>
+        !(fg.startsWith('chart.series.') && names.has(bg)) &&
+        // A theme may choose a quieter edge on purpose.
+        !(fg === 'control.border' && names.has(fg)),
     ),
     ...OVERRIDE_CONTRAST_PAIRS,
   ]
@@ -1329,6 +1364,9 @@ function compileTheme(input) {
     applyOverrides(semantic, semanticDark, overrides)
   }
   let compiled = compileTokenDocuments(documents, compileOptions)
+  if (fitControlBorder(compiled.tokens, semantic, semanticDark, overrides)) {
+    compiled = compileTokenDocuments(documents, compileOptions)
+  }
 
   const beforeFill = snapshotTokenValues(compiled.tokens)
   ensureReadableActionFills(compiled.tokens)
