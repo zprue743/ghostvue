@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDropdownMenuSeparator",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Line between sections of the menu.",
   "summary": "Divider between groups of menu options.",
+  "relations": {
+    "family": "dropdown-menu",
+    "root": "GhostDropdownMenu"
+  },
   "props": [
     {
       "name": "as",
@@ -28,6 +32,18 @@
   "events": [],
   "slots": [],
   "exposed": [],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

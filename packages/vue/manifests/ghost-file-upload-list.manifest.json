@@ -1,17 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostFileUploadList",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Unordered list of chosen files (ul), rendered only while the list is non-empty. Consumers name it with aria-label or aria-labelledby.",
   "summary": "List of files chosen so far.",
+  "relations": {
+    "family": "file-upload",
+    "root": "GhostFileUpload"
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "GhostFileUploadItem elements, usually one per entry."
     }
@@ -24,6 +29,26 @@
       "description": "`null` while the list is empty (the list is not rendered)."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "ul"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostFileUpload"
+        ],
+        "required": true,
+        "description": "Selected files and limits."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

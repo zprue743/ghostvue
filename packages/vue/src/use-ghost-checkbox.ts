@@ -22,10 +22,15 @@ export interface GhostCheckboxRootProps {
  * that attribute on `input type=checkbox`.
  */
 export function useGhostCheckbox(options: UseGhostCheckboxOptions = {}): {
+  /** Whether it is checked. Set it to change the value. */
   isChecked: ReturnType<typeof useControllableState<boolean>>
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
+  /** Whether it is in the indeterminate state. */
   isIndeterminate: ComputedRef<boolean>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostCheckboxRootProps>
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
 } {
   const isDisabled = computed(() => Boolean(toValue(options.disabled)))

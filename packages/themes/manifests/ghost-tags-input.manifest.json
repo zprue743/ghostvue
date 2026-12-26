@@ -1,15 +1,24 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostTagsInput",
   "package": "@ghostvue/themes",
   "status": "beta",
   "description": "Themed GhostTagsInput for entering and removing free-form strings in native forms.",
   "summary": "Styled field for adding and removing tags.",
+  "relations": {
+    "family": "tags-input",
+    "root": "GhostTagsInput",
+    "wraps": {
+      "name": "GhostTagsInput",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "defaultValue",
       "type": "readonly string[]",
+      "default": "[]",
       "required": false,
       "description": "Initial uncontrolled tags and reset baseline.",
       "deprecated": false
@@ -17,6 +26,7 @@
     {
       "name": "delimiters",
       "type": "readonly (',' | ';')[]",
+      "default": "[]",
       "required": false,
       "description": "Optional typed and pasted separators.",
       "deprecated": false
@@ -83,6 +93,7 @@
   "slots": [
     {
       "name": "tag",
+      "receivesBindings": true,
       "props": [
         {
           "name": "value",

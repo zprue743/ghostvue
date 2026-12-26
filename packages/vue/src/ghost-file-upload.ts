@@ -312,14 +312,20 @@ export interface GhostFileUploadItemRegistration {
 
 /** Return value of {@link useGhostFileUpload}. */
 export interface UseGhostFileUploadReturn {
+  /** The accepted files. */
   files: ComputedRef<File[]>
   entries: ComputedRef<readonly GhostFileUploadEntry[]>
   rejections: ShallowRef<readonly GhostFileUploadRejection[]>
   remaining: ComputedRef<number | undefined>
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
+  /** Whether it is marked as invalid. */
   isInvalid: ComputedRef<boolean>
+  /** Whether a value is required. */
   isRequired: ComputedRef<boolean>
+  /** Whether files are dragged over the dropzone. */
   isDragging: ShallowRef<boolean>
+  /** Text for the live region. */
   announcement: ShallowRef<GhostFileUploadAnnouncement>
   /** Single intake path for the picker, drops, and consumer paste surfaces. */
   addFiles: (files: Iterable<File>) => void
@@ -327,6 +333,7 @@ export interface UseGhostFileUploadReturn {
   clear: () => void
   clearRejections: () => void
   openPicker: () => void
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
   /**
    * Call when a dropzone mounts (client only); returns its cleanup. While at
@@ -336,10 +343,15 @@ export interface UseGhostFileUploadReturn {
   registerDropzone: () => () => void
   /** Registers a rendered item for focus after removal; returns cleanup. */
   registerItem: (item: GhostFileUploadItemRegistration) => () => void
+  /** Attributes and listeners for the hidden input that opens the file dialog. */
   pickerProps: ComputedRef<GhostFileUploadPickerProps>
+  /** Attributes for the hidden input that submits the files. */
   mirrorProps: ComputedRef<GhostFileUploadMirrorProps>
+  /** Attributes and listeners for the dropzone. */
   dropzoneProps: ComputedRef<GhostFileUploadDropzoneProps>
+  /** Attributes and listeners for the button that opens the file dialog. */
   triggerProps: ComputedRef<GhostFileUploadTriggerBindings>
+  /** Attributes for the live region that announces changes. */
   liveRegionProps: ComputedRef<GhostFileUploadLiveRegionProps>
 }
 

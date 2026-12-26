@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostProgress",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostProgress. Same behavioral props plus tone, size, and active. Importing it loads the default stylesheet and scopes styles to this instance. Hand-written because the wrapper is a .ts defineComponent.",
   "summary": "Styled progress bar with tones, sizes, and active motion.",
+  "relations": {
+    "family": "progress",
+    "root": "GhostProgress",
+    "wraps": {
+      "name": "GhostProgress",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "value",

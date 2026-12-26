@@ -95,18 +95,24 @@ export interface UseGhostCheckboxGroupOptions<TValue extends string = string> {
   name?: MaybeRefOrGetter<string | undefined>
   disabled?: MaybeRefOrGetter<boolean | undefined>
   invalid?: MaybeRefOrGetter<boolean | undefined>
+  /** Called with the new value. */
   onValueChange?: (value: TValue[]) => void
 }
 
 /** Reactive state and handlers returned by {@link useGhostCheckboxGroup}. */
 export interface GhostCheckboxGroupContext<TValue extends string = string> {
+  /** The selected values. */
   readonly selectedValues: Ref<readonly TValue[]>
   readonly name: ComputedRef<string | undefined>
   readonly disabled: ComputedRef<boolean>
   readonly invalid: ComputedRef<boolean>
+  /** Whether the checkbox with this value is checked. */
   isSelected: (value: string) => boolean
+  /** Checks or unchecks the checkbox with this value. */
   setSelected: (value: TValue, checked: boolean) => void
+  /** Checks an unchecked value and unchecks a checked one. */
   toggle: (value: TValue) => void
+  /** Adds a checkbox. Call it when the checkbox mounts. */
   registerMember: (
     id: symbol,
     value: string,
@@ -114,10 +120,15 @@ export interface GhostCheckboxGroupContext<TValue extends string = string> {
     getElement: () => HTMLInputElement | null,
     restoreDom: () => void,
   ) => void
+  /** Updates the record of a registered checkbox. */
   updateMember: (id: symbol, value: string, disabled: boolean) => void
+  /** Removes a checkbox. Call it when the checkbox unmounts. */
   unregisterMember: (id: symbol) => void
+  /** Sets the checked state of every checkbox element back to the group value. */
   restoreAllMemberDom: () => void
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
+  /** Changes whenever a registered checkbox changes. Read it in a computed that depends on them. */
   readonly registryVersion: Ref<number>
 }
 

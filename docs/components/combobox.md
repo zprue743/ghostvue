@@ -213,7 +213,7 @@ element for layout. In development, passing them logs
 | `loading`       | `boolean`               | `false` | Hides empty slot; sets listbox `aria-busy`.                                                                  |
 | `messages`      | `GhostComboboxMessages` | —       | Overridable live-region announcements (`loading`, `empty`, `results`) and the `required` validation message. |
 | `modelValue`    | `GhostComboboxValue`    | —       | Controlled selection; `undefined` clears.                                                                    |
-| `multiple`      | `Multiple`              | —       | Selects several options. The model is then a `string[]`, else a `string`. Default `false`.                   |
+| `multiple`      | `boolean`               | —       | Selects several options. The model is then a `string[]`, else a `string`. Default `false`.                   |
 | `name`          | `string`                | —       | Submit input name.                                                                                           |
 | `open`          | `boolean`               | —       | Controlled listbox open state.                                                                               |
 | `placeholder`   | `string`                | —       | Input placeholder (wins over the input's own).                                                               |

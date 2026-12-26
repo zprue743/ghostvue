@@ -1,11 +1,20 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostScrollSpy",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless section-navigation landmark coordinating scroll position, CSS progress variables, and fragment links.",
   "summary": "Table of contents that highlights the section in view.",
+  "relations": {
+    "family": "scroll-spy",
+    "root": "GhostScrollSpy",
+    "members": [
+      "GhostScrollSpyList",
+      "GhostScrollSpyItem",
+      "GhostScrollSpyLink"
+    ]
+  },
   "props": [
     {
       "name": "as",
@@ -125,6 +134,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
       "props": [
         {
           "name": "activeId",
@@ -175,6 +185,21 @@
       "type": "(targetId: string, options?: { behavior?: ScrollBehavior; focus?: boolean; }) => void",
       "description": "Scrolls to the section with the given id (a leading `#` is stripped) and\nmakes it active. `options.behavior` overrides `scrollBehavior` and\nreduced motion still forces instant scrolling. Focus moves only when\n`options.focus` is `true`; the URL hash is not changed. Does nothing when\nno element has that id."
     }
+  ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "nav"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST013"
   ],
   "styling": {
     "parts": [
