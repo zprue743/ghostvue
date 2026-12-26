@@ -5,6 +5,7 @@
 >
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import {
   ghostContextMenuContextKey,
   resolveContextMenuHtmlElement,
@@ -81,6 +82,7 @@ const element = computed(() => resolveContextMenuHtmlElement(hostRef.value))
 const itemAttrs = computed(() => {
   return {
     ...omitMenuItemClickAttr(attrs),
+    ...disabledClickGuard(disabled),
     role: 'menuitemcheckbox',
     tabindex: -1,
     'aria-checked': isChecked.value ? 'true' : 'false',

@@ -5,6 +5,7 @@
 >
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import {
   ghostDropdownMenuContextKey,
   resolveDropdownMenuHtmlElement,
@@ -54,6 +55,7 @@ const element = computed(() => resolveDropdownMenuHtmlElement(hostRef.value))
 const itemAttrs = computed(() => {
   return {
     ...omitMenuItemClickAttr(attrs),
+    ...disabledClickGuard(disabled),
     role: 'menuitem',
     tabindex: -1,
     'aria-disabled': disabled ? 'true' : undefined,
