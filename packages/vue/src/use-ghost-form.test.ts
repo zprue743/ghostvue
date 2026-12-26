@@ -2320,6 +2320,97 @@ describe('useGhostForm validateFields', () => {
     wrapper.unmount()
   })
 
+  it('re-checks an edit below a step path, also of a field that had no issue', async () => {
+    const { schema, pending } = createBookingSchema({ async: true })
+    const values = createValues({
+      name: 'Ada',
+      email: 'a@b.c',
+      guests: [{ name: 'Ada' }, { name: 'Grace' }],
+    })
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values }),
+    )
+
+    const [ada, grace] = values.guests
+    const result = form.validateFields(['guests'])
+    // A nested edit keeps the array and its items, yet it must start a check.
+    if (ada) ada.name = ''
+    await nextTick()
+    expect(pending).toHaveLength(2)
+    pending[0]?.settle()
+    pending[1]?.settle()
+    expect((await result).status).toBe('invalid')
+    expect(form.getFieldError('guests.0.name')).toBe('Name the guest.')
+
+    // After the answer, an edit of another row below the path still re-checks.
+    if (grace) grace.name = ''
+    await nextTick()
+    expect(pending).toHaveLength(3)
+    pending[2]?.settle()
+    await flushPromises()
+    expect(form.getFieldError('guests.1.name')).toBe('Name the guest.')
+    wrapper.unmount()
+  })
+
+  it('does not let a step that a reset superseded reveal errors in a later check', async () => {
+    const { schema, pending } = createBookingSchema({ async: true })
+    const values = createValues({ name: '', email: '' })
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values }),
+    )
+
+    const first = form.validateFields(['name'])
+    form.reset()
+    const second = form.validateFields(['email'])
+    pending[1]?.settle()
+    expect((await second).status).toBe('invalid')
+    expect(form.getFieldError('email')).toBe('Enter an email.')
+    expect(form.isFieldInvalid('name')).toBe(false)
+
+    pending[0]?.settle()
+    expect(await first).toEqual({ status: 'superseded' })
+    expect(form.isFieldInvalid('name')).toBe(false)
+
+    // The same holds when a later step check, not a reset, supersedes it.
+    form.reset()
+    const older = form.validateFields(['name'])
+    const newer = form.validateFields(['email'])
+    pending[3]?.settle()
+    expect((await newer).status).toBe('invalid')
+    expect(form.isFieldInvalid('name')).toBe(false)
+    pending[2]?.settle()
+    expect(await older).toEqual({ status: 'superseded' })
+    expect(form.isFieldInvalid('name')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('answers from the replacement check without waiting for a stale schema call', async () => {
+    const { schema, pending } = createBookingSchema({ async: true })
+    const values = createValues({ name: 'Ada', email: 'a@b.c' })
+    const { form, wrapper } = mountComposable(() =>
+      useGhostForm({ schema, values }),
+    )
+
+    // The first call never settles, like a request that hangs.
+    const edited = form.validateFields(['name'])
+    values.name = ''
+    await nextTick()
+    pending[1]?.settle()
+    expect(await edited).toEqual({
+      status: 'invalid',
+      issues: [{ message: 'Enter a name.', path: ['name'] }],
+    })
+
+    const cancelled = form.validateFields(['email'])
+    form.reset()
+    expect(await cancelled).toEqual({ status: 'superseded' })
+
+    const unmounted = form.validateFields(['email'])
+    wrapper.unmount()
+    expect(await unmounted).toEqual({ status: 'superseded' })
+    expect(pending.slice(2)).toHaveLength(2)
+  })
+
   it('keeps field state through edits and reset after a failed step', async () => {
     const { schema } = createBookingSchema({ async: false })
     const values = createValues({ email: 'a@b.c' })

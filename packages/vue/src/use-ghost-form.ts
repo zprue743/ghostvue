@@ -561,6 +561,23 @@ export function useGhostForm<
   const submitCount = computed(() => submitCountState.value)
 
   let revealedPaths = new Set<string>()
+  // Paths that an answered validateFields() revealed together with everything
+  // below them, so `guests` keeps revealing (and re-checking on edit)
+  // `guests.0.name`, also when that field had no issue at the time of the call.
+  let revealedRoots = new Set<string>()
+
+  function isRevealed(path: string): boolean {
+    if (revealedPaths.has(path)) return true
+    if (revealedRoots.size > 0 && isCoveredPath(path, [...revealedRoots])) {
+      return true
+    }
+    // A step that still waits for its answer reveals its paths too; one that
+    // was superseded is no longer in the set.
+    for (const step of pendingSteps) {
+      if (isCoveredPath(path, step.paths)) return true
+    }
+    return false
+  }
   const touchedPaths = shallowRef(new Set<string>())
   const dirtyPaths = shallowRef(new Set<string>())
 
@@ -577,6 +594,34 @@ export function useGhostForm<
   let explicitEpoch = 0
   let isUnmounted = false
 
+  // Resolves, and is replaced, whenever a pass starts or a check is
+  // cancelled, so a waiting validateFields() follows the replacement or
+  // returns `superseded` without waiting for the stale schema call to end.
+  let changeSignal = createChangeSignal()
+
+  function createChangeSignal(): {
+    promise: Promise<void>
+    notify: () => void
+  } {
+    let notify!: () => void
+    const promise = new Promise<void>((resolve) => {
+      notify = resolve
+    })
+    return { promise, notify }
+  }
+
+  function notifyChange(): void {
+    const current = changeSignal
+    changeSignal = createChangeSignal()
+    current.notify()
+  }
+
+  function supersedeSteps(): void {
+    explicitEpoch += 1
+    pendingSteps.clear()
+    notifyChange()
+  }
+
   /** The latest pass of runValidationPass, so an overtaken step check can wait for it. */
   let latestPass: {
     readonly runId: number
@@ -587,8 +632,8 @@ export function useGhostForm<
     /** The step's paths, kept at the current index of their rows. */
     paths: readonly string[]
   }
-  // Steps waiting for an answer. Any pass that answers them, also one started
-  // by an edit, reveals the issues below their paths.
+  // Steps waiting for an answer. They reveal their paths while they wait, and
+  // their paths follow rows that move.
   const pendingSteps = new Set<PendingStep>()
 
   function isDisposed(): boolean {
@@ -698,6 +743,7 @@ export function useGhostForm<
       step.paths = step.paths.flatMap((path) => follow(path) ?? [])
     }
     revealedPaths = movePaths(revealedPaths)
+    revealedRoots = movePaths(revealedRoots)
     touchedPaths.value = movePaths(touchedPaths.value)
     dirtyPaths.value = movePaths(dirtyPaths.value)
 
@@ -805,7 +851,7 @@ export function useGhostForm<
     if (
       isFirstCheck ||
       (revalidateOn === 'change' &&
-        (hasSubmitted.value || paths.some((path) => revealedPaths.has(path))))
+        (hasSubmitted.value || paths.some((path) => isRevealed(path))))
     ) {
       void runBackgroundValidation().catch(forwardVueError)
     }
@@ -849,7 +895,7 @@ export function useGhostForm<
     // Schema form errors stay hidden until a submit.
     schemaErrors.value = partitionIssues(
       partitioned.allIssues.filter((issue) =>
-        revealedPaths.has(resolveIssuePath(issue) ?? ''),
+        isRevealed(resolveIssuePath(issue) ?? ''),
       ),
     )
   }
@@ -916,6 +962,7 @@ export function useGhostForm<
     const runId = validationEpoch + 1
     const done = runValidationPassAt(revealAll)
     latestPass = { runId, done }
+    notifyChange()
     return done
   }
 
@@ -972,9 +1019,6 @@ export function useGhostForm<
     )
     for (const path of Object.keys(partitioned.byPath)) {
       trackPath(path)
-      for (const step of pendingSteps) {
-        if (isCoveredPath(path, step.paths)) revealedPaths.add(path)
-      }
     }
     applyPartitionedResult(partitioned, revealAll || hasSubmitted.value)
     dropAppErrors(answered)
@@ -992,7 +1036,7 @@ export function useGhostForm<
   }
 
   async function validate(): Promise<GhostFormValidateResult<TOutput>> {
-    explicitEpoch += 1
+    supersedeSteps()
     hasSubmittedState.value = true
     dropAppErrors(appErrors.value.values())
     markControlsAttempted()
@@ -1064,16 +1108,14 @@ export function useGhostForm<
     fieldsOptions: GhostFormValidateFieldsOptions = {},
   ): Promise<GhostFormValidateFieldsResult> {
     if (isDisposed()) return { status: 'superseded' }
-    const callId = ++explicitEpoch
+    supersedeSteps()
+    const callId = explicitEpoch
     const isSuperseded = () => isDisposed() || callId !== explicitEpoch
     const keys = [...new Set<string>(paths)].filter(Boolean)
     if (keys.length === 0) return { status: 'valid' }
 
     syncPaths()
-    for (const key of keys) {
-      trackPath(key)
-      revealedPaths.add(key)
-    }
+    for (const key of keys) trackPath(key)
     dropAppErrors(
       [...appErrors.value].flatMap(([key, error]) =>
         key && isCoveredPath(key, keys) ? [error] : [],
@@ -1092,21 +1134,31 @@ export function useGhostForm<
       let runId = validationEpoch + 1
       let pass = runValidationPass(hasSubmitted.value)
       for (;;) {
-        try {
-          outcome = await pass
-        } catch (error) {
-          if (isSuperseded()) return { status: 'superseded' }
-          throw error
-        }
+        const changed = changeSignal.promise
+        const settled = await Promise.race([
+          pass.then(
+            (value) => ({ value }),
+            (error: unknown) => ({ error }),
+          ),
+          changed.then(() => null),
+        ])
         if (isSuperseded()) return { status: 'superseded' }
-        if (!outcome.aborted && runId === validationEpoch) break
+        if (settled !== null && 'error' in settled) throw settled.error
+        if (
+          settled !== null &&
+          !settled.value.aborted &&
+          runId === validationEpoch
+        ) {
+          outcome = settled.value
+          break
+        }
         // A check for an edit, a blur or validateField() overtook this one:
         // its answer covers these paths too. Without a newer pass (all errors
         // were cleared) ask again.
         if (latestPass && latestPass.runId > runId) {
           runId = latestPass.runId
           pass = latestPass.done
-        } else {
+        } else if (runId !== validationEpoch || settled !== null) {
           runId = validationEpoch + 1
           pass = runValidationPass(hasSubmitted.value)
         }
@@ -1115,7 +1167,9 @@ export function useGhostForm<
       pendingSteps.delete(step)
     }
 
+    // Answered: the step's paths stay revealed, as after validateField().
     const current = step.paths
+    for (const path of current) revealedRoots.add(path)
     const issues = [
       ...(outcome.partitioned?.allIssues ?? []).filter((issue) => {
         const path = resolveIssuePath(issue)
@@ -1150,7 +1204,7 @@ export function useGhostForm<
     if (isSubmittingState.value || isDisposed()) {
       return { status: 'ignored' }
     }
-    explicitEpoch += 1
+    supersedeSteps()
 
     // Taken before validation: `output` comes from these values, and an edit
     // during an async check does not always restart it.
@@ -1365,13 +1419,14 @@ export function useGhostForm<
 
   function resetCoreState(): void {
     validationEpoch += 1
-    explicitEpoch += 1
+    supersedeSteps()
     submitEpoch += 1
     isValidatingState.value = false
     isSubmittingState.value = false
     hasSubmittedState.value = false
     submitCountState.value = 0
     revealedPaths.clear()
+    revealedRoots = new Set()
     editedPaths.clear()
     touchedPaths.value = new Set()
     dirtyPaths.value = new Set()
@@ -1396,6 +1451,7 @@ export function useGhostForm<
   function clearErrors(path?: GhostFormFieldPath<TValues>): void {
     if (path === undefined) {
       validationEpoch += 1
+      notifyChange()
       isValidatingState.value = false
       clearAllErrorsState()
       return
@@ -1453,7 +1509,7 @@ export function useGhostForm<
     if (validateOn === 'blur') {
       revealedPaths.add(key)
       void runBackgroundValidation().catch(forwardVueError)
-    } else if (revealedPaths.has(key) && revalidateOn === 'blur') {
+    } else if (isRevealed(key) && revalidateOn === 'blur') {
       void runBackgroundValidation().catch(forwardVueError)
     }
   }
@@ -1629,7 +1685,7 @@ export function useGhostForm<
   onBeforeUnmount(() => {
     isUnmounted = true
     validationEpoch += 1
-    explicitEpoch += 1
+    supersedeSteps()
     submitEpoch += 1
     isValidatingState.value = false
     isSubmittingState.value = false
