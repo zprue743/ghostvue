@@ -38,9 +38,8 @@ still waits the full delay, and
 keyboard focus keeps per-root timing. The metric help button sits outside the
 provider and waits the 700 ms default.
 
-`GhostTooltipProvider` renders no element and has no themed styles, so it is
-imported from `@ghostvue/vue` even when the tooltips come from
-`@ghostvue/themes`.
+`GhostTooltipProvider` renders no element. It is the same component in
+`@ghostvue/themes` and `@ghostvue/vue`, so import it with your tooltips.
 
 ## One tooltip for many triggers {#shared}
 

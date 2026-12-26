@@ -22,9 +22,18 @@
   ],
   "themesBarrel": [
     "export {\n  GhostToast,\n  type GhostToastExposed,\n  type GhostToastRecord,\n  type GhostToastSlotProps,\n  type GhostToastTone,\n  type GhostToastVariant,\n} from './ghost-toast'",
-    "export {\n  GhostToastViewport,\n  type GhostToastViewportElement,\n  type GhostToastViewportExposed,\n  type GhostToastViewportItemSlotProps,\n  type GhostToastViewportSlotProps,\n} from './ghost-toast-viewport'",
+    "export {\n  GhostToastViewport,\n  type GhostToastPlacement,\n  type GhostToastViewportElement,\n  type GhostToastViewportExposed,\n  type GhostToastViewportItemSlotProps,\n  type GhostToastViewportSlotProps,\n} from './ghost-toast-viewport'",
     "export {\n  GhostToastProvider,\n  GhostToastTitle,\n  GhostToastDescription,\n  GhostToastAction,\n  GhostToastClose,\n  useGhostToast,\n  ghostToastProviderContextKey,\n  type GhostToastActionOptions,\n  type GhostToastId,\n  type GhostToastOptions,\n  type GhostToastProviderProps,\n  type GhostToastType,\n  type GhostToastUpdateOptions,\n  type GhostToastUrgency,\n  type UseGhostToastOptions,\n  type UseGhostToastReturn,\n} from '@ghostvue/vue'"
   ],
+  "themes": {
+    "shared": [
+      "GhostToastProvider",
+      "GhostToastTitle",
+      "GhostToastDescription",
+      "GhostToastAction",
+      "GhostToastClose"
+    ]
+  },
   "examples": [
     {
       "id": "toast/basic",
@@ -53,7 +62,13 @@
     {
       "id": "toast/status-tones",
       "title": "Status tones",
-      "description": "Success and warning toasts whose tone is chosen in the viewport's toast slot, keyed by toast id. The success toast dismisses itself; the warning stays because it has an action.",
+      "description": "Success and warning toasts, colored by their type. The success toast dismisses itself; the warning stays because it has an action.",
+      "layer": "themed"
+    },
+    {
+      "id": "toast/timed-action",
+      "title": "Actions that time out",
+      "description": "Archiving a message shows a toast whose Undo leaves after 10 seconds. The button that archived the message can also move it back.",
       "layer": "themed"
     },
     {

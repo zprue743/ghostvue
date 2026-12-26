@@ -93,15 +93,46 @@ describe('get_tokens', () => {
     expect(annotations).toMatchObject({ readOnlyHint: true })
   })
 
-  it('returns only the catalog header when neither name nor prefix is given', async () => {
-    const result = await callTool()
+  it('returns only the catalog header with detail "full"', async () => {
+    const result = await callTool({ detail: 'full' })
 
     expect(result.isError).toBeUndefined()
     expect(result.structuredContent).toEqual({
-      schemaVersion: '1.0.0',
+      schemaVersion: '2.0.0',
       ghostvue: stamp,
+      detail: 'full',
       catalog: fixtureHeader,
     })
+  })
+
+  it('counts the tokens under every prefix of one and two segments', async () => {
+    const result = await callTool({})
+
+    expect(result.structuredContent).toEqual({
+      schemaVersion: '2.0.0',
+      ghostvue: stamp,
+      detail: 'compact',
+      catalog: fixtureHeader,
+      prefixes: {
+        action: 3,
+        'action.primary': 2,
+        'action.primary-strong': 1,
+        color: 3,
+        'color.blue': 2,
+        'color.semantic': 1,
+      },
+    })
+  })
+
+  it('counts only the tokens of the requested tier', async () => {
+    const result = await callTool({ tier: 'primitive' })
+
+    expect(result.structuredContent).toMatchObject({
+      prefixes: { color: 2, 'color.blue': 2 },
+    })
+    expect(
+      Object.keys(result.structuredContent?.['prefixes'] as object),
+    ).not.toContain('action')
   })
 
   it('accepts a call with no arguments object at all', async () => {
@@ -115,8 +146,9 @@ describe('get_tokens', () => {
     const result = await callTool({ name: 'action.primary.bg' })
 
     expect(result.structuredContent).toEqual({
-      schemaVersion: '1.0.0',
+      schemaVersion: '2.0.0',
       ghostvue: stamp,
+      detail: 'compact',
       catalog: fixtureHeader,
       tokens: [
         {
@@ -128,12 +160,6 @@ describe('get_tokens', () => {
         },
       ],
     })
-    expect(result.content).toEqual([
-      {
-        type: 'text',
-        text: 'Token action.primary.bg (semantic color, --ghost-action-primary-bg).',
-      },
-    ])
   })
 
   it('does not treat a name as a prefix', async () => {
@@ -183,9 +209,6 @@ describe('get_tokens', () => {
         },
       ],
     })
-    expect(result.content).toEqual([
-      { type: 'text', text: 'Token color.blue.400 (primitive color).' },
-    ])
     const { tokens } = result.structuredContent as {
       tokens: Record<string, unknown>[]
     }
@@ -213,9 +236,6 @@ describe('get_tokens', () => {
       matchCount: 3,
       tokens: [{ name: 'action.primary.bg' }],
     })
-    expect(result.content).toEqual([
-      { type: 'text', text: '1 of 3 tokens under action.' },
-    ])
   })
 
   it('returns an empty list for a prefix with no matches', async () => {
@@ -225,6 +245,36 @@ describe('get_tokens', () => {
     expect(result.structuredContent).toMatchObject({
       matchCount: 0,
       tokens: [],
+    })
+  })
+
+  it('suggests close prefixes for one without tokens', async () => {
+    const typo = await callTool({ prefix: 'action.primry' })
+    const tokenName = await callTool({ prefix: 'color.blue.400' })
+    const otherTier = await callTool({ prefix: 'action', tier: 'primitive' })
+    const unlike = await callTool({ prefix: 'spacing' })
+
+    expect(typo.structuredContent).toMatchObject({
+      matchCount: 0,
+      suggestions: ['action.primary', 'action'],
+    })
+    expect(tokenName.structuredContent?.['suggestions']).toContain('color.blue')
+    // A prefix without tokens in this tier must not be suggested again.
+    expect(otherTier.structuredContent).toMatchObject({ matchCount: 0 })
+    expect(otherTier.structuredContent).not.toHaveProperty('suggestions')
+    expect(unlike.structuredContent).not.toHaveProperty('suggestions')
+  })
+
+  it('adds nothing to an unknown prefix with detail "full"', async () => {
+    const result = await callTool({ prefix: 'action.primry', detail: 'full' })
+
+    expect(result.structuredContent).toEqual({
+      schemaVersion: '2.0.0',
+      ghostvue: stamp,
+      detail: 'full',
+      catalog: fixtureHeader,
+      tokens: [],
+      matchCount: 0,
     })
   })
 

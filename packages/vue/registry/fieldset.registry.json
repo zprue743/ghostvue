@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "fieldset",
+  "docs": {
+    "title": "GhostFieldset",
+    "specStatus": "approved",
+    "link": "/components/fieldset",
+    "specLink": "/specs/fieldset",
+    "category": "forms",
+    "sidebarLabel": "Fieldset"
+  },
+  "vueBarrel": [
+    "export { default as GhostFieldset } from './GhostFieldset.vue'",
+    "export type {\n  GhostFieldsetErrorSlotProps,\n  GhostFieldsetExposed,\n  GhostFieldsetProps,\n  GhostFieldsetSlotProps,\n} from './ghost-fieldset'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostFieldset,\n  type GhostFieldsetErrorSlotProps,\n  type GhostFieldsetExposed,\n  type GhostFieldsetSlotProps,\n} from './ghost-fieldset'"
+  ],
+  "examples": [
+    {
+      "id": "fieldset/billing",
+      "title": "Billing address",
+      "description": "A group in a form, with a hint and an error that belongs to the whole group.",
+      "layer": "themed"
+    },
+    {
+      "id": "fieldset/disabled",
+      "title": "Disabled group",
+      "description": "A checkbox that turns the shipping address off and keeps what was typed.",
+      "layer": "themed"
+    },
+    {
+      "id": "fieldset/states",
+      "title": "Heading and error",
+      "description": "A heading in the legend, your own error text, and a group without a hint.",
+      "layer": "themed"
+    },
+    {
+      "id": "fieldset/headless",
+      "title": "Headless",
+      "description": "The unstyled group with a frame that the example draws.",
+      "layer": "headless"
+    }
+  ]
+}

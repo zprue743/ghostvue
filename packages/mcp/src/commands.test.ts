@@ -75,6 +75,20 @@ describe('one-shot commands', () => {
     expect(JSON.parse(result.stdout)).toEqual(expected.structuredContent)
   })
 
+  it('prints one line, and the same value indented with --pretty', async () => {
+    const line = await run(['get-tokens', '--prefix', 'text'], [tokensTool])
+    const pretty = await run(
+      ['get-tokens', '--pretty', '--prefix', 'text'],
+      [tokensTool],
+    )
+
+    expect(line).toMatchObject({ code: 0, stderr: '' })
+    expect(line.stdout).toMatch(/^\{[^\n]*\}\n$/)
+    expect(pretty).toMatchObject({ code: 0, stderr: '' })
+    expect(pretty.stdout).toMatch(/^\{\n {2}"schemaVersion"/)
+    expect(JSON.parse(pretty.stdout)).toEqual(JSON.parse(line.stdout))
+  })
+
   it('writes a tool error envelope to stderr and exits 1', async () => {
     const stamp = await loadGhostvueStamp(sources)
     const expected = await tokensTool.call(
@@ -130,6 +144,7 @@ describe('one-shot commands', () => {
     [['get-tokens', '--nope', 'x'], "Unknown option '--nope'."],
     [['get-tokens', '--limit'], 'argument missing.'],
     [['get-tokens', '--limit', '--name'], 'is ambiguous.'],
+    [['get-tokens', '--pretty=yes'], 'does not take an argument.'],
     [['get-tokens', 'action'], 'unexpected argument "action".'],
     [
       ['search-docs', 'color', 'mode'],
@@ -184,24 +199,48 @@ describe('command inputs', () => {
         expect(help.stdout).toContain(`  ${flag} <`)
       }
 
-      expect(parseCommandArgs(tool, args)).toEqual(expected)
+      expect(help.stdout).toContain('  --pretty\n')
+      expect(parseCommandArgs(tool, args)).toEqual({
+        args: expected,
+        pretty: false,
+      })
     },
   )
 
-  it('takes a single required input without its option name', () => {
+  it('fills the input each tool names with a bare value', () => {
     expect(
       parseCommandArgs(builtIn('get_component'), [
         'GhostSelect',
         '--package',
         '@ghostvue/themes',
       ]),
-    ).toEqual({ name: 'GhostSelect', package: '@ghostvue/themes' })
-    expect(parseCommandArgs(builtIn('search_docs'), ['color mode'])).toEqual({
-      query: 'color mode',
+    ).toEqual({
+      args: { name: 'GhostSelect', package: '@ghostvue/themes' },
+      pretty: false,
     })
+    expect(
+      parseCommandArgs(builtIn('search_docs'), ['color mode']),
+    ).toMatchObject({ args: { query: 'color mode' } })
+    expect(
+      parseCommandArgs(builtIn('get_doc'), ['/components/select#size']),
+    ).toMatchObject({ args: { link: '/components/select#size' } })
   })
 
-  it('refuses a bare value when several inputs are required', () => {
+  it('takes a bare value for an input that is not required', () => {
+    const tool = defineTool({
+      name: 'either_lookup',
+      title: 'Either',
+      description: 'One name or several.',
+      bareInput: 'name',
+      input: { name: z.string().optional(), names: z.string().optional() },
+      output: {},
+      handler: () => ({ structuredContent: {} }),
+    })
+
+    expect(parseCommandArgs(tool, ['a'])).toMatchObject({ args: { name: 'a' } })
+  })
+
+  it('refuses a bare value when the tool names no input for it', () => {
     const tool = defineTool({
       name: 'pair_lookup',
       title: 'Pair',

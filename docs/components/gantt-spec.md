@@ -55,9 +55,9 @@ unresolvedQuestions: []
 > pointer. See day snapping and edge auto-scroll under the
 > [gesture rules](#gantt-gestures).
 
-> **Additions (approved 2026-12-25):** `portalTo`, `defaultSelected` and
-> `taskAttrs` are implemented. Week, month and quarter scales, the other
-> dependency types with lag, non-working days, progress and baseline are not yet. See
+> **Additions (approved 2026-12-25):** `portalTo`, `defaultSelected`,
+> `taskAttrs`, the time scales, the dependency types with lag, non-working days,
+> progress and baseline are implemented. See
 > [0.9.0 additions](#gantt-additions).
 
 ## Purpose and user problems
@@ -102,17 +102,18 @@ edit, a dangling dependency, and selection during editing.
 - **Timed work.** Every value is a calendar date (`CalendarDate`). Hours,
   instants, time zones, and DST-sensitive durations are left for a later design
   ([Compatibility](#compatibility-and-release-impact) keeps room for it).
-- **Other dependency types.** Only `finish-to-start` is rendered. Start-to-start,
-  finish-to-finish, start-to-finish, and lag or lead are additive later.
+- **Dependency types** other than the [four named ones](#gantt-additions-dependencies),
+  and any check that the dates satisfy a link. (Narrowed on 2026-12-25; the first
+  delivery had only `finish-to-start`, without lag.)
 - **Creating or deleting tasks or dependencies**, drawing links by dragging,
   reparenting, or reordering rows. Hierarchy and order are app data.
 - **Converting** a task to a milestone or back, and unscheduling a task.
   Those are app actions outside the chart.
-- **Working calendars.** Non-working days, holidays, and working-day durations.
-  Snapping and durations use calendar days, including weekends.
-- **Zoom levels** beyond a day scale, such as week, month, or quarter header
-  granularity. The day width is a styling variable; a scale switch is later
-  work.
+- **Working calendars.** Snapping and durations use calendar days, including
+  weekends. (Narrowed on 2026-12-25: the chart [shades and counts](#gantt-additions-non-working)
+  the days that the application names as not worked.)
+- **Zoom levels** other than the four [time scales](#gantt-additions-scale), such
+  as hours or years. (Narrowed on 2026-12-25; the first delivery had only days.)
 - **Virtualized rows or columns.** Every row in the visible hierarchy is
   mounted ([Performance](#performance)).
 - **Cell-by-cell navigation, typeahead, and range selection.** Rows are the
@@ -190,7 +191,7 @@ export interface GanttTask {
   readonly meta?: Readonly<Record<string, unknown>>
 }
 
-/** The only dependency type in the first delivery. Explicit, never implied. */
+/** Explicit, never implied. Three more since 2026-12-25 (see "0.9.0 additions"). */
 export type GanttDependencyType = 'finish-to-start'
 
 export interface GanttDependency {
@@ -725,8 +726,8 @@ the application, as in the [DataGrid async guidance](/specs/data-grid#async-beha
 - Each body row is `role="row"` with `aria-level`, `aria-setsize`,
   `aria-posinset`, `aria-expanded` on parent rows only, and `aria-selected`
   only when `selected` is bound or `defaultSelected` is supplied. The row is named by its Task and Dates cells
-  (`aria-labelledby`) and described by its Dependencies cell and error text
-  (`aria-describedby`).
+  (`aria-labelledby`) and described by its [details](#gantt-additions-plan) if it has
+  any, its Dependencies cell and error text (`aria-describedby`).
 - Cells: `rowheader` (title, plus "Milestone" or "Not scheduled" where it
   applies), `gridcell` Dates (for example "June 1 to June 3, 3 days";
   "June 7, 1 day"; "Milestone, June 9"; "Not scheduled"), `gridcell`
@@ -769,8 +770,8 @@ announced, or removed.
 #### Connectors
 
 A connector is drawn only when both endpoints are visible and scheduled, from
-the predecessor's finish edge (a milestone's marker) to the successor's start
-edge. Overlapping or backwards links are drawn as supplied, with no conflict
+the edge of the predecessor to the edge of the successor that the
+[type](#gantt-additions-dependencies) names. A milestone's marker stands for both. Overlapping or backwards links are drawn as supplied, with no conflict
 styling from the chart. Connectors are presentation only.
 
 ### Keyboard interaction {#gantt-keyboard}
@@ -846,10 +847,11 @@ selected state, dependencies, and any error.
 - **Styling hooks.** `data-part` values: `root`, `treegrid`,
   `header`, `row`, `title`, `dates`, `dependencies`, `edit-button`, `timeline`,
   `bar`, `milestone`, `start-edge`, `finish-edge`, `connector`, `today`,
-  `error`, `status`. State attributes: `data-kind`, `data-level`,
+  `unit-line`, `non-working`, `progress`, `baseline`, `details`, `error`, `status`.
+  State attributes: `data-time-scale`, `data-kind`, `data-level`,
   `data-expanded`, `data-selected`, `data-editable`, `data-state="previewing"`,
   `data-invalid`, `data-clipped-start`, `data-clipped-finish`,
-  `data-dangling`.
+  `data-dangling`, and `data-type` on a connector.
 - **Geometry variables.** `--ghost-gantt-day-width` and
   `--ghost-gantt-row-height` set the scale. Bars are positioned with integer
   day offsets multiplied by the day width in CSS, so markup contains no
@@ -1165,7 +1167,7 @@ Browser tests press every documented key and assert real focus with
 with Safari) of row reading, dependency descriptions, and announcements
 before the manifest leaves `experimental`.
 
-**Type tests.** `GanttDependency['type']` accepts only `'finish-to-start'`;
+**Type tests.** `GanttDependency['type']` accepts only the four named types;
 `GanttSchedule` narrows by `kind`; `GanttEditRequest['proposed']` excludes
 unscheduled; `edit-request` handler and slot props are inferred; `range` and
 `tasks` are required.
@@ -1313,8 +1315,8 @@ recipe replaces that copy.
   stay distinguishable without relying on fill color.
 - **Geometry defaults.** The component never sets
   `--ghost-gantt-day-width` or `--ghost-gantt-row-height`; they are the
-  app's. The recipe reads them as `var(--ghost-gantt-day-width, <density
-default>)` and `var(--ghost-gantt-row-height, <density default>)` and never
+  app's. The recipe reads them as `var(--ghost-gantt-day-width, <density or
+scale default>)` and `var(--ghost-gantt-row-height, <density default>)` and never
   declares them, so a value the app sets on the root or any ancestor wins.
   (Updated 2026-12-24, additive: the recipe reads one more input the same way,
   `--ghost-gantt-task-width`, the inline size of the Task column as a CSS
@@ -1831,12 +1833,12 @@ unless noted. Page-count and PDF assertions are Chromium only.
 ## 0.9.0 additions (approved) {#gantt-additions}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25.** Built so far: the
-> [small additions](#gantt-additions-small). The text merged in
+> **Approved by @zprue743 on 2026-12-25.** Every addition
+> is built. The text merged in
 > [PR #1110](https://github.com/zprue743/ghostvue/pull/1110), after an independent
 > review, is accepted as written, with decisions D9 to D13. Where it differs from the
 > [non-goals](#non-goals), types, props and decisions above, this section applies.
-> The text above changes with the build of each addition. This is design approval
+> The text above changed with the build of each addition. This is design approval
 > only and not merge approval of any implementation.
 
 A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
@@ -2108,7 +2110,7 @@ Each line is a test the build must bring.
 
 | Invariant                                                       | A violation                                                    | Evidence                                                                                                            |
 | --------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Without the new props and fields, markup and text do not change | An empty details element in each row                           | Unit: snapshot of the existing fixtures, before and after                                                           |
+| Without the new props and fields, markup and text do not change | An empty details element in each row                           | Unit: snapshot of the existing fixtures, before and after. The one exception is `data-time-scale="day"` on the root |
 | The editor, overlay and date pickers render in `portalTo`       | The calendar opens in `body` without a theme                   | Unit for the target; browser: computed style in a nested theme scope                                                |
 | Selection exists only with `selected` or `defaultSelected`      | `Space` selects in a chart with neither                        | Unit for the three cases, and that a removed task's ID stays                                                        |
 | A scale change keeps the date in place and focus on the row     | The timeline jumps to the start of `range`                     | Browser: all four scales, LTR and RTL, with a bar in view and without                                               |
@@ -2142,11 +2144,6 @@ others for this component. None is recorded.
 - **Build order.** `portalTo` and `defaultSelected`, then `timeScale`, then the
   dependency types, `taskAttrs`, and the non-working days with progress and baseline,
   which share the details text. None depends on another except in that last pair.
-- **The builds change these above.** The [non-goals](#non-goals) "Other dependency
-  types", "Working calendars" (durations and snapping stay in calendar days) and "Zoom
-  levels" are narrowed to what is left out here. [Connectors](#gantt-dependencies)
-  join the edges that the type names. The [row description](#gantt-semantics) starts with the details. The
-  [type test](#test-plan) for a single dependency type covers four.
 
 ### Decisions for review {#gantt-additions-decisions}
 

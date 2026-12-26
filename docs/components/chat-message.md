@@ -13,10 +13,10 @@ the next example shows. To style messages yourself, see
 <GhostExample id="chat-message/streaming-chat" />
 
 Type a message and press `Enter`. The assistant's reply arrives as a typing
-indicator, then streams in word by word, and the log follows it. Scroll up
-while it streams: the log stops following and **Jump to latest** appears with
-a count of replies that finished while you were away. Check **Simulate a
-dropped connection** to see a failed reply.
+indicator, shows two progress summaries, then streams in word by word, and the
+log follows it. Scroll up while it streams: the log stops following and **Jump
+to latest** appears with a count of replies that finished while you were away.
+Check **Simulate a dropped connection** to see a failed reply.
 
 The example puts the pieces together like this:
 
@@ -30,6 +30,9 @@ The example puts the pieces together like this:
   `typing-label` with the author's name. The reply is one message that goes
   `typing → streaming → complete` on the same component instance, so it keeps
   its place and DOM identity.
+- **Progress summaries.** A [`GhostReasoning`](./reasoning.md) before the reply
+  text. The first summary switches the message from `typing` to `streaming`, and
+  the summaries close when the reply text starts.
 - **Jump to latest.** A button shown while `following` is `false`. Clicking it
   sets `following` to `true`, which scrolls to the bottom instantly. When it
   was activated from the keyboard (the button matches `:focus-visible`), focus

@@ -2,8 +2,8 @@
 
 `GhostTooltipProvider` groups nearby `GhostTooltip`s so they share one open
 delay, and moving from one trigger to the next shows the next tip at once. It
-renders no element and has no styles, so import it from `@ghostvue/vue` even
-when the tooltips come from `@ghostvue/themes`.
+renders no element and has no styles. It is the same component in
+`@ghostvue/themes` and `@ghostvue/vue`, so import it with your tooltips.
 
 ## Scan a toolbar {#scan-a-toolbar}
 

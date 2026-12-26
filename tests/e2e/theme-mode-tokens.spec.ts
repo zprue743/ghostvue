@@ -19,7 +19,7 @@ const sheets = builtInPaletteSheets()
 
 type Mode = 'light' | 'dark'
 
-/** Per palette, the catalog value of every token that differs by mode. */
+/** Per palette, the catalog value of every declared token that differs by mode. */
 async function modeTokens() {
   const catalogs = {
     default: (
@@ -42,6 +42,7 @@ async function modeTokens() {
           .filter(
             (token) =>
               token.tier === 'semantic' &&
+              token.cssDeclared !== false &&
               token.value.light !== token.value.dark,
           )
           .map((token) => [token.cssVar ?? '', token.value]),

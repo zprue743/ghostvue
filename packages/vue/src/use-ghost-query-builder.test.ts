@@ -11,6 +11,7 @@ import {
   createSSRApp,
   defineComponent,
   h,
+  nextTick,
   reactive,
   ref,
   shallowRef,
@@ -1369,5 +1370,224 @@ describe('schema changes', () => {
     const added = builder.draft.value.root.children[1]?.id ?? ''
     builder.setField(added, 'n')
     expect(builder.draft.value.root.children[1]).toMatchObject({ field: null })
+  })
+})
+
+describe('partialOptions', () => {
+  const people = (...options: { value: string; label: string }[]) =>
+    defineQueryFields([
+      {
+        id: 'priority',
+        label: 'Priority',
+        type: 'choice',
+        options: [
+          { value: 'low', label: 'Low' },
+          { value: 'high', label: 'High' },
+        ],
+      },
+      {
+        id: 'assignee',
+        label: 'Assignee',
+        type: 'choice',
+        partialOptions: true,
+        options,
+      },
+    ])
+
+  it('applies and restores a value that no option lists yet', () => {
+    const onApply = vi.fn()
+    const builder = useGhostQueryBuilder({
+      fields: people(),
+      createId: idQueue('r1'),
+      onApply,
+    })
+    builder.addRule('root')
+    builder.setField('r1', 'assignee')
+    builder.setOperator('r1', 'isAnyOf')
+    builder.setValue('r1', ['u-1', 'u-2'])
+    expect(builder.apply().ok).toBe(true)
+
+    const saved = JSON.stringify(builder.applied.value)
+    const other = useGhostQueryBuilder({ fields: people() })
+    expect(other.restore(JSON.parse(saved), { apply: true })).toEqual({
+      ok: true,
+      issues: [],
+      applied: true,
+    })
+    expect(JSON.stringify(other.applied.value)).toBe(saved)
+  })
+
+  it('keeps the draft, the applied expression and the revision when options arrive', async () => {
+    const onApply = vi.fn()
+    const fields = shallowRef(people())
+    const builder = useGhostQueryBuilder({
+      fields,
+      createId: idQueue('r1'),
+      onApply,
+    })
+    builder.addRule('root')
+    builder.setField('r1', 'assignee')
+    builder.setValue('r1', 'u-1')
+    builder.apply()
+    const { draft, applied } = builder
+    const before = [draft.value, applied.value, builder.revision.value]
+
+    fields.value = people({ value: 'u-1', label: 'Ana' })
+    await nextTick()
+    expect([draft.value, applied.value, builder.revision.value]).toEqual(before)
+    expect(draft.value).toBe(before[0])
+    expect(builder.issues.value).toEqual([])
+    expect(builder.appliedIssues.value).toEqual([])
+    expect(onApply).toHaveBeenCalledTimes(1)
+  })
+
+  it('clears a value that the new field does not list when the field changes', () => {
+    const builder = useGhostQueryBuilder({
+      fields: people({ value: 'low', label: 'Lowell' }),
+      createId: idQueue('r1'),
+    })
+    builder.addRule('root')
+    builder.setField('r1', 'priority')
+    builder.setValue('r1', 'high')
+    builder.setField('r1', 'assignee')
+    expect(builder.draft.value.root.children[0]).toEqual({
+      kind: 'rule',
+      id: 'r1',
+      field: 'assignee',
+      operator: 'is',
+    })
+  })
+})
+
+describe('during', () => {
+  const fields = defineQueryFields([
+    {
+      id: 'due',
+      label: 'Due',
+      type: 'date',
+      operators: ['on', 'between', 'during', 'isMissing'],
+    },
+    { id: 'created', label: 'Created', type: 'date', operators: ['during'] },
+    { id: 'title', label: 'Title', type: 'text' },
+  ])
+  const start = (operator: string, value?: string) => {
+    const builder = useGhostQueryBuilder({ fields, createId: idQueue('r1') })
+    builder.addRule('root')
+    builder.setField('r1', 'due')
+    builder.setOperator('r1', operator)
+    if (value !== undefined) builder.setValue('r1', value)
+    return builder
+  }
+  const first = (builder: ReturnType<typeof start>) =>
+    builder.draft.value.root.children[0]
+
+  it('applies, saves and restores the period id', () => {
+    const builder = start('during', 'thisWeek')
+    expect(builder.apply().ok).toBe(true)
+    const saved = JSON.stringify(builder.applied.value)
+    expect(saved).toContain('"operator":"during","value":"thisWeek"')
+    const other = useGhostQueryBuilder({ fields })
+    expect(other.restore(JSON.parse(saved), { apply: true })).toMatchObject({
+      ok: true,
+      applied: true,
+    })
+    expect(JSON.stringify(other.applied.value)).toBe(saved)
+  })
+
+  it('clears the value and pending text on a change to or from during', () => {
+    const toPeriod = start('on', '2026-12-25')
+    toPeriod.setPending('r1', 'Finish the date.')
+    toPeriod.setOperator('r1', 'during')
+    expect(first(toPeriod)).toEqual({
+      kind: 'rule',
+      id: 'r1',
+      field: 'due',
+      operator: 'during',
+    })
+    expect(toPeriod.issues.value.map(({ code }) => code)).toEqual([
+      'value-required',
+    ])
+
+    const toDate = start('during', 'today')
+    toDate.setPending('r1', 'Choose a period.')
+    toDate.setOperator('r1', 'between')
+    expect(first(toDate)).not.toHaveProperty('value')
+    expect(toDate.issues.value.map(({ code }) => code)).toEqual([
+      'value-required',
+    ])
+  })
+
+  it('keeps a period on another date field with during', () => {
+    const builder = start('during', 'today')
+    builder.setField('r1', 'created')
+    expect(first(builder)).toMatchObject({ field: 'created', value: 'today' })
+  })
+
+  it('does not carry a value that is no period into another field', () => {
+    const builder = start('during', '2026-12-25')
+    builder.setField('r1', 'created')
+    expect(first(builder)).not.toHaveProperty('value')
+  })
+})
+
+describe('list operators', () => {
+  const options = [
+    { value: 'bug', label: 'Bug' },
+    { value: 'ui', label: 'UI' },
+  ]
+  const fields = defineQueryFields([
+    {
+      id: 'labels',
+      label: 'Labels',
+      type: 'choice',
+      options,
+      operators: [
+        'includesAny',
+        'includesAll',
+        'includesNone',
+        'isAnyOf',
+        'is',
+      ],
+    },
+    {
+      id: 'areas',
+      label: 'Areas',
+      type: 'choice',
+      options: [{ value: 'bug', label: 'Bug area' }],
+      operators: ['includesAny'],
+    },
+  ])
+
+  it('keep the selected values between each other and is any of', () => {
+    const builder = useGhostQueryBuilder({ fields, createId: idQueue('r1') })
+    builder.addRule('root')
+    builder.setField('r1', 'labels')
+    builder.setValue('r1', ['bug', 'ui'])
+    for (const operator of [
+      'includesAll',
+      'includesNone',
+      'isAnyOf',
+      'includesAny',
+    ]) {
+      builder.setOperator('r1', operator)
+      expect(builder.draft.value.root.children[0]).toMatchObject({
+        operator,
+        value: ['bug', 'ui'],
+      })
+      expect(builder.apply().ok).toBe(true)
+    }
+  })
+
+  it('keep values on another list field only when it offers them all', () => {
+    const move = (value: string[]) => {
+      const builder = useGhostQueryBuilder({ fields, createId: idQueue('r1') })
+      builder.addRule('root')
+      builder.setField('r1', 'labels')
+      builder.setValue('r1', value)
+      builder.setField('r1', 'areas')
+      return builder.draft.value.root.children[0]
+    }
+    expect(move(['bug'])).toMatchObject({ field: 'areas', value: ['bug'] })
+    expect(move(['bug', 'ui'])).not.toHaveProperty('value')
   })
 })

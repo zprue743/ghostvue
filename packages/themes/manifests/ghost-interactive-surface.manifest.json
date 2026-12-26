@@ -86,7 +86,7 @@
       },
       {
         "name": "--ghost-interactive-spotlight-color",
-        "description": "Glow color. Aliases action.primary.bg so mono stays a hairline."
+        "description": "App-set glow color, used unchanged. The stylesheets do not declare it: unset, the glow is action.primary.bg, and action.*.spotlight on a solid button."
       },
       {
         "name": "--ghost-interactive-leave-spring",

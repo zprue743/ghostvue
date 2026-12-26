@@ -42,6 +42,9 @@
     "export { GhostSubmenuTrigger, type GhostSubmenuTriggerProps } from './ghost-submenu-trigger'",
     "export { GhostSubmenuContent, type GhostSubmenuContentProps } from './ghost-submenu-content'"
   ],
+  "themes": {
+    "shared": ["GhostSubmenu"]
+  },
   "examples": [
     {
       "id": "dropdown-menu/nested-export",

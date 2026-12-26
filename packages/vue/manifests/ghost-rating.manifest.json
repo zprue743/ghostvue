@@ -1,0 +1,351 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostRating",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Collects a score on a scale of up to ten steps with native radios, or shows one as a single named image, including fractions such as 3.5. Works in native forms. Name it with aria-label or aria-labelledby.",
+  "summary": "Star rating that collects or shows a score.",
+  "relations": {
+    "family": "rating",
+    "root": "GhostRating"
+  },
+  "props": [
+    {
+      "name": "clearable",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Lets the user return to `null` by choosing the checked step again.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "null | number",
+      "default": null,
+      "required": false,
+      "description": "Initial uncontrolled score and form reset baseline. Captured at setup.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables every radio. The score is not submitted.",
+      "deprecated": false
+    },
+    {
+      "name": "form",
+      "type": "string",
+      "required": false,
+      "description": "Id of an external form.",
+      "deprecated": false
+    },
+    {
+      "name": "invalid",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Marks the group as invalid for assistive technology and themes.",
+      "deprecated": false
+    },
+    {
+      "name": "max",
+      "type": "number",
+      "default": 5,
+      "required": false,
+      "description": "Number of steps, an integer from 1 to 10.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostRatingMessages>",
+      "required": false,
+      "description": "Text overrides.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "null | number",
+      "required": false,
+      "description": "Controlled score. `undefined` is uncontrolled; `null` is not rated.",
+      "deprecated": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "required": false,
+      "description": "Form field name.",
+      "deprecated": false
+    },
+    {
+      "name": "readonly",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Shows the score as one image, fractions included, and still submits it.",
+      "deprecated": false
+    },
+    {
+      "name": "required",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Requires a score before the form submits.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "null | number",
+      "description": "v-model binding for `modelValue`."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "item",
+      "receivesBindings": true,
+      "bindingType": "GhostRatingItemSlotProps",
+      "props": [
+        {
+          "name": "fill",
+          "type": "number",
+          "description": "How much of the mark is filled, from 0 to 1."
+        },
+        {
+          "name": "preview",
+          "type": "boolean",
+          "description": "Whether the marks show the hovered step instead of the score."
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "description": "The step, from 1 to max."
+        }
+      ],
+      "description": "The visible mark of one step. Hidden from assistive technology."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Exposed method `blur`."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root element after mount; null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the checked radio, else the first. Does nothing when read-only."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "native",
+    "externalOwner": true,
+    "emptySubmission": "omitted",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST192",
+    "GHOST193"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The radiogroup, or the image when read-only."
+      },
+      {
+        "name": "item",
+        "description": "One step: a label around its radio, or a span when read-only."
+      },
+      {
+        "name": "control",
+        "description": "The native radio. Absent when read-only."
+      },
+      {
+        "name": "indicator",
+        "description": "aria-hidden wrapper around the item slot. The theme draws a star in it when it is empty."
+      }
+    ],
+    "states": [
+      {
+        "name": "disabled",
+        "description": "The rating is disabled. Wins over readonly."
+      },
+      {
+        "name": "readonly",
+        "description": "The rating is one image."
+      },
+      {
+        "name": "invalid",
+        "description": "The invalid prop is set."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-rating-fill",
+        "description": "Set on each item: how much of its mark is filled, from 0 to 1."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-preview",
+        "values": [],
+        "description": "On the root while a hovering pointer previews a step."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "radiogroup",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/",
+    "keyboard": {
+      "Tab": "Enters the checked radio, else the first, then leaves the group. A read-only rating is not a stop.",
+      "Shift+Tab": "Leaves the group backwards.",
+      "ArrowDown": "Chooses and focuses the next step. Chromium and Firefox wrap after the last; WebKit stops.",
+      "ArrowUp": "Chooses and focuses the previous step. Wraps like ArrowDown.",
+      "ArrowRight": "Next step in LTR. Chromium and Firefox mirror it in RTL; WebKit does not.",
+      "ArrowLeft": "Previous step in LTR. Mirrored like ArrowRight.",
+      "Space": "Chooses the focused step. With clearable, clears the chosen one.",
+      "Delete": "With clearable, clears the score. Otherwise not handled.",
+      "Backspace": "Same as Delete."
+    },
+    "requiredAriaAttributes": [
+      "aria-label"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › Tab enters the checked step once and leaves the group @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › Tab enters the checked step once and leaves the group @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › arrow keys, the spoken score and the submitted score agree @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › arrow keys, the spoken score and the submitted score agree @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › arrow keys, the spoken score and the submitted score agree @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › arrow keys in a right-to-left page keep focus and score together @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › arrow keys, the spoken score and the submitted score agree @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › arrow keys in a right-to-left page keep focus and score together @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › Space, Delete and Backspace clear once with clearable, and focus stays @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › Space, Delete and Backspace never clear a rating without clearable @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Delete": [
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › Space, Delete and Backspace clear once with clearable, and focus stays @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › Space, Delete and Backspace never clear a rating without clearable @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Backspace": [
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › Space, Delete and Backspace clear once with clearable, and focus stays @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-rating.spec.ts",
+              "title": "GhostRating @component:GhostRating › Space, Delete and Backspace never clear a rating without clearable @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "rating/headless"
+  ],
+  "spec": {
+    "path": "docs/components/rating-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

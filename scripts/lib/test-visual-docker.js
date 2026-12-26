@@ -5,6 +5,7 @@ const ANONYMOUS_NODE_MODULES = [
   '/work/apps/docs/node_modules',
   '/work/apps/nuxt-fixture/node_modules',
   '/work/apps/playground/node_modules',
+  '/work/packages/cli/node_modules',
   '/work/packages/core/node_modules',
   '/work/packages/eslint-plugin/node_modules',
   '/work/packages/mcp/node_modules',

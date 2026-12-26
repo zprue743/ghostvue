@@ -383,6 +383,10 @@
         "$type": "color",
         "$value": "{color.ink}"
       },
+      "spotlight": {
+        "$type": "color",
+        "$value": "#ffffff"
+      },
       "gradient": {
         "from": {
           "$type": "color",
@@ -410,6 +414,10 @@
       "fg": {
         "$type": "color",
         "$value": "{color.ink}"
+      },
+      "spotlight": {
+        "$type": "color",
+        "$value": "#ffffff"
       },
       "gradient": {
         "from": {
@@ -474,6 +482,10 @@
       "fg": {
         "$type": "color",
         "$value": "{color.ink}"
+      },
+      "spotlight": {
+        "$type": "color",
+        "$value": "#ffffff"
       },
       "gradient": {
         "from": {

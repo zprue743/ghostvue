@@ -300,6 +300,13 @@ const only = computed({
   cursor: pointer;
 }
 
+/* Large text in a narrow container wraps the readout, so its band is taller. */
+@container (max-width: 16rem) {
+  .line-chart-demo [data-part='root'] {
+    --ghost-line-chart-readout-band-height: 4.25rem;
+  }
+}
+
 /* The readout sits in its band above the plot and follows the guide line. */
 .line-chart-demo [data-part='readout'] {
   background: var(--ghost-surface-bg, Canvas);
@@ -444,6 +451,17 @@ const only = computed({
   /* Transparent until forced colors draws it in place of the fill. */
   outline: 2px solid transparent;
   outline-offset: -2px;
+}
+/* Four series need more lines in the readout than the other examples. */
+@container (max-width: 30rem) {
+  .show-and-hide [data-part='root'] {
+    --ghost-line-chart-readout-band-height: 3.75rem;
+  }
+}
+@container (max-width: 16rem) {
+  .show-and-hide [data-part='root'] {
+    --ghost-line-chart-readout-band-height: 6.25rem;
+  }
 }
 @media (pointer: coarse) {
   .show-and-hide__trigger {

@@ -35,8 +35,8 @@ Firefox, and WebKit with their system libraries). On Playwright 1.65.1,
 The version-specific pnpm patch selects the same browser for local
 `pnpm exec playwright install firefox`. Remove the patch and CI install step
 when the pinned image includes the fix. The `browser-shard` matrix (3 Chromium shards) runs the
-Chromium projects and the consolidated `browser-cross` job runs both
-`firefox-e2e` and `webkit-e2e` from the same image; see the
+Chromium projects. The `browser-cross` matrix runs `firefox-e2e` and
+`webkit-e2e` in one job each, from the same image; see the
 [cross-browser matrix](../standards/testing.md#cross-browser-functional-matrix).
 
 ## Token permissions
@@ -181,10 +181,10 @@ The `changes` job classifies pull request diffs via
   On 4 CPUs it takes about 21 minutes and peaks at about 7 GB of memory, most
   of it the two ESLint workers in the nested `pnpm lint`. On 2 CPUs ESLint uses
   one process and the peak is about 5 GB, but the run can exceed the test's
-  27-minute deadline for the nested verify; the stage log then shows which
+  31-minute deadline for the nested verify; the stage log then shows which
   stage ran out of time. The nested `pnpm lint` runs typed ESLint rules over the
   whole copy, which needs more than Node's default heap limit of about 2 GB on
-  a 7 GB machine. The test raises the heap limit to 4 GB for the commands it
+  a 7 GB machine. The test raises the heap limit to 6 GB for the commands it
   runs in the copy only, unless `NODE_OPTIONS` already sets a higher limit.
   Without the variable, the test takes about 4 minutes.
 

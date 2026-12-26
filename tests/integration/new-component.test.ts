@@ -26,6 +26,7 @@ import {
   scaffoldComponent,
   type ScaffoldResult,
 } from '../../scripts/lib/new-component.js'
+import { DOCS_BUILD_HEAP_MB } from '../../scripts/lib/docs-build-heap.js'
 import { resolvePackageManagerInvocation } from '../../scripts/lib/package-manager.js'
 
 const repositoryRoot = process.cwd()
@@ -72,6 +73,7 @@ async function copyRepository() {
     'packages/nuxt',
     'packages/eslint-plugin',
     'packages/mcp',
+    'packages/cli',
     'apps/docs',
     'apps/nuxt-fixture',
     'apps/playground',
@@ -126,8 +128,11 @@ async function copyRepository() {
  * 2 CPUs `--concurrency auto` lints on the main thread, so the nested lint ran
  * out of memory there. CI runners have enough memory for a larger default.
  * Only the nested environment is raised; the root `lint` script is unchanged.
+ *
+ * The docs build in the copy takes this limit as the caller's choice, so it
+ * must not be below what `scripts/lib/docs-build-heap.js` asks for.
  */
-const nestedHeapMib = 4096
+const nestedHeapMib = DOCS_BUILD_HEAP_MB
 const heapFlag = /--max[-_]old[-_]space[-_]size=(\d+)/gu
 
 function nestedNodeOptions(inherited = '') {
@@ -144,12 +149,11 @@ function nestedNodeOptions(inherited = '') {
     .join(' ')
 }
 
-// Full verify in the copied workspace took about 26 minutes on CI while it
-// shared verify-integration with the other heavy integration tests; it now
-// runs alone in the verify-scaffold job. Leave time for fixture setup and
+// Full verify in the copied workspace takes 17 to 27 minutes on CI, depending
+// on the runner, alone in the verify-scaffold job. Leave time for fixture setup and
 // cleanup within the test's deadline, which the job's 35-minute timeout
 // exceeds so a slow stage is reported by name.
-const nestedRunTimeoutMs = 1_620_000
+const nestedRunTimeoutMs = 1_860_000
 
 /**
  * Run `pnpm` in the copied workspace. The call is asynchronous so Vitest can
@@ -713,7 +717,7 @@ describe('component scaffolding', () => {
 
   it('scaffolds default and headless-only components into one workspace that passes the gate', async () => {
     // Both modes share one copied workspace and one gate run. A full nested
-    // `pnpm verify` takes most of the 27-minute nested deadline on CI, so a
+    // `pnpm verify` takes most of the 31-minute nested deadline on CI, so a
     // second copy with its own full verify would not fit the verify-scaffold
     // job's 35 minutes.
     const root = await copyRepository()
@@ -745,5 +749,5 @@ describe('component scaffolding', () => {
     } finally {
       await rm(root, { recursive: true, force: true })
     }
-  }, 1_680_000)
+  }, 1_920_000)
 })

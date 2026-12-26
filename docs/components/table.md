@@ -1,9 +1,9 @@
 # GhostTable
 
-`GhostTable` composes native `<table>` markup for static data. Import
-`GhostTable` from `@ghostvue/themes` for cell padding, row rules, header
-styling, and a focus ring on its scroll region; the section and cell parts come
-from `@ghostvue/vue` and stay unstyled imports. To style the table yourself, see
+`GhostTable` composes native `<table>` markup for static data. Import it and
+its section and cell parts from `@ghostvue/themes` for cell padding, row rules,
+header styling, and a focus ring on its scroll region. To style the table
+yourself, see
 [Advanced: headless composition](#advanced-headless-composition).
 
 <GhostExample id="table/team-directory" />

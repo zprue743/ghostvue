@@ -29,6 +29,7 @@ import { startStaticServer } from './static-server'
 const HIGHLIGHTED = 'code-block/highlighted' satisfies GhostExampleId
 const SHELL = 'code-block/shell' satisfies GhostExampleId
 const LINE_NUMBERS = 'code-block/line-numbers' satisfies GhostExampleId
+const FILES = 'code-block/files' satisfies GhostExampleId
 
 const FAILED_TEXT =
   "Copy failed. The code is now selected; copy it with Ctrl+C, ⌘C, or your device's Copy menu."
@@ -699,6 +700,142 @@ test.describe('GhostCodeBlock @component:GhostCodeBlock', () => {
       expect(bar.color).not.toBe('rgba(0, 0, 0, 0)')
     }
   })
+
+  test('file tabs: the tab keys switch the file, and Copy writes the open one @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await scriptClipboard(page, [])
+    const preview = await waitForExamplePreview(page, playgroundUrl, FILES)
+    const tab = (name: string) => preview.getByRole('tab', { name })
+    const panel = preview.getByRole('tabpanel')
+
+    await tab('menu.ts').focus()
+    for (const [key, name] of [
+      ['ArrowRight', 'format-price.ts'],
+      ['End', 'menu.css'],
+      ['ArrowRight', 'menu.ts'],
+      ['ArrowLeft', 'menu.css'],
+      ['Home', 'menu.ts'],
+      ['ArrowRight', 'format-price.ts'],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(tab(name)).toBeFocused()
+      await expect(preview.getByRole('tab', { selected: true })).toHaveText(
+        name,
+      )
+      // Hidden panels are out of the tree, so one panel is the open file.
+      await expect(panel).toHaveCount(1)
+      await expect(panel).toHaveAccessibleName(name)
+      await expect(panel.locator('[data-part="title"]')).toContainText(name)
+    }
+
+    await panel.getByRole('button', { name: /^Copy/ }).focus()
+    await page.keyboard.press('Enter')
+    await expect(panel.locator('[data-part="status"]')).toHaveText('Copied')
+    const calls = await page.evaluate(
+      () => (window as unknown as ClipboardHooks).__clipboardCalls,
+    )
+    expect(calls.map((call) => call.text)).toEqual([
+      [
+        '// 420 → €4.20',
+        "const euros = new Intl.NumberFormat('en-IE', {",
+        "  style: 'currency',",
+        "  currency: 'EUR',",
+        '})',
+        '',
+        'export function formatPrice(cents: number) {',
+        '  return euros.format(cents / 100)',
+        '}',
+        '',
+      ].join('\n'),
+    ])
+  })
+
+  test('file tabs: sorting and closing by keyboard keep a file open and focus on its tab @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(page, playgroundUrl, FILES)
+    const tab = (name: string) => preview.getByRole('tab', { name })
+    const button = (name: string) => preview.getByRole('button', { name })
+    const selected = preview.getByRole('tab', { selected: true })
+
+    // The fold stays with its file.
+    await button('Show all 14 lines').click()
+
+    const sort = button('Sort by name')
+    await sort.focus()
+    await page.keyboard.press('Space')
+    await expect(sort).toHaveAttribute('aria-pressed', 'true')
+    await expect(sort).toBeFocused()
+    await expect(preview.getByRole('tab')).toHaveText([
+      'format-price.ts',
+      'menu.css',
+      'menu.ts',
+    ])
+    await expect(selected).toHaveText('menu.ts')
+    await expect(
+      preview.getByRole('tabpanel').locator('.ghost-code-block'),
+    ).toHaveAttribute('data-fold', 'expanded')
+
+    // The keys follow the new order.
+    await tab('menu.ts').focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(tab('format-price.ts')).toBeFocused()
+
+    await button('Close file').focus()
+    await page.keyboard.press('Enter')
+    await expect(tab('menu.css')).toBeFocused()
+    await expect(selected).toHaveText('menu.css')
+    await expect(preview.getByRole('tabpanel')).toHaveAccessibleName('menu.css')
+
+    await button('Close file').focus()
+    await page.keyboard.press('Enter')
+    await expect(tab('menu.ts')).toBeFocused()
+    await expect(selected).toHaveText('menu.ts')
+    await expect(button('Close file')).toBeDisabled()
+
+    await button('Reopen files').focus()
+    await page.keyboard.press('Enter')
+    await expect(preview.getByRole('tab')).toHaveCount(3)
+    await expect(tab('menu.ts')).toBeFocused()
+  })
+
+  for (const mode of ['light', 'dark'] as const) {
+    test(`file tabs: axe and no sideways page scroll at 320px in ${mode} mode`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 800 })
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        FILES,
+        mode,
+      )
+      await expectNoAxeViolations(page, { exampleId: FILES, mode })
+      const pageOverflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      )
+      expect(pageOverflow).toBeLessThanOrEqual(0)
+
+      // A panel measured while hidden still finds its long line when it opens.
+      await preview.getByRole('tab', { name: 'format-price.ts' }).click()
+      await expect(
+        preview.getByRole('tabpanel').locator('[data-part="viewport"]'),
+      ).toHaveAttribute('data-overflow', 'horizontal')
+      await expectNoAxeViolations(page, { exampleId: FILES, mode })
+
+      await preview.getByRole('button', { name: 'Close file' }).click()
+      await expect(preview.getByRole('tab', { selected: true })).toHaveText(
+        'menu.css',
+      )
+      await expectNoAxeViolations(page, { exampleId: FILES, mode })
+    })
+  }
 
   for (const mode of ['light', 'dark'] as const) {
     test(`axe: collapsed, expanded, overflowing, copied and failed states in ${mode} mode`, async ({

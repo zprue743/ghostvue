@@ -1,0 +1,113 @@
+import type { Locator, Page } from '@playwright/test'
+
+import { expect } from './playground'
+
+/*
+ * Label checks shared by the line and bar chart specs ("Text size" in
+ * docs/components/line-chart-spec.md and bar-chart-spec.md).
+ */
+
+/** Doubles the root font size from the first paint, as a 200% browser text size does. */
+export async function doubleTextSize(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const style = document.createElement('style')
+    style.textContent = 'html { font-size: 200% !important }'
+    const root = document.querySelector('html')
+    if (root) root.append(style)
+    else {
+      document.addEventListener('DOMContentLoaded', () => {
+        document.documentElement.append(style)
+      })
+    }
+  })
+}
+
+/**
+ * Lists what does not fit in a chart: labels that overlap, axis labels and
+ * titles that leave the plot, and a readout outside its band. A reference label
+ * can be wider than a narrow plot, so only its overlaps count. Boxes may touch by a quarter
+ * of the label size, which is line-box padding and not glyphs.
+ */
+async function textProblems(root: Locator): Promise<string[]> {
+  return root.evaluate((element) => {
+    const part = (name: string) => [
+      ...element.querySelectorAll<SVGElement | HTMLElement>(
+        `[data-part="${name}"]`,
+      ),
+    ]
+    const labels = [
+      ...part('tick'),
+      ...part('axis-title'),
+      ...part('reference-label'),
+      ...part('reference-band-label'),
+      ...part('reference-point-label'),
+    ].map((label) => ({
+      isReference: label.dataset['part']?.startsWith('reference'),
+      text: label.textContent.trim(),
+      box: label.getBoundingClientRect(),
+    }))
+    const [tick] = part('tick')
+    const [plot] = part('plot')
+    if (!tick || !plot) return ['No labels']
+    const slack = parseFloat(getComputedStyle(tick).fontSize) / 4
+    const plotBox = plot.getBoundingClientRect()
+    const outside = (box: DOMRect, area: DOMRect, room: number) =>
+      box.left < area.left - room ||
+      box.right > area.right + room ||
+      box.top < area.top - room ||
+      box.bottom > area.bottom + room
+    const problems: string[] = []
+    labels.forEach(({ text, box, isReference }, i) => {
+      if (!isReference && outside(box, plotBox, slack))
+        problems.push(`${text} leaves the plot`)
+      for (const other of labels.slice(i + 1)) {
+        if (
+          Math.min(box.right, other.box.right) -
+            Math.max(box.left, other.box.left) >
+            slack &&
+          Math.min(box.bottom, other.box.bottom) -
+            Math.max(box.top, other.box.top) >
+            slack
+        ) {
+          problems.push(`${text} overlaps ${other.text}`)
+        }
+      }
+    })
+    const [readout] = part('readout')
+    const [band] = part('readout-band')
+    if (!readout || !band) problems.push('No readout')
+    else if (
+      outside(
+        readout.getBoundingClientRect(),
+        band.getBoundingClientRect(),
+        0.5,
+      )
+    ) {
+      problems.push(`Readout "${readout.textContent.trim()}" leaves its band`)
+    }
+    return problems
+  })
+}
+
+/** Checks the labels, and the readout of each point, of one chart. */
+export async function expectChartTextFits(
+  page: Page,
+  root: Locator,
+): Promise<void> {
+  const grid = root.getByRole('grid')
+  const points = await grid
+    .getByRole('row')
+    .first()
+    .getByRole('gridcell')
+    .count()
+  await grid.locator('[tabindex="0"]').focus()
+  const next =
+    (await root.getAttribute('data-orientation')) === 'horizontal'
+      ? 'ArrowDown'
+      : 'ArrowRight'
+  await page.keyboard.press('Control+Home')
+  for (let point = 0; point < points; point++) {
+    await expect.poll(() => textProblems(root)).toEqual([])
+    await page.keyboard.press(next)
+  }
+}

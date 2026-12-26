@@ -22,6 +22,7 @@
     { "path": "./packages/nuxt" },
     { "path": "./packages/eslint-plugin" },
     { "path": "./packages/mcp" },
+    { "path": "./packages/cli" },
     { "path": "./apps/playground" }
   ]
 }

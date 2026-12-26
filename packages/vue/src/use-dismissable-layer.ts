@@ -11,6 +11,7 @@ import {
   getDismissableLayers,
   getTopDismissableLayer,
   hasDismissableLayers,
+  markEscapeAnswered,
   pushDismissableLayer,
   removeDismissableLayer,
   resolveLayerTab,
@@ -112,6 +113,7 @@ function handleDocumentKeyDown(event: KeyboardEvent): void {
   if (!options || (toValue(options.disableEscape) ?? false)) {
     return
   }
+  markEscapeAnswered(event)
   options.onDismiss('escape', event)
 }
 

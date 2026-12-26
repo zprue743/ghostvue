@@ -81,12 +81,16 @@ function commandCalls(path: string, markdown: string): DocumentedCall[] {
       )
       if (!command || !tool) continue
       const words = [...(command[2] ?? '').matchAll(/"([^"]*)"|(\S+)/g)]
-      const args = parseCommandArgs(
+      const parsed = parseCommandArgs(
         tool,
         words.map((word) => word[1] ?? word[2] ?? ''),
       )
-      if (args === 'help') continue
-      calls.push({ label: `${path}: ${line.trim()}`, name: tool.name, args })
+      if (parsed === 'help') continue
+      calls.push({
+        label: `${path}: ${line.trim()}`,
+        name: tool.name,
+        args: parsed.args,
+      })
     }
   }
   return calls
@@ -161,15 +165,13 @@ describe('documented MCP lookups', () => {
     }
 
     const { items } = (await call(search.name, search.args)) as unknown as {
-      items: { name: string; package: string; exampleIds: string[] }[]
+      items: { name: string; packages: Record<string, string> }[]
     }
-    const picked = items.find(
-      (row) =>
-        row.name === contract.args['name'] &&
-        row.package === contract.args['package'],
+    const [best] = items
+    expect(best?.name, 'the search puts the component of step 2 first').toBe(
+      contract.args['name'],
     )
-    expect(picked, 'the search lists the component step 2 reads').toBeDefined()
-    expect(picked?.exampleIds).toContain(example.args['id'])
+    expect(best?.packages).toHaveProperty([String(contract.args['package'])])
 
     const { manifest } = (await call(
       contract.name,

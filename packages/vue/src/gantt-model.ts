@@ -1,17 +1,21 @@
-import type { CalendarDate } from '@internationalized/date'
+import { startOfWeek, type CalendarDate } from '@internationalized/date'
 
 import type {
   GanttDateFormatter,
   GanttDependency,
   GanttDependencyTextContext,
+  GanttDependencyType,
   GanttEditIntent,
   GanttGestureKind,
   GanttMessages,
   GanttRange,
   GanttSchedule,
   GanttScheduledDates,
+  GanttSpan,
   GanttTask,
+  GanttTaskDetailsContext,
   GanttTaskId,
+  GanttTimeScale,
 } from './ghost-gantt'
 
 /*
@@ -67,6 +71,93 @@ export function rangeDays(range: GanttRange): number {
   return isValidRange(range) ? spanDays(range.start, range.finish) : 0
 }
 
+/** One label of the timeline header, in whole day columns. */
+export interface GanttTimelineLabel {
+  /** First shown date. */
+  readonly date: CalendarDate
+  /** Day columns from `range.start` to `date`. */
+  readonly offset: number
+  /** Visible day columns. */
+  readonly days: number
+  readonly label: string
+}
+
+/** The day width is large enough to drop a bar on a chosen date. */
+export const canDragAtScale = (scale: GanttTimeScale) =>
+  scale === 'day' || scale === 'week'
+
+/*
+ * Consecutive units over the range. `next` gives the start of the unit after
+ * the one that holds a date; the first and last units are cut to the range.
+ */
+function timelineUnits(
+  range: GanttRange,
+  next: (date: CalendarDate) => CalendarDate,
+  labelOf: (date: CalendarDate) => string,
+): GanttTimelineLabel[] {
+  const units: GanttTimelineLabel[] = []
+  const end = range.finish.add({ days: 1 })
+  let date = range.start
+  while (date.compare(end) < 0) {
+    const following = earlier(next(date), end)
+    units.push({
+      date,
+      offset: date.compare(range.start),
+      days: following.compare(date),
+      label: labelOf(date),
+    })
+    date = following
+  }
+  return units
+}
+
+/**
+ * The two label rows of the timeline header (spec "Time scale"). Weeks start
+ * on the first day of the week in `locale`, as in GhostCalendar.
+ */
+export function timelineLabels(
+  range: GanttRange,
+  scale: GanttTimeScale,
+  locale: string,
+  quarterLabel: GanttMessages['quarter'],
+): { upper: GanttTimelineLabel[]; lower: GanttTimelineLabel[] } {
+  const formatted = (options: Intl.DateTimeFormatOptions) => {
+    const formatter = new Intl.DateTimeFormat(locale, {
+      ...options,
+      timeZone: 'UTC',
+    })
+    return (date: CalendarDate) => formatter.format(date.toDate('UTC'))
+  }
+  const nextMonths = (count: number) => (date: CalendarDate) =>
+    date.set({ day: 1 }).add({ months: count - ((date.month - 1) % count) })
+  const dayOfMonth = (date: CalendarDate) => String(date.day)
+
+  const wide = !canDragAtScale(scale)
+  return {
+    upper: wide
+      ? timelineUnits(range, nextMonths(12), formatted({ year: 'numeric' }))
+      : timelineUnits(
+          range,
+          nextMonths(1),
+          formatted({ month: 'long', year: 'numeric' }),
+        ),
+    lower:
+      scale === 'day'
+        ? timelineUnits(range, (date) => date.add({ days: 1 }), dayOfMonth)
+        : scale === 'week'
+          ? timelineUnits(
+              range,
+              (date) => startOfWeek(date, locale).add({ days: 7 }),
+              dayOfMonth,
+            )
+          : scale === 'month'
+            ? timelineUnits(range, nextMonths(1), formatted({ month: 'short' }))
+            : timelineUnits(range, nextMonths(3), (date) =>
+                quarterLabel(Math.ceil(date.month / 3) as 1 | 2 | 3 | 4),
+              ),
+  }
+}
+
 /** Where a bar or marker sits in the timeline, in whole day columns. */
 export type GanttBarLayout =
   | {
@@ -114,6 +205,121 @@ export function layoutBar(
     days: spanDays(first, last),
     clippedStart,
     clippedFinish,
+  }
+}
+
+// ---- Non-working days ----------------------------------------------------------------
+
+/** The answers of `isNonWorkingDay` for the range and for every task's dates. */
+export interface GanttNonWorkingDays {
+  /** Day 0 of `days`. */
+  readonly origin: CalendarDate
+  /** The days that are not worked, counted from `origin`. */
+  readonly days: ReadonlySet<number>
+}
+
+/**
+ * Asks once for each distinct date. The dates of a drag need no more questions:
+ * a preview stays within the task's own dates and the range. A date whose
+ * question throws counts as worked.
+ */
+export function findNonWorkingDays(
+  range: GanttRange,
+  tasks: readonly GanttTask[],
+  isNonWorkingDay: (date: CalendarDate) => boolean,
+  onError: (error: unknown) => void,
+): GanttNonWorkingDays {
+  const origin = range.start
+  const asked = new Set<number>()
+  const days = new Set<number>()
+  const ask = (start: CalendarDate, finish: CalendarDate) => {
+    const last = finish.compare(origin)
+    for (let day = start.compare(origin); day <= last; day += 1) {
+      if (asked.has(day)) continue
+      asked.add(day)
+      try {
+        if (isNonWorkingDay(origin.add({ days: day }))) days.add(day)
+      } catch (error) {
+        onError(error)
+      }
+    }
+  }
+  ask(range.start, range.finish)
+  for (const task of tasks) {
+    const { schedule } = task
+    if (schedule.kind === 'span') ask(schedule.start, schedule.finish)
+  }
+  return { origin, days }
+}
+
+/** Runs of non-working days in the range, as day columns. */
+export function nonWorkingRuns(
+  range: GanttRange,
+  { days }: GanttNonWorkingDays,
+): { offset: number; days: number }[] {
+  const runs: { offset: number; days: number }[] = []
+  for (let day = 0; day < rangeDays(range); day += 1) {
+    if (!days.has(day)) continue
+    const run = runs.at(-1)
+    if (run && run.offset + run.days === day) run.days += 1
+    else runs.push({ offset: day, days: 1 })
+  }
+  return runs
+}
+
+/** Working days of a span, `undefined` for a milestone or no dates. */
+export function countWorkingDays(
+  schedule: GanttSchedule,
+  { origin, days }: GanttNonWorkingDays,
+): number | undefined {
+  if (schedule.kind !== 'span') return undefined
+  const last = schedule.finish.compare(origin)
+  let count = 0
+  for (let day = schedule.start.compare(origin); day <= last; day += 1) {
+    if (!days.has(day)) count += 1
+  }
+  return count
+}
+
+// ---- Progress and baseline -------------------------------------------------------------
+
+/** `task.progress` held between 0 and 100, `undefined` when it is not a finite number. */
+export function readProgress({ progress }: GanttTask): number | undefined {
+  return typeof progress === 'number' && Number.isFinite(progress)
+    ? Math.min(100, Math.max(0, progress))
+    : undefined
+}
+
+/**
+ * The share of a visible bar that its progress fills, from 0 to 1. Progress is
+ * a share of the whole task, so days cut off by the range are filled first.
+ */
+export function progressFill(
+  schedule: GanttSpan,
+  bar: { readonly days: number },
+  range: GanttRange,
+  progress: number,
+): number {
+  const done = (spanDays(schedule.start, schedule.finish) * progress) / 100
+  const hidden = Math.max(0, range.start.compare(schedule.start))
+  return Math.min(1, Math.max(0, (done - hidden) / bar.days))
+}
+
+/**
+ * `task.baseline`, `undefined` for a span that ends before it starts. A record
+ * may have had a field of this name before the chart read it, so any other
+ * value is left out too.
+ */
+export function readBaseline({
+  baseline,
+}: GanttTask): GanttScheduledDates | undefined {
+  switch (baseline?.kind) {
+    case 'milestone':
+      return baseline
+    case 'span':
+      return baseline.finish.compare(baseline.start) < 0 ? undefined : baseline
+    default:
+      return undefined
   }
 }
 
@@ -480,23 +686,51 @@ export interface GanttDependencyLine {
   readonly dangling: boolean
 }
 
-/** First dependency per ID, and the IDs repeated after it. */
-export function uniqueDependencies(dependencies: readonly GanttDependency[]): {
-  dependencies: GanttDependency[]
-  duplicateIds: string[]
-} {
+/** Each type's edge of the predecessor and of the successor. */
+const DEPENDENCY_EDGES: Readonly<
+  Record<GanttDependencyType, readonly [from: GanttEdge, to: GanttEdge]>
+> = {
+  'finish-to-start': ['finish', 'start'],
+  'start-to-start': ['start', 'start'],
+  'finish-to-finish': ['finish', 'finish'],
+  'start-to-finish': ['start', 'finish'],
+}
+
+type GanttEdge = 'start' | 'finish'
+
+/** What the chart draws from `dependencies`, and what it had to leave out. */
+export interface GanttDependencyData {
+  /** First dependency per ID, without those of an unknown type. */
+  readonly dependencies: readonly GanttDependency[]
+  readonly duplicateIds: readonly string[]
+  readonly unknownTypes: readonly { id: string; type: string }[]
+  /** Lags that are not whole numbers. They count as 0. */
+  readonly badLags: readonly { id: string; lagDays: number }[]
+}
+
+export function uniqueDependencies(
+  dependencies: readonly GanttDependency[],
+): GanttDependencyData {
   const seen = new Set<string>()
   const unique: GanttDependency[] = []
   const duplicateIds: string[] = []
+  const unknownTypes: { id: string; type: string }[] = []
+  const badLags: { id: string; lagDays: number }[] = []
   for (const dependency of dependencies) {
     if (seen.has(dependency.id)) {
       duplicateIds.push(dependency.id)
       continue
     }
     seen.add(dependency.id)
+    const { id, type, lagDays = 0 } = dependency
+    if (!Object.hasOwn(DEPENDENCY_EDGES, type)) {
+      unknownTypes.push({ id, type })
+      continue
+    }
+    if (!Number.isInteger(lagDays)) badLags.push({ id, lagDays })
     unique.push(dependency)
   }
-  return { dependencies: unique, duplicateIds }
+  return { dependencies: unique, duplicateIds, unknownTypes, badLags }
 }
 
 /**
@@ -548,18 +782,32 @@ export function buildDependencyLines(
 /** Geometry of one connector, in day columns and visible-row indexes. */
 export interface GanttConnectorLayout {
   readonly dependency: GanttDependency
-  /** Day column position of the predecessor's finish edge (or marker centre). */
+  /** Day column position of the predecessor's linked edge (or marker centre). */
   readonly fromDay: number
   readonly fromRow: number
-  /** Day column position of the successor's start edge (or marker centre). */
+  /** Day column position of the successor's linked edge (or marker centre). */
   readonly toDay: number
   readonly toRow: number
 }
 
+/** Where an edge is drawn. A milestone has one date, so one place, for both. */
+function edgeDay(
+  schedule: GanttScheduledDates,
+  edge: GanttEdge,
+  range: GanttRange,
+): number {
+  if (schedule.kind === 'milestone') {
+    return schedule.date.compare(range.start) + 0.5
+  }
+  return edge === 'start'
+    ? schedule.start.compare(range.start)
+    : schedule.finish.compare(range.start) + 1
+}
+
 /**
  * Connectors for links whose endpoints are both visible and scheduled, from
- * the predecessor's finish edge to the successor's start edge. Positions use
- * the unclipped dates, so a connector to a clipped bar points past the range
+ * the predecessor's edge to the successor's edge that the type names. Positions
+ * use the unclipped dates, so a connector to a clipped bar points past the range
  * edge rather than to the clip. Overlapping or backwards links are laid out
  * as supplied.
  */
@@ -588,14 +836,9 @@ export function layoutConnectors(
       toSchedule.kind === 'unscheduled'
     )
       continue
-    const fromDay =
-      fromSchedule.kind === 'span'
-        ? fromSchedule.finish.compare(range.start) + 1
-        : fromSchedule.date.compare(range.start) + 0.5
-    const toDay =
-      toSchedule.kind === 'span'
-        ? toSchedule.start.compare(range.start)
-        : toSchedule.date.compare(range.start) + 0.5
+    const [fromEdge, toEdge] = DEPENDENCY_EDGES[dependency.type]
+    const fromDay = edgeDay(fromSchedule, fromEdge, range)
+    const toDay = edgeDay(toSchedule, toEdge, range)
     result.push({ dependency, fromDay, fromRow, toDay, toRow })
   }
   return result
@@ -656,6 +899,10 @@ function briefDates(
     : `${format(schedule.start)} to ${format(schedule.finish)}`
 }
 
+/** "1 day" or "3 days". */
+const countOf = (count: number, unit: string) =>
+  `${String(count)} ${unit}${count === 1 ? '' : 's'}`
+
 const gestureWord = (gesture: GanttGestureKind) =>
   gesture === 'move' ? 'Move' : 'Resize'
 
@@ -665,9 +912,22 @@ function endpointName(context: GanttDependencyTextContext): string {
     : `a missing task, ${context.otherId},`
 }
 
+/** "finish-to-start", or "finish-to-start, 2 days lag". */
+function linkText({ type, lagDays = 0 }: GanttDependency): string {
+  if (lagDays === 0 || !Number.isInteger(lagDays)) return type
+  return `${type}, ${countOf(Math.abs(lagDays), 'day')} ${lagDays > 0 ? 'lag' : 'lead'}`
+}
+
+/** "finishes" or "starts": the edge that the link names at one end. */
+function edgeVerb({ type }: GanttDependency, end: 'from' | 'to'): string {
+  const [from, to] = DEPENDENCY_EDGES[type]
+  return (end === 'from' ? from : to) === 'start' ? 'starts' : 'finishes'
+}
+
 function endpointNotes(context: GanttDependencyTextContext): string {
-  if (!context.other) return ' (finish-to-start; not in this schedule)'
-  let notes = ' (finish-to-start)'
+  const link = linkText(context.dependency)
+  if (!context.other) return ` (${link}; not in this schedule)`
+  let notes = ` (${link})`
   if (effectiveSchedule(context.other).kind === 'unscheduled') {
     notes += ' (not scheduled)'
   }
@@ -675,6 +935,29 @@ function endpointNotes(context: GanttDependencyTextContext): string {
     notes += ` (hidden in ${context.otherHiddenIn.title})`
   }
   return notes
+}
+
+/** "June 1 to June 3, 3 days", or "June 9" for a milestone. */
+const datesWithLength = (
+  dates: GanttScheduledDates,
+  format: GanttDateFormatter,
+): string =>
+  dates.kind === 'span'
+    ? `${briefDates(dates, format)}, ${countOf(spanDays(dates.start, dates.finish), 'day')}`
+    : format(dates.date)
+
+function taskDetails(context: GanttTaskDetailsContext): string {
+  const { workingDays, progress, baseline, format } = context
+  const sentences: string[] = []
+  if (workingDays !== undefined) {
+    sentences.push(`${countOf(workingDays, 'working day')}.`)
+  }
+  if (progress !== undefined) {
+    // Rounded down, so that 99.6 is not read as complete.
+    sentences.push(`${String(Math.floor(progress))}% complete.`)
+  }
+  if (baseline) sentences.push(`Baseline ${datesWithLength(baseline, format)}.`)
+  return sentences.join(' ')
 }
 
 /** English defaults for every {@link GanttMessages} member. */
@@ -702,14 +985,14 @@ export const defaultGanttMessages: GanttMessages = {
     if (schedule.kind === 'milestone') {
       return `Milestone, ${format(schedule.date)}`
     }
-    const days = spanDays(schedule.start, schedule.finish)
-    const unit = days === 1 ? 'day' : 'days'
-    return `${briefDates(schedule, format)}, ${String(days)} ${unit}`
+    return datesWithLength(schedule, format)
   },
+  taskDetails,
+  quarter: (quarter) => `Q${String(quarter)}`,
   dependencyBefore: (context) =>
-    `Before ${endpointName(context)} starts${endpointNotes(context)}`,
+    `Before ${endpointName(context)} ${edgeVerb(context.dependency, 'to')}${endpointNotes(context)}`,
   dependencyAfter: (context) =>
-    `After ${endpointName(context)} finishes${endpointNotes(context)}`,
+    `After ${endpointName(context)} ${edgeVerb(context.dependency, 'from')}${endpointNotes(context)}`,
   changedDuringEdit: (task, gesture, format) =>
     `${task.title} changed to ${briefDates(effectiveSchedule(task), format)}. ${gestureWord(gesture)} canceled.`,
   editorRefreshed: (task, format) =>
@@ -739,9 +1022,11 @@ export function resolveGanttMessages(
     fieldDate: overrides.fieldDate ?? d.fieldDate,
     save: overrides.save ?? d.save,
     cancel: overrides.cancel ?? d.cancel,
+    taskDetails: overrides.taskDetails ?? d.taskDetails,
     dateRequired: overrides.dateRequired ?? d.dateRequired,
     finishBeforeStart: overrides.finishBeforeStart ?? d.finishBeforeStart,
     dates: overrides.dates ?? d.dates,
+    quarter: overrides.quarter ?? d.quarter,
     dependencyBefore: overrides.dependencyBefore ?? d.dependencyBefore,
     dependencyAfter: overrides.dependencyAfter ?? d.dependencyAfter,
     changedDuringEdit: overrides.changedDuringEdit ?? d.changedDuringEdit,

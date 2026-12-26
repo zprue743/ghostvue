@@ -90,18 +90,25 @@ export interface LineChartGeometry {
   readonly directLabelWidth: number
   readonly tickSpacing: number
   readonly readoutBandHeight: number
+  /** Tick label size over `LABEL_SIZE`, at least 1. Scales what labels need. */
+  readonly textScale: number
 }
 
-export const DEFAULT_GEOMETRY: LineChartGeometry = {
-  yAxisWidth: 40,
-  xAxisHeight: 28,
-  directLabelWidth: 96,
-  tickSpacing: 56,
-  readoutBandHeight: 40,
+function defaultGeometry(textScale: number): LineChartGeometry {
+  return {
+    yAxisWidth: 40 * textScale,
+    xAxisHeight: 28 * textScale,
+    directLabelWidth: 96 * textScale,
+    tickSpacing: 56 * textScale,
+    readoutBandHeight: 40 * textScale,
+    textScale,
+  }
 }
+
+export const DEFAULT_GEOMETRY = /* @__PURE__ */ defaultGeometry(1)
 
 export const GEOMETRY_PROPERTIES: Readonly<
-  Record<keyof LineChartGeometry, string>
+  Record<Exclude<keyof LineChartGeometry, 'textScale'>, string>
 > = {
   yAxisWidth: '--ghost-line-chart-y-axis-width',
   xAxisHeight: '--ghost-line-chart-x-axis-height',
@@ -113,8 +120,10 @@ export const GEOMETRY_PROPERTIES: Readonly<
 /** Reads the geometry properties; see `readLengths`. */
 export function readGeometry(
   read: (property: string) => string,
+  textScale: number,
+  rem: number,
 ): LineChartGeometry {
-  return readLengths(GEOMETRY_PROPERTIES, DEFAULT_GEOMETRY, read)
+  return readLengths(GEOMETRY_PROPERTIES, defaultGeometry(textScale), read, rem)
 }
 
 // ---- Series cues -----------------------------------------------------------------------
@@ -145,32 +154,29 @@ export function computeYScale(
   fixedDomain: readonly [number, number] | undefined,
   height: number,
   references: readonly { readonly value: number }[] = [],
+  textScale = 1,
 ): ChartScale {
   let min = Infinity
   let max = -Infinity
   let integers = true
+  const cover = (value: number, decidesTicks: boolean) => {
+    min = Math.min(min, value)
+    max = Math.max(max, value)
+    if (decidesTicks && !Number.isInteger(value)) integers = false
+  }
   for (const row of values) {
-    for (const value of row) {
-      if (value === undefined) continue
-      min = Math.min(min, value)
-      max = Math.max(max, value)
-      if (!Number.isInteger(value)) integers = false
-    }
+    for (const value of row) if (value !== undefined) cover(value, true)
   }
   if (!isValidDomain(fixedDomain)) {
     // No values leave the infinities, which count as nothing but 0 as well.
     const onlyZeros = min >= 0 && max <= 0
-    for (const { value } of references) {
-      min = Math.min(min, value)
-      max = Math.max(max, value)
-      if (onlyZeros && !Number.isInteger(value)) integers = false
-    }
+    for (const { value } of references) cover(value, onlyZeros)
   }
   return computeScale(
     { min, max, integers },
     fixedDomain,
     height,
-    Y_TICK_PIXELS,
+    Y_TICK_PIXELS * textScale,
   )
 }
 
@@ -529,9 +535,6 @@ export function keepReferenceBands(
 
 /** Space between a reference line and its label, and the region edge and the label. */
 export const REFERENCE_LABEL_GAP = 4
-const HALF_LABEL = DIRECT_LABEL_LINE_HEIGHT / 2
-/** From a line to the center of the label beside it. */
-const LABEL_OFFSET = REFERENCE_LABEL_GAP + HALF_LABEL
 
 /** One drawn reference line or band, in frame pixels. */
 export interface LineChartReferenceLayout {
@@ -572,7 +575,11 @@ export function layoutReferenceLines(
   { fixed, domain: [low, high] }: ChartScale,
   { region, y }: Pick<LineChartFrame, 'region' | 'y'>,
   bands: readonly LineChartReferenceBand[] = [],
+  lineHeight = DIRECT_LABEL_LINE_HEIGHT,
 ): LineChartReferenceLayout[] {
+  const halfLabel = lineHeight / 2
+  // From a line to the center of the label beside it.
+  const offset = REFERENCE_LABEL_GAP + halfLabel
   const drawn: LineChartReferenceLayout[] = lines.flatMap(
     ({ value, label }, index) =>
       fixed && (value < low || value > high)
@@ -597,19 +604,18 @@ export function layoutReferenceLines(
   })
   const sorted = [...drawn].sort((a, b) => a.y - b.y)
   // The highest center that clears the region top and the label before it.
-  let highest = region.top + HALF_LABEL
+  let highest = region.top + halfLabel
   sorted.forEach((line, rank) => {
-    const above = line.y - LABEL_OFFSET
-    line.labelY =
-      above >= highest ? above : Math.max(line.y + LABEL_OFFSET, highest)
-    if (line.labelY > region.top + region.height - HALF_LABEL) {
+    const above = line.y - offset
+    line.labelY = above >= highest ? above : Math.max(line.y + offset, highest)
+    if (line.labelY > region.top + region.height - halfLabel) {
       let limit = (line.labelY = above)
       for (const placed of sorted.slice(0, rank).reverse()) {
-        limit -= DIRECT_LABEL_LINE_HEIGHT
+        limit -= lineHeight
         limit = placed.labelY = Math.min(placed.labelY, limit)
       }
     }
-    highest = line.labelY + DIRECT_LABEL_LINE_HEIGHT
+    highest = line.labelY + lineHeight
   })
   return drawn
 }
@@ -635,16 +641,16 @@ export function layoutReferencePoints(
   marks: readonly { readonly label: string; readonly pointIndex: number }[],
   widths: readonly number[],
   { region, dir, x }: Pick<LineChartFrame, 'region' | 'dir' | 'x'>,
+  lineHeight = DIRECT_LABEL_LINE_HEIGHT,
 ): LineChartMarkLayout[] {
   const placed: { left: number; right: number; line: number }[] = []
   return marks.map(({ label, pointIndex }, index) => {
     const center = px(x(pointIndex))
     const width = widths[index] ?? 0
     const span = (onRight: boolean) => {
-      const left = center + (onRight ? 1 : -1) * REFERENCE_LABEL_GAP
-      return onRight
-        ? { left, right: left + width }
-        : { left: left - width, right: left }
+      const left =
+        center + (onRight ? REFERENCE_LABEL_GAP : -REFERENCE_LABEL_GAP - width)
+      return { left, right: left + width }
     }
     const fits = ({ left, right }: { left: number; right: number }) =>
       left >= region.left && right <= region.left + region.width
@@ -662,7 +668,7 @@ export function layoutReferencePoints(
       label,
       x: center,
       labelX: onRight ? left : right,
-      labelY: region.top + HALF_LABEL + line * DIRECT_LABEL_LINE_HEIGHT,
+      labelY: px(region.top + (line + 0.5) * lineHeight),
       anchor: onRight ? 'start' : 'end',
     }
   })

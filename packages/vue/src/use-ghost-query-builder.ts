@@ -550,15 +550,19 @@ export function useGhostQueryBuilder<
       return
     }
     // A value that does not fit the new operator is kept and reports
-    // `value-invalid` on Apply; only a valueless operator removes it.
-    const value = isValuelessQueryOperator(operator) ? undefined : rule.value
+    // `value-invalid` on Apply. Two changes remove it: to a valueless
+    // operator, and to or from `during`, because a date is not a period.
+    const removesValue =
+      isValuelessQueryOperator(operator) ||
+      operator === 'during' ||
+      rule.operator === 'during'
+    const value = removesValue ? undefined : rule.value
     draft.value = updateQueryNode(draft.value, ruleId, () =>
       withQueryRule(rule, rule.field, operator, value),
     )
-    // A valueless operator unmounts the value editor. Its uncommitted text
-    // must not survive to block Apply again when a value-taking operator
-    // returns with a fresh editor.
-    if (isValuelessQueryOperator(operator)) dropPending(ruleId)
+    // These changes also unmount the value editor. Its uncommitted text must
+    // not survive to block Apply in the next editor.
+    if (removesValue) dropPending(ruleId)
   }
 
   function setValue(

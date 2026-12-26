@@ -17,6 +17,18 @@ const GhostFieldComponent = defineComponent({
       type: String as PropType<string | undefined>,
       default: undefined,
     },
+    label: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
+    description: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
+    error: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
     disabled: {
       type: Boolean,
       default: false,
@@ -47,6 +59,9 @@ const GhostFieldComponent = defineComponent({
           ref: inner,
           id: props.id,
           name: props.name,
+          label: props.label,
+          description: props.description,
+          error: props.error,
           disabled: props.disabled,
           invalid: props.invalid,
           required: props.required,

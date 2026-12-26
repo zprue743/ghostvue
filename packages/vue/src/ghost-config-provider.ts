@@ -12,23 +12,33 @@ import {
   type Ref,
 } from 'vue'
 
+import type { GhostAlertDialogMessages } from './ghost-alert-dialog'
+import type { GhostAvatarGroupMessages } from './ghost-avatar-group'
 import type { BarChartMessages } from './ghost-bar-chart'
 import type { BoardMessages } from './ghost-board'
+import type { GhostCitationMessages } from './ghost-citation'
 import type { GhostCodeBlockMessages } from './ghost-code-block'
 import type { GhostComboboxMessages } from './ghost-combobox'
 import type { GhostCopyButtonMessages } from './ghost-copy-button'
 import type { GhostDataTablePresetMessages } from './ghost-data-table-preset'
 import type { GhostDiffMessages } from './ghost-diff'
+import type { GhostEditableMessages } from './ghost-editable'
 import type { GhostFileUploadMessages } from './ghost-file-upload'
 import type { GanttMessages } from './ghost-gantt'
 import type { LineChartMessages } from './ghost-line-chart'
 import type { GhostLinkElement } from './ghost-link'
+import type { GhostPasswordInputMessages } from './ghost-password-input'
 import type { GhostPortalTarget } from './ghost-portal'
+import type { GhostPromptComposerMessages } from './ghost-prompt-composer'
 import type { GhostQueryBuilderMessages } from './ghost-query-builder'
+import type { GhostReasoningMessages } from './ghost-reasoning'
+import type { GhostRatingMessages } from './ghost-rating'
 import type { SchedulerMessages } from './ghost-scheduler'
 import type { GhostSelectMessages } from './ghost-select'
 import type { GhostSliderMessages } from './ghost-slider'
 import type { GhostTagsInputMessages } from './ghost-tags-input'
+import type { GhostToolCallMessages } from './ghost-tool-call'
+import type { GhostTransferMessages } from './ghost-transfer'
 
 /**
  * Turns the `href` of a {@link GhostLink} into the application's router link: the
@@ -48,22 +58,32 @@ export type GhostLinkResolver = (
  * left out keeps the string of the next provider out, then the English default.
  */
 export interface GhostConfigMessages {
+  alertDialog?: Partial<GhostAlertDialogMessages> | undefined
+  avatarGroup?: Partial<GhostAvatarGroupMessages> | undefined
   barChart?: Partial<BarChartMessages> | undefined
   board?: Partial<BoardMessages> | undefined
+  citation?: Partial<GhostCitationMessages> | undefined
   codeBlock?: Partial<GhostCodeBlockMessages> | undefined
   combobox?: Partial<GhostComboboxMessages> | undefined
   commandPalette?: Partial<GhostComboboxMessages> | undefined
   copyButton?: Partial<GhostCopyButtonMessages> | undefined
   dataTablePreset?: Partial<GhostDataTablePresetMessages> | undefined
   diff?: Partial<GhostDiffMessages> | undefined
+  editable?: Partial<GhostEditableMessages> | undefined
   fileUpload?: Partial<GhostFileUploadMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined
+  passwordInput?: Partial<GhostPasswordInputMessages> | undefined
+  promptComposer?: Partial<GhostPromptComposerMessages> | undefined
   queryBuilder?: Partial<GhostQueryBuilderMessages> | undefined
+  rating?: Partial<GhostRatingMessages> | undefined
+  reasoning?: Partial<GhostReasoningMessages> | undefined
   scheduler?: Partial<SchedulerMessages> | undefined
   select?: Partial<GhostSelectMessages> | undefined
   slider?: Partial<GhostSliderMessages> | undefined
   tagsInput?: Partial<GhostTagsInputMessages> | undefined
+  toolCall?: Partial<GhostToolCallMessages> | undefined
+  transfer?: Partial<GhostTransferMessages> | undefined
 }
 
 /**

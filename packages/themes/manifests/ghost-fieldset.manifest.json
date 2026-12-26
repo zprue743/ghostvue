@@ -1,0 +1,158 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostFieldset",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed wrapper around headless GhostFieldset. Removes the browser's border, padding and minimum width, and stacks the group like a GhostField. Adds no props.",
+  "summary": "Groups related fields under a legend, hint and error.",
+  "relations": {
+    "family": "fieldset",
+    "root": "GhostFieldset",
+    "wraps": {
+      "name": "GhostFieldset",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables every native control in the group and omits it from form submit.",
+      "deprecated": false
+    },
+    {
+      "name": "id",
+      "type": "string",
+      "required": false,
+      "description": "ID of the fieldset and base for its message IDs. Generated when omitted.",
+      "deprecated": false
+    },
+    {
+      "name": "invalid",
+      "type": "boolean",
+      "required": false,
+      "description": "True marks the group invalid and false hides its form errors. Omit it to follow the form.",
+      "deprecated": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "required": false,
+      "description": "Dot path of the group in an ancestor GhostForm, such as billing. Ignored without a form, and not rendered as an attribute.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostFieldsetSlotProps",
+      "props": [
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "description": "First form error of the group."
+        },
+        {
+          "name": "errors",
+          "type": "readonly string[]",
+          "description": "All form errors of the group."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "description": "Whether the group is invalid."
+        }
+      ],
+      "description": "The fields."
+    },
+    {
+      "name": "description",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Hint after the legend, in a div."
+    },
+    {
+      "name": "error",
+      "receivesBindings": true,
+      "bindingType": "GhostFieldsetErrorSlotProps",
+      "props": [
+        {
+          "name": "errors",
+          "type": "readonly string[]",
+          "description": "All form errors of the group."
+        },
+        {
+          "name": "message",
+          "type": "string | undefined",
+          "description": "First form error of the group."
+        }
+      ],
+      "description": "Group error after the hint, in a div with role=alert. Without the slot, the first form error for name is shown."
+    },
+    {
+      "name": "legend",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Name of the group. Always the first child. It may hold a heading."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLFieldSetElement | null",
+      "description": "Fieldset after mount; null before mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The fieldset."
+      },
+      {
+        "name": "legend",
+        "description": "The legend, always the first child."
+      },
+      {
+        "name": "description",
+        "description": "The hint. Omitted when it is empty."
+      },
+      {
+        "name": "error",
+        "description": "The group error. Omitted when it is empty."
+      }
+    ],
+    "states": [
+      {
+        "name": "invalid",
+        "description": "The invalid prop is true, or the form has an error for the group and invalid is omitted."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "group",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
+    "keyboard": {
+      "Tab": "Moves through the fields in document order. The group is not a stop."
+    },
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "fieldset/billing",
+    "fieldset/disabled",
+    "fieldset/states"
+  ],
+  "spec": {
+    "path": "docs/components/fieldset-spec.md",
+    "status": "approved",
+    "evidence": "On 2026-11-28 the requester for issue #464 gave advance design approval in the task handoff: “I give my approval in advance on your design recommendations”. This covers the native fieldset recipe recommended here. zprue743 approved the component amendment (GhostFieldset) on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation."
+  }
+}

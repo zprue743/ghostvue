@@ -75,9 +75,9 @@ export function renderGhostCodeDocs(): string {
     lines.push('## Retired codes', '')
     lines.push('These numbers remain reserved and must not be reassigned.', '')
     for (const [code, entry] of retired) {
-      lines.push(`- **${code}** — ${entry.reason}`)
+      // A heading, because older versions still link to it from the console.
+      lines.push(`### ${code}`, '', entry.reason, '')
     }
-    lines.push('')
   }
 
   return `${lines.join('\n')}\n`

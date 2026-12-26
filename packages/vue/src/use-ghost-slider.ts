@@ -8,6 +8,7 @@ import {
   type WritableComputedRef,
 } from 'vue'
 
+import { isInDisabledFieldset } from './disabled-fieldset'
 import { useControllableState } from './use-controllable-state'
 import type {
   GhostSliderOrientation,
@@ -262,24 +263,12 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   const inDisabledFieldset = shallowRef(false)
 
   /**
-   * True inside `<fieldset disabled>`, except in its first `<legend>`. The
-   * thumbs are not form controls, so the browser does not disable them, and the
-   * slot may hold other form controls, so no input speaks for the slider.
+   * The thumbs are not form controls, so a disabled fieldset does not disable
+   * them, and the slot may hold other form controls, so no input speaks for the
+   * slider. Reads the fieldsets again: a slider can move into one unobserved.
    */
-  function isFieldsetDisabled(): boolean {
-    const root = toValue(options.root)
-    let fieldset = root?.closest('fieldset[disabled]')
-    while (fieldset) {
-      const legend = fieldset.querySelector(':scope > legend')
-      if (!legend?.contains(root ?? null)) return true
-      fieldset = fieldset.parentElement?.closest('fieldset[disabled]')
-    }
-    return false
-  }
-
-  /** Reads the fieldsets again: a slider can move into one unobserved. */
   function ignoresInput(): boolean {
-    inDisabledFieldset.value = isFieldsetDisabled()
+    inDisabledFieldset.value = isInDisabledFieldset(toValue(options.root))
     return isDisabled.value || inDisabledFieldset.value
   }
 

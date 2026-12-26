@@ -27,6 +27,7 @@ export const MCP_INSTALL_SIZE_BUDGET_BYTES = 18 * 1024 * 1024
 /** Tools `ghostvue-mcp` must register, sorted (GHO-17 plan §5). */
 export const MCP_TOOL_NAMES = Object.freeze([
   'get_component',
+  'get_doc',
   'get_examples',
   'get_tokens',
   'list_components',
@@ -173,21 +174,18 @@ export function renderInstallSizeReport(measurement) {
  */
 async function callEveryTool(call) {
   const listed = await call('list_components', { limit: 1 })
-  const items = /** @type {{ name: string, exampleIds: string[] }[]} */ (
-    listed.items
-  )
+  const items = /** @type {{ name: string }[]} */ (listed.items)
   const [first] = items
   if (!first) throw new Error('list_components returned no components')
   await call('get_component', { name: first.name })
-  const [exampleId] = first.exampleIds
-  await call(
-    'get_examples',
-    exampleId ? { id: exampleId } : { includeSource: false, limit: 1 },
-  )
+  const page = await call('get_examples', { limit: 1 })
+  const [example] = /** @type {{ id: string }[]} */ (page.examples)
+  if (!example) throw new Error('get_examples returned no examples')
+  await call('get_examples', { id: example.id })
   const docs = await call('search_docs', { query: 'button', limit: 1 })
-  if (!Array.isArray(docs.hits) || docs.hits.length === 0) {
-    throw new Error('search_docs returned no hits for "button"')
-  }
+  const [hit] = /** @type {{ link: string }[]} */ (docs.hits ?? [])
+  if (!hit) throw new Error('search_docs returned no hits for "button"')
+  await call('get_doc', { link: hit.link })
   const tokens = await call('get_tokens', {})
   const catalog = /** @type {{ tokenCount?: number } | undefined} */ (
     tokens.catalog
@@ -203,25 +201,22 @@ async function callEveryTool(call) {
  * @typedef {{ name: string, args: Record<string, unknown>, structuredContent: Record<string, unknown> }} McpCallResult
  */
 
+/** @param {Record<string, unknown>} response */
+function resultOf(response) {
+  if (response.error) {
+    throw new Error(`JSON-RPC error: ${JSON.stringify(response.error)}`)
+  }
+  return /** @type {Record<string, unknown>} */ (response.result)
+}
+
 /**
- * Start an MCP stdio server, list its tools, and call each one, as an MCP
- * host would. Every tool result must be a success whose `structuredContent`
- * matches the tool's declared `outputSchema` and carries the expected
- * `assetBundleId`, and, when `manifestSchemaId` is given, a stamp that names
- * that manifest schema `$id` (the hosted URL clients resolve, ADR 0006).
+ * Start an MCP stdio server and complete the handshake, as an MCP host would.
+ * Close the session when done; the server exits when its stdin closes.
  *
- * @param {{
- *   command: string
- *   args?: readonly string[]
- *   cwd: string
- *   env?: NodeJS.ProcessEnv
- *   assetBundleId: string
- *   manifestSchemaId?: string
- *   timeoutMs?: number
- * }} options
- * @returns {Promise<{ tools: string[], calls: string[], results: McpCallResult[] }>}
+ * @param {import('./mcp-packed.d.ts').McpLaunch & import('./mcp-packed.d.ts').McpHandshake} options
+ * @returns {Promise<import('./mcp-packed.d.ts').McpSession>}
  */
-export async function runMcpStdioSmoke(options) {
+export async function openMcpSession(options) {
   const timeoutMs = options.timeoutMs ?? 30_000
   const child = spawn(options.command, [...(options.args ?? [])], {
     cwd: options.cwd,
@@ -290,18 +285,27 @@ export async function runMcpStdioSmoke(options) {
       )
     })
   }
-  /** @param {Record<string, unknown>} response */
-  const resultOf = (response) => {
-    if (response.error) {
-      throw new Error(`JSON-RPC error: ${JSON.stringify(response.error)}`)
-    }
-    return /** @type {Record<string, unknown>} */ (response.result)
+  const close = async () => {
+    child.stdin.end()
+    // The server exits when stdin closes; kill only if it hangs.
+    const exited = new Promise((resolve) => {
+      if (child.exitCode !== null) resolve(undefined)
+      else child.once('exit', resolve)
+    })
+    const timer = setTimeout(() => child.kill('SIGKILL'), 5_000)
+    await exited
+    clearTimeout(timer)
   }
 
+  /** @type {Pick<import('./mcp-packed.d.ts').McpSession, 'protocolVersion' | 'firstResponse'>} */
+  let started
   try {
+    const firstResponse = options.firstRequest
+      ? await request(options.firstRequest)
+      : undefined
     const initialized = resultOf(
       await request('initialize', {
-        protocolVersion: '2025-06-18',
+        protocolVersion: options.protocolVersion ?? '2025-06-18',
         capabilities: {},
         clientInfo: { name: 'ghostvue-mcp-packed-smoke', version: '0.0.0' },
       }),
@@ -310,11 +314,47 @@ export async function runMcpStdioSmoke(options) {
     if (serverInfo?.name !== 'ghostvue') {
       throw new Error(`Unexpected serverInfo: ${JSON.stringify(serverInfo)}`)
     }
+    started = {
+      protocolVersion: String(initialized.protocolVersion),
+      ...(firstResponse ? { firstResponse } : {}),
+    }
     child.stdin.write(
       `${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`,
     )
+  } catch (error) {
+    await close()
+    throw error
+  }
+  return {
+    ...started,
+    request: async (method, params) => resultOf(await request(method, params)),
+    close,
+  }
+}
 
-    const listed = resultOf(await request('tools/list'))
+/**
+ * Start an MCP stdio server, list its tools, and call each one, as an MCP
+ * host would. Every tool result must be a success whose `structuredContent`
+ * matches the tool's declared `outputSchema` and carries the expected
+ * `assetBundleId`, and, when `manifestSchemaId` is given, a stamp that names
+ * that manifest schema `$id` (the hosted URL clients resolve, ADR 0006).
+ *
+ * @param {{
+ *   command: string
+ *   args?: readonly string[]
+ *   cwd: string
+ *   env?: NodeJS.ProcessEnv
+ *   assetBundleId: string
+ *   manifestSchemaId?: string
+ *   timeoutMs?: number
+ * }} options
+ * @returns {Promise<{ tools: string[], calls: string[], results: McpCallResult[] }>}
+ */
+export async function runMcpStdioSmoke(options) {
+  const session = await openMcpSession(options)
+  const { request } = session
+  try {
+    const listed = await request('tools/list')
     const tools = /** @type {{ name: string, outputSchema?: object }[]} */ (
       listed.tools
     )
@@ -342,9 +382,7 @@ export async function runMcpStdioSmoke(options) {
     const results = []
 
     await callEveryTool(async (name, args) => {
-      const result = resultOf(
-        await request('tools/call', { name, arguments: args }),
-      )
+      const result = await request('tools/call', { name, arguments: args })
       if (result.isError) {
         throw new Error(`${name} failed: ${JSON.stringify(result.content)}`)
       }
@@ -380,15 +418,7 @@ export async function runMcpStdioSmoke(options) {
 
     return { tools: names, calls: results.map(({ name }) => name), results }
   } finally {
-    child.stdin.end()
-    // The server exits when stdin closes; kill only if it hangs.
-    const exited = new Promise((resolve) => {
-      if (child.exitCode !== null) resolve(undefined)
-      else child.once('exit', resolve)
-    })
-    const timer = setTimeout(() => child.kill('SIGKILL'), 5_000)
-    await exited
-    clearTimeout(timer)
+    await session.close()
   }
 }
 
@@ -396,7 +426,8 @@ export async function runMcpStdioSmoke(options) {
  * Run each recorded tool call again as a one-shot command
  * (`ghostvue-mcp get-component --name GhostButton`) and require the same
  * payload the server returned, so the two interfaces cannot drift in the
- * installed package. stdin stays open, as it does in a terminal: a command
+ * installed package. The output has to be one line, and `--pretty` has to print
+ * the same value. stdin stays open, as it does in a terminal: a command
  * that waited on it would time out.
  *
  * @param {{
@@ -417,18 +448,26 @@ export async function runMcpCommandSmoke(options) {
         `--${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`,
         String(value),
       ])
-      const { stdout } = await execFileAsync(
-        options.command,
-        [...(options.args ?? []), command, ...flags],
-        {
-          cwd: options.cwd,
-          env: options.env,
-          timeout: options.timeoutMs ?? 30_000,
-          maxBuffer: 64 * 1024 * 1024,
-        },
-      )
-      if (!isDeepStrictEqual(JSON.parse(stdout), structuredContent)) {
-        throw new Error(`${command} printed a different result than ${name}`)
+      for (const pretty of [[], ['--pretty']]) {
+        const { stdout } = await execFileAsync(
+          options.command,
+          [...(options.args ?? []), command, ...flags, ...pretty],
+          {
+            cwd: options.cwd,
+            env: options.env,
+            timeout: options.timeoutMs ?? 30_000,
+            maxBuffer: 64 * 1024 * 1024,
+          },
+        )
+        const run = [command, ...pretty].join(' ')
+        if (!isDeepStrictEqual(JSON.parse(stdout), structuredContent)) {
+          throw new Error(`${run} printed a different result than ${name}`)
+        }
+        if (stdout.trimEnd().includes('\n') !== pretty.length > 0) {
+          throw new Error(
+            `${run} printed ${pretty.length > 0 ? 'one line' : 'more than one line'}`,
+          )
+        }
       }
       return command
     }),

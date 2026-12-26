@@ -8,6 +8,7 @@ import {
   GhostChatMessage,
   GhostCheckbox,
   GhostInlineAlert,
+  GhostReasoning,
   GhostScrollArea,
   GhostTextarea,
   type GhostChatMessageStatus,
@@ -20,6 +21,8 @@ interface ChatMessage {
   mine: boolean
   status: GhostChatMessageStatus
   text: string
+  /** Progress summaries, shown until the reply text starts. */
+  steps: string[]
   at: string
   failed?: boolean
 }
@@ -33,6 +36,11 @@ const REPLY =
   'Integrations, and reconnect the storage bucket with the new key. The next ' +
   'export runs at 02:00 UTC and will include every report you missed this ' +
   'week. Reply here if the export still fails after that.'
+
+const STEPS = ['Read the export log', 'Checked the storage settings']
+
+/** Milliseconds between simulated progress summaries. */
+const STEP_MS = 600
 
 /** Milliseconds between simulated chunks of a streamed reply. */
 const CHUNK_MS = 120
@@ -99,6 +107,7 @@ function message(
     mine,
     status,
     text,
+    steps: [],
     at: `2026-03-02T09:${String(minutes).padStart(2, '0')}:00Z`,
   }
 }
@@ -189,14 +198,31 @@ function startReply(): void {
       return
     }
 
-    current.status = 'streaming'
     current.text =
       index === 0 ? (words[0] ?? '') : `${current.text} ${words[index] ?? ''}`
     index += 1
     later(streamNext, CHUNK_MS)
   }
 
-  later(streamNext, 900)
+  const showStep = (step: number): void => {
+    const current = findReply()
+    if (!current) return
+    const text = STEPS[step]
+    if (text === undefined) {
+      streamNext()
+      return
+    }
+    // The first summary ends typing: a typing message hides its content.
+    current.status = 'streaming'
+    current.steps.push(text)
+    later(() => {
+      showStep(step + 1)
+    }, STEP_MS)
+  }
+
+  later(() => {
+    showStep(0)
+  }, 900)
 }
 
 function jumpToLatest(event: MouseEvent): void {
@@ -240,6 +266,19 @@ function jumpToLatest(event: MouseEvent): void {
                 <span class="chat__author">{{ entry.author }}</span>
                 <time :datetime="entry.at">{{ formatTime(entry.at) }}</time>
               </template>
+              <GhostReasoning
+                v-if="entry.steps.length"
+                class="chat__reasoning"
+                :status="
+                  entry.status === 'streaming' && !entry.text
+                    ? 'streaming'
+                    : 'complete'
+                "
+              >
+                <ul class="chat__steps">
+                  <li v-for="step in entry.steps" :key="step">{{ step }}</li>
+                </ul>
+              </GhostReasoning>
               <span class="chat__text">{{ entry.text }}</span>
               <template v-if="entry.failed" #footer>
                 <GhostInlineAlert tone="danger">
@@ -341,6 +380,20 @@ function jumpToLatest(event: MouseEvent): void {
 .chat__author {
   color: var(--ghost-surface-fg);
   font-weight: var(--ghost-type-weight-medium);
+}
+
+.chat__reasoning {
+  margin-block-end: var(--ghost-space-gap-xs);
+}
+
+.chat__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chat__steps > li {
+  margin: 0;
 }
 
 .chat__text {
