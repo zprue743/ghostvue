@@ -1,6 +1,5 @@
 import {
   computed,
-  nextTick,
   onMounted,
   toValue,
   watch,
@@ -11,6 +10,7 @@ import {
 import { logGhostCode } from './dev-codes'
 import type { UseGhostTextareaOptions } from './ghost-textarea'
 import { isImeComposing } from './is-ime-composing'
+import { useComposedText } from './use-composed-text'
 import { useControllableState } from './use-controllable-state'
 
 export type GhostTextareaDataState = 'disabled' | 'readonly' | 'invalid'
@@ -28,6 +28,9 @@ export interface GhostTextareaRootProps {
   value: string
   defaultValue: string
   onInput: (event: Event) => void
+  onCompositionstart: (event: Event) => void
+  onCompositionend: (event: Event) => void
+  onBlur: (event: Event) => void
   /** Present only while `submitOnEnter` is set (SE1–SE7). */
   onKeydown?: (event: KeyboardEvent) => void
   /**
@@ -132,7 +135,21 @@ export function useGhostTextarea(options: UseGhostTextareaOptions = {}): {
     },
   })
 
+  const composition = useComposedText<HTMLTextAreaElement>({
+    isField: (target) => target instanceof HTMLTextAreaElement,
+    model: () => value.value,
+    onText(field) {
+      value.value = field.value
+      resize(field)
+      return true
+    },
+    // The model may not change when a composition ends, so nothing else would
+    // measure the text that comes back.
+    onRestore: resize,
+  })
+
   function applyFormReset(): void {
+    composition.cancel()
     value.value = seed
     const el = toValue(options.element) ?? null
     if (!el) return
@@ -146,9 +163,7 @@ export function useGhostTextarea(options: UseGhostTextareaOptions = {}): {
       return
     }
 
-    void nextTick(() => {
-      restoreDomIfRejected(el)
-    })
+    composition.reconcileAfterFlush(el)
   }
 
   function currentElement(
@@ -188,32 +203,6 @@ export function useGhostTextarea(options: UseGhostTextareaOptions = {}): {
 
     el.style.height = `${String(next)}px`
     el.style.overflowY = contentHeight > maxHeight ? 'auto' : 'hidden'
-  }
-
-  function restoreDomIfRejected(target: HTMLTextAreaElement): void {
-    if (target.value === value.value) return
-
-    const start = target.selectionStart
-    const end = target.selectionEnd
-    target.value = value.value
-    const length = target.value.length
-    target.setSelectionRange(Math.min(start, length), Math.min(end, length))
-    resize(target)
-  }
-
-  function onInput(event: Event): void {
-    const target = event.target
-    if (!(target instanceof HTMLTextAreaElement)) return
-    value.value = target.value
-    resize(target)
-
-    // Controlled mode does not write local state. The getter still returns the
-    // pre-emit prop until the parent re-renders, so a synchronous restore would
-    // treat a normal v-model write as a rejection and move the caret to the end.
-    // Wait a tick for the parent to accept or ignore, then restore only if needed.
-    void nextTick(() => {
-      restoreDomIfRejected(target)
-    })
   }
 
   /**
@@ -281,9 +270,12 @@ export function useGhostTextarea(options: UseGhostTextareaOptions = {}): {
       invalid: isInvalid.value,
     }),
     'data-auto-resize': autoResize.value ? '' : undefined,
-    value: value.value,
+    value: composition.composedText.value ?? value.value,
     defaultValue: seed,
-    onInput,
+    onInput: composition.onInput,
+    onCompositionstart: composition.onCompositionstart,
+    onCompositionend: composition.onCompositionend,
+    onBlur: composition.onCompositionend,
     // No key listener at all unless submitOnEnter is set.
     ...(submitOnEnter.value ? { onKeydown: onSubmitKeydown } : {}),
     style: {
@@ -310,7 +302,8 @@ export function useGhostTextarea(options: UseGhostTextareaOptions = {}): {
         }
         resize(element)
       },
-      { immediate: true },
+      // After the render, so it measures the text the app just set.
+      { immediate: true, flush: 'post' },
     )
 
     watch(
@@ -347,7 +340,7 @@ export function useGhostTextarea(options: UseGhostTextareaOptions = {}): {
     rows,
     maxRows,
     rootProps,
-    onInput,
+    onInput: composition.onInput,
     onSubmitKeydown,
     resize,
     applyFormReset,
