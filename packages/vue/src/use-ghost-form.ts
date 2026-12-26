@@ -11,6 +11,7 @@ import {
   watch,
   type ComponentPublicInstance,
   type ComputedRef,
+  type MaybeRefOrGetter,
 } from 'vue'
 
 import {
@@ -422,6 +423,18 @@ function focusFirstInvalidControl(formEl: HTMLFormElement): void {
  * progressive error visibility, monotonic async epochs, and native reset
  * suppression.
  */
+export function useGhostForm<TValues>(
+  options: Omit<
+    UseGhostFormOptions<StandardSchemaV1<TValues>, TValues>,
+    'schema' | 'values'
+  > & { schema?: undefined; values: MaybeRefOrGetter<TValues> },
+): UseGhostFormReturn<StandardSchemaV1<TValues>, TValues>
+export function useGhostForm<
+  TSchema extends StandardSchemaV1 = StandardSchemaV1,
+  TValues = StandardSchemaV1.InferInput<TSchema>,
+>(
+  options: UseGhostFormOptions<TSchema, TValues>,
+): UseGhostFormReturn<TSchema, TValues>
 export function useGhostForm<
   TSchema extends StandardSchemaV1 = StandardSchemaV1,
   TValues = StandardSchemaV1.InferInput<TSchema>,
@@ -865,6 +878,7 @@ export function useGhostForm<
     | Promise<StandardSchemaV1.Result<TOutput>> {
     const schema = toValue(options.schema)
     const currentValues = toValue(options.values)
+    if (!schema) return { value: currentValues as TOutput }
     const schemaOptions = toValue(options.schemaOptions)
     return schema['~standard'].validate(currentValues, schemaOptions)
   }
@@ -1424,7 +1438,9 @@ export function useGhostForm<
   const formProps = computed<GhostFormRootAttributes>(() => ({
     ref: formRef,
     class: 'ghost-form',
-    novalidate: (toValue(options.novalidate) ?? true) ? true : undefined,
+    novalidate:
+      (toValue(options.novalidate) ?? Boolean(toValue(options.schema))) ||
+      undefined,
     'aria-busy': isSubmitting.value ? 'true' : undefined,
     'data-part': 'root',
     'data-ghost-form': '',

@@ -135,6 +135,40 @@ bounded or formatted number: use
 never use a placeholder as a unit or label. See the
 [input group specification](/specs/input-group) for the full contract.
 
+## Count characters {#character-count}
+
+Show the count as a `GhostInputGroupText`. It is part of the field's description,
+so a screen reader reads "47 of 80" when the reader arrives at the field:
+
+<GhostExample id="input/character-count" />
+
+- **Don't announce every key.** The visible count changes with each letter, but
+  nothing speaks it while the reader types. A separate polite status says once
+  that 10 or fewer characters are left. Its text stays the same until the reader
+  is past the limit, and then the field's error speaks.
+- **Don't cut the text.** A native `maxlength` silently drops the end of a pasted
+  text. The example keeps it, shows the error, and does not submit until the text
+  fits.
+- **Count what the reader sees.** `Array.from(text).length` counts most emoji as
+  one character, where `text.length` says two. Use the same rule on the server.
+
+## Format when the reader leaves the field {#format-on-change}
+
+There is no input mask. A mask rewrites the text on every key, which fights with
+pasting, deleting in the middle, input methods and screen readers. Accept what
+people type, and format it in a `change` listener:
+
+<GhostExample id="input/format-on-change" />
+
+`change` fires when the reader leaves the field after an edit and when they press
+Enter, never while they type. `ab12 cd34 ef56` becomes `AB12-CD34-EF56`. Text that
+doesn't fit stays as it was typed and gets an error, so nothing is lost. The submit
+handler formats again, because a value set by your own code fires no `change`.
+
+For numbers use [`GhostNumberInput`](./number-input.md), for dates
+[`GhostDatePicker`](./date-picker.md), and for one-time codes
+[`GhostPinInput`](./pin-input.md).
+
 ## Enter a duration (mm:ss) {#duration}
 
 There is no duration component. For an elapsed time such as a bake time or a

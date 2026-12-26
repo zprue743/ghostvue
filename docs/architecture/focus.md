@@ -154,8 +154,8 @@ and returns focus itself if it was inside.
 Menus, submenus, selects and comboboxes follow the same rules
 ([Exits for menus and lists](/specs/presence#menu-list-exits)).
 
-> **Approved 2026-12-25, not implemented:** the same rules for toasts, which return focus themselves ([Exit motion](/specs/toast#toast-exit)).
-> Until then those surfaces are removed or hidden in the frame they close.
+Toasts follow it too, without `useFocusScope`. The viewport returns focus itself when
+the toast that holds it is dismissed ([Exit motion](/specs/toast#toast-exit)).
 
 ## `useRovingFocus(container, options?)`
 

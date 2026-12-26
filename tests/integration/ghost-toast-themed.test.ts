@@ -451,7 +451,7 @@ describe('themed GhostToastViewport', () => {
 })
 
 describe('ghost-toast.css', () => {
-  it('uses semantic tokens, enter-only motion gated on reduced motion, and forced-colors fallbacks', async () => {
+  it('uses semantic tokens, motion gated on reduced motion, and forced-colors fallbacks', async () => {
     const css = stripComments(
       await readFile(
         resolve(process.cwd(), 'packages/themes/src/ghost-toast.css'),
@@ -464,10 +464,12 @@ describe('ghost-toast.css', () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i)
     expect(css).not.toMatch(/\b(?:rgb|hsl|oklch)a?\(/i)
 
-    // One keyframes block that only animates in (no exit keyframes).
-    expect(css.match(/@keyframes/g)).toHaveLength(1)
-    expect(css).toContain('@keyframes ghost-toast-enter')
+    expect(css.match(/@keyframes [\w-]+/g)).toEqual([
+      '@keyframes ghost-toast-enter',
+      '@keyframes ghost-toast-exit',
+    ])
     expect(css).toContain('var(--ghost-motion-enter-duration)')
+    expect(css).toContain('var(--ghost-motion-exit-duration)')
     expect(css).toContain('var(--ghost-motion-translate)')
 
     // Every `animation` declaration sits inside the no-preference query, so

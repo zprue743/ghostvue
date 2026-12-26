@@ -304,3 +304,99 @@ test('the duration recipe rejects 01:75 with a field error and saves 1:30 as 90 
     .analyze()
   expect(result.violations).toEqual([])
 })
+
+test('the character counter is read with the field and announced once near the limit', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'input/character-count',
+  )
+  const field = preview.getByRole('textbox', {
+    name: 'Incident summary',
+    exact: true,
+  })
+  const status = preview.getByRole('status').first()
+  const error = preview.getByRole('alert')
+  const hint = 'Shown at the top of the status page.'
+  await expect(field).toHaveAccessibleDescription(`47 of 80 ${hint}`)
+  await status.evaluate((element) => {
+    element.dataset['changes'] = '0'
+    new MutationObserver(() => {
+      element.dataset['changes'] = String(
+        Number(element.dataset['changes']) + 1,
+      )
+    }).observe(element, { characterData: true, childList: true, subtree: true })
+  })
+
+  await field.fill('x'.repeat(66))
+  await field.pressSequentially('abc')
+  await expect(field).toHaveAccessibleDescription(`69 of 80 ${hint}`)
+  await expect(status).toBeEmpty()
+  await expect(status).toHaveAttribute('data-changes', '0')
+
+  // One announcement from 70 to 80, although every key changes the count.
+  await field.pressSequentially('defghijklmn')
+  await expect(field).toHaveAccessibleDescription(`80 of 80 ${hint}`)
+  await expect(status).toHaveText('10 or fewer characters left.')
+  await expect(status).toHaveAttribute('data-changes', '1')
+  await expect(error).toHaveCount(0)
+
+  // A long paste stays whole, and the error takes over from the status.
+  await field.fill('x'.repeat(90))
+  await expect(field).toHaveValue('x'.repeat(90))
+  await expect(status).toBeEmpty()
+  await expect(error).toHaveText('Shorten the summary to 80 characters.')
+  await expect(field).toHaveAttribute('aria-invalid', 'true')
+  await field.press('Enter')
+  await expect(preview.getByLabel('Result')).toBeEmpty()
+
+  const result = await new AxeBuilder({ page })
+    .include('[data-example-id="input/character-count"]')
+    .analyze()
+  expect(result.violations).toEqual([])
+})
+
+test('the serial number keeps the text while typing and is formatted on leaving @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'input/format-on-change',
+  )
+  const field = preview.getByRole('textbox', { name: 'Serial number' })
+  const error = preview.getByRole('alert')
+  const register = preview.getByRole('button', { name: 'Register sensor' })
+
+  await field.focus()
+  await page.keyboard.type('ab12 cd34 ef5')
+  await expect(field).toHaveValue('ab12 cd34 ef5')
+  await expect(error).toHaveCount(0)
+  await page.keyboard.press('Tab')
+  await expect(register).toBeFocused()
+  await expect(field).toHaveValue('ab12 cd34 ef5')
+  await expect(error).toHaveText(
+    'Enter all 12 letters and digits, like AB12-CD34-EF56.',
+  )
+  await register.press('Enter')
+  await expect(field).toBeFocused()
+
+  await field.press('End')
+  await page.keyboard.type('6')
+  await expect(error).toHaveCount(0)
+  await expect(field).toHaveValue('ab12 cd34 ef56')
+  await field.press('Enter')
+  await expect(field).toHaveValue('AB12-CD34-EF56')
+  await expect(preview.locator('form').getByRole('status')).toHaveText(
+    'Registered AB12-CD34-EF56.',
+  )
+
+  const result = await new AxeBuilder({ page })
+    .include('[data-example-id="input/format-on-change"]')
+    .analyze()
+  expect(result.violations).toEqual([])
+})
