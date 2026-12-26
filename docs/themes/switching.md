@@ -56,11 +56,22 @@ stylesheets and your app. It reads what the example above stores.
 
 A server cannot read `localStorage`, but it can read a cookie and render the
 attributes into the HTML. The page then needs no inline script. In the settings,
-write a cookie instead of the storage entry:
+replace **both** uses of `localStorage`. If you replace only the write, the settings
+start from their defaults and undo what the server rendered.
 
 ```ts
-const value = encodeURIComponent(JSON.stringify(choice.value))
-document.cookie = `appearance=${value}; path=/; max-age=31536000; samesite=lax`
+/** Instead of `localStorage.getItem(storageKey)`. */
+export function readChoice(): string | null {
+  const entry = document.cookie
+    .split('; ')
+    .find((cookie) => cookie.startsWith('appearance='))
+  return entry ? decodeURIComponent(entry.slice('appearance='.length)) : null
+}
+
+/** Instead of `localStorage.setItem(storageKey, value)`. */
+export function writeChoice(value: string): void {
+  document.cookie = `appearance=${encodeURIComponent(value)}; path=/; max-age=31536000; samesite=lax`
+}
 ```
 
 On the server, read it and check every value, because anyone can edit a cookie:
