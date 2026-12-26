@@ -228,12 +228,15 @@ export interface DataTableRowCountProps {
 
 /** Return value of {@link useGhostDataTableVirtualizer}. */
 export interface UseGhostDataTableVirtualizerReturn<TData> {
+  /** Attributes and listeners for the scrolling element. */
   viewportProps: ComputedRef<DataTableViewportElementProps>
+  /** Attributes for the last child of the scrolling element, which keeps Tab working past the rendered rows. */
   focusCatcherProps: ComputedRef<DataTableFocusCatcherProps>
   /** Template ref for the scroll element (an element or a component instance). */
   setViewportElement: (element: unknown) => void
   /** Rows of the window and spacers in DOM order, like the root's `virtualItems`. */
   virtualItems: ComputedRef<DataTableVirtualItem<TData, DataTableRow<TData>>[]>
+  /** The rows to render and the space around them. */
   virtualRange: ComputedRef<DataTableVirtualRange>
   /** Bind on each data row's `<tr>`. */
   getRowVirtualProps: (rowId: DataTableRowId) => DataTableRowVirtualProps
@@ -245,9 +248,14 @@ export interface UseGhostDataTableVirtualizerReturn<TData> {
   headerRowProps: ComputedRef<DataTableHeaderRowProps>
   /** Bind on the `<table>`. */
   rowCountProps: ComputedRef<DataTableRowCountProps>
+  /** Attributes for a footer row. */
   getFooterRowProps: (k: number) => DataTableFooterRowProps
+  /** Scrolls to a row. */
   scrollToRow: GhostDataTableViewportExposed['scrollToRow']
+  /** Scrolls to an offset in pixels. */
   scrollToOffset: GhostDataTableViewportExposed['scrollToOffset']
+  /** The scroll offset in pixels. */
   getScrollOffset: GhostDataTableViewportExposed['getScrollOffset']
+  /** Looks for focusable content again, in some rows or in all of them. */
   invalidateTabbableCache: GhostDataTableViewportExposed['invalidateTabbableCache']
 }

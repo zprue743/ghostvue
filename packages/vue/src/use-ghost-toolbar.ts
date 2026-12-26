@@ -26,6 +26,7 @@ export interface GhostToolbarRootProps {
 }
 
 export interface UseGhostToolbarReturn {
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostToolbarRootProps>
   focus: (options?: FocusOptions) => void
   blur: () => void

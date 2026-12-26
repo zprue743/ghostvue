@@ -13,7 +13,9 @@ export interface GhostCardRootProps {
  */
 export function useGhostCard(options: UseGhostCardOptions = {}): {
   as: ComputedRef<GhostCardElement>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostCardRootProps>
+  /** Whether the root is a link or a button. */
   isActionRoot: ComputedRef<boolean>
 } {
   const as = computed((): GhostCardElement => toValue(options.as) ?? 'article')

@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostAccordionContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "In-flow panel for one accordion item. Renders a `GhostCollapsibleContent` that is `hidden` while collapsed and labelled by its trigger.",
   "summary": "Panel that shows an accordion section's content when open.",
+  "relations": {
+    "family": "accordion",
+    "root": "GhostAccordion"
+  },
   "props": [
     {
       "name": "as",
@@ -29,6 +33,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Panel content."
     }
@@ -53,6 +58,26 @@
       "description": "Focuses the rendered host element; accepts native `FocusOptions`."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostAccordionItem"
+        ],
+        "required": true,
+        "description": "Open state of this item, and the ids that link trigger and content."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

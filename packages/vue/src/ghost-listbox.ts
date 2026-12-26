@@ -139,7 +139,9 @@ export interface GhostListboxOptionProps {
 
 /** Props passed to the {@link GhostListboxOption} default slot. */
 export interface GhostListboxOptionSlotProps {
+  /** The option is selected. */
   selected: boolean
+  /** The option or its listbox is disabled. */
   disabled: boolean
   /** The option is the listbox's tab stop. */
   active: boolean

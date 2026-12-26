@@ -40,11 +40,16 @@ export interface GhostSwitchInputProps {
  */
 export function useGhostSwitch(options: UseGhostSwitchOptions = {}): {
   checked: WritableComputedRef<boolean>
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
+  /** Whether it is read-only. */
   isReadonly: ComputedRef<boolean>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostSwitchRootProps>
+  /** Attributes and listeners for the input element. */
   inputProps: ComputedRef<GhostSwitchInputProps>
   toggle: () => void
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
 } {
   // Native defaultChecked is the value at parse time; later defaultValue

@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostDataTablePreset",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed DataTable preset with native table interactions and the same cell and layout slots as the headless preset.",
   "summary": "Styled ready-made data table with search, sorting, and selection.",
+  "relations": {
+    "family": "data-table",
+    "root": "GhostDataTable",
+    "wraps": {
+      "name": "GhostDataTablePreset",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [],
   "models": [],
   "events": [],

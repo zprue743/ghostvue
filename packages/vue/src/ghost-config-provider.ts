@@ -16,6 +16,7 @@ import type { BarChartMessages } from './ghost-bar-chart'
 import type { BoardMessages } from './ghost-board'
 import type { GhostCodeBlockMessages } from './ghost-code-block'
 import type { GhostComboboxMessages } from './ghost-combobox'
+import type { GhostCopyButtonMessages } from './ghost-copy-button'
 import type { GhostDataTablePresetMessages } from './ghost-data-table-preset'
 import type { GhostDiffMessages } from './ghost-diff'
 import type { GhostFileUploadMessages } from './ghost-file-upload'
@@ -52,6 +53,7 @@ export interface GhostConfigMessages {
   codeBlock?: Partial<GhostCodeBlockMessages> | undefined
   combobox?: Partial<GhostComboboxMessages> | undefined
   commandPalette?: Partial<GhostComboboxMessages> | undefined
+  copyButton?: Partial<GhostCopyButtonMessages> | undefined
   dataTablePreset?: Partial<GhostDataTablePresetMessages> | undefined
   diff?: Partial<GhostDiffMessages> | undefined
   fileUpload?: Partial<GhostFileUploadMessages> | undefined

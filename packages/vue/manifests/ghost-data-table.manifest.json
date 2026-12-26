@@ -1,11 +1,25 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDataTable",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Renderless DataTable root over useGhostDataTable. Renders no element; its default slot supplies tableRootProps, headers, rows, and header, row, sort, selection, and expansion bindings for composing a native GhostTable.",
   "summary": "Sortable, selectable table for your own rows, with any markup.",
+  "relations": {
+    "family": "data-table",
+    "root": "GhostDataTable",
+    "members": [
+      "GhostDataTableTable",
+      "GhostDataTablePreset"
+    ]
+  },
+  "typeParameters": [
+    {
+      "name": "TData",
+      "description": "Inferred from `data`."
+    }
+  ],
   "props": [
     {
       "name": "allowMultipleExpanded",
@@ -319,7 +333,180 @@
   "slots": [
     {
       "name": "default",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostDataTableSlotProps<TData>",
+      "props": [
+        {
+          "name": "canSelectAllMatching",
+          "type": "boolean",
+          "description": "Whether `selectAllMatching()` would extend the selection to every match."
+        },
+        {
+          "name": "clearSorting",
+          "type": "() => void",
+          "description": "Clears every sort entry (one `stateChange` with `manualSorting`)."
+        },
+        {
+          "name": "getBodyCellContext",
+          "type": "(rowId: DataTableRowId, columnId: string) => DataTableCellContext<TData>",
+          "description": "Cell context for a row in `rows` and a column id. Throws for an id that is not rendered, which is a template bug rather than a runtime state."
+        },
+        {
+          "name": "getFooterRowProps",
+          "type": "(k: number) => DataTableFooterRowProps",
+          "description": "Bind on the `k`-th (0-based) `<tfoot>` row. Empty without a viewport, or when `k` is outside `[0, footerRowCount)`."
+        },
+        {
+          "name": "getHeaderCellProps",
+          "type": "(columnId: string) => DataTableHeaderCellProps",
+          "description": "Bind on the header cell of a column."
+        },
+        {
+          "name": "getHeaderSelectionCheckboxProps",
+          "type": "(options?: DataTableControlLabelOptions) => DataTableSelectionCheckboxProps",
+          "description": "Bind on the checkbox that selects every rendered row."
+        },
+        {
+          "name": "getRowExpandButtonProps",
+          "type": "(rowId: DataTableRowId, options?: DataTableControlLabelOptions) => DataTableExpandButtonProps",
+          "description": "Bind on the button that opens a row's detail."
+        },
+        {
+          "name": "getRowProps",
+          "type": "(rowId: DataTableRowId) => DataTableRowProps",
+          "description": "Bind on each data row: selection and expansion hooks and, inside a `GhostDataTableViewport`, `aria-rowindex` and `data-virtual-index`."
+        },
+        {
+          "name": "getRowSelectionCheckboxProps",
+          "type": "(rowId: DataTableRowId, options?: DataTableControlLabelOptions) => DataTableSelectionCheckboxProps",
+          "description": "Bind on the checkbox that selects a row."
+        },
+        {
+          "name": "getSelectedRowModel",
+          "type": "() => readonly DataTableRow<TData>[]",
+          "description": "Rendered rows that are selected (display only in `query` mode)."
+        },
+        {
+          "name": "getSortButtonProps",
+          "type": "(columnId: string, options?: DataTableSortButtonOptions) => DataTableSortButtonProps",
+          "description": "Bind on the sort button of a column."
+        },
+        {
+          "name": "getSortIndex",
+          "type": "(columnId: string) => number",
+          "description": "0-based priority of `columnId` in the active sort, or `-1`."
+        },
+        {
+          "name": "headerRowProps",
+          "type": "DataTableHeaderRowProps",
+          "description": "Bind on the `<thead>` row. Empty without a viewport."
+        },
+        {
+          "name": "headers",
+          "type": "DataTableHeader<TData>[]",
+          "description": "Visible columns in order, with their sort state."
+        },
+        {
+          "name": "headerSelectionState",
+          "type": "DataTableHeaderSelectionState",
+          "description": "Whether all or some of the rendered rows are selected."
+        },
+        {
+          "name": "isRowSelected",
+          "type": "(rowId: DataTableRowId) => boolean",
+          "description": "Whether a row is selected; in `query` mode, a loaded row that is not excluded."
+        },
+        {
+          "name": "isVirtualized",
+          "type": "boolean",
+          "description": "Whether a `GhostDataTableViewport` is registered."
+        },
+        {
+          "name": "pageCount",
+          "type": "number",
+          "description": "Pages for `GhostPagination`'s `pageCount`: the override, or `max(1, ceil(rowCount / pageSize))`; always `1` when `rowCount` is `0`."
+        },
+        {
+          "name": "pagination",
+          "type": "DataTablePaginationState",
+          "description": "Effective pagination: `pageIndex` is already clamped to `[1, pageCount]`. Bind `pagination.pageIndex` to `GhostPagination`'s `modelValue`."
+        },
+        {
+          "name": "resetRowSelection",
+          "type": "() => void",
+          "description": "Clears the selection to `{ mode: 'ids', ids: [] }`."
+        },
+        {
+          "name": "rowCount",
+          "type": "number",
+          "description": "Server `rowCount` with `manualPagination`; otherwise the filtered row count. Use it for \"N results\" text next to the pager."
+        },
+        {
+          "name": "rows",
+          "type": "DataTableSlotRow<TData>[]",
+          "description": "Rows to render, after filtering, sorting and pagination."
+        },
+        {
+          "name": "selectAllMatching",
+          "type": "(options?: DataTableSelectAllMatchingOptions) => void",
+          "description": "Extends a fully selected page to every server row matching the filters."
+        },
+        {
+          "name": "selectedCount",
+          "type": "number",
+          "description": "Selected rows, counted as `UseGhostDataTableReturn.selectedCount`."
+        },
+        {
+          "name": "selectedCountKind",
+          "type": "DataTableSelectionCountKind",
+          "description": "How exact `selectedCount` is."
+        },
+        {
+          "name": "selection",
+          "type": "DataTableSelection",
+          "description": "Effective selection; send this, not `selectedRowIds`, to a bulk action."
+        },
+        {
+          "name": "selectionAnnouncement",
+          "type": "string",
+          "description": "Polite live-region text from the default selection labels, while `enableQuerySelection` is `true`. Render it in a visually hidden `aria-live=\"polite\"` region outside the `<table>`."
+        },
+        {
+          "name": "setPageIndex",
+          "type": "(pageIndex: number) => void",
+          "description": "Commits a page from `GhostPagination`'s `update:modelValue`. Clamps to `pageCount`, updates the `pagination` v-model, and emits one `stateChange` with `manualPagination`."
+        },
+        {
+          "name": "sortAnnouncement",
+          "type": "string",
+          "description": "Polite live-region text for the last sort change a user made, while `enableMultiSort` is `true`. Empty on mount, during SSR, and after a controlled `sorting` update, so hydration never announces."
+        },
+        {
+          "name": "tableRootProps",
+          "type": "DataTableTableRootProps",
+          "description": "Bind on `GhostTable`: the table's name, `aria-busy`, and, inside a `GhostDataTableViewport`, `aria-rowcount`."
+        },
+        {
+          "name": "toggleAllRowsSelected",
+          "type": "(value?: boolean) => void",
+          "description": "Same id set as `headerSelectionState`; accepts the checkbox's next value."
+        },
+        {
+          "name": "toggleRowSelected",
+          "type": "(rowId: DataTableRowId, value?: boolean, options?: DataTableToggleRowOptions) => void",
+          "description": "Toggles (or sets) one row; see `UseGhostDataTableReturn.toggleRowSelected`."
+        },
+        {
+          "name": "virtualItems",
+          "type": "DataTableVirtualItem<TData, DataTableSlotRow<TData>>[]",
+          "description": "Mounted rows and spacer rows in DOM order. Without a viewport, every row of `rows` and no spacers. Inside a `GhostDataTableViewport`, render this instead of `rows`, from the viewport's own slot."
+        },
+        {
+          "name": "virtualRange",
+          "type": "DataTableVirtualRange",
+          "description": "Current mounted window. Without a viewport, the whole set (`start: 0`, `end: count`, `pinned: []`)."
+        }
+      ],
       "description": "Renderless content. Receives the table bindings: rows, headers, prop helpers for the table, sort buttons, checkboxes, and expand buttons, and the table actions."
     }
   ],
@@ -474,6 +661,20 @@
       "type": "(columnId: string, multi?: boolean) => void",
       "description": "Cycles the sort of one column, like its sort button. With `enableMultiSort` and `multi` set to `true`, adds the column as a secondary sort, flips it, or removes it."
     }
+  ],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST044"
   ],
   "styling": {
     "parts": [],

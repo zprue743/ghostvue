@@ -99,6 +99,7 @@ export interface UseGhostSegmentedControlOptions {
   dir?: MaybeRefOrGetter<TextDirection | undefined>
   disabled?: MaybeRefOrGetter<boolean>
   deselectable?: MaybeRefOrGetter<boolean>
+  /** Called with the new value. */
   onValueChange?: (value: GhostSegmentedControlValue) => void
 }
 
@@ -107,19 +108,28 @@ export interface UseGhostSegmentedControlReturn {
   modelValue: Ref<GhostSegmentedControlValue>
   orientation: ComputedRef<GhostSegmentedControlOrientation>
   dir: ComputedRef<TextDirection | undefined>
+  /** Whether the whole group is disabled. */
   groupDisabled: ComputedRef<boolean>
   deselectable: ComputedRef<boolean>
+  /** Whether the item with this value is pressed. */
   isPressed: (value: string) => boolean
+  /** Opens it when closed and closes it when open. */
   toggle: (value: string) => void
+  /** Adds an item. Call it when the item mounts. */
   registerItem: (value: string, disabled: boolean) => void
+  /** Updates whether a registered item is disabled. */
   setItemDisabled: (value: string, disabled: boolean) => void
+  /** Removes an item. Call it when the item unmounts. */
   unregisterItem: (value: string) => void
+  /** Value of the one item in the Tab order. */
   tabStopValue: ComputedRef<string | undefined>
+  /** Changes whenever a registered item changes. Read it in a computed that depends on the items. */
   registryVersion: Ref<number>
   /** Registration order of item values (SSR-safe indicator index). */
   itemOrder: Ref<string[]>
   /** Selected index in `itemOrder`, or `-1` when none. */
   selectedIndex: ComputedRef<number>
+  /** Number of registered items. */
   itemCount: ComputedRef<number>
   /** Align `itemOrder` with DOM after mount; no-op when DOM has no items. */
   reconcileItemOrderFromDom: (root: HTMLElement) => void

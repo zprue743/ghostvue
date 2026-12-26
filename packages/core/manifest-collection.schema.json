@@ -9,7 +9,7 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "description": "Semver of this collection envelope's schema, independent of each component manifest's own schemaVersion. Starts at 1.0.0; a major bump also requires a new $id URL.",
+      "description": "Semver of this collection envelope's schema, independent of each component manifest's own schemaVersion. Starts at 1.0.0; exports, composables, palettes and recipes need 1.1.0 or later; a major bump also requires a new $id URL.",
       "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
     },
     "scope": {
@@ -29,6 +29,27 @@
       "items": {
         "$ref": "https://ghostvue.dev/schemas/v1/manifest.schema.json"
       }
+    },
+    "composables": {
+      "type": "array",
+      "description": "Optional (schemaVersion 1.1.0+) public composables, sorted by package and name.",
+      "items": { "$ref": "#/$defs/composable" }
+    },
+    "palettes": {
+      "type": "array",
+      "description": "Optional (schemaVersion 1.1.0+) palette stylesheets of @ghostvue/themes, the default one first. An app that does not load default.css needs exactly one, before every other theme stylesheet.",
+      "items": {
+        "type": "string",
+        "description": "Import specifier.",
+        "pattern": "^@ghostvue/themes/[a-z][a-z0-9-]*\\.css$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "recipes": {
+      "type": "array",
+      "description": "Optional (schemaVersion 1.1.0+) component stylesheets of @ghostvue/themes, in the order to load them.",
+      "items": { "$ref": "#/$defs/recipe" }
     }
   },
   "if": {
@@ -60,6 +81,151 @@
           "type": "string",
           "description": "package.json version at build time, so consumers can tell which release the manifests describe.",
           "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+        },
+        "importPaths": {
+          "type": "array",
+          "description": "Optional (schemaVersion 1.1.0+) specifiers that export every name in exports, preferred one first.",
+          "items": {
+            "type": "string",
+            "description": "Import specifier.",
+            "pattern": "^@ghostvue/[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "exports": {
+          "type": "array",
+          "description": "Optional (schemaVersion 1.1.0+) public component names, including components shared from another package.",
+          "items": {
+            "type": "string",
+            "description": "Component name.",
+            "pattern": "^Ghost[A-Z][A-Za-z0-9]*$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "dependentRequired": {
+        "importPaths": ["exports"],
+        "exports": ["importPaths"]
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "description": "One composable parameter or result member.",
+      "additionalProperties": false,
+      "required": ["name", "type", "required", "description"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name in the TypeScript declaration.",
+          "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"
+        },
+        "type": {
+          "type": "string",
+          "description": "TypeScript type.",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean",
+          "description": "False when it may be omitted or undefined."
+        },
+        "description": {
+          "type": "string",
+          "description": "What it does.",
+          "minLength": 1
+        }
+      }
+    },
+    "composable": {
+      "type": "object",
+      "description": "One public composable.",
+      "additionalProperties": false,
+      "required": ["name", "package", "signature", "description"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Export name.",
+          "pattern": "^use[A-Z][A-Za-z0-9]*$"
+        },
+        "package": {
+          "type": "string",
+          "description": "Package that owns it. Its name is an entry of packages.",
+          "pattern": "^@ghostvue/[a-z][a-z0-9-]*$"
+        },
+        "signature": {
+          "type": "string",
+          "description": "One-line TypeScript call signature with public type names.",
+          "pattern": "^[^\\n]+$"
+        },
+        "description": {
+          "type": "string",
+          "description": "What it is for.",
+          "minLength": 1
+        },
+        "options": {
+          "type": "array",
+          "description": "Members of the options object. Absent when they were not expanded.",
+          "items": { "$ref": "#/$defs/parameter" }
+        },
+        "returns": {
+          "type": "array",
+          "description": "Members of the result. Absent when they were not expanded.",
+          "items": { "$ref": "#/$defs/parameter" }
+        }
+      }
+    },
+    "recipe": {
+      "type": "object",
+      "description": "One stylesheet and what it needs.",
+      "additionalProperties": false,
+      "required": [
+        "specifier",
+        "family",
+        "includedInDefault",
+        "scope",
+        "requires"
+      ],
+      "properties": {
+        "specifier": {
+          "type": "string",
+          "description": "Import specifier.",
+          "pattern": "^@ghostvue/themes/(base|recipes/[a-z][a-z0-9-]*)\\.css$"
+        },
+        "family": {
+          "type": "string",
+          "description": "Component family it styles, as in relations.family.",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "includedInDefault": {
+          "type": "boolean",
+          "description": "Whether default.css contains it. False for opt-in recipes."
+        },
+        "scope": {
+          "type": "string",
+          "description": "self: the themed component brings the theme scope. host: an ancestor needs class ghost-theme.",
+          "enum": ["self", "host"]
+        },
+        "requires": {
+          "type": "array",
+          "description": "Stylesheets to load before it, in order.",
+          "items": {
+            "type": "object",
+            "description": "One stylesheet to load first.",
+            "additionalProperties": false,
+            "required": ["specifier"],
+            "properties": {
+              "specifier": {
+                "type": "string",
+                "description": "Import specifier.",
+                "pattern": "^@ghostvue/themes/(base|recipes/[a-z][a-z0-9-]*)\\.css$"
+              },
+              "when": {
+                "type": "string",
+                "description": "Condition in consumer terms, for example appearance=\"button\". Absent when it is always needed.",
+                "minLength": 1
+              }
+            }
+          }
         }
       }
     }

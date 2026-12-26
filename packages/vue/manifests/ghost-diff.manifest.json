@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDiff",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless diff of two texts. Compares them line by line without a dependency and renders a native table with old and new line numbers, a sign with a text equivalent for each added or removed line, a few unchanged lines around each change, and a marker for each skipped run. Lines that differ only in their line ending are reported in a note. The line slot takes markup from the consumer's highlighter; there is no v-html and no bundled highlighter.",
   "summary": "Added and removed lines between two texts, with context.",
+  "relations": {
+    "family": "diff",
+    "root": "GhostDiff"
+  },
   "props": [
     {
       "name": "after",
@@ -58,11 +62,13 @@
   "slots": [
     {
       "name": "actions",
+      "receivesBindings": false,
       "props": [],
       "description": "Controls for the whole diff, after the summary in the header."
     },
     {
       "name": "line",
+      "receivesBindings": true,
       "props": [
         {
           "name": "line",
@@ -74,6 +80,7 @@
     },
     {
       "name": "title",
+      "receivesBindings": false,
       "props": [],
       "description": "Replaces the title text, for example with a heading. The accessible name\nof the table still comes from the `title` prop, so pass both."
     }
@@ -97,6 +104,20 @@
       "type": "number",
       "description": "Number of removed lines."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST136"
   ],
   "styling": {
     "parts": [

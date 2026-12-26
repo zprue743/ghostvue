@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCalendarHeader",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Navigation region for the heading and month buttons. Renders `role=\"group\"` with `aria-label=\"Calendar navigation\"` unless the consumer passes one.",
   "summary": "Top row holding the month name and navigation buttons.",
+  "relations": {
+    "family": "calendar",
+    "root": "GhostCalendar"
+  },
   "props": [
     {
       "name": "as",
@@ -21,6 +25,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Usually `GhostCalendarPrevButton`, `GhostCalendarHeading`, and `GhostCalendarNextButton`."
     }
@@ -45,6 +50,26 @@
       "description": "Focuses the rendered host element; accepts native `FocusOptions`."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostCalendar"
+        ],
+        "required": true,
+        "description": "Visible month, selection and focused date."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

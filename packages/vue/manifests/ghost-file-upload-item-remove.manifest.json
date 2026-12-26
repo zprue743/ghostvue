@@ -1,17 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostFileUploadItemRemove",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Native button (type=button) that removes its item's file. Named by messages.removeLabel (Remove {name}) unless the consumer sets aria-label or aria-labelledby. After removal, focus moves to the next item's remove button, then the previous one, then the trigger.",
   "summary": "Button that removes one file from the list.",
+  "relations": {
+    "family": "file-upload",
+    "root": "GhostFileUpload"
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional visible text. The accessible name should begin with it (WCAG 2.5.3)."
     }
@@ -36,6 +41,26 @@
       "description": "Exposed method `focus`."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "button"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostFileUploadItem"
+        ],
+        "required": true,
+        "description": "The file this part belongs to."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {
