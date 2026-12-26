@@ -15,6 +15,7 @@ import { pathToFileURL } from 'node:url'
 import { countTokens as countCl100k } from 'gpt-tokenizer/encoding/cl100k_base'
 import { countTokens as countO200k } from 'gpt-tokenizer/encoding/o200k_base'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 
 import * as headlessExports from '../../packages/vue/src/index'
 import * as themedExports from '../../packages/themes/src/index'
@@ -663,6 +664,18 @@ describe('component signatures', { timeout: corpusTimeout }, () => {
     expect(button).not.toMatch(/^props: .*\bvariant\?/mu)
   })
 
+  it('states a default that the headless component does not share', async () => {
+    const entries = signatureEntries(await signaturesOnce())
+    const content = entries.get('GhostSelectContent') ?? ''
+
+    expect(content).toMatch(/^props: .*\bplacement\?: [^;]* = "bottom-start"/mu)
+    expect(content).toContain(
+      "\ndefaults in '@ghostvue/vue': placement = 'bottom'\n",
+    )
+    // The same list, written with other quotes.
+    expect(entries.get('GhostInteractiveSurface')).not.toContain('defaults in')
+  })
+
   it('says which stylesheet a component needs besides default.css', async () => {
     const entries = signatureEntries(await signaturesOnce())
 
@@ -682,7 +695,7 @@ describe('component signatures', { timeout: corpusTimeout }, () => {
       const usage = /^```vue (\S+)\n([\s\S]+)\n```\n*$/mu.exec(family)
       expect(usage, root).not.toBeNull()
       const [, id = '', code = ''] = usage ?? []
-      expect(code.startsWith(`<${root}`), root).toBe(true)
+      expect(code, root).toMatch(new RegExp(`<${root}[\\s>]`, 'u'))
       expect(code, root).not.toMatch(/<!--|\sclass="/u)
       // Nothing is made up: every line is in the file, in the same order.
       const source = (
@@ -694,6 +707,45 @@ describe('component signatures', { timeout: corpusTimeout }, () => {
         expect(found, `${root}: ${line}`).toBeGreaterThanOrEqual(0)
         position = found + line.trim().length
       }
+    }
+  })
+
+  it('brings along what an example takes from the elements around it', async () => {
+    const usages = [
+      ...(await signaturesOnce()).matchAll(
+        /^```vue (\S+)\n([\s\S]+?)\n```$/gmu,
+      ),
+    ]
+    expect(usages.length).toBeGreaterThan(100)
+    for (const [, id = '', code = ''] of usages) {
+      const file = resolve(process.cwd(), 'examples', `${id}.vue`)
+      const { descriptor } = parse(await readFile(file, 'utf8'))
+      const { bindings = {} } = compileScript(descriptor, { id })
+      const { code: render, errors } = compileTemplate({
+        source: code,
+        filename: file,
+        id,
+        compilerOptions: { bindingMetadata: bindings },
+      })
+      expect(errors, id).toEqual([])
+      // Every name is a variable of the script or defined in the excerpt.
+      const names = [...render.matchAll(/\b_ctx\.(\w+)/gu)].map(
+        ([, name = '']) => name,
+      )
+      expect(
+        names.filter((name) => !(name in bindings)),
+        id,
+      ).toEqual([])
+      // Every label that an attribute points to is there.
+      const labels = [
+        ...code.matchAll(
+          /\s(?:for|aria-labelledby|aria-describedby)="([^"]+)"/gu,
+        ),
+      ].flatMap(([, ids = '']) => ids.split(' '))
+      expect(
+        labels.filter((label) => !code.includes(` id="${label}"`)),
+        id,
+      ).toEqual([])
     }
   })
 

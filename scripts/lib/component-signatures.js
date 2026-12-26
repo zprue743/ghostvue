@@ -9,7 +9,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { parse } from 'vue/compiler-sfc'
+import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 
 import { readPublicValueExportNames } from './component-registries.js'
 import { importTypeScriptModule } from './mcp-asset-sources.js'
@@ -39,7 +39,7 @@ const HEADER = `# GhostVue component signatures
 
 - Import a component from the package in its heading. A part (\`###\`) comes from the package of its family unless its heading names another.
 - \`name?\` is optional and \`= value\` is its default. A slot lists its slot props in parentheses.
-- A component from \`${THEMED}\` is styled, and the app loads \`${THEMED}/default.css\` once. The same name from \`${HEADLESS}\` has no styles and no \`themed props\`.
+- A component from \`${THEMED}\` is styled, and the app loads \`${THEMED}/default.css\` once. The same name from \`${HEADLESS}\` has no styles, no \`themed props\`, and other defaults where a line says so.
 - \`styles\` is a stylesheet to load after \`default.css\`, which does not contain it.
 - \`requires\` is a component that has to be around this one.
 - A template ref offers \`element\`, \`focus()\` and \`blur()\`, unless \`exposed\` lists something else.
@@ -123,16 +123,42 @@ function exposedLine(names) {
   return isUsual ? [] : listLine('exposed', names.length > 0 ? names : ['none'])
 }
 
+/** @param {string} line */
+const propName = (line) => /^[^?:]+/u.exec(line)?.[0]
+
+/**
+ * The default in a prop line. The manifests quote strings in both ways.
+ *
+ * @param {string} line
+ */
+const defaultOf = (line) =>
+  / = (?!>)(.*)$/u.exec(line)?.[1]?.replace(/\\?["']/gu, "'")
+
 /**
  * @param {ComponentSummary} component
- * @param {ReadonlySet<string>} headlessProps
+ * @param {ComponentSummary | undefined} headless The component of the same
+ * name without styles.
  */
-function componentLines(component, headlessProps) {
+function componentLines(component, headless) {
   const props = (component.props ?? []).map(withoutDescription)
+  const headlessProps = (headless?.props ?? []).map(withoutDescription)
+  const headlessNames = new Set(headlessProps.map(propName))
   const isHeadless = (/** @type {string} */ line) =>
-    headlessProps.has(/^[^?:]+/u.exec(line)?.[0] ?? '')
+    headlessNames.has(propName(line))
   return [
     ...listLine('props', props.filter(isHeadless)),
+    ...listLine(
+      `defaults in '${HEADLESS}'`,
+      headlessProps.flatMap((line) => {
+        const name = propName(line)
+        const value = defaultOf(line)
+        const styled = props.find((other) => propName(other) === name)
+        // One manifest can leave a default out, which says nothing about it.
+        const differs =
+          styled && value && (defaultOf(styled) ?? value) !== value
+        return differs ? [`${name} = ${value}`] : []
+      }),
+    ),
     ...listLine(
       'themed props',
       props.filter((line) => !isHeadless(line)),
@@ -201,7 +227,35 @@ function shortSource(element) {
 }
 
 /**
- * The shortest use of a component in its examples.
+ * Whether an excerpt says where everything in it comes from. A reader can take
+ * a missing name for one of the script, which the header says is left out, so
+ * a slot prop or `v-for` item from further out has to come along. The same
+ * goes for the element that a label attribute points to.
+ *
+ * @param {string} code
+ * @param {import('vue/compiler-sfc').BindingMetadata} bindings
+ */
+function standsAlone(code, bindings) {
+  const { code: render, errors } = compileTemplate({
+    source: code,
+    filename: 'Usage.vue',
+    id: 'usage',
+    compilerOptions: { bindingMetadata: bindings },
+  })
+  const unknown = [...render.matchAll(/\b_ctx\.(\w+)/gu)].some(
+    ([, name = '']) => !(name in bindings),
+  )
+  const isUnlabelled = [
+    ...code.matchAll(/\s(?:for|aria-labelledby|aria-describedby)="([^"]+)"/gu),
+  ].some(([, ids = '']) =>
+    ids.split(/\s+/u).some((id) => !code.includes(` id="${id}"`)),
+  )
+  return errors.length === 0 && !unknown && !isUnlabelled
+}
+
+/**
+ * The shortest use of a component in its examples, with as much around it as
+ * it needs to stand alone.
  *
  * @param {string} repositoryRoot
  * @param {string} name
@@ -215,23 +269,33 @@ async function smallestUsage(repositoryRoot, name, exampleIds) {
       join(repositoryRoot, 'examples', `${id}.vue`),
       'utf8',
     )
-    /** @param {readonly TemplateNode[]} nodes */
-    const visit = (nodes) => {
-      for (const node of nodes) {
-        if (node.type !== ELEMENT) continue
-        if (node.tag === name) usages.push({ id, code: shortSource(node) })
-        visit(node.children)
-      }
-    }
     const { descriptor } = parse(source, {
       // Production builds drop comments from the tree, but not from the source.
       templateParseOptions: { comments: true },
     })
-    visit(descriptor.template?.ast?.children ?? [])
+    const bindings = compileScript(descriptor, { id }).bindings ?? {}
+    /**
+     * @param {readonly TemplateNode[]} nodes
+     * @param {readonly ElementNode[]} around From the inside out.
+     */
+    const visit = (nodes, around) => {
+      for (const node of nodes) {
+        if (node.type !== ELEMENT) continue
+        if (node.tag === name) {
+          const code = [node, ...around]
+            .filter(({ tag }) => tag !== 'template')
+            .map(shortSource)
+            .find((excerpt) => standsAlone(excerpt, bindings))
+          if (code !== undefined) usages.push({ id, code })
+        }
+        visit(node.children, [node, ...around])
+      }
+    }
+    visit(descriptor.template?.ast?.children ?? [], [])
   }
   const [first, ...rest] = usages
   if (first === undefined) {
-    throw new Error(`No example of ${name} uses it in its template.`)
+    throw new Error(`No example has a use of ${name} that stands alone.`)
   }
   return rest.reduce(
     (best, usage) => (usage.code.length < best.code.length ? usage : best),
@@ -250,14 +314,6 @@ export async function renderComponentSignatures(repositoryRoot) {
     'packages/mcp/src/component-family.ts',
   )
   const catalog = await readCatalog(repositoryRoot)
-  const headlessProps = new Map(
-    catalog.entries.flatMap(({ package: pkg, name, manifest }) =>
-      pkg === HEADLESS && name !== undefined && manifest.valid
-        ? [[name, new Set(manifest.fields.props.map((prop) => prop.name))]]
-        : [],
-    ),
-  )
-
   /** @type {Map<string, import('../../packages/mcp/src/component-family').ComponentPlace>} */
   const places = new Map()
   for (const { package: pkg, name } of catalog.entries) {
@@ -270,20 +326,25 @@ export async function renderComponentSignatures(repositoryRoot) {
     [...places.values()]
       .sort((left, right) => (left.root < right.root ? -1 : 1))
       .map(async (place) => {
-        // The styled component when there is one, for each name of the family.
-        const components = new Map(
-          /** @type {const} */ ([HEADLESS, THEMED]).flatMap((pkg) =>
-            describeFamily(catalog, {
-              package: pkg,
-              place,
-              names: place.names,
-              detail: 'compact',
-            }).components.map((component) => [
-              component.name,
-              { package: pkg, component },
-            ]),
-          ),
+        const [headless, themed] = /** @type {const} */ ([
+          HEADLESS,
+          THEMED,
+        ]).map(
+          (pkg) =>
+            new Map(
+              describeFamily(catalog, {
+                package: pkg,
+                place,
+                names: place.names,
+                detail: 'compact',
+              }).components.map((component) => [
+                component.name,
+                { package: pkg, component },
+              ]),
+            ),
         )
+        // The styled component when there is one, for each name of the family.
+        const components = new Map([...(headless ?? []), ...(themed ?? [])])
         const root = components.get(place.root)
         if (root === undefined) {
           throw new Error(`No package exports ${place.root}.`)
@@ -296,7 +357,7 @@ export async function renderComponentSignatures(repositoryRoot) {
           const from = isPart && pkg === root.package ? '' : ` from '${pkg}'`
           return [
             `${isPart ? '###' : '##'} ${name}${from}: ${component.summary}`,
-            ...componentLines(component, headlessProps.get(name) ?? new Set()),
+            ...componentLines(component, headless?.get(name)?.component),
           ]
         })
         const styles = catalog.stylesheets.recipes.filter(

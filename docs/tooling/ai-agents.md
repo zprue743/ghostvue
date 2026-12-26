@@ -309,7 +309,7 @@ agents that can neither attach an MCP server nor run
 | File                                                                 | Contents                                                                                                              | Size in tokens  |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------- |
 | [`/llms.txt`](https://ghostvue.dev/llms.txt)                         | A link and one line for every page for users                                                                          | About 12,000    |
-| [`/llms-components.txt`](https://ghostvue.dev/llms-components.txt)   | Package, props, `v-model` names, events, slots, exposed members and one small tested example of each public component | About 34,000    |
+| [`/llms-components.txt`](https://ghostvue.dev/llms-components.txt)   | Package, props, `v-model` names, events, slots, exposed members and one small tested example of each public component | About 35,000    |
 | [`/llms-full.txt`](https://ghostvue.dev/llms-full.txt)               | The text of every page for users, with the source of the live examples                                                | About 1,000,000 |
 | [`/llms-contributor.txt`](https://ghostvue.dev/llms-contributor.txt) | Specifications, decision records, the roadmap and the guides for working on GhostVue itself                           | About 1,100,000 |
 
