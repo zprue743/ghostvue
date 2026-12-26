@@ -238,13 +238,16 @@ test.describe('bar chart recipe rows @component:GhostBarChart', () => {
     const root = await openRecipe(page, playgroundUrl, 'rows')
     // Five rows of 2.5rem, with room for the readout and the axis.
     await expect(plotOf(root)).toHaveCSS('height', '288px')
-    await root.evaluate((element: HTMLElement) => {
-      element.style.setProperty('--ghost-bar-chart-rows', '8')
-    })
+    // Vue writes the app's inline value back when the chart redraws, so a rule
+    // that wins over it changes the count.
+    const setRows = (value: string) =>
+      page.addStyleTag({
+        content: `.my-chart { --ghost-bar-chart-rows: ${value} !important; }`,
+      })
+    await setRows('8')
     await expect(plotOf(root)).toHaveCSS('height', '408px')
-    await root.evaluate((element: HTMLElement) => {
-      element.style.removeProperty('--ghost-bar-chart-rows')
-    })
+    // Without a count.
+    await setRows('initial')
     await expect(plotOf(root)).toHaveCSS('height', '320px')
     await page.addStyleTag({
       content: '.my-chart { --ghost-bar-chart-plot-height: 500px; }',
