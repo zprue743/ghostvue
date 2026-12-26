@@ -54,6 +54,9 @@ unresolvedQuestions: []
 > may share one tooltip, which moves to the active one. See the
 > [Shared tooltip amendment](#shared-tooltip-amendment).
 
+> **Proposed for 0.9.0, not approved:** a root `disabled` that turns off only
+> the tooltip. See [Additions for 0.9.0](#additions-0-9-0).
+
 ## Purpose and user problems
 
 `GhostTooltip` shows a brief, supplemental description on pointer hover or
@@ -409,6 +412,83 @@ for focus inside the card, plus: the pointer moves an open tooltip with no
 delay; `aria-describedby` on the active trigger only, with consumer ids kept;
 `disableHoverableContent`; one provider holding a shared and an ordinary
 tooltip. The guide gets a section with one example of chart columns.
+
+## Additions for 0.9.0 (proposed) {#additions-0-9-0}
+
+> [!IMPORTANT]
+> **Proposed, not approved and not implemented.** Nothing in this section ships
+> today. It adds one prop to the `GhostTooltip` and `GhostHoverCard` roots in
+> `@ghostvue/vue` and `@ghostvue/themes`.
+
+### Turning off only the tooltip {#root-disabled}
+
+**Problem.** A navigation rail shows tooltips while it is collapsed and none
+while it is open, because the labels are then visible. The buttons work in both
+states. Today there is no clean way to write this:
+
+- `disabled` on the trigger also disables the button.
+- `v-if` on the content leaves the trigger with an `aria-describedby` that points
+  to nothing while it is hovered or focused.
+- `:open="collapsed ? undefined : false"` switches between uncontrolled and
+  controlled and logs `GHOST001`.
+
+**Contract.** `disabled?: boolean` on the root, default `false`.
+
+```vue
+<GhostTooltip :disabled="!collapsed">
+  <GhostTooltipTrigger :as="GhostButton" aria-label="Invoices">
+    <InvoiceIcon aria-hidden="true" />
+    <span v-if="!collapsed">Invoices</span>
+  </GhostTooltipTrigger>
+  <GhostTooltipContent>Invoices</GhostTooltipContent>
+</GhostTooltip>
+```
+
+- **While it is `true`** pointer and focus do not open the tooltip. The trigger
+  is not disabled: it keeps its focus, its clicks and its own listeners, and gets
+  no `disabled` or `aria-disabled`. Its `data-state` is `closed`.
+- **When it becomes `true`** a tooltip that is waiting to open does not open, and
+  an open one asks to close at once, without `closeDelay`: one
+  `update:open(false)`.
+- **When it becomes `false`** nothing opens until the pointer enters a trigger
+  or a trigger gets focus again.
+- **`open` still belongs to the app.** `disabled` stops what the component does
+  to open the tooltip by itself. One that the app opens shows, and `Escape` and
+  leaving the trigger still ask to close it. `defaultOpen` has no effect when the
+  root starts disabled.
+- **Several triggers.** The root's `disabled` covers all of them. A trigger's
+  own `disabled` keeps its meaning.
+- **`GhostTooltipProvider`.** A disabled tooltip does not open by itself, so it
+  does not shorten the delay of its neighbors or close them. One that the app
+  opens counts like any other.
+
+The description is gone while the tooltip is off, so the trigger needs a name of
+its own, as it does today.
+
+| Invariant                                                                                                                            | Violating example                                                | Evidence                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| With `disabled`, hover and `Tab` past the delay show nothing, and a click still reaches the button                                   | The prop is passed to the trigger, and the button stops working  | Unit test, and one browser test with a real pointer and key                         |
+| Turning it on during `delayDuration` leaves no tooltip behind                                                                        | The timer still runs and the tooltip opens over an expanded rail | Unit test with fake timers                                                          |
+| Turning it on while open emits `update:open(false)` once. Once closed, our id is gone from `aria-describedby` and the app's ids stay | The trigger points to an element that is gone                    | Unit test, uncontrolled, and with a parent that ignores the event and keeps it open |
+| Turning it off under a resting pointer opens nothing until the next entry                                                            | A tooltip appears without any input                              | Unit test                                                                           |
+| Disabled tooltips in a provider do not change the delay of others                                                                    | The next tooltip opens at once although none was shown           | Unit test                                                                           |
+
+About 0.1 kB for each of the two roots. Additive: minor Changeset for both
+packages. `useGhostTooltip` and the context type do not change.
+
+### Not added in 0.9.0 {#not-added-0-9-0}
+
+This list also applies to [GhostPopover](/specs/popover) and
+[GhostHoverCard](/specs/hover-card).
+
+- **Arrows.** They stay a [non-goal](#non-goals). An arrow only decorates, and
+  keeping it on the anchor after `flip` and `shift` adds positioning code to
+  every floating component. `data-placement` is there for apps that draw one.
+- **Motion for tooltips.** A tooltip appears after its delay and hands over to a
+  neighbor at once. An exit was [ruled out](#shared-tooltip-differences), and a
+  fade on every handover would flicker along a toolbar.
+- **`disabled` on `GhostTooltipProvider`.** It would turn off the tooltips of
+  code that does not know about it. An app passes one ref to its tooltips.
 
 ## Related primitives
 
