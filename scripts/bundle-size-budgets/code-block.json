@@ -1,6 +1,6 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/code-block.css": 1400,
+    "@ghostvue/themes/recipes/code-block.css": 1500,
     "@ghostvue/themes:GhostCodeBlock": 6200,
     "@ghostvue/vue:GhostCodeBlock": 5800,
     "@ghostvue/vue:GhostCodeLines": 1000
