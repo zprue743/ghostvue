@@ -101,6 +101,9 @@
     --ghost-motion-stagger: calc(40ms * var(--ghost-motion-intensity, 1));
     --ghost-radius-none: calc(0px * var(--ghost-roundness, 1));
     --ghost-radius-pill: calc(999px * var(--ghost-roundness, 1));
+    --_ghost-duration-scale: var(--ghost-motion-intensity, 1);
+    --_ghost-duration-own: calc(120ms * var(--ghost-motion-intensity, 1)) calc(700ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-intensity-baseline, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(700ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-update-baseline, 1)) calc(0ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(400ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(1204ms * var(--ghost-motion-intensity, 1)) calc(583ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(40ms * var(--ghost-motion-intensity, 1));
+    --_ghost-radius-scale: var(--ghost-roundness, 1);
   }
 
   @scope (:where(.ghost-theme, [data-ghost-theme])) to (.ghost-theme, [data-ghost-theme]) {
@@ -123,6 +126,9 @@
       --ghost-motion-stagger: calc(40ms * var(--ghost-motion-intensity, 1));
       --ghost-radius-none: calc(0px * var(--ghost-roundness, 1));
       --ghost-radius-pill: calc(999px * var(--ghost-roundness, 1));
+      --_ghost-duration-scale: var(--ghost-motion-intensity, 1);
+      --_ghost-duration-own: calc(120ms * var(--ghost-motion-intensity, 1)) calc(700ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-intensity-baseline, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(700ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-update-baseline, 1)) calc(0ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(400ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(1204ms * var(--ghost-motion-intensity, 1)) calc(583ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(40ms * var(--ghost-motion-intensity, 1));
+      --_ghost-radius-scale: var(--ghost-roundness, 1);
     }
   }
 
@@ -266,6 +272,42 @@
 
   :where(:where(.ghost-theme, [data-ghost-theme]):not([data-ghost-mode]):not(:where([data-ghost-mode] *))) {
     color-scheme: light dark;
+  }
+
+  @container style(--_ghost-radius-scale: var(--ghost-roundness, 1)) and (not style(--_ghost-radius-own: var(--ghost-action-radius) var(--ghost-radius-lg) var(--ghost-radius-md) var(--ghost-radius-none) var(--ghost-radius-pill) var(--ghost-radius-sm) var(--ghost-radius-xl))) {
+    @scope (:where(.ghost-theme, [data-ghost-theme])) to (.ghost-theme, [data-ghost-theme]) {
+      :where(:not([data-ghost-density])) {
+        --ghost-radius-none: inherit;
+        --ghost-radius-pill: inherit;
+        --_ghost-radius-scale: inherit;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @container style(--_ghost-duration-scale: var(--ghost-motion-intensity, 1)) and (not style(--_ghost-duration-own: var(--ghost-action-duration) var(--ghost-action-spinner-duration) var(--ghost-focus-ring-duration) var(--ghost-interactive-leave-spring-duration) var(--ghost-motion-duration-expressive) var(--ghost-motion-duration-fast) var(--ghost-motion-duration-instant) var(--ghost-motion-duration-moderate) var(--ghost-motion-duration-slow) var(--ghost-motion-enter-duration) var(--ghost-motion-exit-duration) var(--ghost-motion-fade-duration) var(--ghost-motion-spring-bouncy-duration) var(--ghost-motion-spring-gentle-duration) var(--ghost-motion-spring-snappy-duration) var(--ghost-motion-stagger))) {
+      @scope (:where(.ghost-theme, [data-ghost-theme])) to (.ghost-theme, [data-ghost-theme]) {
+        :where(*) {
+          --ghost-action-duration: inherit;
+          --ghost-action-spinner-duration: inherit;
+          --ghost-focus-ring-duration: inherit;
+          --ghost-interactive-leave-spring-duration: inherit;
+          --ghost-motion-duration-expressive: inherit;
+          --ghost-motion-duration-fast: inherit;
+          --ghost-motion-duration-instant: inherit;
+          --ghost-motion-duration-moderate: inherit;
+          --ghost-motion-duration-slow: inherit;
+          --ghost-motion-enter-duration: inherit;
+          --ghost-motion-exit-duration: inherit;
+          --ghost-motion-fade-duration: inherit;
+          --ghost-motion-spring-bouncy-duration: inherit;
+          --ghost-motion-spring-gentle-duration: inherit;
+          --ghost-motion-spring-snappy-duration: inherit;
+          --ghost-motion-stagger: inherit;
+          --_ghost-duration-scale: inherit;
+        }
+      }
+    }
   }
 
   @media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
