@@ -38,10 +38,15 @@ test.describe('useGhostHotkeys', () => {
     await page.keyboard.press('d')
     await expect(log(page)).toHaveText('')
 
+    // The WebKit project reports a Mac on every host, so `mod` follows the page
+    // and not the machine as `ControlOrMeta` does.
+    const mod = await page.evaluate(() =>
+      navigator.userAgent.includes('Mac OS X') ? 'Meta' : 'Control',
+    )
     await shadowField.focus()
-    await page.keyboard.press('ControlOrMeta+b')
+    await page.keyboard.press(`${mod}+b`)
     await expect(log(page)).toHaveText('')
-    await page.keyboard.press('ControlOrMeta+j')
+    await page.keyboard.press(`${mod}+j`)
     await expect(log(page)).toHaveText('page:mod+j')
   })
 
