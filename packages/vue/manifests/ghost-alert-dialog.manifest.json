@@ -4,7 +4,7 @@
   "name": "GhostAlertDialog",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless confirmation for one action, built on GhostDialog. It calls the action once, waits for the promise it returns and then closes. Meanwhile neither Cancel nor Escape closes it, and a second press does nothing. A failed action keeps the dialog open with a message, and the confirm button retries. Focus starts on Cancel, or on an element with data-autofocus in the default slot.",
+  "description": "Headless confirmation for one action, built on GhostDialog. It calls the action once, waits for the promise it returns and then closes. Meanwhile neither Cancel nor Escape closes it, and a second press does nothing. A failed action keeps the dialog open with a message, so confirming again retries. Focus starts on Cancel, or on an element with data-autofocus in the default slot.",
   "summary": "Confirmation dialog that runs one action and waits for it.",
   "relations": {
     "family": "alert-dialog",

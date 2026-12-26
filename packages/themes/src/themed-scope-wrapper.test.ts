@@ -40,6 +40,8 @@ const helperFile = './themed-scope-wrapper.ts'
  * want. A file is listed here only when the bypass is deliberate.
  */
 const bypassAllowlist: Record<string, string> = {
+  './ghost-alert-dialog.ts':
+    'The scope node is the dialog surface itself, so `attrs` and the scope id already land on it.',
   './ghost-calendar.ts':
     'The headless calendar root renders no element, so `class` and `style` land on the scope container itself.',
   './ghost-number-input.ts':
@@ -187,6 +189,9 @@ const mountContext: Record<
   }
 > = {
   GhostAvatar: { props: { name: 'Ada Lovelace' } },
+  GhostAvatarGroup: {
+    props: { 'aria-label': 'Reviewers', items: [{ id: 'a', name: 'Ada' }] },
+  },
   GhostCheckbox: { props: { 'aria-label': 'Agree' } },
   GhostCodeBlock: { props: { code: 'pnpm add ghostvue' } },
   GhostDiff: { props: { before: 'a', after: 'b' } },

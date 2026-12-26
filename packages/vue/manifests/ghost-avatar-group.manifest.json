@@ -4,7 +4,7 @@
   "name": "GhostAvatarGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless list of people as avatars, with a count of the rest. It shows the first max items in the app's order and counts the others, or the rest of total when only some people are loaded. Every shown person is read by full name, whatever the state of the image, and the count is read as a phrase from messages.overflow. The item and overflow slots replace the default avatar and count for links, buttons or a popover. Renders nothing when there is nobody.",
+  "description": "Headless list of people as avatars, with a count of the rest. It shows the first max items in the app's order and counts the others, or the rest of total when only some people are loaded. Every shown person is read by full name, whatever the state of the image, and the count is read as a phrase from messages.overflow. The item and overflow slots replace the default avatar and count for links or a popover. Renders nothing when there is nobody.",
   "summary": "Row of avatars with a count of the people not shown.",
   "relations": {
     "family": "avatar-group",

@@ -4,7 +4,7 @@
   "name": "GhostAlertDialog",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed alert dialog: the headless GhostAlertDialog on the themed dialog surface, with themed buttons and a spinner in the confirm button while the action runs. Importing it loads the default stylesheet.",
+  "description": "Themed alert dialog: the headless GhostAlertDialog on the themed dialog surface, with a spinner while the action runs. Importing it loads the default stylesheet.",
   "summary": "Styled confirmation dialog that runs one action and waits for it.",
   "relations": {
     "family": "alert-dialog",
