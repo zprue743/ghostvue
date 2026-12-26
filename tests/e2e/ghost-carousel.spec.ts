@@ -235,11 +235,16 @@ test.describe('GhostCarousel @component:GhostCarousel', () => {
 test.describe('GhostCarousel autoplay @component:GhostCarousel', () => {
   const DURATION = 7000
 
-  /** The example with a clock that the test moves. */
+  /**
+   * The example with a clock that the test moves. Slides scroll in real time, so
+   * wait with `expectSlide` after each advance: a timer that runs before the end
+   * of the scroll takes the rest of it for the user's, which stops autoplay.
+   */
   async function open(page: Page, url: string): Promise<Locator> {
     await page.clock.install()
     const preview = await waitForExamplePreview(page, url, AUTOPLAY)
-    await page.clock.pauseAt(new Date(Date.now() + 60_000))
+    // Shorter than one slide, so that this jump does not advance.
+    await page.clock.pauseAt(new Date(Date.now() + 1000))
     return preview
   }
 
@@ -256,7 +261,7 @@ test.describe('GhostCarousel autoplay @component:GhostCarousel', () => {
     await expect(button(preview, 'Pause slides')).toBeVisible()
     const start = await currentOf(preview)
     await page.clock.runFor(DURATION)
-    await expect.poll(() => currentOf(preview)).toBe((start + 1) % 3)
+    await expectSlide(preview, (start + 1) % 3)
     expect((await read(preview)).status).toBe('')
 
     await carousel.hover()
@@ -266,7 +271,7 @@ test.describe('GhostCarousel autoplay @component:GhostCarousel', () => {
     await expect(button(preview, 'Pause slides')).toBeVisible()
     await page.mouse.move(0, 0)
     await page.clock.runFor(DURATION)
-    await expect.poll(() => currentOf(preview)).toBe((hovered + 1) % 3)
+    await expectSlide(preview, (hovered + 1) % 3)
 
     // Tab enters at the first control, which then says Play.
     await page.getByRole('link', { name: 'All examples' }).focus()
@@ -278,7 +283,7 @@ test.describe('GhostCarousel autoplay @component:GhostCarousel', () => {
     await page.keyboard.press('Enter')
     await expect(button(preview, 'Pause slides')).toBeFocused()
     await page.clock.runFor(DURATION)
-    await expect.poll(() => currentOf(preview)).toBe((stopped + 1) % 3)
+    await expectSlide(preview, (stopped + 1) % 3)
     // Focus that goes on into the carousel stops it again.
     await page.keyboard.press('Tab')
     await expect(button(preview, 'Play slides')).toBeVisible()
@@ -300,7 +305,7 @@ test.describe('GhostCarousel autoplay @component:GhostCarousel', () => {
       await expect(button(preview, 'Pause slides')).toBeVisible()
       await page.mouse.move(0, 0)
       await page.clock.runFor(DURATION)
-      await expect.poll(() => currentOf(preview)).toBe((paused + 1) % 3)
+      await expectSlide(preview, (paused + 1) % 3)
     }
   })
 
