@@ -1,7 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import { expectNoAxeViolations, playgroundAxeScope } from '../support'
+import {
+  expectNoAxeViolations,
+  playgroundAxeScope,
+  gotoPlaygroundSection,
+} from '../support'
 
 const DRAWER_AXE_SCOPE = playgroundAxeScope('drawer')
 const VIEWPORT = { width: 1024, height: 700 }
@@ -32,7 +36,7 @@ test.describe('GhostDrawer', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Drawer')
 
       const trigger = page.getByTestId('drawer-basic-trigger')
       const overlay = page.getByTestId('drawer-basic-overlay')
@@ -103,7 +107,7 @@ test.describe('GhostDrawer', () => {
     try {
       // Reduced motion removes the entry translate so geometry is final.
       await page.emulateMedia({ reducedMotion: 'reduce' })
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Drawer')
 
       const expectations = {
         start: (r: Awaited<ReturnType<typeof box>>) => {
@@ -148,7 +152,7 @@ test.describe('GhostDrawer', () => {
 
     try {
       await page.emulateMedia({ reducedMotion: 'reduce' })
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Drawer')
 
       const start = await openWithClick(page, 'drawer-rtl-start')
       // Portaled to <body>, outside the [dir="rtl"] region.
@@ -182,7 +186,7 @@ test.describe('GhostDrawer', () => {
 
     try {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Drawer')
       // Motion tokens resolve under a theme host. Apps theme <html>, which also
       // covers drawers portaled to <body>.
       await page.evaluate(() => {
@@ -233,7 +237,7 @@ test.describe('GhostDrawer', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Drawer')
 
       const { trigger, content } = await openWithClick(page, 'drawer-nonmodal')
       await expect(content).not.toHaveAttribute('aria-modal', /.*/)
@@ -267,7 +271,7 @@ test.describe('GhostDrawer', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Drawer')
 
       const drawer = await openWithClick(page, 'drawer-nested')
       const dialogTrigger = page.getByTestId('drawer-nested-dialog-trigger')

@@ -3,7 +3,7 @@ import type { JSHandle, Locator, Page } from '@playwright/test'
 import {
   AxeBuilder,
   expect,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundTest as test,
 } from '../support'
 
@@ -192,7 +192,7 @@ function fixtures(page: Page) {
 
 test.describe('overlay exit presence', () => {
   test.beforeEach(async ({ page, playgroundUrl }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'Presence')
     await page.getByTestId('presence-reference').scrollIntoViewIfNeeded()
   })
 

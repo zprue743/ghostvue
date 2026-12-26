@@ -21,8 +21,9 @@ export {
 } from './scrollbars'
 export {
   gotoPlayground,
+  gotoPlaygroundSection,
   playgroundAxeScope,
   playgroundTest,
   expect,
 } from './playground'
-export { docsTest } from './docs'
+export { docsTest, waitForHydration } from './docs'
