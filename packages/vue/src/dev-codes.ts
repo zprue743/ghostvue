@@ -999,20 +999,6 @@ export const ghostCodes = {
       'The action of GhostAlertDialog threw or rejected, so the dialog shows messages.failed and stays open. This is reported in development only; to report it in production, catch it in the action and throw it again. The error: {error}',
     relatedDocs: './components/alert-dialog.md#failure',
   },
-  // Reserved range GHOST230–GHOST231: useGhostHotkeys
-  GHOST230: {
-    level: 'warn',
-    title: 'Hotkey that can never answer',
-    message: 'useGhostHotkeys cannot read the keys {keys}. {hint}',
-    relatedDocs: './hotkeys.md#keys',
-  },
-  GHOST231: {
-    level: 'warn',
-    title: 'Two hotkeys with the same claim to a key press',
-    message:
-      'Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.',
-    relatedDocs: './hotkeys.md#one-handler',
-  },
   GHOST216: {
     level: 'warn',
     title: 'GhostSplitter size is not a percent',
@@ -1054,6 +1040,20 @@ export const ghostCodes = {
     message:
       'GhostCarousel has no accessible name. Pass aria-label or aria-labelledby that says what it shows, such as "Photos of the apartment".',
     relatedDocs: './components/carousel.md#accessibility',
+  },
+  // Reserved range GHOST230–GHOST231: useGhostHotkeys
+  GHOST230: {
+    level: 'warn',
+    title: 'Hotkey that can never answer',
+    message: 'useGhostHotkeys cannot read the keys {keys}. {hint}',
+    relatedDocs: './hotkeys.md#keys',
+  },
+  GHOST231: {
+    level: 'warn',
+    title: 'Two hotkeys with the same claim to a key press',
+    message:
+      'Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.',
+    relatedDocs: './hotkeys.md#one-handler',
   },
 } as const satisfies Record<string, GhostCodeEntry>
 
