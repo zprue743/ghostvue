@@ -52,7 +52,12 @@
   },
   "warnings": [],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "group",
+        "description": "The role=group element around related options, named by its label."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },
