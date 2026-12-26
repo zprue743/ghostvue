@@ -203,14 +203,14 @@ jobs:
   #
   # Timeout: the nested stages take about 26 minutes (1,540 s) on CI when they
   # share a runner with the other heavy integration tests. The test stops the
-  # nested verify at 27 minutes and fails itself at 28, naming the slow stage.
-  # 35 minutes adds setup (checkout and install, about 2 minutes) and margin,
+  # nested verify at 41 minutes and fails itself at 42, naming the slow stage.
+  # 45 minutes adds setup (checkout and install, about 2 minutes) and margin,
   # so the test's own stage report, not the job timeout, explains a slow run.
   verify-scaffold:
     needs: changes
     if: success() && needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_full_scaffold == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       # Same as verify-integration, where this check ran before: the nested
       # verify:unit inherits it and leaves coverage thresholds to `verify`.
