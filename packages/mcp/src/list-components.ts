@@ -68,8 +68,22 @@ function componentsOf(
   catalog: ComponentCatalog,
   pkg: Filters['package'],
 ): Component[] {
+  // A row names both packages, so a component of the requested package also
+  // needs its manifest in the other one. Any other manifest there may be
+  // corrupt without failing the listing.
+  const requested =
+    pkg === 'all'
+      ? undefined
+      : new Set([...catalog.exports[pkg].names].map(nameKey))
   const byName = new Map<string, Map<ComponentPackage, ManifestFields>>()
   for (const entry of catalog.entries) {
+    if (
+      requested !== undefined &&
+      entry.package !== pkg &&
+      !requested.has(nameKey(entry.family))
+    ) {
+      continue
+    }
     const fields = requireValid(entry)
     const manifests =
       byName.get(fields.name) ?? new Map<ComponentPackage, ManifestFields>()

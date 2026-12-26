@@ -596,6 +596,38 @@ describe('list_components', () => {
     })
     expect(vueOnly.totalApprox).toBe(5)
   })
+
+  it('ignores a corrupt manifest that the short listing does not need', async () => {
+    const assets = await fixtureAssets({
+      'manifests/themes/ghost-broken.manifest.json': '{ "name": "GhostBroken",',
+    })
+
+    const { result } = await call(assets, 'list_components', {})
+    const intact = await search(await fixtureAssets(), {
+      package: '@ghostvue/vue',
+    })
+    const vueOnly = await search(assets, { package: '@ghostvue/vue' })
+
+    expect(errorOf(result).code).toBe('MANIFEST_INVALID')
+    expect(vueOnly.items).toEqual(intact.items)
+  })
+
+  it('fails when a component of the requested package has a corrupt pair', async () => {
+    // The row would say that the themed package has no such component.
+    const assets = await fixtureAssets({
+      'manifests/themes/ghost-button.manifest.json': '{ "name": "GhostButton",',
+    })
+
+    const { result } = await call(assets, 'list_components', {
+      package: '@ghostvue/vue',
+    })
+
+    expect(errorOf(result)).toMatchObject({
+      code: 'MANIFEST_INVALID',
+      message:
+        'Bundled manifest manifests/themes/ghost-button.manifest.json is not valid JSON.',
+    })
+  })
 })
 
 describe('get_component', () => {
