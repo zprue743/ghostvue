@@ -149,7 +149,7 @@
     --_ghost-rating-fill: calc(var(--ghost-rating-fill) * 100%);
 
     background: linear-gradient(
-      var(--_ghost-rating-direction, 90deg),
+      calc(90deg * var(--_ghost-rating-direction, 1)),
       var(--_ghost-rating-on) var(--_ghost-rating-fill),
       transparent var(--_ghost-rating-fill)
     );
@@ -167,9 +167,16 @@
     );
   }
 
-  /* Gradients have no logical direction. */
-  :where(.ghost-rating[data-themed]:dir(rtl)) {
-    --_ghost-rating-direction: 270deg;
+  /*
+   * Gradients have no logical direction. The nearest `dir` decides, not `:dir()`,
+   * which bundlers can lower to a `:lang()` list (see ghost-data-table.css).
+   */
+  :where([dir='ltr' i]) {
+    --_ghost-rating-direction: 1;
+  }
+
+  :where([dir='rtl' i]) {
+    --_ghost-rating-direction: -1;
   }
 
   @media (pointer: coarse) {

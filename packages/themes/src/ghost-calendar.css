@@ -114,8 +114,8 @@
 
   /*
    * Default chevron from the themed wrappers, painted in CSS (ADR 0013). The
-   * top-left corner rotated -45deg points to the start side, 135deg to the
-   * end side; RTL swaps them so "previous" still points backwards.
+   * top-left corner rotated -45deg points left, 135deg right; RTL swaps them
+   * so "previous" still points backwards.
    */
   :where(.ghost-calendar-prev[data-themed], .ghost-calendar-next[data-themed])
     > [data-part='icon'] {
@@ -123,15 +123,23 @@
     border: solid currentColor;
     border-width: 0.125em 0 0 0.125em;
     inline-size: 0.5em;
-    rotate: -45deg;
+    rotate: calc(45deg - 90deg * var(--_ghost-calendar-direction, 1));
   }
 
-  :where(
-      .ghost-calendar-next[data-themed]:dir(ltr),
-      .ghost-calendar-prev[data-themed]:dir(rtl)
-    )
-    > [data-part='icon'] {
-    rotate: 135deg;
+  :where(.ghost-calendar-next[data-themed]) > [data-part='icon'] {
+    rotate: calc(45deg + 90deg * var(--_ghost-calendar-direction, 1));
+  }
+
+  /*
+   * Which way "next" points. The nearest `dir` decides, not `:dir()`,
+   * which bundlers can lower to a `:lang()` list (see ghost-data-table.css).
+   */
+  :where([dir='ltr' i]) {
+    --_ghost-calendar-direction: 1;
+  }
+
+  :where([dir='rtl' i]) {
+    --_ghost-calendar-direction: -1;
   }
 
   :where(

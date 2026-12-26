@@ -881,8 +881,8 @@ const laneIdPrefix = useId()
   border-radius: 50%;
 }
 
-.roadmap-timeline__track:dir(rtl) .roadmap-timeline__target,
-.roadmap-timeline__track:dir(rtl) .roadmap-timeline__actual {
+[dir='rtl'] .roadmap-timeline__target,
+[dir='rtl'] .roadmap-timeline__actual {
   translate: 50% 0;
 }
 
