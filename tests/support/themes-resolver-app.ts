@@ -16,6 +16,7 @@ import vue from '@vitejs/plugin-vue'
 import Components from 'unplugin-vue-components/vite'
 import type { ComponentResolver } from 'unplugin-vue-components'
 import type { InlineConfig } from 'vite'
+import { parse } from 'vue/compiler-sfc'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 
@@ -142,10 +143,11 @@ function withoutComponentImports(source: string): string | undefined {
           : ''
       },
     )
-  const [script = ''] =
-    /<script[\s\S]*?<\/script>/u.exec(
-      converted.replaceAll(/^\s*\/\/.*$/gmu, ''),
-    ) ?? []
+  const script =
+    parse(converted).descriptor.scriptSetup?.content.replaceAll(
+      /^\s*\/\/.*$/gmu,
+      '',
+    ) ?? ''
   return /from '\.|import '\./u.test(converted) ||
     removed.some((name) => new RegExp(`\\b${name}\\b`, 'u').test(script))
     ? undefined

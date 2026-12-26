@@ -163,17 +163,22 @@ test.describe('GhostVueThemesResolver', () => {
         build: { outDir: join(app.directory, 'dist', variant) },
       })
     }
+    const dist = join(app.directory, 'dist')
+    const files = new Map<string, Buffer>()
+    for (const file of await readdir(dist, { recursive: true }))
+      if (extname(file)) files.set(`/${file}`, await readFile(join(dist, file)))
     server = createServer((request, response) => {
       const path = (request.url ?? '/').replace(/\/$/u, '/index.html')
-      readFile(join(app.directory, 'dist', path)).then(
-        (body) =>
-          response
-            .writeHead(200, {
-              'content-type': contentTypes[extname(path)] ?? 'text/plain',
-            })
-            .end(body),
-        () => response.writeHead(404).end(),
-      )
+      const body = files.get(path)
+      if (!body) {
+        response.writeHead(404).end()
+        return
+      }
+      response
+        .writeHead(200, {
+          'content-type': contentTypes[extname(path)] ?? 'text/plain',
+        })
+        .end(body)
     })
     await new Promise<void>((resolve) => {
       server.listen(0, '127.0.0.1', resolve)
