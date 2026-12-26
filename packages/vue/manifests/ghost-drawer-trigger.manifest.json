@@ -133,6 +133,6 @@
   "spec": {
     "path": "docs/components/drawer-spec.md",
     "status": "approved",
-    "evidence": "Approved by @zprue743 (maintainer) in chat on 2026-11-17; recorded in the GHO-91 Linear document (Drawer / Sheet design plan and specification). See the Status line in this spec."
+    "evidence": "Approved by @zprue743 (maintainer) in chat on 2026-11-17; recorded in the GHO-91 Linear document (Drawer / Sheet design plan and specification). See the Status line in this spec. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only."
   }
 }
