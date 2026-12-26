@@ -39,8 +39,9 @@ dependency group.
   Nothing depends on `nuxt`: `shared`, `core`, `vue`, and `themes` must never
   import Nuxt, `@nuxt/*`, or `unplugin-vue-components`
   (`library-packages-no-nuxt` in `.dependency-cruiser.mjs`). The
-  `unplugin-vue-components` resolver (`@ghostvue/vue/resolver`) therefore
-  matches the plugin's resolver contract structurally instead of importing it.
+  `unplugin-vue-components` resolvers (`@ghostvue/vue/resolver` and
+  `@ghostvue/themes/resolver`) therefore match the plugin's resolver contract
+  structurally instead of importing it.
 - `eslint-plugin` (`@ghostvue/eslint-plugin`) is Node-only tooling with no
   internal production dependency, and no package may depend on it. It reads
   component contracts from `packages/vue/manifests` and

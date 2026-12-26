@@ -54,6 +54,7 @@ import { GhostCard, GhostLink, GhostSeparator } from '@ghostvue/themes'
 
 <style scoped>
 .link-showcase {
+  container: link-showcase / inline-size;
   display: grid;
 }
 
@@ -95,7 +96,7 @@ import { GhostCard, GhostLink, GhostSeparator } from '@ghostvue/themes'
   line-height: var(--ghost-type-line-normal);
 }
 
-@container ghost-demo (min-width: 28rem) {
+@container link-showcase (min-width: 28rem) {
   .link-showcase__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

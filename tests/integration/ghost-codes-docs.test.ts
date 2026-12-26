@@ -1,14 +1,19 @@
 /** @vitest-environment node */
 
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
 import {
+  GHOST_CODE_DOCS_URL,
+  type GhostCode,
+  ghostCodeDocsUrl,
   ghostCodes,
   LAST_UNRESERVED_GHOST_CODE,
   reservedGhostCodeRanges,
+  retiredGhostCodes,
   type ReservedGhostCodeRange,
 } from '../../packages/vue/src/dev-codes'
 import { renderGhostCodeDocs } from '../../packages/vue/src/dev-codes-docs'
@@ -72,6 +77,37 @@ describe('diagnostic code docs', () => {
     expect(markdown).toContain('## GHOST001')
     expect(markdown).toContain(ghostCodes.GHOST001.title)
   })
+
+  it('has a heading for the link of every code, retired ones too', () => {
+    const anchors = [
+      ...renderGhostCodeDocs().matchAll(/^#{2,3} (GHOST\d{3})$/gm),
+    ].map(([, code = '']) => `${GHOST_CODE_DOCS_URL}#${code.toLowerCase()}`)
+    const codes = [
+      ...Object.keys(ghostCodes),
+      ...Object.keys(retiredGhostCodes),
+    ] as GhostCode[]
+
+    expect(anchors.sort()).toEqual(codes.map(ghostCodeDocsUrl).sort())
+    expect(GHOST_CODE_DOCS_URL).toBe('https://ghostvue.dev/warnings')
+  })
+
+  it('links a code on another page to its own entry', async () => {
+    const root = fileURLToPath(new URL('../../docs', import.meta.url))
+    const wrong: string[] = []
+    let links = 0
+    for (const file of await readdir(root, { recursive: true })) {
+      if (!file.endsWith('.md')) continue
+      const text = await readFile(join(root, file), 'utf8')
+      for (const [link, code = '', anchor] of text.matchAll(
+        /\[`?(GHOST\d{3})`?\]\([^)#\s]*warnings(?:\.md)?#(ghost\d{3})\)/g,
+      )) {
+        links += 1
+        if (code.toLowerCase() !== anchor) wrong.push(`${file}: ${link}`)
+      }
+    }
+    expect(links).toBeGreaterThan(80)
+    expect(wrong).toEqual([])
+  })
 })
 
 // Each range's block exists on master from the moment the range is reserved,
@@ -98,4 +134,22 @@ describe('reserved range blocks', () => {
   it('keeps each range in its own block of the generated docs', () => {
     expectRangeBlocks(renderGhostCodeDocs(), /^## (GHOST\d{3})$/)
   })
+})
+
+it('has one place in the packages that writes to the console', async () => {
+  const writers: string[] = []
+  for (const name of ['vue', 'themes']) {
+    const directory = fileURLToPath(
+      new URL(`../../packages/${name}/src`, import.meta.url),
+    )
+    for (const file of await readdir(directory, { recursive: true })) {
+      if (!/\.(?:ts|vue)$/.test(file) || file.endsWith('.test.ts')) continue
+      const source = await readFile(join(directory, file), 'utf8')
+      if (/\bconsole\s*(?:\.\w+\(|\[)/.test(source)) {
+        writers.push(`${name}/${file}`)
+      }
+    }
+  }
+  // A warning logged anywhere else would not reach `onGhostDiagnostic`.
+  expect(writers).toEqual(['vue/dev-codes.ts'])
 })

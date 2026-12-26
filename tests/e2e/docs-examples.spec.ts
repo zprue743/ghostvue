@@ -1014,14 +1014,14 @@ test.describe('docs example previews', () => {
       await band.getAttribute('id'),
     )
 
-    // Named inline-size query container around the demo.
+    // The page is no query container: a copied example would miss it.
     const container = await example
       .getByTestId('ghost-example-viewport')
       .evaluate((el) => {
         const style = getComputedStyle(el)
         return { name: style.containerName, type: style.containerType }
       })
-    expect(container).toEqual({ name: 'ghost-demo', type: 'inline-size' })
+    expect(container).toEqual({ name: 'none', type: 'normal' })
 
     // Put the demo into a user-driven state; a remount would lose both.
     const field = example

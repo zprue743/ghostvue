@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: '@zprue743 approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
+  evidence: '@zprue743 approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. zprue743 approved the 0.9.0 size amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-tags-input.manifest.json
   - packages/themes/manifests/ghost-tags-input.manifest.json
@@ -47,11 +47,11 @@ unresolvedQuestions: []
 **Status:** Approved for
 [#416](https://github.com/zprue743/ghostvue/issues/416).
 
-> **Amendment (approved 2026-12-26, not implemented yet):** tags that load after the field, a
+> **Amendment (approved 2026-12-26, implemented):** tags that load after the field, a
 > clear answer when the app changes or shortens an entry, and pasted lists with one tag per line. See
 > [Loading, answers and lists](#tags-input-amendment), which wins where it differs.
 
-> **Amendment (proposed for `0.9.0`, not approved):** a themed `size`, and a field
+> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** a themed `size`, and a field
 > as tall as the inputs beside it. See
 > [Size and height](#tags-input-0-9-0-amendment).
 
@@ -424,16 +424,16 @@ and reactive localization. [Design sign-off](https://github.com/zprue743/ghostvu
 ## Loading, answers and lists (approved) {#tags-input-amendment}
 
 > **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
-> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
-> approval only. Everything above describes what ships today.
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and implemented in `0.9.0`. Where
+> this section differs from the text above, this section wins.
 
 Three fixes and no new API.
 
 ### Tags that load later {#tags-input-late-model}
 
 A form often renders before its data arrives. With `const labels = ref<string[]>()` and
-`labels.value = ['frontend']` a moment later, the field stays empty for good and submits
-nothing, because it decides once, at setup, who owns the tags.
+`labels.value = ['frontend']` a moment later, the field stayed empty for good before `0.9.0`
+and submitted nothing, because it decided once, at setup, who owns the tags.
 
 The field follows the rule of [the other
 controls](../architecture/component-state.md) instead:
@@ -456,9 +456,9 @@ This replaces "Keep the ownership mode for the instance lifetime".
 ### When the app changes an entry {#tags-input-answers}
 
 The parent can already change what it gets, for example to lowercase it, or to keep five
-tags at most. The field handles both badly today. Checked in Chromium:
+tags at most. The field handled both badly before `0.9.0`. Checked in Chromium:
 
-| Parent             | Entry         | Today                                                           | New                                    |
+| Parent             | Entry         | Before                                                          | New                                    |
 | ------------------ | ------------- | --------------------------------------------------------------- | -------------------------------------- |
 | Lowercases         | "Urgent"      | `urgent` is added, but "Urgent" stays as draft. Nothing is said | The draft clears. "urgent added."      |
 | Keeps two tags     | Paste `a,b,c` | `a` and `b` are added. Nothing is said                          | "2 tags added."                        |
@@ -548,10 +548,13 @@ A patch Changeset for `@ghostvue/vue`. No names or types change. Estimated size:
 3. Always split a paste at line breaks.
 4. Add no props.
 
-## Size and height (proposed) {#tags-input-0-9-0-amendment}
+## Size and height {#tags-input-0-9-0-amendment}
 
 > [!IMPORTANT]
-> **Proposed for `0.9.0`, not approved.** Nothing in this section ships yet, and the text above it stays in force until a maintainer approves this section.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
+> approval only. The text above describes what ships today. Where the two differ, this
+> section replaces it once it ships.
 > [Themed sizes and tones](../plans/themed-sizes-and-tones.md) explains which
 > controls get a size and which do not.
 

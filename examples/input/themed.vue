@@ -27,6 +27,7 @@ import { GhostInput } from '@ghostvue/themes'
 <style scoped>
 /* A bounded stack: label above field on phones, aligned columns when wider. */
 .sizes {
+  container: sizes / inline-size;
   display: grid;
   gap: var(--ghost-space-stack-lg);
   max-inline-size: 28rem;
@@ -44,8 +45,8 @@ import { GhostInput } from '@ghostvue/themes'
   line-height: var(--ghost-type-line-snug);
 }
 
-/* The docs preview is a `ghost-demo` container; elsewhere the stack stays. */
-@container ghost-demo (min-width: 26rem) {
+/* `.sizes` is the container, so the rows follow its width, not the window. */
+@container sizes (min-width: 26rem) {
   .sizes__row {
     align-items: center;
     gap: var(--ghost-space-gap-md);

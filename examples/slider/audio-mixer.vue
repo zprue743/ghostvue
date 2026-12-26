@@ -114,6 +114,7 @@ function resetMixer(): void {
 
 <style scoped>
 .mixer {
+  container: mixer / inline-size;
   max-inline-size: 34rem;
 }
 
@@ -181,7 +182,7 @@ function resetMixer(): void {
   inline-size: 100%;
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container mixer (min-width: 30rem) {
   .mixer__actions {
     align-items: center;
     display: flex;

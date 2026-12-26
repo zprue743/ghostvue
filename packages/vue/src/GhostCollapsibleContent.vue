@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, useAttrs, useTemplateRef } from 'vue'
+import { computed, inject, useAttrs, useTemplateRef, watch } from 'vue'
 
 import {
   collapsibleHostAllowsAnimationShell,
@@ -10,6 +10,7 @@ import {
 } from './ghost-collapsible'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useContentPartId } from './registration-owner'
+import { containsFocus } from './use-auto-disclosure'
 import { useCollapsibleContentHidden } from './use-collapsible-content-hidden'
 
 defineOptions({
@@ -68,6 +69,29 @@ const panelHidden = useCollapsibleContentHidden({
   dataAnimationOff: () => dataAnimationOff.value,
   hasDataThemed: () => hasDataThemed.value,
 })
+
+// Closing hides the element with focus, or removes it, and the browser then
+// drops the focus to the page. So look before the update and act after it.
+let closedOverFocus = false
+watch(context.isOpen, (open) => {
+  closedOverFocus = !open && containsFocus(element.value)
+})
+watch(
+  context.isOpen,
+  () => {
+    const panel = element.value
+    if (!closedOverFocus || !panel) return
+    const { activeElement, body } = panel.ownerDocument
+    // Only focus that is lost, or about to be. The app may have moved it.
+    if (activeElement && activeElement !== body && !containsFocus(panel)) return
+    const trigger = (
+      panel.getRootNode() as Document | ShadowRoot
+    ).getElementById(context.triggerId.value)
+    // A native `disabled` refuses focus by itself.
+    if (trigger?.getAttribute('aria-disabled') !== 'true') trigger?.focus()
+  },
+  { flush: 'post' },
+)
 
 const contentAttrs = computed(() => {
   const rest: Record<string, unknown> = {}

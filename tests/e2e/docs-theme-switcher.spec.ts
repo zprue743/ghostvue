@@ -162,6 +162,10 @@ test.describe('docs theme switcher', () => {
   }) => {
     const docs = await startStaticServer('apps/docs/.vitepress/dist')
     try {
+      // Reduced motion switches the theme without the crossfade. This test is
+      // about the keyboard, and the crossfade blocks the page for seconds in
+      // WebKit on a busy CI runner.
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.goto(`${docs.url}/components/button`)
       const root = page.locator('html')
       const group = navSwitcher(page)

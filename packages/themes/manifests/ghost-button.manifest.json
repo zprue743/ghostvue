@@ -407,6 +407,6 @@
   "spec": {
     "path": "docs/components/button-spec.md",
     "status": "approved",
-    "evidence": "Approved for issue #1 implementation scope on 2026-08-15."
+    "evidence": "Approved for issue #1 implementation scope on 2026-08-15. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only."
   }
 }

@@ -128,6 +128,7 @@ function clearStatus(): void {
 
 <style scoped>
 .release-form {
+  container: release-form / inline-size;
   max-inline-size: 34rem;
 }
 
@@ -173,7 +174,7 @@ function clearStatus(): void {
   inline-size: 100%;
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container release-form (min-width: 30rem) {
   .release-form__actions {
     align-items: center;
     display: flex;

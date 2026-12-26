@@ -207,7 +207,7 @@ describe('useControllableState', () => {
       expect.stringContaining('controlled to uncontrolled'),
     )
     expect(warn).toHaveBeenLastCalledWith(
-      expect.stringContaining('docs/warnings.md#ghost001'),
+      expect.stringContaining('/warnings#ghost001'),
     )
     expect(result.value).toBe(false)
 

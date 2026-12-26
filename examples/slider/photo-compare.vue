@@ -197,113 +197,120 @@ function onFramePointerCancel(event: PointerEvent): void {
 </script>
 
 <template>
-  <div class="photo-compare">
-    <figure class="photo-compare__figure">
-      <div
-        ref="compareRoot"
-        v-bind="compareRootProps"
-        class="photo-compare__frame"
-        @pointerdown="onFramePointerDown"
-        @pointermove="onFramePointerMove"
-        @pointerup="onFramePointerUp"
-        @pointercancel="onFramePointerCancel"
-      >
-        <svg
-          v-for="{ name, palette } in layers"
-          :key="name"
-          class="photo-compare__photo"
-          :style="name === 'edited' ? { clipPath: editedClip } : undefined"
-          :data-layer="name"
-          viewBox="0 0 480 270"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <rect width="480" height="270" :fill="palette.sky" />
-          <circle cx="356" cy="74" r="30" :fill="palette.sun" />
-          <path
-            d="M0 170 L70 112 L128 150 L206 84 L284 146 L352 104 L430 150 L480 128 V270 H0 Z"
-            :fill="palette.ridge"
-          />
-          <path
-            d="M0 196 Q120 150 240 186 T480 176 V270 H0 Z"
-            :fill="palette.hill"
-          />
-          <rect y="212" width="480" height="58" :fill="palette.water" />
-          <path
-            d="M0 212 Q160 202 300 212 T480 210 V218 H0 Z"
-            :fill="palette.shore"
-          />
-          <rect
-            v-if="name === 'edited'"
-            width="480"
-            height="270"
-            fill="#ff8a3c"
-            :opacity="warmthOpacity"
-          />
-        </svg>
-        <span
-          class="photo-compare__tag photo-compare__tag--edited"
-          aria-hidden="true"
-          >Edited</span
-        >
-        <span
-          class="photo-compare__tag photo-compare__tag--original"
-          aria-hidden="true"
-          >Original</span
-        >
+  <div class="photo-compare-frame">
+    <div class="photo-compare">
+      <figure class="photo-compare__figure">
         <div
-          class="photo-compare__divider"
-          :style="{ insetInlineStart: `${String(revealed)}%` }"
-          aria-hidden="true"
-        />
-        <div
-          v-for="(thumb, index) in compareThumbs"
-          :key="index"
-          v-bind="thumb"
-          class="photo-compare__handle"
+          ref="compareRoot"
+          v-bind="compareRootProps"
+          class="photo-compare__frame"
+          @pointerdown="onFramePointerDown"
+          @pointermove="onFramePointerMove"
+          @pointerup="onFramePointerUp"
+          @pointercancel="onFramePointerCancel"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M9 6 L3 12 L9 18 M15 6 L21 12 L15 18" />
+          <svg
+            v-for="{ name, palette } in layers"
+            :key="name"
+            class="photo-compare__photo"
+            :style="name === 'edited' ? { clipPath: editedClip } : undefined"
+            :data-layer="name"
+            viewBox="0 0 480 270"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect width="480" height="270" :fill="palette.sky" />
+            <circle cx="356" cy="74" r="30" :fill="palette.sun" />
+            <path
+              d="M0 170 L70 112 L128 150 L206 84 L284 146 L352 104 L430 150 L480 128 V270 H0 Z"
+              :fill="palette.ridge"
+            />
+            <path
+              d="M0 196 Q120 150 240 186 T480 176 V270 H0 Z"
+              :fill="palette.hill"
+            />
+            <rect y="212" width="480" height="58" :fill="palette.water" />
+            <path
+              d="M0 212 Q160 202 300 212 T480 210 V218 H0 Z"
+              :fill="palette.shore"
+            />
+            <rect
+              v-if="name === 'edited'"
+              width="480"
+              height="270"
+              fill="#ff8a3c"
+              :opacity="warmthOpacity"
+            />
           </svg>
-        </div>
-      </div>
-      <figcaption :id="compareLabelId" class="photo-compare__caption">
-        Compare edited photo
-      </figcaption>
-    </figure>
-
-    <div class="photo-compare__control">
-      <div class="photo-compare__label-row">
-        <span :id="warmthLabelId">Warmth</span>
-        <span class="photo-compare__readout">{{ warmth }}%</span>
-      </div>
-      <div
-        ref="warmthRoot"
-        v-bind="warmthRootProps"
-        class="photo-compare__slider"
-      >
-        <div class="photo-compare__rail">
-          <div v-bind="warmthTrackProps" class="photo-compare__track" />
-          <div v-bind="warmthRangeProps" class="photo-compare__fill" />
+          <span
+            class="photo-compare__tag photo-compare__tag--edited"
+            aria-hidden="true"
+            >Edited</span
+          >
+          <span
+            class="photo-compare__tag photo-compare__tag--original"
+            aria-hidden="true"
+            >Original</span
+          >
           <div
-            v-for="(thumb, index) in warmthThumbProps"
+            class="photo-compare__divider"
+            :style="{ insetInlineStart: `${String(revealed)}%` }"
+            aria-hidden="true"
+          />
+          <div
+            v-for="(thumb, index) in compareThumbs"
             :key="index"
             v-bind="thumb"
-            class="photo-compare__thumb"
+            class="photo-compare__handle"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M9 6 L3 12 L9 18 M15 6 L21 12 L15 18" />
+            </svg>
+          </div>
+        </div>
+        <figcaption :id="compareLabelId" class="photo-compare__caption">
+          Compare edited photo
+        </figcaption>
+      </figure>
+
+      <div class="photo-compare__control">
+        <div class="photo-compare__label-row">
+          <span :id="warmthLabelId">Warmth</span>
+          <span class="photo-compare__readout">{{ warmth }}%</span>
+        </div>
+        <div
+          ref="warmthRoot"
+          v-bind="warmthRootProps"
+          class="photo-compare__slider"
+        >
+          <div class="photo-compare__rail">
+            <div v-bind="warmthTrackProps" class="photo-compare__track" />
+            <div v-bind="warmthRangeProps" class="photo-compare__fill" />
+            <div
+              v-for="(thumb, index) in warmthThumbProps"
+              :key="index"
+              v-bind="thumb"
+              class="photo-compare__thumb"
+            />
+          </div>
+          <input
+            v-for="(input, index) in warmthInputProps"
+            :key="index"
+            v-bind="input"
           />
         </div>
-        <input
-          v-for="(input, index) in warmthInputProps"
-          :key="index"
-          v-bind="input"
-        />
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* The layout below follows the width of this box, not of the window. */
+.photo-compare-frame {
+  container: photo-compare-frame / inline-size;
+}
+
 /*
  * Headless path ships no visuals; this is consumer CSS for the sample.
  * useGhostSlider positions the thumbs and the warmth fill inline; everything
@@ -466,7 +473,7 @@ function onFramePointerCancel(event: PointerEvent): void {
 }
 
 /* Photo beside its control once the preview has room for both. */
-@container ghost-demo (min-width: 44rem) {
+@container photo-compare-frame (min-width: 44rem) {
   .photo-compare {
     align-items: center;
     grid-template-columns: minmax(0, 1fr) 12rem;

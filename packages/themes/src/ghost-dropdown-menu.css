@@ -121,6 +121,8 @@
       background-color: var(--ghost-border-default);
       block-size: var(--ghost-border-hairline-width);
       border: none;
+      box-sizing: border-box;
+      flex: none;
       /* The separator recipe reads this too, so file order does not matter. */
       --_ghost-separator-margin: var(--ghost-space-gap-xs) 0;
       margin: var(--_ghost-separator-margin);

@@ -353,6 +353,7 @@ function undoArchive(): void {
 <style scoped>
 /* The card owns its width and shrinks with the preview on phones. */
 .briefs {
+  container: briefs / inline-size;
   max-inline-size: 36rem;
 }
 
@@ -430,7 +431,7 @@ function undoArchive(): void {
   grid-area: trigger;
 }
 
-@container ghost-demo (min-width: 22rem) {
+@container briefs (min-width: 22rem) {
   .briefs__row {
     grid-template-areas: 'record badge trigger';
     grid-template-columns: minmax(0, 1fr) auto auto;
