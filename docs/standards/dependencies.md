@@ -94,7 +94,7 @@ peers on `@ghostvue/vue`, and `@ghostvue/nuxt` peers on both. Peers keep a
 single copy of `@ghostvue/vue` in the consumer's app, so themed wrappers and
 headless parts share state. `workspace:^` packs to a caret range (`^0.1.0`),
 not the exact version that `workspace:*` produces, so a patch difference
-neither nests a second copy nor fails npm with ERESOLVE. The five publishable
+neither nests a second copy nor fails npm with ERESOLVE. The six publishable
 packages version in lockstep (the Changesets `fixed` group in
 `.changeset/config.json`), so a caret range on a `0.x` version admits only
 same-minor siblings. `internalRangeProblems()` in
