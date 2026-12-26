@@ -78,7 +78,50 @@ ruleTester.run('no-unknown-props', rules['no-unknown-props'], {
       filename,
       code: sfc(
         headlessButton,
-        '<GhostButton id="save" class="a" style="b" title="t" tabindex="0" aria-label="Save" :ariaDescribedby="d" data-test="x" role="link" name="n" key="k" ref="r" :onClick="go" @click="go" :readOnly="true">Save</GhostButton>',
+        '<GhostButton id="save" class="a" style="b" title="t" tabindex="0" aria-label="Save" :ariaDescribedby="d" data-test="x" role="link" name="n" key="k" ref="r" :onClick="go" @click="go" :formAction="url">Save</GhostButton>',
+      ),
+    },
+    // Attributes of the element that the component renders, in any case.
+    {
+      filename,
+      code: sfc(
+        "import { GhostInput, GhostTextarea, GhostTableCell } from '@ghostvue/vue'",
+        '<GhostInput placeholder="p" :readOnly="true" maxlength="3" autocomplete="off" :checked="c" /><GhostTextarea rows="3" wrap="soft" /><GhostTableCell colspan="2" headers="a" />',
+      ),
+    },
+    // A static `as` tag replaces the default element of a polymorphic host.
+    {
+      filename,
+      code: sfc(
+        "import { GhostLink, GhostCard } from '@ghostvue/vue'",
+        '<GhostLink href="/a" target="_blank" /><GhostLink as="button" type="submit" disabled /><GhostCard as="svg" fill="none" viewBox="0 0 1 1" /><GhostCard as="unknowntag" color="x" checked />',
+      ),
+    },
+    // Unresolved hosts: `as` is bound, or may come from a spread or a dynamic
+    // argument, so the default element is not evidence.
+    {
+      filename,
+      code: sfc(
+        "import { GhostCard } from '@ghostvue/vue'",
+        '<GhostCard :as="tag" checked color="red" /><GhostCard v-bind:as="\'input\'" checked /><GhostCard v-bind="attrs" checked /><GhostCard :[name]="value" loading="lazy" />',
+      ),
+    },
+    // A static `as` that names a component or a custom element, which may take
+    // the attributes as props.
+    {
+      filename,
+      code: sfc(
+        "import { GhostLink } from '@ghostvue/vue'",
+        '<GhostLink as="RouterLink" to="/a" replace /><GhostLink as="router-link" to="/a" />',
+      ),
+    },
+    // Hosts without a recorded element: dynamic, renderless, and attributes
+    // that land on an inner part instead of the root.
+    {
+      filename,
+      code: sfc(
+        "import { GhostSeparator, GhostCombobox, GhostNumberInput } from '@ghostvue/vue'",
+        '<GhostSeparator color="red" /><GhostCombobox loading="lazy" /><GhostNumberInput placeholder="0" />',
       ),
     },
     // The opt-in entry resolves to the same themed contracts.
@@ -303,18 +346,70 @@ export default { components: { GhostButton } }
       filename,
       code: sfc(headlessButton, '<GhostButton variant="soft" :tone="t" />'),
       errors: [
-        { messageId: 'unknownProp', data: { name: 'variant' } },
-        { messageId: 'unknownProp', data: { name: 'tone' } },
-      ].map(({ messageId, data }) => ({
-        messageId,
-        data: {
-          ...data,
-          component: 'GhostButton',
-          packageName: '@ghostvue/vue',
-          props: 'disabled, loading, type',
-          docs: BUTTON_DOCS,
-        },
-      })),
+        "'variant' is not a prop of GhostButton from @ghostvue/vue, but GhostButton from @ghostvue/themes has it. Import the themed component, or remove 'variant'. See ".concat(
+          BUTTON_DOCS,
+        ),
+        { messageId: 'themedOnlyProp', line: 5 },
+      ],
+    },
+    // Native names that the rendered element does not have.
+    {
+      filename,
+      code: sfc(
+        headlessButton,
+        '<GhostButton checked :color="c" placeholder="p" v-bind="attrs" />',
+      ),
+      errors: [
+        "'checked' is not a prop of GhostButton from @ghostvue/vue, and the <button> it renders has no 'checked' attribute. Declared props: disabled, loading, type. See ".concat(
+          BUTTON_DOCS,
+        ),
+        { message: /^'color' is not a prop of GhostButton .* the <button>/ },
+        { message: /^'placeholder' .* the <button>/ },
+      ],
+    },
+    {
+      filename,
+      code: sfc(
+        "import { GhostCard, GhostBadge } from '@ghostvue/themes'",
+        '<GhostCard loading /><GhostCard checked /><GhostBadge color="red" fill="red" />',
+      ),
+      errors: [
+        { message: /^'loading' .* the <article> it renders/ },
+        { message: /^'checked' .* the <article> it renders/ },
+        { message: /^'color' .* the <span> it renders/ },
+        { message: /^'fill' .* the <span> it renders/ },
+      ],
+    },
+    // `as` on a component with a fixed host is itself a mistake, and leaves
+    // the host known.
+    {
+      filename,
+      code: sfc(headlessButton, '<GhostButton :as="tag" href="/a" />'),
+      errors: [
+        { message: /^'as' .* the <button> it renders/ },
+        { message: /^'href' .* the <button> it renders/ },
+      ],
+    },
+    {
+      filename,
+      code: sfc(
+        "import { GhostLink, GhostScrollArea } from '@ghostvue/vue'",
+        '<GhostLink as="button" href="/a" /><GhostScrollArea as="input" checked />',
+      ),
+      errors: [
+        { message: /^'href' .* the <button> it renders/ },
+        // This `as` accepts the default element only, so the host is fixed.
+        { message: /^'checked' .* the <div> it renders/ },
+      ],
+    },
+    // A name that no element has is still reported on an unresolved host.
+    {
+      filename,
+      code: sfc(
+        "import { GhostCard, GhostSeparator } from '@ghostvue/vue'",
+        '<GhostCard v-bind="attrs" varient="x" /><GhostSeparator varient="x" />',
+      ),
+      errors: [{ messageId: 'unknownProp' }, { messageId: 'unknownProp' }],
     },
     // Aliased, kebab-case, and namespace usages are checked against the export.
     {
@@ -330,7 +425,7 @@ export default { components: { GhostButton } }
         },
         {
           message:
-            /^'icon-only' is not a prop of GhostButton from @ghostvue\/vue/,
+            /^'icon-only' is not a prop of GhostButton from @ghostvue\/vue, but GhostButton from @ghostvue\/themes has it/,
         },
       ],
     },

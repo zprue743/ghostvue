@@ -19,6 +19,7 @@ import {
   generateDocsCorpusPages,
   loadExampleCatalog,
 } from '../../scripts/lib/mcp-asset-sources.js'
+import { readThemeStylesheets } from '../../scripts/lib/theme-stylesheets.js'
 
 /** The MCP tools over a bundle of this repository. */
 export interface RepositoryMcpBundle {
@@ -71,6 +72,7 @@ export async function createRepositoryMcpBundle(
           '@ghostvue/vue': Object.keys(headless),
           '@ghostvue/themes': Object.keys(themed),
         }),
+      loadThemeStylesheets: () => readThemeStylesheets(repositoryRoot),
     }),
   )
   const assetsDirectory = pathToFileURL(`${assets}/`)

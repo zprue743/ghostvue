@@ -1,4 +1,5 @@
 import type { ComposableRecord } from './package-api.js'
+import type { RecipeRecord } from './theme-stylesheets.js'
 
 export const COLLECTION_SCHEMA_VERSION: string
 export const COLLECTION_EXPORT: './manifest.json'
@@ -23,6 +24,10 @@ export interface ManifestCollection {
   packages: CollectionPackageIdentity[]
   components: Record<string, unknown>[]
   composables?: ComposableRecord[]
+  /** Import specifiers, the default palette first. */
+  palettes?: string[]
+  /** In the order to load them. */
+  recipes?: RecipeRecord[]
 }
 
 export interface ManifestCollectionEntry {
@@ -49,6 +54,8 @@ export function buildManifestCollection(input: {
   packages: CollectionPackageIdentity[]
   entries: ManifestCollectionEntry[]
   composables?: ComposableRecord[]
+  palettes?: string[]
+  recipes?: RecipeRecord[]
 }): BuiltCollection
 export function buildPackageCollection(
   repositoryRoot: string,

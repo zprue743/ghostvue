@@ -12,7 +12,7 @@ import {
   parseDocsPage,
   readUnits,
 } from './docs-page.js'
-import { GhostvueToolError } from './errors.js'
+import { GhostvueToolError, shorten } from './errors.js'
 import { loadExampleSources } from './get-examples.js'
 import { packageStampSources } from './identity.js'
 import { closestNames, nameKey } from './names.js'
@@ -213,11 +213,6 @@ export function createGetDocTool(options: GetDocToolOptions): GhostvueTool {
       }
     },
   })
-}
-
-/** Client text repeated in an error, which has a size limit of its own. */
-function shorten(text: string): string {
-  return text.length > 100 ? `${text.slice(0, 100)}…` : text
 }
 
 /** `get_doc` over the package's own bundled `dist/assets/docs/pages.json`. */

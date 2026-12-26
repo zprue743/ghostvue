@@ -2,6 +2,7 @@ import type {
   DocsCorpusPage,
   ExampleCatalogEntry,
 } from '../../../../scripts/lib/mcp-asset-sources.js'
+import type { ThemeStylesheets } from '../../../../scripts/lib/theme-stylesheets.js'
 
 export const ASSET_BUNDLE_ALGORITHM: 'sha256'
 export const ASSET_BUNDLE_FORMAT: string
@@ -14,6 +15,7 @@ export interface ComponentExportNames {
 }
 
 export const COMPONENT_EXPORTS_FILE: 'component-exports.json'
+export const THEME_STYLESHEETS_FILE: 'theme-stylesheets.json'
 export const COMPONENT_IMPORT_PATHS: {
   '@ghostvue/vue': string[]
   '@ghostvue/themes': string[]
@@ -28,6 +30,8 @@ export interface CollectAssetBundleOptions {
   loadExampleCatalog: () => Promise<readonly ExampleCatalogEntry[]>
   /** Public export names from the registry barrels (`readPublicValueExportNames`). */
   loadComponentExports: () => Promise<ComponentExportNames>
+  /** Palettes and component stylesheets (`readThemeStylesheets`). */
+  loadThemeStylesheets: () => Promise<ThemeStylesheets>
 }
 
 /** Contents of `dist/assets/bundle.json`. */

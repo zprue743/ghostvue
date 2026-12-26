@@ -29,6 +29,7 @@ import {
   writePackageCollection,
   writeWorkspaceCollection,
 } from '../../scripts/lib/component-manifest-collections.js'
+import { readThemeStylesheets } from '../../scripts/lib/theme-stylesheets.js'
 import { workspacePackages } from '../../scripts/workspace-packages.mjs'
 
 const repositoryRoot = process.cwd()
@@ -220,6 +221,12 @@ describe('per-package manifest collections', () => {
           ? collection.composables?.map(() => '@ghostvue/vue')
           : undefined,
       )
+      const { palettes, recipes } = await readThemeStylesheets(repositoryRoot)
+      expect([collection.palettes, collection.recipes]).toEqual(
+        pkg.name === '@ghostvue/themes'
+          ? [palettes, recipes]
+          : [undefined, undefined],
+      )
 
       const names = collection.components.map((component) =>
         String(component['name']),
@@ -296,6 +303,8 @@ describe('workspace manifest collection', () => {
       expect(collection.composables?.map(({ name }) => name)).toContain(
         'useGhostDialog',
       )
+      expect(collection.palettes).toEqual(themes.collection.palettes)
+      expect(collection.recipes).toEqual(themes.collection.recipes)
       expect(
         (await createCollectionValidator(repositoryRoot))(collection, 'ws'),
       ).toEqual([])
@@ -526,6 +535,88 @@ describe('built collection check', () => {
     },
     ENTRY_READ_TIMEOUT,
   )
+
+  it('reports stylesheets the build did not write', async () => {
+    const root = await fixtureRepository()
+    const themes = join(root, 'packages/themes')
+    await cp(
+      join(repositoryRoot, 'packages/vue/registry'),
+      join(root, 'packages/vue/registry'),
+      { recursive: true },
+    )
+    await cp(
+      join(repositoryRoot, 'packages/vue/manifests'),
+      join(root, 'packages/vue/manifests'),
+      { recursive: true },
+    )
+    await mkdir(join(themes, 'manifests'), { recursive: true })
+    await cp(
+      join(repositoryRoot, 'packages/themes/package.json'),
+      join(themes, 'package.json'),
+    )
+    await cp(
+      join(
+        repositoryRoot,
+        'packages/themes/manifests/ghost-button.manifest.json',
+      ),
+      join(themes, 'manifests/ghost-button.manifest.json'),
+    )
+    const pkg = { directory: 'themes', name: '@ghostvue/themes' }
+    expect(await writePackageCollection(root, pkg)).toEqual([])
+    const { palettes, recipes } = await readThemeStylesheets(root)
+    await mkdir(join(themes, 'dist/recipes'))
+    for (const specifier of [
+      '@ghostvue/themes/base.css',
+      ...palettes,
+      ...recipes.map((record) => record.specifier),
+    ]) {
+      if (specifier.endsWith('/calendar.css')) continue
+      await writeFile(
+        join(themes, 'dist', specifier.slice('@ghostvue/themes/'.length)),
+        '',
+      )
+    }
+
+    const problems = await checkBuiltCollections(root, [pkg])
+    expect(problems.filter((problem) => problem.includes('.css'))).toEqual([
+      '@ghostvue/themes/recipes/calendar.css is recorded but not published.',
+    ])
+
+    const path = join(themes, 'dist/manifest.json')
+    const { collection } = await buildPackageCollection(root, pkg)
+    const stale =
+      '@ghostvue/themes ./dist/manifest.json is stale versus the source manifests. Run pnpm build'
+    const writeRecipes = (changed: typeof recipes) =>
+      writeFile(path, serializeCollection({ ...collection, recipes: changed }))
+    for (const [first, second] of [
+      ['calendar', 'date-picker'],
+      ['drawer', 'navigation-shell'],
+      ['table', 'data-grid'],
+      ['field', 'scheduler'],
+    ] as const) {
+      const moved = recipes.find((record) =>
+        record.specifier.endsWith(`/${first}.css`),
+      )
+      await writeRecipes(
+        recipes.flatMap((record) => {
+          if (record === moved) return []
+          return moved && record.specifier.endsWith(`/${second}.css`)
+            ? [record, moved]
+            : [record]
+        }),
+      )
+      expect(await checkBuiltCollections(root, [pkg])).toContain(stale)
+    }
+    await writeRecipes(
+      recipes.map((record) => ({
+        ...record,
+        requires: record.requires.map(({ specifier }) => ({ specifier })),
+      })),
+    )
+    expect(await checkBuiltCollections(root, [pkg])).toContain(stale)
+    await writeRecipes(recipes)
+    expect(await checkBuiltCollections(root, [pkg])).not.toContain(stale)
+  })
 
   it('requires the ./manifest.json export on packages with manifests', async () => {
     const root = await fixtureRepository()

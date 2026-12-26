@@ -36,6 +36,7 @@ const {
   GhostCombobox,
   GhostComboboxTrigger,
   GhostContextMenuGroup,
+  GhostEditable,
   GhostMenubarGroup,
   GhostMention,
   GhostMentionContent,
@@ -85,6 +86,10 @@ const partMounts: Record<string, Component> = {
     h(GhostCombobox, null, () => h(GhostComboboxTrigger)),
   ),
   'context menu group': render(() => h(GhostContextMenuGroup)),
+  'editable while editing': render(() => [
+    h(GhostEditable, { label: 'Title', defaultEditing: true }),
+    h(themed.GhostEditable, { label: 'Title', defaultEditing: true }),
+  ]),
   'menubar group': render(() => h(GhostMenubarGroup)),
   'mention option': openMention(() =>
     h(GhostMentionOption, { value: 'a', textValue: 'a' }),
@@ -141,7 +146,10 @@ beforeAll(async () => {
     removeEventListener: vi.fn(),
   }))
   HTMLElement.prototype.scrollIntoView = vi.fn()
+  // Components without an element warn that they drop the probe.
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   observed = await observeHosts(partMounts)
+  warn.mockRestore()
 }, 60_000)
 
 afterAll(() => {

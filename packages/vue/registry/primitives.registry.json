@@ -482,6 +482,251 @@
     "ghost-query-builder.css",
     "ghost-scheduler.css"
   ],
+  "themesCssRequires": {
+    "ghost-accordion.css": [
+      {
+        "recipe": "ghost-collapsible.css"
+      }
+    ],
+    "ghost-alert-dialog.css": [
+      {
+        "recipe": "ghost-button.css"
+      },
+      {
+        "recipe": "ghost-dialog.css"
+      }
+    ],
+    "ghost-avatar-group.css": [
+      {
+        "recipe": "ghost-avatar.css"
+      }
+    ],
+    "ghost-board.css": [
+      {
+        "recipe": "ghost-button.css"
+      },
+      {
+        "recipe": "ghost-dialog.css"
+      },
+      {
+        "recipe": "ghost-field.css"
+      },
+      {
+        "recipe": "ghost-inline-alert.css"
+      },
+      {
+        "recipe": "ghost-select.css"
+      }
+    ],
+    "ghost-breadcrumb.css": [
+      {
+        "recipe": "ghost-popover.css",
+        "when": "GhostBreadcrumbEllipsis"
+      }
+    ],
+    "ghost-checkbox-card.css": [
+      {
+        "recipe": "ghost-checkbox.css"
+      }
+    ],
+    "ghost-citation.css": [
+      {
+        "recipe": "ghost-hover-card.css"
+      }
+    ],
+    "ghost-color-picker.css": [
+      {
+        "recipe": "ghost-color-swatch.css"
+      },
+      {
+        "recipe": "ghost-input.css"
+      },
+      {
+        "recipe": "ghost-popover.css"
+      },
+      {
+        "recipe": "ghost-select.css"
+      },
+      {
+        "recipe": "ghost-slider.css"
+      }
+    ],
+    "ghost-copy-button.css": [
+      {
+        "recipe": "ghost-button.css"
+      }
+    ],
+    "ghost-data-grid.css": [
+      {
+        "recipe": "ghost-table.css"
+      }
+    ],
+    "ghost-data-table.css": [
+      {
+        "recipe": "ghost-table.css"
+      },
+      {
+        "recipe": "ghost-checkbox.css",
+        "when": "GhostDataTablePreset"
+      },
+      {
+        "recipe": "ghost-empty-state.css",
+        "when": "GhostDataTablePreset"
+      },
+      {
+        "recipe": "ghost-input.css",
+        "when": "GhostDataTablePreset"
+      }
+    ],
+    "ghost-date-picker.css": [
+      {
+        "recipe": "ghost-calendar.css"
+      },
+      {
+        "recipe": "ghost-dialog.css"
+      }
+    ],
+    "ghost-date-time-picker.css": [
+      {
+        "recipe": "ghost-radio-group.css",
+        "when": "GhostDateTimePickerOccurrence"
+      }
+    ],
+    "ghost-gantt.css": [
+      {
+        "recipe": "ghost-button.css"
+      },
+      {
+        "recipe": "ghost-date-picker.css"
+      },
+      {
+        "recipe": "ghost-dialog.css"
+      }
+    ],
+    "ghost-link.css": [
+      {
+        "recipe": "ghost-button.css",
+        "when": "appearance=\"button\""
+      }
+    ],
+    "ghost-mention.css": [
+      {
+        "recipe": "ghost-textarea.css",
+        "when": "GhostMentionInput"
+      }
+    ],
+    "ghost-navigation-shell.css": [
+      {
+        "recipe": "ghost-drawer.css"
+      }
+    ],
+    "ghost-prompt-composer.css": [
+      {
+        "recipe": "ghost-button.css"
+      },
+      {
+        "recipe": "ghost-textarea.css"
+      }
+    ],
+    "ghost-query-builder.css": [
+      {
+        "recipe": "ghost-button.css"
+      },
+      {
+        "recipe": "ghost-checkbox.css"
+      },
+      {
+        "recipe": "ghost-date-picker.css"
+      },
+      {
+        "recipe": "ghost-input.css"
+      },
+      {
+        "recipe": "ghost-number-input.css"
+      },
+      {
+        "recipe": "ghost-radio-group.css"
+      },
+      {
+        "recipe": "ghost-select.css"
+      }
+    ],
+    "ghost-radio-card.css": [
+      {
+        "recipe": "ghost-radio-group.css"
+      }
+    ],
+    "ghost-reasoning.css": [
+      {
+        "recipe": "ghost-collapsible.css"
+      }
+    ],
+    "ghost-scheduler.css": [
+      {
+        "recipe": "ghost-button.css"
+      },
+      {
+        "recipe": "ghost-date-picker.css"
+      },
+      {
+        "recipe": "ghost-dialog.css"
+      },
+      {
+        "recipe": "ghost-field.css"
+      },
+      {
+        "recipe": "ghost-inline-alert.css"
+      },
+      {
+        "recipe": "ghost-input.css"
+      },
+      {
+        "recipe": "ghost-radio-group.css"
+      }
+    ],
+    "ghost-scroll-spy.css": [
+      {
+        "recipe": "ghost-link.css"
+      }
+    ],
+    "ghost-tool-call.css": [
+      {
+        "recipe": "ghost-badge.css"
+      },
+      {
+        "recipe": "ghost-button.css"
+      },
+      {
+        "recipe": "ghost-code-block.css"
+      },
+      {
+        "recipe": "ghost-collapsible.css"
+      }
+    ],
+    "ghost-transfer.css": [
+      {
+        "recipe": "ghost-button.css"
+      },
+      {
+        "recipe": "ghost-input.css",
+        "when": "filterable"
+      },
+      {
+        "recipe": "ghost-listbox.css"
+      }
+    ],
+    "ghost-tree-select.css": [
+      {
+        "recipe": "ghost-input.css"
+      },
+      {
+        "recipe": "ghost-select.css"
+      },
+      {
+        "recipe": "ghost-tree.css"
+      }
+    ]
+  },
   "docsComponentNavOrder": [
     "accordion",
     "avatar",

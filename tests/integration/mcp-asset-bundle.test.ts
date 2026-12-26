@@ -96,6 +96,19 @@ async function createWorkspace(): Promise<string> {
   return root
 }
 
+const themeStylesheets = {
+  palettes: ['@ghostvue/themes/tokens.css'],
+  recipes: [
+    {
+      specifier: '@ghostvue/themes/recipes/button.css',
+      family: 'button',
+      includedInDefault: true,
+      scope: 'self' as const,
+      requires: [{ specifier: '@ghostvue/themes/base.css' }],
+    },
+  ],
+}
+
 function collect(
   repositoryRoot: string,
   overrides: {
@@ -116,6 +129,8 @@ function collect(
           '@ghostvue/themes': ['GhostButton'],
         },
       ),
+    loadThemeStylesheets: () =>
+      Promise.resolve({ ...themeStylesheets, violations: [] }),
   })
 }
 
@@ -137,8 +152,12 @@ describe('@ghostvue/mcp asset bundle', () => {
       'manifest.schema.json',
       'manifests/themes/ghost-button.manifest.json',
       'manifests/vue/ghost-button.manifest.json',
+      'theme-stylesheets.json',
       'tokens.json',
     ])
+    expect(
+      JSON.parse(files.get('theme-stylesheets.json')?.toString() ?? ''),
+    ).toEqual(themeStylesheets)
     expect(files.get('manifest.schema.json')?.toString()).toBe(schema)
     expect(
       JSON.parse(files.get('component-exports.json')?.toString() ?? ''),

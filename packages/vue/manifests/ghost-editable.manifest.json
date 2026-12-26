@@ -185,7 +185,8 @@
   ],
   "host": {
     "kind": "native",
-    "element": "span"
+    "element": "span",
+    "attributesPart": "input"
   },
   "form": {
     "control": "hidden-input",

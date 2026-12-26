@@ -16,6 +16,16 @@ export interface GhostComponentContract {
    * DataTable column id), so they cannot be checked statically.
    */
   readonly slots: readonly string[] | null
+  /**
+   * Element that gets the attributes the component does not declare. For a
+   * `polymorphic` host it is the default, which the `as` prop replaces. `null`
+   * when the manifest records none: the element depends on props, the
+   * component renders no element, or an inner part gets the attributes.
+   */
+  readonly host: {
+    readonly element: string
+    readonly polymorphic: boolean
+  } | null
   /** Page under `docs/components/` (without `.md`) that documents the component. */
   readonly docs: string
 }
