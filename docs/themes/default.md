@@ -395,14 +395,16 @@ Here the first-paint palette's difference sheet (for `default`,
   resolves immediately. Loaded palettes stay in the page. Their rules match
   only their own `data-ghost-theme` value, so they do not affect other
   palettes.
-- **Crossfades.** `startThemeTransition` changes `data-ghost-mode` only. To
-  animate a palette change, await the import first, then set the attribute
-  inside `document.startViewTransition()`. The browser then never takes a
-  snapshot while the stylesheet is still loading.
+- **Crossfades.** To animate a palette change, await the import first, then call
+  [`startThemeTransition(host, { theme })`](./switching.md#start-theme-transition).
+  The browser then never takes a snapshot while the stylesheet is still loading.
 - **Nested hosts.** The same order applies to a `data-ghost-theme` on a
   subtree: await the palette, then set the attribute on that element.
 
 ### Server rendering and persisted choices
+
+[Switching themes](./switching.md) has the code to store a choice and to restore it
+before the first paint. This section is about its stylesheet.
 
 `switchPalette` uses `document`, so call it only in the browser, for example
 from a click handler or `onMounted`. During server rendering, choose the
@@ -558,7 +560,8 @@ applies even under an ancestor that pins a mode. A `data-ghost-mode` element
 changes only the tokens that differ between light and dark, so it keeps the
 density, touch sizing, and any token overrides it inherits. The order the theme
 stylesheets load in does not matter. The generated rules that reach below a
-host use CSS `@scope` (Chrome and Edge 118, Safari 17.4, Firefox 146).
+host use CSS `@scope` (Chrome and Edge 118, Safari 17.4, Firefox 146). For
+older browsers, see [nested modes without `@scope`](#without-scope).
 
 ```vue
 <div class="ghost-theme">Uses the operating-system preference.</div>
@@ -575,6 +578,28 @@ outline and ghost treatments therefore always have a supported surface.
 Themed instances inherit tokens from a `.ghost-theme` or `data-ghost-mode`
 ancestor. They do not set `color-scheme` themselves, so a dark playground
 region is not forced back to light.
+
+### Nested modes without `@scope` {#without-scope}
+
+An older browser ignores the rules that reach below a theme host. The page stays
+readable and no palette leaks into another, but an element that only sets a mode
+or a density keeps the look of its host:
+
+| Element                                                         | With `@scope`     | Without `@scope`     |
+| --------------------------------------------------------------- | ----------------- | -------------------- |
+| A host: `.ghost-theme` or `data-ghost-theme`, nested or not     | Its own look      | The same             |
+| `data-ghost-mode` or `data-ghost-density` alone, inside a host  | Its own look      | The look of the host |
+| `--ghost-roundness` or `--ghost-motion-intensity` inside a host | Scales the inside | No effect            |
+
+If a nested mode or density must also work there, make the element a host by
+naming its palette:
+
+```html
+<section data-ghost-theme="default" data-ghost-mode="dark">…</section>
+```
+
+A host starts from the palette's own values, so token overrides from outside do
+not reach into it.
 
 ## Customize tokens
 
@@ -738,11 +763,9 @@ states, check it with forced colors emulated (Chromium DevTools > Rendering >
 responsible for testing token overrides for contrast, focus visibility,
 zoom, and target size in their full interface.
 
-`startThemeTransition(element, mode)` is an optional helper that crossfades
-`data-ghost-mode` with the View Transitions API when it exists and reduced
-motion is not requested. Pass `null` as the mode to remove the attribute, so the
-element returns to its inherited or system mode. See the
-[three-way switch](./motion.md#theme-crossfade-helper).
+`startThemeTransition` is an optional helper that changes the palette, mode and
+density in one crossfade, or at once when reduced motion is requested. See
+[switching themes](./switching.md).
 
 ## Print
 

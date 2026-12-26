@@ -42,8 +42,9 @@ message.
 
 <GhostExample id="button/loading" />
 
-The themed wrapper hides the label while loading but keeps it in the layout, so
-a pending button stays the same size and nothing around it moves. Disabled
+The themed wrapper hides everything in the slot while loading, colored icons and
+images included, but keeps it in the layout, so a pending button stays the same
+size and nothing around it moves. Disabled
 buttons use desaturated action colors rather than a faded rest tone and leave
 the tab order. A loading button stays focusable and still draws the focus ring.
 
@@ -79,10 +80,19 @@ check runs after the button mounts and is not part of production builds.
 GhostButton ships no icons and has no icon prop or icon slot. Put your own icon
 component or SVG in the default slot and add `data-part="icon"` so the themed
 wrapper sizes it with `--ghost-action-icon-size`; it inherits the button color
-through `currentColor`. A consumer element with `data-part="loading-indicator"`
-replaces the themed default loading ring. See
+through `currentColor`. See
 [ADR 0013: Icon strategy](../adr/0013-icon-strategy.md) and
 [icons in the default theme](../themes/default.md#icons).
+
+## Icons on both sides and your own loading mark {#icons-and-loading-mark}
+
+<GhostExample id="button/marked-parts" />
+
+The slot is a row, so an icon before the text leads and one after it trails.
+While loading, only the element with `data-part="loading-indicator"` is visible.
+It replaces the default ring and can sit inside another element. The theme does
+not hide an element that contains the mark, so give that element no color of its
+own.
 
 ## Variants, tones, and sizes {#themed-use}
 

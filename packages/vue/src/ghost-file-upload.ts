@@ -141,6 +141,12 @@ export interface GhostFileUploadSlotProps {
   remaining: number | undefined
   /** Effective invalid state: `invalid` prop or native constraint failure. */
   invalid: boolean
+  /**
+   * Adds files from any other source, such as a paste, through the same checks
+   * and announcement as the picker. Pass all files in one call. No-op when
+   * disabled.
+   */
+  addFiles: (files: Iterable<File>) => void
   /** Opens the native picker. No-op when disabled. */
   openPicker: () => void
   /** Removes the first identical entry and applies the focus rule. */
@@ -165,6 +171,8 @@ export interface GhostFileUploadExposed {
   focus(options?: FocusOptions): void
   /** Blurs the trigger. */
   blur(): void
+  /** Same as the slot `addFiles`. */
+  addFiles(files: Iterable<File>): void
   /** Opens the native picker; call inside a user gesture. */
   openPicker(): void
   /** Same as the slot `clear`. */

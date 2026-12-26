@@ -10,6 +10,7 @@ import * as themed from '../../packages/themes/src/index'
 import * as headless from '../../packages/vue/src/index'
 
 import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
+import { stubObjectUrls } from '../support/object-urls'
 
 /*
  * `.ghost-prose` stops at `[data-part]` (docs/components/code-block-spec.md
@@ -54,6 +55,7 @@ vi.stubGlobal('matchMedia', (query: string) => ({
   addEventListener: vi.fn(),
   removeEventListener: vi.fn(),
 }))
+stubObjectUrls()
 
 const records: RootRecord[] = []
 let currentExample = ''
