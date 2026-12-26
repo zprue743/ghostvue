@@ -160,9 +160,13 @@ export interface UseGhostFieldOptions {
 
 /** Reactive ids and state returned by {@link useGhostField}. */
 export interface UseGhostFieldReturn {
+  /** Id for the control. */
   controlId: ComputedRef<string>
+  /** Id for the label. */
   labelId: ComputedRef<string>
+  /** Id for the description element. */
   descriptionId: ComputedRef<string>
+  /** Id for the error message. */
   errorId: ComputedRef<string>
   disabled: ComputedRef<boolean>
   invalid: ComputedRef<boolean>

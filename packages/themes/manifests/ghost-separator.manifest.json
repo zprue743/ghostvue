@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostSeparator",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostSeparator. Same behavioral props; no extra visual props. Importing it loads the default stylesheet and scopes styles to this instance. Hand-written until GHO-13 generates manifests.",
   "summary": "Styled divider line.",
+  "relations": {
+    "family": "separator",
+    "root": "GhostSeparator",
+    "wraps": {
+      "name": "GhostSeparator",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "as",

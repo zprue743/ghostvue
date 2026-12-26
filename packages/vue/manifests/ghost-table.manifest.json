@@ -1,11 +1,24 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTable",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless native table root. Optional horizontal scroll containment; sub-parts supply caption, sections, rows, and cells. Themed styles live on @ghostvue/themes GhostTable.",
   "summary": "Table for rows and columns of data.",
+  "relations": {
+    "family": "table",
+    "root": "GhostTable",
+    "members": [
+      "GhostTableCaption",
+      "GhostTableHead",
+      "GhostTableBody",
+      "GhostTableFoot",
+      "GhostTableRow",
+      "GhostTableHeaderCell",
+      "GhostTableCell"
+    ]
+  },
   "props": [
     {
       "name": "containHorizontal",
@@ -28,6 +41,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "GhostTableCaption, GhostTableHead, GhostTableBody, and GhostTableFoot content."
     }
@@ -40,6 +54,18 @@
       "description": "The native table after mount, or null before mount and after unmount."
     }
   ],
+  "host": {
+    "kind": "dynamic",
+    "attributesPart": "root"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

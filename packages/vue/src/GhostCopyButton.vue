@@ -15,6 +15,7 @@ import type {
   GhostCopyButtonProps,
   GhostCopyButtonSlotProps,
 } from './ghost-copy-button'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostClipboard } from './use-ghost-clipboard'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
@@ -50,10 +51,12 @@ defineSlots<{
 const scopeAttrs = useConsumerScopeAttrs()
 const element = useTemplateRef<HTMLButtonElement>('element')
 
+const configMessages = useConfigMessages('copyButton', () => props.messages)
+
 const { state, announcement, liveRegionProps, copy, reset } = useGhostClipboard(
   {
     copiedDuration: () => props.copiedDuration,
-    messages: () => props.messages,
+    messages: () => configMessages.value,
   },
 )
 
@@ -125,7 +128,7 @@ defineExpose<GhostCopyButtonExposed>({
     :disabled="disabled"
     @click="handleClick"
   >
-    <slot :state="state">{{ messages.copy ?? 'Copy' }}</slot>
+    <slot :state="state">{{ configMessages?.copy ?? 'Copy' }}</slot>
   </button>
   <span
     v-bind="liveRegionProps"

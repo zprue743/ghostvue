@@ -105,25 +105,32 @@ export interface UseGhostRadioGroupOptions {
   required?: MaybeRefOrGetter<boolean | undefined>
   invalid?: MaybeRefOrGetter<boolean | undefined>
   orientation?: MaybeRefOrGetter<GhostRadioGroupOrientation | undefined>
+  /** Called with the new value. */
   onValueChange?: (value: string) => void
 }
 
 /** Reactive state returned by {@link useGhostRadioGroup}. */
 export interface UseGhostRadioGroupReturn {
+  /** The selected value. */
   selectedValue: Ref<string | undefined>
   name: ComputedRef<string>
   disabled: ComputedRef<boolean>
   required: ComputedRef<boolean>
   invalid: ComputedRef<boolean>
   orientation: ComputedRef<GhostRadioGroupOrientation>
+  /** Selects the radio with this value. */
   select: (value: string) => void
+  /** Whether the radio with this value is selected. */
   isSelected: (value: string) => boolean
+  /** Whether the item with this value is disabled. */
   isItemDisabled: (value: string) => boolean
+  /** Adds an item. Call it when the item mounts. */
   registerItem: (
     value: string,
     disabled: boolean,
     getElement: () => HTMLInputElement | null,
   ) => void
+  /** Updates whether a registered item is disabled. */
   setItemDisabled: (value: string, disabled: boolean) => void
   /**
    * Pass the `getElement` the item registered with, so that an item which no
@@ -133,8 +140,11 @@ export interface UseGhostRadioGroupReturn {
     value: string,
     getElement?: () => HTMLInputElement | null,
   ) => void
+  /** Sets the checked state of a radio element back to the group value. */
   restoreItemDom: (value: string) => void
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
+  /** Changes whenever a registered item changes. Read it in a computed that depends on the items. */
   registryVersion: Ref<number>
 }
 

@@ -83,16 +83,21 @@ export interface GhostCollapsibleContentExposed {
 export interface UseGhostCollapsibleOptions {
   open?: MaybeRefOrGetter<boolean | undefined>
   defaultOpen?: MaybeRefOrGetter<boolean | undefined>
+  /** Called with the open state that was asked for. */
   onOpenChange?: (open: boolean) => void
 }
 
 /** Reactive state and helpers returned by {@link useGhostCollapsible}. */
 export interface UseGhostCollapsibleReturn {
+  /** Whether it is open. */
   isOpen: Ref<boolean>
   open: () => void
+  /** Closes it. */
   close: () => void
   toggle: () => void
+  /** Id for the element that opens it. */
   triggerId: ComputedRef<string>
+  /** Id for the content element. */
   contentId: ComputedRef<string>
 }
 

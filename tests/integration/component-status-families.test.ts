@@ -292,7 +292,7 @@ describe('family resolution and themed spec links in a repository', () => {
   /**
    * A checkout with an approved spec for GhostFixture and GhostFixtureItem,
    * headless manifests for both, a handwritten themed GhostFixture with no
-   * `spec`, and one example that renders the part.
+   * `spec` or `relations`, and one example that renders the part.
    */
   async function makeRepository() {
     root = await mkdtemp(join(tmpdir(), 'ghost-status-families-'))
@@ -300,10 +300,16 @@ describe('family resolution and themed spec links in a repository', () => {
       'docs/components',
       'examples/fixture',
       'packages/vue/manifests',
+      'packages/vue/registry',
       'packages/themes/manifests',
       'packages/themes/src',
     ])
       await mkdir(join(root, directory), { recursive: true })
+    await writeJson('packages/vue/registry/primitives.registry.json', {
+      slug: 'primitives',
+      vueBarrel: ["export { GhostFixture, GhostFixtureItem } from './fixture'"],
+      themesBarrel: ["export { GhostFixture } from './fixture'"],
+    })
     await writeFile(
       join(root, spec.path),
       `---
@@ -375,7 +381,7 @@ import { GhostFixture, GhostFixtureItem } from '@ghostvue/themes'
       packages: themesOnly,
     })
     expect(checked.violations).toEqual([
-      'packages/themes/manifests/ghost-fixture.manifest.json spec does not match approved spec frontmatter. Run pnpm manifests:write',
+      'packages/themes/manifests/ghost-fixture.manifest.json is stale (spec, relations, schemaVersion) versus the approved spec or the headless component. Run pnpm manifests:write',
     ])
     expect(await readFile(themedPath, 'utf8')).toBe(before)
 
@@ -392,11 +398,19 @@ import { GhostFixture, GhostFixtureItem } from '@ghostvue/themes'
       string,
       unknown
     >
-    expect(themed['spec']).toEqual(spec)
-    // Only `spec` changed; the handwritten prose is kept.
-    expect({ ...themed, spec: undefined }).toEqual({
+    // Only the derived fields changed; the handwritten prose is kept.
+    const derived = {
+      schemaVersion: '1.3.0',
+      spec,
+      relations: {
+        family: 'fixture',
+        root: 'GhostFixture',
+        wraps: { name: 'GhostFixture', package: '@ghostvue/vue' },
+      },
+    }
+    expect(themed).toEqual({
       ...(JSON.parse(before) as Record<string, unknown>),
-      spec: undefined,
+      ...derived,
     })
 
     expect(

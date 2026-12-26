@@ -19,6 +19,7 @@ import { promisify } from 'node:util'
 
 import { describe, expect, it } from 'vitest'
 
+import { buildPackageCollection } from '../../scripts/lib/component-manifest-collections.js'
 import {
   componentIdentity,
   draftSpecification,
@@ -49,12 +50,14 @@ async function copyRepository() {
         // Local Git worktrees kept inside a checkout: each is a whole extra
         // repository the nested lint, format check and tests would scan.
         '.worktrees',
-      ].includes(basename(source)) &&
-      !source.endsWith('.tsbuildinfo') &&
-      // Avoid recursively invoking this harness inside the fixture's verify.
-      source !==
-        join(repositoryRoot, 'tests/integration/new-component.test.ts'),
+      ].includes(basename(source)) && !source.endsWith('.tsbuildinfo'),
   })
+  // Avoid recursively invoking this harness inside the fixture's verify. The
+  // file stays, because the CI partitions name it.
+  await writeFile(
+    join(root, 'tests/integration/new-component.test.ts'),
+    "import { it } from 'vitest'\n\nit.todo('runs outside of the workspace it scaffolds')\n",
+  )
   // The copy leaves `.git` out, but some nested tests read `git status` at
   // the repository root to prove a script wrote nothing. A fresh repository
   // gives them one without touching the real checkout's history.
@@ -194,10 +197,10 @@ async function run(
 /**
  * Split a root script into the `pnpm` commands it runs, in order, so the
  * harness can time each stage of `pnpm verify` and name the one that fails or
- * runs out of time.
+ * runs out of time. A `node` step runs as `pnpm exec node`.
  *
- * Only a script of two or more `pnpm` steps joined by `&&`, with no `pre`/`post`
- * hooks, is split; anything else (for example `lint`, which runs `eslint` and
+ * Only a script of two or more `pnpm` or `node` steps joined by `&&`, with no
+ * `pre`/`post` hooks, is split; anything else (for example `lint`, which runs `eslint` and
  * then `pnpm format:check`, or `typecheck`, a single `pnpm -r` step) stays one
  * stage. Running the stages
  * one after another, stopping at the first failure, is then what `pnpm verify`
@@ -216,12 +219,13 @@ function scriptStages(
     !(`post${name}` in scripts) &&
     steps.every(
       ([command, ...rest]) =>
-        command === 'pnpm' &&
+        (command === 'pnpm' || command === 'node') &&
         rest.length > 0 &&
         rest.every((token) => /^[\w:@./=-]+$/u.test(token)),
     )
   if (!splittable) return [[name]]
-  return steps.flatMap(([, ...args]) => {
+  return steps.flatMap(([command, ...args]) => {
+    if (command === 'node') return [['exec', 'node', ...args]]
     const [script, ...rest] = args
     return script !== undefined && rest.length === 0 && script in scripts
       ? scriptStages(scripts, script)
@@ -233,14 +237,27 @@ function scriptStages(
  * Run the full nested `pnpm verify` stage by stage, logging each stage's
  * duration. All stages share one deadline, so a slow stage is reported by
  * name instead of as a timeout of the whole run.
+ *
+ * The unit tests run without `--coverage`. Its thresholds are deferred here
+ * and its report is deleted with the copy, but collecting it takes about a
+ * quarter of the test time. The CI jobs `verify-unit`, `verify-integration`
+ * and `verify` measure coverage.
  */
 async function runFullVerify(root: string) {
   const { scripts } = JSON.parse(
     await readFile(join(root, 'package.json'), 'utf8'),
   ) as { scripts: Record<string, string> }
-  const stages = scriptStages(scripts, 'verify')
+  const stages = scriptStages(scripts, 'verify').map((stage) =>
+    stage.filter((argument) => argument !== '--coverage'),
+  )
   expect(stages.map((stage) => stage.join(' '))).toEqual(
-    expect.arrayContaining(['lint', 'typecheck', 'verify:unit', 'docs:build']),
+    expect.arrayContaining([
+      'lint',
+      'typecheck',
+      'exec node scripts/run-vitest-ci.mjs build-exclude',
+      'contrast',
+      'docs:build',
+    ]),
   )
   const deadline = Date.now() + nestedRunTimeoutMs
   const durations: string[] = []
@@ -706,6 +723,15 @@ describe('component scaffolding', () => {
       await verifyScaffolds(root, [themed.result, headless], {
         full: process.env['RUN_FULL_SCAFFOLD_VERIFY'] === '1',
       })
+      // The build lists public composables and refuses undocumented members.
+      expect(
+        (
+          await buildPackageCollection(root, {
+            directory: 'vue',
+            name: '@ghostvue/vue',
+          })
+        ).violations,
+      ).toEqual([])
       await expect(
         scaffoldComponent(root, 'GhostScaffoldProbe'),
       ).rejects.toThrow('Refusing to overwrite')

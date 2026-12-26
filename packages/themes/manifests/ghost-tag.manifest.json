@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostTag",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed tag around the @ghostvue/vue GhostTag, with the variants, tones and sizes of GhostBadge. It draws a small cross in the remove button and gives it a larger hit area on touch screens. Behavior and accessibility come from the headless component.",
   "summary": "Styled removable label in the badge tones and variants.",
+  "relations": {
+    "family": "tag",
+    "root": "GhostTag",
+    "wraps": {
+      "name": "GhostTag",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "variant",
@@ -37,11 +45,13 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "The tag's label: text, a decorative icon, and at most one link or button of your own."
     },
     {
       "name": "removeIcon",
+      "receivesBindings": false,
       "props": [],
       "description": "Replaces the default mark in the remove button. Hidden from assistive technology."
     }

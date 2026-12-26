@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostCard",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostCard with elevation-1 chrome and optional interactive spotlight. Sets data-themed on the inner root.",
   "summary": "Styled card with a raised surface and optional hover glow.",
+  "relations": {
+    "family": "card",
+    "root": "GhostCard",
+    "wraps": {
+      "name": "GhostCard",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "as",
@@ -29,16 +37,19 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Card body, rendered in the `content` part."
     },
     {
       "name": "footer",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional footer region."
     },
     {
       "name": "header",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional header region."
     }

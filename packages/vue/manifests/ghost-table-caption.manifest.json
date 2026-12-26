@@ -1,17 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTableCaption",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Native caption that names the table. Its id (consumer id or a generated one) also names the GhostTable scroll region when scrollLabel is omitted.",
   "summary": "Title that describes the table.",
+  "relations": {
+    "family": "table",
+    "root": "GhostTable"
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Caption text."
     }
@@ -24,6 +29,26 @@
       "description": "The native `caption` after mount, or null before mount and after unmount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "caption"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTable"
+        ],
+        "required": false,
+        "description": "The caption id, which names the scroll region."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

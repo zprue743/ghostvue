@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostContextMenuRadioGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Group of radio items that share one selected value.",
   "summary": "Set of menu options where only one can be chosen.",
+  "relations": {
+    "family": "context-menu",
+    "root": "GhostContextMenu"
+  },
   "props": [
     {
       "name": "as",
@@ -50,11 +54,26 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Radio items in the group."
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001"
+  ],
   "styling": {
     "parts": [
       {

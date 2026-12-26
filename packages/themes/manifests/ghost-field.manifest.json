@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostField",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostField wrapper and re-exported field parts. Adds default vertical stack spacing for label, control, hint, and error under ghost-theme or ghost-themed-scope.",
   "summary": "Styled form field with spacing for label, hint, and error.",
+  "relations": {
+    "family": "field",
+    "root": "GhostField",
+    "wraps": {
+      "name": "GhostField",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "id",
@@ -50,7 +58,35 @@
   "slots": [
     {
       "name": "default",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostFieldSlotProps",
+      "props": [
+        {
+          "name": "dirty",
+          "type": "boolean",
+          "description": "`true` once an ancestor GhostForm records a change to this field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "description": "First of `errors`, or `undefined`."
+        },
+        {
+          "name": "errors",
+          "type": "readonly string[]",
+          "description": "Error messages from an ancestor GhostForm and the control. Empty while `invalid` is `false`."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "description": "Whether the field is invalid."
+        },
+        {
+          "name": "touched",
+          "type": "boolean",
+          "description": "`true` once an ancestor GhostForm records that this field lost focus."
+        }
+      ],
       "description": "Field parts; same contract as the headless root."
     }
   ],

@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTabsContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Panel part of GhostTabs. Renders `role=\"tabpanel\"` labelled by its tab through `aria-labelledby`; inactive panels stay in the DOM with `hidden` and `tabindex=\"-1\"`, and the active panel has `tabindex=\"0\"`.",
   "summary": "Panel shown when its tab is selected.",
+  "relations": {
+    "family": "tabs",
+    "root": "GhostTabs"
+  },
   "props": [
     {
       "name": "as",
@@ -28,6 +32,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Panel content shown while the matching tab is selected."
     }
@@ -52,6 +57,26 @@
       "description": "Focuses the panel element; only the active panel is in the Tab order."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTabs"
+        ],
+        "required": true,
+        "description": "The selected tab and orientation."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

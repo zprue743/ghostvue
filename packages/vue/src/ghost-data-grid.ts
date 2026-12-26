@@ -145,6 +145,7 @@ export interface UseGhostDataGridOptions<TData> {
    * @default false
    */
   editOnType?: MaybeRefOrGetter<boolean | undefined>
+  /** Called when a person confirms a changed cell. Save the value here. */
   onEditRequest?: (request: DataGridEditRequest) => void
 }
 
@@ -156,13 +157,17 @@ export interface UseGhostDataGridReturn<TData> {
   activeCell: Readonly<Ref<DataGridCellKey | null>>
   /** Cell whose editor is open, or `null` in navigation mode. */
   editingCell: Readonly<Ref<DataGridCellKey | null>>
+  /** Whether a cell can be edited. */
   isEditable: (cell: DataGridCellKey) => boolean
   /** Text for the polite status element rendered beside the grid. */
   statusMessage: Readonly<Ref<string>>
   /** Attribute and listener bags for custom markup. */
   getGridProps: () => Record<string, unknown>
+  /** Attributes for a row. */
   getRowProps: (rowId: DataTableRowId) => Record<string, unknown>
+  /** Attributes and listeners for a cell. */
   getCellProps: (cell: DataGridCellKey) => Record<string, unknown>
+  /** Attributes and listeners for the editor of a cell. */
   getEditorProps: () => Record<string, unknown>
   /**
    * Moves real DOM focus to the cell in navigation mode and makes it the

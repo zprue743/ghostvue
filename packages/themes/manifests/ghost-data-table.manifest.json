@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostDataTable",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Theme shell for GhostDataTable with native table semantics and the headless interaction contract.",
   "summary": "Styled data table for sortable, selectable rows.",
+  "relations": {
+    "family": "data-table",
+    "root": "GhostDataTable",
+    "wraps": {
+      "name": "GhostDataTable",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "size",
@@ -43,6 +51,10 @@
       "description": "The themed container after mount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
   "styling": {
     "parts": [
       {

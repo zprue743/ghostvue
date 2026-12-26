@@ -22,8 +22,11 @@ export interface GhostInlineAlertRootProps {
  */
 export function useGhostInlineAlert(options: UseGhostInlineAlertOptions = {}): {
   as: ComputedRef<GhostInlineAlertElement>
+  /** Heading element for the title, from the heading level. */
   headingTag: ComputedRef<`h${GhostInlineAlertHeadingLevel}`>
+  /** Id for the title element. */
   titleId: ComputedRef<string>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostInlineAlertRootProps>
 } {
   const generatedTitleId = useGhostId('ghost-inline-alert-title')
