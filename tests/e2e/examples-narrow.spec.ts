@@ -151,6 +151,25 @@ test.describe('Examples at double text size on a phone', () => {
     }
   })
 
+  test('the theme leaves the header of a headless date picker alone', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'date-picker/basic',
+    )
+    await preview.getByRole('button', { name: /choose date/i }).click()
+    const dialog = page.getByRole('dialog')
+    for (const name of ['Previous month', 'Next month']) {
+      await expect(dialog.getByRole('button', { name })).toHaveCSS(
+        'margin-inline',
+        '0px',
+      )
+    }
+  })
+
   test('the command palette ends on the screen and keeps its words whole', async ({
     page,
     playgroundUrl,

@@ -418,6 +418,19 @@
     margin-inline-end: calc(
       var(--ghost-control-size-sm-min) + var(--ghost-space-gap-sm)
     );
+
+    /* The previous button holds room for the next one, so both wrap together. */
+    & > :where(.ghost-calendar-prev:has(+ .ghost-calendar-heading)) {
+      margin-inline-end: calc(
+        var(--ghost-control-size-sm-min) + var(--ghost-space-gap-xs)
+      );
+    }
+
+    & > :where(.ghost-calendar-heading + .ghost-calendar-next) {
+      margin-inline-start: calc(
+        -1 * (var(--ghost-control-size-sm-min) + var(--ghost-space-gap-xs))
+      );
+    }
   }
 
   /*
@@ -467,21 +480,6 @@
     order: -1;
     padding-inline-start: var(--ghost-space-inset-xs);
     text-align: start;
-  }
-
-  /* The previous button holds room for the next one, so the two wrap together. */
-  :where(.ghost-date-picker-content)
-    :where(.ghost-calendar-prev:has(+ .ghost-calendar-heading)) {
-    margin-inline-end: calc(
-      var(--ghost-control-size-sm-min) + var(--ghost-space-gap-xs)
-    );
-  }
-
-  :where(.ghost-date-picker-content)
-    :where(.ghost-calendar-heading + .ghost-calendar-next) {
-    margin-inline-start: calc(
-      -1 * (var(--ghost-control-size-sm-min) + var(--ghost-space-gap-xs))
-    );
   }
 
   @media (forced-colors: active) {
