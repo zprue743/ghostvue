@@ -246,6 +246,10 @@ GHO-68) and published as `@ghostvue/themes/calm.css`, `vibrant.css`, and
   `$extensions.ghostvue.reducedMotion` for the `prefers-reduced-motion:
 reduce` override. Control minima may set `$extensions.ghostvue.touchMin`
   so `@media (pointer: coarse)` floors mapped heights to 44px.
+- A token whose variable only an app sets has `cssDeclared` set to `false`
+  under `$extensions.ghostvue`. The stylesheets leave the variable out, so a
+  recipe can tell an app's value from the default. The catalog keeps the token
+  and says so.
 - Density overlays live in `semantic.compact.json` and
   `semantic.spacious.json`, mirroring `semantic.dark.json`.
 - cubicBezier values are four numbers. Spring values are

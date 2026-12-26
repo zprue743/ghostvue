@@ -21,7 +21,11 @@ import {
   themeHostSelector,
 } from '../../packages/themes/scripts/lib/compile-tokens.js'
 import { compileThemeTokens } from '../../packages/themes/scripts/lib/token-files.js'
-import { builtInPaletteSheets } from '../../packages/themes/scripts/lib/define-theme.js'
+import {
+  builtInPaletteSheets,
+  defineTheme,
+  FLAGSHIP_THEME_INPUTS,
+} from '../../packages/themes/scripts/lib/define-theme.js'
 import {
   semanticTokens,
   tokens,
@@ -190,6 +194,33 @@ describe('token pipeline', () => {
       expect(token).toBe(tokens[token.name])
       expect(token.cssVar).toBe(cssVariableName(token.name))
     }
+  })
+
+  it('documents a token that the stylesheets leave to the app', async () => {
+    const name = 'interactive.spotlight.color'
+    const compiled = await compileThemeTokens(tokensDir)
+    const sheets = [
+      compiled.css,
+      ...FLAGSHIP_THEME_INPUTS.map((input) => defineTheme(input).css),
+      ...Object.values(builtInPaletteSheets().differences),
+      builtInPaletteSheets().shared,
+    ]
+    for (const css of sheets) {
+      expect(css).not.toContain('--ghost-interactive-spotlight-color')
+    }
+    expect(tokens[name].cssDeclared).toBe(false)
+    expect(tokens[name].cssVar).toBe('--ghost-interactive-spotlight-color')
+    expect(
+      compiled.manifest.tokens.find((token) => token.name === name),
+    ).toMatchObject({ cssDeclared: false })
+    expect(
+      compiled.docsMarkdown
+        .split('\n')
+        .find((line) => line.includes(`\`${name}\``)),
+    ).toContain('Not declared by the stylesheets.')
+    expect(
+      compiled.tokens.filter((token) => token.cssDeclared === false),
+    ).toHaveLength(1)
   })
 
   it('exports typed semantic constants with resolved light and dark values', () => {

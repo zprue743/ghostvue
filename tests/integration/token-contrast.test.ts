@@ -23,6 +23,11 @@ import {
   defineTheme,
   FLAGSHIP_THEME_INPUTS,
 } from '../../packages/themes/scripts/lib/define-theme.js'
+import {
+  BUTTON_SPOTLIGHT_TONES,
+  measureButtonSpotlight,
+  pickButtonSpotlight,
+} from '../../packages/themes/scripts/lib/button-spotlight.js'
 import { wcagContrastRatio } from '../support/wcag-contrast'
 
 const tokensDir = resolve(process.cwd(), 'packages/themes/tokens')
@@ -247,6 +252,67 @@ describe('semantic contrast gate', () => {
       '#facc15',
       '#b49200',
     ])
+  })
+
+  // ADR 0009, "Amendment: glow on solid buttons".
+  it.each([
+    'default',
+    ...FLAGSHIP_THEME_INPUTS.map((input) => input.name),
+    'custom gradient',
+    'custom slow motion',
+  ])(
+    'keeps the glow of a solid button visible and its label readable: %s',
+    async (name) => {
+      const custom = { name: 'acme', primary: '#0f766e' }
+      const input =
+        name === 'custom gradient'
+          ? {
+              ...custom,
+              gradient: 'aurora' as const,
+              interactivity: 'expressive' as const,
+            }
+          : name === 'custom slow motion'
+            ? { ...custom, primary: '#facc15', motionIntensity: 0.5 }
+            : FLAGSHIP_THEME_INPUTS.find((theme) => theme.name === name)
+      const { tokens } = input
+        ? defineTheme(input)
+        : await compileThemeTokens(tokensDir)
+      for (const mode of ['light', 'dark'] as const) {
+        for (const tone of BUTTON_SPOTLIGHT_TONES) {
+          const where = `${tone}, ${mode}`
+          const color = tokens.find(
+            (token) => token.name === `action.${tone}.spotlight`,
+          )?.value[mode]
+          // The authored default follows the same rule as defineTheme.
+          expect(color, where).toBe(pickButtonSpotlight(tokens, tone, mode))
+          const ratios = measureButtonSpotlight(tokens, tone, mode, color ?? '')
+          expect(ratios.label, where).toBeGreaterThanOrEqual(4.5)
+          expect(ratios.fill, where).toBeGreaterThanOrEqual(1.1)
+        }
+      }
+    },
+  )
+
+  it('keeps the label readable when the glow is too weak or too strong to see both', () => {
+    const { tokens } = defineTheme({ name: 'acme', primary: '#0f766e' })
+    const withOpacity = (opacity: string) =>
+      tokens.map((token) =>
+        token.name === 'interactive.spotlight.opacity'
+          ? { ...token, value: { light: opacity, dark: opacity } }
+          : token,
+      )
+    for (const opacity of ['0', '0.02', '1']) {
+      const changed = withOpacity(opacity)
+      for (const mode of ['light', 'dark'] as const) {
+        for (const tone of BUTTON_SPOTLIGHT_TONES) {
+          const color = pickButtonSpotlight(changed, tone, mode)
+          expect(
+            measureButtonSpotlight(changed, tone, mode, color).label,
+            `${tone}, ${mode}, ${opacity}`,
+          ).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
   })
 
   it('maintains a distinct, monotonic dark surface and elevation hierarchy', async () => {
