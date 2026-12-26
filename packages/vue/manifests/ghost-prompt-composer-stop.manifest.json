@@ -4,7 +4,7 @@
   "name": "GhostPromptComposerStop",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "The part of a GhostPromptComposer that asks the app to stop the reply. Rendered only while the composer is busy. Never changes the draft. When it goes away while it has keyboard focus, focus moves to the input.",
+  "description": "Control of a GhostPromptComposer that asks the app to stop the reply. Rendered only while the composer is busy. Never changes the draft. When it goes away while it has keyboard focus, focus moves to the input.",
   "summary": "Asks the app to stop the reply.",
   "relations": {
     "family": "prompt-composer",

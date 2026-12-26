@@ -4,8 +4,8 @@
   "name": "GhostPromptComposer",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed wrappers around headless GhostPromptComposer, GhostPromptComposerInput, GhostPromptComposerSubmit and GhostPromptComposerStop. One token-based frame surrounds everything in the composer and shows the focus ring while the input has focus and the drop state while files are dragged over a drop zone in it, so the text area, the drop zone and the file list have no frame of their own. Send has the solid accent look and Stop the outline neutral one.",
-  "summary": "Styled chat input with one frame around text, files and buttons.",
+  "description": "Themed wrappers around headless GhostPromptComposer, GhostPromptComposerInput, GhostPromptComposerSubmit and GhostPromptComposerStop. One token-based frame surrounds everything in the composer and shows the focus ring while the input has focus and the drop state while files are dragged over a drop zone in it, so the text area, the drop zone and the file list have no frame of their own. Send is solid in the accent color and Stop is neutral with an outline.",
+  "summary": "Styled chat input with one frame around text, files and controls.",
   "relations": {
     "family": "prompt-composer",
     "root": "GhostPromptComposer",
