@@ -1230,8 +1230,7 @@ or a release inclusion decision.
 
 > [!IMPORTANT] **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
 > [PR #1213](https://github.com/zprue743/ghostvue/pull/1213), design approval
-> only. It is implemented, except for the
-> [highlighter recipe](#code-highlighter), which ships with the diff amendment.
+> only. It is implemented.
 > Where it differs from the sections above, this section applies.
 
 ### What changes
