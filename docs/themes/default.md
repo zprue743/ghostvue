@@ -130,7 +130,8 @@ loads until you import them.
   [which import each recipe needs](#recipe-imports).
 - **Let the build do it.** In a Vite app,
   [`GhostVueThemesResolver()`](../auto-imports.md#themed-resolver) imports the
-  components in your templates and the stylesheets below, and nothing else.
+  components in your templates and the stylesheets below, and nothing else. In
+  Nuxt, [`css: 'auto'`](../auto-imports.md#nuxt-css-auto) does the same.
 - **Families that need more recipes.** Some components render others, so they
   need those recipes too. `GhostInteractiveSurface` needs only `base.css`.
 
@@ -220,8 +221,8 @@ loads until you import them.
   you need, or [load them on demand](#load-palettes-on-demand).
 - **Do not mix entries.** A single import from `@ghostvue/themes`, whether in
   your code or in a library you use, loads `default.css` again and removes the
-  savings. Nuxt's themed auto-imports resolve to `@ghostvue/themes`, so they
-  use the all-in setup.
+  savings. Nuxt's themed auto-imports do so too, unless you set
+  [`css: 'auto'`](../auto-imports.md#nuxt-css-auto).
 
 In a production Vite build of the packed consumer fixture
 (`pnpm consumer:packed`), with the calm palette, the all-in setup emits about
