@@ -319,6 +319,16 @@ describe('themed GhostFileUpload', () => {
     expect(triggerRef.value).toBeNull()
   })
 
+  it('adds files through the exposed root API', async () => {
+    const { wrapper, root, files } = mountUpload({
+      modelValue: [file('a.txt')],
+    })
+    root.value?.addFiles([file('b.txt')])
+    await nextTick()
+    expect(files.value.map(({ name }) => name)).toEqual(['a.txt', 'b.txt'])
+    wrapper.unmount()
+  })
+
   it('clears through the exposed root API', async () => {
     const { wrapper, root, files } = mountUpload({
       modelValue: [file('a.txt')],

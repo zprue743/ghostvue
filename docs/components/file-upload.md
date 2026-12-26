@@ -159,11 +159,60 @@ const rejectDuplicates: GhostFileUploadValidate = (file, { files }) =>
 A returned string becomes the rejection's `code` and the end of its message,
 for example "a.txt was not added: It is already in the list."
 
-### Dropped folders
+### Dropped folders and empty files
 
-Directory upload is not supported. Some browsers surface a dropped folder as an
-empty file. Reject those in `validate`, for example when
-`file.size === 0 && file.type === ''`.
+The contents of a dropped folder are not read. Some browsers surface a dropped
+folder as an empty file. Reject those in `validate`, for example when
+`file.size === 0 && file.type === ''`, or use `file.size === 0` to refuse every
+empty file. To take a whole folder, offer [a second button](#choose-a-folder).
+
+## Files from other sources {#other-sources}
+
+`addFiles(files)` adds files from anywhere else. The root's slot and its template
+ref both have it. The files pass the same checks as chosen or dropped ones, and
+people hear the same announcement. It does nothing while the upload is disabled.
+
+Pass all files in one call. With `v-model`, a second call before the next render
+starts from the old list and replaces the result of the first.
+
+Keep the trigger next to every example below. Not everyone can paste, and not
+every device has a camera or a folder picker.
+
+### Paste a picture {#paste-a-picture}
+
+<GhostExample id="file-upload/paste" />
+
+The listener sits on the form, so a paste works in the text field too. It leaves
+a paste that contains text alone: spreadsheets and word processors copy text
+together with a picture of it.
+
+### Choose a folder {#choose-a-folder}
+
+<GhostExample id="file-upload/folder" />
+
+The app's own input has `webkitdirectory`. The browser lists the files of all
+subfolders, and `file.webkitRelativePath` keeps the path. Browsers without folder
+choice, such as those on many phones, open the ordinary picker. When you disable
+the upload, disable the button and the input too.
+
+### Take a photo {#take-a-photo}
+
+<GhostExample id="file-upload/camera" />
+
+`capture="environment"` opens the back camera on phones. Computers ignore it and
+open the picker.
+
+## Show previews {#previews}
+
+<GhostExample id="file-upload/preview" />
+
+The small `FilePreview` component creates an object URL for a picture and revokes
+it when the file changes or the item goes away. Without that, the browser keeps
+every removed picture in memory. A picture the browser cannot show, such as HEIC
+in most browsers, gets the icon.
+
+There is no cropping. If another tool crops a picture, replace the file in your
+`v-model` array, and the form submits the new one.
 
 ## GhostField
 
@@ -384,8 +433,8 @@ reactive state (`files`, `entries`, `rejections`, `remaining`, `isDisabled`,
 for the picker, mirror, dropzone, trigger, and live region. For a drop-only
 zone, leave `onClick` out of the `dropzoneProps` bag.
 
-`addFiles(files)` is the single intake path. Use it to build a paste target or a
-custom drop surface.
+`addFiles(files)` is the single intake path. `GhostFileUpload` passes the same
+function on, see [Files from other sources](#other-sources).
 
 ### Styling hooks
 
@@ -458,9 +507,9 @@ See the [generated component references](/reference/) for full tables.
 | -------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `reject` | `GhostFileUploadRejection[]` | Once per intake batch with at least one rejection, after update:modelValue. Fires even when a controlled parent ignores the list update. |
 
-| Slot      | Slot props                                                                                                                                                                                                                                                        | Description                                                                                                                                       |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `default` | `clear: () => void`, `clearRejections: () => void`, `entries: readonly GhostFileUploadEntry[]`, `invalid: boolean`, `openPicker: () => void`, `rejections: readonly GhostFileUploadRejection[]`, `remaining: number \| undefined`, `remove: (file: File) => void` | Consumer layout of the parts, with the list entries, rejections from the latest intake, remaining capacity, effective invalid state, and actions. |
+| Slot      | Slot props                                                                                                                                                                                                                                                                                                     | Description                                                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | `addFiles: (files: Iterable<File>) => void`, `clear: () => void`, `clearRejections: () => void`, `entries: readonly GhostFileUploadEntry[]`, `invalid: boolean`, `openPicker: () => void`, `rejections: readonly GhostFileUploadRejection[]`, `remaining: number \| undefined`, `remove: (file: File) => void` | Consumer layout of the parts, with the list entries, rejections from the latest intake, remaining capacity, effective invalid state, and actions. |
 
 <!-- @generated docs-api:vue/ghost-file-upload end -->
 
@@ -476,11 +525,11 @@ Emits `update:modelValue` (`File[]`) and `reject` (`GhostFileUploadRejection[]`)
 Other attributes, `class`, `style`, and listeners fall through to the root, so
 you can add `role="group"` and a name there.
 
-The default slot receives `{ entries, rejections, remaining, invalid, openPicker, remove, clear, clearRejections }`.
+The default slot receives `{ entries, rejections, remaining, invalid, addFiles, openPicker, remove, clear, clearRejections }`.
 `remaining` is `undefined` when `maxFiles` is unset.
 
-The ref exposes `element`, `focus()` and `blur()` (the trigger), `openPicker()`,
-and `clear()`. Browsers may block `openPicker()` outside a user gesture.
+The ref exposes `element`, `focus()` and `blur()` (the trigger), `addFiles()`,
+`openPicker()`, and `clear()`. Browsers may block `openPicker()` outside a user gesture.
 
 ### Parts
 

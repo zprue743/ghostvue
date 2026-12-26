@@ -141,6 +141,11 @@
       "bindingType": "GhostFileUploadSlotProps",
       "props": [
         {
+          "name": "addFiles",
+          "type": "(files: Iterable<File>) => void",
+          "description": "Adds files from any other source, such as a paste, through the same checks and announcement as the picker. Pass all files in one call. No-op when disabled."
+        },
+        {
           "name": "clear",
           "type": "() => void",
           "description": "Empties the list and `rejections`, and announces it."
@@ -309,7 +314,11 @@
   "examples": [
     "file-upload/asset-submission",
     "file-upload/themed",
-    "file-upload/page-drop"
+    "file-upload/page-drop",
+    "file-upload/paste",
+    "file-upload/folder",
+    "file-upload/camera",
+    "file-upload/preview"
   ],
   "spec": {
     "path": "docs/components/file-upload-spec.md",
