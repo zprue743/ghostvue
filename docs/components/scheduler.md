@@ -139,8 +139,8 @@ onMounted(() => {
 ```
 
 It scrolls the scheduler and never the page, and focus does not move. It
-returns `false` when the instant is outside `range` or while an event is
-dragged. The scroll is instant unless your CSS sets `scroll-behavior` on the
+returns `false` when the instant is outside `range`, or while an event is
+dragged or a [new one is drawn](#start-create). The scroll is instant unless your CSS sets `scroll-behavior` on the
 timeline or agenda. The next `Tab` into the timeline still goes to the event
 you were on last, and scrolls to it.
 
@@ -233,6 +233,54 @@ Lengths are elapsed time. On March 14, 2027 in Chicago a job from 12:00 AM to
 ends at the second 1:30 AM, with no question asked.
 
 <GhostExample id="scheduler/resize-events" />
+
+## Create an event from the timeline {#start-create}
+
+**An application that passes `startCreate` must also have a control that opens
+the same form,** such as a New appointment button, with fields for the date,
+the start and the length, in both views. Drawing needs a pointer, and the
+scheduler has no keyboard or screen reader path for it.
+
+`startCreate` lets people draw a time span on any part of the timeline without
+an event. The scheduler creates nothing: it calls your function once with the
+span, a `SchedulerInterval` in the display zone, and forgets it.
+
+<GhostExample id="scheduler/new-appointment" />
+
+The usual steps, as in the example:
+
+1. In `startCreate`, open your own form with those times and move focus into
+   it. A dialog does that for you.
+2. While the form is open, pass its times as `selectedInterval`, so the span
+   stays visible. Clear it when the form closes; a canceled form then leaves
+   nothing behind.
+3. Check the times on Save, with the same rules as in `requestReschedule`.
+   Keep the form open with the reason when the time is taken, so another time
+   can be entered.
+4. Add the event to `events`, wait for `nextTick()` and call
+   `focusEvent(id)`, so focus lands on the new event.
+
+- **Starting.** Press and move 4 pixels up or down, or press and hold for half
+  a second on touch. A click or tap does nothing and a swipe scrolls, so
+  nobody creates an event by missing one. A press on an event moves that event
+  as before.
+- **The span** snaps outward to `snapMinutes`: from 3:05 PM to 3:50 PM gives
+  3:00 PM to 4:00 PM. It stays inside `range` and is never empty. On a day
+  when the clocks change it is elapsed time, like the rest of the timeline.
+- **Shaded times can be drawn on.** Refuse them in your form if your app does
+  not allow them.
+- **Preview.** The span is drawn with its times as text (part
+  `draft-interval`), and is removed when you let go.
+- **Canceling.** What cancels a [drag](#dragging) also cancels drawing, and so
+  does a change of `range`, `timeZone` or `view`. Your function is then not
+  called.
+- While a span is drawn, `openReschedule`, `focusEvent` and `scrollToTime`
+  return `false`. Nothing can be drawn while the editor is open.
+
+As with dragging, the timeline needs an hour size, which the
+[theme recipe](#theme-recipe) sets. While `startCreate` is passed, the whole
+timeline gets the inline `touch-action` and `user-select` that a draggable event
+has.
 
 ## Repeated and skipped typed times {#typed-times}
 
@@ -441,7 +489,7 @@ The timeline is one Tab stop with a roving focus on its rows.
 | `Enter` / `F2`          | Opens Reschedule on an editable event.                                   |
 | `Space`                 | Toggles selection, when events can be selected.                          |
 | `Tab`                   | Leaves the timeline; returning focuses the last event you were on.       |
-| `Escape`                | Cancels an active drag. Otherwise not handled on the timeline.           |
+| `Escape`                | Cancels a drag or a span being drawn. Otherwise not handled.             |
 
 In the agenda every Reschedule and Select button is in the normal Tab order.
 In the editor, `Enter` in Start time, in Duration in minutes, in the date
@@ -461,7 +509,8 @@ editor, or closes it while a request is outstanding.
   Tab stop. Dragging is never the only way to move an event, and the end
   edge is never the only way to change its length: the edge is a pointer
   target that is `aria-hidden` and not focusable, and the editor's Duration
-  field is the keyboard and screen reader path.
+  field is the keyboard and screen reader path. For
+  [creating events](#start-create) your app supplies that path.
 - Starting a drag focuses the event's row, and the row's name reads the
   proposed times while it is dragged. A drop is announced only by its
   outcome; a drag ended by a change in your data is announced with the
@@ -545,9 +594,9 @@ until you add the import. Outside a theme scope it does nothing.
   `max-block-size` rule of yours on `[data-part='timeline']` replaces.
 - **States.** Focus, selection, pending and rejected moves, the event being
   dragged, events clipped by `range`, repeated hours, clock changes in both
-  directions, day starts, the now marker, the selected interval and shaded
-  times (a hatch) each have a treatment that does not rely on color alone, including under forced
-  colors. Overlapping events sit side by side in lanes.
+  directions, day starts, the now marker, the selected interval, a span
+  being drawn (a dashed outline) and shaded times (a hatch) each have a
+  treatment that does not rely on color alone, including under forced colors. Overlapping events sit side by side in lanes.
 - **Short events.** An event too short for its details keeps the Time and
   Overlaps cells readable but visually hidden, and shows them, with its
   buttons, as a panel attached to the block while the row has focus, is
@@ -688,6 +737,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostScheduler` | `data-part="clock-change"`                                                                                                                                                                  | A clock-change marker with its sentence; data-direction is forward or back.                                                                                                                                                                                                                                                                                                                                              |
 | `GhostScheduler` | `data-part="shaded-interval"`                                                                                                                                                               | One shaded interval, clipped to the range (offset and length), with its label as text. First in the axis, so everything else is drawn over it.                                                                                                                                                                                                                                                                           |
 | `GhostScheduler` | `data-part="selected-interval"`                                                                                                                                                             | The app-supplied selected interval, clipped to the range (offset and length).                                                                                                                                                                                                                                                                                                                                            |
+| `GhostScheduler` | `data-part="draft-interval"`                                                                                                                                                                | The span being drawn while startCreate is bound (offset and length), with its times as text. Removed on release, before startCreate is called.                                                                                                                                                                                                                                                                           |
 | `GhostScheduler` | `data-part="now"`                                                                                                                                                                           | The current-time marker when now is inside the range.                                                                                                                                                                                                                                                                                                                                                                    |
 | `GhostScheduler` | `data-part="row"`                                                                                                                                                                           | A timeline event row (role="row"), the roving focus target, positioned by --ghost-scheduler-offset, --ghost-scheduler-length, --ghost-scheduler-lane and --ghost-scheduler-lanes. An editable, non-pending row is also the drag target, with behavioral touch-action and user-select inline styles. The empty grid's row also uses this part. An event row also carries the class and data-* attributes from eventAttrs. |
 | `GhostScheduler` | `data-part="event"`                                                                                                                                                                         | The visual event block inside a timeline row.                                                                                                                                                                                                                                                                                                                                                                            |
@@ -768,6 +818,7 @@ and so do the target and direction of its overlays.
 | `selectionMode`         | `SchedulerSelectionMode`                                                             | `"single"`   | Used only when `selectedEvents` is bound.                                                                                                                                                                                                                                                                                                                                                              |
 | `shadedIntervals`       | `readonly SchedulerShadedInterval[]`                                                 | `"[]"`       | App-supplied spans with a meaning, such as the hours an office is closed, drawn behind the events and listed as text. Display only: events can still be moved there. An interval that does not end after its start is left out.                                                                                                                                                                        |
 | `snapMinutes`           | `SchedulerSnapMinutes`                                                               | `15`         | Wall-clock snapping step for direct dragging on the timeline. A drag snaps to instants whose wall clock in `timeZone` reads a whole multiple of this many minutes, plus the event's own start; a repeated hour has both readings and a skipped hour has none.                                                                                                                                          |
+| `startCreate`           | `((interval: SchedulerInterval) => void)`                                            | —            | Makes the empty timeline a place to draw a time span with a pointer. Called once for each span, in the display zone. The scheduler creates nothing and keeps nothing: the application takes over from there, for example by opening its own form. Drawing needs a pointer, so the application must also have a control, such as a New appointment button, that opens the same form.                    |
 | `timeZone`              | `string`                                                                             | Required     | IANA zone ID used for every layout and text. Never read from the viewer's environment. An ID that `Intl` does not accept shows `UTC`.                                                                                                                                                                                                                                                                  |
 | `view`                  | `SchedulerView`                                                                      | `"timeline"` | Which view renders. App-owned; the scheduler never changes it.                                                                                                                                                                                                                                                                                                                                         |
 
@@ -781,7 +832,9 @@ and so do the target and direction of its overlays.
 
 ## Not in this release {#not-yet}
 
-- Resizing, editing an end time, creating events, recurrence, all-day events,
-  and more than one zone at a time.
+- A form for new events; [`startCreate`](#start-create) hands the times to
+  yours. Selecting a time span with the keyboard on the timeline.
+- Editing an end time, recurrence, all-day events, and more than one zone at a
+  time.
 - A column or heading per resource. To show several resources on one timeline,
   see [Several resources on one timeline](#resources).
