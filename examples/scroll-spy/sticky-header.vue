@@ -64,50 +64,56 @@ const panel = ref<HTMLElement | null>(null)
 </script>
 
 <template>
-  <div class="guide">
-    <!--
+  <div class="guide-frame">
+    <div class="guide">
+      <!--
       A linked section stops 80px below the top, under the 64px header. The
       reading line is a few pixels lower, so that section is the marked one,
       however short it is.
     -->
-    <GhostScrollSpy
-      label="On this page"
-      :container="panel"
-      :probe-offset="88"
-      class="vp-raw"
-    >
-      <GhostScrollSpyList>
-        <GhostScrollSpyItem v-for="entry in outline" :key="entry.id">
-          <GhostScrollSpyLink :target="entry.id">
-            {{ entry.title }}
-          </GhostScrollSpyLink>
-        </GhostScrollSpyItem>
-      </GhostScrollSpyList>
-    </GhostScrollSpy>
-
-    <div
-      ref="panel"
-      class="guide__panel"
-      role="region"
-      aria-label="Backups"
-      tabindex="0"
-    >
-      <div class="guide__header">Backups</div>
-      <section
-        v-for="section in guide"
-        :id="section.id"
-        :key="section.id"
-        tabindex="-1"
-        class="guide__section"
+      <GhostScrollSpy
+        label="On this page"
+        :container="panel"
+        :probe-offset="88"
+        class="vp-raw"
       >
-        <h2>{{ section.title }}</h2>
-        <p v-for="line in section.text" :key="line">{{ line }}</p>
-      </section>
+        <GhostScrollSpyList>
+          <GhostScrollSpyItem v-for="entry in outline" :key="entry.id">
+            <GhostScrollSpyLink :target="entry.id">
+              {{ entry.title }}
+            </GhostScrollSpyLink>
+          </GhostScrollSpyItem>
+        </GhostScrollSpyList>
+      </GhostScrollSpy>
+
+      <div
+        ref="panel"
+        class="guide__panel"
+        role="region"
+        aria-label="Backups"
+        tabindex="0"
+      >
+        <div class="guide__header">Backups</div>
+        <section
+          v-for="section in guide"
+          :id="section.id"
+          :key="section.id"
+          tabindex="-1"
+          class="guide__section"
+        >
+          <h2>{{ section.title }}</h2>
+          <p v-for="line in section.text" :key="line">{{ line }}</p>
+        </section>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
+.guide-frame {
+  container: guide-frame / inline-size;
+}
+
 .guide {
   display: grid;
   gap: var(--ghost-space-stack-md);
@@ -163,7 +169,7 @@ const panel = ref<HTMLElement | null>(null)
   outline-offset: 2px;
 }
 
-@container ghost-demo (min-width: 34rem) {
+@container guide-frame (min-width: 34rem) {
   .guide {
     grid-template-columns: max-content minmax(0, 1fr);
   }
