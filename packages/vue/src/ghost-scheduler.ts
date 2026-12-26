@@ -518,6 +518,16 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
    */
   resizable?: boolean | ((event: TEvent) => boolean)
   /**
+   * Makes the empty timeline a place to draw a time span with a pointer.
+   * Called once for each span, in the display zone. The scheduler creates
+   * nothing and keeps nothing: the application takes over from there, for
+   * example by opening its own form. Drawing needs a pointer, so the
+   * application must also have a control, such as a New appointment button,
+   * that opens the same form.
+   * @default undefined
+   */
+  startCreate?: ((interval: SchedulerInterval) => void) | undefined
+  /**
    * Controlled event selection (`v-model:selectedEvents`). Omit it for a
    * selection the scheduler keeps (`defaultSelectedEvents`), or for no
    * selection state at all. IDs of hidden or absent events are kept.
@@ -552,7 +562,7 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
    */
   shadedIntervals?: readonly SchedulerShadedInterval[]
   /**
-   * Wall-clock snapping step for direct dragging on the timeline. A drag
+   * Wall-clock snapping step for dragging and drawing on the timeline. A drag
    * snaps to instants whose wall clock in `timeZone` reads a whole multiple
    * of this many minutes, plus the event's own start; a repeated hour has
    * both readings and a skipped hour has none.
