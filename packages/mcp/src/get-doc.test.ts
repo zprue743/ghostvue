@@ -212,6 +212,11 @@ describe('get_doc', () => {
     )
   })
 
+  it('does not read a link to another host as a page', async () => {
+    const link = 'https://ghostvue.devcomponents/button'
+    expect((await callTool({ link })).isError).toBe(true)
+  })
+
   it('reaches a heading past 12,000 characters directly and by cursor', async () => {
     expect(longBody.indexOf('## Late API')).toBeGreaterThan(12_000)
     const tool = await toolWithPage(longBody)

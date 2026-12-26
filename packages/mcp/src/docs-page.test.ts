@@ -53,6 +53,18 @@ describe('parseDocsPage', () => {
     expect(headings[2]?.text).toBe('v-model and forms')
   })
 
+  it('drops the tags of a heading once, as VitePress does', () => {
+    const { headings } = parseDocsPage(
+      '## Status <Badge type="info">New</Badge>\n\n## Text <<b>b>',
+      noExamples,
+    )
+
+    expect(headings.map(({ text, anchor }) => [text, anchor])).toEqual([
+      ['Status New', 'status-new'],
+      ['Text <b>', 'text-b'],
+    ])
+  })
+
   it('replaces a shipped example with the call that returns it', () => {
     const { units } = parseDocsPage(
       'Before.\n\n```vue\n<template>A</template>\n```\n\n```vue\n<template>B</template>\n```',

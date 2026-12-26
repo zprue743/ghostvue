@@ -255,7 +255,10 @@ function plainText(markdown: string): string {
         : part
             .replace(/!?\[([^\]]*)\]\([^)]*\)/gu, '$1')
             .replace(/(\*{1,3}|(?<!\w)_{1,3})(\S(?:.*?\S)?)\1/gu, '$2')
-            .replace(/<\/?[a-z][^>]*>/giu, '')
+            // Once, as VitePress does: `<<b>b>` reads as `<b>`. This is plain
+            // text for a JSON answer and must not be inserted into a page.
+            .split(/<\/?[a-z][^>]*>/iu)
+            .join('')
             .replace(/\\([\\`*_{}[\]()#+.!|<>-])/gu, '$1'),
     )
     .join('')

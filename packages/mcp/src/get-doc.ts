@@ -24,16 +24,14 @@ const answerBytes = 8192
 /** Part of an answer its heading list may take before it gets shallower. */
 const headingListBytes = 2048
 
-const siteOrigin = 'https://ghostvue.dev'
+const siteOrigin = /^https:\/\/ghostvue\.dev(?=[/#]|$)/u
 
 /**
  * Splits a link into a corpus page link and an anchor. Search hits return the
  * plain form; a link copied from the docs site or a Markdown file works too.
  */
 function parseLink(link: string): { page: string; anchor: string } {
-  const path = link.startsWith(siteOrigin)
-    ? link.slice(siteOrigin.length)
-    : link
+  const path = link.replace(siteOrigin, '')
   const hash = path.indexOf('#')
   const page = (hash === -1 ? path : path.slice(0, hash))
     .replace(/\.(?:md|html)$/u, '')
