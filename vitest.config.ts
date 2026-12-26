@@ -9,6 +9,7 @@ import {
   coverageSourceDirectories,
   lineCoverageThreshold,
 } from './scripts/coverage-policy.mjs'
+import { directEntryImports } from './tests/direct-entry-imports.js'
 import { SlowFirstSequencer } from './tests/slow-first-sequencer.js'
 
 const deferCoverageThresholds = Boolean(
@@ -24,7 +25,7 @@ const localMaxWorkers = Math.max(
 
 export default defineConfig({
   // SFC tests need the same Vue compiler the package build uses.
-  plugins: [vue()],
+  plugins: [vue(), directEntryImports()],
   server: {
     watch: {
       // Reports can contain entire workspace copies and large generated outputs.

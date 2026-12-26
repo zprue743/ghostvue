@@ -40,9 +40,15 @@ const MANIFEST_SUFFIX = '.manifest.json'
 
 /**
  * Bundle path of the public component export list `get_component` reads. Must
- * match `componentExportsFile` in `src/components.ts`.
+ * match `componentExportsFile` in `src/component-catalog.ts`.
  */
 export const COMPONENT_EXPORTS_FILE = 'component-exports.json'
+
+/**
+ * Bundle path of the stylesheet load order `get_component` reads. Must match
+ * `themeStylesheetsFile` in `src/component-catalog.ts`.
+ */
+export const THEME_STYLESHEETS_FILE = 'theme-stylesheets.json'
 
 /**
  * Import specifiers that expose each package's components. The
@@ -458,6 +464,7 @@ export async function collectAssetBundle({
   loadDocsPages,
   loadExampleCatalog,
   loadComponentExports,
+  loadThemeStylesheets,
 }) {
   /** @type {Map<string, Buffer>} */
   const files = new Map()
@@ -522,6 +529,10 @@ export async function collectAssetBundle({
       ),
     ),
   )
+
+  const { palettes, recipes, violations } = await loadThemeStylesheets()
+  problems.push(...violations)
+  files.set(THEME_STYLESHEETS_FILE, jsonBytes({ palettes, recipes }))
 
   // `@ghostvue/core` publishes a copy of the canonical schema; the server
   // validates against the bundled copy, so drift would silently change rules.

@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the GhostChatMessage specification and the chat building blocks it defines (CM1–CM10 and the streaming chat trace) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion.'
+  evidence: 'zprue743 approved the GhostChatMessage specification and the chat building blocks it defines (CM1–CM10 and the streaming chat trace) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-chat-message.manifest.json
   - packages/themes/manifests/ghost-chat-message.manifest.json
@@ -51,7 +51,7 @@ streaming chat. Two amendments ship with it: `stickToBottom` on
 [GhostScrollArea](/specs/scroll-area#stick-to-bottom) and `submitOnEnter` on
 [GhostTextarea](/specs/textarea#submit-on-enter).
 
-> **Amendment (proposed 2026-12-26, not implemented):** a caret while a reply
+> **Amendment (approved 2026-12-26, not implemented yet):** a caret while a reply
 > streams, and examples for stopping a reply, grouping and versions. See the
 > [amendment](#chat-0-9-0-amendment), which also says what waits.
 
@@ -583,11 +583,12 @@ None blocking.
 
 ## Streaming caret, stopping and history amendment {#chat-0-9-0-amendment}
 
-> [!IMPORTANT] **Proposed 2026-12-26, not approved and not implemented.**
-> Everything above this section describes what ships today. No code for this
-> section lands before a maintainer approves it.
+> [!IMPORTANT] **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
+> [PR #1213](https://github.com/zprue743/ghostvue/pull/1213), and not
+> implemented yet. Design approval only. Everything above this section describes
+> what ships today. Where the two differ, this section replaces it once it ships.
 
-### What is proposed
+### What changes
 
 | Need                                            | Answer                                     | Cost                            |
 | ----------------------------------------------- | ------------------------------------------ | ------------------------------- |
@@ -732,7 +733,7 @@ The other engines were not tried.
 - Turning the caret off touches nothing else. A block inside the message that
   draws with `::after`, such as the fade of a folded code block, keeps it.
 
-### Choices this approval settles
+### Approved choices
 
 1. The caret is on by default in the themed recipe and does not blink.
 2. Stopping, grouping and versions are examples and not API.

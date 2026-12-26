@@ -21,6 +21,10 @@ import Ajv2020 from 'ajv/dist/2020.js'
 
 import { workspacePackages } from '../workspace-packages.mjs'
 import { readPackageApi } from './package-api.js'
+import {
+  checkPublishedStylesheets,
+  readThemeStylesheets,
+} from './theme-stylesheets.js'
 
 /** Envelope schema version; independent of each manifest's `schemaVersion`. */
 export const COLLECTION_SCHEMA_VERSION = '1.1.0'
@@ -115,8 +119,9 @@ async function listPackageManifestFiles(repositoryRoot, pkg) {
 }
 
 /**
- * What one package adds to a collection: its identity, its manifests, and the
- * public API of its entry. Fixture packages without an entry add no API.
+ * What one package adds to a collection: its identity, its manifests, its
+ * stylesheets, and the public API of its entry. Fixture packages without an
+ * entry add no API.
  */
 async function readPackageContent(repositoryRoot, pkg) {
   const directory = join(repositoryRoot, 'packages', pkg.directory)
@@ -126,9 +131,13 @@ async function readPackageContent(repositoryRoot, pkg) {
     name: String(packageJson.name),
     version: String(packageJson.version),
   }
+  // Only the package that publishes the component stylesheets records them.
+  const stylesheets = packageJson.exports?.['./base.css']
+    ? await readThemeStylesheets(repositoryRoot)
+    : { palettes: [], recipes: [], violations: [] }
   const entry = join(directory, SOURCE_ENTRY)
   if (!(await fileExists(entry))) {
-    return { identity, entries, composables: [], violations: [] }
+    return { ...stylesheets, identity, entries, composables: [] }
   }
 
   const api = readPackageApi({
@@ -146,10 +155,15 @@ async function readPackageContent(repositoryRoot, pkg) {
     },
     entries,
     composables: api.composables,
-    violations: api.violations.map(
-      (violation) =>
-        `${posix.join('packages', pkg.directory, SOURCE_ENTRY)}: ${violation}`,
-    ),
+    palettes: stylesheets.palettes,
+    recipes: stylesheets.recipes,
+    violations: [
+      ...api.violations.map(
+        (violation) =>
+          `${posix.join('packages', pkg.directory, SOURCE_ENTRY)}: ${violation}`,
+      ),
+      ...stylesheets.violations,
+    ],
   }
 }
 
@@ -163,6 +177,8 @@ async function readPackageContent(repositoryRoot, pkg) {
  *   packages: { name: string, version: string }[],
  *   entries: { file: string, manifest: Record<string, unknown> }[],
  *   composables?: import('./package-api.js').ComposableRecord[],
+ *   palettes?: string[],
+ *   recipes?: import('./theme-stylesheets.js').RecipeRecord[],
  * }} input
  */
 export function buildManifestCollection({
@@ -170,6 +186,8 @@ export function buildManifestCollection({
   packages,
   entries,
   composables = [],
+  palettes = [],
+  recipes = [],
 }) {
   const violations = []
   const packageNames = new Set(packages.map((pkg) => pkg.name))
@@ -208,6 +226,9 @@ export function buildManifestCollection({
       ...(composables.length > 0
         ? { composables: [...composables].sort(compareComponentIdentity) }
         : {}),
+      // In load order, which sorting would lose.
+      ...(palettes.length > 0 ? { palettes } : {}),
+      ...(recipes.length > 0 ? { recipes } : {}),
     },
   }
 }
@@ -253,6 +274,8 @@ async function buildCollection(scope, repositoryRoot, packages) {
     packages: contents.map(({ identity }) => identity),
     entries: contents.flatMap(({ entries }) => entries),
     composables: contents.flatMap(({ composables }) => composables),
+    palettes: contents.flatMap(({ palettes }) => palettes),
+    recipes: contents.flatMap(({ recipes }) => recipes),
   })
   return {
     collection,
@@ -386,11 +409,21 @@ async function checkBuiltApi(repositoryRoot, pkg, { collection }) {
     })
 }
 
+/** Compare the recorded stylesheets with the ones the build wrote. */
+async function checkBuiltStylesheets(repositoryRoot, pkg, { collection }) {
+  const { palettes, recipes } = collection
+  if (!palettes || !recipes) return []
+  const dist = join(repositoryRoot, 'packages', pkg.directory, 'dist')
+  // A missing build is already reported for its manifest.json.
+  if (!(await fileExists(join(dist, 'recipes')))) return []
+  return checkPublishedStylesheets(dist, { palettes, recipes })
+}
+
 /**
  * Post-build gate used by `pnpm published-exports`: every manifest package
  * exports `./manifest.json` -> `./dist/manifest.json`, the built files validate
  * against the collection schema, they match the checked-in manifests, and the
- * recorded exports and composables match the built declarations.
+ * recorded exports, composables and stylesheets match the build.
  */
 export async function checkBuiltCollections(
   repositoryRoot,
@@ -418,6 +451,7 @@ export async function checkBuiltCollections(
         validate,
       )),
       ...(await checkBuiltApi(repositoryRoot, pkg, built)),
+      ...(await checkBuiltStylesheets(repositoryRoot, pkg, built)),
     )
   }
 
