@@ -53,8 +53,7 @@ type ComponentIndex = Readonly<
 // against the contract shape, so a generator change cannot silently drift.
 const componentIndex: ComponentIndex = generatedComponentIndex
 
-const DOCS_BASE_URL =
-  'https://github.com/zprue743/ghostvue/blob/master/docs/components/'
+const DOCS_BASE_URL = 'https://ghostvue.dev/components/'
 
 /**
  * Import specifiers that re-export a package's components unchanged.
@@ -101,5 +100,5 @@ export function lookupComponentContract(
 
 /** Public docs URL for a contract, used in diagnostics. */
 export function componentDocsUrl(contract: GhostComponentContract): string {
-  return `${DOCS_BASE_URL}${contract.docs}.md`
+  return `${DOCS_BASE_URL}${contract.docs}`
 }

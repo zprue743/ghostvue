@@ -330,6 +330,7 @@ test.describe('Themed Combobox trigger states', () => {
         const input = field.getByRole('combobox')
         const trigger = field.getByRole('button')
         const rest = await look(trigger)
+        expect(rest.cursor).toBe('pointer')
 
         await input.hover()
         const inputHover = await look(input)

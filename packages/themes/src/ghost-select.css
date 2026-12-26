@@ -22,7 +22,7 @@
     border-radius: var(--ghost-action-radius);
     box-sizing: border-box;
     color: var(--ghost-text-default);
-    cursor: default;
+    cursor: pointer;
     display: inline-flex;
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);

@@ -178,6 +178,19 @@ test.describe('Themed GhostSelect open mark @component:GhostSelect', () => {
     expect(style.background).toBe(grayText)
   })
 
+  test('shows the pointer cursor until the trigger is disabled', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openExample(page, playgroundUrl, 'select/themed')
+    const trigger = page.getByRole('combobox', { name: 'Sort by' })
+    await expect(trigger).toHaveCSS('cursor', 'pointer')
+    await trigger.evaluate((node) => {
+      ;(node as HTMLButtonElement).disabled = true
+    })
+    await expect(trigger).toHaveCSS('cursor', 'not-allowed')
+  })
+
   test('yields to direct expand-indicator artwork only', async ({
     page,
     playgroundUrl,

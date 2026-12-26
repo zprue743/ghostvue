@@ -4,7 +4,7 @@
   "name": "GhostKbd",
   "package": "@ghostvue/themes",
   "status": "beta",
-  "description": "Themed wrapper around headless GhostKbd. Same keys and platform props plus size. Importing it loads the default stylesheet and scopes keycap styles to this instance. Hand-written until GHO-13 generates manifests.",
+  "description": "Themed wrapper around headless GhostKbd. Same keys and platform props plus size. Importing it loads the default stylesheet and scopes keycap styles to this instance.",
   "summary": "Styled keyboard keys for showing shortcuts.",
   "relations": {
     "family": "kbd",

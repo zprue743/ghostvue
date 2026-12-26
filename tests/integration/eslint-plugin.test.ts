@@ -9,8 +9,12 @@ import tseslint from 'typescript-eslint'
 import { describe, expect, it } from 'vitest'
 
 import ghostvue from '../../packages/eslint-plugin/src/index.js'
-import { lookupComponentContract } from '../../packages/eslint-plugin/src/component-index.js'
+import {
+  componentDocsUrl,
+  lookupComponentContract,
+} from '../../packages/eslint-plugin/src/component-index.js'
 import { isAllowedNonPropAttribute } from '../../packages/eslint-plugin/src/native-attributes.js'
+import { ruleDocsUrl } from '../../packages/eslint-plugin/src/rules/docs-url.js'
 import { NAMED_BY_ATTRIBUTE } from '../../packages/eslint-plugin/src/rules/require-accessible-name.js'
 import { ghostCodes } from '../../packages/vue/src/dev-codes'
 import * as themed from '../../packages/themes/src/index'
@@ -304,5 +308,27 @@ import { GhostTabsTrigger } from '${source}'
     expect(
       [...NAMED_BY_ATTRIBUTE, 'GhostButton', ...notChecked].sort(),
     ).toEqual(warned.sort())
+  })
+
+  // A link in a message opens a page of ghostvue.dev, which serves docs/ by path.
+  it('links to pages and headings that the documentation has', async () => {
+    const source = async (url: string) => {
+      const { origin, pathname } = new URL(url)
+      expect(origin).toBe('https://ghostvue.dev')
+      return readFile(join(repositoryRoot, 'docs', `${pathname}.md`), 'utf8')
+    }
+
+    const pages = new Set<string>()
+    for (const name of Object.keys(headless)) {
+      const contract = lookupComponentContract('@ghostvue/vue', name)
+      if (contract) pages.add(componentDocsUrl(contract))
+    }
+    expect(pages.size).toBeGreaterThan(50)
+    for (const url of pages) expect(await source(url), url).toMatch(/^#/mu)
+
+    for (const rule of Object.keys(ghostvue.rules)) {
+      const url = ruleDocsUrl(rule)
+      expect(await source(url), url).toContain(`\n## ${rule}\n`)
+    }
   })
 })
