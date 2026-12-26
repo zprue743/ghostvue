@@ -128,9 +128,9 @@ function openStep({ item }: GhostFormErrorSummarySelectPayload): void {
             <GhostRadioGroupItem value="a" aria-label="First" />
             <GhostRadioGroupItem value="b" aria-label="Second" />
           </GhostRadioGroup>
-          <GhostSelect v-else-if="name === 'select'">
+          <GhostSelect v-else-if="name === 'select'" placeholder="Pick one">
             <GhostSelectTrigger v-bind="field"
-              ><GhostSelectValue placeholder="Pick one"
+              ><GhostSelectValue
             /></GhostSelectTrigger>
             <GhostSelectContent>
               <GhostSelectOption value="a">A</GhostSelectOption>
