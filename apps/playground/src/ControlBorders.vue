@@ -59,7 +59,7 @@ const modes = ['light', 'dark'] as const
         <GhostPasswordInput aria-label="Password" default-value="secret" />
         <GhostSelect default-value="Mail">
           <GhostSelectTrigger aria-label="Contact" data-control="select">
-            <GhostSelectValue placeholder="Pick one" />
+            <GhostSelectValue />
           </GhostSelectTrigger>
         </GhostSelect>
         <GhostCombobox>
