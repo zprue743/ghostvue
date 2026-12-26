@@ -36,7 +36,7 @@ function restore(): void {
 
 <template>
   <div class="notices">
-    <GhostInlineAlert v-if="showStorage" tone="warning">
+    <GhostInlineAlert v-if="showStorage" :heading-level="2" tone="warning">
       <template #icon><GhostIcon :path="warning" /></template>
       <template #title>You have used 90% of your storage</template>
       <template #message>
@@ -63,7 +63,12 @@ function restore(): void {
       </template>
     </GhostInlineAlert>
 
-    <GhostInlineAlert v-if="showExports" variant="solid" tone="accent">
+    <GhostInlineAlert
+      v-if="showExports"
+      :heading-level="2"
+      variant="solid"
+      tone="accent"
+    >
       <template #icon><GhostIcon :path="megaphone" /></template>
       <template #title>Scheduled exports are now available</template>
       <template #actions>
