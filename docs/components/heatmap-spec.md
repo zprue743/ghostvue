@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-25, accepting each of the decisions H1–H5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. The token values for the themed colors need their own approval. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-25, accepting each of the decisions H1–H5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. zprue743 approved the values of the themed color tokens on the same day. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -44,9 +44,8 @@ unresolvedQuestions: []
 > [!IMPORTANT]
 > **Status:** Approved for `0.9.0`, not built yet. The maintainer approved this
 > specification on 2026-12-25, accepting each of the [decisions](#heatmap-decisions) as
-> written; see [Approval](#approval). The themed
-> colors need new tokens, described [below](#heatmap-colors), whose values need their
-> own approval.
+> written, and the values of the new [color tokens](#heatmap-colors); see
+> [Approval](#approval).
 
 ## Purpose and user problems
 
@@ -272,20 +271,55 @@ the numbers show and the shades do not.
 
 The headless component ships no colors. The themes need five tokens,
 `chart.scale.0` to `chart.scale.4`, and a text color for each, in the shared palette
-sheet as the [series colors](../plans/series-color-tokens.md) are. Their values are a
-separate proposal with measurements. This contract sets what they must meet, in
-every flagship palette and mode:
+sheet as the [series colors](../plans/series-color-tokens.md) are. This contract sets
+what they must meet, in every flagship palette and mode:
 
 - text on its level has at least 4.5:1;
 - the shades change in lightness in one direction only, so the order survives any
   color vision and a grayscale print;
-- neighboring levels can be told apart side by side; the proposal states by how
-  much.
+- neighboring levels can be told apart side by side, with a contrast of at least 1.7:1.
 
-With fewer than five levels a stylesheet spreads them over the tokens by
-`data-level-count`, so that the highest level always has the strongest shade.
+These are the values, approved on 2026-12-25 and not in the themes yet:
 
-Until then the example derives shades from `primary` and says so.
+| Token           | Light shade | Its text  | Dark shade | Its text  |
+| --------------- | ----------- | --------- | ---------- | --------- |
+| `chart.scale.0` | `#d7e8fa`   | `#0f172a` | `#12283e`  | `#f8fafc` |
+| `chart.scale.1` | `#88b3e0`   | `#0f172a` | `#204f7b`  | `#f8fafc` |
+| `chart.scale.2` | `#3d86cc`   | `#0f172a` | `#1e74bf`  | `#f8fafc` |
+| `chart.scale.3` | `#005ea4`   | `#f8fafc` | `#5d9fe2`  | `#0f172a` |
+| `chart.scale.4` | `#003967`   | `#f8fafc` | `#aad1f9`  | `#0f172a` |
+
+One blue, from faint to strong: strong is dark on a light page and bright on a dark
+page. The text tokens are `chart.scale.0.text` to `chart.scale.4.text`
+(`--ghost-chart-scale-0-text`), and both text colors are the values of `text.default`.
+
+Measured with `culori`: WCAG 2 contrast, lightness in OKLCH, and CIEDE2000 after
+full-strength protanopia, deuteranopia and tritanopia filters.
+
+| Requirement                               | Light                              | Dark                               |
+| ----------------------------------------- | ---------------------------------- | ---------------------------------- |
+| Text on its shade, at least 4.5:1         | 14.29 / 8.14 / 4.66 / 6.40 / 11.27 | 14.35 / 8.14 / 4.66 / 6.40 / 11.22 |
+| Lightness goes one way                    | .92 / .75 / .61 / .47 / .34        | .27 / .42 / .55 / .69 / .85        |
+| Contrast between neighbors                | 1.75 to 1.76                       | 1.75 to 1.76                       |
+| Neighbors in the worst vision, dE00       | 11.4 or more                       | 12.5 or more                       |
+| Contrast of the faintest and `surface.bg` | 1.25                               | 1.25                               |
+
+- **Every palette has the same shades,** like the series colors and the status tones.
+  Shades made from `primary` were not chosen: mono has no hue, and a new brand color
+  would change every heatmap and need its own check.
+- **On a muted panel** the faintest shade nearly blends in, at 1.07:1 to 1.08:1. It
+  keeps its number, and a cell without data has a dashed border, so the two are not
+  confused. The guide says to put a heatmap on the page or card background.
+- **Fewer than five levels** are spread over the tokens by `data-level-count`, so that
+  the highest level always has the strongest shade: 4 alone; 0 and 4; 0, 2 and 4;
+  0, 1, 3 and 4.
+- **`pnpm contrast` gains three rules,** so that a custom palette which breaks them
+  fails: text on its shade at 4.5:1, neighbors at 1.7:1, and shades in one direction.
+- **An app overrides** the custom properties, as with the series colors. `defineTheme`
+  gets no new input.
+
+In forced colors a stylesheet maps the shades to `Canvas` and their text to
+`CanvasText`.
 
 A shade alone never carries a number. **In forced colors** shades are gone. With
 `showValues` the numbers remain. Without it only the readout and the names do, so the
@@ -373,12 +407,12 @@ chart's types, so a change to those reaches it.
 
 ## Open architectural questions
 
-None. The token values need their own approval before the
-themed example can use them.
+None.
 
 ## Approval {#approval}
 
 Approved by @zprue743 on 2026-12-25, as merged in [PR #1099](https://github.com/zprue743/ghostvue/pull/1099), after an
 independent review whose blocking findings were all applied. Decisions H1 to H5 are
-accepted as written. It does not cover the values of the color tokens. This is design approval of the public API only. It is not
-merge approval of any implementation.
+accepted as written. @zprue743 approved the values of the
+[color tokens](#heatmap-colors) separately, on the same day. This is design approval
+only. It is not merge approval of any implementation.

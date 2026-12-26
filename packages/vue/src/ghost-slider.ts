@@ -106,6 +106,7 @@ export interface UseGhostSliderOptions {
   nameMax?: MaybeRefOrGetter<string | undefined>
   form?: MaybeRefOrGetter<string | undefined>
   valueText?: MaybeRefOrGetter<string | undefined>
+  /** Accessible name of each thumb. */
   label?: MaybeRefOrGetter<string | undefined>
   /** Copied from root `aria-labelledby` for thumb sliders. */
   ariaLabelledby?: MaybeRefOrGetter<string | undefined>
@@ -118,7 +119,9 @@ export interface UseGhostSliderOptions {
     | undefined
   >
   messages?: MaybeRefOrGetter<GhostSliderMessages | undefined>
+  /** Called with the new value. */
   onChange?: (value: GhostSliderValue) => void
+  /** Root element. Its size and text direction place the thumbs. */
   root?: MaybeRefOrGetter<HTMLElement | null | undefined>
 }
 

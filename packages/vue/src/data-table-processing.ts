@@ -110,27 +110,35 @@ function getSortValue<TData>(
   return Number.isNaN(order) ? undefined : value
 }
 
+/** Numbers and bigints, then dates, text, booleans, and anything else. */
+function getTypeRank(value: unknown): number {
+  const type = typeof value
+  if (type === 'number' || type === 'bigint') return 0
+  if (type === 'string') return 2
+  if (value instanceof Date) return 1
+  return type === 'boolean' ? 3 : 4
+}
+
 /**
  * Default comparator for present values, which {@link getSortValue} keeps free
- * of `NaN` and invalid dates: numeric subtract, `Date#getTime`, locale-aware
- * strings; mixed types compare as strings.
+ * of `NaN` and invalid dates. Types are ranked before values are compared, so
+ * every pair in a mixed column agrees on one order: with a fallback to text
+ * for mixed pairs, `2`, `10` and `'15'` form a cycle and the visible order
+ * depends on the order of `data`.
  */
 export function compareValues(a: unknown, b: unknown): number {
-  if (typeof a === 'number' && typeof b === 'number') {
-    const delta = a - b
-    // Equal infinities subtract to NaN; they tie.
-    return Number.isNaN(delta) ? 0 : delta
+  const rank = getTypeRank(a)
+  const rankDelta = rank - getTypeRank(b)
+  if (rankDelta !== 0) return rankDelta
+  // `<` on two dates calls `valueOf` per comparison, ten times slower.
+  if (rank === 1) return (a as Date).getTime() - (b as Date).getTime()
+  if (rank === 2 || rank === 4) {
+    return getCollator().compare(String(a), String(b))
   }
-  if (a instanceof Date && b instanceof Date) {
-    return a.getTime() - b.getTime()
-  }
-  if (typeof a === 'boolean' && typeof b === 'boolean') {
-    return Number(a) - Number(b)
-  }
-  if (typeof a === 'bigint' && typeof b === 'bigint') {
-    return a < b ? -1 : a > b ? 1 : 0
-  }
-  return getCollator().compare(String(a), String(b))
+  // Numbers, bigints and booleans. Relational operators compare a number with
+  // a bigint exactly, where a conversion would round.
+  if ((a as number) < (b as number)) return -1
+  return Number((a as number) > (b as number))
 }
 
 /**

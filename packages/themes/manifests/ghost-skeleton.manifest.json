@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostSkeleton",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostSkeleton. Same as prop plus shape. Sets data-themed so recipes apply without a wrapper element (required for as=td). Hand-written because the wrapper is a .ts defineComponent.",
   "summary": "Styled loading placeholder in several shapes.",
+  "relations": {
+    "family": "skeleton",
+    "root": "GhostSkeleton",
+    "wraps": {
+      "name": "GhostSkeleton",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "as",
@@ -29,6 +37,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional. Leave empty. Slot content stays aria-hidden and inert with the root."
     }

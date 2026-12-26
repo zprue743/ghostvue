@@ -238,6 +238,9 @@ The components on this page also set `[aria-expanded]`, `[aria-selected]`; you c
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `portalTo` follows the provider, and a teleported
+surface carries the provider's `dir`.
+
 ### `GhostSelect`
 
 `GhostSelect` renders no element around its parts, only hidden form inputs
@@ -253,13 +256,13 @@ and are dropped. Put them on `GhostSelectTrigger` or another part, or wrap
 | Prop           | Type                              | Default | Description                                                                                                                                                            |
 | -------------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `defaultOpen`  | `boolean`                         | `false` | Initial open state.                                                                                                                                                    |
-| `defaultValue` | `Seed`                            | —       | Uncontrolled seed and reset value. Native form reset restores it in controlled mode too, so a string value narrows the scalar `update:modelValue` payload to `string`. |
+| `defaultValue` | `readonly string[] \| string`     | —       | Uncontrolled seed and reset value. Native form reset restores it in controlled mode too, so a string value narrows the scalar `update:modelValue` payload to `string`. |
 | `disabled`     | `boolean`                         | `false` | Disables the control.                                                                                                                                                  |
 | `form`         | `string`                          | —       | Id of an external `<form>` that the hidden submit input(s) belong to.                                                                                                  |
 | `invalid`      | `boolean`                         | `false` | `aria-invalid` on the trigger.                                                                                                                                         |
 | `messages`     | `GhostSelectMessages`             | —       | Overridable internal strings (`required` validation message, default `'Select a value.'`; `listSeparator`, default `', '`).                                            |
 | `modelValue`   | `GhostSelectValueInput<Multiple>` | —       | Controlled value.                                                                                                                                                      |
-| `multiple`     | `Multiple`                        | —       | Enables multiple-value selection in `string[]`. Read once at setup.                                                                                                    |
+| `multiple`     | `boolean`                         | —       | Enables multiple-value selection in `string[]`. Read once at setup.                                                                                                    |
 | `name`         | `string`                          | —       | Submit input name.                                                                                                                                                     |
 | `open`         | `boolean`                         | —       | Controlled listbox open state.                                                                                                                                         |
 | `placeholder`  | `string`                          | —       | Shown when no value is selected.                                                                                                                                       |
@@ -293,10 +296,10 @@ grid or toolbar moves focus itself.
 
 `@ghostvue/themes` adds these to the headless `GhostSelectTrigger` API, which it forwards:
 
-| Prop    | Type                   | Default   | Description                                                                                                                                                                                                                                                                                                                |
-| ------- | ---------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `block` | `boolean`              | `"false"` | Fill the container's inline size via data-block. Without it the trigger takes its content width, except in a flex column such as GhostField, which stretches it.                                                                                                                                                           |
-| `size`  | `'sm' \| 'md' \| 'lg'` | `"md"`    | Trigger height, minimum width, label size, and padding from `control.size.<size>`, matching a GhostButton or GhostInput of the same size. The open listbox does not change. The wrapper consumes size and does not forward it to a component `as` host. The default omits data-size so CSS can treat a missing hook as md. |
+| Prop    | Type                   | Default | Description                                                                                                                                                                                                                                                                                                                |
+| ------- | ---------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `block` | `boolean`              | `false` | Fill the container's inline size via data-block. Without it the trigger takes its content width, except in a flex column such as GhostField, which stretches it.                                                                                                                                                           |
+| `size`  | `'sm' \| 'md' \| 'lg'` | `"md"`  | Trigger height, minimum width, label size, and padding from `control.size.<size>`, matching a GhostButton or GhostInput of the same size. The open listbox does not change. The wrapper consumes size and does not forward it to a component `as` host. The default omits data-size so CSS can treat a missing hook as md. |
 
 <!-- @generated docs-api:themes/ghost-select-trigger end -->
 

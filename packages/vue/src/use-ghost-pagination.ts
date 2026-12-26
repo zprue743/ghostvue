@@ -52,16 +52,27 @@ function resolvePageLabel(
 export function useGhostPagination(options: UseGhostPaginationOptions): {
   page: ComputedRef<number>
   pageCount: ComputedRef<number>
+  /** Page numbers and gaps to render, in order. */
   range: ComputedRef<ReturnType<typeof getPaginationRange>>
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostPaginationRootProps>
+  /** Attributes for the list element. */
   listProps: ComputedRef<GhostPaginationListProps>
+  /** Attributes and listeners for the first page button. */
   firstProps: ComputedRef<GhostPaginationControlProps>
+  /** Attributes and listeners for the previous page button. */
   previousProps: ComputedRef<GhostPaginationControlProps>
+  /** Attributes and listeners for the next page button. */
   nextProps: ComputedRef<GhostPaginationControlProps>
+  /** Attributes and listeners for the last page button. */
   lastProps: ComputedRef<GhostPaginationControlProps>
+  /** Attributes and listeners for the button of one page. */
   pageButtonProps: (page: number) => GhostPaginationControlProps
+  /** Attributes for a gap between pages. */
   ellipsisMarkerProps: ComputedRef<GhostPaginationEllipsisMarkerProps>
+  /** Goes to a page, kept within the page count. */
   goToPage: (target: number) => void
 } {
   const pageCount = computed(() => resolvePageCount(toValue(options.pageCount)))

@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDatePickerContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Anchored modal dialog positioned next to the input, with a Close control, error summary, polite status, and the calendar by default. After logical close it stays mounted with data-state=\"closed\", inert, and pointer-events: none only while its own CSS exit transition or animation runs (useGhostPresence), then unmounts; focus, dismissal, scroll lock, and background inert release immediately.",
   "summary": "Popup window that holds the date picker calendar.",
+  "relations": {
+    "family": "date-picker",
+    "root": "GhostDatePicker"
+  },
   "props": [
     {
       "name": "closeLabel",
@@ -58,9 +62,8 @@
     {
       "name": "portalTo",
       "type": "GhostPortalTarget",
-      "default": "body",
       "required": false,
-      "description": "Teleport target when `portal` is `true`.",
+      "description": "Teleport target when `portal` is `true`. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
       "deprecated": false
     },
     {
@@ -85,6 +88,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Calendar and optional help/error content. Defaults to `GhostDatePickerCalendar`."
     }
@@ -108,6 +112,28 @@
       "type": "(options?: FocusOptions) => void",
       "description": "Focuses the dialog surface."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDatePicker"
+        ],
+        "required": true,
+        "description": "Date value, open state and limits."
+      }
+    ],
+    "portal": "default"
+  },
+  "warnings": [
+    "GHOST123"
   ],
   "styling": {
     "parts": [

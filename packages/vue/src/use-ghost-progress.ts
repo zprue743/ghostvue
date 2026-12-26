@@ -49,11 +49,15 @@ function defaultValueText(value: number, max: number): string {
 export function useGhostProgress(options: UseGhostProgressOptions = {}): {
   max: ComputedRef<number>
   value: ComputedRef<number | null>
+  /** Whether it is in the indeterminate state. */
   isIndeterminate: ComputedRef<boolean>
+  /** Progress from 0 to 100, or null while indeterminate. */
   percent: ComputedRef<number | null>
   valueText: ComputedRef<string | undefined>
   label: ComputedRef<string | undefined>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostProgressRootProps>
+  /** Attributes for the bar inside the root. */
   indicatorProps: ComputedRef<GhostProgressIndicatorProps>
 } {
   const max = computed(() => resolveMax(toValue(options.max)))

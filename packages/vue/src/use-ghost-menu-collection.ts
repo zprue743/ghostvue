@@ -17,6 +17,7 @@ export const MENU_ITEM_SELECTOR =
 export type GhostMenuCollectionCloseReason = 'tab'
 
 export interface UseGhostMenuCollectionOptions {
+  /** Called with the element of the chosen item. */
   onItemSelect?: (element: HTMLElement) => void
   /** APG: Tab closes the menu without restoring focus to the trigger. */
   onClose?: (reason?: GhostMenuCollectionCloseReason) => void

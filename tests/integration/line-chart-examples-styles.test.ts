@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { ghostExamples, ghostExampleSourcePath } from '../../examples/registry'
-import { compileThemeTokens } from '../../packages/themes/scripts/lib/compile-tokens.js'
+import { compileThemeTokens } from '../../packages/themes/scripts/lib/token-files.js'
 import {
   defineTheme,
   FLAGSHIP_THEME_INPUTS,
@@ -49,15 +49,19 @@ function ghostReads(css: string): string[] {
 const tokens = JSON.parse(
   readFileSync(join(root, 'packages/themes/src/generated/tokens.json'), 'utf8'),
 ) as { tokens: { cssVar: string }[] }
-const chartManifest = JSON.parse(
-  readFileSync(
-    join(root, 'packages/vue/manifests/ghost-line-chart.manifest.json'),
-    'utf8',
-  ),
-) as { styling: { cssProperties: { name: string }[] } }
+// One example links a line chart to a bar chart and styles both.
+const chartProperties = ['line', 'bar'].flatMap((chart) => {
+  const manifest = JSON.parse(
+    readFileSync(
+      join(root, `packages/vue/manifests/ghost-${chart}-chart.manifest.json`),
+      'utf8',
+    ),
+  ) as { styling: { cssProperties: { name: string }[] } }
+  return manifest.styling.cssProperties.map((property) => property.name)
+})
 const definedProperties = new Set([
   ...tokens.tokens.map((token) => token.cssVar),
-  ...chartManifest.styling.cssProperties.map((property) => property.name),
+  ...chartProperties,
 ])
 
 // Series N's default: `--line-chart-demo-series-N: var(--ghost-x, fallback)`.

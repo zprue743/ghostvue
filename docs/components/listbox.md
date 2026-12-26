@@ -184,6 +184,10 @@ A click or tap focuses the option without a visible ring and then:
 <kbd>Shift</kbd>+click does not select page text. On macOS
 <kbd>Ctrl</kbd>+click is a secondary click and opens the context menu.
 
+In a themed list, each selected option has a muted fill, medium weight and a
+bar at its start edge. The option under the pointer only gets a light tint, so
+the two stay easy to tell apart in single and multiple mode.
+
 ## Focus and removal
 
 Before the user moves in the list, the tab stop is the first selected
@@ -272,7 +276,7 @@ slots, exposed members, and styling hooks.
 | `disabled`              | `boolean`                          | `false`      | Disables every option. The selection stays visible and unchanged.                                                |
 | `loop`                  | `boolean`                          | `false`      | Arrow keys wrap from the last option to the first and back.                                                      |
 | `modelValue`            | `GhostListboxValueInput<Multiple>` | —            | Controlled selection. `undefined` is uncontrolled.                                                               |
-| `multiple`              | `Multiple`                         | —            | Multiple selection (`string[]` model). Read once at setup.                                                       |
+| `multiple`              | `boolean`                          | —            | Multiple selection (`string[]` model). Read once at setup.                                                       |
 | `orientation`           | `GhostListboxOrientation`          | `"vertical"` | Which arrow keys move focus. Horizontal arrows follow reading direction.                                         |
 | `selectionBehavior`     | `GhostListboxSelectionBehavior`    | `"toggle"`   | Multiple mode only: what a plain click or tap does.                                                              |
 | `selectionFollowsFocus` | `boolean`                          | `false`      | Single mode only: arrow keys, `Home` / `End`, and typeahead also select the newly focused option.                |

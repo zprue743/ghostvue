@@ -108,9 +108,9 @@ export interface GhostDrawerOverlayProps {
   portal?: boolean
   /**
    * Teleport target passed to {@link GhostPortal} when `portal` is `true`.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
 }
 
 /** Props for {@link GhostDrawerContent}. */
@@ -154,9 +154,9 @@ export interface GhostDrawerContentProps {
   portal?: boolean
   /**
    * Teleport target passed to {@link GhostPortal} when `portal` is `true`.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
 }
 
 /** Props for {@link GhostDrawerTitle}. */
@@ -242,21 +242,29 @@ export interface UseGhostDrawerOptions {
   side?: MaybeRefOrGetter<GhostDrawerSide | undefined>
   /** Explicit writing direction; `undefined` defers to DOM resolution. */
   dir?: MaybeRefOrGetter<GhostDrawerDirection | undefined>
+  /** Called with the open state that was asked for. */
   onOpenChange?: (open: boolean) => void
 }
 
 /** Reactive state and helpers returned by {@link useGhostDrawer}. */
 export interface UseGhostDrawerReturn {
+  /** Whether it is open. */
   isOpen: Ref<boolean>
+  /** Whether it blocks the page behind it while open. */
   isModal: ComputedRef<boolean>
   side: ComputedRef<GhostDrawerSide>
   dir: ComputedRef<GhostDrawerDirection | undefined>
   open: () => void
   close: () => void
+  /** Opens it when closed and closes it when open. */
   toggle: () => void
+  /** Id for the element that opens it. */
   triggerId: ComputedRef<string>
+  /** Id for the content element. */
   contentId: ComputedRef<string>
+  /** Id for the title element. */
   titleId: ComputedRef<string>
+  /** Id for the description element. */
   descriptionId: ComputedRef<string>
 }
 

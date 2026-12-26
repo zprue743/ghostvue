@@ -779,6 +779,22 @@ GhostLineChart pointPosition returned a value for point "{key}" that is not a fi
 
 Related: [./components/line-chart.md](./components/line-chart.md)
 
+## GHOST120
+
+**Warning:** GhostLineChart area without zero
+
+GhostLineChart yDomain [{low}, {high}] leaves zero out, so area draws no fill: a fill shows how far a value is above or below zero. Include zero in yDomain, or remove area.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
+## GHOST121
+
+**Warning:** GhostLineChart reference band or marked point dropped
+
+GhostLineChart {prop}[{position}] has {problem}, so it is dropped: it is not drawn and is not in the summary or the table caption.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
 <!-- Reserved range GHOST122–GHOST122: GhostTabs -->
 
 ## GHOST122
@@ -910,6 +926,22 @@ GhostButton has no accessible name, so screen readers announce it only as a butt
 Related: [./components/button.md#icon-only-actions](./components/button.md#icon-only-actions)
 
 <!-- Reserved range GHOST162–GHOST166: GhostDataGrid -->
+
+## GHOST162
+
+**Warning:** GhostDataGrid column with both controls and editable
+
+GhostDataGrid column "{column}" sets controls and editable. A cell with controls has no text editor, so editable is ignored. Remove one of them.
+
+Related: [./components/data-grid.md#cell-controls](./components/data-grid.md#cell-controls)
+
+## GHOST163
+
+**Warning:** GhostDataGrid control without controlTabindex
+
+GhostDataGrid column "{column}" renders a control that Tab reaches while its cell is not entered, so every row adds a Tab stop. Bind context.controlTabindex as tabindex on every control in the cell.
+
+Related: [./components/data-grid.md#cell-controls](./components/data-grid.md#cell-controls)
 
 <!-- Reserved range GHOST170–GHOST179: Form and date components -->
 

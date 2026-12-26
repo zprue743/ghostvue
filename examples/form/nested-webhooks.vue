@@ -21,9 +21,15 @@ import {
   GhostSelectValue,
 } from '@ghostvue/themes'
 
+interface EndpointInput {
+  /** The row's `:key`, so its input and focus follow it when rows change. */
+  id: number
+  url: string
+}
+
 interface WebhooksInput {
   channel: string
-  endpoints: { url: string }[]
+  endpoints: EndpointInput[]
 }
 
 interface WebhooksOutput {
@@ -68,18 +74,25 @@ const webhooksSchema: StandardSchemaV1<WebhooksInput, WebhooksOutput> = {
   },
 }
 
+let nextEndpointId = 0
+
+function createEndpoint(url: string): EndpointInput {
+  nextEndpointId += 1
+  return { id: nextEndpointId, url }
+}
+
 const values = reactive<WebhooksInput>({
   channel: 'billing',
   endpoints: [
-    { url: 'https://hooks.example.com/billing' },
-    { url: 'https://hooks.example.com/backup' },
+    createEndpoint('https://hooks.example.com/billing'),
+    createEndpoint('https://hooks.example.com/backup'),
   ],
 })
 
 const savedMessage = ref('')
 
 function addEndpoint(): void {
-  values.endpoints.push({ url: '' })
+  values.endpoints.push(createEndpoint(''))
 }
 
 function removeEndpoint(index: number): void {
@@ -96,8 +109,8 @@ function handleSave({
 function handleReset(): void {
   values.channel = 'billing'
   values.endpoints = [
-    { url: 'https://hooks.example.com/billing' },
-    { url: 'https://hooks.example.com/backup' },
+    createEndpoint('https://hooks.example.com/billing'),
+    createEndpoint('https://hooks.example.com/backup'),
   ]
   savedMessage.value = ''
 }
@@ -140,7 +153,7 @@ function handleReset(): void {
 
         <div
           v-for="(endpoint, index) in values.endpoints"
-          :key="index"
+          :key="endpoint.id"
           class="webhooks-form__row"
         >
           <GhostField :name="`endpoints.${index}.url`" required>

@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Multiple extends boolean = false">
 import {
   computed,
   nextTick,
@@ -13,9 +13,11 @@ import {
   ghostComboboxContextKey,
   type GhostComboboxExposed,
   type GhostComboboxMessages,
+  type GhostComboboxModelValue,
   type GhostComboboxValue,
 } from './ghost-combobox'
 import { useNativeFormReset } from './form-reset'
+import { useConfigMessages } from './ghost-config-provider'
 import { useGhostCombobox } from './use-ghost-combobox'
 import { warnRenderlessRootAttrs } from './renderless-root-attrs'
 
@@ -31,11 +33,16 @@ if (process.env.NODE_ENV !== 'production') {
   )
 }
 
+// `multiple` has no default entry: `false` is not assignable to `Multiple`. Vue
+// still casts an omitted Boolean prop to `false`.
 const props = withDefaults(
   defineProps<{
     modelValue?: GhostComboboxValue
     defaultValue?: GhostComboboxValue
-    multiple?: boolean
+    // The SFC compiler needs the explicit boolean to cast a bare attribute
+    // to true, as GhostSelect does for `multiple`.
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+    multiple?: Multiple & boolean
     virtualized?: boolean
     search?: string | undefined
     defaultSearch?: string
@@ -54,7 +61,6 @@ const props = withDefaults(
   {
     modelValue: undefined,
     defaultValue: undefined,
-    multiple: false,
     virtualized: false,
     search: undefined,
     defaultSearch: '',
@@ -72,8 +78,10 @@ const props = withDefaults(
   },
 )
 
+const configMessages = useConfigMessages('combobox', () => props.messages)
+
 const emit = defineEmits<{
-  'update:modelValue': [value: GhostComboboxValue]
+  'update:modelValue': [value: GhostComboboxModelValue<Multiple>]
   'update:search': [value: string]
   'update:open': [open: boolean]
   search: [payload: { query: string; requestId: number }]
@@ -99,9 +107,15 @@ const combobox = useGhostCombobox({
   name: () => props.name,
   form: () => props.form,
   placeholder: () => props.placeholder,
-  messages: () => props.messages,
+  messages: () => configMessages.value,
   onValueChange: (value) => {
-    emit('update:modelValue', value)
+    // Sound narrowing: choosing an option writes an array with `multiple` and a
+    // string or `undefined` without it, and a form reset writes the shape of the
+    // mode (`resetValue` in use-ghost-combobox.ts).
+    // ESLint's parser does not apply the SFC `generic` attribute to `emit`, so
+    // it reports this cast as unnecessary. vue-tsc needs it.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- see above
+    emit('update:modelValue', value as GhostComboboxModelValue<Multiple>)
   },
   onSearchChange: (query) => {
     emit('update:search', query)

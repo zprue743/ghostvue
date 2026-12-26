@@ -255,8 +255,7 @@ function forget(ruleId: string): void {
   picked.delete(ruleId)
 }
 
-function onPick(slot: PersonSlot, value: string | string[] | undefined): void {
-  if (Array.isArray(value)) return
+function onPick(slot: PersonSlot, value: string | undefined): void {
   const person = people.find((candidate) => candidate.id === value)
   if (person) picked.set(slot.rule.id, person.name)
   else picked.delete(slot.rule.id)

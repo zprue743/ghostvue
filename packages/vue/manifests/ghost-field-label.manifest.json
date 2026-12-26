@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostFieldLabel",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Visible label for the control. It points at the control id, or wraps the control.",
   "summary": "Label that names a form field.",
+  "relations": {
+    "family": "field",
+    "root": "GhostField"
+  },
   "props": [
     {
       "name": "as",
@@ -45,6 +49,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Label text. A required marker follows it when the field is required."
     }
@@ -69,6 +74,26 @@
       "description": "Focuses the rendered element."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "label"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostField"
+        ],
+        "required": true,
+        "description": "Ids, description and invalid state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

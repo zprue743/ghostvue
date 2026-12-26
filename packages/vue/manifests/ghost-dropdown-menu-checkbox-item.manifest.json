@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDropdownMenuCheckboxItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Item with an on or off state. Toggling it keeps the menu open.",
   "summary": "Menu option that turns a setting on or off.",
+  "relations": {
+    "family": "dropdown-menu",
+    "root": "GhostDropdownMenu"
+  },
   "props": [
     {
       "name": "as",
@@ -64,6 +68,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Item label and optional decorative graphics."
     }
@@ -87,6 +92,28 @@
       "type": "(options?: FocusOptions) => void",
       "description": "Focuses the rendered element."
     }
+  ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDropdownMenu"
+        ],
+        "required": false,
+        "description": "Closes the menu after a choice."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001"
   ],
   "styling": {
     "parts": [

@@ -83,9 +83,9 @@ export interface GhostDialogOverlayProps {
   portal?: boolean
   /**
    * Teleport target passed to {@link GhostPortal} when `portal` is `true`.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
 }
 
 /** Props for {@link GhostDialogContent}. */
@@ -119,9 +119,9 @@ export interface GhostDialogContentProps {
   portal?: boolean
   /**
    * Teleport target passed to {@link GhostPortal} when `portal` is `true`.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
   /**
    * Gates the first focus-scope activation (initial focus and, when modal,
    * the focus trap) of each opening. Set it to `false` while content still
@@ -231,19 +231,27 @@ export interface UseGhostDialogOptions {
   open?: MaybeRefOrGetter<boolean | undefined>
   defaultOpen?: MaybeRefOrGetter<boolean | undefined>
   modal?: MaybeRefOrGetter<boolean | undefined>
+  /** Called with the open state that was asked for. */
   onOpenChange?: (open: boolean) => void
 }
 
 /** Reactive state and helpers returned by {@link useGhostDialog}. */
 export interface UseGhostDialogReturn {
+  /** Whether it is open. */
   isOpen: Ref<boolean>
+  /** Whether it blocks the page behind it while open. */
   isModal: ComputedRef<boolean>
   open: () => void
   close: () => void
+  /** Opens it when closed and closes it when open. */
   toggle: () => void
+  /** Id for the element that opens it. */
   triggerId: ComputedRef<string>
+  /** Id for the content element. */
   contentId: ComputedRef<string>
+  /** Id for the title element. */
   titleId: ComputedRef<string>
+  /** Id for the description element. */
   descriptionId: ComputedRef<string>
 }
 

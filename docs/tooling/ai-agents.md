@@ -334,7 +334,10 @@ import headless from '@ghostvue/vue/manifest.json' with { type: 'json' }
 import themed from '@ghostvue/themes/manifest.json' with { type: 'json' }
 ```
 
-Both files are manifest collections. The schemas they follow ship in
+Both files are manifest collections. Besides the manifests, each lists the
+components its package exports and the paths to import them from, and the
+headless one lists every public composable with its signature, options and
+result. The schemas they follow ship in
 `@ghostvue/core`:
 
 - `@ghostvue/core/manifest.schema.json` for one manifest

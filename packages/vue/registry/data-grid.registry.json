@@ -40,6 +40,12 @@
       "layer": "headless"
     },
     {
+      "id": "data-grid/cell-controls",
+      "title": "Controls inside cells",
+      "description": "Three controls columns beside a text editor: a status select, a done checkbox, and Archive and Delete buttons that bind controlTabindex, so the grid stays one Tab stop. Enter or F2 moves focus into a cell, Escape moves it back, and deleting a row from its own button focuses the cell that takes its place.",
+      "layer": "themed"
+    },
+    {
       "id": "data-grid/column-layout",
       "title": "Align and size columns",
       "description": "The Amount column sets align: 'end', and CSS on [data-column-id] gives Vendor and Amount a width, so both rules follow their column when the order changes. A long rejection wraps inside the Amount cell and moves no column.",

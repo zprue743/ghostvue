@@ -103,6 +103,8 @@ export interface BarChartReadoutRow<
   TSeries extends BarChartSeries = BarChartSeries,
 > {
   readonly series: TSeries
+  /** Position in the full `series` list, also while others are hidden. */
+  readonly seriesIndex: number
   readonly value: number | undefined
   /** `formatValue` output, or `messages.noData` for a missing value. */
   readonly text: string
@@ -114,6 +116,7 @@ export interface BarChartReadoutSlotProps<
   TSeries extends BarChartSeries = BarChartSeries,
   TPoint extends BarChartPoint = BarChartPoint,
 > {
+  /** The category of the focused or pointer-inspected value. */
   readonly point: TPoint
   /** In `series` order. */
   readonly rows: readonly BarChartReadoutRow<TSeries>[]
@@ -175,6 +178,10 @@ export interface BarChartMessages {
   legendLabel: string
   /** Default empty-state text. "No data to chart" */
   empty: string
+  /** Added to the summary while series are hidden. "Hidden: Design." */
+  hiddenSummary: (hidden: readonly BarChartSeries[]) => string
+  /** Shown in the plot when every series is hidden. "No series shown" */
+  allHidden: string
 }
 
 /** Props for {@link GhostBarChart}. */
@@ -223,9 +230,9 @@ export interface GhostBarChartProps<
     | undefined
   /**
    * Locale of the default formatter. A fixed default keeps server and client text equal.
-   * @default 'en-US'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.
    */
-  locale?: string
+  locale?: string | undefined
   /**
    * Plot and arrow direction. When omitted, read from the root's computed
    * `direction` in the browser; server markup is LTR.
@@ -263,6 +270,26 @@ export interface GhostBarChartProps<
    * @default { width: 640, height: 320 }
    */
   initialSize?: BarChartSize
+  /**
+   * Turns the legend into a toolbar with a toggle button for each series.
+   * @default false
+   */
+  interactiveLegend?: boolean
+  /**
+   * Keys of the series that are not shown (`v-model:hiddenSeries`). A hidden
+   * series leaves everything but the legend. Unknown keys are kept and ignored.
+   */
+  hiddenSeries?: readonly BarChartSeriesKey[] | undefined
+  /**
+   * Hidden series to start with when `hiddenSeries` is not bound.
+   * @default []
+   */
+  defaultHiddenSeries?: readonly BarChartSeriesKey[]
+  /**
+   * The point inspected in another chart. Shows its guide and readout here, and
+   * moves no focus. Set it from the other chart's `inspect`.
+   */
+  linkedPoint?: BarChartPointKey | undefined
   /** Overrides for labels and announcements, merged over the English defaults. */
   messages?: Partial<BarChartMessages> | undefined
 }
@@ -279,6 +306,13 @@ export interface GhostBarChartEmits<
   activate: [activation: BarChartActivation<TSeries, TPoint>]
   /** The disclosure button was pressed. The chart never opens or closes the table by itself. */
   'update:valuesTableOpen': [open: boolean]
+  /** A legend button was pressed. Always a new array. */
+  'update:hiddenSeries': [hidden: BarChartSeriesKey[]]
+  /**
+   * The user inspected another observation in this chart by pointer or focus, or
+   * stopped (`undefined`). Never emitted for `linkedPoint`.
+   */
+  inspect: [ref: BarChartPointRef | undefined]
 }
 
 /** Slots of {@link GhostBarChart}. */

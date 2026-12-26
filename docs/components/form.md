@@ -42,8 +42,8 @@ Map server validation errors back to fields with `setFieldErrors`, or to a
 [`GhostInlineAlert`](./inline-alert.md) with `setFormErrors`. Both helpers come
 with the submit event and are also on the [template ref](#template-ref). The
 submit event's `setFieldErrors` does nothing once the user has changed that
-field, or moved or removed its list row, since submitting, so a slow response
-never marks the new value as wrong.
+field, or removed its list row, since submitting, so a slow response never marks
+the new value as wrong. If the row only moved, the error goes to its new place.
 
 An error you set on a field stays until a check runs after that field has changed,
 so correcting the name does not hide "This email is taken". An error on the form stays
@@ -63,6 +63,19 @@ A [date picker](/components/date-picker#use-with-ghostform) in a named field
 adds its own errors to that field, such as a rejected range or an uncommitted
 draft. They block submit and appear in `fieldErrors` and `issues`, but the
 picker owns them, so `clearErrors` and `setFieldErrors` leave them in place.
+
+### Lists
+
+Change a list with ordinary array methods, such as `push`, `splice` or a sort. Errors,
+touched state and focus belong to the row object, not to its position, so they
+follow a row that moves and go with a row that is removed.
+
+- Give each row a stable `:key`, such as an ID in the row. With the index as the key,
+  Vue keeps the elements in place and changes their content, so focus stays at the
+  position.
+- Keep the same row objects. If you replace the rows with copies, or the list holds
+  plain strings or numbers, the form cannot recognize a row, and its state stays at
+  the position.
 
 ## What choice controls submit {#native-form-entries}
 
@@ -172,16 +185,16 @@ state and race invariants.
 
 <!-- Source: packages/vue/manifests/ghost-form.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop                   | Type                                | Default    | Description                                                                           |
-| ---------------------- | ----------------------------------- | ---------- | ------------------------------------------------------------------------------------- |
-| `focusInvalidOnSubmit` | `boolean`                           | `true`     | Moves focus after DOM flush to the first focusable invalid control when submit fails. |
-| `initialIssues`        | `readonly StandardSchemaV1.Issue[]` | —          | Optional seed issues partitioned synchronously at setup without calling `validate()`. |
-| `novalidate`           | `boolean`                           | `true`     | Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation.      |
-| `revalidateOn`         | `GhostFormValidateTrigger`          | `"change"` | Trigger that re-validates a field once it has visible issues or after submit.         |
-| `schema`               | `TSchema`                           | Required   | Standard Schema v1 validator (`schema['~standard'].version === 1`).                   |
-| `schemaOptions`        | `StandardSchemaV1.Options`          | —          | Optional vendor options forwarded as the second argument to `validate()`.             |
-| `validateOn`           | `GhostFormValidateTrigger`          | `"submit"` | Trigger that first reveals issues on an untouched field before the first submit.      |
-| `values`               | `NoInfer<TValues>`                  | Required   | Consumer-owned input state passed to `schema['~standard'].validate`.                  |
+| Prop                   | Type                                 | Default    | Description                                                                           |
+| ---------------------- | ------------------------------------ | ---------- | ------------------------------------------------------------------------------------- |
+| `focusInvalidOnSubmit` | `boolean`                            | `true`     | Moves focus after DOM flush to the first focusable invalid control when submit fails. |
+| `initialIssues`        | `readonly StandardSchemaV1.Issue[]`  | —          | Optional seed issues partitioned synchronously at setup without calling `validate()`. |
+| `novalidate`           | `boolean`                            | `true`     | Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation.      |
+| `revalidateOn`         | `GhostFormValidateTrigger`           | `"change"` | Trigger that re-validates a field once it has visible issues or after submit.         |
+| `schema`               | `StandardSchemaV1<unknown, unknown>` | Required   | Standard Schema v1 validator (`schema['~standard'].version === 1`).                   |
+| `schemaOptions`        | `StandardSchemaV1.Options`           | —          | Optional vendor options forwarded as the second argument to `validate()`.             |
+| `validateOn`           | `GhostFormValidateTrigger`           | `"submit"` | Trigger that first reveals issues on an untouched field before the first submit.      |
+| `values`               | `NoInfer<TValues>`                   | Required   | Consumer-owned input state passed to `schema['~standard'].validate`.                  |
 
 | Event     | Payload                                                                  | Description                                                                                                  |
 | --------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
@@ -189,9 +202,9 @@ state and race invariants.
 | `reset`   | `Event \| null`                                                          | Emitted after imperative reset() or a non-cancelled native form reset completes.                             |
 | `submit`  | `GhostFormSubmitPayload<StandardSchemaV1.InferOutput<TSchema>, TValues>` | Emitted with transformed schema output and waitUntil/setFieldErrors helpers when submit validation succeeds. |
 
-| Slot      | Slot props | Description                                                                           |
-| --------- | ---------- | ------------------------------------------------------------------------------------- |
-| `default` | —          | Form controls, GhostField instances, and action buttons receiving GhostFormSlotProps. |
+| Slot      | Slot props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Description                                                                           |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `default` | `blurField: (path: GhostFormFieldPath<TValues>) => void`, `clearErrors: (path?: GhostFormFieldPath<TValues>) => void`, `fieldErrors: Readonly<Record<string, readonly string[]>>`, `fieldProps: (path: GhostFormFieldPath<TValues>) => GhostFormFieldBindings`, `formErrors: readonly string[]`, `getFieldError: (path: GhostFormFieldPath<TValues>) => string \| undefined`, `getFieldErrors: (path: GhostFormFieldPath<TValues>) => readonly string[]`, `getFieldIssues: (path: GhostFormFieldPath<TValues>) => readonly StandardSchemaV1.Issue[]`, `hasSubmitted: boolean`, `isDirty: boolean`, `isFieldDirty: (path: GhostFormFieldPath<TValues>) => boolean`, `isFieldInvalid: (path: GhostFormFieldPath<TValues>) => boolean`, `isFieldTouched: (path: GhostFormFieldPath<TValues>) => boolean`, `isInvalid: boolean`, `isPending: boolean`, `isSubmitting: boolean`, `issues: readonly StandardSchemaV1.Issue[]`, `isValid: boolean`, `isValidating: boolean`, `reset: () => void`, `setFieldErrors: (path: (string & {}) \| GhostFormFieldPath<TValues>, messages: readonly string[]) => void`, `setFormErrors: (messages: readonly string[]) => void`, `submit: (event?: SubmitEvent \| null) => Promise<GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>`, `submitCount: number`, `touchField: (path: GhostFormFieldPath<TValues>) => void`, `validate: () => Promise<GhostFormValidateResult<StandardSchemaV1.InferOutput<TSchema>>>`, `validateField: (path: GhostFormFieldPath<TValues>) => Promise<readonly StandardSchemaV1.Issue[]>` | Form controls, GhostField instances, and action buttons receiving GhostFormSlotProps. |
 
 <!-- @generated docs-api:vue/ghost-form end -->
 

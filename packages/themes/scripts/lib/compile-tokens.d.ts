@@ -11,15 +11,6 @@ export const DENSITY_ATTRIBUTE: string
 export const ROUNDNESS_TOKEN_NAME: string
 export const ROUNDNESS_VAR: string
 
-export interface TokenSource {
-  file: string
-  tier: 'primitive' | 'semantic'
-  overlayMode?: 'light' | 'dark'
-  overlayDensity?: 'compact' | 'spacious'
-}
-
-export const TOKEN_SOURCES: readonly TokenSource[]
-
 export interface CompiledToken {
   name: string
   type: string
@@ -58,11 +49,11 @@ export interface TokenManifest {
 export interface CompiledTokens {
   tokens: CompiledToken[]
   css: string
-  typescript: string
   manifest: TokenManifest
-  docsMarkdown: string
 }
 
+export function isPlainObject(value: unknown): value is Record<string, unknown>
+export function semanticTokens(tokens: CompiledToken[]): CompiledToken[]
 export function cssVariableName(tokenName: string): string
 export function usesRoundness(token: CompiledToken): boolean
 export function densityCssValue(
@@ -89,41 +80,10 @@ export function renderTokenCss(
   tokens: CompiledToken[],
   options?: CompileTokenOptions,
 ): string
-export function renderTokenTypescript(tokens: CompiledToken[]): string
 export function renderTokenManifest(
   tokens: CompiledToken[],
   options?: CompileTokenOptions,
 ): TokenManifest
-export function renderTokenDocs(tokens: CompiledToken[]): string
-export function serializeJson(value: unknown): string
-export function loadTokenDocuments(
-  tokensDir: string,
-  sources?: readonly TokenSource[],
-): Promise<TokenDocument[]>
-export function compileThemeTokens(tokensDir: string): Promise<
-  CompiledTokens & {
-    manifestJson: string
-    rampsJson: string | null
-  }
->
-export function themeTokenOutputPaths(
-  packageRoot: string,
-  docsPath: string,
-): {
-  ramps: string
-  css: string
-  typescript: string
-  manifest: string
-  docs: string
-}
-export function writeThemeTokenOutputs(options: {
-  packageRoot: string
-  docsPath: string
-}): Promise<{
-  compiled: CompiledTokens & { manifestJson: string; rampsJson: string | null }
-  paths: ReturnType<typeof themeTokenOutputPaths>
-}>
-
 export const THEME_LAYER: string
 export const SHARED_PALETTE_LAYER: string
 export const PALETTE_LAYER: string

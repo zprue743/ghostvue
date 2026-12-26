@@ -1,0 +1,176 @@
+import { h, type Component, type FunctionalComponent } from 'vue'
+
+import {
+  CalendarDate,
+  GhostButton,
+  GhostCheckbox,
+  GhostCheckboxCard,
+  GhostCheckboxGroup,
+  GhostCombobox,
+  GhostComboboxContent,
+  GhostComboboxInput,
+  GhostComboboxOption,
+  GhostDatePicker,
+  GhostDatePickerInput,
+  GhostFileUpload,
+  GhostFileUploadTrigger,
+  GhostInput,
+  GhostNumberInput,
+  GhostRadioCard,
+  GhostRadioGroup,
+  GhostRadioGroupItem,
+  GhostSelect,
+  GhostSelectContent,
+  GhostSelectOption,
+  GhostSelectTrigger,
+  GhostSelectValue,
+  GhostSlider,
+  GhostSwitch,
+  GhostTagsInput,
+  GhostTextarea,
+} from '@ghostvue/vue'
+
+/**
+ * One submitting component of `/manifest-forms.html`. The spec compares what
+ * each one does in a real form with the `form` record of its manifest.
+ */
+export interface ManifestFormCase {
+  /** Component that takes the name, the value and the reset. */
+  component: Component
+  /** Props of every instance, such as an accessible name. */
+  props?: Record<string, unknown>
+  /** Default value, and another one that `v-model` starts with. */
+  initial?: unknown
+  other?: unknown
+  /** Rendered with the `form` attribute when the case is one group item. */
+  children?: FunctionalComponent<{ form?: string }>
+}
+
+const label = { 'aria-label': 'Control' }
+
+const options = ['a', 'b']
+
+const select: ManifestFormCase = {
+  component: GhostSelect,
+  initial: 'a',
+  other: 'b',
+  children: () => [
+    h(GhostSelectTrigger, label, () => h(GhostSelectValue)),
+    h(GhostSelectContent, null, () =>
+      options.map((value) => h(GhostSelectOption, { value }, () => value)),
+    ),
+  ],
+}
+
+const combobox: ManifestFormCase = {
+  component: GhostCombobox,
+  initial: 'a',
+  other: 'b',
+  children: () => [
+    h(GhostComboboxInput, label),
+    h(GhostComboboxContent, null, () =>
+      options.map((value) => h(GhostComboboxOption, { value }, () => value)),
+    ),
+  ],
+}
+
+const datePicker: ManifestFormCase = {
+  component: GhostDatePicker,
+  initial: new CalendarDate(2026, 1, 1),
+  other: new CalendarDate(2026, 1, 2),
+  children: () => h(GhostDatePickerInput, label),
+}
+
+/** `owner` is what gets the `form` attribute: the group, or each item. */
+const group = (
+  component: Component,
+  item: Component,
+  owner: 'group' | 'item',
+): ManifestFormCase => ({
+  component,
+  props: label,
+  initial: component === GhostCheckboxGroup ? ['a'] : 'a',
+  other: component === GhostCheckboxGroup ? ['b'] : 'b',
+  children: ({ form }) =>
+    options.map((value) =>
+      h(
+        item,
+        {
+          value,
+          'aria-label': value,
+          ...(owner === 'item' ? { form } : {}),
+        },
+        () => value,
+      ),
+    ),
+})
+
+/**
+ * Keys are component names. A key such as `GhostSelect multiple` covers an
+ * `exceptions` entry whose `when` is the text after the name. Group items and
+ * cards submit through their group.
+ */
+export const manifestFormCases: Readonly<Record<string, ManifestFormCase>> = {
+  GhostButton: {
+    component: GhostButton,
+    props: { type: 'submit' },
+    children: () => 'Send',
+  },
+  GhostCheckbox: {
+    component: GhostCheckbox,
+    props: label,
+    initial: true,
+    other: false,
+  },
+  GhostCheckboxCard: group(GhostCheckboxGroup, GhostCheckboxCard, 'item'),
+  GhostCheckboxGroup: group(GhostCheckboxGroup, GhostCheckbox, 'group'),
+  GhostCombobox: combobox,
+  GhostDatePicker: datePicker,
+  GhostFileUpload: {
+    component: GhostFileUpload,
+    initial: [new File(['a'], 'a.txt')],
+    other: [new File(['b'], 'b.txt')],
+    children: () => h(GhostFileUploadTrigger, null, () => 'Choose files'),
+  },
+  GhostInput: {
+    component: GhostInput,
+    props: label,
+    initial: 'a',
+    other: 'b',
+  },
+  GhostNumberInput: {
+    component: GhostNumberInput,
+    props: label,
+    initial: 1,
+    other: 2,
+  },
+  GhostRadioCard: group(GhostRadioGroup, GhostRadioCard, 'item'),
+  GhostRadioGroup: group(GhostRadioGroup, GhostRadioGroupItem, 'group'),
+  GhostRadioGroupItem: group(GhostRadioGroup, GhostRadioGroupItem, 'item'),
+  GhostSelect: select,
+  'GhostSelect multiple': {
+    ...select,
+    props: { multiple: true },
+    initial: ['a'],
+    other: ['b'],
+  },
+  GhostSlider: { component: GhostSlider, props: label, initial: 1, other: 2 },
+  GhostSwitch: {
+    component: GhostSwitch,
+    props: label,
+    initial: true,
+    other: false,
+  },
+  GhostTagsInput: {
+    component: GhostTagsInput,
+    props: label,
+    initial: ['a'],
+    other: ['b'],
+  },
+  GhostTextarea: {
+    component: GhostTextarea,
+    props: label,
+    initial: 'a',
+    other: 'b',
+  },
+}

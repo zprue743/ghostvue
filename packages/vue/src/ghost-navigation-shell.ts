@@ -89,9 +89,9 @@ export interface GhostNavigationShellPanelProps {
   closeLabel?: string
   /**
    * Where the drawer is teleported. Unused by the rail.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
 }
 
 /** Props passed to the {@link GhostNavigationShellPanel} default slot. */

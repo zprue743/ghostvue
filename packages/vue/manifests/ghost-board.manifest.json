@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostBoard",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless board over app-owned columns and cards: columns render as headed sections and cards as ordered lists inside one named, focusable scroll region. Each movable card offers a native Move to… button that opens a modal dialog with Column and Position fields; confirming calls requestMove once with stable IDs ({ cardId, fromColumnId, toColumnId, placement }) and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. Pointer and touch dragging (pointerDrag, on by default; false turns it off) ends in the same requestMove; Move to… stays the keyboard and assistive-technology path. The drag hooks show nothing without CSS: the @ghostvue/themes/recipes/board.css recipe or your own rules style them. The board never sorts, clones or mutates records, keeps focus on a card by ID through reorders, and announces outcomes. Screen reader review of dragging with NVDA and Firefox and with VoiceOver and Safari is pending.",
   "summary": "Headless issue board with an accessible Move to… dialog.",
+  "relations": {
+    "family": "board",
+    "root": "GhostBoard"
+  },
+  "typeParameters": [
+    {
+      "name": "TCard",
+      "constraint": "BoardCard",
+      "description": "Inferred from `cards`."
+    }
+  ],
   "props": [
     {
       "name": "cards",
@@ -61,9 +72,8 @@
     {
       "name": "portalTo",
       "type": "GhostPortalTarget",
-      "default": "body",
       "required": false,
-      "description": "Teleport target for the dialog and its select lists, so they can render\ninside a theme scope.",
+      "description": "Teleport target for the dialog and its select lists, so they can render\ninside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
       "deprecated": false
     },
     {
@@ -86,11 +96,36 @@
   "slots": [
     {
       "name": "card",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "BoardCardSlotProps<TCard>",
+      "props": [
+        {
+          "name": "card",
+          "type": "TCard",
+          "description": "The app's card record, unchanged."
+        },
+        {
+          "name": "moveError",
+          "type": "string | undefined",
+          "description": "The reason from a rejection that arrived after the dialog closed."
+        },
+        {
+          "name": "pending",
+          "type": "boolean",
+          "description": "`true` while a request for this card is outstanding."
+        },
+        {
+          "name": "position",
+          "type": "BoardPosition",
+          "description": "The card's 1-based position among the cards supplied for its column."
+        }
+      ],
       "description": "Card content. May hold the app's own links and buttons. Bindings: `BoardCardSlotProps<TCard>` (`card`, `position`, `pending`, `moveError`). Default: `card.title`."
     },
     {
       "name": "columnEmpty",
+      "receivesBindings": true,
+      "bindingType": "BoardColumnSlotProps",
       "props": [
         {
           "name": "column",
@@ -107,6 +142,8 @@
     },
     {
       "name": "columnHeading",
+      "receivesBindings": true,
+      "bindingType": "BoardColumnSlotProps",
       "props": [
         {
           "name": "column",
@@ -123,6 +160,7 @@
     },
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Content of the scroll region when `columns` is empty."
     }
@@ -146,6 +184,27 @@
       "type": "(id: BoardCardId, initial?: import('./ghost-board').BoardMoveInitial) => boolean",
       "description": "Opens Move to… for the card, as its button does, so an app menu or\nshortcut can start a move. `initial` preselects a destination column and\noptionally a placement; it is validated like a suggestion and still\nneeds confirmation. `false` when the card is not shown, is not movable,\n`requestMove` is not bound, or a dialog is already open."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div",
+    "attributesPart": "region"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "conditional"
+  },
+  "warnings": [
+    "GHOST051",
+    "GHOST052",
+    "GHOST053",
+    "GHOST054",
+    "GHOST055",
+    "GHOST056",
+    "GHOST123"
   ],
   "styling": {
     "parts": [

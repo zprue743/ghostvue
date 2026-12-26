@@ -1,11 +1,31 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCombobox",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless editable combobox with list autocomplete, consumer-owned filtering, async loading hooks, and single or multiple selection.",
   "summary": "Text field with a filtered list of suggestions to choose from.",
+  "relations": {
+    "family": "combobox",
+    "root": "GhostCombobox",
+    "members": [
+      "GhostComboboxInput",
+      "GhostComboboxTrigger",
+      "GhostComboboxContent",
+      "GhostComboboxOption",
+      "GhostComboboxGroup",
+      "GhostComboboxLabel",
+      "GhostComboboxEmpty"
+    ]
+  },
+  "typeParameters": [
+    {
+      "name": "Multiple",
+      "constraint": "boolean",
+      "description": "Inferred from `multiple`."
+    }
+  ],
   "props": [
     {
       "name": "allowDeselect",
@@ -86,9 +106,8 @@
     {
       "name": "multiple",
       "type": "boolean",
-      "default": false,
       "required": false,
-      "description": "Multi-select toggles membership in `string[]`.",
+      "description": "Selects several options. The model is then a `string[]`, else a `string`. Default `false`.",
       "deprecated": false
     },
     {
@@ -132,7 +151,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Set when only a window of options is rendered. The highlight then moves only among mounted options.",
+      "description": "No effect. For a long list, render the first matches only and let people type to narrow it.",
       "deprecated": false
     }
   ],
@@ -166,6 +185,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Container content."
     }
@@ -189,6 +209,26 @@
       "type": "(options?: FocusOptions) => void",
       "description": "Focuses the input."
     }
+  ],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "hidden-input",
+    "externalOwner": true,
+    "emptySubmission": "empty-string",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST124"
   ],
   "styling": {
     "parts": [

@@ -39,7 +39,12 @@ const props = withDefaults(
 )
 
 defineSlots<{
-  default(props: { active: boolean; target: string }): unknown
+  default(props: {
+    /** The link's section is the active one. */
+    active: boolean
+    /** Id of the section, without `#`. */
+    target: string
+  }): unknown
 }>()
 
 const attrs = useAttrs()

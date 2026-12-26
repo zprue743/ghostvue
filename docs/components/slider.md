@@ -174,6 +174,9 @@ Select on these attributes instead of element structure. They are stable public 
 
 ## API
 
+Inside a [config provider](./config-provider.md), the direction follows the provider until
+the component mounts and can read its own.
+
 <!-- @generated docs-api:vue/ghost-slider begin -->
 
 <!-- Source: packages/vue/manifests/ghost-slider.manifest.json. Run pnpm docs:api:write after it changes. -->
@@ -190,7 +193,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `name`         | `string`                     | —              | Primary hidden field name.                                                                                                                                                                                      |
 | `nameMax`      | `string`                     | —              | High thumb name when `range` is true.                                                                                                                                                                           |
 | `orientation`  | `'horizontal' \| 'vertical'` | `"horizontal"` | Axis and keyboard mapping.                                                                                                                                                                                      |
-| `range`        | `Range`                      | —              | Two-thumb interval mode. Defaults to `false`. Sets the `update:modelValue` payload: a `number` when omitted, a `readonly [number, number]` tuple when `true`, and `GhostSliderValue` when bound to a `boolean`. |
+| `range`        | `boolean`                    | —              | Two-thumb interval mode. Defaults to `false`. Sets the `update:modelValue` payload: a `number` when omitted, a `readonly [number, number]` tuple when `true`, and `GhostSliderValue` when bound to a `boolean`. |
 | `step`         | `number`                     | `1`            | Snap increment.                                                                                                                                                                                                 |
 | `valueText`    | `string`                     | —              | `aria-valuetext` for single-thumb mode.                                                                                                                                                                         |
 

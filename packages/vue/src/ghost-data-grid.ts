@@ -31,7 +31,10 @@ export interface DataGridColumnDef<TData> {
   header: string
   accessorKey?: keyof TData & string
   accessorFn?: (row: TData, index: number) => unknown
-  /** Display render hook, invoked as `cell(context)`. Never renders the editor. */
+  /**
+   * Display render hook, invoked as `cell(context)`. Never renders the editor.
+   * Set `controls` when it renders buttons, inputs or links.
+   */
   cell?: (context: DataGridCellContext<TData>) => VNodeChild
   /** Renders this column's body cells as `rowheader`. At most one column. @default false */
   rowHeader?: boolean
@@ -57,6 +60,14 @@ export interface DataGridColumnDef<TData> {
    * @default undefined (no `data-align`; cells keep the inherited alignment)
    */
   align?: DataGridColumnAlign | undefined
+  /**
+   * The column's cells hold controls that the app renders in `cell`. `Enter`
+   * or `F2` moves focus from the cell to its first control and `Escape` moves
+   * it back. Bind `context.controlTabindex` as `tabindex` on every control.
+   * Such a column has no text editor, and `editable` is ignored.
+   * @default false
+   */
+  controls?: boolean
   /** Opaque consumer metadata; the grid never reads it. */
   meta?: Record<string, unknown>
 }
@@ -79,6 +90,8 @@ export interface DataGridCellContext<TData> {
   editable: boolean
   /** Message of the matching `cellErrors` entry, if any. */
   error: string | undefined
+  /** Bind as `tabindex` on every control in a `controls` cell. */
+  controlTabindex: 0 | -1
 }
 
 export interface DataGridEditorLabelContext<TData> {
@@ -132,6 +145,7 @@ export interface UseGhostDataGridOptions<TData> {
    * @default false
    */
   editOnType?: MaybeRefOrGetter<boolean | undefined>
+  /** Called when a person confirms a changed cell. Save the value here. */
   onEditRequest?: (request: DataGridEditRequest) => void
 }
 
@@ -143,13 +157,17 @@ export interface UseGhostDataGridReturn<TData> {
   activeCell: Readonly<Ref<DataGridCellKey | null>>
   /** Cell whose editor is open, or `null` in navigation mode. */
   editingCell: Readonly<Ref<DataGridCellKey | null>>
+  /** Whether a cell can be edited. */
   isEditable: (cell: DataGridCellKey) => boolean
   /** Text for the polite status element rendered beside the grid. */
   statusMessage: Readonly<Ref<string>>
   /** Attribute and listener bags for custom markup. */
   getGridProps: () => Record<string, unknown>
+  /** Attributes for a row. */
   getRowProps: (rowId: DataTableRowId) => Record<string, unknown>
+  /** Attributes and listeners for a cell. */
   getCellProps: (cell: DataGridCellKey) => Record<string, unknown>
+  /** Attributes and listeners for the editor of a cell. */
   getEditorProps: () => Record<string, unknown>
   /**
    * Moves real DOM focus to the cell in navigation mode and makes it the
@@ -157,6 +175,8 @@ export interface UseGhostDataGridReturn<TData> {
    * Never opens the editor. Returns `false` when the cell does not exist.
    */
   focusCell: (cell: DataGridCellKey) => boolean
+  /** For custom markup: the value of `controlTabindex` for a cell. */
+  getControlTabindex: (cell: DataGridCellKey) => 0 | -1
 }
 
 /** Props for {@link GhostDataGrid}. */

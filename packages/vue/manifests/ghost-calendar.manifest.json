@@ -1,11 +1,23 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCalendar",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless calendar root for a locale-aware month grid. Manages single-date or range selection of CalendarDate values, the visible month, and min, max, and unavailable dates.",
   "summary": "Month grid for picking a date or a date range.",
+  "relations": {
+    "family": "calendar",
+    "root": "GhostCalendar",
+    "members": [
+      "GhostCalendarHeader",
+      "GhostCalendarHeading",
+      "GhostCalendarPrevButton",
+      "GhostCalendarNextButton",
+      "GhostCalendarGrid",
+      "GhostCalendarCell"
+    ]
+  },
   "props": [
     {
       "name": "defaultValue",
@@ -39,9 +51,8 @@
     {
       "name": "locale",
       "type": "string",
-      "default": "en-US",
       "required": false,
-      "description": "BCP 47 locale for month, weekday, and full-date labels, and for the default week start.",
+      "description": "BCP 47 locale for month, weekday, and full-date labels, and for the default week start. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
       "deprecated": false
     },
     {
@@ -119,6 +130,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
       "props": [
         {
           "name": "modelValue",
@@ -146,6 +158,19 @@
       "type": "HTMLElement | null",
       "description": "Always `null`: the root is renderless. Use the grid or a part ref for DOM access."
     }
+  ],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001"
   ],
   "styling": {
     "parts": [

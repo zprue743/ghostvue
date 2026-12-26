@@ -155,9 +155,9 @@ export interface GhostCommandPaletteOverlayProps {
   portal?: boolean
   /**
    * Teleport target when `portal` is `true`.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
 }
 
 /** Props for {@link GhostCommandPaletteContent}. */
@@ -184,9 +184,9 @@ export interface GhostCommandPaletteContentProps {
   portal?: boolean
   /**
    * Teleport target when `portal` is `true`.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
   /**
    * Gates the first focus-scope activation of each opening (see
    * `GhostDialogContent`).
@@ -346,9 +346,13 @@ export interface UseGhostCommandPaletteOptions {
   closeOnSelect?: MaybeRefOrGetter<boolean | undefined>
   closeOnEscape?: MaybeRefOrGetter<boolean | undefined>
   messages?: MaybeRefOrGetter<GhostComboboxMessages | undefined>
+  /** Called with the open state that was asked for. */
   onOpenChange?: (open: boolean) => void
+  /** Called with the new search text. */
   onSearchChange?: (query: string) => void
+  /** Called when the search text changes, for example to load results. */
   onSearch?: (payload: GhostCommandPaletteSearchPayload) => void
+  /** Called when a command is chosen. */
   onCommand?: (payload: GhostCommandPaletteCommandPayload) => void
 }
 
@@ -368,6 +372,7 @@ export interface UseGhostCommandPaletteReturn {
   searchValue: Ref<string>
   loading: ComputedRef<boolean>
   disabled: ComputedRef<boolean>
+  /** Whether it blocks the page behind it while open. */
   isModal: ComputedRef<boolean>
   closeOnEscape: ComputedRef<boolean>
   /** Opens the palette unless `disabled`. */
@@ -386,15 +391,21 @@ export interface UseGhostCommandPaletteReturn {
   setSearchFromInput: (query: string) => void
   /** Dialog shell state consumed by trigger, overlay, content, and title. */
   dialog: GhostCommandPaletteDialogContext
+  /** Id of the search input. */
   inputId: ComputedRef<string>
+  /** Id for the list element. */
   listId: ComputedRef<string>
+  /** The search input after mount. */
   inputElement: Ref<HTMLElement | null>
+  /** Sets the search input element. */
   setInputElement: (element: HTMLElement | null) => void
+  /** Sets the id of the search input. */
   setInputId: (id: string | null) => void
   /** Called from `focusout` on the content; closes a non-modal palette (C4). */
   notifyFocusOut: (event: FocusEvent) => void
   /** True while a focus-departure close must not restore focus. */
   focusRestoreSuppressed: Ref<boolean>
+  /** Adds an item. Call it when the item mounts. */
   registerItem: (
     id: string,
     textValue: string,
@@ -402,19 +413,33 @@ export interface UseGhostCommandPaletteReturn {
     optionId: string,
     getElement: () => HTMLElement | null,
   ) => void
+  /** Removes an item. Call it when the item unmounts. */
   unregisterItem: (id: string) => void
+  /** Updates whether a registered item is disabled. */
   setItemDisabled: (id: string, disabled: boolean) => void
+  /** Updates the text of a registered item. */
   setItemTextValue: (id: string, textValue: string) => void
+  /** Whether an item with this id is registered. */
   isItemRegistered: (id: string) => boolean
+  /** Whether the item with this id is disabled. */
   isItemDisabled: (id: string) => boolean
+  /** Number of registered items. */
   itemCount: ComputedRef<number>
+  /** Id of the active item. */
   activeItemId: Ref<string | undefined>
+  /** Element id of the active item, for `aria-activedescendant`. */
   activeDescendantId: ComputedRef<string | undefined>
+  /** Moves the active item: 1 for the next one, -1 for the previous one. */
   moveActive: (direction: 1 | -1) => void
+  /** Makes the first enabled item active. */
   moveActiveFirst: () => void
+  /** Makes the last enabled item active. */
   moveActiveLast: () => void
+  /** Makes the item with this id active. */
   setActiveItem: (id: string | undefined) => void
+  /** Text for the live region. */
   announceMessage: Ref<string>
+  /** Attributes for the live region that announces changes. */
   liveRegionProps: ComputedRef<GhostComboboxLiveRegionProps>
 }
 

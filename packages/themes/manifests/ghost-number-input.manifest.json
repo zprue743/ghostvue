@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostNumberInput",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostNumberInput. Forwards behavioral props and adds size and block layout hooks. class and style go to a frame around the whole control; other attributes reach the text input.",
   "summary": "Styled number field with step buttons and sizes.",
+  "relations": {
+    "family": "number-input",
+    "root": "GhostNumberInput",
+    "wraps": {
+      "name": "GhostNumberInput",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "modelValue",
@@ -48,7 +56,7 @@
       "name": "locale",
       "type": "string",
       "required": false,
-      "description": "Intl locale forwarded to the unstyled spinbutton.",
+      "description": "Intl locale forwarded to the unstyled spinbutton. When not set, the nearest `GhostConfigProvider` decides, then the runtime default.",
       "deprecated": false
     },
     {

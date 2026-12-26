@@ -1,15 +1,24 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostIcon",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostIcon with the same props and slot. Importing it loads the default stylesheet, which sizes the icon from the text or control around it.",
   "summary": "Your own icon, sized to match the text around it.",
+  "relations": {
+    "family": "icon",
+    "root": "GhostIcon",
+    "wraps": {
+      "name": "GhostIcon",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "path",
       "type": "string | readonly string[]",
+      "default": "[]",
       "required": false,
       "description": "SVG path data, or one entry per path. Not used when the slot is filled.",
       "deprecated": false
@@ -25,10 +34,10 @@
     {
       "name": "filled",
       "type": "boolean",
+      "default": false,
       "required": false,
       "description": "Fills path instead of stroking its outline.",
-      "deprecated": false,
-      "default": "false"
+      "deprecated": false
     }
   ],
   "models": [],
@@ -36,6 +45,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Artwork to draw instead of path: an icon component or an svg element. The root becomes a span around it."
     }
