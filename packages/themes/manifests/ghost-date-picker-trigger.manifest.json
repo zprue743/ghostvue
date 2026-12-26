@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostDatePickerTrigger",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostDatePickerTrigger with the height of GhostInput at each size.",
   "summary": "Styled button that opens the calendar.",
   "relations": {

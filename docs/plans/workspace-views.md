@@ -84,5 +84,5 @@ argument and never write to the URL itself.
 
 ## Compatibility
 
-None. No API is added. The existing example stays, and the longer one is added
-beside it.
+None. No API is added. The existing example stays, and the longer one is
+[beside it](../components/board.md#several-views).

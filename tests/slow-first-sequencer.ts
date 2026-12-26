@@ -12,7 +12,6 @@ import { BaseSequencer, type TestSpecification } from 'vitest/node'
  * Seconds are from a `verify-unit` run on 2026-12-26.
  */
 export const slowTestFiles: readonly string[] = [
-  'tests/integration/themes-components-packed.test.ts', // 94, builds packages
   'tests/integration/examples-server-render.test.ts', // 23
   'tests/integration/component-manifest-contracts.test.ts', // 19
   'tests/integration/examples-hydration.test.ts', // 14

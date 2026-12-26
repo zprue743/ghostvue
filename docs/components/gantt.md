@@ -647,7 +647,8 @@ and so do the target and direction of its overlays.
 
 The [schedule-to-board round trip](./board.md#schedule-round-trip) on the
 board page uses `focusTask(id)` to return focus to the task a planner left
-from, after the schedule was reordered.
+from, after the schedule was reordered. [Show one set of issues in several
+views](./board.md#several-views) adds a chart and the browser's Back.
 
 ## Not in this release {#not-yet}
 

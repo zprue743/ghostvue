@@ -39,6 +39,14 @@
       "deprecated": false
     },
     {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Keeps pointer and focus from opening the tooltip, and closes an open one. The triggers keep working.",
+      "deprecated": false
+    },
+    {
       "name": "disableHoverableContent",
       "type": "boolean",
       "default": false,

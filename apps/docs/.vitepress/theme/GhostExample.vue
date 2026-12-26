@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 
 import { exampleLoader } from '../../../../examples/load'
-import { ghostExampleById } from '../../../../examples/registry'
+import type { GhostExampleDefinition } from '../../../../examples/registry'
 import { exampleSetup } from '../../../../examples/setup'
 import { defineDemoPreview } from './demo-preview-async'
 import {
@@ -15,14 +15,20 @@ import ExampleSetup from './ExampleSetup.vue'
 
 /*
  * Id adapter: markdown keeps writing `<GhostExample id="button/icon-only" />`.
- * This component resolves the id against the example registry and loader and
- * hands title, layer, description, the lazy demo and the highlighted source
- * to `DemoPreview`, which owns the frame and its controls. Ids with a typed
- * props playground also get its panel in the frame's controls slot.
+ * This component resolves the id against the example loader and hands title,
+ * layer, description, the lazy demo and the highlighted source to
+ * `DemoPreview`, which owns the frame and its controls. Ids with a typed props
+ * playground also get its panel in the frame's controls slot.
  */
 const props = defineProps<{
   /** Path-derived example id (`button/icon-only`). */
   id: string
+  /**
+   * The example's catalog entry. The docs markdown pipeline writes it on the
+   * tag, so that pages do not load the catalog; see `bindExampleMeta`.
+   */
+  meta?:
+    Pick<GhostExampleDefinition, 'title' | 'description' | 'layer'> | undefined
 }>()
 
 const slots = defineSlots<{
@@ -33,15 +39,14 @@ const slots = defineSlots<{
   default?: () => unknown
 }>()
 
-const meta = computed(() => ghostExampleById(props.id))
-const title = computed(() => meta.value?.title ?? props.id)
+const title = computed(() => props.meta?.title ?? props.id)
 /** File name for the source strip: `button/icon-only` → `icon-only.vue`. */
 const sourceLabel = computed(
   () => `${props.id.split('/').pop() ?? props.id}.vue`,
 )
 /** How to run the copied file; an unregistered example has no known layer. */
 const setup = computed(() =>
-  meta.value ? exampleSetup(props.id, meta.value.layer) : undefined,
+  props.meta ? exampleSetup(props.id, props.meta.layer) : undefined,
 )
 const loader = exampleLoader(props.id)
 

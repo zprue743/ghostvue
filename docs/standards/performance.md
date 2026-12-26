@@ -100,6 +100,6 @@ files, so run it when few component pull requests are open, such as before a
 release.
 
 On pull requests, CI posts the report as a single sticky comment and updates it
-on every push. It also adds the report to the `verify-build` job summary. Fork
+on every push. It also adds the report to the `bundle-size` job summary. Fork
 PRs cannot be commented on with the read-only token; they still get the job
 summary, and the budget is still enforced.

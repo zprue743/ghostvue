@@ -22,6 +22,7 @@ export function classifyChangedPaths(params: {
 }): {
   skipHeavy: boolean
   runNuxt: boolean
+  runBrowser: boolean
   runCrossBrowser: boolean
   runNode24: boolean
   runFullScaffold: boolean

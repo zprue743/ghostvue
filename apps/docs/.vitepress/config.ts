@@ -13,6 +13,7 @@ import { CALLOUT_LABELS, useSentenceCaseAlertTitles } from './callout-titles'
 import { codeTokenContrastTransformer } from './code-token-contrast'
 import { buildSpecRewrites } from './spec-rewrites'
 import {
+  bindExampleMeta,
   bindExampleSourceHtml,
   expandExampleSnippets,
 } from './expand-example-snippets'
@@ -83,6 +84,8 @@ export default {
       // static markup in a component slot node by node, which made large
       // examples dominate the docs build's heap.
       bindExampleSourceHtml(md)
+      // After the rule above, which finds the hosts by their plain open tag.
+      bindExampleMeta(md)
     },
   },
   vite: {

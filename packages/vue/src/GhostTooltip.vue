@@ -42,6 +42,8 @@ const props = withDefaults(
     closeDelay?: number
     /** When `true`, hides immediately on pointer/focus leave and disables content hover. */
     disableHoverableContent?: boolean
+    /** Keeps pointer and focus from opening the tooltip, and closes an open one. The triggers keep working. */
+    disabled?: boolean
   }>(),
   {
     open: undefined,
@@ -49,6 +51,7 @@ const props = withDefaults(
     delayDuration: undefined,
     closeDelay: 300,
     disableHoverableContent: false,
+    disabled: false,
   },
 )
 
@@ -83,7 +86,7 @@ const {
   contentId: defaultContentId,
 } = useGhostTooltip({
   open: () => props.open,
-  defaultOpen: () => props.defaultOpen,
+  defaultOpen: () => props.defaultOpen && !props.disabled,
   onOpenChange: (next) => {
     emit('update:open', next)
   },
@@ -100,6 +103,7 @@ const shared = useSharedHoverTriggers({
   openDelay: resolveScheduleOpenDelay,
   closeDelay: resolveCloseDelay,
   movesAtOnce: true,
+  isDisabled: () => props.disabled,
 })
 const { activeValue, anchor } = shared
 
@@ -155,7 +159,7 @@ watch(
 
 function scheduleOpen(viaPointer: boolean): void {
   clearCloseTimer()
-  if (isOpen.value) {
+  if (isOpen.value || props.disabled) {
     return
   }
   clearOpenTimer()
@@ -250,6 +254,13 @@ watchEffect(() => {
     contentPointer.value = false
   }
 })
+
+watch(
+  () => props.disabled,
+  (isDisabled) => {
+    if (isDisabled) hideImmediate()
+  },
+)
 
 onUnmounted(() => {
   clearOpenTimer()
