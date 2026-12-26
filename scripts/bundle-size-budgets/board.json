@@ -1,6 +1,6 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/board.css": 1800,
-    "@ghostvue/vue:GhostBoard": 38700
+    "@ghostvue/themes/recipes/board.css": 2000,
+    "@ghostvue/vue:GhostBoard": 39500
   }
 }

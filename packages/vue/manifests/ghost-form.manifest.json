@@ -391,6 +391,8 @@
     "form/profile-schema",
     "form/async-validation",
     "form/nested-webhooks",
+    "form/vee-validate",
+    "form/formkit",
     "form/composable"
   ],
   "spec": {

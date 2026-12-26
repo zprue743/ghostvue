@@ -41,6 +41,18 @@
       "layer": "themed"
     },
     {
+      "id": "form/vee-validate",
+      "title": "VeeValidate form",
+      "description": "VeeValidate owns the values and rules, and GhostField shows its errors. Covers focus after a failed submit, a server error and reset.",
+      "layer": "themed"
+    },
+    {
+      "id": "form/formkit",
+      "title": "FormKit inputs",
+      "description": "GhostVue controls as FormKit inputs with labels, rules and messages from FormKit. Covers focus after a failed submit, a server error and reset.",
+      "layer": "themed"
+    },
+    {
       "id": "form/composable",
       "title": "Headless composable",
       "description": "Lower-level useGhostForm binding formProps onto a native form element.",

@@ -260,10 +260,10 @@ attributes on the parts.
 
 <!-- Source: packages/vue/manifests/ghost-color-picker-trigger.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop       | Type                             | Default    | Description                                          |
-| ---------- | -------------------------------- | ---------- | ---------------------------------------------------- |
-| `as`       | `GhostColorPickerTriggerElement` | `"button"` | Tag name or component rendered for the closed field. |
-| `disabled` | `boolean`                        | `false`    | Disables the trigger only.                           |
+| Prop       | Type                                        | Default    | Description                                          |
+| ---------- | ------------------------------------------- | ---------- | ---------------------------------------------------- |
+| `as`       | `GhostColorPickerTriggerElement \| TTarget` | `"button"` | Tag name or component rendered for the closed field. |
+| `disabled` | `boolean`                                   | `false`    | Disables the trigger only.                           |
 
 | Slot      | Slot props                                            | Description                                                                                         |
 | --------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- |

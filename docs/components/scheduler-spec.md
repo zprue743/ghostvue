@@ -68,9 +68,9 @@ unresolvedQuestions: []
 > of the page and of scrolling ancestors, so the event stays under the pointer.
 > See [Dragging](#scheduler-dragging).
 
-> **Additions (approved 2026-12-25, partly implemented):** changing an event's
-> length, shaded times, scrolling to a time and an uncontrolled selection are
-> implemented; drawing a new event is not implemented yet. See
+> **Additions (approved 2026-12-25, implemented):** changing an event's
+> length, shaded times, scrolling to a time, an uncontrolled selection and
+> drawing a span for a new event. See
 > [0.9.0 additions](#scheduler-additions).
 
 ## Purpose and user problems
@@ -132,10 +132,14 @@ removal, selection, and a comparison with a date-only Gantt move.
   events and preserved their elapsed duration. The
   [`resizable` addition](#scheduler-additions-resize) now changes the length
   of an allowed event with an end edge and a Duration field; a start edge and
-  an end time field are not offered (S17, S18). Drawing a new event on the
-  timeline is later, additive work.
+  an end time field are not offered (S17, S18). The
+  [`startCreate` addition](#scheduler-additions-create) reports a span drawn on
+  the timeline; the application still creates the event (S20, S21). Deleting
+  and copying stay with the application.
 - **New range-selection gestures.** The selected interval is app-supplied and
-  display-only. Selecting a span by dragging or with the keyboard is deferred.
+  display-only. A span can be drawn with a pointer for a new event
+  ([`startCreate`](#scheduler-additions-create)); selecting one with the
+  keyboard on the axis is not offered.
 - **Recurrence.** A recurring series, its exceptions, and "this or all
   occurrences" questions belong to the application. Each occurrence the
   application supplies is an ordinary event with its own ID.
@@ -1932,7 +1936,7 @@ renders on the server; hydration does not move focus.
 - New additive exports in `@ghostvue/vue`, released as `experimental` with a
   minor Changeset when implemented. This specification changes no existing
   component.
-- **Room for later work.** Resizing, end-time editing and creation can be
+- **Room for later work.** End-time editing can be
   added as new request kinds; `SchedulerView` is a union so a further view
   can be added. Adding a union member is a type-level change for exhaustive
   consumer `switch` statements; such additions ship with a Changeset noting
@@ -1985,7 +1989,7 @@ alternatives stay listed as the record of what was considered.
    which cannot keep the editor pending or tell an acceptance from an
    unrelated update.
 5. **S5: Whole-event moves only.** _Replaced by S17 to S20 in the
-   [0.9.0 additions](#scheduler-additions-decisions); `resizable` is built._
+   [0.9.0 additions](#scheduler-additions-decisions), which are built._
    Duration is preserved; no resize, end-time editing or creation in the
    first delivery. Alternative: include resizing,
    which needs a second request kind and edge targets on short events.
@@ -3325,8 +3329,7 @@ The implementation PR adds:
 ## 0.9.0 additions (approved) {#scheduler-additions}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25. Everything except `startCreate` is
-> built.** The text merged in
+> **Approved by @zprue743 on 2026-12-25 and built.** The text merged in
 > [PR #1110](https://github.com/zprue743/ghostvue/pull/1110), after an independent
 > review, is accepted as written, with decisions S17 to S22. Where it differs from the
 > [non-goals](#non-goals), types, props and decisions above, this section applies.

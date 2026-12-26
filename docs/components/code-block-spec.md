@@ -62,6 +62,11 @@ unresolvedQuestions: []
 > The design decisions D1–D12 are listed under
 > [Design decisions](#design-decisions) and folded into the sections below.
 
+> **Amendment (proposed 2026-12-26, not implemented):** keyboard access to a block
+> with a limited height, line numbers and highlighted lines as an optional part, and
+> `wrap`. See the [amendment](#code-block-0-9-0-amendment), which also says what
+> stays a recipe and what waits.
+
 ## Purpose and user problems
 
 App builders who write documentation sites, changelogs, and help centers on
@@ -1220,3 +1225,213 @@ language in the fallback name. Recorded in
 
 This is design approval only. It is not merge approval of any implementation
 or a release inclusion decision.
+
+## Lines, wrapping and height amendment {#code-block-0-9-0-amendment}
+
+> [!IMPORTANT] **Proposed 2026-12-26, not approved and not implemented.**
+> Everything above this section describes what ships today. No code for this
+> section lands before a maintainer approves it.
+
+### What is proposed
+
+| Need                                     | Answer                                                              | Cost, gzipped                       |
+| ---------------------------------------- | ------------------------------------------------------------------- | ----------------------------------- |
+| Keyboard access to a block with a height | [Fix](#code-height)                                                 | Under 0.05 kB (estimate)            |
+| Line numbers and highlighted lines       | [Addition](#code-lines): `GhostCodeLines`, imported only where used | About 0.8 kB where used (prototype) |
+| Wrap long lines                          | [Addition](#code-wrap): `wrap`, as in `GhostDiff`                   | Under 0.1 kB (estimate)             |
+| One way to use Shiki here and in a diff  | [Recipe](#code-highlighter)                                         | Documentation                       |
+| Added and removed lines in a single text | [Not now](#code-not-now)                                            | None                                |
+
+The styles add about 0.25 kB to the code block recipe (estimate).
+
+### A block with a limited height {#code-height}
+
+**Today.** An application can already limit the height with one rule, because
+the viewport is a stable hook:
+
+```css
+.log [data-part='viewport'] {
+  max-block-size: 20rem;
+}
+```
+
+The viewport then scrolls in both directions. But the component measures only
+the width. With short lines `data-overflow` stays `none`, so the viewport gets
+no tab stop, role or name, and in browsers that do not focus scroll containers
+by themselves a keyboard user cannot reach the last line.
+
+**Proposed.** The viewport is measured in both directions.
+
+- `data-overflow` can also be `vertical` or `both`, the values
+  [`GhostScrollArea`](/specs/scroll-area) already has.
+- Any of the three makes the viewport a named region and a tab stop, by the
+  existing rule: only after mount and only when it holds nothing that can be
+  focused.
+- Less than a quarter of a line of height does not count. A tight line height or
+  a tall glyph makes the text a pixel or two taller than its box in a block
+  without any limit.
+- `viewportOverflow` from `useGhostCodeBlock` has the same four values.
+
+There is no `maxHeight` prop. The rule above does the same, follows media
+queries, and costs nothing. The documentation shows it, and says when to use the
+fold instead: a fold leaves one scrollbar on the page and suits an article; a
+limited height suits a log or a panel.
+
+### Lines {#code-lines}
+
+Numbers and highlighted lines are about forty lines of markup and CSS today
+([documentation](/components/code-block#line-numbers)), and two of the project's
+own examples carry a copy. `GhostCodeLines` replaces them. It goes into the
+default slot, so a block that does not import it stays as it is.
+
+```vue
+<GhostCodeBlock :code="code" title="retry.ts" language="ts">
+  <GhostCodeLines :start-line="40" :highlighted-lines="[47, 48, 49]" />
+</GhostCodeBlock>
+```
+
+| Prop               | Type                | Default | Contract                                                                                                                                                 |
+| ------------------ | ------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `startLine`        | `number`            | `1`     | Number of the first line. A whole number of 0 or more; any other value logs a development warning and `1` is used.                                       |
+| `numbers`          | `boolean`           | `true`  | Shows the numbers. `false` keeps only the highlights.                                                                                                    |
+| `highlightedLines` | `readonly number[]` | `[]`    | Lines to highlight, by the number that is shown: with `startLine` 40, the first line is 40. Order and repeats do not matter; numbers outside do nothing. |
+
+| Slot   | Slot props                | Contract                                                                                                                                            |
+| ------ | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `line` | `{ line: GhostCodeLine }` | Replaces the text of one line, for highlighted tokens. Phrasing content only, with the same characters as `line.text` and no line break or `<pre>`. |
+
+```ts
+interface GhostCodeLine {
+  /** The number shown for the line. */
+  number: number
+  /** Position in `code`, from 0. */
+  index: number
+  /** The line's text, without its line ending. */
+  text: string
+}
+```
+
+- **The text comes from the block.** `GhostCodeLines` reads `code` from the
+  `GhostCodeBlock` around it, so it cannot differ from what Copy writes. It uses
+  the block's [line count](#props-and-configuration) rule: a final line break
+  does not start another line. Outside a `GhostCodeBlock` it renders nothing and
+  logs a development warning.
+- **Copy is unchanged.** Copy writes `copyText ?? code`. Numbers and hidden
+  texts are not selectable, so a manual selection holds the source, blank lines
+  included.
+- **Reading.** A number is text before its line and is read with it, so "see
+  line 47" works for everyone. A highlighted line starts with a visually hidden
+  "Highlighted". That word is a new `highlighted` member of the block's
+  `messages`, so one prop still holds every text.
+- **Not color alone.** The themed recipe gives a highlighted line a tint, a bar
+  at its start and a bold number. The bar stays in forced colors. The tint is as
+  wide as the longest line.
+- **Fold and scrolling** work as before: each line is one line box tall. Numbers
+  scroll with their line.
+- **Hooks.** `data-part` `lines`, `line` and `line-number`, and
+  `data-highlighted` on a highlighted line. Without a theme the numbers are in
+  the text, are as wide as the largest one, and cannot be selected.
+- It has no root of its own for attributes and exposes nothing. Its types are
+  `GhostCodeLinesProps`, `GhostCodeLinesSlots` and `GhostCodeLine`.
+
+Markup in the default slot keeps working, with or without lines of its own. A
+custom block built with `useGhostCodeBlock` cannot hold `GhostCodeLines`,
+because nothing provides the text there; its template already renders its own
+lines.
+
+### Wrapping {#code-wrap}
+
+| Prop   | Type      | Default | Contract                                                                                                                                     |
+| ------ | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wrap` | `boolean` | `false` | `true` wraps long lines, and breaks inside a word that is longer than the line. Spaces and tabs are preserved. Sets `data-wrap` on the root. |
+
+It has the name, default and meaning it has in
+[`GhostDiff`](/specs/diff#props-and-configuration), and it is an inline style
+for the same reason. Turning it on or off measures the viewport again, so a tab
+stop that is no longer needed goes away. As today when a resize ends the
+overflow, the component does not move focus. A person who turns wrapping on does
+it with a control outside the viewport, and focus stays there.
+`useGhostCodeBlock` accepts `wrap` too.
+
+Copied text has no extra line breaks. With `GhostCodeLines`, a wrapped line
+continues beside its number and not below it. The fold still clips at
+`foldLines` rows, so a wrapped line can use up more than one of them. Whether
+there is a fold, and the number in "Show all 40 lines", still depend on the
+lines of the source: ten lines that wrap to forty rows do not fold at
+`foldLines` 11.
+
+### One highlighter recipe for both {#code-highlighter}
+
+`GhostCodeLines` and
+[`GhostDiff`](/specs/diff#events-callbacks-slots-and-exposed-methods) have the
+same `line` slot, so one small function can serve both. The documentation gets
+`useShikiLines`, a composable of about 25 lines to copy, on the code block page,
+and the diff page links to it:
+
+- It takes a text and returns the tokens of each line, or `undefined` while the
+  highlighter loads **or while the tokens belong to an earlier text**. The slot
+  then shows `line.text`, so old colors never appear on new code.
+- A code block asks for line `index`. A diff highlights `before` and `after`
+  once each and picks by line number, as today.
+- Tokens render as Vue nodes, so nothing needs `v-html` and the source stays
+  escaped. It drops the empty last line that Shiki adds after a final line
+  break.
+
+It is tested in this repository against the installed Shiki. It is not exported:
+a published adapter would tie releases of GhostVue to those of Shiki, and
+[choosing a highlighter](#non-goals) stays with the application.
+
+### Not now {#code-not-now}
+
+- **Added and removed lines in one text.** [`GhostDiff`](/specs/diff) shows them
+  from two texts, with both line numbers and a text for each sign. In a single
+  text the block would also have to decide whether Copy includes the removed
+  lines.
+- **A `maxHeight` prop.** One CSS rule does it ([above](#code-height)).
+- **Ranges as text, such as `"3-5"`.** A second way to write a list, with its
+  own errors.
+- **Numbers that stay in place while the code scrolls sideways.** They need an
+  opaque background over the highlight tint. Wrapping solves the same problem on
+  narrow screens.
+- **`focused` or dimmed lines.** Dimmed code is hard to read, and highlighting
+  says the same.
+
+### Evidence {#code-0-9-0-evidence}
+
+| Invariant                                                | Violating example                                                | Evidence the build supplies                                                                                                                                                                          |
+| -------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every scrolling block is reachable and named             | Thirty short lines in 10rem, and Tab skips the block             | Browser, three engines: height only, width only, both and neither; `End` shows the last line; axe                                                                                                    |
+| A block without a height does not change                 | A headless block with `line-height: 1` becomes a tab stop        | Existing tests, unchanged; browser, three engines: no height limit with line heights 1 and 1.2, emoji and Arabic, and zoom of 90% and 110%                                                           |
+| The shown lines are the lines of `code`                  | A final line break shows as line 54, or `\r\n` doubles the lines | Unit: empty text, one line, blank lines at the start, middle and end, `\n` and `\r\n`; equal to the block's line count                                                                               |
+| Copy and a manual selection give the source              | "40export async function", or blank lines are lost               | Browser, three engines: the button, a selection across blank and highlighted lines, and the failure fallback                                                                                         |
+| Highlights follow the shown number                       | `[47]` marks the 47th line of an excerpt that starts at 40       | Vue: `startLine` 0, 1 and 40, repeats, and numbers outside the text                                                                                                                                  |
+| A highlight is not only a color                          | In forced colors all lines look the same                         | Browser: light, dark and forced colors; the accessibility tree has "Highlighted"                                                                                                                     |
+| A wrapped block never scrolls sideways                   | A long URL widens the page at 390 px                             | Browser at 390 px, turning `wrap` on and off with a button in `actions`, which keeps focus                                                                                                           |
+| The block pays nothing for lines it does not use         | `GhostCodeBlock` grows by the lines code                         | Bundle check of `GhostCodeBlock` alone                                                                                                                                                               |
+| Both surfaces show the same tokens, and never stale ones | After an edit, the old colors sit on the new text for one frame  | The recipe with the installed Shiki in a code block and a diff: equal text per line, blank lines, `<script>` as text, SSR, hydration, and a second text that arrives before the first is highlighted |
+
+### Compatibility and release
+
+- Minor for both packages. `GhostCodeLines`, `wrap`, `data-wrap` and the
+  `highlighted` message are additive.
+- `data-overflow` gains two values. They appear only on a viewport whose height
+  is limited, by the application or by a parent. Its CSS for
+  `[data-overflow='horizontal']` then no longer matches when both directions
+  overflow. A new tab stop in such a block is the fix.
+- `GhostCodeBlockMessages` gets a required member and the type of
+  `viewportOverflow` gets wider. The `messages` prop takes a `Partial`, so
+  templates are not affected; code that builds the full interface, or that
+  annotates `viewportOverflow` with the two old values, has to change. The
+  Changeset says so.
+- The two examples that carry the markup change to `GhostCodeLines`. The recipe
+  for own markup stays in the documentation for other highlighters.
+- The build measures `GhostCodeBlock`, `GhostCodeLines` and the shared totals,
+  and raises only the limits it needs.
+- If this is approved, the non-goal "Line numbers, line highlighting, diff
+  markers, and word wrap" keeps only diff markers.
+
+### Choices this approval settles
+
+1. Lines are a separate part and not props of the block.
+2. A limited height is one CSS rule, and the component makes it accessible.
+3. Shiki is a tested recipe and not an export.

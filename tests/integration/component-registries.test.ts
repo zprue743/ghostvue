@@ -30,13 +30,19 @@ import {
 const repositoryRoot = process.cwd()
 
 describe('component registries', () => {
-  it('matches generated artifacts after registries:write', async () => {
-    const check = await syncRepositoryRegistries({
-      repositoryRoot,
-      write: false,
-    })
-    expect(check.violations).toEqual([])
-  })
+  // Reads every registry and manifest: over 3 s on a CI runner under coverage,
+  // and past Vitest's 5 s default on a slow one.
+  it(
+    'matches generated artifacts after registries:write',
+    { timeout: 30_000 },
+    async () => {
+      const check = await syncRepositoryRegistries({
+        repositoryRoot,
+        write: false,
+      })
+      expect(check.violations).toEqual([])
+    },
+  )
 
   it('gives each catalog card its manifest summary and status, not the description', async () => {
     const { generatedComponentCatalog } =

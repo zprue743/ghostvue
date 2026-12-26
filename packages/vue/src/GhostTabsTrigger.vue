@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostTabsTriggerElement = 'button'"
+>
 import {
   computed,
   inject,
@@ -8,7 +12,7 @@ import {
   watch,
 } from 'vue'
 
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostTabsContextKey,
   resolveTabsHtmlElement,
@@ -23,22 +27,26 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(
-  defineProps<
-    {
-      /** Tag name or component rendered for the tab control. */
-      as?: GhostTabsTriggerElement
-      /** Stable value identifying this tab and its panel. */
-      value: string
-      /** Disables selection and removes the tab from roving focus. */
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled' | 'value'>
-  >(),
+const {
+  as = 'button',
+  value,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+  disabled = false,
+} = defineProps<
   {
-    as: 'button',
-    disabled: false,
-  },
-)
+    /** Tag name or component rendered for the tab control. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostTabsTriggerElement
+    /** Stable value identifying this tab and its panel. */
+    value: string
+    /** Disables selection and removes the tab from roving focus. */
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'button',
+    'as' | 'value' | 'disabled'
+  >
+>()
 
 const context = inject(ghostTabsContextKey)
 if (!context) {
@@ -50,8 +58,8 @@ const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 const element = computed(() => resolveTabsHtmlElement(hostRef.value))
 
-const isNativeButtonTag = computed(() => props.as === 'button')
-const isComponentHost = computed(() => typeof props.as !== 'string')
+const isNativeButtonTag = computed(() => as === 'button')
+const isComponentHost = computed(() => typeof as !== 'string')
 
 const defaultTriggerId = useGhostId('ghost-tabs-trigger')
 const triggerId = computed(() => {
@@ -63,48 +71,48 @@ const triggerId = computed(() => {
 
 const panelId = computed(() => {
   trackReactiveReads(tabsContext.registryVersion)
-  return tabsContext.getPanelId(props.value)
+  return tabsContext.getPanelId(value)
 })
 
 const owner = createRegistrationOwner(tabsContext.registerTrigger)
-owner.claim(props.value)
+owner.claim(value)
 
 watch(
-  [triggerId, () => props.disabled],
+  [triggerId, () => disabled],
   ([id, disabled]) => {
-    tabsContext.registerTrigger(props.value, id, disabled)
+    tabsContext.registerTrigger(value, id, disabled)
   },
   { immediate: true },
 )
 
 watch(
-  () => props.disabled,
+  () => disabled,
   (disabled) => {
-    tabsContext.setTriggerDisabled(props.value, disabled)
+    tabsContext.setTriggerDisabled(value, disabled)
   },
 )
 
 watch(
-  () => props.value,
+  () => value,
   (value, previous) => {
     if (owner.release(previous)) {
       tabsContext.unregisterTrigger(previous)
     }
     owner.claim(value)
-    tabsContext.registerTrigger(value, triggerId.value, props.disabled)
+    tabsContext.registerTrigger(value, triggerId.value, disabled)
   },
 )
 
 onUnmounted(() => {
-  if (owner.release(props.value)) {
-    tabsContext.unregisterTrigger(props.value)
+  if (owner.release(value)) {
+    tabsContext.unregisterTrigger(value)
   }
 })
 
-const active = computed(() => tabsContext.isSelected(props.value))
+const active = computed(() => tabsContext.isSelected(value))
 
 const receivesTabStop = computed(
-  () => !props.disabled && tabsContext.tabStopValue.value === props.value,
+  () => !disabled && tabsContext.tabStopValue.value === value,
 )
 
 const triggerAttrs = computed(() => {
@@ -134,7 +142,7 @@ const triggerAttrs = computed(() => {
     // Keep the consumer class beside the part class instead of replacing it.
     class: ['ghost-tabs-trigger', attrs.class],
     tabindex: tabIndex,
-    'data-ghost-tabs-value': props.value,
+    'data-ghost-tabs-value': value,
     'aria-selected': String(active.value),
     'data-part': 'trigger',
     'data-ghost-tabs': '',
@@ -147,13 +155,13 @@ const triggerAttrs = computed(() => {
 
   if (isNativeButtonTag.value) {
     base['type'] = customType ?? 'button'
-    base['disabled'] = props.disabled
+    base['disabled'] = disabled
   } else if (isComponentHost.value) {
-    base['disabled'] = props.disabled
+    base['disabled'] = disabled
     if (customType !== undefined) {
       base['type'] = customType
     }
-  } else if (props.disabled) {
+  } else if (disabled) {
     base['aria-disabled'] = 'true'
   }
 
@@ -173,7 +181,7 @@ function invokeAttrHandler(handler: unknown, event: Event): void {
 }
 
 function handleClick(event: MouseEvent): void {
-  if (props.disabled) {
+  if (disabled) {
     event.preventDefault()
     event.stopImmediatePropagation()
     return
@@ -182,21 +190,21 @@ function handleClick(event: MouseEvent): void {
   if (event.defaultPrevented) {
     return
   }
-  tabsContext.select(props.value)
+  tabsContext.select(value)
 }
 
 function handleFocus(event: FocusEvent): void {
   invokeAttrHandler(attrs['onFocus'], event)
-  if (event.defaultPrevented || props.disabled) {
+  if (event.defaultPrevented || disabled) {
     return
   }
   if (tabsContext.activationMode.value === 'automatic') {
-    tabsContext.select(props.value)
+    tabsContext.select(value)
   }
 }
 
 function handleKeydown(event: KeyboardEvent): void {
-  if (!props.disabled) {
+  if (!disabled) {
     invokeAttrHandler(attrs['onKeydown'], event)
   }
   if (tabsContext.activationMode.value !== 'manual') {
@@ -205,7 +213,7 @@ function handleKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Enter' && event.key !== ' ') {
     return
   }
-  if (props.disabled) {
+  if (disabled) {
     event.preventDefault()
     return
   }
@@ -224,7 +232,7 @@ function handleKeydown(event: KeyboardEvent): void {
     return
   }
   event.preventDefault()
-  tabsContext.select(props.value)
+  tabsContext.select(value)
 }
 
 defineExpose<GhostTabsTriggerExposed>({

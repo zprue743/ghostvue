@@ -20,13 +20,13 @@ defineOptions({
   inheritAttrs: false,
 })
 
-withDefaults(
+const props = withDefaults(
   defineProps<
     {
-      /** Names the navigation landmark, and the dialog that holds it in the narrow layout. */
-      label?: string
-      /** Text of the drawer's close button. */
-      closeLabel?: string
+      /** Names the navigation landmark, and the dialog that holds it in the narrow layout. Wins over the shell's `messages.label`. */
+      label?: string | undefined
+      /** Text of the drawer's close button. Wins over the shell's `messages.close`. */
+      closeLabel?: string | undefined
       /**
        * Where the drawer is teleported. Unused by the rail. When not set, the
        * nearest `GhostConfigProvider` decides, then `'body'`.
@@ -35,15 +35,15 @@ withDefaults(
     } & /* @vue-ignore */ GhostHostAttributes<'nav', 'label'>
   >(),
   {
-    label: 'Main navigation',
-    closeLabel: 'Close',
+    label: undefined,
+    closeLabel: undefined,
     portalTo: undefined,
   },
 )
 
 defineSlots<{
   default(props: GhostNavigationShellPanelSlotProps): unknown
-  /** Content of the drawer's close button. Falls back to `closeLabel`. */
+  /** Content of the drawer's close button. Falls back to `closeLabel`, then `messages.close`. */
   close(): unknown
 }>()
 
@@ -53,7 +53,11 @@ if (shell === null) {
     'GhostNavigationShellPanel must be used inside GhostNavigationShell',
   )
 }
-const { closeOnNavigate, drawer, layout, panelElement } = shell
+const { closeOnNavigate, drawer, layout, messages, panelElement } = shell
+
+const name = computed(
+  () => props.label ?? messages.value?.label ?? 'Main navigation',
+)
 
 // Provided here and not by the shell root, so a stray drawer part in the page
 // still reports its missing root instead of closing the navigation.
@@ -103,7 +107,7 @@ defineExpose<GhostNavigationShellPanelExposed>(
     ref="nav"
     tabindex="-1"
     v-bind="{ ...attrs, ...consumerScopeAttrs() }"
-    :aria-label="label"
+    :aria-label="name"
     class="ghost-navigation-shell-panel"
     data-part="panel"
     data-shell-layout="wide"
@@ -117,7 +121,7 @@ defineExpose<GhostNavigationShellPanelExposed>(
       v-bind="drawerPartAttrs"
     />
     <GhostDrawerContent
-      :aria-label="label"
+      :aria-label="name"
       class="ghost-navigation-shell-drawer"
       :portal-to="portalTo"
       v-bind="drawerPartAttrs"
@@ -126,12 +130,12 @@ defineExpose<GhostNavigationShellPanelExposed>(
         class="ghost-navigation-shell-close"
         v-bind="drawerPartAttrs"
       >
-        <slot name="close">{{ closeLabel }}</slot>
+        <slot name="close">{{ closeLabel ?? messages?.close ?? 'Close' }}</slot>
       </GhostDrawerClose>
       <nav
         ref="nav"
         v-bind="{ ...attrs, ...consumerScopeAttrs() }"
-        :aria-label="label"
+        :aria-label="name"
         class="ghost-navigation-shell-panel"
         data-part="panel"
         data-shell-layout="narrow"

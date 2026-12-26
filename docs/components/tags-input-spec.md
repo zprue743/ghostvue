@@ -47,6 +47,14 @@ unresolvedQuestions: []
 **Status:** Approved for
 [#416](https://github.com/zprue743/ghostvue/issues/416).
 
+> **Amendment (proposed 2026-12-26, not approved):** tags that load after the field, a
+> clear answer when the app changes or shortens an entry, and pasted lists with one tag per line. See
+> [Loading, answers and lists](#tags-input-amendment), which wins where it differs.
+
+> **Amendment (proposed for `0.9.0`, not approved):** a themed `size`, and a field
+> as tall as the inputs beside it. See
+> [Size and height](#tags-input-0-9-0-amendment).
+
 ## Purpose and user problems
 
 A Vue author needs a labelled field for editable strings such as project
@@ -412,3 +420,162 @@ The maintainer approved Enter-only commit by default, opt-in comma and
 semicolon splitting, separate native semantics for draft text and committed
 form values, required and reset behavior, the single-Tab-stop removal path,
 and reactive localization. [Design sign-off](https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253)
+
+## Loading, answers and lists (proposed) {#tags-input-amendment}
+
+> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
+> describes what ships today.
+
+Three fixes and no new API.
+
+### Tags that load later {#tags-input-late-model}
+
+A form often renders before its data arrives. With `const labels = ref<string[]>()` and
+`labels.value = ['frontend']` a moment later, the field stays empty for good and submits
+nothing, because it decides once, at setup, who owns the tags.
+
+The field follows the rule of [the other
+controls](../architecture/component-state.md) instead:
+
+- The parent owns the tags whenever `modelValue` is not `undefined`, and the field checks
+  this on every render, not once.
+- When an array arrives, it replaces the shown tags and the hidden form values. Nothing is
+  emitted or announced. The draft and the focus stay.
+- When `modelValue` goes back to `undefined`, the last tags stay and the field owns them.
+  To empty the field, pass `[]`.
+- A change of owner reports [GHOST001](../warnings.md#ghost001) in development, except when
+  the parent only stores the field's own first change. Starting with `ref<string[]>([])`
+  avoids the report.
+- The reset target is still `defaultValue` as it was at setup. Tags that arrive later do
+  not become the reset target. An app that wants that renders the field once the tags are
+  there.
+
+This replaces "Keep the ownership mode for the instance lifetime".
+
+### When the app changes an entry {#tags-input-answers}
+
+The parent can already change what it gets, for example to lowercase it, or to keep five
+tags at most. The field handles both badly today. Checked in Chromium:
+
+| Parent             | Entry         | Today                                                           | Proposed                               |
+| ------------------ | ------------- | --------------------------------------------------------------- | -------------------------------------- |
+| Lowercases         | "Urgent"      | `urgent` is added, but "Urgent" stays as draft. Nothing is said | The draft clears. "urgent added."      |
+| Keeps two tags     | Paste `a,b,c` | `a` and `b` are added. Nothing is said                          | "2 tags added."                        |
+| Refuses everything | "x"           | The draft stays. Nothing is said                                | The same. The app shows its own reason |
+
+- **An add succeeds when,** after the next render, the list holds at least one tag that it
+  did not hold before the request. The field then clears the draft, if it was not edited
+  since, and announces those new tags in the order of the list. It does not matter whether
+  they are the proposed ones.
+- If no new tag appeared, the request was refused: the draft stays and nothing is announced.
+  This includes an entry that the parent turned into a tag that is already there. The field
+  reports duplicates only of what was typed, so such a parent gives its own reason, as the
+  example below does.
+- Removal does not change.
+
+Limits, length rules and spelling are then ordinary app code, with the reason shown as a
+`GhostField` error. The guide gets this example:
+
+```ts
+const labels = ref<string[]>([])
+const error = ref('')
+
+function update(next: string[]): void {
+  const clean = [...new Set(next.map((label) => label.toLowerCase()))]
+  const added = clean.some((label) => !labels.value.includes(label))
+  error.value = ''
+  if (clean.length > 5) error.value = 'Use at most five labels.'
+  else if (next.length > labels.value.length && !added)
+    error.value = 'That label is already in the list.'
+  labels.value = clean.slice(0, 5)
+}
+// <GhostTagsInput :model-value="labels" @update:model-value="update" />
+```
+
+### Pasting one tag per line {#tags-input-lines}
+
+People paste lists from a spreadsheet column or a text file. A native text field turns line
+breaks into spaces, so `red`, `green` and `blue` on three lines become the single draft
+"red green blue".
+
+- A paste whose text has line breaks between at least two nonblank lines is split at the
+  line breaks, whatever `delimiters` holds. Everything else follows the existing rule for a
+  paste with a separator: trimmed, without blanks and duplicates, one event.
+- With `delimiters`, the text is split at those too.
+- Tabs do not split. Cells copied from several columns stay together, one tag per row.
+- One line with a line break at its end, as a single copied cell has, is still a native
+  paste.
+
+This needs no option. A one-line field cannot hold a line break, so a tag cannot contain
+one either.
+
+### Not added {#tags-input-not-added}
+
+| Request                                  | Why not, and what to use                                                                                                                                                                                                                                                                            |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Suggestions while typing                 | A list with options, active option and filtering is a combobox. A `multiple` [`GhostCombobox`](/specs/combobox#combobox-patterns) with its patterns for creating an option and for removable choices covers it. The guide links there.                                                              |
+| `max`, `validate` and `transform` props  | With the fix above, one function in the app does all three and also owns the visible error.                                                                                                                                                                                                         |
+| Adding the draft when focus leaves       | A click on **Save** would add the tag while the button is being pressed. The new tag can start another row and move the button away from the pointer, so the click is lost. To catch an unfinished entry, read `element.value` of the field's template ref in the submit handler and show an error. |
+| A `clear()` method                       | `labels.value = []` removes the tags, and a form reset also clears the draft.                                                                                                                                                                                                                       |
+| Space or other characters as a separator | Tags such as "design system" contain spaces. Comma, semicolon and line breaks cover pasted lists.                                                                                                                                                                                                   |
+
+### Tests {#tags-input-amendment-tests}
+
+| Must hold                                         | Broken if                                          | Evidence                                                                                     |
+| ------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| A late array is shown and submitted               | The field stays empty, or emits on arrival         | Vue test with `FormData`, a draft in progress and focus on a tag; one GHOST001               |
+| Going back to `undefined` keeps the tags          | The field shows its default, or emits              | Vue test, then an add that the field stores itself                                           |
+| Reset returns to the `defaultValue` from setup    | Reset asks for the loaded tags                     | Vue test, before and after the array arrives                                                 |
+| A changed entry clears the draft and is announced | "Urgent" stays beside `urgent`                     | Vue tests with parents that lowercase, shorten, refuse, reorder, and answer one render later |
+| The guide example explains a duplicate            | "Urgent" beside `urgent` is refused without a word | Browser, on the example: the error is shown and describes the input                          |
+| Text typed after the request survives the answer  | The draft is cleared although it was edited        | Existing test, repeated with a parent that lowercases                                        |
+| Three pasted lines add three tags in one event    | One tag "red green blue", or three events          | Browser paste from the clipboard with `\n` and `\r\n`, with and without `delimiters`         |
+| One copied cell stays a draft                     | "red" is added without Enter                       | The same test                                                                                |
+
+A parent that answers after more than one render is treated as today: the request counts as
+refused, and the later array is an ordinary replacement.
+
+### Compatibility {#tags-input-amendment-compatibility}
+
+A patch Changeset for `@ghostvue/vue`. No names or types change. Estimated size: under
+0.1 kB. Code that relied on a paste with line breaks giving one draft sees several tags.
+
+### Proposed decisions {#tags-input-amendment-decisions}
+
+1. Follow a `v-model` that gets its value later.
+2. Judge an add by what the list shows afterwards.
+3. Always split a paste at line breaks.
+4. Add no props.
+
+## Size and height (proposed) {#tags-input-0-9-0-amendment}
+
+> [!IMPORTANT]
+> **Proposed for `0.9.0`, not approved.** Nothing in this section ships yet, and the text above it stays in force until a maintainer approves this section.
+> [Themed sizes and tones](../plans/themed-sizes-and-tones.md) explains which
+> controls get a size and which do not.
+
+**Fix.** A themed tags input is 48px tall with the default density, and a themed
+`GhostInput` beside it is 36px. With one row of tags, or none, the tags input takes
+the height of the input. This changes how every themed tags input looks.
+
+**Addition.** Themed `GhostTagsInput` in `@ghostvue/themes`:
+
+| Prop   | Type                   | Default | Contract                                                                                                    |
+| ------ | ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'`  | Height of one row, font size and tag height follow `control.size.<size>`. Exported as `GhostTagsInputSize`. |
+
+- `data-size` for `sm` and `lg` only, no `size` attribute in the DOM, and nothing on
+  the headless component, as for the select's
+  [Control size amendment](/specs/select#control-size-amendment).
+- More rows make the field taller by one tag row each.
+- The remove button is at least 24 by 24px with a fine pointer. With a coarse pointer
+  it keeps its 44px, and a field with tags may then be taller than an input.
+- There is no `block`. The field already fills its container.
+
+The cost is about 0.15 kB, script and CSS, gzipped (estimate).
+
+| Must hold                                                                                                                                | Would break it                              | Evidence                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------- |
+| With a fine pointer, at each size and density, the field is as tall as a `GhostInput` of that size, empty and with one tag, within 0.5px | The field grows when the first tag is added | The size parity browser fixture that Select uses, with two rows added |
+| Remove buttons keep their minimum size and do not overlap                                                                                | An `sm` tag has a 16px target               | Browser test of the bounding boxes, fine and coarse pointer           |
+| Long tags wrap inside the field at 320px                                                                                                 | A fixed height cuts them off                | The existing overflow test, at each size                              |

@@ -51,6 +51,10 @@ streaming chat. Two amendments ship with it: `stickToBottom` on
 [GhostScrollArea](/specs/scroll-area#stick-to-bottom) and `submitOnEnter` on
 [GhostTextarea](/specs/textarea#submit-on-enter).
 
+> **Amendment (proposed 2026-12-26, not implemented):** a caret while a reply
+> streams, and examples for stopping a reply, grouping and versions. See the
+> [amendment](#chat-0-9-0-amendment), which also says what waits.
+
 ## Purpose and user problems
 
 Apps built on GhostVue keep rebuilding the same chat view: a message log that
@@ -576,3 +580,160 @@ None blocking.
   without breaking anything if apps converge on one model.
 - **Grouping and separators.** Deferred to a later spec if the recipe proves
   repetitive (see Non-goals).
+
+## Streaming caret, stopping and history amendment {#chat-0-9-0-amendment}
+
+> [!IMPORTANT] **Proposed 2026-12-26, not approved and not implemented.**
+> Everything above this section describes what ships today. No code for this
+> section lands before a maintainer approves it.
+
+### What is proposed
+
+| Need                                            | Answer                                     | Cost                            |
+| ----------------------------------------------- | ------------------------------------------ | ------------------------------- |
+| See that a reply is still arriving              | [Theme style](#chat-caret), no new API     | About 0.15 kB of CSS (estimate) |
+| Stop a reply, and ignore chunks that come later | [Example](#chat-stop), with today's API    | Documentation                   |
+| Group messages by author and day                | [Example](#chat-history), with today's API | Documentation                   |
+| Move between versions of a reply                | [Example](#chat-history), with today's API | Documentation                   |
+| Reveal text at an even pace                     | [Not now](#chat-not-now)                   | None                            |
+
+`GhostChatMessage` gets no new prop, slot, event or element, and its JavaScript
+does not change.
+
+### Streaming caret {#chat-caret}
+
+**Today** a `streaming` message looks exactly like a `complete` one. When chunks
+pause, a sighted reader cannot tell a slow reply from a finished one.
+
+**CM11. A caret marks the end of a streaming reply.** The themed recipe draws a
+thin bar in the text color after the last character of the bubble while
+`data-status` is `streaming`.
+
+- **It does not blink.** The arriving text already moves. Content that blinks
+  for more than five seconds next to other content needs a way to stop it (WCAG
+  2.2.2), and a reply often takes longer. So there is nothing to change under
+  reduced motion either.
+- **It moves no text.** With text, inline elements or a `.ghost-prose` block in
+  the slot, lines wrap the same with and without it, so everything stays in
+  place when the status becomes `complete`. A bubble that has no text yet is one
+  line tall because of it.
+- **It follows the text.** With text or inline elements in the slot it sits
+  after the last one. When the last element in the slot is a `.ghost-prose`
+  block, as with rendered Markdown, it sits at the end of that block's last
+  paragraph, heading or list item. After a code block or a table there is no
+  caret. After any other block element it stands on a line of its own, and the
+  bubble loses that line on `complete`. The documentation says to put such
+  content in `.ghost-prose` or to turn the caret off.
+- **It is decoration.** It is generated content without text, so it is neither
+  read out nor copied, and it keeps the text color in forced colors. What a
+  screen reader user hears stays with CM7 to CM10.
+- **It can be turned off** with one rule on the existing hooks, because the
+  recipe has no specificity:
+
+```css
+.ghost-chat-message[data-status='streaming'] > [data-part='bubble']::after,
+.ghost-chat-message[data-status='streaming']
+  > [data-part='bubble']
+  > .ghost-prose
+  :is(p, li, h1, h2, h3, h4, h5, h6)::after {
+  content: none;
+}
+```
+
+The headless component draws nothing, as with the typing dots.
+
+### Stopping a reply {#chat-stop}
+
+[`GhostPromptComposer`](/specs/prompt-composer#while-a-reply-is-on-its-way)
+already has a Stop button and says that the application ends the reply. Its
+`prompt-composer/text-only` example, which stops a simulated reply, gets the
+part that is easy to get wrong, and the chat page links to it. The
+`streaming-chat` example and its [trace](#end-to-end-streaming-chat) stay as
+they are.
+
+- Each reply has its own message id and its own `AbortController`. A chunk is
+  written to the message with that id, and only while that controller is not
+  aborted. A chunk that comes after Stop, or after the next reply has started,
+  is dropped.
+- Stop aborts the controller, sets the message to `complete`, keeps the text
+  that has arrived, writes "Stopped" in the `footer`, and announces "Reply
+  stopped" once in place of the arrival (CM10 has the same rule for failures).
+- A reply that is stopped while it is still `typing` has nothing to show, so its
+  message is removed. Once anything is visible, progress steps included, the
+  message stays.
+- Unmounting the chat aborts the reply.
+
+Nothing is exported for this. The fetch, the abort and the message list belong
+to the application, and a helper that owned them would be a transport, which is
+a [non-goal](#non-goals).
+
+### Groups, days and versions {#chat-history}
+
+One new example, `chat-message/history`, with today's API. It adds no export.
+
+- **Days.** Each day is a section with a heading and its own `<ol role="list">`.
+  A screen reader user can jump by day, and the list count is the number of
+  messages on that day. The day comes from the message's time in one stated time
+  zone, so the server and the browser agree.
+- **Groups.** A message continues a group when the one before it is from the
+  same author and on the same day. It leaves out the `header`, passes an empty
+  element of the avatar's size in the `avatar` slot so the bubbles stay aligned,
+  and gets its name from `aria-label` ("Ada, 10:43"). CM4 allows this: a message
+  without a header and without a label has no name. Groups are worked out from
+  the data on each render, so a message that is inserted or removed regroups its
+  neighbors.
+- **Versions.** A reply with several versions has "Previous version" and "Next
+  version" buttons and the text "2 of 3" in its `footer`. The application keeps
+  the **id** of the chosen version for each message, not its index, so other
+  messages do not change what is shown. Until someone chooses, the newest
+  version is shown. A person who asks for a new version gets to see it; a
+  version that arrives in another way does not replace a chosen one. Each press
+  announces "Version 2 of 3" in the one status region. At either end the button
+  gets `aria-disabled="true"`, keeps focus and does nothing, so a repeated press
+  does not go back. If the chosen version is removed, the next one is shown, or
+  the one before at the end.
+
+### Not now {#chat-not-now}
+
+- **Text revealed at an even pace.** It holds back text that has already
+  arrived. The message would have to stay `streaming` after the stream has
+  ended, copying would miss text that exists, and Stop would need a rule for the
+  part held back. It is also the only item here that needs new JavaScript in the
+  package. An application that gets many small chunks can collect them and write
+  once per animation frame.
+- **A version or group component.** Both are a few lines of application code,
+  and what counts as a group or a version differs between products. Look at it
+  again if applications copy the example unchanged.
+
+### Evidence {#chat-0-9-0-evidence}
+
+| Invariant                                          | Violating example                                                                | Evidence the build supplies                                                                                                                                                     |
+| -------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Only a streaming message has a caret               | The bar stays after `complete`, or shows next to the typing dots                 | Browser: each status, from the computed `::after`                                                                                                                               |
+| The caret moves no text                            | The last word wraps to a new line while streaming and jumps back                 | Browser, three engines: equal bubble height and text position with and without the caret, over a range of widths, for text, and in `.ghost-prose` a paragraph and a nested list |
+| The caret is not content                           | A screen reader says a character, or it ends up in the copied text               | Accessibility tree and a copied selection                                                                                                                                       |
+| The headless output does not change                | A new element or attribute                                                       | Existing tests, unchanged                                                                                                                                                       |
+| A late chunk changes nothing                       | Text appears in a stopped reply or in the next one                               | Browser, on the composer example: uneven chunks, Stop between two of them, a new reply at once, then the late chunk                                                             |
+| Focus stays where the person is while text arrives | Focus moves to the new message                                                   | Browser: focus in the composer and on a link in an earlier message                                                                                                              |
+| A chosen version stays chosen                      | A new message switches the text, or a second press at the last version goes back | Browser, on the example, with insertion before and after, and removal of the chosen version                                                                                     |
+| A group follows the data                           | The first message after midnight has no author, or an avatar is missing          | Browser, on the example: change of author, change of day, and removal of the first message in a group                                                                           |
+
+A draft of the caret was tried in Chromium with 1,926 combinations of text and
+bubble width, as plain text and as prose paragraphs. No bubble changed height.
+The other engines were not tried.
+
+### Compatibility and release
+
+- Patch-level change of one theme style, released as a minor for
+  `@ghostvue/themes` because streaming messages look different.
+- An application that already draws its own caret on the bubble's `::after`
+  keeps it where it sets the same properties, and should check it. The Changeset
+  says so.
+- Turning the caret off touches nothing else. A block inside the message that
+  draws with `::after`, such as the fade of a folded code block, keeps it.
+
+### Choices this approval settles
+
+1. The caret is on by default in the themed recipe and does not blink.
+2. Stopping, grouping and versions are examples and not API.
+3. Paced text waits.

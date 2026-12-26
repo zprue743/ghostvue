@@ -24,8 +24,10 @@ import { wcagContrastRatio } from '../support/wcag-contrast'
  */
 
 const root = process.cwd()
-const lineChartExamples = ghostExamples.filter((example) =>
-  example.id.startsWith('line-chart/'),
+// The themed example has no chart CSS; the opt-in recipe styles it.
+const lineChartExamples = ghostExamples.filter(
+  (example) =>
+    example.id.startsWith('line-chart/') && example.id !== 'line-chart/themed',
 )
 
 function source(id: string): string {

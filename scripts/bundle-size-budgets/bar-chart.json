@@ -1,5 +1,6 @@
 {
   "limits": {
-    "@ghostvue/vue:GhostBarChart": 14900
+    "@ghostvue/themes/recipes/bar-chart.css": 1750,
+    "@ghostvue/vue:GhostBarChart": 18400
   }
 }

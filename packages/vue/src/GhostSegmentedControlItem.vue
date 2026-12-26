@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostSegmentedControlItemElement = 'button'"
+>
 import {
   computed,
   inject,
@@ -8,7 +12,7 @@ import {
   watch,
 } from 'vue'
 
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostSegmentedControlContextKey,
   resolveSegmentedControlHtmlElement,
@@ -22,22 +26,26 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(
-  defineProps<
-    {
-      /** Tag name or component for the segment control. */
-      as?: GhostSegmentedControlItemElement
-      /** Stable value for this item in the group model. */
-      value: string
-      /** Disables toggling and roving focus for this item. */
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled' | 'value'>
-  >(),
+const {
+  as = 'button',
+  value,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+  disabled = false,
+} = defineProps<
   {
-    as: 'button',
-    disabled: false,
-  },
-)
+    /** Tag name or component for the segment control. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostSegmentedControlItemElement
+    /** Stable value for this item in the group model. */
+    value: string
+    /** Disables toggling and roving focus for this item. */
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'button',
+    'as' | 'value' | 'disabled'
+  >
+>()
 
 const context = inject(ghostSegmentedControlContextKey)
 if (!context) {
@@ -53,8 +61,8 @@ const element = computed(() =>
   resolveSegmentedControlHtmlElement(hostRef.value),
 )
 
-const isNativeButtonTag = computed(() => props.as === 'button')
-const isComponentHost = computed(() => typeof props.as !== 'string')
+const isNativeButtonTag = computed(() => as === 'button')
+const isComponentHost = computed(() => typeof as !== 'string')
 
 const defaultItemId = useGhostId('ghost-segmented-control-item')
 const itemId = computed(() => {
@@ -64,27 +72,27 @@ const itemId = computed(() => {
     : defaultItemId.value
 })
 
-const itemDisabled = computed(() => props.disabled || group.groupDisabled.value)
+const itemDisabled = computed(() => disabled || group.groupDisabled.value)
 
 const owner = createRegistrationOwner(group.registerItem)
-owner.claim(props.value)
+owner.claim(value)
 
 // Synchronous registration keeps indicator CSS variables correct during SSR.
-group.registerItem(props.value, itemDisabled.value)
+group.registerItem(value, itemDisabled.value)
 
-watch([() => props.value, () => itemDisabled.value], ([value, disabled]) => {
+watch([() => value, () => itemDisabled.value], ([value, disabled]) => {
   group.registerItem(value, disabled)
 })
 
 watch(
   () => itemDisabled.value,
   (disabled) => {
-    group.setItemDisabled(props.value, disabled)
+    group.setItemDisabled(value, disabled)
   },
 )
 
 watch(
-  () => props.value,
+  () => value,
   (value, previous) => {
     if (owner.release(previous)) {
       group.unregisterItem(previous)
@@ -95,15 +103,15 @@ watch(
 )
 
 onUnmounted(() => {
-  if (owner.release(props.value)) {
-    group.unregisterItem(props.value)
+  if (owner.release(value)) {
+    group.unregisterItem(value)
   }
 })
 
-const pressed = computed(() => group.isPressed(props.value))
+const pressed = computed(() => group.isPressed(value))
 
 const receivesTabStop = computed(
-  () => !itemDisabled.value && group.tabStopValue.value === props.value,
+  () => !itemDisabled.value && group.tabStopValue.value === value,
 )
 
 const itemAttrs = computed(() => {
@@ -133,7 +141,7 @@ const itemAttrs = computed(() => {
     class: extraClass
       ? ['ghost-segmented-control-item', extraClass]
       : 'ghost-segmented-control-item',
-    'data-ghost-segmented-control-value': props.value,
+    'data-ghost-segmented-control-value': value,
     'aria-pressed': pressed.value ? 'true' : 'false',
     'data-part': 'item',
     'data-ghost-segmented-control': '',
@@ -181,7 +189,7 @@ function handleClick(event: MouseEvent): void {
   if (event.defaultPrevented) {
     return
   }
-  group.toggle(props.value)
+  group.toggle(value)
 }
 
 function handleKeydown(event: KeyboardEvent): void {
@@ -210,7 +218,7 @@ function handleKeydown(event: KeyboardEvent): void {
     return
   }
   event.preventDefault()
-  group.toggle(props.value)
+  group.toggle(value)
 }
 
 defineExpose<GhostSegmentedControlItemExposed>({

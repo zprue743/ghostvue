@@ -85,6 +85,10 @@ integration mechanism, `remaining` for unlimited capacity, and numeric prop
 normalization. Each can be challenged in review without reopening the approved
 decisions.
 
+> **Amendment (proposed 2026-12-26, not approved):** `addFiles` on the component, so that
+> pasting, folders and the camera can use the same checks. See [More ways to add
+> files](#file-upload-amendment), which wins where it differs.
+
 ## Purpose and user problems
 
 `GhostFileUpload` lets a person choose files for a consumer to upload, and shows
@@ -893,3 +897,88 @@ None blocking. Recorded for the implementation and review:
 4. **Deferred, additive later:** `replace` for single-file mode, drag enter/leave
    announcements, paste, directory upload, `capture`, `readonly`, and `as`.
 5. **GHO-43 alignment** of the `messages` shape if that issue lands first.
+
+## More ways to add files (proposed) {#file-upload-amendment}
+
+> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
+> describes what ships today.
+
+One addition, and four examples that need no more than that.
+
+### `addFiles` {#file-upload-add-files}
+
+This document calls `useGhostFileUpload().addFiles` the way to build a paste target. That only
+helps apps that also replace every component, because `GhostFileUpload` keeps its own state and
+does not pass `addFiles` on. Writing to `v-model` works, but skips `accept`, the size limit,
+`validate`, `maxFiles` and the announcement.
+
+`GhostFileUpload` passes it on in the two places where `openPicker` and `clear` already are:
+
+| Where        | Member                                      |
+| ------------ | ------------------------------------------- |
+| Default slot | `addFiles: (files: Iterable<File>) => void` |
+| Template ref | `addFiles(files: Iterable<File>): void`     |
+
+It is the existing function with its existing contract: the same checks in the same order,
+one `update:modelValue` and at most one `reject` per call, one announcement, and nothing at
+all when the control is disabled, also by a `<fieldset>`.
+
+Pass all files in one call. With `v-model`, each call starts from the value of the last
+render, so a second call before the next render replaces the first one's result. The guide
+says so.
+
+### Examples {#file-upload-recipes}
+
+- **Paste.** A `paste` listener on the form or page area passes `event.clipboardData.files`
+  on and prevents the default, but only when there are files and no `text/plain`. Otherwise
+  the paste stays native. Spreadsheets and word processors can copy text together with a
+  picture of it, and that text belongs in the field. A visible hint says that pasting works.
+  The button stays, because paste is not available to everyone.
+- **Folder.** A second button opens the app's own `<input type="file" webkitdirectory>`. The
+  browser lists the files of all subfolders, and `file.webkitRelativePath` keeps the path.
+  Browsers without folder choice, such as those on many phones, open the ordinary picker.
+- **Camera.** The same with `<input type="file" accept="image/*" capture="environment">`.
+  Computers ignore `capture` and open the picker.
+- **Preview.** An item component creates an object URL for an image in the browser and revokes
+  it when its file changes and when it unmounts. The picture has an empty `alt`, because the
+  file name stands beside it. If the browser cannot show the format, as with HEIC in most
+  browsers, an icon replaces it.
+
+The app's own inputs have no `name`, are cleared after each use, and are disabled together with
+the control. They are opened by a visible button and are not Tab stops themselves.
+
+### Not added {#file-upload-not-added}
+
+| Request                         | Why not, and what to use                                                                                                                                                                                                                      |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `directory` and `capture` props | Each would change what the single trigger opens. Most apps want a second button beside the normal one, which the examples show.                                                                                                               |
+| A paste option                  | Where pasting should work, in the control, the form or the whole page, is the app's decision.                                                                                                                                                 |
+| Contents of a dropped folder    | Reading them is asynchronous and uses an interface that no standard describes fully. The guide keeps its check that rejects a dropped folder, and the folder button covers the task.                                                          |
+| Smallest size, and duplicates   | `validate` does both. The guide shows duplicates and gets a line for empty files.                                                                                                                                                             |
+| `GhostFileUploadItemPreview`    | Only the app knows which files deserve a preview and how large it is. What is easy to get wrong is the revoking, and the example shows it.                                                                                                    |
+| Cropping pictures               | A crop area needs its own keyboard and screen reader contract, and its own export to a file. That is a component, not a part of this one. An app that crops with another tool replaces the file in its `v-model` array, and the form follows. |
+
+### Tests {#file-upload-amendment-tests}
+
+| Must hold                                        | Broken if                                                  | Evidence                                                                                             |
+| ------------------------------------------------ | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Added files pass every check                     | A file that is too large or over `maxFiles` is in the list | Vue test through slot and ref: accepted and rejected files in one call, one event of each            |
+| Nothing happens while disabled                   | A paste adds files in a disabled fieldset                  | Vue and browser test                                                                                 |
+| Pasting a picture adds it, pasting text does not | Text no longer reaches the text field                      | Browser, on the example, with real clipboard data: a picture, text, and text together with a picture |
+| The folder and camera inputs submit nothing      | The form data holds a file twice                           | Browser, on the examples, with `FormData`                                                            |
+| No object URL is left over                       | A URL still loads after remove, replace or unmount         | Browser, on the example: every created URL is revoked once                                           |
+| A picture that cannot be shown gets the icon     | A broken image                                             | Browser, with a file that only claims to be an image                                                 |
+
+Taking a picture on an iPhone and an Android phone is a manual check.
+
+### Compatibility {#file-upload-amendment-compatibility}
+
+A minor Changeset for both packages. The slot props and the exposed type each gain one member.
+Estimated size: under 0.05 kB. The non-goal for directory, camera and paste then reads: the
+component offers no props for them, and `addFiles` takes files from any source.
+
+### Proposed decisions {#file-upload-amendment-decisions}
+
+1. Pass `addFiles` on in the slot and the template ref.
+2. Show paste, folder, camera and preview as examples.
+3. No cropping in `0.9.0`.

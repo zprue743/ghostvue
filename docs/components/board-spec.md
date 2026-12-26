@@ -51,8 +51,8 @@ unresolvedQuestions: []
 > dependent implementation work. Approval does not assign an implementation
 > release.
 
-> **Additions (approved 2026-12-25):** a column footer slot, built, and
-> collapsed columns, not built yet. See [0.9.0 additions](#board-additions).
+> **Additions (approved 2026-12-25):** a column footer slot and collapsed
+> columns, both built. See [0.9.0 additions](#board-additions).
 
 ## Purpose and user problems
 
@@ -98,8 +98,8 @@ each case listed in the user outcome.
 - **Ordering, permissions and persistence.** The board does not sort, store
   ranks, enforce work-in-progress limits or check permissions. The
   application rejects a move it does not allow.
-- **Column management.** No adding, removing, renaming, collapsing or
-  reordering columns. Columns are app data.
+- **Column management.** No adding, removing, renaming or reordering
+  columns. Columns are app data.
 - **Swimlanes, filters and search.** The application supplies the cards it
   wants shown. A filtered view is ordinary app data ([Consumer data](#consumer-data)).
 - **Creating, editing or deleting cards.** These are app actions that the
@@ -278,6 +278,10 @@ export interface BoardMessages {
   emptyColumn: string
   /** Default count text in each column heading. "3 cards" */
   columnCount: (count: number) => string
+  /** Visible text of a column's toggle. "Cards" */
+  columnToggle: string
+  /** Visually hidden text after `columnToggle`, so the name is "Cards in To do". */
+  columnToggleContext: (column: BoardColumn) => string
 }
 
 export interface BoardExposed {
@@ -304,17 +308,19 @@ export interface BoardExposed {
 `GhostBoard` is generic over the card record:
 `<script setup lang="ts" generic="TCard extends BoardCard">`.
 
-| Prop               | Type                                                                               | Default     | Contract                                                                                                                  |
-| ------------------ | ---------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `columns`          | `readonly BoardColumn[]`                                                           | required    | Column order is array order. Never sorted, cloned or mutated.                                                             |
-| `cards`            | `readonly TCard[]`                                                                 | required    | Order within a column is array order. Never sorted, filtered, cloned or mutated.                                          |
-| `requestMove`      | `(request: BoardMoveRequest) => BoardMoveOutcome \| PromiseLike<BoardMoveOutcome>` | `undefined` | Makes the board movable. Without it no card offers Move to…. See [Move request](#board-move-request).                     |
-| `suggestPlacement` | `(context: BoardPlacementContext<TCard>) => BoardPlacement \| undefined`           | `undefined` | Initial placement each time a destination column is chosen. See [Suggested placement](#board-suggested-placement).        |
-| `describeMove`     | `(request: BoardMoveRequest, card: TCard) => BoardMoveNotice \| undefined`         | `undefined` | Guidance shown for the current complete, changed choice before confirmation. See [Move notice](#board-move-notice).       |
-| `headingLevel`     | `2 \| 3 \| 4 \| 5 \| 6`                                                            | `3`         | Level of each column heading.                                                                                             |
-| `moveTransition`   | `string`                                                                           | `undefined` | Class prefix for animating reorders within a column ([Motion](#board-motion)).                                            |
-| `portalTo`         | `GhostPortalTarget`                                                                | `'body'`    | Teleport target for the dialog and the select lists, so they can render inside a theme scope ([Theming](#board-theming)). |
-| `messages`         | `Partial<BoardMessages>`                                                           | English     | Overrides for labels, descriptions and announcements.                                                                     |
+| Prop                      | Type                                                                               | Default     | Contract                                                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `columns`                 | `readonly BoardColumn[]`                                                           | required    | Column order is array order. Never sorted, cloned or mutated.                                                             |
+| `cards`                   | `readonly TCard[]`                                                                 | required    | Order within a column is array order. Never sorted, filtered, cloned or mutated.                                          |
+| `requestMove`             | `(request: BoardMoveRequest) => BoardMoveOutcome \| PromiseLike<BoardMoveOutcome>` | `undefined` | Makes the board movable. Without it no card offers Move to…. See [Move request](#board-move-request).                     |
+| `suggestPlacement`        | `(context: BoardPlacementContext<TCard>) => BoardPlacement \| undefined`           | `undefined` | Initial placement each time a destination column is chosen. See [Suggested placement](#board-suggested-placement).        |
+| `describeMove`            | `(request: BoardMoveRequest, card: TCard) => BoardMoveNotice \| undefined`         | `undefined` | Guidance shown for the current complete, changed choice before confirmation. See [Move notice](#board-move-notice).       |
+| `headingLevel`            | `2 \| 3 \| 4 \| 5 \| 6`                                                            | `3`         | Level of each column heading.                                                                                             |
+| `moveTransition`          | `string`                                                                           | `undefined` | Class prefix for animating reorders within a column ([Motion](#board-motion)).                                            |
+| `portalTo`                | `GhostPortalTarget`                                                                | `'body'`    | Teleport target for the dialog and the select lists, so they can render inside a theme scope ([Theming](#board-theming)). |
+| `collapsedColumns`        | `readonly BoardColumnId[]`                                                         | `undefined` | `v-model`. The columns whose cards are hidden ([Collapsed columns](#board-additions-collapse)).                           |
+| `defaultCollapsedColumns` | `readonly BoardColumnId[]`                                                         | `undefined` | The columns collapsed first without `collapsedColumns`.                                                                   |
+| `messages`                | `Partial<BoardMessages>`                                                           | English     | Overrides for labels, descriptions and announcements.                                                                     |
 
 - **Accessible name.** `aria-label` and `aria-labelledby` are fallthrough
   attributes applied to the board's scroll region (`inheritAttrs: false`).
@@ -329,8 +335,10 @@ export interface BoardExposed {
 
 ### v-model contracts
 
-There is no v-model. `columns` and `cards` are app state that the board asks
-to change and never writes. The board has no selection state.
+The only v-model is `collapsedColumns`
+([Collapsed columns](#board-additions-collapse)); `columns` and `cards` have
+none. They are app state that the board asks to change and never writes. The
+board has no selection state.
 
 ### Move request {#board-move-request}
 
@@ -417,7 +425,7 @@ to change and never writes. The board has no selection state.
 
 ### Events, callbacks, slots, and exposed methods
 
-The board emits no events. `requestMove`, `suggestPlacement` and
+The board emits no events except `update:collapsedColumns`. `requestMove`, `suggestPlacement` and
 `describeMove` are the callbacks described above.
 
 **Slots.**
@@ -432,7 +440,7 @@ The board emits no events. `requestMove`, `suggestPlacement` and
 - `columnEmpty` (`BoardColumnSlotProps`): content of a column with no cards.
   Default: `messages.emptyColumn`.
 - `columnFooter` (`BoardColumnSlotProps`): content after the cards of every
-  column, including empty ones. No element without the slot. See
+  expanded column, including empty ones. No element without the slot. See
   [Column footer](#board-additions-footer).
 - `empty`: content when `columns` is empty.
 
@@ -755,9 +763,9 @@ has pending text or a late rejection. Card content is read in list order.
 - **Styling hooks.** `data-part` values on the board's own elements:
   `root`, `region`, `column`, `column-heading`, `column-count`, `cards`,
   `card`, `card-content`, `move-button`, `move-status`, `column-empty`,
-  `column-footer`, `status`. State attributes on cards: `data-card-id`, `data-pending`,
+  `column-toggle`, `column-footer`, `status`. State attributes on cards: `data-card-id`, `data-pending`,
   `data-move-error`, `data-movable`. On columns: `data-column-id`,
-  `data-empty`.
+  `data-empty`, `data-collapsed`.
 - **Hooks on reused components.** `GhostDialogContent`, `GhostField`,
   `GhostInlineAlert` and `GhostButton` already render their own `data-part`
   on their root, so the board marks those roots with `data-board-part`
@@ -2066,12 +2074,12 @@ adds no `implementationGates` entry to `.github/release-scope.json`.
 ## 0.9.0 additions (approved) {#board-additions}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25.** The `columnFooter` slot is built;
-> `collapsedColumns` is not built yet. The text merged in
+> **Approved by @zprue743 on 2026-12-25.** The `columnFooter` slot and
+> `collapsedColumns` are built. The text merged in
 > [PR #1110](https://github.com/zprue743/ghostvue/pull/1110), after an independent
 > review, is accepted as written, with decisions B12 to B15. Where it differs from the
 > [non-goals](#non-goals), types, props and decisions above, this section applies.
-> The text above changes with the build of each addition. This is design approval
+> The text above has changed with the build of each addition. This is design approval
 > only and not merge approval of any implementation.
 
 A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
@@ -2119,9 +2127,8 @@ export interface BoardMessages {
 | -------------- | ---------------------- | ----------------------------------------------------------------------- |
 | `columnFooter` | `BoardColumnSlotProps` | Content after the cards of every expanded column, including empty ones. |
 
-With the build of `collapsedColumns`, two sentences above change. "There is no v-model" becomes "The only
-v-model is `collapsedColumns`; `columns` and `cards` have none". "The board emits no
-events" gets "except `update:collapsedColumns`".
+The build of `collapsedColumns` changed two sentences above: it is the only
+v-model, and `update:collapsedColumns` is the only event.
 
 ### Column footer {#board-additions-footer}
 
@@ -2241,11 +2248,11 @@ collapsed column are planned. None is recorded.
 ### Compatibility and size {#board-additions-compatibility}
 
 - Everything is optional and additive. No request, outcome or exposed method changes.
-- **Size.** `GhostBoard` measures 37.06 kB of its 37.80 kB budget today. These additions are estimated at 0.6 to 0.9 kB
-  gzip, and about 0.2 kB in the recipe. Each is its own change and is measured. The
-  package total must go up by the same amount, because it has almost no room.
+- **Size.** `GhostBoard` measured 37.06 kB before these additions, which were estimated
+  at 0.6 to 0.9 kB gzip, and at about 0.2 kB in the recipe. With both built it measures
+  38.87 kB, and the recipe 1.9 kB. Each fixture has its own budget.
 - **Build order.** `columnFooter`, then `collapsedColumns`. The guide's examples for limits, a move shortcut and several cards need no product code and can come first. The one for column order uses the footer.
-- With the same build, the "Column management" [non-goal](#non-goals) loses the word
+- With the same build, the "Column management" [non-goal](#non-goals) lost the word
   "collapsing".
 
 ### Decisions for review {#board-additions-decisions}

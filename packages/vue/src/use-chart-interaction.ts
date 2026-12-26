@@ -17,12 +17,15 @@ import {
   PRESS_SLOP,
   applyMove,
   asMeasured,
+  isValidDomain,
   moveForKey,
   observationAt,
   repairTabStop,
+  refKey,
   slotKey,
   slotStop,
   type ChartIndex,
+  type ChartMove,
   type ChartSlot,
   type ChartTabStop,
 } from './chart-model'
@@ -34,26 +37,29 @@ import type {
   LineChartDirection,
   LineChartFocusOptions,
   LineChartMeasuredObservation,
-  LineChartMessages,
+  LineChartObservation,
   LineChartPoint,
   LineChartPointKey,
   LineChartPointRef,
+  LineChartReferenceBand,
+  LineChartReferenceLine,
   LineChartSeries,
   LineChartSize,
 } from './ghost-line-chart'
+import { keepReferenceBands, keepReferenceLines } from './line-chart-model'
 import { useTextDirection } from './text-direction'
 import { useControllableState } from './use-controllable-state'
 import { useEscapeDismissableLayer } from './use-dismissable-layer'
 
 /*
- * Interaction shared by GhostLineChart and GhostBarChart: measurement, the
- * roving Tab stop, keys, pointer and touch presses, the readout's lifetime,
+ * Interaction shared by the charts that have a grid: measurement, the roving
+ * Tab stop, keys, pointer and touch presses, the readout's lifetime,
  * announcements and focus return. Each chart keeps its own layout, drawing
  * and hit testing, and passes the last in as `inspectAt` and `resolvePress`.
  *
  * Internal to the package. The line chart's behavior is specified in
- * docs/components/line-chart-spec.md and the bar chart's differences in
- * docs/components/bar-chart-spec.md.
+ * docs/components/line-chart-spec.md and the differences of the others in their
+ * own specs, such as docs/components/bar-chart-spec.md.
  */
 
 type ElementRef = Readonly<ShallowRef<HTMLElement | null>>
@@ -84,10 +90,7 @@ export function useChartMeasurement<Geometry extends object>(
   measure: () => void
 } {
   const { elements } = options
-  const size = shallowRef<LineChartSize>({
-    width: options.initialSize.width,
-    height: options.initialSize.height,
-  })
+  const size = shallowRef<LineChartSize>({ ...options.initialSize })
   const geometry: ShallowRef<Geometry> = shallowRef(options.defaultGeometry)
   // Follows a `dir` change on an ancestor; `measure` picks up any other change.
   const { dir, read: readDir } = useTextDirection(elements.root, options.dir)
@@ -112,11 +115,10 @@ export function useChartMeasurement<Geometry extends object>(
       Math.max(1, (tick ? fontSize(tick) : 0) / LABEL_SIZE),
       fontSize(root.ownerDocument.documentElement),
     )
-    if (!sameGeometry(nextGeometry, geometry.value))
+    if (!sameLengths(nextGeometry, geometry.value))
       geometry.value = nextGeometry
-    if (width !== size.value.width || height !== size.value.height) {
-      size.value = { width, height }
-    }
+    const nextSize = { width, height }
+    if (!sameLengths(nextSize, size.value)) size.value = nextSize
   }
 
   function scheduleMeasure(): void {
@@ -155,7 +157,7 @@ function fontSize(element: Element): number {
 }
 
 /* Both hold only numbers, in the order of the same defaults. */
-function sameGeometry(a: object, b: object): boolean {
+function sameLengths(a: object, b: object): boolean {
   return String(Object.values(a)) === String(Object.values(b))
 }
 
@@ -181,24 +183,34 @@ export interface UseChartInteractionOptions<
     readonly readout: ElementRef
     /** What replaces the grid without data, or with every series hidden. */
     readonly empty: ElementRef
-    readonly tableToggle: ElementRef
+    /** Omit without a values table. */
+    readonly tableToggle?: ElementRef
   }
-  /** Size of the layout that `inspectAt` and `resolvePress` coordinates use. */
-  readonly layoutSize: () => LineChartSize
-  readonly inspectAt: (x: number, y: number) => ChartSlot
+  /**
+   * Size of the layout that `inspectAt` and `resolvePress` coordinates use.
+   * Omit when they are pixels of the plot.
+   */
+  readonly layoutSize?: () => LineChartSize
+  /** `undefined` when nothing is near enough to inspect. */
+  readonly inspectAt: (x: number, y: number) => ChartSlot | undefined
   readonly resolvePress: (
     x: number,
     y: number,
     focused: ChartSlot | undefined,
     touch: boolean,
-  ) => ChartPressTarget
+  ) => ChartPressTarget | undefined
   readonly isActivatable: (
     observation: LineChartMeasuredObservation<TSeries, TPoint>,
   ) => boolean
-  readonly messages: () => Pick<
-    LineChartMessages,
-    'empty' | 'noDataToOpen' | 'notOpenable'
-  >
+  readonly messages: () => {
+    readonly empty: string
+    readonly noDataToOpen: (
+      observation: LineChartObservation<TSeries, TPoint>,
+    ) => string
+    readonly notOpenable: (
+      observation: LineChartObservation<TSeries, TPoint>,
+    ) => string
+  }
   readonly onActivate: (
     activation: LineChartActivation<TSeries, TPoint>,
   ) => void
@@ -209,14 +221,32 @@ export interface UseChartInteractionOptions<
    * every cell. Omit when rows are always series.
    */
   readonly pointRows?: () => boolean
-  /** The point inspected in another chart. */
-  readonly linkedPoint: () => LineChartPointKey | undefined
+  /** The slot a key leads to. Omit when rows are series with the same points. */
+  readonly move?: (
+    index: ChartIndex<TSeries, TPoint>,
+    slot: ChartSlot,
+    move: ChartMove,
+  ) => ChartSlot
+  /** Finds the Tab stop's place in new data. Omit when series share points. */
+  readonly repair?: (
+    stop: ChartTabStop | undefined,
+    index: ChartIndex<TSeries, TPoint>,
+    /** The data that the stop's positions are from. */
+    previous: ChartIndex<TSeries, TPoint>,
+  ) => ChartTabStop | undefined
+  /** The point inspected in another chart. Omit when charts are not linked. */
+  readonly linkedPoint?: () => LineChartPointKey | undefined
   /** The user inspected another observation in this chart, or stopped. */
-  readonly onInspect: (ref: LineChartPointRef | undefined) => void
+  readonly onInspect?: (ref: LineChartPointRef | undefined) => void
 }
 
-function transpose(slot: ChartSlot): ChartSlot {
-  return { seriesIndex: slot.pointIndex, pointIndex: slot.seriesIndex }
+/** Rows are series and columns points, the same ones for every series. */
+function moveInTable(
+  { series, points }: ChartIndex,
+  slot: ChartSlot,
+  move: ChartMove,
+): ChartSlot {
+  return applyMove(slot, move, series.length, points.length)
 }
 
 function activeElement(): Element | null {
@@ -238,12 +268,13 @@ export function matchesFocusVisible(element: HTMLElement): boolean {
   }
 }
 
-// The returned members are inferred: they are read by the two charts only.
+// The returned members are inferred: they are read by the charts only.
 export function useChartInteraction<
   TSeries extends LineChartSeries,
   TPoint extends LineChartPoint,
 >(options: UseChartInteractionOptions<TSeries, TPoint>) {
   const { index, elements } = options
+  const repair = options.repair ?? repairTabStop
 
   // ---- Tab stop and focus ----------------------------------------------------------------
 
@@ -257,16 +288,12 @@ export function useChartInteraction<
     index.value.series.length === 0 || index.value.points.length === 0
 
   const tabStop = shallowRef<ChartTabStop | undefined>(
-    repairTabStop(undefined, index.value),
+    repair(undefined, index.value, index.value),
   )
   const plotFocused = shallowRef(false)
   const focusVisibleKey = shallowRef<string | undefined>()
 
-  const tabStopKey = computed(() =>
-    tabStop.value
-      ? slotKey(tabStop.value.seriesKey, tabStop.value.pointKey)
-      : undefined,
-  )
+  const tabStopKey = computed(() => refKey(tabStop.value))
 
   /* Elements by slot key, and the reverse, kept by per-key ref callbacks. */
   const cellElements = new Map<string, HTMLElement>()
@@ -312,7 +339,7 @@ export function useChartInteraction<
   /** Focuses a rendered slot and makes it the Tab stop. */
   function focusSlot(slot: ChartSlot): boolean {
     const stop = stopAt(renderedIndex, slot)
-    const element = cellElements.get(slotKey(stop.seriesKey, stop.pointKey))
+    const element = cellElements.get(refKey(stop))
     if (!element) return false
     tabStop.value = stop
     return focusElement(element)
@@ -341,8 +368,8 @@ export function useChartInteraction<
    */
   watch(
     [index, () => options.pointRows?.()],
-    ([next]) => {
-      tabStop.value = repairTabStop(tabStop.value, next)
+    ([next], [previous]) => {
+      tabStop.value = repair(tabStop.value, next, previous)
       // A resting pointer sends no event, so look again at where it is.
       pointerSlot.value =
         pointerSlot.value && lastMove && !isEmpty()
@@ -374,17 +401,18 @@ export function useChartInteraction<
       }
     } else if (elements.empty.value?.contains(active)) {
       focusBefore = { button: false }
-    } else if (active && active === elements.tableToggle.value) {
+    } else if (active && active === elements.tableToggle?.value) {
       focusBefore = { button: false, toggle: true }
     }
   })
   onUpdated(() => {
     const before = focusBefore
+    const previous = renderedIndex
     focusBefore = undefined
     renderedIndex = index.value
     updatePressActivates()
     if (!before || activeElement() !== document.body) return
-    const stop = repairTabStop(before.stop, renderedIndex)
+    const stop = repair(before.stop, renderedIndex, previous)
     if (!stop) {
       plotFocused.value = false
       focusElement(elements.empty.value)
@@ -393,8 +421,7 @@ export function useChartInteraction<
     }
     // The toggle can also go away because the table is now always shown.
     if (before.toggle) return
-    const button =
-      before.button && tableButtons.get(slotKey(stop.seriesKey, stop.pointKey))
+    const button = before.button && tableButtons.get(refKey(stop))
     if (button) focusElement(button)
     else focusSlot(stop)
   })
@@ -471,16 +498,7 @@ export function useChartInteraction<
     if (!move) return
     // Handled keys are consumed at edges too, so the page does not scroll.
     event.preventDefault()
-    const seriesCount = renderedIndex.series.length
-    const pointCount = renderedIndex.points.length
-    focusSlot(
-      options.pointRows?.()
-        ? // Moves are named for series rows; with point rows the axes swap.
-          transpose(
-            applyMove(transpose(current), move, pointCount, seriesCount),
-          )
-        : applyMove(current, move, seriesCount, pointCount),
-    )
+    focusSlot((options.move ?? moveInTable)(renderedIndex, current, move))
   }
 
   function handleFocusin(event: FocusEvent): void {
@@ -494,7 +512,7 @@ export function useChartInteraction<
     const rendered = renderedSlot(slot)
     if (rendered) tabStop.value = stopAt(renderedIndex, rendered)
     focusVisibleKey.value = matchesFocusVisible(target)
-      ? slotKey(slot.seriesKey, slot.pointKey)
+      ? refKey(slot)
       : undefined
   }
 
@@ -536,9 +554,9 @@ export function useChartInteraction<
 
   function toFrame(clientX: number, clientY: number): { x: number; y: number } {
     const plot = elements.plot.value
-    const { width, height } = options.layoutSize()
     if (!plot) return { x: 0, y: 0 }
     const rect = plot.getBoundingClientRect()
+    const { width, height } = options.layoutSize?.() ?? rect
     const scaleX = rect.width > 0 ? width / rect.width : 1
     const scaleY = rect.height > 0 ? height / rect.height : 1
     return {
@@ -555,7 +573,7 @@ export function useChartInteraction<
       focused && renderedSlot(focused),
       false,
     )
-    if (!resolved.inside) return false
+    if (!resolved?.inside) return false
     const measured = asMeasured(
       observationAt(renderedIndex, resolved.seriesIndex, resolved.pointIndex),
     )
@@ -652,18 +670,15 @@ export function useChartInteraction<
       current.focused && renderedSlot(current.focused),
       touch,
     )
-    const slot = {
-      seriesIndex: resolved.seriesIndex,
-      pointIndex: resolved.pointIndex,
-    }
-    focusSlot(slot)
+    if (!resolved) return
+    focusSlot(resolved)
     if (touch) {
       // A first tap only focuses; a tap on the already focused observation acts.
-      if (resolved.onFocused) activateOrAnnounce(slot, 'plot')
+      if (resolved.onFocused) activateOrAnnounce(resolved, 'plot')
       return
     }
     const measured = asMeasured(
-      observationAt(renderedIndex, slot.seriesIndex, slot.pointIndex),
+      observationAt(renderedIndex, resolved.seriesIndex, resolved.pointIndex),
     )
     if (
       measured
@@ -671,7 +686,7 @@ export function useChartInteraction<
           (options.isActivatable(measured) || resolved.onFocused)
         : resolved.onFocused
     ) {
-      activateOrAnnounce(slot, 'plot')
+      activateOrAnnounce(resolved, 'plot')
     }
   }
 
@@ -684,10 +699,14 @@ export function useChartInteraction<
     return target instanceof Node && options.keepsInspection(target)
   }
 
-  function endInspection(): void {
-    if (moveFrame !== 0) cancelAnimationFrame(moveFrame)
+  function dropMove(): void {
+    cancelAnimationFrame(moveFrame)
     moveFrame = 0
     pendingMove = undefined
+  }
+
+  function endInspection(): void {
+    dropMove()
     pointerLeft = true
     pointerSlot.value = undefined
     pressActivates.value = false
@@ -696,13 +715,9 @@ export function useChartInteraction<
 
   function onGridPointerleave(event: PointerEvent): void {
     // Moving onto the readout band keeps the inspection and freezes it.
-    if (event.pointerType !== 'touch' && staysInspecting(event.relatedTarget)) {
-      if (moveFrame !== 0) cancelAnimationFrame(moveFrame)
-      moveFrame = 0
-      pendingMove = undefined
-      return
-    }
-    endInspection()
+    if (event.pointerType !== 'touch' && staysInspecting(event.relatedTarget))
+      dropMove()
+    else endInspection()
   }
 
   /** For the element around the grid whose own leave ends the inspection. */
@@ -740,12 +755,7 @@ export function useChartInteraction<
   /** What the user inspects in this chart. */
   const ownSlot = computed<ChartSlot | undefined>(() => {
     if (isEmpty()) return undefined
-    if (pointerSlot.value) return pointerSlot.value
-    if (!plotFocused.value || !tabStop.value) return undefined
-    return {
-      seriesIndex: tabStop.value.seriesIndex,
-      pointIndex: tabStop.value.pointIndex,
-    }
+    return pointerSlot.value ?? (plotFocused.value ? tabStop.value : undefined)
   })
   const ownRef = computed<LineChartPointRef | undefined>(() => {
     const slot = ownSlot.value
@@ -757,22 +767,18 @@ export function useChartInteraction<
       : undefined
   })
   /* Marks the cell. A link changes no cell, so this never follows one. */
-  const inspectedKey = computed(() =>
-    ownRef.value
-      ? slotKey(ownRef.value.seriesKey, ownRef.value.pointKey)
-      : undefined,
-  )
+  const inspectedKey = computed(() => refKey(ownRef.value))
 
   /*
    * Linked charts: `linkedPoint` and the user's own inspection both choose the
    * point that is shown, and the latest change wins.
    */
-  const showsLink = shallowRef(options.linkedPoint() !== undefined)
+  const showsLink = shallowRef(options.linkedPoint?.() !== undefined)
 
   /* The point that is shown, with the series a custom readout can mark. */
   const inspected = computed<ChartSlot | undefined>(() => {
     if (!showsLink.value) return ownSlot.value
-    const linked = options.linkedPoint()
+    const linked = options.linkedPoint?.()
     const pointIndex =
       linked === undefined ? undefined : index.value.pointPosition.get(linked)
     return pointIndex === undefined || isEmpty()
@@ -783,10 +789,10 @@ export function useChartInteraction<
   /* Key of the last `inspect`, `undefined` after a stop. A link clears it. */
   let reported: string | undefined
   function report(ref: LineChartPointRef | undefined): void {
-    const key = ref && slotKey(ref.seriesKey, ref.pointKey)
+    const key = refKey(ref)
     if (key === reported) return
     reported = key
-    options.onInspect(ref)
+    options.onInspect?.(ref)
   }
   /**
    * Reports a stop during the event that caused it. The chart that focus or the
@@ -808,25 +814,28 @@ export function useChartInteraction<
     inspectOwn()
   })
 
-  watch(options.linkedPoint, (linked) => {
-    if (linked === undefined) {
-      // Hidden everywhere, also where the user still inspects a value.
-      showsLink.value = false
-      readoutDismissed.value = true
+  watch(
+    () => options.linkedPoint?.(),
+    (linked) => {
+      if (linked === undefined) {
+        // Hidden everywhere, also where the user still inspects a value.
+        showsLink.value = false
+        readoutDismissed.value = true
+        reported = undefined
+        return
+      }
+      // This chart's own report, handed back by the application.
+      if (
+        !showsLink.value &&
+        !readoutDismissed.value &&
+        ownRef.value?.pointKey === linked
+      )
+        return
+      showsLink.value = true
+      readoutDismissed.value = false
       reported = undefined
-      return
-    }
-    // This chart's own report, handed back by the application.
-    if (
-      !showsLink.value &&
-      !readoutDismissed.value &&
-      ownRef.value?.pointKey === linked
-    )
-      return
-    showsLink.value = true
-    readoutDismissed.value = false
-    reported = undefined
-  })
+    },
+  )
 
   const readoutVisible = computed(
     () => inspected.value !== undefined && !readoutDismissed.value,
@@ -851,7 +860,7 @@ export function useChartInteraction<
   ): boolean {
     const slot = renderedSlot(ref)
     if (!slot) return false
-    const key = slotKey(ref.seriesKey, ref.pointKey)
+    const key = refKey(ref)
     if (!cellElements.has(key)) return false
     if (focusOptions?.origin === 'table') {
       const button = tableButtons.get(key)
@@ -872,10 +881,7 @@ export function useChartInteraction<
     renderedIndex = index.value
   })
 
-  onBeforeUnmount(() => {
-    if (moveFrame !== 0) cancelAnimationFrame(moveFrame)
-    moveFrame = 0
-  })
+  onBeforeUnmount(dropMove)
 
   return {
     tabStopKey,
@@ -883,6 +889,7 @@ export function useChartInteraction<
     cellRef,
     tableButtonRef,
     statusMessage,
+    pointerSlot,
     pressActivates,
     inspected,
     inspectedKey,
@@ -919,6 +926,8 @@ export function useChartValues<
     'activatable' | 'formatValue' | 'locale'
   >,
 ): {
+  /** The `locale` prop, or what a config provider sets. */
+  locale: ComputedRef<string>
   formatMeasured: (
     observation: LineChartMeasuredObservation<TSeries, TPoint>,
   ) => string
@@ -931,6 +940,7 @@ export function useChartValues<
   const locale = useConfigLocale(props)
   const numberFormat = computed(() => new Intl.NumberFormat(locale.value))
   return {
+    locale,
     formatMeasured: (observation) =>
       props.formatValue
         ? props.formatValue(observation.value, observation)
@@ -952,6 +962,7 @@ export function useChartValues<
 export function useChartValuesTable(options: {
   readonly mode: () => 'toggle' | 'visible'
   readonly open: () => boolean | undefined
+  readonly defaultOpen?: boolean
   readonly onChange: (open: boolean) => void
 }): {
   tableOpen: Readonly<Ref<boolean>>
@@ -960,7 +971,7 @@ export function useChartValuesTable(options: {
 } {
   const tableOpen = useControllableState<boolean>({
     prop: options.open,
-    defaultValue: false,
+    defaultValue: options.defaultOpen ?? false,
     onChange: options.onChange,
   })
   return {
@@ -979,13 +990,17 @@ export interface ChartWarningCodes {
   readonly duplicateKey: GhostCode
   readonly duplicateValue: GhostCode
   readonly droppedValue: GhostCode
-  readonly outsideDomain: GhostCode
+  /** With `isOutside`. */
+  readonly outsideDomain?: GhostCode
   readonly invalidDomain: GhostCode
 }
 
+/** The most series that a line, bar or combo chart supports. */
+const MAX_SERIES = 8
+
 /**
- * Reports dropped input, an unusable fixed domain and the first value past a
- * usable one. Call it inside a `process.env.NODE_ENV !== 'production'` check,
+ * Reports too much data, dropped input, an unusable fixed domain and the first
+ * value past a usable one. Call it inside a `process.env.NODE_ENV !== 'production'` check,
  * so consumer bundlers strip it and its messages.
  */
 export function warnAboutChartData(options: {
@@ -993,15 +1008,38 @@ export function warnAboutChartData(options: {
   readonly index: ComputedRef<ChartIndex>
   /** The fixed domain prop, used or not. */
   readonly domain: () => readonly [number, number] | undefined
-  readonly isUsableDomain: (domain: readonly [number, number]) => boolean
+  readonly isUsableDomain?: (domain: readonly [number, number]) => boolean
   /** Whether the value at a slot is drawn cut off by a usable domain. */
-  readonly isOutside: (
+  readonly isOutside?: (
     slot: ChartSlot,
     value: number,
     domain: readonly [number, number],
   ) => boolean
+  /** The component's name and the most points it supports. */
+  readonly size?: readonly [component: string, maxPoints: number]
 }): void {
-  const { codes, index } = options
+  const { codes, index, isUsableDomain = isValidDomain, isOutside } = options
+  const { outsideDomain } = codes
+  if (options.size) {
+    const [component, maxPoints] = options.size
+    const limit = MAX_SERIES * maxPoints
+    const count = computed(
+      () => index.value.series.length * index.value.points.length,
+    )
+    // Again only after the chart was within the limit.
+    watch(
+      () => count.value > limit,
+      (over) => {
+        if (over)
+          logGhostCode('GHOST256', {
+            component,
+            count: String(count.value),
+            limit: String(limit),
+          })
+      },
+      { immediate: true },
+    )
+  }
   watch(
     () => index.value.issues,
     (issues) => {
@@ -1042,7 +1080,7 @@ export function warnAboutChartData(options: {
   watch(
     options.domain,
     (domain) => {
-      if (domain === undefined || options.isUsableDomain(domain)) return
+      if (domain === undefined || isUsableDomain(domain)) return
       logGhostCode(codes.invalidDomain, {
         low: String(domain[0]),
         high: String(domain[1]),
@@ -1050,19 +1088,20 @@ export function warnAboutChartData(options: {
     },
     { immediate: true },
   )
+  if (!outsideDomain || !isOutside) return
   watch(
     () => [index.value, options.domain()] as const,
     ([idx, domain]) => {
-      if (domain === undefined || !options.isUsableDomain(domain)) return
+      if (domain === undefined || !isUsableDomain(domain)) return
       for (const [seriesIndex, row] of idx.values.entries()) {
         for (const [pointIndex, value] of row.entries()) {
           if (
             value === undefined ||
-            !options.isOutside({ seriesIndex, pointIndex }, value, domain)
+            !isOutside({ seriesIndex, pointIndex }, value, domain)
           ) {
             continue
           }
-          logGhostCode(codes.outsideDomain, {
+          logGhostCode(outsideDomain, {
             series: idx.series[seriesIndex]?.key ?? '',
             point: idx.points[pointIndex]?.key ?? '',
             value: String(value),
@@ -1072,6 +1111,68 @@ export function warnAboutChartData(options: {
           return
         }
       }
+    },
+    { immediate: true },
+  )
+}
+
+/**
+ * Reports reference lines and bands that are dropped, and the first line that a
+ * fixed domain leaves out. Same rules as `warnAboutChartData` for where to call it.
+ */
+export function warnAboutReferences(options: {
+  readonly codes: Readonly<Record<'line' | 'band' | 'outside', GhostCode>>
+  readonly lines: () => readonly LineChartReferenceLine[]
+  readonly bands: () => readonly LineChartReferenceBand[]
+  /** The fixed domain in use, if any. */
+  readonly domain: () => readonly [number, number] | undefined
+}): void {
+  const { codes } = options
+  watch(
+    options.lines,
+    (lines) => {
+      lines.forEach((line, position) => {
+        if (keepReferenceLines([line]).length > 0) return
+        logGhostCode(codes.line, {
+          prop: 'referenceLines',
+          position: String(position),
+          problem: Number.isFinite(line.value)
+            ? 'an empty label'
+            : `a value that is not a finite number (${String(line.value)})`,
+        })
+      })
+    },
+    { immediate: true },
+  )
+  watch(
+    options.bands,
+    (bands) => {
+      bands.forEach((band, position) => {
+        if (keepReferenceBands([band]).length > 0) return
+        logGhostCode(codes.band, {
+          prop: 'referenceBands',
+          position: String(position),
+          problem: isValidDomain([band.from, band.to])
+            ? 'an empty label'
+            : `ends that are not two finite numbers in order (from ${String(band.from)} to ${String(band.to)})`,
+        })
+      })
+    },
+    { immediate: true },
+  )
+  watch(
+    [() => keepReferenceLines(options.lines()), options.domain],
+    ([lines, domain]) => {
+      if (!domain) return
+      const [low, high] = domain
+      const outside = lines.find(({ value }) => value < low || value > high)
+      if (!outside) return
+      logGhostCode(codes.outside, {
+        label: outside.label,
+        value: String(outside.value),
+        low: String(low),
+        high: String(high),
+      })
     },
     { immediate: true },
   )

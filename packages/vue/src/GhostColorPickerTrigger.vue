@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostColorPickerTriggerElement = 'button'"
+>
 import { computed, inject, useTemplateRef } from 'vue'
 
 import {
@@ -7,23 +11,22 @@ import {
   type GhostColorPickerTriggerElement,
   type GhostColorPickerTriggerSlotProps,
 } from './ghost-color-picker'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import GhostColorSwatch from './GhostColorSwatch.vue'
 import { useComboboxDialogTrigger } from './use-combobox-dialog-trigger'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(
-  defineProps<
-    {
-      /** Tag name or component rendered for the closed field. */
-      as?: GhostColorPickerTriggerElement
-      /** Disables the trigger only. */
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
-  >(),
-  { as: 'button', disabled: false },
-)
+// eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+const { as = 'button', disabled = false } = defineProps<
+  {
+    /** Tag name or component rendered for the closed field. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostColorPickerTriggerElement
+    /** Disables the trigger only. */
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'button', 'as' | 'disabled'>
+>()
 defineSlots<{ default?(props: GhostColorPickerTriggerSlotProps): unknown }>()
 
 const context = inject(ghostColorPickerContextKey)
@@ -39,8 +42,8 @@ const host = useTemplateRef('host')
 const { element, triggerAttrs, handleClick, handleKeydown } =
   useComboboxDialogTrigger(context, {
     host,
-    as: () => props.as,
-    disabled: () => props.disabled,
+    as: () => as,
+    disabled: () => disabled,
   })
 
 defineExpose<GhostColorPickerPartExposed>({

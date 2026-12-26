@@ -8,7 +8,7 @@ import {
   type GhostTreeTriggerSlotProps,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostTreeTriggerComponent = defineComponent({
   name: 'GhostTreeTrigger',
@@ -62,9 +62,10 @@ const GhostTreeTriggerComponent = defineComponent({
  * `GhostTreeTrigger` so the item's server-render slot scan recognizes it.
  */
 export const GhostTreeTrigger =
-  GhostTreeTriggerComponent as GhostThemedComponent<
+  GhostTreeTriggerComponent as GhostThemedPolymorphicComponent<
     typeof GhostTreeTriggerComponent,
-    typeof GhostUnstyledTreeTrigger
+    GhostTreeTriggerElement,
+    'span'
   >
 
 export type {

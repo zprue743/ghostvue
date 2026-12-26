@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "scatter-chart",
+  "docs": {
+    "title": "GhostScatterChart",
+    "specStatus": "approved",
+    "link": "/components/scatter-chart",
+    "specLink": "/specs/scatter-chart",
+    "category": "utilities",
+    "sidebarLabel": "Scatter chart"
+  },
+  "vueBarrel": [
+    "export { default as GhostScatterChart } from './GhostScatterChart.vue'",
+    "export type {\n  GhostScatterChartActivation,\n  GhostScatterChartEmits,\n  GhostScatterChartExposed,\n  GhostScatterChartMeasure,\n  GhostScatterChartMessages,\n  GhostScatterChartObservation,\n  GhostScatterChartPoint,\n  GhostScatterChartProps,\n  GhostScatterChartReadoutSlotProps,\n  GhostScatterChartRef,\n  GhostScatterChartSeries,\n  GhostScatterChartSlots,\n} from './ghost-scatter-chart'"
+  ],
+  "themes": {
+    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/scatter-chart#styling)."
+  },
+  "examples": [
+    {
+      "id": "scatter-chart/two-groups",
+      "title": "Two groups and the finding in words",
+      "description": "Review time by change size for two teams, with the finding in a sentence above the chart. Tab enters the plot. Left and Right follow the x axis within one team, and Up and Down go to the other.",
+      "layer": "headless"
+    },
+    {
+      "id": "scatter-chart/drill-down",
+      "title": "Bubbles that open a record",
+      "description": "The number of comments sets the area of each bubble. Press Enter or click a bubble to open its change in a dialog; closing it returns focus. One change has no comments and is hollow, and one has no count yet and is dashed.",
+      "layer": "themed"
+    },
+    {
+      "id": "scatter-chart/crowded",
+      "title": "Crowded points",
+      "description": "Ratings share few values, so marks cover each other. The readout says how many more points are at a place, and the arrow keys and the table reach each of them. The legend hides a group, and the checkbox shows the chart before there is any answer.",
+      "layer": "headless"
+    },
+    {
+      "id": "scatter-chart/from-zero",
+      "title": "A fixed range from 0",
+      "description": "The same points with a y axis that fits them and with one that starts at 0. The switch shows how much the fitted axis enlarges the differences. In the fixed range one point is outside and sits at the edge.",
+      "layer": "headless"
+    }
+  ]
+}

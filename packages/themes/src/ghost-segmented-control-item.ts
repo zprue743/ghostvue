@@ -6,7 +6,7 @@ import {
   type GhostSegmentedControlItemExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostSegmentedControlItemComponent = defineComponent({
   name: 'GhostSegmentedControlItem',
@@ -62,9 +62,10 @@ const GhostSegmentedControlItemComponent = defineComponent({
 
 /** Themed {@link GhostSegmentedControlItem} wrapper. */
 export const GhostSegmentedControlItem =
-  GhostSegmentedControlItemComponent as GhostThemedComponent<
+  GhostSegmentedControlItemComponent as GhostThemedPolymorphicComponent<
     typeof GhostSegmentedControlItemComponent,
-    typeof GhostUnstyledSegmentedControlItem
+    GhostSegmentedControlItemElement,
+    'button'
   >
 
 export type {

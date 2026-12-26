@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/slider.css": 1100,
-    "@ghostvue/themes:GhostSlider": 6400,
+    "@ghostvue/themes:GhostSlider": 6500,
     "@ghostvue/vue:GhostSlider": 6000
   }
 }

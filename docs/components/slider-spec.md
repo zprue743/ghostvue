@@ -66,6 +66,10 @@ unresolvedQuestions:
 > direction](#events-callbacks-slots-and-exposed-methods), and a slider in a
 > disabled `<fieldset>` [shows and announces it](#state-model).
 
+> **Amendment (proposed 2026-12-26, not approved):** both pairs of arrow keys work, thumbs can
+> say "$80" instead of "80", and an event tells when a change is finished. See [Keys, value text and
+> finished changes](#slider-amendment), which wins where it differs.
+
 ## Purpose and user problems
 
 `GhostSlider` is a range input with WAI-ARIA slider semantics. It lets users
@@ -740,3 +744,145 @@ share this problem and is unchanged.
   visible default-slot label starts at the top of an unstyled, a vertical and a
   class-sized root without changing its size or rail geometry; an unstyled
   slider after a tall outside float stays 2.5rem tall.
+
+## Keys, value text and finished changes (proposed) {#slider-amendment}
+
+> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
+> describes what ships today.
+
+One fix and two additions. Marks, scale labels and a value bubble need no new API.
+
+### All four arrow keys {#slider-arrow-keys}
+
+A horizontal slider ignores `ArrowUp` and `ArrowDown` today, and a vertical one ignores
+`ArrowLeft` and `ArrowRight`. The [APG slider
+pattern](https://www.w3.org/WAI/ARIA/apg/patterns/slider/) and the native range input accept
+all four in every orientation.
+
+| Key                        | Result in both orientations              |
+| -------------------------- | ---------------------------------------- |
+| `ArrowUp`                  | One step toward the maximum              |
+| `ArrowDown`                | One step toward the minimum              |
+| `ArrowRight` / `ArrowLeft` | Toward maximum / minimum, swapped in RTL |
+
+`ArrowUp` and `ArrowDown` on a focused horizontal slider then no longer scroll the page. This
+settles the cross-axis question in this document's frontmatter.
+
+### Value text for every thumb {#slider-format-value}
+
+`valueText` is one fixed string and only works with a single thumb. In a price range, a
+screen reader reads "80" and "240", without the currency.
+
+| Prop          | Type                        | Default | Contract                                                                                                                 |
+| ------------- | --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `formatValue` | `(value: number) => string` | omitted | Text for one value. Each thumb gets the result for its own value as `aria-valuetext`. An empty result sets no attribute. |
+
+- With a single thumb, `valueText` wins when both are set. In range mode `valueText` is still
+  ignored.
+- It changes only what is read out. The model, `aria-valuenow` and the submitted values stay
+  numbers, and the slider shows no text of its own.
+- `useGhostSlider` takes the same option as a plain function, not as a ref or getter, because
+  a getter and a formatter could not be told apart. The function may read reactive state.
+- The name and the meaning are those of `formatValue` on the charts.
+
+```vue
+<GhostSlider
+  v-model="price"
+  range
+  :min="40"
+  :max="400"
+  :format-value="(value) => usd.format(value)"
+  aria-labelledby="price-label"
+/>
+```
+
+### Finished changes {#slider-commit}
+
+`update:modelValue` is sent many times during a drag, which suits a label but not a request
+to a server.
+
+| Event    | Payload                        | When                                                                                  |
+| -------- | ------------------------------ | ------------------------------------------------------------------------------------- |
+| `commit` | `GhostSliderModelValue<Range>` | Once, when the person finishes a change and the value differs from when they started. |
+
+- **Pointer.** The change starts with the press and ends with the release. It also ends when
+  the browser cancels the gesture, because the values from the drag are kept.
+- **Keys.** The change starts with the first key press that asks for another value and ends when
+  that key is released, or when the thumb loses focus. Holding a key sends one `commit`.
+- The payload is the value the slider shows after the last update has rendered. If the parent
+  refused every update, there is no `commit`. If it changed the value, the changed one is sent.
+- It always comes after the last `update:modelValue` of the change, and only a change that
+  sent at least one can send it. A press that asks for nothing while code moves the value
+  sends none.
+- A parent that answers later than the next render counts as having refused. No `commit`
+  follows later.
+- When the slider becomes disabled during a change, the change ends there. The values
+  accepted up to then are sent in one `commit`.
+- Setting the model from code, a form reset, and new `min`, `max` or `step` values send none
+  by themselves.
+- A slider that is unmounted during a change sends none.
+- `useGhostSlider` gets `onCommit(value)`. The thumbs' bindings then also contain `onKeyup` and
+  `onBlur`.
+
+It does not reuse the name `change`: a `@change` on the slider reaches native controls in its
+slot today and would stop doing so.
+
+### Marks, scale and value bubble {#slider-marks}
+
+The default slot already renders inside the root, which is the positioning context of the
+rail. A mark at `inset-inline-start: 25%` therefore sits under the thumb's position for 25%.
+Checked in Chromium with the themed slider, left to right and right to left: marks and a value
+bubble line up with the thumb exactly, and a click through a mark still moves the thumb.
+
+The guide gets two examples:
+
+- **Marks with labels:** one absolutely positioned element per mark, with the thumb's own
+  centering (`translateX(-50%)`, and `50%` in RTL).
+- **Value bubble:** one element per thumb at the thumb's position, so two in a range, shown
+  while the slider is hovered or has focus.
+
+The slot is painted after the rail, so the examples place marks beside the rail, not on it,
+where they would cover a thumb. Both layers are `aria-hidden` and have `pointer-events:
+none`. The thumbs already announce the value, and marks add no Tab stops.
+
+### Not added {#slider-not-added}
+
+| Request                          | Why not, and what to use                                                                                                                                                                                    |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `marks` and `tooltip` props      | The slot does it today, with the app's own look and text.                                                                                                                                                   |
+| Thumbs that snap only to marks   | Evenly spaced marks are `step`. For uneven ones, use the index as the value and `formatValue` for the name.                                                                                                 |
+| Smallest distance between thumbs | The app owns the model, so it can correct the pair before it stores it. The guide shows how to compare it with the previous pair and hold back the thumb that moved. A prop would repeat that for one rule. |
+| Inversion                        | `dir="rtl"` already turns a horizontal slider around, together with its keys. Nobody has asked for a vertical one with its maximum at the bottom.                                                           |
+
+### Tests {#slider-amendment-tests}
+
+| Must hold                                         | Broken if                                                                                    | Evidence                                                                                              |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Each arrow moves one step in both orientations    | A vertical slider ignores `ArrowRight`                                                       | Browser: four keys, both orientations, LTR and RTL. Replaces the test that expects them to be ignored |
+| Each thumb reads its own value                    | Both thumbs read "$80", or `aria-valuenow` is "$80"                                          | Vue test for one and two thumbs, a formatter that reads a changed locale, and an empty result         |
+| A drag with twenty updates sends one `commit`     | None, twenty, or one before the last update                                                  | Browser: drag, track press, and thumbs that share a value; pointer cancel in a Vue test               |
+| A held key sends one `commit` on release          | One per repeat, or none after Tab during the press                                           | Browser with a held key, and with focus moved before the release                                      |
+| No change, no `commit`                            | A click on the thumb, or `End` at the maximum sends it                                       | Vue tests, also with a parent that refuses, limits or answers late                                    |
+| Only the person's change counts                   | Code moves the value, or a reset runs, during a press without movement, and `commit` is sent | Vue tests with both                                                                                   |
+| Disabling during a drag sends what was accepted   | Nothing is sent, or a second one on release                                                  | Vue test with a parent that sets `disabled` on the first update                                       |
+| `update:modelValue` behaves as before             | Fewer or later updates during a drag                                                         | Existing tests, unchanged                                                                             |
+| Marks and bubble follow the thumb and stay silent | A mark is off by the thumb's size, or is read                                                | Browser: positions in LTR and RTL, vertical, Tab order, axe                                           |
+| `commit` has the type of the mode                 | `range` gives `number`                                                                       | A row in `ModelNarrowing.vue`                                                                         |
+
+What VoiceOver on iOS and TalkBack read, and whether their adjust gestures reach a thumb, stays
+a manual check.
+
+### Compatibility {#slider-amendment-compatibility}
+
+A minor Changeset for both packages. `formatValue` and `commit` are optional. The arrow keys
+are a change of behavior for people who scroll with a focused horizontal slider. The
+channels of the color picker are sliders and get all four keys too. The Changeset names
+both. Estimated size: 0.2 to 0.3 kB for `GhostSlider`, so its limit goes up. The marks and
+the bubble cost nothing.
+
+### Proposed decisions {#slider-amendment-decisions}
+
+1. Accept all four arrow keys.
+2. Add `formatValue`.
+3. Add `commit`.
+4. Show marks and the value bubble as examples, without props.

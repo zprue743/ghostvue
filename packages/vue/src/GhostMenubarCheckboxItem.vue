@@ -1,7 +1,11 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostMenubarCheckboxItemElement = 'div'"
+>
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostMenubarMenuContextKey,
   resolveMenubarHtmlElement,
@@ -21,28 +25,34 @@ defineOptions({
 
 // `undefined` defaults keep omitted `checked` and `modelValue` uncontrolled
 // instead of Vue's boolean coercion to `false`.
-const props = withDefaults(
-  defineProps<
-    {
-      as?: GhostMenubarCheckboxItemElement
-      checked?: boolean | undefined
-      /**
-       * Same controlled state as `checked`, so plain `v-model` works like it does
-       * on `GhostCheckbox` and `GhostSwitch`. `checked` wins when both are set.
-       */
-      modelValue?: boolean | undefined
-      defaultChecked?: boolean
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'div'>
-  >(),
+const {
+  as = 'div',
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- without it Vue casts an absent Boolean to `false`
+  checked = undefined,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- without it Vue casts an absent Boolean to `false`
+  modelValue = undefined,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+  defaultChecked = false,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+  disabled = false,
+} = defineProps<
   {
-    as: 'div',
-    checked: undefined,
-    modelValue: undefined,
-    defaultChecked: false,
-    disabled: false,
-  },
-)
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostMenubarCheckboxItemElement
+    checked?: boolean | undefined
+    /**
+     * Same controlled state as `checked`, so plain `v-model` works like it does
+     * on `GhostCheckbox` and `GhostSwitch`. `checked` wins when both are set.
+     */
+    modelValue?: boolean | undefined
+    defaultChecked?: boolean
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'div',
+    'as' | 'checked' | 'modelValue' | 'defaultChecked' | 'disabled'
+  >
+>()
 
 const emit = defineEmits<{
   'update:checked': [checked: boolean]
@@ -56,8 +66,8 @@ const isChecked = useControllableState<boolean>({
   // `v-model` used to fall through `inheritAttrs: false` as an attribute and
   // silently do nothing. Every change is emitted under both names so either
   // binding style stays in sync; an unbound emit is a no-op.
-  prop: () => props.checked ?? props.modelValue,
-  defaultValue: () => props.defaultChecked,
+  prop: () => checked ?? modelValue,
+  defaultValue: () => defaultChecked,
   onChange: (next) => {
     emit('update:checked', next)
     emit('update:modelValue', next)
@@ -74,19 +84,19 @@ const itemAttrs = computed(() => {
     role: 'menuitemcheckbox',
     tabindex: -1,
     'aria-checked': isChecked.value ? 'true' : 'false',
-    'aria-disabled': props.disabled ? 'true' : undefined,
+    'aria-disabled': disabled ? 'true' : undefined,
     'data-part': 'checkbox-item',
     'data-state': isChecked.value ? 'checked' : 'unchecked',
-    'data-disabled': props.disabled ? '' : undefined,
+    'data-disabled': disabled ? '' : undefined,
   }
 })
 
 function handleKeydown(event: KeyboardEvent): void {
-  handleMenuCheckboxItemKeydown(event, props.disabled, element.value)
+  handleMenuCheckboxItemKeydown(event, disabled, element.value)
 }
 
 function handleClick(event: MouseEvent): void {
-  if (!runMenuItemConsumerClick(event, props.disabled, attrs)) {
+  if (!runMenuItemConsumerClick(event, disabled, attrs)) {
     return
   }
   if (event.defaultPrevented) {

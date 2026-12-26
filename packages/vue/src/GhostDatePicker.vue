@@ -13,13 +13,14 @@ import type {
 } from './control-error-bridge'
 import { isPickerDate, isPickerRange, toIsoDate } from './date-picker-value'
 import { useNativeFormReset } from './form-reset'
-import { useConfigLocale } from './ghost-config-provider'
+import { useConfigLocale, useConfigMessages } from './ghost-config-provider'
 import {
   ghostDatePickerContextKey,
   type GhostDatePickerContext,
   type GhostDatePickerError,
   type GhostDatePickerErrorCode,
   type GhostDatePickerFormat,
+  type GhostDatePickerMessages,
   type GhostDatePickerModelValue,
   type GhostDatePickerParse,
   type GhostDatePickerPart,
@@ -105,9 +106,11 @@ const props = withDefaults(
     endName?: string | undefined
     /** External `<form>` id for submission, validation, and reset. */
     form?: string | undefined
-    /** Format description linked to every input. */
-    formatHint?: string
-    /** Localizes built-in error messages. */
+    /** Built-in text of the picker and its parts. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults. */
+    messages?: Partial<GhostDatePickerMessages> | undefined
+    /** Format description linked to every input. Wins over `messages.formatHint`. */
+    formatHint?: string | undefined
+    /** Replaces error messages by code. `error.message` holds the text from `messages`. */
     validationMessage?: ((error: GhostDatePickerError) => string) | undefined
   }>(),
   {
@@ -135,7 +138,8 @@ const props = withDefaults(
     startName: undefined,
     endName: undefined,
     form: undefined,
-    formatHint: 'YYYY-MM-DD',
+    messages: undefined,
+    formatHint: undefined,
     validationMessage: undefined,
   },
 )
@@ -161,6 +165,10 @@ defineSlots<{
 }>()
 
 const resolvedLocale = useConfigLocale(props)
+const messages = useConfigMessages('datePicker', () => props.messages)
+const formatHint = computed(
+  () => props.formatHint ?? messages.value?.formatHint ?? 'YYYY-MM-DD',
+)
 
 const { state: picker, clearValidationAttempted } = createGhostDatePickerState({
   selectionMode: () => props.selectionMode,
@@ -182,7 +190,8 @@ const { state: picker, clearValidationAttempted } = createGhostDatePickerState({
   readonly: () => props.readonly,
   required: () => props.required,
   invalid: () => props.invalid,
-  formatHint: () => props.formatHint,
+  messages,
+  formatHint,
   validationMessage: () => props.validationMessage,
   onValueChange: (next) => {
     // Sound: every commit is checked against the mode's shape, and a reset to
@@ -459,7 +468,8 @@ const context: GhostDatePickerContext = {
   isDateDisabled: computed(() => props.isDateDisabled),
   weekStartsOn: computed(() => props.weekStartsOn),
   today: computed(() => props.today),
-  formatHint: computed(() => props.formatHint),
+  messages,
+  formatHint,
   summaryErrors,
   resetVersion,
   registerInput(part, element) {

@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/rating.css": 1100,
-    "@ghostvue/themes:GhostRating": 3100,
+    "@ghostvue/themes:GhostRating": 3200,
     "@ghostvue/vue:GhostRating": 2900
   }
 }

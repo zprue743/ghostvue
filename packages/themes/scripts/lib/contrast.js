@@ -1,4 +1,10 @@
-import { converter, formatHex, parse, wcagContrast } from 'culori'
+import {
+  converter,
+  formatHex,
+  parse,
+  wcagContrast,
+  wcagLuminance,
+} from 'culori'
 
 import { apcaContrast } from './apca.js'
 
@@ -13,12 +19,24 @@ export function isHexColor(value) {
   return typeof value === 'string' && HEX.test(value)
 }
 
+/** Lowest contrast between two neighboring levels of the chart scale. */
+export const CHART_LEVEL_STEP = 1.7
+
+/** The shades of the chart scale, from the lowest level to the highest. */
+function scaleLevels(names) {
+  return names
+    .filter((name) => /^chart\.scale\.\d+$/.test(name))
+    .sort((left, right) => left.localeCompare(right, 'en', { numeric: true }))
+}
+
 /**
  * Semantic text/background pairs that must meet WCAG 2 AA.
  * Includes `text.*` on the canvas and every `*.fg` with a matching `*.bg`
  * (plus hover/active backgrounds). Chart series colors are held to the text
  * minimum on the canvas, and to the graphics minimum on a muted surface and
  * against the next series, including the wrap from the last to the first.
+ * The levels of the chart scale need readable text on each of them, and neighbors
+ * that can be told apart side by side.
  *
  * @param {{ name: string, tier: string, type: string }[]} tokens
  */
@@ -94,6 +112,13 @@ export function contrastPairs(tokens) {
       const next = series[(index + 1) % series.length]
       add(name, next, 'neighboring chart series', WCAG_AA_GRAPHICS)
     }
+  })
+
+  const levels = scaleLevels([...names])
+  levels.forEach((name, index) => {
+    add(`${name}.text`, name, 'text on a chart level')
+    const next = levels[index + 1]
+    if (next) add(next, name, 'neighboring chart levels', CHART_LEVEL_STEP)
   })
 
   return pairs.sort(
@@ -239,6 +264,34 @@ export function evaluateContrast(tokens, pairs = contrastPairs(tokens)) {
   }
 
   return results
+}
+
+/**
+ * Where the shades of the chart scale turn around. They have to get darker or
+ * lighter with every level, so that their order survives any color vision and a
+ * grayscale print. Contrast between neighbors cannot see that.
+ *
+ * @param {{ name: string, value: { light: string, dark: string } }[]} tokens
+ * @returns {string[]} One message for each level that breaks the order.
+ */
+export function chartScaleOrderFailures(tokens) {
+  const byName = new Map(tokens.map((token) => [token.name, token]))
+  const levels = scaleLevels([...byName.keys()])
+  return TOKEN_MODES.flatMap((mode) => {
+    const lightness = levels.map((name) => {
+      const value = byName.get(name).value[mode]
+      return isHexColor(value) ? wcagLuminance(value) : NaN
+    })
+    const direction = Math.sign(lightness[1] - lightness[0])
+    return levels.flatMap((name, index) =>
+      index > 0 &&
+      Math.sign(lightness[index] - lightness[index - 1]) !== direction
+        ? [
+            `${name} (${mode}) must be ${direction > 0 ? 'lighter' : 'darker'} than ${levels[index - 1]}, as in the levels before it`,
+          ]
+        : [],
+    )
+  })
 }
 
 const toOklab = converter('oklab')

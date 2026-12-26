@@ -2,7 +2,8 @@
 
 `GhostMenubar` implements the WAI-ARIA APG **Menubar** pattern: a horizontal
 `role="menubar"` with one tab stop, roving focus among top-level `menuitem`
-triggers, and action menus that can contain nested commands.
+triggers, and action menus that can contain nested commands. It is for commands. For
+links to pages, use [`GhostNavigationMenu`](./navigation-menu.md#navigation-menu-or-menubar).
 
 Import the parts from `@ghostvue/themes` for default elevation and item
 styling. To style the bar and menus yourself, see

@@ -62,6 +62,10 @@ amendment below was approved separately.
 > `undefined` no longer reports GHOST001 on the first selection. See the [shared
 > rule](../architecture/component-state.md#empty-v-model).
 
+> **Amendment (proposed 2026-12-26, not approved):** the type of `v-model` follows the values
+> in use, and the highlight slides on a spring. See [Model types and
+> motion](#segmented-control-amendment), which wins where it differs.
+
 ## Purpose and user problems
 
 `GhostSegmentedControl` is a **styled single-select** control for switching
@@ -513,3 +517,90 @@ question lists the chosen option first and the rejected alternative after it.
    in one implementation change so they share the parity fixture. Rejected:
    one change per component, in the order segmented control, toggle group,
    select trigger, tabs.
+
+## Model types and motion (proposed) {#segmented-control-amendment}
+
+> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
+> describes what ships today.
+
+### Model types {#segmented-control-model-types}
+
+`update:modelValue` is typed `string | undefined`, although `undefined` is only sent with
+`deselectable`. Under `strictTemplates` the most ordinary use does not compile: a `v-model` on
+`ref<string>('week')`, or on `ref<'day' | 'week'>('day')`.
+
+```ts
+/** Value emitted by `update:modelValue` for a GhostSegmentedControl. */
+export type GhostSegmentedControlModelValue<
+  Value extends string = string,
+  Deselect extends boolean = false,
+> = Deselect extends true ? Value | undefined : Value
+```
+
+| Template                                       | Emitted type                              |
+| ---------------------------------------------- | ----------------------------------------- |
+| `<GhostSegmentedControl v-model="period">`     | The type of `period`, without `undefined` |
+| The same with `deselectable`                   | The same type or `undefined`              |
+| A `deselectable` that is only known at runtime | The same type or `undefined`              |
+
+- `Value` is taken from the bound model, as in
+  [`GhostToggleGroup`](/specs/toggle-group#toggle-group-model-types-contract), with the same
+  limit: an item's `value` is not checked against it.
+- `modelValue` still accepts `undefined`, so a ref that starts empty compiles.
+  `defaultValue` stays `string | undefined` and takes no part in the inference: with
+  `default-value="day"` alone the payload is a `string`, not `'day'`.
+  `useGhostSegmentedControl` keeps its wide types.
+- Nothing changes at runtime. A prototype of these types compiled the cases below with
+  `vue-tsc`.
+
+### The highlight {#segmented-control-spring}
+
+The highlight already slides between segments, with a fixed fast curve. Switch, checkbox, dialog
+and drawer move on the theme's springs since the [spring motion
+work](../themes/motion.md).
+
+- The themed highlight moves on `--ghost-motion-spring-gentle` for its settle duration, on
+  both axes. Everything else about it stays: the position from the two CSS variables, no
+  layout reads, no movement on first render, and an immediate change with reduced motion.
+- It is the gentle spring because the others overshoot. Measured in Chromium on a 400px control
+  with four segments, from the first to the last: the snappy spring carries the highlight 20px
+  past the end of the track, the gentle one never leaves it. It covers 90% of the way in about
+  245ms, compared with about 75ms today.
+- Without a selection the highlight is `display: none`, not transparent. Today the first
+  choice makes it appear outside the track and slide in, which a slower motion would make
+  plain to see. It then appears in place.
+- Its width, or height when vertical, moves on the same spring. Today it jumps when a
+  segment is added or removed while the position still slides, which puts it past the end of
+  the track for a moment.
+- Selection, focus and `aria-pressed` change at once and do not wait for the motion.
+
+### Not added {#segmented-control-not-added}
+
+| Request                            | Why not                                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Segments of different widths       | The highlight would have to measure the page. Equal widths are an approved decision of this component; `GhostTabs` fits long labels. |
+| A highlight for `GhostToggleGroup` | Several items can be on at once, so there is no single place for it.                                                                 |
+
+### Tests {#segmented-control-amendment-tests}
+
+| Must hold                                                                           | Broken if                                   | Evidence                                                                                                                                           |
+| ----------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ref<string>`, `ref<'day' \| 'week'>` and refs with `undefined` compile             | Any of them needs a cast                    | `ModelNarrowing.vue`, headless and themed, with a row for `default-value` alone                                                                    |
+| A ref without `undefined` is an error with `deselectable`, and `ref<number>` always | It compiles                                 | The same file, expected errors                                                                                                                     |
+| The highlight ends on the selected segment                                          | It is off after a resize, reorder or insert | Browser: keys and pointer, then resize, reorder and insert, LTR, RTL and vertical                                                                  |
+| It stays inside the track on the way                                                | Its edge passes the track's                 | Browser: both edges during the slide from first to last, from no selection to the first, and while segments are removed with the last one selected |
+| Reduced motion moves it at once                                                     | It slides                                   | Browser with reduced motion                                                                                                                        |
+| It adds no Tab stop and no state of its own                                         | Tab reaches it, or it is announced          | Existing tests, unchanged                                                                                                                          |
+
+### Compatibility {#segmented-control-amendment-compatibility}
+
+- A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. Size: none for the types and a
+  few bytes of CSS.
+- A generic component is typed as a function, so `InstanceType<typeof
+GhostSegmentedControl>` stops resolving for the headless export, as it did for
+  `GhostSlider`. `GhostSegmentedControlExposed` replaces it. The Changeset says so.
+
+### Proposed decisions {#segmented-control-amendment-decisions}
+
+1. Narrow the emitted type by the bound model and `deselectable`.
+2. Move the highlight on the gentle spring.

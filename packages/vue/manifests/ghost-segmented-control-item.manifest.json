@@ -10,10 +10,17 @@
     "family": "segmented-control",
     "root": "GhostSegmentedControl"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostSegmentedControlItemElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostSegmentedControlItemElement",
+      "type": "GhostSegmentedControlItemElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Tag name or component for the segment control.",
