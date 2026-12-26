@@ -384,14 +384,16 @@ Here the first-paint palette's difference sheet (for `default`,
   resolves immediately. Loaded palettes stay in the page. Their rules match
   only their own `data-ghost-theme` value, so they do not affect other
   palettes.
-- **Crossfades.** `startThemeTransition` changes `data-ghost-mode` only. To
-  animate a palette change, await the import first, then set the attribute
-  inside `document.startViewTransition()`. The browser then never takes a
-  snapshot while the stylesheet is still loading.
+- **Crossfades.** To animate a palette change, await the import first, then call
+  [`startThemeTransition(host, { theme })`](./switching.md#start-theme-transition).
+  The browser then never takes a snapshot while the stylesheet is still loading.
 - **Nested hosts.** The same order applies to a `data-ghost-theme` on a
   subtree: await the palette, then set the attribute on that element.
 
 ### Server rendering and persisted choices
+
+[Switching themes](./switching.md) has the code to store a choice and to restore it
+before the first paint. This section is about its stylesheet.
 
 `switchPalette` uses `document`, so call it only in the browser, for example
 from a click handler or `onMounted`. During server rendering, choose the
@@ -727,11 +729,9 @@ states, check it with forced colors emulated (Chromium DevTools > Rendering >
 responsible for testing token overrides for contrast, focus visibility,
 zoom, and target size in their full interface.
 
-`startThemeTransition(element, mode)` is an optional helper that crossfades
-`data-ghost-mode` with the View Transitions API when it exists and reduced
-motion is not requested. Pass `null` as the mode to remove the attribute, so the
-element returns to its inherited or system mode. See the
-[three-way switch](./motion.md#theme-crossfade-helper).
+`startThemeTransition` is an optional helper that changes the palette, mode and
+density in one crossfade, or at once when reduced motion is requested. See
+[switching themes](./switching.md).
 
 ## Print
 

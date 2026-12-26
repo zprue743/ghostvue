@@ -140,9 +140,9 @@ test('the spotlight layer of a loading button is not hidden', async ({
   const glow = page.locator('[data-part="glow"]')
   const opacity = () => glow.evaluate((node) => getComputedStyle(node).opacity)
   const idle = await opacity()
-  await page
-    .getByRole('button')
-    .evaluate((element) => element.setAttribute('data-state', 'loading'))
+  await page.getByRole('button').evaluate((element) => {
+    element.setAttribute('data-state', 'loading')
+  })
   expect(await opacity()).toBe(idle)
 })
 

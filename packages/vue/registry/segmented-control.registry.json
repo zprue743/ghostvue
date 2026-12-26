@@ -49,6 +49,12 @@
       "title": "Vertical",
       "description": "Stacked side-panel switcher whose indicator slides along the block axis.",
       "layer": "themed"
+    },
+    {
+      "id": "segmented-control/theme-settings",
+      "title": "Theme settings",
+      "description": "Palette, mode with a System choice, and density, changed in one crossfade and remembered.",
+      "layer": "themed"
     }
   ]
 }
