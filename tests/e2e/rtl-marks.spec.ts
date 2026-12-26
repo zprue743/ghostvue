@@ -48,8 +48,6 @@ interface Mark {
   read: (preview: Locator) => Promise<string>
   ltr: string | RegExp
   rtl: string | RegExp
-  /** An example's own style, which looks for any `dir="rtl"` around it. */
-  isExampleStyle?: boolean
 }
 
 const MARKS: Mark[] = [
@@ -147,7 +145,6 @@ const MARKS: Mark[] = [
     },
     ltr: 'left',
     rtl: 'right',
-    isExampleStyle: true,
   },
 ]
 
@@ -173,11 +170,9 @@ test.describe('drawn direction in a built page', () => {
       await expectMark(mark.ltr)
       await setDir(page, 'rtl')
       await expectMark(mark.rtl)
-      if (!mark.isExampleStyle) {
-        // The nearest `dir` wins over the page's.
-        await setDir(page, 'rtl', 'ltr')
-        await expectMark(mark.ltr)
-      }
+      // The nearest `dir` wins over the page's.
+      await setDir(page, 'rtl', 'ltr')
+      await expectMark(mark.ltr)
       // An Arabic page can read left to right.
       await setDir(page, 'ltr')
       await page.evaluate(() => {
@@ -249,8 +244,9 @@ test.describe('drawn direction in a built page', () => {
           day: parseFloat(getComputedStyle(element).insetInlineStart),
         }
       })
-    for (const dir of ['ltr', 'rtl'] as const) {
-      await setDir(page, dir)
+    const directions: [Dir, Dir?][] = [['ltr'], ['rtl'], ['rtl', 'ltr']]
+    for (const [dir, around] of directions) {
+      await setDir(page, dir, around)
       const { middle, day } = await places()
       expect(Math.abs(middle - day)).toBeLessThan(0.5)
     }

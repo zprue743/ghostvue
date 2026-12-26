@@ -866,8 +866,9 @@ const laneIdPrefix = useId()
   box-sizing: border-box;
   inline-size: 0.625rem;
   inset-block-start: 0.1875rem;
+  /* Half its size, so its middle sits on the day in both directions. */
+  margin-inline-start: -0.3125rem;
   position: absolute;
-  translate: -50% 0;
 }
 
 .roadmap-timeline__target {
@@ -879,11 +880,6 @@ const laneIdPrefix = useId()
 .roadmap-timeline__actual {
   background-color: var(--ghost-text-success);
   border-radius: 50%;
-}
-
-[dir='rtl'] .roadmap-timeline__target,
-[dir='rtl'] .roadmap-timeline__actual {
-  translate: 50% 0;
 }
 
 .roadmap-timeline__dates {
