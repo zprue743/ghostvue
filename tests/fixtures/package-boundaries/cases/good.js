@@ -1,1 +1,1 @@
-export { shared } from '@ghostvue/shared'
+export { parseDate } from '@internationalized/date'

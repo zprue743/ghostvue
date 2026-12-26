@@ -128,10 +128,8 @@ describe('single-component imports tree-shake against built packages', () => {
 
     expect(result.exports).toEqual(['matchQueryExpression'])
     expect(findExternalViolations(result)).toEqual([])
-    // The single-file package build keeps a bare `import "vue"` in every
-    // fixture, but the framework-neutral matcher binds nothing from it.
-    expect(result.externalImports).toEqual(['vue'])
-    expect(result.js).not.toMatch(/from\s*["'`]vue["'`]/)
+    // `@ghostvue/vue` only passes the matcher on from `@ghostvue/core`.
+    expect(result.externalImports).toEqual([])
     expect([...componentMarkers(result.js)]).toEqual([])
     expect(
       result.bundledModules.filter((id) =>

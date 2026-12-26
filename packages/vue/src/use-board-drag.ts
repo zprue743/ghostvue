@@ -1,4 +1,16 @@
 import {
+  boardPosition,
+  isUnchangedBoardMove,
+  isValidBoardPlacement,
+  type BoardCard,
+  type BoardCardEntry,
+  type BoardCardId,
+  type BoardColumn,
+  type BoardColumnId,
+  type BoardIndex,
+  type BoardMoveRequest,
+} from '@ghostvue/core/board'
+import {
   computed,
   nextTick,
   onBeforeUnmount,
@@ -15,22 +27,7 @@ import {
   type BoardDragBox,
   type BoardDropTarget,
 } from './board-drag'
-import {
-  boardPosition,
-  isUnchangedMove,
-  isValidPlacement,
-  type BoardCardEntry,
-  type BoardIndex,
-} from './board-model'
-import type {
-  BoardCard,
-  BoardCardId,
-  BoardColumn,
-  BoardColumnId,
-  BoardMessages,
-  BoardMoveNotice,
-  BoardMoveRequest,
-} from './ghost-board'
+import type { BoardMessages, BoardMoveNotice } from './ghost-board'
 import {
   startPointerDragSession,
   type PointerDragSession,
@@ -569,8 +566,8 @@ export function useBoardDrag<TCard extends BoardCard>(
     // A target column or anchor that left requests nothing, silently.
     if (
       !toColumn ||
-      !isValidPlacement(idx, state.cardId, columnId, placement) ||
-      isUnchangedMove(idx, state.cardId, columnId, placement)
+      !isValidBoardPlacement(idx, state.cardId, columnId, placement) ||
+      isUnchangedBoardMove(idx, state.cardId, columnId, placement)
     ) {
       return
     }

@@ -1,3 +1,4 @@
+import { getDataTableCellValue } from '@ghostvue/core/table'
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 
 import {
@@ -8,7 +9,6 @@ import {
   getDataTableSortButtonProps,
   useDataTableDetailRowFocus,
 } from './data-table-interaction'
-import { getCellValue } from './data-table-processing'
 import { isSendableRowId } from './data-table-query-selection'
 import { defaultSortAnnouncementLabel } from './data-table-sort-labels'
 import {
@@ -170,7 +170,7 @@ export function useDataTableSlotBindings<TData>(
       rowId: entry.rowId,
       rowIndex: entry.rowIndex,
       column,
-      getValue: () => getCellValue(column, entry.row, entry.rowIndex),
+      getValue: () => getDataTableCellValue(column, entry.row, entry.rowIndex),
     }))
     cache.set(entry.rowId, cells)
     return cells

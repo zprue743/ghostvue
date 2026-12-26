@@ -61,7 +61,12 @@ describe('direct package imports in the docs build', () => {
         `@ghostvue/${name}`,
         exported,
       )?.file
-      return !file || ![file, `${file}.ts`].some((path) => existsSync(path))
+      // `vue` passes a few functions on from small entries of the core package.
+      const path = file?.replace(
+        /^@ghostvue\/core\//,
+        `${resolve('packages/core/src')}/`,
+      )
+      return !path || ![path, `${path}.ts`].some((name) => existsSync(name))
     })
     expect(Object.keys(runtime).length).toBeGreaterThan(100)
     expect(lost).toEqual([])

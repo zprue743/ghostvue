@@ -10,6 +10,7 @@
     // Same source aliases as vitest.config.ts: package exports point at dist,
     // which `verify:static` does not build.
     "paths": {
+      "@ghostvue/core/*": ["./packages/core/src/*.ts"],
       "@ghostvue/vue": ["./packages/vue/src/index.ts"],
       "@ghostvue/themes": ["./packages/themes/src/index.ts"]
     }

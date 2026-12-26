@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import {
   componentRecipeCssProblems,
   consumerDependencyPins,
+  coreConsumerProblems,
   cssTransferSize,
   declaresThemeLayer,
   eslintConsumerProblems,
@@ -21,6 +22,7 @@ import {
   nuxtPageProblems,
   optInBuildCssProblems,
   paletteGenerationProblems,
+  registryExportNames,
   sharedPaletteBuildCssProblems,
   themedBuildCssProblems,
   viteAppMountProblems,
@@ -1431,5 +1433,60 @@ describe('paletteGenerationProblems', () => {
       'no `ocean` palette was generated',
       'checkPaletteSheet accepted a sheet stamped for another shared sheet',
     ])
+  })
+})
+
+describe('server consumer of @ghostvue/core', () => {
+  it('accepts the engine installed alone', () => {
+    expect(
+      coreConsumerProblems({
+        installed: [
+          '@ghostvue',
+          '@ghostvue/core',
+          '@ghostvue/core/dist/query.js',
+          '@internationalized/date',
+        ],
+        entries: ['@ghostvue/core/query'],
+      }),
+    ).toEqual([])
+  })
+
+  it('reports Vue at any depth and a root entry', () => {
+    expect(
+      coreConsumerProblems({
+        installed: [
+          'vue',
+          '@ghostvue/vue',
+          '@ghostvue/core/node_modules/@vue/reactivity',
+        ],
+        entries: ['@ghostvue/core', '@ghostvue/core/query'],
+      }),
+    ).toEqual([
+      'node_modules/vue was installed',
+      'node_modules/@ghostvue/vue was installed',
+      'node_modules/@ghostvue/core/node_modules/@vue/reactivity was installed',
+      'the package has a root entry that would load every engine',
+    ])
+  })
+})
+
+describe('registryExportNames', () => {
+  it('separates values from types and follows renames', () => {
+    expect(
+      registryExportNames([
+        "export { default as GhostTag } from './GhostTag.vue'",
+        "export {\n  matchQueryExpression,\n  type GhostQueryIssue,\n} from '@ghostvue/core/query'",
+        "export type { GhostTagProps } from './ghost-tag'",
+      ]),
+    ).toEqual({
+      values: ['GhostTag', 'matchQueryExpression'],
+      types: ['GhostQueryIssue', 'GhostTagProps'],
+    })
+  })
+
+  it('refuses a statement it cannot read', () => {
+    expect(() => registryExportNames(["export * from './all'"])).toThrow(
+      /Cannot read the export names/,
+    )
   })
 })

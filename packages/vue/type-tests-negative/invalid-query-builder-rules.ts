@@ -1,5 +1,5 @@
 import type { GhostQueryRule } from '../src/ghost-query-builder'
-import { defineQueryFields } from '../src/query-builder-model'
+import { defineQueryFields } from '@ghostvue/core/query'
 
 // Each statement below must fail: an operator or value that does not fit the
 // field's type (docs/components/query-builder-spec.md §Test plan).

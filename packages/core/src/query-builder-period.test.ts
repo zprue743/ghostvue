@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { GhostQueryPeriod } from './ghost-query-builder'
-import { resolveQueryPeriod } from './query-builder-period'
+import type { GhostQueryPeriod } from './query-builder.js'
+import { resolveQueryPeriod } from './query-builder-period.js'
 
 /*
  * The period table of docs/components/query-builder-spec.md §Relative dates.

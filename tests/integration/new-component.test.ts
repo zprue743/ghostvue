@@ -205,10 +205,11 @@ async function run(
  *
  * Only a script of two or more `pnpm` or `node` steps joined by `&&`, with no
  * `pre`/`post` hooks, is split; anything else (for example `lint`, which runs `eslint` and
- * then `pnpm format:check`, or `typecheck`, a single `pnpm -r` step) stays one
- * stage. Running the stages
- * one after another, stopping at the first failure, is then what `pnpm verify`
- * itself runs, and the stage list follows `package.json` as it changes.
+ * then `pnpm format:check`, or `static:packages`, a single step) stays one
+ * stage. `pnpm run "/^static:/"`, which starts every script of that name at
+ * once, becomes one stage for each of them. Running the stages one after
+ * another, stopping at the first failure, then checks what `pnpm verify`
+ * itself checks, and the stage list follows `package.json` as it changes.
  */
 function scriptStages(
   scripts: Record<string, string>,
@@ -217,18 +218,30 @@ function scriptStages(
   const body = scripts[name]
   if (body === undefined) throw new Error(`Missing root script ${name}`)
   const steps = body.split(' && ').map((step) => step.trim().split(/\s+/u))
+  const matching = ([command, run, pattern]: string[]) => {
+    const source = /^"\/(.+)\/"$/u.exec(pattern ?? '')?.[1]
+    if (command !== 'pnpm' || run !== 'run' || !source) return []
+    const expression = new RegExp(source, 'u')
+    return Object.keys(scripts).filter((script) => expression.test(script))
+  }
   const splittable =
     steps.length > 1 &&
     !(`pre${name}` in scripts) &&
     !(`post${name}` in scripts) &&
     steps.every(
-      ([command, ...rest]) =>
-        (command === 'pnpm' || command === 'node') &&
-        rest.length > 0 &&
-        rest.every((token) => /^[\w:@./=-]+$/u.test(token)),
+      (step) =>
+        matching(step).length > 0 ||
+        ((step[0] === 'pnpm' || step[0] === 'node') &&
+          step.length > 1 &&
+          step.slice(1).every((token) => /^[\w:@./=-]+$/u.test(token))),
     )
   if (!splittable) return [[name]]
-  return steps.flatMap(([command, ...args]) => {
+  return steps.flatMap((step) => {
+    const scriptsOfStep = matching(step)
+    if (scriptsOfStep.length > 0) {
+      return scriptsOfStep.flatMap((script) => scriptStages(scripts, script))
+    }
+    const [command, ...args] = step
     if (command === 'node') return [['exec', 'node', ...args]]
     const [script, ...rest] = args
     return script !== undefined && rest.length === 0 && script in scripts
@@ -257,7 +270,7 @@ async function runFullVerify(root: string) {
   expect(stages.map((stage) => stage.join(' '))).toEqual(
     expect.arrayContaining([
       'lint',
-      'typecheck',
+      'static:packages',
       'exec node scripts/run-vitest-ci.mjs build-exclude',
       'contrast',
       'docs:build',

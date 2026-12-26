@@ -1,6 +1,11 @@
 {
+  "@ghostvue/core/board": 610,
+  "@ghostvue/core/diff": 1230,
+  "@ghostvue/core/gantt": 4650,
+  "@ghostvue/core/query": 6900,
+  "@ghostvue/core/scheduler": 6300,
+  "@ghostvue/core/table": 1490,
   "@ghostvue/shared": 100,
-  "@ghostvue/core": 100,
   "@ghostvue/vue": 305900,
   "@ghostvue/vue/resolver": 1400,
   "@ghostvue/vue:GhostAccordion": 1800,

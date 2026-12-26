@@ -115,6 +115,10 @@ const diff = useTemplateRef<GhostDiffExposed>('diff')
 </template>
 ```
 
+When the page does not render the diffs, for example a list that opens one file
+at a time, get the same counts from `computeLineDiff` in
+[`@ghostvue/core/diff`](../tooling/core.md#diff). It also runs on a server.
+
 ## Accessibility
 
 | Topic         | Behavior                                                                                                                                                                                                        |

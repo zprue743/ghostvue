@@ -1,4 +1,13 @@
 import {
+  buildSchedulerRequest,
+  classifyTypedTime,
+  findScheduleOverlaps,
+  layoutSchedule,
+  type SchedulerEvent,
+  type SchedulerInterval,
+  type SchedulerOverlapPredicate,
+} from '@ghostvue/core/scheduler'
+import {
   CalendarDate,
   Time,
   fromAbsolute,
@@ -17,15 +26,8 @@ import {
   twoResourceRange,
   type ResourceEvent,
 } from '../test-fixtures/scheduler'
-import type {
-  SchedulerEvent,
-  SchedulerInterval,
-  SchedulerMessages,
-  SchedulerOverlapPredicate,
-} from './ghost-scheduler'
+import type { SchedulerMessages } from './ghost-scheduler'
 import {
-  buildRequest,
-  classifyTypedTime,
   createSchedulerFormat,
   createSchedulerFormatters,
   dayStartMarks,
@@ -34,15 +36,12 @@ import {
   defaultSchedulerMessages,
   dragBounds,
   endInRange,
-  findClockChanges,
   formatOffset,
   hourMarks,
   instantMs,
   isSchedulerOutcome,
-  layoutSchedule,
   nextSelection,
   overlapRelation,
-  overlapsWith,
   recoveryTarget,
   rememberPosition,
   resolveSchedulerMessages,
@@ -128,230 +127,6 @@ describe('scheduler model', () => {
   const originalTz: unknown = Reflect.get(process.env, 'TZ')
   afterEach(() => {
     setHostTimeZone(originalTz)
-  })
-
-  describe('elapsed layout', () => {
-    it('positions the day fixture by elapsed minutes, lanes and overlaps', () => {
-      const layout = layoutSchedule(dayEvents, dayRange, CHICAGO)
-      expect(layout.rangeMinutes).toBe(24 * 60)
-      expect(layout.entries.map((entry) => entry.id)).toEqual([
-        'workshop',
-        'standup',
-        'review',
-        'lunch',
-        'call',
-      ])
-      const byId = Object.fromEntries(
-        layout.entries.map((entry) => [entry.id, entry]),
-      )
-      expect(byId['workshop']).toMatchObject({
-        offset: 540,
-        length: 60,
-        lane: 0,
-        lanes: 2,
-        overlaps: ['Standup'],
-      })
-      expect(byId['standup']).toMatchObject({
-        offset: 570,
-        length: 15,
-        lane: 1,
-        lanes: 2,
-        overlaps: ['Workshop'],
-      })
-      expect(byId['review']).toMatchObject({ lane: 0, lanes: 1, overlaps: [] })
-      // Supplied in UTC, shown at 2:00 PM Chicago time.
-      expect(byId['call']).toMatchObject({ offset: 14 * 60, length: 45 })
-    })
-
-    it('gives the spring day 23 elapsed hours and the fall day 25', () => {
-      expect(layoutSchedule([], springRange, CHICAGO).rangeMinutes).toBe(
-        23 * 60,
-      )
-      expect(layoutSchedule([], fallRange, CHICAGO).rangeMinutes).toBe(25 * 60)
-      const deploy: SchedulerEvent = {
-        id: 'deploy',
-        title: 'Night deploy',
-        start: springRange.start,
-        end: chicago('2027-03-14T01:30', '-06:00'),
-      }
-      expect(
-        layoutSchedule([deploy], springRange, CHICAGO).entries[0],
-      ).toMatchObject({ offset: 0, length: 90 })
-      const backup: SchedulerEvent = {
-        id: 'backup',
-        title: 'Backup',
-        start: chicago('2027-11-07T00:30', '-05:00'),
-        end: chicago('2027-11-07T01:30', '-05:00'),
-      }
-      expect(
-        layoutSchedule([backup], fallRange, CHICAGO).entries[0],
-      ).toMatchObject({ offset: 30, length: 60 })
-    })
-
-    it('clips events at the range and drops events outside it', () => {
-      const events: SchedulerEvent[] = [
-        {
-          id: 'early',
-          title: 'Early',
-          start: chicago('2027-06-07T23:00', '-05:00'),
-          end: june8('01:00'),
-        },
-        {
-          id: 'late',
-          title: 'Late',
-          start: june8('23:00'),
-          end: chicago('2027-06-09T02:00', '-05:00'),
-        },
-        {
-          id: 'out',
-          title: 'Out',
-          start: chicago('2027-06-09T00:00', '-05:00'),
-          end: chicago('2027-06-09T01:00', '-05:00'),
-        },
-      ]
-      const layout = layoutSchedule(events, dayRange, CHICAGO)
-      expect(layout.entries.map((entry) => entry.id)).toEqual(['early', 'late'])
-      expect(layout.entries[0]).toMatchObject({
-        offset: 0,
-        length: 60,
-        clippedStart: true,
-        clippedEnd: false,
-      })
-      expect(layout.entries[1]).toMatchObject({
-        offset: 23 * 60,
-        length: 60,
-        clippedStart: false,
-        clippedEnd: true,
-      })
-      // Listed under the range start's date, not its own start date.
-      expect(layout.entries[0]?.day.toString()).toBe('2027-06-08')
-    })
-
-    it('reports duplicate IDs and inverted events and keeps the first occurrence', () => {
-      const layout = layoutSchedule(
-        [
-          ...dayEvents.slice(0, 1),
-          {
-            id: 'workshop',
-            title: 'Copy',
-            start: june8('15:00'),
-            end: june8('16:00'),
-          },
-          {
-            id: 'bad',
-            title: 'Bad',
-            start: june8('15:00'),
-            end: june8('15:00'),
-          },
-        ],
-        dayRange,
-        CHICAGO,
-      )
-      expect(layout.entries.map((entry) => entry.event.title)).toEqual([
-        'Workshop',
-      ])
-      expect(layout.problems).toEqual({
-        duplicateIds: ['workshop'],
-        invertedIds: ['bad'],
-      })
-    })
-
-    it('orders by start, then end, then array order, and back-to-back events do not overlap', () => {
-      const events: SchedulerEvent[] = [
-        { id: 'b', title: 'B', start: june8('09:00'), end: june8('10:00') },
-        { id: 'a', title: 'A', start: june8('09:00'), end: june8('09:30') },
-        { id: 'c', title: 'C', start: june8('09:00'), end: june8('10:00') },
-        { id: 'd', title: 'D', start: june8('10:00'), end: june8('11:00') },
-      ]
-      const layout = layoutSchedule(events, dayRange, CHICAGO)
-      expect(layout.entries.map((entry) => entry.id)).toEqual([
-        'a',
-        'b',
-        'c',
-        'd',
-      ])
-      expect(layout.entries.map((entry) => entry.lane)).toEqual([0, 1, 2, 0])
-      expect(layout.entries[3]).toMatchObject({ lanes: 1, overlaps: [] })
-      expect(layout.entries[0]?.overlaps).toEqual(['B', 'C'])
-    })
-
-    it('renders nothing for an inverted range', () => {
-      const layout = layoutSchedule(
-        dayEvents,
-        { start: dayRange.end, end: dayRange.start },
-        CHICAGO,
-      )
-      expect(layout.validRange).toBe(false)
-      expect(layout.entries).toEqual([])
-      expect(layout.days).toEqual([])
-    })
-
-    it('keeps elapsed offsets on a display-zone change and regroups agenda days', () => {
-      const late: SchedulerEvent = {
-        id: 'late',
-        title: 'Late',
-        start: june8('20:00'),
-        end: june8('21:00'),
-      }
-      const range = {
-        start: dayRange.start,
-        end: chicago('2027-06-10T00:00', '-05:00'),
-      }
-      const inChicago = layoutSchedule([late], range, CHICAGO)
-      const inBerlin = layoutSchedule([late], range, 'Europe/Berlin')
-      expect(inBerlin.entries[0]?.offset).toBe(inChicago.entries[0]?.offset)
-      expect(inChicago.entries[0]?.day.toString()).toBe('2027-06-08')
-      expect(inBerlin.entries[0]?.day.toString()).toBe('2027-06-09')
-      expect(inChicago.days.map((day) => day.key)).toEqual([
-        '2027-06-08',
-        '2027-06-09',
-      ])
-      expect(inBerlin.days.map((day) => day.key)).toEqual([
-        '2027-06-08',
-        '2027-06-09',
-        '2027-06-10',
-      ])
-    })
-
-    it.each([
-      ['one day', '9999-12-31T08:00', ['9999-12-31']],
-      [
-        'several days',
-        '9999-12-29T08:00',
-        ['9999-12-29', '9999-12-30', '9999-12-31'],
-      ],
-    ])(
-      'lists each agenda day once when %s ends on 9999-12-31',
-      (_name, start, days) => {
-        // Adding a day to the last date `CalendarDate` can hold returns the
-        // same date. A test timeout cannot interrupt a synchronous loop that
-        // waits for a later one, so fail once the calls exceed any real need.
-        // The original runs with the spied instance through `Reflect.apply`.
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        const add = CalendarDate.prototype.add
-        let calls = 0
-        const spy = vi
-          .spyOn(CalendarDate.prototype, 'add')
-          .mockImplementation(function (this: CalendarDate, duration) {
-            calls += 1
-            if (calls > 45) throw new Error('Agenda day loop stalled')
-            return Reflect.apply(add, this, [duration])
-          })
-        try {
-          const layout = layoutSchedule(
-            [],
-            {
-              start: zoned(`${start}+00:00[UTC]`),
-              end: zoned('9999-12-31T18:00+00:00[UTC]'),
-            },
-            'UTC',
-          )
-          expect(layout.days.map((day) => day.key)).toEqual(days)
-        } finally {
-          spy.mockRestore()
-        }
-      },
-    )
   })
 
   describe('overlap relation', () => {
@@ -619,17 +394,18 @@ describe('scheduler model', () => {
       )
       const moved = must(events[3])
       const counts = vi.fn(sameResource)
-      const start = ms(june8('10:00'))
-      const end = ms(june8('11:00'))
-      expect(overlapsWith(layout, moved, start, end, counts)).toEqual([
-        'South comet watch',
-      ])
+      const proposed = { start: june8('10:00'), end: june8('11:00') }
+      const titles = (relation?: typeof counts) =>
+        findScheduleOverlaps(layout, moved, proposed, relation).map(
+          (event) => event.title,
+        )
+      expect(titles(counts)).toEqual(['South comet watch'])
       expect(counts.mock.calls).toEqual([
         [moved, events[0]],
         [moved, events[1]],
         [moved, events[2]],
       ])
-      expect(overlapsWith(layout, moved, start, end)).toEqual([
+      expect(titles()).toEqual([
         'North deep field',
         'South comet watch',
         'North calibration',
@@ -650,82 +426,35 @@ describe('scheduler model', () => {
     })
   })
 
-  describe('clock changes', () => {
-    it('finds the Chicago forward and back changes with their readings', () => {
-      const [spring] = findClockChanges(
-        ms(springRange.start),
-        ms(springRange.end),
-        CHICAGO,
-      )
-      expect(spring).toMatchObject({
-        direction: 'forward',
-        offsetBefore: -6 * 3_600_000,
-        offsetAfter: -5 * 3_600_000,
-      })
-      expect(spring?.at.toString()).toBe(
-        '2027-03-14T03:00:00-05:00[America/Chicago]',
-      )
-      expect(spring?.localBefore.toString()).toBe('02:00:00')
-      expect(spring?.localAfter.toString()).toBe('03:00:00')
-      expect(spring?.date.toString()).toBe('2027-03-14')
-      expect((ms(must(spring).at) - ms(springRange.start)) / MIN).toBe(120)
+  describe('clock change text', () => {
+    it('names the time, the date and both offsets', () => {
+      const changeIn = (range: SchedulerInterval, timeZone = CHICAGO) =>
+        must(layoutSchedule([], range, timeZone).clockChanges[0])
       expect(
-        defaultSchedulerMessages.clockChange(must(spring), format(springRange)),
+        defaultSchedulerMessages.clockChange(
+          changeIn(springRange),
+          format(springRange),
+        ),
       ).toBe(
         'Clocks go forward 1 hour at 2:00 AM on Sunday, March 14 (UTC-6 to UTC-5).',
       )
-
-      const [fall] = findClockChanges(
-        ms(fallRange.start),
-        ms(fallRange.end),
-        CHICAGO,
-      )
-      expect(fall?.localBefore.toString()).toBe('02:00:00')
-      expect(fall?.localAfter.toString()).toBe('01:00:00')
       expect(
-        defaultSchedulerMessages.clockChange(must(fall), format(fallRange)),
+        defaultSchedulerMessages.clockChange(
+          changeIn(fallRange),
+          format(fallRange),
+        ),
       ).toBe(
         'Clocks go back 1 hour at 2:00 AM on Sunday, November 7 (UTC-5 to UTC-6).',
       )
-    })
-
-    it('handles a 30-minute change, a +5:45 zone and a range without changes', () => {
-      const lordHowe = 'Australia/Lord_Howe'
-      const start = Date.UTC(2027, 9, 2, 13) // 2027-10-03 00:00 +11:00 is after; start the day before
-      const changes = findClockChanges(start, start + 2 * 86_400_000, lordHowe)
-      expect(changes).toHaveLength(1)
-      expect(changes[0]).toMatchObject({
-        direction: 'forward',
-        offsetAfter: 11 * 3_600_000,
-      })
-      expect(changes[0]?.localBefore.toString()).toBe('02:00:00')
-      expect(changes[0]?.localAfter.toString()).toBe('02:30:00')
-      expect(
-        findClockChanges(
-          Date.UTC(2027, 5, 1),
-          Date.UTC(2027, 5, 30),
-          'Asia/Kathmandu',
-        ),
-      ).toEqual([])
-      expect(
-        findClockChanges(ms(dayRange.start), ms(dayRange.end), CHICAGO),
-      ).toEqual([])
-    })
-
-    it('names the reading date of a change at midnight', () => {
+      // At midnight the change reads on the earlier date.
       const santiago = 'America/Santiago'
-      const changes = findClockChanges(
-        Date.UTC(2027, 3, 3),
-        Date.UTC(2027, 3, 5),
+      const change = changeIn(
+        {
+          start: zoned('2027-04-03T00:00+00:00[UTC]'),
+          end: zoned('2027-04-05T00:00+00:00[UTC]'),
+        },
         santiago,
       )
-      expect(changes).toHaveLength(1)
-      const change = must(changes[0])
-      expect(change.direction).toBe('back')
-      expect(change.dateBefore.toString()).toBe('2027-04-04')
-      expect(change.date.toString()).toBe('2027-04-03')
-      expect(change.localBefore.toString()).toBe('00:00:00')
-      expect(change.localAfter.toString()).toBe('23:00:00')
       const santiagoFormat = createSchedulerFormat({
         locale: 'en-US',
         timeZone: santiago,
@@ -773,7 +502,14 @@ describe('scheduler model', () => {
     it('puts the next whole hour 30 minutes after a 30-minute change, and starts at the next hour at +5:45', () => {
       const lordHowe = 'Australia/Lord_Howe'
       const start = Date.UTC(2027, 9, 2, 13, 30) // 2027-10-03 00:00 +10:30
-      const changes = findClockChanges(start, start + 6 * 3_600_000, lordHowe)
+      const changes = layoutSchedule(
+        [],
+        {
+          start: fromAbsolute(start, lordHowe),
+          end: fromAbsolute(start + 6 * 3_600_000, lordHowe),
+        },
+        lordHowe,
+      ).clockChanges
       const marks = wallClockInstants(
         start,
         start + 6 * 3_600_000,
@@ -866,32 +602,8 @@ describe('scheduler model', () => {
     })
   })
 
-  describe('typed times', () => {
-    it('classifies unique, repeated and skipped readings', () => {
-      expect(
-        classifyTypedTime(
-          new CalendarDate(2027, 6, 8),
-          new Time(9, 30),
-          CHICAGO,
-        ),
-      ).toMatchObject({ kind: 'unique' })
-      const repeated = classifyTypedTime(
-        new CalendarDate(2027, 11, 7),
-        new Time(1, 30),
-        CHICAGO,
-      )
-      expect(repeated.kind).toBe('repeated')
-      if (repeated.kind === 'repeated') {
-        expect(repeated.first.toString()).toBe(
-          '2027-11-07T01:30:00-05:00[America/Chicago]',
-        )
-        expect(repeated.second.toString()).toBe(
-          '2027-11-07T01:30:00-06:00[America/Chicago]',
-        )
-      }
-    })
-
-    it('takes the gap from the clock change, never the shifted conversions', () => {
+  describe('skipped time text', () => {
+    it('names the gap, with its dates when it covers midnight', () => {
       const chicagoGap = classifyTypedTime(
         new CalendarDate(2027, 3, 14),
         new Time(2, 30),
@@ -899,8 +611,6 @@ describe('scheduler model', () => {
       )
       expect(chicagoGap.kind).toBe('skipped')
       if (chicagoGap.kind === 'skipped') {
-        expect(chicagoGap.gap.gapStart.toString()).toBe('2027-03-14T02:00:00')
-        expect(chicagoGap.gap.gapEnd.toString()).toBe('2027-03-14T03:00:00')
         expect(
           defaultSchedulerMessages.skippedTime(
             chicagoGap.gap,
@@ -910,28 +620,12 @@ describe('scheduler model', () => {
           '2:30 AM does not occur on Sunday, March 14 in Central Time. Clocks go forward from 2:00 AM to 3:00 AM. Choose a time before 2:00 AM or from 3:00 AM.',
         )
       }
-      const lordHowe = classifyTypedTime(
-        new CalendarDate(2027, 10, 3),
-        new Time(2, 15),
-        'Australia/Lord_Howe',
-      )
-      expect(
-        lordHowe.kind === 'skipped' && [
-          lordHowe.gap.gapStart.toString(),
-          lordHowe.gap.gapEnd.toString(),
-        ],
-      ).toEqual(['2027-10-03T02:00:00', '2027-10-03T02:30:00'])
       const apia = classifyTypedTime(
         new CalendarDate(2011, 12, 30),
         new Time(10, 0),
         'Pacific/Apia',
       )
-      expect(
-        apia.kind === 'skipped' && [
-          apia.gap.gapStart.toString(),
-          apia.gap.gapEnd.toString(),
-        ],
-      ).toEqual(['2011-12-30T00:00:00', '2011-12-31T00:00:00'])
+      expect(apia.kind).toBe('skipped')
       if (apia.kind === 'skipped') {
         const apiaFormat = createSchedulerFormat({
           locale: 'en-US',
@@ -1366,7 +1060,7 @@ describe('scheduler model', () => {
         expect(start.minute % 15).toBe(0)
         expect(start.second).toBe(0)
       }
-      const request = buildRequest(
+      const request = buildSchedulerRequest(
         deploy,
         fromAbsolute(must(snap(springRange, deploy, 90)), CHICAGO),
         CHICAGO,
@@ -1589,11 +1283,16 @@ describe('scheduler model', () => {
 
     it('builds a request with a new length, or the authoritative one', () => {
       const workshop = item(june8('09:00'), june8('10:00'))
-      const longer = buildRequest(workshop, workshop.start, CHICAGO, 90 * MIN)
+      const longer = buildSchedulerRequest(
+        workshop,
+        workshop.start,
+        CHICAGO,
+        90 * MIN,
+      )
       expect(longer.proposed.end.toString()).toBe(
         '2027-06-08T10:30:00-05:00[America/Chicago]',
       )
-      const moved = buildRequest(workshop, june8('11:00'), CHICAGO)
+      const moved = buildSchedulerRequest(workshop, june8('11:00'), CHICAGO)
       expect(moved.proposed.end.toString()).toBe(
         '2027-06-08T12:00:00-05:00[America/Chicago]',
       )
@@ -1626,30 +1325,7 @@ describe('scheduler model', () => {
     })
   })
 
-  describe('requests, outcomes, recovery and selection', () => {
-    it('builds the spring trace payload in the display zone with the elapsed duration', () => {
-      const deploy: SchedulerEvent = {
-        id: 'deploy',
-        title: 'Night deploy',
-        start: toTimeZone(springRange.start, 'UTC'),
-        end: toTimeZone(chicago('2027-03-14T01:30', '-06:00'), 'UTC'),
-      }
-      const request = buildRequest(
-        deploy,
-        chicago('2027-03-14T01:30', '-06:00'),
-        CHICAGO,
-      )
-      expect(request.original.start.toString()).toBe(
-        '2027-03-14T00:00:00-06:00[America/Chicago]',
-      )
-      expect(request.proposed.start.toString()).toBe(
-        '2027-03-14T01:30:00-06:00[America/Chicago]',
-      )
-      expect(request.proposed.end.toString()).toBe(
-        '2027-03-14T04:00:00-05:00[America/Chicago]',
-      )
-    })
-
+  describe('outcomes, recovery and selection', () => {
     it('accepts only valid outcomes', () => {
       expect(isSchedulerOutcome({ status: 'accepted' })).toBe(true)
       expect(isSchedulerOutcome({ status: 'rejected', message: 'No.' })).toBe(

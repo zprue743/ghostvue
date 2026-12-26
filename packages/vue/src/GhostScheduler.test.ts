@@ -1,3 +1,9 @@
+import type {
+  SchedulerEvent,
+  SchedulerInterval,
+  SchedulerOutcome,
+  SchedulerRequest,
+} from '@ghostvue/core/scheduler'
 import {
   parseZonedDateTime,
   Time,
@@ -25,12 +31,8 @@ import {
 } from '../test-fixtures/scheduler'
 import GhostScheduler from './GhostScheduler.vue'
 import type {
-  SchedulerEvent,
   SchedulerExposed,
-  SchedulerInterval,
   SchedulerMessages,
-  SchedulerOutcome,
-  SchedulerRequest,
   SchedulerSelectionMode,
   SchedulerShadedInterval,
   SchedulerSnapMinutes,

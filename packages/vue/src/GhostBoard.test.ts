@@ -1,3 +1,10 @@
+import type {
+  BoardCard,
+  BoardColumn,
+  BoardMoveOutcome,
+  BoardMoveRequest,
+  BoardPlacement,
+} from '@ghostvue/core/board'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -12,14 +19,9 @@ import {
 
 import GhostBoard from './GhostBoard.vue'
 import type {
-  BoardCard,
-  BoardColumn,
   BoardExposed,
   BoardMessages,
   BoardMoveNotice,
-  BoardMoveOutcome,
-  BoardMoveRequest,
-  BoardPlacement,
   BoardPlacementContext,
 } from './ghost-board'
 

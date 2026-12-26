@@ -1,3 +1,8 @@
+import {
+  indexBoard,
+  type BoardCard,
+  type BoardColumn,
+} from '@ghostvue/core/board'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -7,8 +12,6 @@ import {
   type BoardDragBox,
   type BoardDropInput,
 } from './board-drag'
-import { indexBoard } from './board-model'
-import type { BoardCard, BoardColumn } from './ghost-board'
 
 /*
  * Drop target rules of a board pointer drag (docs/components/board-spec.md,

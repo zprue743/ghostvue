@@ -68,7 +68,7 @@ describe('release tarballs', () => {
     const { directory, summary, save } = await evidence('0.2.0')
     await expect(
       releaseTarballs(directory, commit, '0.2.0'),
-    ).resolves.toHaveLength(5)
+    ).resolves.toHaveLength(6)
     await expect(releaseTarballs(directory, commit, '0.1.1')).rejects.toThrow(
       'does not match this workflow run',
     )

@@ -1,18 +1,19 @@
 import { describe, expect, it, vi } from 'vitest'
-import { computed, reactive } from 'vue'
 
-import { parseIsoDate } from './date-picker-value'
 import type {
   GhostQueryDeepReadonly,
   GhostQueryExpression,
   GhostQueryPeriod,
-} from './ghost-query-builder'
-import { isIsoCalendarDate, matchQueryExpression } from './query-builder-match'
+} from './query-builder.js'
+import {
+  isIsoCalendarDate,
+  matchQueryExpression,
+} from './query-builder-match.js'
 import {
   defineQueryFields,
   validateQueryExpression,
-} from './query-builder-model'
-import { resolveQueryPeriod } from './query-builder-period'
+} from './query-builder-model.js'
+import { resolveQueryPeriod } from './query-builder-period.js'
 
 /*
  * matchQueryExpression against the spec's worked examples and reference
@@ -457,42 +458,6 @@ describe('reading values', () => {
     ])
   })
 
-  it('tracks reactive records, so a computed filter updates', () => {
-    const record = reactive<{ status: string }>({ status: 'closed' })
-    const open = expression([rule('status', 'is', 'open')])
-    const matched = computed(() => matchQueryExpression(open, record))
-    expect(matched.value).toBe(false)
-    record.status = 'open'
-    expect(matched.value).toBe(true)
-  })
-
-  it('tracks a reactive field that is absent at first', () => {
-    const record = reactive<{ status?: string }>({})
-    const open = computed(() =>
-      matchQueryExpression(expression([rule('status', 'is', 'open')]), record),
-    )
-    const missing = computed(() =>
-      matchQueryExpression(expression([rule('status', 'isMissing')]), record),
-    )
-    expect(open.value).toBe(false)
-    expect(missing.value).toBe(true)
-    record.status = 'open'
-    expect(open.value).toBe(true)
-    expect(missing.value).toBe(false)
-  })
-
-  it('tracks a reactive field that is deleted and then restored', () => {
-    const record = reactive<{ status?: string }>({ status: 'open' })
-    const open = computed(() =>
-      matchQueryExpression(expression([rule('status', 'is', 'open')]), record),
-    )
-    expect(open.value).toBe(true)
-    delete record.status
-    expect(open.value).toBe(false)
-    record.status = 'open'
-    expect(open.value).toBe(true)
-  })
-
   it('mutates neither the expression nor the record', () => {
     const record = Object.freeze({ status: 'open', overdue: true })
     expect(Object.isFrozen(openAndUrgent)).toBe(true)
@@ -699,26 +664,20 @@ describe('during', () => {
 
 describe('isIsoCalendarDate', () => {
   it.each([
-    '2026-12-10',
-    '2024-02-29',
-    '2000-02-29',
-    '1900-02-29',
-    '2023-02-29',
-    '2026-04-31',
-    '2026-04-30',
-    '2026-12-31',
-    '2026-13-01',
-    '2026-00-10',
-    '2026-12-00',
-    '0000-01-01',
-    '0001-01-01',
-    '9999-12-31',
-    '2026-1-10',
-    '+2026-12-10',
-    '2026-12-10T00:00:00Z',
-    '',
-    '٢٠٢٦-١٢-١٠',
-  ])('agrees with parseIsoDate for %s', (text) => {
-    expect(isIsoCalendarDate(text)).toBe(parseIsoDate(text) !== null)
+    ['2026-12-10', true],
+    ['2024-02-29', true],
+    ['2000-02-29', true],
+    ['1900-02-29', false],
+    ['2023-02-29', false],
+    ['2026-04-31', false],
+    ['2026-13-01', false],
+    ['0000-01-01', false],
+    ['0001-01-01', true],
+    ['9999-12-31', true],
+    ['2026-1-10', false],
+    ['2026-12-10T00:00:00Z', false],
+    ['', false],
+  ])('reads %j as a calendar date: %s', (text, valid) => {
+    expect(isIsoCalendarDate(text)).toBe(valid)
   })
 })

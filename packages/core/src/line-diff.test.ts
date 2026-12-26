@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import {
   computeLineDiff,
+  computeLineDiffWithin,
   toLineDiffRows,
-  type LineDiff,
-} from './compute-line-diff'
+  type GhostLineDiff,
+} from './line-diff.js'
 
 /** `-a +b =c` notation, which reads like a patch. */
-function patch(diff: LineDiff): string[] {
+function patch(diff: GhostLineDiff): string[] {
   const signs = { added: '+', removed: '-', unchanged: '=' }
   return diff.lines.map((line) => `${signs[line.change]}${line.text}`)
 }
@@ -19,7 +20,7 @@ function linesOf(text: string): string[] {
 }
 
 /** Checks that a result describes exactly the two texts it came from. */
-function expectConsistent(before: string, after: string, diff: LineDiff) {
+function expectConsistent(before: string, after: string, diff: GhostLineDiff) {
   const old = diff.lines.filter((line) => line.change !== 'added')
   const next = diff.lines.filter((line) => line.change !== 'removed')
   expect(old.map((line) => line.text)).toEqual(linesOf(before))
@@ -135,7 +136,11 @@ describe('computeLineDiff', () => {
       for (let round = 0; round < 200; round += 1) {
         const before = randomText(next, 30)
         const after = randomText(next, 30)
-        expectConsistent(before, after, computeLineDiff(before, after, limit))
+        expectConsistent(
+          before,
+          after,
+          computeLineDiffWithin(before, after, limit),
+        )
       }
     },
   )

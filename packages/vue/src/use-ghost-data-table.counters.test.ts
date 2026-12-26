@@ -1,8 +1,8 @@
+import type * as CoreTable from '@ghostvue/core/table'
+import { filterDataTableRows, sortDataTableRows } from '@ghostvue/core/table'
 import { effectScope, ref, toValue, type Ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type * as Processing from './data-table-processing'
-import { filterRows, sortRows } from './data-table-processing'
 import type {
   DataTableColumnDef,
   DataTableColumnFilter,
@@ -26,17 +26,17 @@ import { useGhostDataTable } from './use-ghost-data-table'
  * `filterFn` and so cannot be observed through column callbacks alone (the
  * callback-level counters live in `use-ghost-data-table.test.ts`).
  */
-vi.mock('./data-table-processing', async (importOriginal) => {
-  const actual = await importOriginal<typeof Processing>()
+vi.mock('@ghostvue/core/table', async (importOriginal) => {
+  const actual = await importOriginal<typeof CoreTable>()
   return {
     ...actual,
-    sortRows: vi.fn(actual.sortRows),
-    filterRows: vi.fn(actual.filterRows),
+    sortDataTableRows: vi.fn(actual.sortDataTableRows),
+    filterDataTableRows: vi.fn(actual.filterDataTableRows),
   }
 })
 
-const sortPasses = vi.mocked(sortRows)
-const filterPasses = vi.mocked(filterRows)
+const sortPasses = vi.mocked(sortDataTableRows)
+const filterPasses = vi.mocked(filterDataTableRows)
 
 interface Invoice {
   id: string

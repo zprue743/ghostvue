@@ -14,6 +14,9 @@ import { bundleFixture } from '../../scripts/lib/bundle-size.js'
 const themesEntry = fileURLToPath(
   new URL('../../packages/themes/src/index.ts', import.meta.url),
 )
+const coreSource = fileURLToPath(
+  new URL('../../packages/core/src', import.meta.url),
+)
 const vueEntry = fileURLToPath(
   new URL('../../packages/vue/src/index.ts', import.meta.url),
 )
@@ -59,6 +62,7 @@ export const transition = startThemeTransition
               new URL('../../packages/themes/src/default.css', import.meta.url),
             ),
             '@ghostvue/themes': themesEntry,
+            '@ghostvue/core': coreSource,
             '@ghostvue/vue': vueEntry,
           },
         },

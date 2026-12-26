@@ -1,4 +1,19 @@
 import {
+  buildSchedulerRequest,
+  classifyTypedTime,
+  findScheduleOverlaps,
+  layoutSchedule,
+  type SchedulerEntry,
+  type SchedulerEvent,
+  type SchedulerEventId,
+  type SchedulerInterval,
+  type SchedulerLayout,
+  type SchedulerOutcome,
+  type SchedulerOverlapPredicate,
+  type SchedulerRequest,
+  type SchedulerTypedTime,
+} from '@ghostvue/core/scheduler'
+import {
   computed,
   nextTick,
   onBeforeUnmount,
@@ -18,21 +33,13 @@ import {
 
 import { logGhostCode } from './dev-codes'
 import type {
-  SchedulerEvent,
-  SchedulerEventId,
   SchedulerEventSlotProps,
-  SchedulerInterval,
   SchedulerMessages,
-  SchedulerOutcome,
-  SchedulerOverlapPredicate,
-  SchedulerRequest,
   SchedulerSelectionMode,
   SchedulerView,
 } from './ghost-scheduler'
 import { isImeComposing } from './is-ime-composing'
 import {
-  buildRequest,
-  classifyTypedTime,
   clipToRange,
   createSchedulerFormatters,
   defaultFormatTime,
@@ -42,10 +49,8 @@ import {
   inZone,
   instantMs,
   isSchedulerOutcome,
-  layoutSchedule,
   nextSelection,
   overlapRelation,
-  overlapsWith,
   recoveryTarget,
   rememberPosition,
   resolveSchedulerMessages,
@@ -54,12 +59,9 @@ import {
   snapResizeEnd,
   startsOutsideRange,
   usesTwentyFourHourClock,
-  type SchedulerEntry,
-  type SchedulerLayout,
   type SchedulerOverlapProblem,
   type SchedulerRecovery,
   type SchedulerRememberedPosition,
-  type SchedulerTypedTime,
 } from './scheduler-model'
 import {
   startPointerDragSession,
@@ -1189,7 +1191,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     }
     const requestReschedule = options.requestReschedule()
     if (!requestReschedule) return
-    const request: SchedulerRequest = buildRequest(
+    const request: SchedulerRequest = buildSchedulerRequest(
       entry.event,
       instant,
       timeZone.value,
@@ -1600,13 +1602,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       entry.event,
       resize
         ? // The start is kept as the exact authoritative instant.
-          buildRequest(
+          buildSchedulerRequest(
             entry.event,
             entry.event.start,
             timeZone.value,
             previewMs - entry.startMs,
           )
-        : buildRequest(
+        : buildSchedulerRequest(
             entry.event,
             fromAbsolute(previewMs, timeZone.value),
             timeZone.value,
@@ -1839,7 +1841,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     const endMs = resize
       ? state.previewMs
       : startMs + (entry.endMs - entry.startMs)
-    const interval = buildRequest(
+    const interval = buildSchedulerRequest(
       entry.event,
       resize ? entry.event.start : fromAbsolute(startMs, timeZone.value),
       timeZone.value,
@@ -1850,13 +1852,12 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       interval,
       startMs,
       endMs,
-      overlaps: overlapsWith(
+      overlaps: findScheduleOverlaps(
         layout.value,
         entry.event,
-        startMs,
-        endMs,
+        interval,
         schedule.value.counts,
-      ),
+      ).map((event) => event.title),
     }
   })
 
@@ -2174,7 +2175,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         ? state.durationMs
         : exactDuration(event)
     if (durationMs === undefined) return undefined
-    return buildRequest(event, instant, timeZone.value, durationMs).proposed
+    return buildSchedulerRequest(event, instant, timeZone.value, durationMs)
+      .proposed
   })
 
   function draftInstantFromTyped(
@@ -2191,13 +2193,12 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     const proposal = draftProposal.value
     const event = editorRecord.value
     if (!proposal || !event) return []
-    return overlapsWith(
+    return findScheduleOverlaps(
       layout.value,
       event,
-      instantMs(proposal.start),
-      instantMs(proposal.end),
+      proposal,
       schedule.value.counts,
-    )
+    ).map((other) => other.title)
   })
 
   /*
@@ -2213,7 +2214,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     let proposed = draftProposal.value
     if (state.phase === 'pending') {
       proposed = state.requested
-        ? buildRequest(event, state.requested, timeZone.value).proposed
+        ? buildSchedulerRequest(event, state.requested, timeZone.value).proposed
         : undefined
     } else if (proposed?.start.compare(event.start) === 0) {
       // Save would request nothing.

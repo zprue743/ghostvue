@@ -1,4 +1,9 @@
 <script setup lang="ts" generic="TEvent extends SchedulerEvent">
+import type {
+  SchedulerEntry,
+  SchedulerEvent,
+  SchedulerEventId,
+} from '@ghostvue/core/scheduler'
 import {
   computed,
   nextTick,
@@ -21,8 +26,6 @@ import type {
   GhostSchedulerEmits,
   GhostSchedulerProps,
   GhostSchedulerSlots,
-  SchedulerEvent,
-  SchedulerEventId,
   SchedulerExposed,
   SchedulerView,
 } from './ghost-scheduler'
@@ -60,7 +63,6 @@ import {
   isEnglishLocale,
   isValidTimeZone,
   repeatedOccurrence,
-  type SchedulerEntry,
 } from './scheduler-model'
 import {
   useSchedulerController,

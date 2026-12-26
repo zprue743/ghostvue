@@ -2,6 +2,7 @@
  * Values, bounds and clock-change rules of GhostDateTimePicker. Not exported
  * from the barrel.
  */
+import { classifyTypedTime, localDateOccurs } from '@ghostvue/core/scheduler'
 import {
   type CalendarDate,
   CalendarDateTime,
@@ -14,11 +15,9 @@ import {
 } from '@internationalized/date'
 
 import {
-  classifyTypedTime,
   hasClockChange,
   instantMs,
   isValidTimeZone,
-  localDateOccurs,
   MINUTE,
 } from './clock-changes'
 import { toIsoDate } from './date-picker-value'

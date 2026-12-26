@@ -9,19 +9,14 @@ import type {
   GhostQueryPeriodOperator,
   GhostQueryPositiveTextOperator,
   GhostQueryTagOperator,
-} from './ghost-query-builder'
+} from './query-builder.js'
 
 /*
  * Reference matcher for query builder expressions
  * (docs/components/query-builder-spec.md §Expression matcher amendment,
- * §Reference semantics). Part of the framework-neutral expression model: no
- * Vue import and no runtime dependency, so a server, a worker or a consumer
- * bundle that imports only this function ships only this module.
- *
- * It deliberately does not import `parseIsoDate` from the date picker model:
- * that pulls `@internationalized/date` into every bundle that matches records.
- * `isIsoCalendarDate` below repeats the same check for the Gregorian
- * calendar, and query-builder-match.test.ts pins that both agree.
+ * §Reference semantics). It imports nothing at runtime, so a worker or a
+ * bundle that uses only this function ships only this module. Dates are
+ * checked here, without `@internationalized/date`, for the same reason.
  */
 
 /*
@@ -103,8 +98,7 @@ const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 
 /**
  * Whether `text` is a valid ISO calendar date `'YYYY-MM-DD'` (year 0001 or
- * later, a real day of that month). Matches `parseIsoDate`; see the module
- * comment for why it is repeated.
+ * later, a real day of that month).
  */
 export function isIsoCalendarDate(text: string): boolean {
   const match = ISO_DATE_RE.exec(text)

@@ -1,5 +1,9 @@
 /** @vitest-environment node */
 
+import type {
+  SchedulerEvent,
+  SchedulerInterval,
+} from '@ghostvue/core/scheduler'
 import { parseZonedDateTime } from '@internationalized/date'
 import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -13,11 +17,7 @@ import {
   type ResourceEvent,
 } from '../test-fixtures/scheduler'
 import GhostScheduler from './GhostScheduler.vue'
-import type {
-  SchedulerEvent,
-  SchedulerInterval,
-  SchedulerView,
-} from './ghost-scheduler'
+import type { SchedulerView } from './ghost-scheduler'
 
 const chicago = (local: string, offset: string) =>
   parseZonedDateTime(`${local}${offset}[America/Chicago]`)

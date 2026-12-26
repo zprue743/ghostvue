@@ -1,3 +1,4 @@
+import { computeLineDiff, toLineDiffRows } from '@ghostvue/core/diff'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, reactive, ref } from 'vue'
@@ -243,6 +244,46 @@ describe('GhostDiff', () => {
     wrapper.unmount()
     expect(exposed.element).toBeNull()
   })
+
+  it.each([
+    ['repeated lines', 'a\nb\na\nb\n', 'a\na\nb\nb\n'],
+    ['an insertion', 'a\nb\n', 'a\nx\nb\n'],
+    ['a deletion', 'a\nx\nb\n', 'a\nb\n'],
+    ['a new file', '', 'a\nb\n'],
+    ['a deleted file', 'a\nb\n', ''],
+    ['a missing final line break', 'a\nb\n', 'a\nb'],
+    ['two distant changes', before, `x\n${before}y\n`],
+  ])(
+    'shows what @ghostvue/core/diff computes for %s',
+    (_name, oldText, newText) => {
+      const wrapper = mountDiff({ before: oldText, after: newText })
+      const diff = computeLineDiff(oldText, newText)
+      const exposed = wrapper.vm as unknown as GhostDiffExposed
+      expect([exposed.added, exposed.removed]).toEqual([
+        diff.added,
+        diff.removed,
+      ])
+      const changes = {
+        added: ['+', 'Added'],
+        removed: ['-', 'Removed'],
+        unchanged: ['', ''],
+      }
+      const expected = toLineDiffRows(diff.lines).map((row) =>
+        row.kind === 'gap'
+          ? `${String(row.count)} unchanged lines`
+          : [
+              row.line.beforeLine ?? '',
+              row.line.afterLine ?? '',
+              ...changes[row.line.change],
+              row.line.text,
+            ].join('|'),
+      )
+      // Without changes the component shows a note instead of the table.
+      expect(rows(wrapper)).toEqual(
+        diff.added + diff.removed > 0 ? expected : [],
+      )
+    },
+  )
 
   describe('viewport tab stop', () => {
     // jsdom has no layout, so the scroll metrics are the fixture.

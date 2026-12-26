@@ -2,7 +2,9 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "composite": false,
-    "tsBuildInfoFile": null
+    "tsBuildInfoFile": null,
+    "declarationMap": false,
+    "sourceMap": false
   },
-  "references": []
+  "exclude": ["src/**/*.test.ts"]
 }

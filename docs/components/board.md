@@ -65,6 +65,10 @@ async function requestMove(
 }
 ```
 
+On the server, check the request against the current records with
+[`@ghostvue/core/board`](../tooling/core.md#board). It uses the same rules as the
+dialog.
+
 **Apply the move before you answer.** Update your records before, or in the
 same tick as, returning `{ status: 'accepted' }`. The board waits for the next
 DOM update, reads where the card is now, focuses its Move to… button there,

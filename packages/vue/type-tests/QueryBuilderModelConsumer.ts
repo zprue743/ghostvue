@@ -8,7 +8,7 @@ import type {
 import {
   defineQueryFields,
   validateQueryExpression,
-} from '../src/query-builder-model'
+} from '@ghostvue/core/query'
 import { useGhostQueryBuilder } from '../src/use-ghost-query-builder'
 
 import { markUsed } from './mark-used'

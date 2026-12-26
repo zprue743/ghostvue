@@ -17,10 +17,14 @@ import { publishableWorkspacePackages } from './workspace-packages.mjs'
 const root = fileURLToPath(new URL('..', import.meta.url))
 
 // The consumer installs only the published runtime chain `@ghostvue/themes`
-// needs: itself and `@ghostvue/vue`. Internal packages are never published,
-// and the Nuxt module, ESLint plugin, and MCP server are outside that chain
+// needs: itself, `@ghostvue/vue` and the engine that depends on. Internal
+// packages are never published, and the Nuxt module, ESLint plugin, and MCP server are outside that chain
 // (`pnpm consumer:packed` installs them as consumers would).
-const themesRuntimeChain = new Set(['@ghostvue/vue', '@ghostvue/themes'])
+const themesRuntimeChain = new Set([
+  '@ghostvue/core',
+  '@ghostvue/vue',
+  '@ghostvue/themes',
+])
 const smokePackages = publishableWorkspacePackages.filter(({ name }) =>
   themesRuntimeChain.has(name),
 )
@@ -32,6 +36,7 @@ export const themesPackedSmokeOrder = smokePackages.map(
 
 /** Marker files that `pnpm build` must emit before `pnpm pack` is meaningful. */
 const builtArtifactMarkers = [
+  'packages/core/dist/query.js',
   'packages/vue/dist/ghostvue.js',
   'packages/themes/dist/define.js',
 ]

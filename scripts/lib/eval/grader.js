@@ -227,8 +227,8 @@ export async function typecheckGeneratedSfc(repositoryRoot, sfcSource) {
           '@ghostvue/vue/*': [
             toPosix(join(repositoryRoot, 'packages/vue/src/*')),
           ],
-          '@ghostvue/core': [
-            toPosix(join(repositoryRoot, 'packages/core/src/index.ts')),
+          '@ghostvue/core/*': [
+            toPosix(join(repositoryRoot, 'packages/core/src/*.ts')),
           ],
           '@ghostvue/shared': [
             toPosix(join(repositoryRoot, 'packages/shared/src/index.ts')),
@@ -381,6 +381,10 @@ export async function buildGeneratedSfc(repositoryRoot, sfcSource, outDir) {
           {
             find: /^@ghostvue\/vue$/,
             replacement: join(repositoryRoot, 'packages/vue/src/index.ts'),
+          },
+          {
+            find: /^@ghostvue\/core\/([\w-]+)$/,
+            replacement: join(repositoryRoot, 'packages/core/src/$1.ts'),
           },
         ],
       },

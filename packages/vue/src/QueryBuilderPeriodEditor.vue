@@ -7,7 +7,7 @@ import GhostSelectOption from './GhostSelectOption.vue'
 import GhostSelectTrigger from './GhostSelectTrigger.vue'
 import GhostSelectValue from './GhostSelectValue.vue'
 import { useQueryEditorSeed, useQueryRuleEditor } from './query-builder-context'
-import { isQueryPeriod } from './query-builder-period'
+import { isQueryPeriod } from '@ghostvue/core/query'
 
 /*
  * Value editor of the date operator `during` (spec §Relative dates): a
