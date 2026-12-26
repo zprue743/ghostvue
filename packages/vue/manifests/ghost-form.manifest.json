@@ -244,6 +244,11 @@
           "name": "validateField",
           "type": "(path: GhostFormFieldPath<TValues>) => Promise<readonly StandardSchemaV1.Issue[]>",
           "description": "Validates and returns the issues of one field."
+        },
+        {
+          "name": "validateFields",
+          "type": "(paths: readonly GhostFormFieldPath<TValues>[], options?: GhostFormValidateFieldsOptions) => Promise<GhostFormValidateFieldsResult>",
+          "description": "Checks several fields, such as a wizard step, in one schema pass."
         }
       ],
       "description": "Form controls, GhostField instances, and action buttons receiving GhostFormSlotProps."
@@ -297,6 +302,12 @@
       "kind": "method",
       "type": "(path: import('./ghost-form').GhostFormFieldPath<TValues>) => Promise<readonly StandardSchemaV1.Issue[]>",
       "description": "Marks `path` revealed, runs schema validation, updates only revealed\npaths, and resolves with `path`'s resulting issues."
+    },
+    {
+      "name": "validateFields",
+      "kind": "method",
+      "type": "(paths: readonly import('./ghost-form').GhostFormFieldPath<TValues>[], options?: import('./ghost-form').GhostFormValidateFieldsOptions) => Promise<import('./ghost-form').GhostFormValidateFieldsResult>",
+      "description": "Runs the schema once for several paths (each covers the paths below it),\nreveals and reports their issues only, and resolves with `valid`,\n`invalid` or `superseded`. When an edit, a blur or `validateField()`\novertakes the check, it waits for that check's answer."
     }
   ],
   "host": {

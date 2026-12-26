@@ -24,14 +24,11 @@ import type { GhostColorPickerMessages } from './ghost-color-picker'
 import type { GhostComboboxMessages } from './ghost-combobox'
 import type { GhostCopyButtonMessages } from './ghost-copy-button'
 import type { GhostDataTablePresetMessages } from './ghost-data-table-preset'
-import type { GhostDiffMessages } from './ghost-diff'
-import type { GhostEditableMessages } from './ghost-editable'
-import type { GhostFileUploadMessages } from './ghost-file-upload'
-import type { GhostFloatingActionBarMessages } from './ghost-floating-action-bar'
 import type { GhostDateTimePickerMessages } from './ghost-date-time-picker'
 import type { GhostDiffMessages } from './ghost-diff'
 import type { GhostEditableMessages } from './ghost-editable'
 import type { GhostFileUploadMessages } from './ghost-file-upload'
+import type { GhostFloatingActionBarMessages } from './ghost-floating-action-bar'
 import type { GhostFormErrorSummaryMessages } from './ghost-form-error-summary'
 import type { GanttMessages } from './ghost-gantt'
 import type { LineChartMessages } from './ghost-line-chart'
@@ -85,14 +82,11 @@ export interface GhostConfigMessages {
   commandPalette?: Partial<GhostComboboxMessages> | undefined
   copyButton?: Partial<GhostCopyButtonMessages> | undefined
   dataTablePreset?: Partial<GhostDataTablePresetMessages> | undefined
-  diff?: Partial<GhostDiffMessages> | undefined
-  editable?: Partial<GhostEditableMessages> | undefined
-  fileUpload?: Partial<GhostFileUploadMessages> | undefined
-  floatingActionBar?: Partial<GhostFloatingActionBarMessages> | undefined
   dateTimePicker?: Partial<GhostDateTimePickerMessages> | undefined
   diff?: Partial<GhostDiffMessages> | undefined
   editable?: Partial<GhostEditableMessages> | undefined
   fileUpload?: Partial<GhostFileUploadMessages> | undefined
+  floatingActionBar?: Partial<GhostFloatingActionBarMessages> | undefined
   formErrorSummary?: Partial<GhostFormErrorSummaryMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined

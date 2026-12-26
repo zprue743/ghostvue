@@ -161,19 +161,19 @@ function emailInput(): HTMLInputElement | null {
 let request = 0
 
 /**
- * The one move function for the stepper, Next and Back. Moving forward
- * validates the step being left one field at a time, then decides from the
- * form's committed state: a pass superseded by an edit resolves to no
- * issues, so the return values alone could let an invalid step through.
+ * The one move function for the stepper, Next and Back. Moving forward checks
+ * the step being left in one schema pass. `validateFields` waits for a check
+ * that an edit started meanwhile, so only `valid` lets the move happen; a
+ * `superseded` answer means a newer move or a reset took over. Focus stays on
+ * the control the user pressed when the step is invalid.
  */
 async function goTo(target: StepValue): Promise<void> {
   const id = ++request
   const from = wizard[indexOf(current.value)]
   if (from && indexOf(target) > indexOf(current.value)) {
-    for (const path of from.fields) await form.validateField(path)
+    const { status } = await form.validateFields(from.fields)
     if (id !== request) return // a newer move superseded this one
-    if (form.isPending.value) return
-    if (isStepInvalid(from.fields)) return
+    if (status !== 'valid') return
     completed.value = new Set(completed.value).add(from.value)
   }
   current.value = target

@@ -50,6 +50,76 @@ so correcting the name does not hide "This email is taken". An error on the form
 until the next submit or `validate()`. Both also go with `clearErrors` and a reset, and
 neither blocks a submit, because submitting asks the server again.
 
+### Delay a slow check while typing {#debounce-in-schema}
+
+The form has no delay of its own: it would also hold back simple rules, so a
+corrected field would stay red. Put the delay in the schema. Return the simple
+issues at once, then wait and send the request only if no newer call started.
+The form already ignores a result that a newer check overtook. For a shorter
+setup, `revalidate-on="blur"` checks once the user leaves the field.
+
+```ts
+let latestCall = 0
+
+const handleSchema: StandardSchemaV1<HandleInput, HandleOutput> = {
+  '~standard': {
+    version: 1,
+    vendor: 'app',
+    async validate(raw) {
+      const { slug } = raw as HandleInput
+      if (slug.length < 3) {
+        return {
+          issues: [{ message: 'Use at least 3 characters.', path: ['slug'] }],
+        }
+      }
+      const call = ++latestCall
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      // A newer keystroke started another call: the form discards this one.
+      if (call !== latestCall) return { issues: [] }
+      const taken = await isHandleTaken(slug)
+      return taken
+        ? { issues: [{ message: 'This handle is taken.', path: ['slug'] }] }
+        : { value: { slug } }
+    },
+  },
+}
+```
+
+## Check a step {#validate-fields}
+
+A wizard checks the fields of one step before it moves on. Call
+`validateFields(paths, options?)` once for the whole step: the schema runs
+once, whatever the number of paths, and a path covers the paths below it, so
+`guests` includes `guests.0.name`. Only the issues of these paths are shown and
+returned. Errors on the form stay hidden until a submit, and errors a control
+reports, such as a date picker's rejected draft, count.
+
+```ts
+async function next(): Promise<void> {
+  const { status } = await form.validateFields(step.fields, {
+    focusInvalid: true,
+  })
+  if (status === 'valid') goToNextStep()
+}
+```
+
+The result is `valid`, `invalid` with the step's `issues`, or `superseded`:
+
+- If the user edits a field, leaves one, or `validateField()` runs while the
+  check is still running, the call waits for that newer check and answers for
+  the values it saw. An edit therefore never lets an invalid step through.
+- `superseded` means nobody needs the answer any more, because a later
+  `submit()`, `validate()` or `validateFields()`, a reset or an unmount came
+  first. It never means valid, so pressing **Next** twice moves one step.
+- With `focusInvalid: true` the first invalid control of the step takes the
+  focus after the DOM update, in document order, as after a failed submit. An
+  older error elsewhere in the page does not take it. Without the option the
+  focus stays where it is.
+- An empty list resolves to `valid` without running the schema. The check does
+  not count as a submit: `hasSubmitted` and `submitCount` stay the same.
+
+The [booking wizard](/components/stepper#themed-use) uses it.
+
 ## Forms without a schema {#no-schema}
 
 Leave out `schema` when the browser's rules and the server's answer are enough:
@@ -239,9 +309,9 @@ state and race invariants.
 | `reset`   | `Event \| null`                                                          | Emitted after imperative reset() or a non-cancelled native form reset completes.                             |
 | `submit`  | `GhostFormSubmitPayload<StandardSchemaV1.InferOutput<TSchema>, TValues>` | Emitted with transformed schema output and waitUntil/setFieldErrors helpers when submit validation succeeds. |
 
-| Slot      | Slot props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Description                                                                           |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `default` | `blurField: (path: GhostFormFieldPath<TValues>) => void`, `clearErrors: (path?: GhostFormFieldPath<TValues>) => void`, `fieldErrors: Readonly<Record<string, readonly string[]>>`, `fieldProps: (path: GhostFormFieldPath<TValues>) => GhostFormFieldBindings`, `formErrors: readonly string[]`, `getFieldError: (path: GhostFormFieldPath<TValues>) => string \| undefined`, `getFieldErrors: (path: GhostFormFieldPath<TValues>) => readonly string[]`, `getFieldIssues: (path: GhostFormFieldPath<TValues>) => readonly StandardSchemaV1.Issue[]`, `hasSubmitted: boolean`, `isDirty: boolean`, `isFieldDirty: (path: GhostFormFieldPath<TValues>) => boolean`, `isFieldInvalid: (path: GhostFormFieldPath<TValues>) => boolean`, `isFieldTouched: (path: GhostFormFieldPath<TValues>) => boolean`, `isInvalid: boolean`, `isPending: boolean`, `isSubmitting: boolean`, `issues: readonly StandardSchemaV1.Issue[]`, `isValid: boolean`, `isValidating: boolean`, `reset: () => void`, `setFieldErrors: (path: (string & {}) \| GhostFormFieldPath<TValues>, messages: readonly string[]) => void`, `setFormErrors: (messages: readonly string[]) => void`, `submit: (event?: SubmitEvent \| null) => Promise<GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>`, `submitCount: number`, `touchField: (path: GhostFormFieldPath<TValues>) => void`, `validate: () => Promise<GhostFormValidateResult<StandardSchemaV1.InferOutput<TSchema>>>`, `validateField: (path: GhostFormFieldPath<TValues>) => Promise<readonly StandardSchemaV1.Issue[]>` | Form controls, GhostField instances, and action buttons receiving GhostFormSlotProps. |
+| Slot      | Slot props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Description                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `default` | `blurField: (path: GhostFormFieldPath<TValues>) => void`, `clearErrors: (path?: GhostFormFieldPath<TValues>) => void`, `fieldErrors: Readonly<Record<string, readonly string[]>>`, `fieldProps: (path: GhostFormFieldPath<TValues>) => GhostFormFieldBindings`, `formErrors: readonly string[]`, `getFieldError: (path: GhostFormFieldPath<TValues>) => string \| undefined`, `getFieldErrors: (path: GhostFormFieldPath<TValues>) => readonly string[]`, `getFieldIssues: (path: GhostFormFieldPath<TValues>) => readonly StandardSchemaV1.Issue[]`, `hasSubmitted: boolean`, `isDirty: boolean`, `isFieldDirty: (path: GhostFormFieldPath<TValues>) => boolean`, `isFieldInvalid: (path: GhostFormFieldPath<TValues>) => boolean`, `isFieldTouched: (path: GhostFormFieldPath<TValues>) => boolean`, `isInvalid: boolean`, `isPending: boolean`, `isSubmitting: boolean`, `issues: readonly StandardSchemaV1.Issue[]`, `isValid: boolean`, `isValidating: boolean`, `reset: () => void`, `setFieldErrors: (path: (string & {}) \| GhostFormFieldPath<TValues>, messages: readonly string[]) => void`, `setFormErrors: (messages: readonly string[]) => void`, `submit: (event?: SubmitEvent \| null) => Promise<GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>`, `submitCount: number`, `touchField: (path: GhostFormFieldPath<TValues>) => void`, `validate: () => Promise<GhostFormValidateResult<StandardSchemaV1.InferOutput<TSchema>>>`, `validateField: (path: GhostFormFieldPath<TValues>) => Promise<readonly StandardSchemaV1.Issue[]>`, `validateFields: (paths: readonly GhostFormFieldPath<TValues>[], options?: GhostFormValidateFieldsOptions) => Promise<GhostFormValidateFieldsResult>` | Form controls, GhostField instances, and action buttons receiving GhostFormSlotProps. |
 
 <!-- @generated docs-api:vue/ghost-form end -->
 
@@ -258,6 +328,7 @@ actions. The template ref exposes the actions and the native form element.
 | `isPending`                                                 | Yes         | No         | `true` while validating or submitting.                                      |
 | `fieldProps(path)`                                          | Yes         | No         | The `name` and `invalid` bindings for a field path.                         |
 | `validate()`, `validateField(path)`                         | Yes         | Yes        | Run the schema for the whole form or one field.                             |
+| `validateFields(paths, options?)`                           | Yes         | Yes        | [Check a step](#validate-fields) in one pass.                               |
 | `submit(event?)`                                            | Yes         | Yes        | Validate and emit `submit` or `invalid`, as a native submit does.           |
 | `setFieldErrors(path, messages)`, `setFormErrors(messages)` | Yes         | Yes        | Show server errors on a field or on the form.                               |
 | `clearErrors(path?)`, `reset()`                             | Yes         | Yes        | Clear errors, or reset errors, tracking state, and pending validation.      |

@@ -25,13 +25,16 @@ export interface GhostFormFieldEntry {
 /**
  * First enabled, visible control in `root` that is marked invalid. A composite
  * host, such as the fieldset of a radio group, cannot take focus itself, so
- * its first tab stop stands in.
+ * its first tab stop stands in. `accept` can leave out marked controls.
  */
-export function findInvalidControl(root: ParentNode): HTMLElement | undefined {
+export function findInvalidControl(
+  root: ParentNode,
+  accept: (marked: HTMLElement) => boolean = () => true,
+): HTMLElement | undefined {
   for (const candidate of root.querySelectorAll<HTMLElement>(
     '[aria-invalid="true"]',
   )) {
-    if (isDisabledElement(candidate)) continue
+    if (isDisabledElement(candidate) || !accept(candidate)) continue
     if (isFocusable(candidate)) return candidate
     const [first] = getTabbableElements(candidate)
     if (first && !isDisabledElement(first)) return first
