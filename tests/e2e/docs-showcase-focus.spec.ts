@@ -269,6 +269,21 @@ function focusSurfaceAndReturn(surface: Locator, element: ElementHandle) {
   }
 }
 
+/**
+ * The box a checkbox paints on `::before`, centered in a much larger
+ * transparent click area. Other controls fill their own border box.
+ */
+function paintedSize(element: ElementHandle<Element>) {
+  return element.evaluate((node) => {
+    if (!node.matches('.ghost-checkbox')) return undefined
+    const { width, height } = getComputedStyle(node, '::before')
+    return {
+      width: Number.parseFloat(width),
+      height: Number.parseFloat(height),
+    }
+  })
+}
+
 /** Every Tab stop inside the preview, in order, measured one by one. */
 async function sweepTabStops(page: Page, preview: Locator): Promise<string[]> {
   const found: string[] = []
@@ -296,6 +311,7 @@ async function sweepTabStops(page: Page, preview: Locator): Promise<string[]> {
     ).toBe(true)
     const change = await measureFocusChange(page, element, {
       inflate: OUTER_RING,
+      painted: await paintedSize(element),
       baselines: [blurAndRefocus(element)],
     })
     found.push(...problems(label, change))
