@@ -14,6 +14,7 @@ import {
   watch,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostTreeItemContextKey,
@@ -134,6 +135,7 @@ const triggerAttrs = computed(() => {
     dataState = 'checked'
   }
   return mergeProps(attrs, {
+    ...disabledClickGuard(isDisabled.value),
     id: triggerId.value,
     class: 'ghost-tree-trigger',
     'data-part': 'trigger',

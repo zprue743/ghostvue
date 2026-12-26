@@ -19,7 +19,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270. On 2026-12-25 zprue743 approved the pages, shortcuts and long lists amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation.'
+  evidence: '@zprue743 approved resolved decisions in chat on 2026-11-22; recorded in PR #270. On 2026-12-25 zprue743 approved the pages, shortcuts and long lists amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-command-palette.manifest.json
   - packages/vue/manifests/ghost-command-palette-trigger.manifest.json
@@ -67,7 +67,7 @@ unresolvedQuestions: []
 # GhostCommandPalette specification
 
 **Status:** Approved for [GHO-104](https://linear.app/ghost-vue/issue/GHO-104).
-**Approved direction (Zac, 2026-11-17, Option A):** compose existing
+**Approved direction (@zprue743, 2026-11-17, Option A):** compose existing
 `GhostDialog` with `useGhostCombobox` to deliver grouped command results, keyboard
 highlight selection, and empty/loading presentation following the WAI-ARIA APG
 [Combobox with list autocomplete](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/)
@@ -651,34 +651,34 @@ implemented. No breaking changes to Dialog or Combobox.
 
 1. **C1 — Dedicated parts:** Ship only the `GhostCommandPalette*` tree; no
    documented hand-assembly recipe. **Reason:** One supported integration path.
-   _Approved by Zac, Nov 22, 2026._
+   _Approved by @zprue743, Nov 22, 2026._
 2. **C2 — Accessible name:** Title or `aria-label` / `aria-labelledby` required;
    reuse dialog GHOST002; no hidden default title; docs show visually hidden
    `Title` for icon-only designs. **Reason:** Matches dialog naming discipline.
-   _Approved by Zac, Nov 22, 2026._
+   _Approved by @zprue743, Nov 22, 2026._
 3. **C3 — Search when staying open:** Whenever the palette stays open after
    `command` (parent keeps `open === true`, or `closeOnSelect=false`), search
    text is kept; it clears only when the palette actually closes. **Reason:**
-   Multi-pick sessions without losing the query. _Approved by Zac, Nov 22, 2026._
+   Multi-pick sessions without losing the query. _Approved by @zprue743, Nov 22, 2026._
 4. **C4 — Focus leaving input:** `modal=true` does not close on combobox focus
    departure; `modal=false` closes per GHO-166; nested popovers may take focus in
    modal mode. **Reason:** Modal shell vs non-modal combobox semantics. _Approved
-   by Zac, Nov 22, 2026._
+   by @zprue743, Nov 22, 2026._
 5. **C5 — Separator:** Add `GhostCommandPaletteSeparator` (`role="none"`, built
    on `useGhostSeparator`). **Reason:** Visual grouping without fake semantics.
-   _Approved by Zac, Nov 22, 2026._
+   _Approved by @zprue743, Nov 22, 2026._
 6. **C6 — Footer:** No footer slot; document consumer markup after `List` with
    `GhostKbd` in one example. **Reason:** Keeps the root API small. _Approved by
-   Zac, Nov 22, 2026._
+   @zprue743, Nov 22, 2026._
 7. **C7 — `command` event:** Not cancelable. **Reason:** Simpler activation
-   contract. _Approved by Zac, Nov 22, 2026._
+   contract. _Approved by @zprue743, Nov 22, 2026._
 8. **C8 — `messages`:** Root `messages` prop uses `GhostComboboxMessages` with
    English defaults. **Reason:** Consistent i18n override pattern (GHO-43).
-   _Approved by Zac, Nov 22, 2026._
+   _Approved by @zprue743, Nov 22, 2026._
 9. **C9 — Virtualization:** Documentation and example only; no `virtualized`
-   prop. **Reason:** Consumer owns list slicing. _Approved by Zac, Nov 22, 2026._
+   prop. **Reason:** Consumer owns list slicing. _Approved by @zprue743, Nov 22, 2026._
 10. **C10 — `command` payload:** `{ id }` only; `textValue` is for AT/labels, not
-    the event. **Reason:** Handlers key off stable ids. _Approved by Zac, Nov
+    the event. **Reason:** Handlers key off stable ids. _Approved by @zprue743, Nov
     22, 2026._
 
 ## Pages, shortcuts and long lists (approved) {#pages-and-shortcuts-amendment}

@@ -1,0 +1,5 @@
+{
+  "--ghost-gantt-task-width": "Set by the app: width of the Task column. The recipe reads it with a fallback and never declares it.",
+  "--ghost-gantt-window-start": "Set by the app: first row of a printed page. Read only under @media print, with a 0 fallback.",
+  "--ghost-gantt-window-rows": "Set by the app: number of rows on a printed page. Read only under @media print; every row prints when it is not set."
+}

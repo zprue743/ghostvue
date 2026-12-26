@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved by Zac (maintainer) in chat on 2026-11-17; recorded in the GHO-91 Linear document (Drawer / Sheet design plan and specification). See the Status line in this spec.'
+  evidence: 'Approved by @zprue743 (maintainer) in chat on 2026-11-17; recorded in the GHO-91 Linear document (Drawer / Sheet design plan and specification). See the Status line in this spec.'
 manifests:
   - packages/vue/manifests/ghost-drawer.manifest.json
   - packages/vue/manifests/ghost-drawer-trigger.manifest.json
@@ -56,10 +56,10 @@ unresolvedQuestions: []
 
 # GhostDrawer specification
 
-**Status:** Approved. Approved by Zac (maintainer) in chat, November 17, 2026 —
+**Status:** Approved. Approved by @zprue743 (maintainer) in chat, November 17, 2026 —
 see GHO-91 Linear document
 ([GHO-91 — Drawer / Sheet design plan and specification](https://linear.app/ghost-vue/document/gho-91-drawer-sheet-design-plan-and-specification-7f49fb2f9637)).
-Direction (Option A) approved by Zac in chat on the same date.
+Direction (Option A) approved by @zprue743 in chat on the same date.
 **Predecessors:** [GhostDialog specification](/specs/dialog) (GHO-28) and
 [ADR 0012: Modal overlays](../adr/0012-modal-overlays.md).
 

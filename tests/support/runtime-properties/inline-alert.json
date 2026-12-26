@@ -1,0 +1,5 @@
+{
+  "--ghost-inline-alert-background": "Input of the inline alert recipe, read with a fallback and never declared there. Other recipes set it on the alerts they contain, so import order does not matter.",
+  "--ghost-inline-alert-border-color": "Input of the inline alert recipe, read with a fallback and never declared there. Other recipes set it on the alerts they contain, so import order does not matter.",
+  "--ghost-inline-alert-foreground": "Input of the inline alert recipe, read with a fallback and never declared there. Other recipes set it on the alerts they contain, so import order does not matter."
+}
