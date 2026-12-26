@@ -92,7 +92,7 @@
           "description": "Current value, clamped to the range, or null while it is unknown."
         }
       ],
-      "description": "Text for shapes with room for it, such as a ring. Rendered in data-part=value only when used, and hidden from assistive technology, which reads valueText. percent and value are null while the value is unknown."
+      "description": "Text for shapes with room for it, such as data-shape=ring with recipes/progress-ring.css. Rendered in data-part=value only when used, and hidden from assistive technology, which reads valueText. percent and value are null while the value is unknown."
     }
   ],
   "exposed": [],
