@@ -5384,6 +5384,25 @@ describe('GhostScheduler startCreate', () => {
     expect(rootStatus()).toBe('')
   })
 
+  it('is canceled by a range that changes in the task of the release', async () => {
+    const { harness, startCreate } = mountForDrawing()
+    const range = shallowReactive<{ start: ZonedDateTime; end: ZonedDateTime }>(
+      {
+        ...DAY,
+      },
+    )
+    harness.range.value = range
+    await settle()
+    await press('15:05', '15:50')
+    expect(draft()).not.toBeNull()
+    // Mutated in place, so no render or watcher runs before the release.
+    range.end = june8('14:00')
+    fire('pointerup', at('15:50'))
+    await settle()
+    expect(startCreate).not.toHaveBeenCalled()
+    expect(draft()).toBeNull()
+  })
+
   it('continues with other events, another callback and another step', async () => {
     const { harness, attrs, startCreate } = mountForDrawing()
     await press('15:05', '15:50')

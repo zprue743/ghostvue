@@ -66,6 +66,16 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
   )
   const active = computed(() => points.value !== null)
 
+  /* What a drawing depends on: it is canceled when any of this changes. */
+  const basis = computed(() =>
+    [
+      enabled.value,
+      layout.value.startMs,
+      layout.value.endMs,
+      timeZone.value,
+    ].join(),
+  )
+
   /* The same object while the span is the same, so a frame renders nothing. */
   const span = computed<ReturnType<typeof drawnSpan>>((previous) => {
     if (!points.value) return undefined
@@ -117,6 +127,7 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
     // Touch keeps its default, so a swipe still scrolls.
     if (!touch) event.preventDefault()
 
+    const pressedOn = basis.value
     let hourSize = 0
     let lastY = event.clientY
     /* The instant at a height on screen, wherever the axis is by now. */
@@ -152,8 +163,10 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
         follow(point.clientY)
       },
       onFinish: (result) => {
-        if (result.type === 'release') follow(result.point.clientY)
-        const drawn = result.type === 'release' ? interval.value : undefined
+        // A change in the task of the release has not reached the watcher yet.
+        const released = result.type === 'release' && basis.value === pressedOn
+        if (released) follow(result.point.clientY)
+        const drawn = released ? interval.value : undefined
         // Everything goes before the call: the application may refuse, throw
         // or open its form, and nothing of the gesture is left either way.
         cancel()
@@ -167,10 +180,7 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
     if (session && touch) event.preventDefault()
   }
 
-  watch(
-    [enabled, () => layout.value.startMs, () => layout.value.endMs, timeZone],
-    cancel,
-  )
+  watch(basis, cancel)
 
   return { enabled, active, interval, cancel, onPointerDown, onContextMenu }
 }
