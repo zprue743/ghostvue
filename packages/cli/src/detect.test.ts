@@ -455,11 +455,48 @@ describe('workspace roots', () => {
     expect(result.candidates).toEqual([join(root, 'apps/admin')])
   })
 
+  it.each([
+    ['apps/{shop,admin}', ['admin', 'shop']],
+    ['{apps/shop,apps/{docs,admin}}', ['admin', 'docs', 'shop']],
+    ['apps/[sa]*', ['admin', 'shop']],
+    ['apps/[a-d]*', ['admin', 'docs']],
+    ['apps/[!a-d]*', ['shop']],
+    ['apps/[^s]*', ['admin', 'docs']],
+    ['apps/?ocs', ['docs']],
+    ['apps/{shop}', []],
+    ['apps/[z-a]*', []],
+  ])('reads the workspace pattern %s', async (pattern, names) => {
+    const files = {
+      'apps/admin/package.json': vite,
+      'apps/docs/package.json': vite,
+      'apps/shop/package.json': vite,
+    }
+    const included = await detect({
+      ...files,
+      'package.json': { workspaces: [pattern] },
+    })
+    expect(included.result.candidates).toEqual(
+      names.map((name) => join(included.root, 'apps', name)),
+    )
+
+    const excluded = await detect({
+      ...files,
+      'package.json': { workspaces: ['apps/*', `!${pattern}`] },
+    })
+    expect(excluded.result.candidates).toEqual(
+      ['admin', 'docs', 'shop']
+        .filter((name) => !names.includes(name))
+        .map((name) => join(excluded.root, 'apps', name)),
+    )
+  })
+
   it('never leaves the workspace', async () => {
     const { result } = await detect(
       {
         'outside/package.json': vite,
-        'root/package.json': { workspaces: ['../outside', '../*'] },
+        'root/package.json': {
+          workspaces: ['../outside', '../*', '{..,.}/outside'],
+        },
       },
       'root',
     )

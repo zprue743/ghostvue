@@ -25,17 +25,42 @@ export async function isWorkspaceRoot(
   )
 }
 
+/** Writes `{a,b}` out as one pattern for each choice, the innermost one first. */
+function withoutBraces(pattern: string): string[] {
+  const group = /\{([^{}]*,[^{}]*)\}/.exec(pattern)
+  if (group?.[1] === undefined) return [pattern]
+  const before = pattern.slice(0, group.index)
+  const after = pattern.slice(group.index + group[0].length)
+  return group[1]
+    .split(',')
+    .flatMap((choice) => withoutBraces(before + choice + after))
+}
+
 function segmentsOf(pattern: string): string[] {
   return pattern
     .split('/')
     .filter((segment) => segment !== '' && segment !== '.')
 }
 
+const wildcard = /[*?[]/
+
+/** Reads `*`, `?`, `[abc]`, `[a-z]` and `[!abc]`; the rest stands for itself. */
 function segmentMatcher(segment: string): RegExp {
-  const source = segment
-    .replace(/[\\^$.+?()[\]{}|]/g, '\\$&')
-    .replaceAll('*', '.*')
-  return new RegExp(`^${source}$`)
+  const source = segment.replace(
+    /\[([!^]?)([^\]]+)\]|[\\^$.*+?()[\]{}|]/g,
+    (token, not: string | undefined, characters: string | undefined) => {
+      if (token === '*') return '.*'
+      if (token === '?') return '.'
+      if (characters === undefined) return `\\${token}`
+      return `[${not ? '^' : ''}${characters.replace(/[\\[^]/g, '\\$&')}]`
+    },
+  )
+  try {
+    return new RegExp(`^${source}$`)
+  } catch {
+    // A range that runs backwards, such as `[z-a]`, matches nothing.
+    return /^(?!)/
+  }
 }
 
 function matches(path: readonly string[], pattern: readonly string[]): boolean {
@@ -84,7 +109,7 @@ async function expand(
     for (const name of await childFolders(folder)) {
       await expand(root, [...path, name], pattern, found)
     }
-  } else if (segment.includes('*')) {
+  } else if (wildcard.test(segment)) {
     const matcher = segmentMatcher(segment)
     for (const name of await childFolders(folder)) {
       if (matcher.test(name)) await expand(root, [...path, name], rest, found)
@@ -104,11 +129,13 @@ export async function workspaceFolders(
 ): Promise<string[]> {
   const found = new Map<string, readonly string[]>()
   const excluded: string[][] = []
-  for (const pattern of patterns) {
-    const segments = segmentsOf(pattern.replace(/^!/, ''))
-    if (segments.includes('..')) continue
-    if (pattern.startsWith('!')) excluded.push(segments)
-    else await expand(root, [], segments, found)
+  for (const entry of patterns) {
+    for (const pattern of withoutBraces(entry.replace(/^!/, ''))) {
+      const segments = segmentsOf(pattern)
+      if (segments.includes('..')) continue
+      if (entry.startsWith('!')) excluded.push(segments)
+      else await expand(root, [], segments, found)
+    }
   }
   return [...found]
     .filter(
