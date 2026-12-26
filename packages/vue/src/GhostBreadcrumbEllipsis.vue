@@ -16,12 +16,12 @@ defineOptions({ inheritAttrs: false })
 const props = withDefaults(
   defineProps<
     {
-      /** Accessible name for the ellipsis disclosure trigger. */
-      label?: string
+      /** Accessible name for the ellipsis disclosure trigger. Wins over the root's `messages.ellipsis`. */
+      label?: string | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'span'>
   >(),
   {
-    label: 'Show more breadcrumb segments',
+    label: undefined,
   },
 )
 
@@ -49,7 +49,10 @@ const themedMarker = computed(() =>
 )
 
 const triggerAttrs = computed(() => ({
-  'aria-label': props.label,
+  'aria-label':
+    props.label ??
+    context.messages.value?.ellipsis ??
+    'Show more breadcrumb segments',
   class: 'ghost-breadcrumb-ellipsis',
   'data-part': 'ellipsis',
   ...themedMarker.value,

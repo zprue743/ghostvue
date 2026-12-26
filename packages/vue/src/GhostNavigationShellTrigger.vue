@@ -44,7 +44,7 @@ if (shell === null) {
     'GhostNavigationShellTrigger must be used inside GhostNavigationShell',
   )
 }
-const { drawer, layout } = shell
+const { drawer, layout, messages } = shell
 
 const hostRef = useTemplateRef('host')
 const isRendered = computed(() => layout.value !== 'wide')
@@ -76,6 +76,6 @@ defineExpose<GhostNavigationShellTriggerExposed>(exposed)
     @click="onClick"
     @keydown="onKeydown"
   >
-    <slot>Menu</slot>
+    <slot>{{ messages?.menu ?? 'Menu' }}</slot>
   </component>
 </template>

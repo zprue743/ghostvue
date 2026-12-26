@@ -160,6 +160,18 @@ const rows: Record<Family, Row> = {
     fallback: 'No cards',
     headlessOnly: true,
   },
+  breadcrumb: {
+    render: (part, props) =>
+      h(part('GhostBreadcrumb'), props, () => [
+        h(part('GhostBreadcrumbList'), () => [
+          h(part('GhostBreadcrumbItem'), () => [
+            h(part('GhostBreadcrumbEllipsis'), () => 'Archive'),
+          ]),
+        ]),
+      ]),
+    member: 'ellipsis',
+    fallback: 'Show more breadcrumb segments',
+  },
   bulletChart: {
     render: (part, props) =>
       h(part('GhostBulletChart'), { label: 'Budget', segments: [], ...props }),
@@ -268,6 +280,15 @@ const rows: Record<Family, Row> = {
     fallback: '2 more rows selected',
     // An announcement keeps its words until the next one.
     act: selectRowRange,
+  },
+  datePicker: {
+    render: (part, props) =>
+      h(part('GhostDatePicker'), props, () => [
+        h(part('GhostDatePickerInput'), { 'aria-label': 'Due date' }),
+        h(part('GhostDatePickerTrigger')),
+      ]),
+    member: 'chooseDate',
+    fallback: 'Choose date',
   },
   dateTimePicker: {
     render: (part, props) =>
@@ -423,6 +444,26 @@ const rows: Record<Family, Row> = {
     member: 'listLabel',
     fallback: 'Suggestions',
   },
+  navigationShell: {
+    render: (part, props) =>
+      h(part('GhostNavigationShell'), props, () => [
+        h(part('GhostNavigationShellPanel'), () => 'Projects'),
+      ]),
+    member: 'label',
+    fallback: 'Main navigation',
+  },
+  numberInput: {
+    render: (part, props) =>
+      h(part('GhostNumberInput'), { 'aria-label': 'Seats', ...props }),
+    member: 'increment',
+    fallback: 'Increase',
+  },
+  pagination: {
+    render: (part, props) =>
+      h(part('GhostPagination'), { pageCount: 3, ...props }),
+    member: 'next',
+    fallback: 'Next page',
+  },
   promptComposer: {
     render: (part, props) =>
       h(part('GhostPromptComposer'), props, () => [
@@ -521,6 +562,19 @@ const rows: Record<Family, Row> = {
     callable: true,
     fallback: 'Visits',
     headlessOnly: true,
+  },
+  stepper: {
+    render: (part, props) =>
+      h(part('GhostStepper'), {
+        steps: [
+          { value: 'dates', label: 'Dates' },
+          { value: 'payment', label: 'Payment' },
+        ],
+        ...props,
+      }),
+    member: 'position',
+    callable: true,
+    fallback: 'Step 1 of 2',
   },
   tagsInput: {
     render: (part, props) =>

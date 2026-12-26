@@ -4,6 +4,7 @@ import {
   GhostNumberInput as GhostUnstyledNumberInput,
   type GhostNumberInputExposed,
   type GhostNumberInputFormatOptions,
+  type GhostNumberInputMessages,
   type GhostNumberInputOutOfRange,
 } from '@ghostvue/vue'
 
@@ -41,8 +42,19 @@ const GhostNumberInputComponent = defineComponent({
     readonly: { type: Boolean, default: false },
     invalid: { type: Boolean, default: false },
     required: { type: Boolean, default: false },
-    decrementLabel: { type: String, default: 'Decrease' },
-    incrementLabel: { type: String, default: 'Increase' },
+    // Unset must reach the headless root, so a config provider can apply.
+    messages: {
+      type: Object as PropType<Partial<GhostNumberInputMessages> | undefined>,
+      default: undefined,
+    },
+    decrementLabel: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
+    incrementLabel: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
     size: { type: String as PropType<GhostInputSize>, default: 'md' },
     block: { type: Boolean, default: false },
   },
@@ -113,6 +125,7 @@ const GhostNumberInputComponent = defineComponent({
               readonly: props.readonly,
               invalid: props.invalid,
               required: props.required,
+              messages: props.messages,
               decrementLabel: props.decrementLabel,
               incrementLabel: props.incrementLabel,
               'onUpdate:modelValue': (value: number | null) => {
@@ -139,4 +152,8 @@ export const GhostNumberInput =
     typeof GhostUnstyledNumberInput
   >
 
-export type { GhostNumberInputExposed, GhostNumberInputFormatOptions }
+export type {
+  GhostNumberInputExposed,
+  GhostNumberInputFormatOptions,
+  GhostNumberInputMessages,
+}

@@ -13,6 +13,7 @@ import {
   createDialogPartExposed,
   createDialogPartsContext,
 } from './dialog-shared'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostDrawerDirection } from './ghost-drawer'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
@@ -21,6 +22,7 @@ import {
   resolveNavigationShellBreakpoint,
   type GhostNavigationShellBreakpoint,
   type GhostNavigationShellExposed,
+  type GhostNavigationShellMessages,
   type GhostNavigationShellSlotProps,
   type ResolvedNavigationShellBreakpoint,
 } from './ghost-navigation-shell'
@@ -39,12 +41,15 @@ const props = withDefaults(
       breakpoint?: GhostNavigationShellBreakpoint
       /** Closes the drawer when the user follows a link in it, or goes back or forward in history. */
       closeOnNavigate?: boolean
+      /** Built-in text of the shell's parts. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults. */
+      messages?: Partial<GhostNavigationShellMessages> | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
     open: undefined,
     breakpoint: 'md',
     closeOnNavigate: true,
+    messages: undefined,
   },
 )
 
@@ -149,6 +154,7 @@ provide(navigationShellContextKey, {
   closeOnNavigate: computed(() => props.closeOnNavigate),
   drawer,
   panelElement,
+  messages: useConfigMessages('navigationShell', () => props.messages),
 })
 
 defineExpose<GhostNavigationShellExposed>(

@@ -61,12 +61,12 @@ const messages: GhostConfigMessages = {
 </template>
 ```
 
-A key is the root component's name without `Ghost`: `alertDialog`, `avatarGroup`, `barChart`, `board`, `bulletChart`, `carousel`, `citation`, `codeBlock`, `colorPicker`, `combobox`, `comboChart`, `commandPalette`, `copyButton`, `dataTablePreset`, `dateTimePicker`, `diff`, `editable`, `fileUpload`, `floatingActionBar`, `formErrorSummary`, `gantt`, `heatmap`, `lineChart`, `mention`, `passwordInput`, `pieChart`, `promptComposer`, `queryBuilder`, `rating`, `reasoning`, `scatterChart`, `scheduler`, `select`, `slider`, `sparkline`, `tagsInput`, `timePicker`, `toolCall`, `tour`, `transfer` and `treeSelect`. The members are those of the component's own `messages` prop. The combobox and the command palette have separate keys, although their members are the same.
+A key is the root component's name without `Ghost`: `alertDialog`, `avatarGroup`, `barChart`, `board`, `breadcrumb`, `bulletChart`, `carousel`, `citation`, `codeBlock`, `colorPicker`, `combobox`, `comboChart`, `commandPalette`, `copyButton`, `dataTablePreset`, `datePicker`, `dateTimePicker`, `diff`, `editable`, `fileUpload`, `floatingActionBar`, `formErrorSummary`, `gantt`, `heatmap`, `lineChart`, `mention`, `navigationShell`, `numberInput`, `pagination`, `passwordInput`, `pieChart`, `promptComposer`, `queryBuilder`, `rating`, `reasoning`, `scatterChart`, `scheduler`, `select`, `slider`, `sparkline`, `stepper`, `tagsInput`, `timePicker`, `toolCall`, `tour`, `transfer` and `treeSelect`. The members are those of the component's own `messages` prop. The combobox and the command palette have separate keys, although their members are the same.
 
 Strings merge one by one. A nested provider or a component that sets one member
-keeps the others, and a member you leave out stays in English. Components that
-take their text in single props, such as `next-label` on pagination, have no key
-yet. The tag has none either, because its text is the whole name of one remove
+keeps the others, and a member you leave out stays in English. Where a component
+also has a prop for one string, such as `next-label` on pagination, that prop
+wins. The tag has no key, because its text is the whole name of one remove
 button.
 
 Pass a ref to change the language later. Keep the object outside the template:

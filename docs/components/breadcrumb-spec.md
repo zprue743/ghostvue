@@ -99,10 +99,11 @@ Themed exports from `@ghostvue/themes`:
 
 #### `GhostBreadcrumb`
 
-| Prop        | Type                  | Default        | Contract                            |
-| ----------- | --------------------- | -------------- | ----------------------------------- |
-| `as`        | `string \| Component` | `'nav'`        | Root landmark element.              |
-| `ariaLabel` | `string`              | `'Breadcrumb'` | Accessible name for the navigation. |
+| Prop        | Type                               | Default        | Contract                                                                                                                                                                       |
+| ----------- | ---------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `as`        | `string \| Component`              | `'nav'`        | Root landmark element.                                                                                                                                                         |
+| `ariaLabel` | `string`                           | `'Breadcrumb'` | Accessible name for the navigation.                                                                                                                                            |
+| `messages`  | `Partial<GhostBreadcrumbMessages>` | omitted        | Built-in names: `label` and `ellipsis`, by the [messages convention](../standards/public-api.md#convention-messages). `ariaLabel`, and `label` on the ellipsis, win over them. |
 
 Native attributes fall through to the root.
 

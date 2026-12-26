@@ -1,4 +1,4 @@
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, type PropType } from 'vue'
 
 import { GhostBreadcrumbEllipsis as GhostUnstyledBreadcrumbEllipsis } from '@ghostvue/vue'
 
@@ -8,9 +8,10 @@ const GhostBreadcrumbEllipsisComponent = defineComponent({
   name: 'GhostBreadcrumbEllipsis',
   inheritAttrs: false,
   props: {
+    // Unset must reach the headless part, so the root's `messages` can apply.
     label: {
-      type: String,
-      default: 'Show more breadcrumb segments',
+      type: String as PropType<string | undefined>,
+      default: undefined,
     },
   },
   setup(props, { attrs, slots }) {

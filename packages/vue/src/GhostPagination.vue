@@ -8,8 +8,12 @@ import {
   useTemplateRef,
 } from 'vue'
 
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
-import type { GhostPaginationExposed } from './ghost-pagination'
+import type {
+  GhostPaginationExposed,
+  GhostPaginationMessages,
+} from './ghost-pagination'
 import { useGhostPagination } from './use-ghost-pagination'
 
 defineOptions({ inheritAttrs: false })
@@ -24,13 +28,15 @@ const props = withDefaults(
       boundaryCount?: number
       showEdges?: boolean
       disabled?: boolean
-      ariaLabel?: string
+      /** Built-in names. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults. */
+      messages?: Partial<GhostPaginationMessages> | undefined
+      ariaLabel?: string | undefined
       getPageLabel?: ((page: number) => string) | undefined
-      previousLabel?: string
-      nextLabel?: string
-      firstLabel?: string
-      lastLabel?: string
-      ellipsisLabel?: string
+      previousLabel?: string | undefined
+      nextLabel?: string | undefined
+      firstLabel?: string | undefined
+      lastLabel?: string | undefined
+      ellipsisLabel?: string | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'nav'>
   >(),
   {
@@ -40,13 +46,14 @@ const props = withDefaults(
     boundaryCount: 1,
     showEdges: true,
     disabled: false,
-    ariaLabel: 'Pagination',
-    previousLabel: 'Previous page',
-    nextLabel: 'Next page',
-    firstLabel: 'First page',
-    lastLabel: 'Last page',
-    ellipsisLabel: 'More pages',
+    messages: undefined,
+    ariaLabel: undefined,
     getPageLabel: undefined,
+    previousLabel: undefined,
+    nextLabel: undefined,
+    firstLabel: undefined,
+    lastLabel: undefined,
+    ellipsisLabel: undefined,
   },
 )
 
@@ -57,6 +64,9 @@ const emit = defineEmits<{
 const attrs = useAttrs()
 const root = useTemplateRef<HTMLElement>('root')
 const list = useTemplateRef<HTMLUListElement>('list')
+
+// The older single-string props are the more specific choice, so they win.
+const messages = useConfigMessages('pagination', () => props.messages)
 
 const {
   page,
@@ -71,6 +81,13 @@ const {
   ellipsisMarkerProps,
 } = useGhostPagination({
   ...toRefs(props),
+  ariaLabel: () => props.ariaLabel ?? messages.value?.label,
+  getPageLabel: () => props.getPageLabel ?? messages.value?.page,
+  previousLabel: () => props.previousLabel ?? messages.value?.previous,
+  nextLabel: () => props.nextLabel ?? messages.value?.next,
+  firstLabel: () => props.firstLabel ?? messages.value?.first,
+  lastLabel: () => props.lastLabel ?? messages.value?.last,
+  ellipsisLabel: () => props.ellipsisLabel ?? messages.value?.ellipsis,
   onChange: (next) => {
     emit('update:modelValue', next)
   },
