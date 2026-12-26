@@ -561,17 +561,15 @@ function remove(): void {
             {{ selected.length }} selected</template
           >
         </p>
-        <!-- Stays until an answer comes, so that it keeps focus. -->
-        <GhostButton v-if="failed" size="sm" @click="tryAgain?.()"
-          >Try again</GhostButton
-        >
+        <!-- One button for both, and it stays until an answer comes, so that
+             it keeps focus. -->
         <GhostButton
-          v-else-if="isHidden"
+          v-if="failed || isHidden"
           ref="showAll"
           size="sm"
           aria-describedby="views-status"
-          @click="open({ filter: 'all' }, 'move')"
-          >Show all issues</GhostButton
+          @click="failed ? tryAgain?.() : open({ filter: 'all' }, 'move')"
+          >{{ failed ? 'Try again' : 'Show all issues' }}</GhostButton
         >
       </div>
 

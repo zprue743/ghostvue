@@ -177,6 +177,34 @@ test.describe('one issue in several views', () => {
     expect(problems).toEqual([])
   })
 
+  test('Show all issues keeps focus when the load fails', async ({
+    page,
+    context,
+  }) => {
+    const problems = await open(page, 'views')
+    const heading = page.getByRole('heading', { level: 2 })
+    await press(page, page.getByRole('button', { name: 'Board' }))
+    await expect(heading).toHaveText('Board')
+    await press(
+      page,
+      page.getByRole('button', { name: 'Show in schedule: Audit log' }),
+    )
+    await expect(heading).toHaveText('Schedule')
+    await press(page, page.getByRole('button', { name: 'My issues' }))
+    const showAll = page.getByRole('button', { name: 'Show all issues' })
+    await expect(showAll).toBeVisible()
+
+    await context.setOffline(true)
+    await press(page, showAll)
+    const again = page.getByRole('button', { name: 'Try again' })
+    await expect(again).toBeFocused()
+
+    await context.setOffline(false)
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('row', { name: /^Audit log/ })).toBeFocused()
+    expect(problems).toEqual([])
+  })
+
   test('a removed issue leaves the selection', async ({ page }) => {
     const problems = await open(page, 'views')
     const heading = page.getByRole('heading', { level: 2 })
