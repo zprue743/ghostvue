@@ -240,6 +240,7 @@ const rows: Record<Family, Row> = {
       ]),
     member: 'send',
     fallback: 'Send',
+  },
   passwordInput: {
     render: (part, props) =>
       h(part('GhostPasswordInput'), { 'aria-label': 'Password', ...props }),
@@ -262,6 +263,7 @@ const rows: Record<Family, Row> = {
       h(part('GhostReasoning'), props, () => 'Compared both plans.'),
     member: 'complete',
     fallback: 'Reasoning',
+  },
   rating: {
     render: (part, props) =>
       h(part('GhostRating'), {
@@ -329,6 +331,7 @@ const rows: Record<Family, Row> = {
       }),
     member: 'approve',
     fallback: 'Approve',
+  },
   transfer: {
     render: (part, props) =>
       h(part('GhostTransfer'), {

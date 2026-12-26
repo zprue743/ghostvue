@@ -142,6 +142,8 @@
     },
     {
       "name": "columnFooter",
+      "receivesBindings": true,
+      "bindingType": "BoardColumnSlotProps",
       "props": [
         {
           "name": "column",
