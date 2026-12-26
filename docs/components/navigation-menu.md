@@ -65,6 +65,7 @@ A panel opens under its trigger and is as wide as its content. With
 wide as the page.
 
 A panel stays inside the window and scrolls when it is taller than the space below.
+With almost no space there, such as in a bar at the bottom, it opens above.
 It is not in a portal, because its place after the trigger is what makes `Tab` and
 the reading order right. A header with `overflow: hidden` therefore cuts it off.
 

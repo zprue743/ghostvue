@@ -99,16 +99,29 @@ const count = computed(() => steps.value.length)
 
 interface Current {
   readonly asked: string | undefined
+  readonly isOpen: boolean
   readonly index: number
+  /** The step at `index`, to find it again when the list changes. */
+  readonly shown: string | undefined
 }
 
-/** A step that was removed is replaced by the one that took its place. */
+/**
+ * Without a step to ask for, the first one. When the list changes, the step
+ * that is shown stays, and one that was removed is replaced by the one that
+ * took its place. A tour that opens again does not continue there.
+ */
 const current = computed((previous?: Current): Current => {
   const asked = model.value ?? props.defaultValue
-  const index = steps.value.findIndex(({ value }) => value === asked)
-  if (index >= 0) return { asked, index }
-  const place = previous && previous.asked === asked ? previous.index : 0
-  return { asked, index: Math.max(0, Math.min(place, count.value - 1)) }
+  const find = (step: string | undefined): number =>
+    steps.value.findIndex(({ value }) => value === step)
+  let index = find(asked)
+  if (index < 0 && previous?.isOpen && previous.asked === asked) {
+    index = find(previous.shown)
+    if (index < 0) index = previous.index
+  }
+  index = Math.max(0, Math.min(index, count.value - 1))
+  const shown = steps.value[index]?.value
+  return { asked, isOpen: isOpen.value, index, shown }
 })
 const index = computed(() => current.value.index)
 const step = computed(() => steps.value[index.value])

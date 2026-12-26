@@ -305,6 +305,28 @@ describe('GhostTour', () => {
       expect(log).toEqual([])
     })
 
+    it('follows the first step, and one that took a place, when the list changes', async () => {
+      const { wrapper } = mountTour({ open: true })
+      await settle()
+      const extra = { value: 'new', title: 'New', description: 'New.' }
+      const more = { value: 'more', title: 'More', description: 'More.' }
+      await wrapper.setProps({ steps: [extra, ...STEPS] })
+      expect(title()).toBe('Welcome')
+      expect(part('position')?.textContent).toBe('Step 2 of 4')
+
+      const rest = STEPS.filter(({ value }) => value !== 'welcome')
+      await wrapper.setProps({ steps: [extra, ...rest] })
+      expect(title()).toBe('Search')
+      await wrapper.setProps({ steps: [extra, more, ...rest] })
+      expect(title()).toBe('Search')
+
+      // The next tour starts at the first step of its time.
+      await wrapper.setProps({ open: false })
+      await wrapper.setProps({ steps: [more, ...rest] })
+      await wrapper.setProps({ open: true })
+      expect(title()).toBe('More')
+    })
+
     it('renders nothing for an empty list, and reports it when it should be open', async () => {
       const { wrapper, log } = mountTour({ steps: [], open: false })
       await settle()

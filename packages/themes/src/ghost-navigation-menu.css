@@ -179,7 +179,7 @@
         var(--ghost-elevation-3-shadow), var(--ghost-elevation-3-highlight);
       /* Without a position, as on the server, it is below its trigger. */
       left: var(--_ghost-navigation-menu-x, auto);
-      max-block-size: max(8rem, var(--_ghost-navigation-menu-space, 80vh));
+      max-block-size: var(--_ghost-navigation-menu-space, 80vh);
       max-inline-size: calc(100vw - 1rem);
       min-inline-size: 12rem;
       overflow: auto;
