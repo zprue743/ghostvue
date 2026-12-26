@@ -115,7 +115,8 @@
   "examples": [
     "interactive-surface/feature-tiles",
     "interactive-surface/basic",
-    "interactive-surface/button"
+    "interactive-surface/button",
+    "interactive-surface/tilt"
   ],
   "spec": {
     "path": "docs/components/interactive-surface-spec.md",

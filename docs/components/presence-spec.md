@@ -117,7 +117,7 @@ surface and backdrop lifecycle.
   `@ghostvue/vue`.** Headless code never computes keyframes, durations, or curves;
   all visual motion lives in `@ghostvue/themes` or consumer CSS.
 - **View Transitions API orchestration for overlays.** `startThemeTransition` in
-  `@ghostvue/themes` remains scoped to theme mode crossfades.
+  `@ghostvue/themes` remains scoped to crossfades of the theme.
 - **Drag-to-dismiss or swipe-velocity gestures** on `GhostDrawer` or `GhostDialog`.
 - **Multi-item list exit choreography (`<TransitionGroup>`).** Keyed toast stack
   exits (`GhostToastViewport` / `GhostToast`) require list reflow coordination and

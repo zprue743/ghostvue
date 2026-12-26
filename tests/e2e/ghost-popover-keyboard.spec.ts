@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 
 import {
   expectNoAxeViolations,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundTest,
   waitForExamplePreview,
 } from '../support'
@@ -67,7 +67,7 @@ playgroundTest.describe('GhostPopover keyboard', () => {
   playgroundTest(
     'Escape closes nested popovers one layer at a time from the keyboard @cross-browser',
     async ({ page, playgroundUrl }) => {
-      await gotoPlayground(page, playgroundUrl)
+      await gotoPlaygroundSection(page, playgroundUrl, 'Popover')
       const outerTrigger = page.getByTestId('popover-nested-outer-trigger')
       const outerContent = page.getByTestId('popover-nested-outer-content')
       const innerTrigger = page.getByTestId('popover-nested-inner-trigger')

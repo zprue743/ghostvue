@@ -103,8 +103,14 @@ for (const fontSize of [undefined, '24px']) {
     `marks the linked section under a sticky header, font size ${fontSize ?? 'default'} @cross-browser`,
     async ({ page, playgroundUrl }) => {
       if (fontSize) {
+        // Chromium runs this before the page has an `<html>` element.
         await page.addInitScript((size) => {
-          document.documentElement.style.fontSize = size
+          new MutationObserver((_, observer) => {
+            const root = document.querySelector('html')
+            if (!root) return
+            root.style.fontSize = size
+            observer.disconnect()
+          }).observe(document, { childList: true, subtree: true })
         }, fontSize)
       }
       const rail = page.getByRole('navigation', { name: 'On this page' })
@@ -131,6 +137,12 @@ for (const fontSize of [undefined, '24px']) {
           )
         }).toPass({ timeout: 5000 })
 
+      const isAtEnd = () =>
+        panel.evaluate(
+          ({ scrollTop, clientHeight, scrollHeight }) =>
+            scrollTop + clientHeight >= scrollHeight - 1,
+        )
+
       await page.goto(
         `${playgroundUrl}/examples.html?id=scroll-spy/sticky-header`,
       )
@@ -144,10 +156,16 @@ for (const fontSize of [undefined, '24px']) {
       for (const [id, title] of guide) {
         await page.goto('about:blank')
         await page.goto(`${playgroundUrl}/scroll-spy-hash.html#${id}`)
-        // Too near the end of the panel to stop under the header, so the end
-        // rule marks the last section, as on any page.
-        const marked = id === 'backup-restore' ? guide[4][1] : title
-        await expect(active).toHaveText([marked])
+        if (fontSize)
+          await expect(page.locator('html')).toHaveCSS('font-size', fontSize)
+        // This one is near the end of the panel. Whether it can stop under the
+        // header depends on the size of the text. If it cannot, the end rule
+        // marks the last section, as on any page.
+        await expect(async () => {
+          const marked =
+            id === 'backup-restore' && (await isAtEnd()) ? guide[4][1] : title
+          await expect(active).toHaveText([marked], { timeout: 500 })
+        }).toPass({ timeout: 5000 })
         await expectVisibleHeading(title)
       }
     },

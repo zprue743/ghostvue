@@ -6,6 +6,10 @@ GhostVue component manifests:
 - `ghostvue/no-unknown-props`
 - `ghostvue/no-unknown-slots`
 - `ghostvue/no-undeclared-v-model`
+- `ghostvue/no-unknown-events`
+- `ghostvue/no-invalid-literals`
+- `ghostvue/no-deprecated`
+- `ghostvue/require-accessible-name`
 
 ## Install
 
@@ -29,7 +33,8 @@ export default [
 ]
 ```
 
-`configs.recommended` enables all three rules as errors for `**/*.vue`.
+`configs.recommended` enables every rule for `**/*.vue`, as an error except
+`no-deprecated`, which warns.
 
 ## Documentation
 
