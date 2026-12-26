@@ -11,6 +11,7 @@ import {
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import { logGhostCode } from './dev-codes'
 import type { GhostButtonExposed } from './ghost-button'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostDialogContentExposed } from './ghost-dialog'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
@@ -46,7 +47,7 @@ const props = withDefaults(
     modelValue: undefined,
     defaultValue: undefined,
     returnFocus: undefined,
-    portalTo: 'body',
+    portalTo: undefined,
     messages: () => ({}),
   },
 )
@@ -63,19 +64,20 @@ const backButton = useTemplateRef<GhostButtonExposed>('backButton')
 const nextButton = useTemplateRef<GhostButtonExposed>('nextButton')
 const dialog = (): HTMLElement | null => content.value?.element ?? null
 
+const configMessages = useConfigMessages('tour', () => props.messages)
+
 const texts = computed((): GhostTourMessages => ({
   next: 'Next',
   back: 'Back',
   finish: 'Done',
   skip: 'Skip tour',
   position: (index, count) => `Step ${String(index)} of ${String(count)}`,
-  ...props.messages,
+  ...configMessages.value,
 }))
 
 const isOpen = useControllableState<boolean>({
   prop: () => props.open,
   defaultValue: () => props.defaultOpen,
-  allowControlledAdoption: true,
   onChange: (open) => {
     emit('update:open', open)
   },
@@ -83,7 +85,6 @@ const isOpen = useControllableState<boolean>({
 
 const model = useControllableState<string | undefined>({
   prop: () => props.modelValue,
-  allowControlledAdoption: true,
   onChange: (value) => {
     if (value !== undefined) emit('update:modelValue', value)
   },

@@ -50,7 +50,7 @@ function start(): void {
 <template>
   <section class="harbor" aria-labelledby="harbor-title">
     <header class="harbor__header">
-      <h2 id="harbor-title" class="harbor__title">Projects</h2>
+      <p id="harbor-title" class="harbor__title">Projects</p>
       <GhostButton variant="ghost" @click="start">
         {{ seen ? 'Take the tour again' : 'Take the tour' }}
       </GhostButton>
@@ -104,6 +104,7 @@ function start(): void {
 
 .harbor__title {
   font-size: var(--ghost-type-size-lg);
+  font-weight: var(--ghost-type-weight-semibold);
   line-height: var(--ghost-type-line-snug);
   margin: 0;
 }

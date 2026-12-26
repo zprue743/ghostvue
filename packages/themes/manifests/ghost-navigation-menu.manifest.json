@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostNavigationMenu",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed navigation menu: the headless GhostNavigationMenu in the look of the theme. Importing it loads the default stylesheet.",
   "summary": "Styled site navigation with panels of links.",
+  "relations": {
+    "family": "navigation-menu",
+    "root": "GhostNavigationMenu",
+    "wraps": {
+      "name": "GhostNavigationMenu",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "closeDelay",
@@ -74,6 +82,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "One GhostNavigationMenuList."
     }

@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostNavigationMenuTrigger",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed trigger: a quiet button with a chevron that turns while its panel is open.",
+  "description": "Themed trigger: a quiet control with a chevron that turns while its panel is open.",
   "summary": "Styled button with a chevron that opens a panel.",
+  "relations": {
+    "family": "navigation-menu",
+    "root": "GhostNavigationMenu",
+    "wraps": {
+      "name": "GhostNavigationMenuTrigger",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "disabled",
@@ -21,6 +29,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostNavigationMenuTriggerSlotProps",
       "props": [
         {
           "name": "open",

@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostTour",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed tour: the headless GhostTour on the dialog surface, with themed buttons, a dimmed page and a ring around the target. Importing it loads the default stylesheet.",
+  "description": "Themed tour: the headless GhostTour on the dialog surface, with a dimmed page and a ring around the target. Importing it loads the default stylesheet.",
   "summary": "Styled tour that dims the page around what it describes.",
+  "relations": {
+    "family": "tour",
+    "root": "GhostTour",
+    "wraps": {
+      "name": "GhostTour",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "defaultOpen",
@@ -96,7 +104,20 @@
   "slots": [
     {
       "name": "default",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostTourSlotProps<T>",
+      "props": [
+        {
+          "name": "index",
+          "type": "number",
+          "description": "Starts at 0."
+        },
+        {
+          "name": "step",
+          "type": "T",
+          "description": "Slot prop `step`."
+        }
+      ],
       "description": "Optional content between the description and the buttons, such as a picture."
     }
   ],

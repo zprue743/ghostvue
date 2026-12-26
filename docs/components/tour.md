@@ -205,7 +205,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `messages`     | `Partial<GhostTourMessages>`  | `"{}"`   | Text overrides, merged over the defaults.                                                                                                               |
 | `modelValue`   | `string`                      | —        | Controlled `value` of the current step. The tour opens where it is, so set it back to the first step to offer the tour again.                           |
 | `open`         | `boolean`                     | —        | Controlled open state. Omit to run uncontrolled from `defaultOpen`.                                                                                     |
-| `portalTo`     | `GhostPortalTarget`           | `"body"` | Teleport target of the dialog and the backdrop.                                                                                                         |
+| `portalTo`     | `GhostPortalTarget`           | —        | Teleport target of the dialog and the backdrop.                                                                                                         |
 | `returnFocus`  | `(() => HTMLElement \| null)` | —        | Resolves the element that receives focus at the end. Return `null` for the element that had focus before the tour, or else the target of the last step. |
 | `steps`        | `readonly T[]`                | Required | The steps, in order. Extra fields reach the slot.                                                                                                       |
 
@@ -214,8 +214,8 @@ Select on these attributes instead of element structure. They are stable public 
 | `dismiss` | `{ value: string; }` | The user pressed Skip or Escape on the step with this value. Before update:open. Not emitted when the app closes the tour. |
 | `finish`  | `void`               | The user pressed Done. Before update:open.                                                                                 |
 
-| Slot      | Slot props | Description                                                                  |
-| --------- | ---------- | ---------------------------------------------------------------------------- |
-| `default` | —          | Optional content between the description and the buttons, such as a picture. |
+| Slot      | Slot props                 | Description                                                                  |
+| --------- | -------------------------- | ---------------------------------------------------------------------------- |
+| `default` | `index: number`, `step: T` | Optional content between the description and the buttons, such as a picture. |
 
 <!-- @generated docs-api:vue/ghost-tour end -->

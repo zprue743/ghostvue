@@ -66,7 +66,6 @@ const model = useControllableState<string | undefined>({
     emit('update:modelValue', value)
   },
   allowControlledUndefined: true,
-  allowControlledAdoption: true,
 })
 
 const items = shallowReactive(new Set<NavigationMenuItem>())

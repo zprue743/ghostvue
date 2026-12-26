@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTour",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless tour in one modal dialog. Each step can point at an element, which is scrolled into view and highlighted. A step whose target is missing is shown in the middle of the screen, and moves to the target when it appears. Steps are announced, and focus ends on an element that can be used.",
   "summary": "Introduces an interface in a few steps, next to its parts.",
+  "relations": {
+    "family": "tour",
+    "root": "GhostTour"
+  },
+  "typeParameters": [
+    {
+      "name": "T",
+      "constraint": "GhostTourStep",
+      "description": "Inferred from `steps`."
+    }
+  ],
   "props": [
     {
       "name": "defaultOpen",
@@ -47,7 +58,6 @@
     {
       "name": "portalTo",
       "type": "GhostPortalTarget",
-      "default": "body",
       "required": false,
       "description": "Teleport target of the dialog and the backdrop.",
       "deprecated": false
@@ -96,7 +106,20 @@
   "slots": [
     {
       "name": "default",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostTourSlotProps<T>",
+      "props": [
+        {
+          "name": "index",
+          "type": "number",
+          "description": "Starts at 0."
+        },
+        {
+          "name": "step",
+          "type": "T",
+          "description": "Slot prop `step`."
+        }
+      ],
       "description": "Optional content between the description and the buttons, such as a picture."
     }
   ],
@@ -107,6 +130,25 @@
       "type": "HTMLElement | null",
       "description": "Root element after mount; null before mount."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div",
+    "attributesPart": "content"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "default"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST123",
+    "GHOST225",
+    "GHOST226",
+    "GHOST227"
   ],
   "styling": {
     "parts": [

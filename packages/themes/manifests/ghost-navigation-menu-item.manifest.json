@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostNavigationMenuItem",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed item. A link right inside it looks like a trigger.",
   "summary": "Styled item of a navigation menu.",
+  "relations": {
+    "family": "navigation-menu",
+    "root": "GhostNavigationMenu",
+    "wraps": {
+      "name": "GhostNavigationMenuItem",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "value",
@@ -20,6 +28,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "A link, or a GhostNavigationMenuTrigger followed by its GhostNavigationMenuContent."
     }
