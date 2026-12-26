@@ -170,7 +170,7 @@ const formatY = (value: number) =>
 @container (max-width: 16rem) {
   .scatter-chart-demo [data-part='root'] {
     --ghost-scatter-chart-readout-band-height: 8.75rem;
-    --ghost-scatter-chart-y-axis-width: 1.75rem;
+    --ghost-scatter-chart-y-axis-width: 1.875rem;
   }
 }
 
