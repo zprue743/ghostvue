@@ -215,19 +215,28 @@ interface Answer {
   readonly issues: readonly Issue[]
   /** The issue of the address, also when the filter leaves it out. */
   readonly issue: Issue | undefined
+  /** Which of the selected issues are no longer there for this person. */
+  readonly gone: readonly string[]
 }
 
-function answer({ filter, issue }: Address): Answer {
+function answer(
+  { filter, issue }: Address,
+  selection: readonly string[],
+): Answer {
   const allowed = stored.filter(({ restricted }) => !restricted)
   return {
     issues: allowed.filter(({ mine }) => filter === 'all' || mine),
     issue: allowed.find(({ id }) => id === issue),
+    gone: selection.filter((entry) => !allowed.some(({ id }) => id === entry)),
   }
 }
 
 /* Stands in for a request. All issues take longer than a person's own. */
-async function load(address: Address): Promise<Answer> {
-  const result = answer(address)
+async function load(
+  address: Address,
+  selection: readonly string[],
+): Promise<Answer> {
+  const result = answer(address, selection)
   await new Promise((resolve) =>
     setTimeout(resolve, address.filter === 'all' ? 600 : 150),
   )
@@ -239,9 +248,11 @@ async function load(address: Address): Promise<Answer> {
 /** What was asked for. The controls follow it at once. */
 const asked = shallowRef(visits.entry.address)
 /** What is on the screen: an address and its answer, always changed together. */
-const page = shallowRef({ address: asked.value, ...answer(asked.value) })
+const page = shallowRef({ address: asked.value, ...answer(asked.value, []) })
 const selected = shallowRef(visits.entry.selected)
 const loading = ref(false)
+/** The last request failed, so the page still shows an earlier answer. */
+const failed = ref(false)
 
 const heading = useTemplateRef<HTMLElement>('heading')
 const content = useTemplateRef<HTMLElement>('content')
@@ -269,12 +280,12 @@ const isGone = computed(
 const scroller = () =>
   content.value?.querySelector('[data-part="region"], [data-part="treegrid"]')
 
-/*
- * Writes the selection and the scroll position into the current entry. Not
- * while loading: the entry is then already another one than the page shows.
- */
+/** The current entry is already another one than the page shows. */
+const isBehind = computed(() => loading.value || failed.value)
+
+/** Writes the selection and the scroll position into the current entry. */
 function remember(): void {
-  if (loading.value) return
+  if (isBehind.value) return
   const element = scroller()
   visits.replace({
     address: page.value.address,
@@ -297,6 +308,7 @@ function select(ids: readonly string[]): void {
 }
 
 let latest = 0
+let tryAgain: (() => void) | undefined
 
 /**
  * Loads what the current entry asks for, and then changes the page in one go.
@@ -308,12 +320,21 @@ async function show(focus: 'move' | 'keep', back = false): Promise<void> {
   loading.value = true
   latest += 1
   const request = latest
-  const result = await load(address)
+  const result = await load(address, back ? kept : selected.value).catch(
+    () => undefined,
+  )
   // Another request has started since, so this answer is too late.
   if (request !== latest) return
   loading.value = false
+  failed.value = !result
+  if (!result) {
+    tryAgain = () => void show('move', back)
+    return
+  }
   page.value = { address, ...result }
-  if (back) selected.value = kept
+  selected.value = (back ? kept : selected.value).filter(
+    (id) => !result.gone.includes(id),
+  )
   await nextTick()
   if (request !== latest) return
   // Someone may have selected issues in the old view while this one loaded.
@@ -348,10 +369,11 @@ function open(to: Partial<Address>, focus: 'move' | 'keep'): void {
 
 /**
  * Opens an issue in another view. Back returns to it in this one. Not while the
- * next view loads: this one has then been left, so Back could not return to it.
+ * next view loads or has failed to: this one has then been left, so Back could
+ * not return to it.
  */
 function openIssue(view: View, issue: Issue): void {
-  if (loading.value) return
+  if (isBehind.value) return
   page.value = {
     ...page.value,
     address: { ...page.value.address, issue: issue.id },
@@ -522,7 +544,11 @@ function remove(): void {
       </h2>
       <div class="views__row">
         <p id="views-status" class="views__status" role="status">
-          <template v-if="isGone"
+          <template v-if="failed"
+            >The server did not respond. Still showing
+            {{ viewNames[page.address.view] }} from before.</template
+          >
+          <template v-else-if="isGone"
             >This issue is not available. It was removed, or you have no access
             to it.</template
           >
@@ -535,8 +561,12 @@ function remove(): void {
             {{ selected.length }} selected</template
           >
         </p>
+        <!-- Stays until an answer comes, so that it keeps focus. -->
+        <GhostButton v-if="failed" size="sm" @click="tryAgain?.()"
+          >Try again</GhostButton
+        >
         <GhostButton
-          v-if="isHidden"
+          v-else-if="isHidden"
           ref="showAll"
           size="sm"
           aria-describedby="views-status"

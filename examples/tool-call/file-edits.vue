@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 
 import {
   GhostButton,
   GhostDiff,
   GhostToolCall,
   type GhostToolCallDecideEvent,
+  type GhostToolCallExposed,
 } from '@ghostvue/themes'
 
 interface Edit {
@@ -45,13 +46,25 @@ const calls = ref(structuredClone(proposed))
 const current = computed(() => calls.value.find((call) => !call.decision))
 const decided = computed(() => calls.value.filter((call) => call.decision))
 
-function decide({ callId, decision }: GhostToolCallDecideEvent): void {
+const request = useTemplateRef<GhostToolCallExposed>('request')
+const list = useTemplateRef<HTMLElement>('list')
+
+async function decide({
+  callId,
+  decision,
+}: GhostToolCallDecideEvent): Promise<void> {
   const call = calls.value.find(({ id }) => id === callId)
   if (call) call.decision = decision
+  if (current.value) return
+  // The last call goes away, and the pressed button with it.
+  await nextTick()
+  list.value?.focus()
 }
 
-function startAgain(): void {
+async function startAgain(): Promise<void> {
   calls.value = structuredClone(proposed)
+  await nextTick()
+  request.value?.focus()
 }
 
 const isEdit = (input: unknown): input is Edit =>
@@ -64,6 +77,7 @@ const isEdit = (input: unknown): input is Edit =>
          still decides only the first one. -->
     <GhostToolCall
       v-if="current"
+      ref="request"
       :call-id="current.id"
       :name="`edit_file ${current.input.path}`"
       status="awaiting-approval"
@@ -81,7 +95,13 @@ const isEdit = (input: unknown): input is Edit =>
         <pre v-else>{{ text }}</pre>
       </template>
     </GhostToolCall>
-    <ul v-if="decided.length" class="tool-call-edits__decided">
+    <ul
+      v-if="decided.length"
+      ref="list"
+      class="tool-call-edits__decided"
+      aria-label="Decided edits"
+      tabindex="-1"
+    >
       <li v-for="call in decided" :key="call.id">
         {{ call.input.path }}:
         {{ call.decision === 'approve' ? 'approved' : 'rejected' }}

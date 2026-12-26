@@ -182,7 +182,9 @@ An example brings everything else itself, for example its `GhostToastProvider`
 or the element that `portal-to` names. The screens under `docs/examples/` have
 these in their own `*App.vue` and `main.ts`, which are among the files under
 **View source**. `tests/e2e/examples-copied.spec.ts` builds the copied files
-with nothing but the listed packages and uses them in a browser.
+with nothing but the listed packages and uses them in a browser. In
+`examples-interrupted.spec.ts` the larger ones lose their connection, or the
+button that has focus, and must keep the draft, the selection and the focus.
 
 Keep API tables, CSS snippets, and non-runnable illustrations as fenced
 blocks.
