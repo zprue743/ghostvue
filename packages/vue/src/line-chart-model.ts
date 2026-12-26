@@ -2,6 +2,7 @@ import {
   at,
   computeScale,
   isValidDomain,
+  listText,
   pathData,
   px,
   readLengths,
@@ -375,13 +376,16 @@ export function linePath(
   )
 }
 
-/** SVG path of a marker centered on (x, y). Filled shapes and open shapes alike use `d`. */
+/**
+ * SVG path of a marker centered on (x, y), `r` from its center to its side.
+ * Filled shapes and open shapes alike use `d`.
+ */
 export function markerPath(
   marker: LineChartMarker,
   x: number,
   y: number,
+  r = 4,
 ): string {
-  const r = 4
   switch (marker) {
     case 'circle':
     case 'ring':
@@ -759,34 +763,11 @@ export function resolvePress(
 
 // ---- Messages --------------------------------------------------------------------------
 
-/** "Reference lines: Capacity at 8, Minimum at 2." */
-const listText = (kind: string, entries: readonly string[]) =>
-  `${kind}${entries.length > 1 ? 's' : ''}: ${entries.join(', ')}.`
-
 export const defaultLineChartMessages: LineChartMessages =
   /* @__PURE__ */ extendSharedMessages<
-    Pick<
-      LineChartMessages,
-      | 'summary'
-      | 'referenceLineSummary'
-      | 'referenceBandSummary'
-      | 'referencePointSummary'
-    >
+    Pick<LineChartMessages, 'summary' | 'referencePointSummary'>
   >({
     summary: ({ series, points }) => summaryText('Line chart', series, points),
-    referenceLineSummary: (lines) =>
-      listText(
-        'Reference line',
-        lines.map(({ line, valueText }) => `${line.label} at ${valueText}`),
-      ),
-    referenceBandSummary: (bands) =>
-      listText(
-        'Reference band',
-        bands.map(
-          ({ band, fromText, toText }) =>
-            `${band.label} from ${fromText} to ${toText}`,
-        ),
-      ),
     referencePointSummary: (marks) =>
       listText(
         'Marked point',

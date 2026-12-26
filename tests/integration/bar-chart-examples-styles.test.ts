@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest'
 import { ghostExamples, ghostExampleSourcePath } from '../../examples/registry'
 
 /*
- * The bar chart examples are the styled chart that apps copy until a themed
- * recipe ships (docs/components/bar-chart-spec.md). Each SFC carries the same
+ * The bar chart examples are the styled chart that apps without the opt-in
+ * recipe copy (docs/components/bar-chart-spec.md). Each SFC carries the same
  * unscoped `bar-chart-demo` block so the shown and copied source stays
  * self-contained. These checks keep the copies identical and keep every
  * `--ghost-*` read in them and in the guide's CSS snippets pointed at a
@@ -20,7 +20,11 @@ import { ghostExamples, ghostExampleSourcePath } from '../../examples/registry'
 
 const root = process.cwd()
 const barChartExamples = ghostExamples
-  .filter((example) => example.id.startsWith('bar-chart/'))
+  // The themed example has no chart CSS; the opt-in recipe styles it.
+  .filter(
+    (example) =>
+      example.id.startsWith('bar-chart/') && example.id !== 'bar-chart/themed',
+  )
   .map((example) => [example.id])
 
 function source(id: string): string {

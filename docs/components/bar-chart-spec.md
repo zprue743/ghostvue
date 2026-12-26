@@ -52,12 +52,12 @@ unresolvedQuestions: []
 > positions follow the label font size, and the geometry variables also take
 > `rem`. See [Text size](#bar-chart-text-size).
 
-> **Additions (approved 2026-12-25, not implemented):** grouped and percent
-> layouts, value labels, reference lines and bands, a legend that hides series,
-> linked charts and image export. See
+> **Additions (approved 2026-12-25, implemented except for image export):**
+> grouped and percent layouts, value labels, reference lines and bands, a legend
+> that hides series, linked charts and image export. See
 > [0.9.0 additions](#bar-chart-additions).
 
-> **Amendment (approved 2026-12-25, not implemented):** an opt-in stylesheet,
+> **Amendment (approved 2026-12-25, implemented):** an opt-in stylesheet,
 > `recipes/bar-chart.css`, makes a chart match its theme without
 > copied example CSS. See the
 > [themed recipe amendment](#bar-chart-themed-recipe-amendment).
@@ -535,13 +535,13 @@ is a manual check with a screen magnifier at 400% before the component leaves
 **Geometry variables,** read once per measurement, in `px` (or a plain number)
 or `rem`. The defaults are in pixels, for 12-pixel labels:
 
-| Variable                                | Default                        |
-| --------------------------------------- | ------------------------------ |
-| `--ghost-bar-chart-point-axis-size`     | 28 `vertical`, 96 `horizontal` |
-| `--ghost-bar-chart-value-axis-size`     | 40 `vertical`, 28 `horizontal` |
-| `--ghost-bar-chart-tick-spacing`        | 56                             |
-| `--ghost-bar-chart-bar-max-size`        | 48                             |
-| `--ghost-bar-chart-readout-band-height` | 40                             |
+| Variable                                | Default                                                      |
+| --------------------------------------- | ------------------------------------------------------------ |
+| `--ghost-bar-chart-point-axis-size`     | 28 `vertical`, 96 `horizontal`, there at most half the width |
+| `--ghost-bar-chart-value-axis-size`     | 40 `vertical`, 28 `horizontal`                               |
+| `--ghost-bar-chart-tick-spacing`        | 56                                                           |
+| `--ghost-bar-chart-bar-max-size`        | 48                                                           |
+| `--ghost-bar-chart-readout-band-height` | 40                                                           |
 
 The readout sets `--ghost-bar-chart-readout-x`, the position of the inspected
 column (`vertical`) or the end of the inspected bar (`horizontal`), as a
@@ -561,7 +561,7 @@ the 16 pixels between row labels, the distance between value ticks and the room
 past the end of a horizontal value axis are multiplied by the tick labels'
 computed font size over 12, never by less than 1. The bar size is not. A
 variable that is set is used as written. In a narrow container the grown
-row-label area of a `horizontal` chart can leave little room for bars, and the
+row-label area of a `horizontal` chart takes at most half the width, and the
 readout wraps onto more lines, so the examples set
 `--ghost-bar-chart-point-axis-size` and `--ghost-bar-chart-readout-band-height`
 in `rem` there.
@@ -753,10 +753,10 @@ of any implementation.
 ## Themed recipe amendment (approved) {#bar-chart-themed-recipe-amendment}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25, not built yet.** This is design approval only
+> **Approved by @zprue743 on 2026-12-25, implemented.** This is design approval only
 > and not merge approval of any implementation.
 
-`recipes/bar-chart.css`, which will ship in `@ghostvue/themes`, is an opt-in stylesheet
+`recipes/bar-chart.css` in `@ghostvue/themes` is an opt-in stylesheet
 with the contract of the line chart's
 [themed recipe amendment](/specs/line-chart#line-chart-themed-recipe-amendment), which
 also names the parts that are specific to bars: the scope `[data-ghost-bar-chart]`, the
@@ -766,7 +766,8 @@ plot height in `--ghost-bar-chart-plot-height`, and the number of rows in
 ## 0.9.0 additions (approved) {#bar-chart-additions}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25, not built yet.** The text merged in
+> **Approved by @zprue743 on 2026-12-25, implemented except for
+> image export.** The text merged in
 > [PR #1099](https://github.com/zprue743/ghostvue/pull/1099), after an independent review, is accepted as
 > written, with decisions B10 to B14. Where it differs from the [non-goals](#non-goals)
 > and decisions above, this section applies. This is design approval only and not
@@ -828,6 +829,8 @@ export interface BarChartMessages {
 
 ### Grouped and percent layouts {#bar-chart-additions-layout}
 
+**Implemented** in 0.9.0.
+
 **Grouped.**
 
 - Bars stand side by side in `series` order: from the start in `vertical`, from
@@ -870,6 +873,8 @@ value in `data-bar-layout`.
 
 ### Value labels {#bar-chart-additions-labels}
 
+**Implemented** in 0.9.0.
+
 - **Where.** Just past the end of a bar, away from the baseline, in the text color:
   above a positive column and below a negative one. Never on a bar, where a pattern
   would run through the digits.
@@ -888,10 +893,15 @@ value in `data-bar-layout`.
   if it fits there; otherwise the rule above applies.
 - They are part of the hidden drawing. The names, readout and table state the
   values with or without them.
+- A reference line can run through a label. So each label has an outline in the system
+  color `Canvas`, which a theme sets to its surface color, as for the casing
+  [below](#bar-chart-additions-reference).
 
 Part: `value-label`, with `data-series-index` when it belongs to a series.
 
 ### Reference lines and bands {#bar-chart-additions-reference}
+
+**Implemented** in 0.9.0.
 
 As in the line chart, with these differences:
 
@@ -904,7 +914,7 @@ As in the line chart, with these differences:
   color `Canvas`. A theme sets it to its surface color, and stylesheets that color the
   drawing in forced colors leave it at `Canvas`.
 - **Labels stand outside the bars.** `vertical` reserves
-  `--ghost-bar-chart-reference-label-size` (72 pixels) at the end side, where labels
+  `--ghost-bar-chart-reference-label-size` (72 pixels, at most half the plotting region) at the end side, where labels
   that are too close move apart as direct labels do. `horizontal` reserves a line of
   text above the plotting region, and one more for each label that would touch
   another. The space is reserved only when there is something to label.

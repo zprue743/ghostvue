@@ -5,12 +5,15 @@ import {
   GhostBarChart,
   type BarChartActivation,
   type BarChartExposed,
+  type BarChartLayout,
   type BarChartMeasuredObservation,
   type BarChartMessages,
   type BarChartPattern,
   type BarChartPoint,
   type BarChartPointRef,
   type BarChartReadoutSlotProps,
+  type BarChartReferenceBand,
+  type BarChartReferenceLine,
   type BarChartSeries,
   type LineChartSeries,
 } from '../src'
@@ -38,6 +41,7 @@ const series = shallowRef<Severity[]>([
 ])
 const chart = ref<BarChartExposed | null>(null)
 const tableOpen = ref(false)
+const layout = ref<BarChartLayout>('grouped')
 const hiddenKeys = ref<string[]>([])
 const linkedKey = ref<string>()
 const opened = shallowRef<BarChartActivation<Severity, Scan> | undefined>()
@@ -74,7 +78,8 @@ function formatValue(
 
 function readoutText(props: BarChartReadoutSlotProps<Severity, Scan>): string {
   const patterns: BarChartPattern[] = props.rows.map((row) => row.pattern)
-  return `${patterns.join()} ${props.total?.text ?? ''}`
+  const share: number | undefined = props.rows[0]?.share
+  return `${patterns.join()} ${String(share)} ${props.total?.text ?? ''}`
 }
 
 const messages: Partial<BarChartMessages> = {
@@ -82,6 +87,9 @@ const messages: Partial<BarChartMessages> = {
   cellName: (observation, valueText, total) =>
     `${observation.series.label} ${valueText} ${total?.text ?? ''}`,
 }
+
+const targets: BarChartReferenceLine[] = [{ value: 10, label: 'Target' }]
+const ranges: BarChartReferenceBand[] = [{ from: 2, to: 6, label: 'Usual' }]
 
 // One dataset fits both charts.
 const lineSeries: LineChartSeries[] = [
@@ -145,11 +153,24 @@ markUsed(readoutText, badRef, badSeries)
     :series="series"
     :linked-point="linkedKey"
     interactive-legend
+    :layout="layout"
+    :reference-lines="targets"
+    :reference-bands="ranges"
+    value-labels
+    :totals="undefined"
     @inspect="linkedKey = $event?.pointKey"
   />
 
   <!-- @vue-expect-error points is required. -->
   <GhostBarChart label="Missing points" :series="series" />
+
+  <!-- @vue-expect-error layout accepts only stacked, grouped or percent. -->
+  <GhostBarChart
+    label="Bad"
+    :points="points"
+    :series="series"
+    layout="overlaid"
+  />
 
   <!-- @vue-expect-error orientation accepts only vertical or horizontal. -->
   <GhostBarChart

@@ -4,7 +4,7 @@
   "name": "GhostLineChart",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. Points are evenly spaced, or placed by a date or number with pointPosition. Lines are straight or step from value to value, and can be filled down to zero. Optional reference lines, bands and marked points draw a labelled limit, range or event behind the series, outside the legend, the keyboard path and the table body. With interactiveLegend the legend is a toolbar of buttons that hide and show series; a hidden series leaves the drawing, the grid, the readout, the table and the automatic range, and keeps its cues. linkedPoint and inspect show the same point in several charts. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or a table button emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
+  "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. Points are evenly spaced, or placed by a date or number with pointPosition. Lines are straight or step from value to value, and can be filled down to zero. Optional reference lines, bands and marked points draw a labelled limit, range or event behind the series, outside the legend, the keyboard path and the table body. With interactiveLegend the legend is a toolbar that hides and shows series; a hidden series leaves the drawing, the grid, the readout, the table and the automatic range, and keeps its cues. linkedPoint and inspect show the same point in several charts. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or the table emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
   "summary": "Headless SVG line chart with keyboard inspection and drill-down activation.",
   "relations": {
     "family": "line-chart",
@@ -318,7 +318,8 @@
     "GHOST118",
     "GHOST119",
     "GHOST120",
-    "GHOST121"
+    "GHOST121",
+    "GHOST256"
   ],
   "styling": {
     "parts": [
@@ -585,6 +586,17 @@
       {
         "name": "--ghost-line-chart-readout-x",
         "description": "Set on the readout: the guide line position as a percentage of the plot width."
+      },
+      {
+        "name": "--ghost-line-chart-plot-height",
+        "description": "Set by your stylesheet, for the recipes/line-chart.css recipe: the height of the plot."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-ghost-line-chart",
+        "values": [],
+        "description": "Present on the root. The recipe starts at it."
       }
     ]
   },
@@ -850,7 +862,9 @@
     "line-chart/weekly-closures",
     "line-chart/show-and-hide",
     "line-chart/linked-charts",
-    "line-chart/small"
+    "line-chart/export",
+    "line-chart/small",
+    "line-chart/themed"
   ],
   "spec": {
     "path": "docs/components/line-chart-spec.md",

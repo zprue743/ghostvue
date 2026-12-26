@@ -8,7 +8,8 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved the specification on 2026-12-25, accepting each of the decisions O1–O5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099, with a correction in PR #1102: https://github.com/zprue743/ghostvue/pull/1102. Design approval only; not merge approval of any implementation.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-combo-chart.manifest.json
 sections:
   purpose:
     applicable: true
@@ -42,7 +43,7 @@ unresolvedQuestions: []
 # GhostComboChart specification
 
 > [!IMPORTANT]
-> **Status:** Approved for `0.9.0`, not built yet. The maintainer approved this
+> **Status:** Approved for `0.9.0` and implemented as `experimental`. The maintainer approved this
 > specification on 2026-12-25, accepting each of the [decisions](#combo-chart-decisions) as
 > written; see [Approval](#approval). It builds
 > on the [line](/specs/line-chart#line-chart-additions) and

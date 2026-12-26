@@ -64,6 +64,7 @@ export function useChartLegend<
       series,
       seriesPosition: new Map(series.map(({ key }, i) => [key, i])),
       values: kept.map((position) => at(full.values, position)),
+      positions: kept,
     }
   })
   const hiddenSeries = computed(() =>

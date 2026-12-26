@@ -961,6 +961,38 @@ GhostBarChart has {count} fill patterns, and series "{series}" repeats one. Use 
 
 Related: [./components/bar-chart.md](./components/bar-chart.md)
 
+## GHOST156
+
+**Warning:** GhostBarChart valueDomain ignored
+
+GhostBarChart ignores valueDomain in the percent layout, whose axis always runs from 0% to 100%. Bind valueDomain only for the other layouts.
+
+Related: [./components/bar-chart.md#layouts](./components/bar-chart.md#layouts)
+
+## GHOST157
+
+**Warning:** GhostBarChart cannot draw shares
+
+GhostBarChart draws no bar for point "{point}" in the percent layout: series "{series}" is negative there ({value}), and a part of a whole cannot be. Use the stacked or grouped layout. Only the first such point is reported.
+
+Related: [./components/bar-chart.md#layouts](./components/bar-chart.md#layouts)
+
+## GHOST158
+
+**Warning:** GhostBarChart reference line or band dropped
+
+GhostBarChart {prop}[{position}] has {problem}, so it is dropped: it is not drawn and is not in the summary or the table caption.
+
+Related: [./components/bar-chart.md#reference-lines](./components/bar-chart.md#reference-lines)
+
+## GHOST159
+
+**Warning:** GhostBarChart reference line outside the range
+
+GhostBarChart reference line "{label}" at {value} is outside the fixed range [{low}, {high}], so it is not drawn; the summary and the table caption still state it. In the percent layout, values are shares from 0 to 1. Only the first such line is reported.
+
+Related: [./components/bar-chart.md#reference-lines](./components/bar-chart.md#reference-lines)
+
 <!-- Reserved range GHOST160–GHOST160: Shared hover triggers -->
 
 ## GHOST160
@@ -1330,6 +1362,158 @@ Related: [./components/pie-chart.md#data](./components/pie-chart.md#data)
 GhostPieChart has {count} slices and six fill patterns, so some slices look alike without color. Group the smallest parts, or use GhostBarChart with one row for each part.
 
 Related: [./components/pie-chart.md#pie-or-bars](./components/pie-chart.md#pie-or-bars)
+
+## GHOST238
+
+**Warning:** GhostScatterChart ignores a duplicate key
+
+GhostScatterChart ignores the second {kind} with the key "{key}". Keys must be unique: series in the chart, and points in their series.
+
+Related: [./components/scatter-chart.md#data](./components/scatter-chart.md#data)
+
+## GHOST239
+
+**Warning:** GhostScatterChart leaves out a point
+
+GhostScatterChart leaves out point "{point}" of series "{series}", because its x or y is not a finite number ({value}). Leave such records out yourself, and say next to the chart how many there are.
+
+Related: [./components/scatter-chart.md#data](./components/scatter-chart.md#data)
+
+## GHOST240
+
+**Warning:** GhostScatterChart cannot use a size
+
+GhostScatterChart shows no size for point "{point}" of series "{series}", because it is not a finite number of 0 or more ({value}).
+
+Related: [./components/scatter-chart.md#data](./components/scatter-chart.md#data)
+
+## GHOST241
+
+**Warning:** GhostScatterChart has too much data
+
+GhostScatterChart has {points} points in {series} series. It is made for up to 500 points in up to 8 series. Show fewer, or count them in GhostHeatmap.
+
+Related: [./components/scatter-chart.md#how-many-points](./components/scatter-chart.md#how-many-points)
+
+## GHOST242
+
+**Warning:** GhostScatterChart cannot use a fixed domain
+
+GhostScatterChart ignores {prop} [{low}, {high}] and fits the range to the points. A domain is two finite numbers, the lower one first.
+
+Related: [./components/scatter-chart.md#fixed-ranges](./components/scatter-chart.md#fixed-ranges)
+
+## GHOST243
+
+**Warning:** Duplicate GhostComboChart key
+
+GhostComboChart has more than one {kind} with the key "{key}". Keys must be unique, also across bars and lines; the first occurrence is used and later ones are dropped.
+
+Related: [./components/combo-chart.md#data](./components/combo-chart.md#data)
+
+## GHOST244
+
+**Warning:** Duplicate GhostComboChart value
+
+GhostComboChart series "{series}" has more than one value for point "{point}". The first is used and later ones are dropped.
+
+Related: [./components/combo-chart.md#data](./components/combo-chart.md#data)
+
+## GHOST245
+
+**Warning:** GhostComboChart value dropped
+
+GhostComboChart series "{series}" has a value for point "{point}" that {problem}, so it is dropped and shows as missing ("No data").
+
+Related: [./components/combo-chart.md#data](./components/combo-chart.md#data)
+
+## GHOST246
+
+**Warning:** GhostComboChart value outside its axis domain
+
+GhostComboChart draws series "{series}" cut off at point "{point}": its value {value} is past the domain [{low}, {high}] of its axis. Its cell name and table text still state the value. Only the first such value of each axis is reported.
+
+Related: [./components/combo-chart.md#axes](./components/combo-chart.md#axes)
+
+## GHOST247
+
+**Warning:** GhostComboChart domain cannot be used
+
+GhostComboChart axis domain [{low}, {high}] is not two finite numbers in ascending order that include 0, so the automatic domain is used. Bars start at zero, and both axes have it at the same height.
+
+Related: [./components/combo-chart.md#axes](./components/combo-chart.md#axes)
+
+## GHOST248
+
+**Warning:** GhostComboChart extends a fixed domain
+
+GhostComboChart draws the domain of {axis} as [{low}, {high}], because the zeros of both axes stand at the same height. Give both domains the same shares below and above 0 to keep them as they are.
+
+Related: [./components/combo-chart.md#axes](./components/combo-chart.md#axes)
+
+## GHOST249
+
+**Warning:** GhostComboChart axis without a title
+
+GhostComboChart has two value axes, and {axis} has no label. Readers need the title to see which axis a series uses.
+
+Related: [./components/combo-chart.md#axes](./components/combo-chart.md#axes)
+
+## GHOST250
+
+**Warning:** Duplicate GhostHeatmap key
+
+GhostHeatmap has more than one {kind} with the key "{key}". Keys must be unique; the first occurrence is used and later ones are dropped.
+
+Related: [./components/heatmap.md#data](./components/heatmap.md#data)
+
+## GHOST251
+
+**Warning:** Duplicate GhostHeatmap value
+
+GhostHeatmap series "{series}" has more than one value for point "{point}". The first is used and later ones are dropped.
+
+Related: [./components/heatmap.md#data](./components/heatmap.md#data)
+
+## GHOST252
+
+**Warning:** GhostHeatmap value dropped
+
+GhostHeatmap series "{series}" has a value for point "{point}" that {problem}, so it is dropped and shows as missing ("No data").
+
+Related: [./components/heatmap.md#data](./components/heatmap.md#data)
+
+## GHOST253
+
+**Warning:** GhostHeatmap valueDomain cannot be used
+
+GhostHeatmap valueDomain [{low}, {high}] is not two finite numbers in ascending order, so the levels cover the smallest to the largest value.
+
+Related: [./components/heatmap.md#levels](./components/heatmap.md#levels)
+
+## GHOST254
+
+**Warning:** GhostHeatmap thresholds cannot be used
+
+GhostHeatmap thresholds {thresholds} are not one to four finite numbers in ascending order, so even steps are used.
+
+Related: [./components/heatmap.md#levels](./components/heatmap.md#levels)
+
+## GHOST255
+
+**Warning:** GhostHeatmap has too many cells
+
+GhostHeatmap renders {count} cells. It is made for up to {limit}: group the points or the series, or show fewer of them.
+
+Related: [./components/heatmap.md#data](./components/heatmap.md#data)
+
+## GHOST256
+
+**Warning:** Chart has too many values
+
+{component} draws {count} values. It is made for up to {limit}: pass weekly or monthly values instead of daily ones, or fewer series.
+
+Related: [./components/line-chart.md#performance](./components/line-chart.md#performance)
 
 ## GHOST257
 

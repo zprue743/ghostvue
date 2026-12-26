@@ -21,6 +21,7 @@ import type { GhostCarouselMessages } from './ghost-carousel'
 import type { GhostCitationMessages } from './ghost-citation'
 import type { GhostCodeBlockMessages } from './ghost-code-block'
 import type { GhostColorPickerMessages } from './ghost-color-picker'
+import type { GhostComboChartMessages } from './ghost-combo-chart'
 import type { GhostComboboxMessages } from './ghost-combobox'
 import type { GhostCopyButtonMessages } from './ghost-copy-button'
 import type { GhostDataTablePresetMessages } from './ghost-data-table-preset'
@@ -31,6 +32,7 @@ import type { GhostFileUploadMessages } from './ghost-file-upload'
 import type { GhostFloatingActionBarMessages } from './ghost-floating-action-bar'
 import type { GhostFormErrorSummaryMessages } from './ghost-form-error-summary'
 import type { GanttMessages } from './ghost-gantt'
+import type { GhostHeatmapMessages } from './ghost-heatmap'
 import type { LineChartMessages } from './ghost-line-chart'
 import type { GhostLinkElement } from './ghost-link'
 import type { GhostMentionMessages } from './ghost-mention'
@@ -39,8 +41,9 @@ import type { GhostPieChartMessages } from './ghost-pie-chart'
 import type { GhostPortalTarget } from './ghost-portal'
 import type { GhostPromptComposerMessages } from './ghost-prompt-composer'
 import type { GhostQueryBuilderMessages } from './ghost-query-builder'
-import type { GhostReasoningMessages } from './ghost-reasoning'
 import type { GhostRatingMessages } from './ghost-rating'
+import type { GhostReasoningMessages } from './ghost-reasoning'
+import type { GhostScatterChartMessages } from './ghost-scatter-chart'
 import type { SchedulerMessages } from './ghost-scheduler'
 import type { GhostSelectMessages } from './ghost-select'
 import type { GhostSliderMessages } from './ghost-slider'
@@ -79,6 +82,7 @@ export interface GhostConfigMessages {
   codeBlock?: Partial<GhostCodeBlockMessages> | undefined
   colorPicker?: Partial<GhostColorPickerMessages> | undefined
   combobox?: Partial<GhostComboboxMessages> | undefined
+  comboChart?: Partial<GhostComboChartMessages> | undefined
   commandPalette?: Partial<GhostComboboxMessages> | undefined
   copyButton?: Partial<GhostCopyButtonMessages> | undefined
   dataTablePreset?: Partial<GhostDataTablePresetMessages> | undefined
@@ -89,6 +93,7 @@ export interface GhostConfigMessages {
   floatingActionBar?: Partial<GhostFloatingActionBarMessages> | undefined
   formErrorSummary?: Partial<GhostFormErrorSummaryMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
+  heatmap?: Partial<GhostHeatmapMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined
   mention?: Partial<GhostMentionMessages> | undefined
   passwordInput?: Partial<GhostPasswordInputMessages> | undefined
@@ -97,6 +102,7 @@ export interface GhostConfigMessages {
   queryBuilder?: Partial<GhostQueryBuilderMessages> | undefined
   rating?: Partial<GhostRatingMessages> | undefined
   reasoning?: Partial<GhostReasoningMessages> | undefined
+  scatterChart?: Partial<GhostScatterChartMessages> | undefined
   scheduler?: Partial<SchedulerMessages> | undefined
   select?: Partial<GhostSelectMessages> | undefined
   slider?: Partial<GhostSliderMessages> | undefined

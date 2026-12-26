@@ -8,7 +8,8 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved the specification on 2026-12-25, accepting each of the decisions S1–S5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. Design approval only; not merge approval of any implementation.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-scatter-chart.manifest.json
 sections:
   purpose:
     applicable: true
@@ -42,7 +43,7 @@ unresolvedQuestions: []
 # GhostScatterChart specification
 
 > [!IMPORTANT]
-> **Status:** Approved for `0.9.0`, not built yet. The maintainer approved this
+> **Status:** Approved for `0.9.0` and implemented as `experimental`. The maintainer approved this
 > specification on 2026-12-25, accepting each of the [decisions](#scatter-chart-decisions) as
 > written; see [Approval](#approval).
 
@@ -304,7 +305,10 @@ checks.
 - **Large marks are drawn first,** so a small one is not covered by a big one. Marks
   have an outline, and bubbles a fill of 25%, so overlaps stay visible.
 - The inspected mark is drawn on top, with guide lines to both axes.
-- The plot keeps half the largest mark free at each side, so no mark is cut off.
+- The plot keeps half the largest mark free at each side, so no mark is cut off, and at
+  least 16 pixels (times the text size factor) at the end of the x axis, for half of the
+  last tick label. In a plotting region narrower than 120 pixels times that factor, the x
+  title ends where the region ends, so that a long title stays in the plot.
 - Parts: `root`, `legend`, `legend-item`, `legend-sample`, `size-note`, `summary`,
   `plot`, `drawing`, `axis-x`, `axis-y`, `axis-title`, `tick`, `gridline`, `guide`,
   `series`, `marker`, `grid`, `row`, `cell`, `readout-band`, `readout`,

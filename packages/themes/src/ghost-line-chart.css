@@ -1,0 +1,435 @@
+/*
+ * Opt-in recipe for the headless GhostLineChart, published as
+ * `@ghostvue/themes/recipes/line-chart.css`. It is listed in
+ * `themesOptInCssRecipes`, not `themesCssImports`, so `default.css` and the
+ * all-in `@ghostvue/themes` import never load it and an app that already
+ * styles the chart sees no change until it imports this file
+ * (docs/components/line-chart-spec.md#line-chart-themed-recipe-amendment).
+ *
+ * It styles only the documented hooks of the chart itself, not those of a
+ * component in its slots: the `[data-ghost-line-chart]` root marker,
+ * `data-part` values and state attributes. Every rule starts at a theme scope,
+ * so outside `.ghost-theme` or `.ghost-themed-scope` the recipe does nothing.
+ *
+ * Size: `--ghost-line-chart-plot-height` belongs to the app. The recipe reads it with a
+ * fallback and never declares it, so a value set on the chart or any ancestor
+ * wins. The chart draws to whatever height the plot gets.
+ *
+ * Colors: the chart draws with currentColor, so a series is one `color`. Series
+ * 1 to 4 read the `chart.series` tokens and a fifth starts again; marker and dash
+ * stay the cue that needs no color. An app replaces a color by setting
+ * `--ghost-chart-series-0` to `-3` on the chart.
+ *
+ * Motion: none, so reduced motion needs no override.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme [data-ghost-line-chart],
+    .ghost-themed-scope [data-ghost-line-chart]
+  ) {
+    --_ghost-line-chart-hairline: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-default);
+
+    /* The rules for the room above the plot are a container query on the chart's own width. */
+    container: ghost-line-chart / inline-size;
+    color: var(--ghost-surface-fg);
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    font-size: var(--ghost-type-size-sm);
+    line-height: var(--ghost-type-line-snug);
+    min-inline-size: 0;
+
+    & > :where([data-part='plot']) {
+      block-size: var(--ghost-line-chart-plot-height, 20rem);
+    }
+
+    &:where([data-layout='narrow']) > :where([data-part='plot']) {
+      block-size: var(--ghost-line-chart-plot-height, 16rem);
+    }
+
+    /*
+     * A narrow chart's readout wraps and grows upward, so the plot leaves room
+     * above its readout band. Large text wraps it into a line for each series.
+     */
+    @container ghost-line-chart (inline-size < 36rem) {
+      & > :where([data-part='plot']) {
+        margin-block-start: 1rem;
+      }
+    }
+
+    @container ghost-line-chart (inline-size < 16rem) {
+      & > :where([data-part='plot']) {
+        margin-block-start: 3rem;
+      }
+    }
+
+    & > :where([data-part='legend']) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-md);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    & > :where([data-part='legend']) > :where([data-part='legend-item']) {
+      align-items: center;
+      display: inline-flex;
+      gap: var(--ghost-space-gap-xs);
+    }
+
+    /*
+     * The chart's own buttons: a series toggle in an interactive legend, Show
+     * table, and an activatable value in the table.
+     */
+    & > :where([data-part='legend']) > :where(button[data-part='legend-item']),
+    & > :where([data-part='table-toggle']),
+    & > :where([data-part='table']) :where([data-part='table-button']) {
+      background-color: transparent;
+      border: var(--_ghost-line-chart-hairline);
+      border-radius: var(--ghost-radius-sm);
+      box-sizing: border-box;
+      color: var(--ghost-surface-fg);
+      cursor: pointer;
+      font: inherit;
+      font-size: var(--ghost-control-size-sm-font);
+      min-block-size: var(--ghost-control-size-sm-min);
+      min-inline-size: var(--ghost-control-size-sm-min);
+      padding-block: var(--ghost-control-size-sm-padding-block);
+      padding-inline: var(--ghost-control-size-sm-padding-inline);
+
+      &:where(:hover) {
+        background-color: var(--ghost-surface-muted-bg);
+      }
+
+      &:where(:focus-visible) {
+        outline: var(--ghost-focus-ring-width) solid
+          var(--ghost-focus-ring-color);
+        outline-offset: var(--ghost-focus-ring-offset);
+      }
+
+      @media (pointer: coarse) {
+        min-block-size: var(--ghost-control-touch-min);
+        min-inline-size: var(--ghost-control-touch-min);
+      }
+    }
+
+    /* A hidden series is struck through, so its state needs no color. */
+    &
+      > :where([data-part='legend'])
+      > :where([data-part='legend-item'][data-hidden])
+      > :where(svg) {
+      opacity: 0.4;
+    }
+
+    &
+      > :where([data-part='legend'])
+      > :where([data-part='legend-item'][data-hidden])
+      > :where(span) {
+      text-decoration: line-through;
+    }
+
+    /* The other series, while a legend button has the pointer or focus. */
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='drawing'])
+      :where([data-dimmed]) {
+      opacity: 0.25;
+    }
+
+    & > :where([data-part='legend']) > :where([data-series-index]),
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='drawing'])
+      :where([data-series-index]),
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='grid'])
+      > :where([data-series-index]),
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout'])
+      > :where([data-series-index]) {
+      color: var(--_ghost-line-chart-series);
+
+      &:where([data-series-index='0'], [data-series-index='4']) {
+        --_ghost-line-chart-series: var(--ghost-chart-series-0);
+      }
+
+      &:where([data-series-index='1'], [data-series-index='5']) {
+        --_ghost-line-chart-series: var(--ghost-chart-series-1);
+      }
+
+      &:where([data-series-index='2'], [data-series-index='6']) {
+        --_ghost-line-chart-series: var(--ghost-chart-series-2);
+      }
+
+      &:where([data-series-index='3'], [data-series-index='7']) {
+        --_ghost-line-chart-series: var(--ghost-chart-series-3);
+      }
+    }
+
+    &
+      > :where([data-part='legend'])
+      > :where([data-part='legend-item'])
+      > :where(span) {
+      color: var(--ghost-surface-fg);
+    }
+
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='drawing'])
+      :where([data-part='tick'], [data-part='axis-title']) {
+      fill: var(--ghost-text-muted);
+      font-size: 0.75rem;
+    }
+
+    /* Reference lines and bands, and marked points, are not series: a neutral color. */
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='drawing'])
+      :where([data-reference-index]) {
+      color: var(--ghost-text-muted);
+      font-size: 0.75rem;
+    }
+
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='drawing'])
+      :where([data-part='direct-label']) {
+      font-size: 0.75rem;
+      font-weight: var(--ghost-type-weight-semibold);
+    }
+
+    /*
+     * The focused cell's own box is the focus indicator: a ring around the
+     * marker, or a column band for a missing value.
+     */
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='grid'])
+      > :where([data-part='row'])
+      > :where([data-part='cell']) {
+      border-radius: var(--ghost-radius-pill);
+      outline: none;
+    }
+
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='grid'])
+      > :where([data-part='row'])
+      > :where([data-part='cell'][data-missing]) {
+      border-radius: var(--ghost-radius-sm);
+    }
+
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='grid'])
+      > :where([data-part='row'])
+      > :where([data-part='cell'][data-opened]) {
+      outline: var(--ghost-focus-ring-width) solid currentColor;
+    }
+
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='grid'])
+      > :where([data-part='row'])
+      > :where([data-part='cell'][data-focus-visible]) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    }
+
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='grid'])
+      > :where([data-part='row'])
+      > :where([data-part='cell'][data-missing][data-focus-visible]) {
+      background-color: color-mix(
+        in srgb,
+        var(--ghost-focus-ring-color) 12%,
+        transparent
+      );
+    }
+
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='grid'][data-press-activates]) {
+      cursor: pointer;
+    }
+
+    /*
+     * The readout sits in its band above the plot, beside the guide line.
+     * `--ghost-line-chart-readout-x` counts from the left edge in both directions.
+     */
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout']) {
+      --_ghost-line-chart-readout-start: var(--ghost-line-chart-readout-x);
+      --_ghost-line-chart-readout-end: calc(
+        100% - var(--ghost-line-chart-readout-x)
+      );
+
+      background-color: var(--ghost-surface-bg);
+      border: var(--_ghost-line-chart-hairline);
+      border-radius: var(--ghost-radius-md);
+      box-shadow: var(--ghost-elevation-2-shadow);
+      box-sizing: border-box;
+      display: flex;
+      flex-wrap: wrap;
+      font-size: 0.75rem;
+      gap: 0 var(--ghost-space-gap-md);
+      inset-block-end: 0.25rem;
+      max-inline-size: calc(100% - 0.5rem);
+      padding-block: var(--ghost-space-inset-2xs);
+      padding-inline: var(--ghost-space-inset-xs);
+      position: absolute;
+      white-space: nowrap;
+    }
+
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout'][data-side='start']) {
+      inset-inline-start: clamp(
+        0.25rem,
+        var(--_ghost-line-chart-readout-start),
+        calc(100% - 16rem)
+      );
+    }
+
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout'][data-side='end']) {
+      inset-inline-end: clamp(
+        0.25rem,
+        var(--_ghost-line-chart-readout-end),
+        calc(100% - 16rem)
+      );
+    }
+
+    &:where([data-dir='rtl'])
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout']) {
+      --_ghost-line-chart-readout-start: calc(
+        100% - var(--ghost-line-chart-readout-x)
+      );
+      --_ghost-line-chart-readout-end: var(--ghost-line-chart-readout-x);
+    }
+
+    &:where([data-layout='narrow'])
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout']) {
+      inset-inline: 0.25rem;
+    }
+
+    &
+      > :where([data-part='plot'])
+      > :where([data-part='readout-band'])
+      > :where([data-part='readout'])
+      > :where([data-part='readout-heading']) {
+      font-weight: var(--ghost-type-weight-semibold);
+    }
+
+    & > :where([data-part='table-toggle']) {
+      margin-block-start: var(--ghost-space-stack-sm);
+    }
+
+    & > :where([data-part='table']) {
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      margin-block-start: var(--ghost-space-stack-sm);
+    }
+
+    & > :where([data-part='table']) :where(caption) {
+      font-weight: var(--ghost-type-weight-semibold);
+      text-align: start;
+    }
+
+    & > :where([data-part='table']) :where([data-part^='caption-reference-']) {
+      display: block;
+      font-weight: var(--ghost-type-weight-regular);
+    }
+
+    & > :where([data-part='table']) :where(th, td) {
+      border-block-end: var(--_ghost-line-chart-hairline);
+      padding-block: var(--ghost-space-inset-2xs);
+      padding-inline: var(--ghost-space-inset-sm);
+      text-align: start;
+    }
+
+    /* Tighter columns, so more series fit. */
+    &:where([data-layout='narrow'])
+      > :where([data-part='table'])
+      :where(th, td) {
+      padding-inline: var(--ghost-space-inset-2xs);
+    }
+
+    &
+      > :where([data-part='table'])
+      :where([data-part='table-button'][data-opened]) {
+      border-color: var(--ghost-border-strong);
+      font-weight: var(--ghost-type-weight-semibold);
+    }
+
+    & > :where([data-part='empty'], [data-part='all-hidden']) {
+      color: var(--ghost-text-muted);
+      padding: var(--ghost-space-inset-lg);
+      text-align: center;
+    }
+
+    /*
+     * The browser replaces the colors of HTML parts but not those of SVG
+     * parts, so a series color the app sets would stay on the forced
+     * background. Marker and dash tell the series apart there.
+     */
+    @media (forced-colors: active) {
+      & > :where([data-part='legend']) > :where([data-series-index]),
+      &
+        > :where([data-part='plot'])
+        > :where([data-part='drawing'])
+        :where([data-series-index], [data-reference-index]),
+      &
+        > :where([data-part='plot'])
+        > :where([data-part='grid'])
+        > :where([data-series-index]),
+      &
+        > :where([data-part='plot'])
+        > :where([data-part='readout-band'])
+        > :where([data-part='readout'])
+        > :where([data-series-index]) {
+        color: CanvasText;
+      }
+
+      &
+        > :where([data-part='plot'])
+        > :where([data-part='drawing'])
+        :where([data-part='tick'], [data-part='axis-title']) {
+        fill: CanvasText;
+      }
+
+      &
+        > :where([data-part='plot'])
+        > :where([data-part='grid'])
+        > :where([data-part='row'])
+        > :where([data-part='cell'][data-focus-visible]) {
+        outline-color: Highlight;
+        outline-offset: 2px;
+      }
+    }
+
+    /* Paper has no use for the button, and a page break would split the plot. */
+    @media print {
+      & > :where([data-part='plot']) {
+        break-inside: avoid;
+      }
+
+      & > :where([data-part='table-toggle']) {
+        display: none;
+      }
+    }
+  }
+}
