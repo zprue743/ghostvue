@@ -102,7 +102,9 @@
     ],
     "portal": "default"
   },
-  "warnings": [],
+  "warnings": [
+    "GHOST123"
+  ],
   "styling": {
     "parts": [
       {

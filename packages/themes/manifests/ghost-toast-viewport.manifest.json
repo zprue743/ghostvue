@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostToastViewport",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostToastViewport: a fixed stack in the corner that placement picks, with themed default content for each record. Region, announcements, focus and timers stay on the headless viewport.",
   "summary": "Styled corner stack for notifications.",
+  "relations": {
+    "family": "toast",
+    "root": "GhostToastProvider",
+    "wraps": {
+      "name": "GhostToastViewport",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "as",
@@ -45,10 +53,12 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostToastViewportSlotProps",
       "props": [
         {
           "name": "dismiss",
-          "type": "(id: string) => void",
+          "type": "(id: GhostToastId) => void",
           "description": "Dismisses a toast by id."
         },
         {
@@ -61,10 +71,12 @@
     },
     {
       "name": "toast",
+      "receivesBindings": true,
+      "bindingType": "GhostToastViewportItemSlotProps",
       "props": [
         {
           "name": "dismiss",
-          "type": "(id: string) => void",
+          "type": "(id: GhostToastId) => void",
           "description": "Dismisses a toast by id."
         },
         {
