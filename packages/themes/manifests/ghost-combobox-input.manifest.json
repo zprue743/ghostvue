@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostComboboxInput",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostComboboxInput with the ghost-combobox-input surface. Fills its container.",
   "summary": "Styled text field where people type to filter suggestions.",
+  "relations": {
+    "family": "combobox",
+    "root": "GhostCombobox",
+    "wraps": {
+      "name": "GhostComboboxInput",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "size",

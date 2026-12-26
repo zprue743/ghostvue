@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostComboboxTrigger",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostComboboxTrigger with the ghost-combobox-trigger surface.",
   "summary": "Styled button that opens or closes the suggestion list.",
+  "relations": {
+    "family": "combobox",
+    "root": "GhostCombobox",
+    "wraps": {
+      "name": "GhostComboboxTrigger",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "size",
