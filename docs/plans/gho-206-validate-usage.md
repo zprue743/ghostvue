@@ -1,10 +1,10 @@
 # GHO-206: `validate_usage` static validation contract (spec draft)
 
-**Status:** design draft, held for Zac's approval. No implementation, tool
+**Status:** design draft, held for @zprue743's approval. No implementation, tool
 registration, or new dependency is approved by this document.  
 **Tracking:** [#313](https://github.com/zprue743/ghostvue/issues/313)
 (historical key GHO-206)  
-**Scope decision (Zac):** scope GHO-206 to a design draft only. No
+**Scope decision (@zprue743):** scope GHO-206 to a design draft only. No
 implementation and no new parser dependency. Any later implementation needs a
 separate approval of this contract, and any new runtime dependency needs its
 own review under the [dependency policy](../standards/dependencies.md).
@@ -223,7 +223,7 @@ which is the one deliberate difference from the plugin.
 
 ### 4.3 Proposed additional checks (need approval)
 
-Not in the ESLint plugin today. Listed so Zac can accept or drop them
+Not in the ESLint plugin today. Listed so @zprue743 can accept or drop them
 (open question **Q6**).
 
 | Rule id                             | Severity | Reports                                                                                     | Why it can be proven                                                                                                                            |
@@ -462,7 +462,7 @@ information, or code generation.
 | **D.** No parser: publish usage contracts only                                  | No                                                                                                          | None                                                                                                                               | No validation. A tool (or a field on `get_component`) returns the compiled props, models, and slots per package, and the agent checks itself or runs the ESLint plugin | None                                                                                                                                                                                                       |
 
 **Recommendation under the current decision: option C**, with D as the
-fallback if Zac judges a hand-written scanner too risky. A and B both add a
+fallback if @zprue743 judges a hand-written scanner too risky. A and B both add a
 runtime dependency, break the 18 MiB install cap, and change the package
 boundary, so each would need a dependency review under
 [dependencies.md](../standards/dependencies.md), an ADR 0015 amendment, and
@@ -629,7 +629,7 @@ an `assumption` field, `conditional: []`, and the text
 that the source of resolution, not the finding itself, decides proven versus
 conditional.
 
-## 11. Open questions for Zac
+## 11. Open questions for @zprue743
 
 1. **Q1 — Parser approach.** Approve option C (in-house scanner, no
    dependency), option D (contracts only, no validation), or reopen the

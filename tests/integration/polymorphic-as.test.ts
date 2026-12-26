@@ -148,4 +148,26 @@ describe('`as` targets', () => {
       /GhostThemedPolymorphicComponent<|GhostAsAttributes</,
     )
   })
+
+  it('covers every part that can be disabled with a click on a disabled link', () => {
+    const covered = read(join(themesSrc, 'disabled-link-targets.test.ts'))
+    const missing = withTarget
+      .filter(({ name }) => typed.includes(name))
+      .filter(({ source }) =>
+        /^\s+disabled\?: |context\.disabled/m.test(source),
+      )
+      .map(({ name }) => name)
+      .filter((name) => !covered.includes(name))
+    expect(missing).toEqual([
+      // Text fields, not links.
+      'GhostComboboxInput',
+      'GhostCommandPaletteInput',
+      // `disabled` turns off the overlay; a link still navigates.
+      'GhostContextMenuTrigger',
+      'GhostHoverCardTrigger',
+      // Takes a tag only.
+      'GhostListboxOption',
+      'GhostTooltipTrigger',
+    ])
+  })
 })

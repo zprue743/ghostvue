@@ -69,7 +69,7 @@ export const GUARD_TIERS = [
     labels: [SECOND_REVIEW_LABEL, MAINTAINER_APPROVAL_LABEL],
     description: 'bundle-size budgets and visual baselines',
     patterns: [
-      /^scripts\/bundle-size-budgets\.json$/u,
+      /^scripts\/bundle-size-budgets\//u,
       /^tests\/e2e\/[^/]+-snapshots\//u,
     ],
   },

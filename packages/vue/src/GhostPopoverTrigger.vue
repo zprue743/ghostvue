@@ -12,6 +12,7 @@ import {
   watch,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostPopoverContextKey,
@@ -119,6 +120,7 @@ const triggerAttrs = computed(() => {
 
   const base: Record<string, unknown> = {
     ...rest,
+    ...disabledClickGuard(disabled),
     id: triggerId.value,
     'aria-haspopup': 'dialog',
     'aria-expanded': String(context.isOpen.value),

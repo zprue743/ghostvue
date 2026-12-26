@@ -111,6 +111,6 @@
   "spec": {
     "path": "docs/components/presence-spec.md",
     "status": "approved",
-    "evidence": "Zac approved P1-P6 at 225f9fe09b1bbab8c03d88138c80ebdb171b6e01 and approved the positive transition delay correction and merge after CI in https://github.com/zprue743/ghostvue/pull/488#issuecomment-7241284458."
+    "evidence": "@zprue743 approved P1-P6 at 225f9fe09b1bbab8c03d88138c80ebdb171b6e01 and approved the positive transition delay correction and merge after CI in https://github.com/zprue743/ghostvue/pull/488#issuecomment-7241284458."
   }
 }
