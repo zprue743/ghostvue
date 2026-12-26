@@ -79,7 +79,7 @@ generator itself is tooling and requires no Changeset.
 
 ## Diagnostic codes
 
-Development diagnostics use `GHOST0xx` codes from
+Development diagnostics use `GHOSTnnn` codes from
 `packages/vue/src/dev-codes.ts`. Before an implementation branch adds codes,
 reserve a range for the component on master in a small PR, and leave room for
 the warnings the spec lists. The reservation PR adds, after the last range:

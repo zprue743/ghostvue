@@ -161,7 +161,7 @@ describe('renderless root attributes (GHOST124)', () => {
       await nextTick()
 
       expect(ghost124Warnings(warn)).toEqual([
-        `[ghostvue GHOST124] ${name} renders no element, so the attributes passed to it (class, data-x) are dropped. Put class, style, and other attributes on ${parts}, or on a wrapper element around ${name}. See https://github.com/zprue743/ghostvue/blob/master/docs/warnings.md#ghost124`,
+        `[ghostvue GHOST124] ${name} renders no element, so the attributes passed to it (class, data-x) are dropped. Put class, style, and other attributes on ${parts}, or on a wrapper element around ${name}. See https://ghostvue.dev/warnings#ghost124`,
       ])
       expect(vueWarnings).toEqual([])
       // The attributes still land nowhere, including on internal nodes such

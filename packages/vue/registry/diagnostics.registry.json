@@ -1,0 +1,7 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "diagnostics",
+  "vueBarrel": [
+    "export { onGhostDiagnostic, type GhostDiagnostic } from './ghost-diagnostic'"
+  ]
+}
