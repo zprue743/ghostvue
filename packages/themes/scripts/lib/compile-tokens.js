@@ -763,6 +763,8 @@ export function forcedColorForToken(token) {
   ) {
     return 'Canvas'
   }
+  // A shade alone never carries a number, so its text can take over.
+  if (/^chart\.scale\.\d+$/.test(name)) return 'Canvas'
   if (name.startsWith('surface.fg') || name.startsWith('text.'))
     return 'CanvasText'
   if (

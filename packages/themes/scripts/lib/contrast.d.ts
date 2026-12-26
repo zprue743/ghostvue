@@ -1,5 +1,7 @@
 export const WCAG_AA_NORMAL_TEXT: number
 export const WCAG_AA_GRAPHICS: number
+/** Lowest contrast between two neighboring levels of the chart scale. */
+export const CHART_LEVEL_STEP: number
 export const TOKEN_MODES: readonly ['light', 'dark']
 
 export interface ContrastPair {
@@ -36,6 +38,11 @@ export function evaluateContrast(
   }[],
   pairs?: readonly ContrastPair[],
 ): ContrastResult[]
+
+/** One message for each chart level whose shade breaks the order of the scale. */
+export function chartScaleOrderFailures(
+  tokens: { name: string; value: { light: string; dark: string } }[],
+): string[]
 
 /** Share of the action tone in soft Button and Badge text. */
 export const SOFT_TEXT_TONE_SHARE: number

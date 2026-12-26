@@ -1,7 +1,7 @@
 {
   "@ghostvue/shared": 100,
   "@ghostvue/core": 100,
-  "@ghostvue/vue": 315600,
+  "@ghostvue/vue": 325500,
   "@ghostvue/vue/resolver": 1400,
   "@ghostvue/vue:GhostAccordion": 1800,
   "@ghostvue/vue:GhostAccordionContent": 1900,
@@ -11,7 +11,7 @@
   "@ghostvue/vue:GhostAvatar": 1300,
   "@ghostvue/vue:GhostAvatarGroup": 2200,
   "@ghostvue/vue:GhostBadge": 400,
-  "@ghostvue/vue:GhostBarChart": 14900,
+  "@ghostvue/vue:GhostBarChart": 18150,
   "@ghostvue/vue:GhostBoard": 38700,
   "@ghostvue/vue:GhostBreadcrumb": 800,
   "@ghostvue/vue:GhostBreadcrumbEllipsis": 15100,
@@ -273,6 +273,7 @@
   "@ghostvue/themes/recipes/avatar-group.css": 700,
   "@ghostvue/themes/recipes/avatar.css": 700,
   "@ghostvue/themes/recipes/badge.css": 1100,
+  "@ghostvue/themes/recipes/bar-chart.css": 1700,
   "@ghostvue/themes/recipes/breadcrumb.css": 900,
   "@ghostvue/themes/recipes/board.css": 1800,
   "@ghostvue/themes/recipes/button.css": 2100,
@@ -313,6 +314,7 @@
   "@ghostvue/themes/recipes/input.css": 1100,
   "@ghostvue/themes/recipes/kbd.css": 700,
   "@ghostvue/themes/recipes/layout.css": 300,
+  "@ghostvue/themes/recipes/line-chart.css": 1550,
   "@ghostvue/themes/recipes/link.css": 900,
   "@ghostvue/themes/recipes/listbox.css": 1100,
   "@ghostvue/themes/recipes/mention.css": 760,
@@ -494,5 +496,8 @@
   "@ghostvue/themes/recipes/tag.css": 1400,
   "@ghostvue/vue:GhostSparkline": 1820,
   "@ghostvue/vue:GhostBulletChart": 3950,
-  "@ghostvue/vue:GhostPieChart": 3450
+  "@ghostvue/vue:GhostPieChart": 3450,
+  "@ghostvue/vue:GhostScatterChart": 14350,
+  "@ghostvue/vue:GhostComboChart": 17600,
+  "@ghostvue/vue:GhostHeatmap": 8100
 }

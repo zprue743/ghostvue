@@ -215,6 +215,19 @@ const rows: Record<Family, Row> = {
     member: 'required',
     fallback: 'Select a value.',
   },
+  comboChart: {
+    render: (part, props) =>
+      h(part('GhostComboChart'), {
+        label: 'Orders',
+        points: [],
+        bars: [],
+        lines: [],
+        ...props,
+      }),
+    member: 'empty',
+    fallback: 'No data to chart',
+    headlessOnly: true,
+  },
   commandPalette: {
     render: (part, props) =>
       h(
@@ -351,6 +364,18 @@ const rows: Record<Family, Row> = {
     fallback: 'Dependencies',
     headlessOnly: true,
   },
+  heatmap: {
+    render: (part, props) =>
+      h(part('GhostHeatmap'), {
+        label: 'Visits',
+        series: [],
+        points: [],
+        ...props,
+      }),
+    member: 'empty',
+    fallback: 'No data to chart',
+    headlessOnly: true,
+  },
   lineChart: {
     render: (part, props) =>
       h(part('GhostLineChart'), {
@@ -439,6 +464,19 @@ const rows: Record<Family, Row> = {
       }),
     member: 'empty',
     fallback: 'Not rated',
+  },
+  scatterChart: {
+    render: (part, props) =>
+      h(part('GhostScatterChart'), {
+        label: 'Reviews',
+        series: [],
+        x: { label: 'Lines' },
+        y: { label: 'Hours' },
+        ...props,
+      }),
+    member: 'empty',
+    fallback: 'No data to chart',
+    headlessOnly: true,
   },
   scheduler: {
     render: (part, props) =>

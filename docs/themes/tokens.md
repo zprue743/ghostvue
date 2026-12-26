@@ -169,10 +169,20 @@ tokens that alias them.
 
 ### chart
 
-::: details Show 4 chart tokens
+::: details Show 14 chart tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
+| `chart.scale.0` | `--ghost-chart-scale-0` | color | `#d7e8fa` | `#12283e` | Shade of the lowest of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level. |
+| `chart.scale.0.text` | `--ghost-chart-scale-0-text` | color | `#0f172a` | `#f8fafc` | Text on chart.scale.0, at least 4.5:1. |
+| `chart.scale.1` | `--ghost-chart-scale-1` | color | `#88b3e0` | `#204f7b` | Shade of the second of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level. |
+| `chart.scale.1.text` | `--ghost-chart-scale-1-text` | color | `#0f172a` | `#f8fafc` | Text on chart.scale.1, at least 4.5:1. |
+| `chart.scale.2` | `--ghost-chart-scale-2` | color | `#3d86cc` | `#1e74bf` | Shade of the third of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level. |
+| `chart.scale.2.text` | `--ghost-chart-scale-2-text` | color | `#0f172a` | `#f8fafc` | Text on chart.scale.2, at least 4.5:1. |
+| `chart.scale.3` | `--ghost-chart-scale-3` | color | `#005ea4` | `#5d9fe2` | Shade of the fourth of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level. |
+| `chart.scale.3.text` | `--ghost-chart-scale-3-text` | color | `#f8fafc` | `#0f172a` | Text on chart.scale.3, at least 4.5:1. |
+| `chart.scale.4` | `--ghost-chart-scale-4` | color | `#003967` | `#aad1f9` | Shade of the highest of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level. |
+| `chart.scale.4.text` | `--ghost-chart-scale-4-text` | color | `#f8fafc` | `#0f172a` | Text on chart.scale.4, at least 4.5:1. |
 | `chart.series.0` | `--ghost-chart-series-0` | color | `#002c3c` | `#c2ebff` | Color of the first chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it. |
 | `chart.series.1` | `--ghost-chart-series-1` | color | `#b06100` | `#bc6900` | Color of the second chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it. |
 | `chart.series.2` | `--ghost-chart-series-2` | color | `#4e1500` | `#ffded2` | Color of the third chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it. |

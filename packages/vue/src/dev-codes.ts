@@ -852,6 +852,34 @@ export const ghostCodes = {
       'GhostBarChart has {count} fill patterns, and series "{series}" repeats one. Use at most {count} series, or set pattern on the series, so that each can be matched to the legend without color.',
     relatedDocs: './components/bar-chart.md',
   },
+  GHOST156: {
+    level: 'warn',
+    title: 'GhostBarChart valueDomain ignored',
+    message:
+      'GhostBarChart ignores valueDomain in the percent layout, whose axis always runs from 0% to 100%. Bind valueDomain only for the other layouts.',
+    relatedDocs: './components/bar-chart.md#layouts',
+  },
+  GHOST157: {
+    level: 'warn',
+    title: 'GhostBarChart cannot draw shares',
+    message:
+      'GhostBarChart draws no bar for point "{point}" in the percent layout: series "{series}" is negative there ({value}), and a part of a whole cannot be. Use the stacked or grouped layout. Only the first such point is reported.',
+    relatedDocs: './components/bar-chart.md#layouts',
+  },
+  GHOST158: {
+    level: 'warn',
+    title: 'GhostBarChart reference line or band dropped',
+    message:
+      'GhostBarChart {prop}[{position}] has {problem}, so it is dropped: it is not drawn and is not in the summary or the table caption.',
+    relatedDocs: './components/bar-chart.md#reference-lines',
+  },
+  GHOST159: {
+    level: 'warn',
+    title: 'GhostBarChart reference line outside the range',
+    message:
+      'GhostBarChart reference line "{label}" at {value} is outside the fixed range [{low}, {high}], so it is not drawn; the summary and the table caption still state it. In the percent layout, values are shares from 0 to 1. Only the first such line is reported.',
+    relatedDocs: './components/bar-chart.md#reference-lines',
+  },
   // Reserved range GHOST160–GHOST160: Shared hover triggers
   GHOST160: {
     level: 'warn',
@@ -1207,6 +1235,139 @@ export const ghostCodes = {
     message:
       'GhostPieChart has {count} slices and six fill patterns, so some slices look alike without color. Group the smallest parts, or use GhostBarChart with one row for each part.',
     relatedDocs: './components/pie-chart.md#pie-or-bars',
+  },
+  GHOST238: {
+    level: 'warn',
+    title: 'GhostScatterChart ignores a duplicate key',
+    message:
+      'GhostScatterChart ignores the second {kind} with the key "{key}". Keys must be unique: series in the chart, and points in their series.',
+    relatedDocs: './components/scatter-chart.md#data',
+  },
+  GHOST239: {
+    level: 'warn',
+    title: 'GhostScatterChart leaves out a point',
+    message:
+      'GhostScatterChart leaves out point "{point}" of series "{series}", because its x or y is not a finite number ({value}). Leave such records out yourself, and say next to the chart how many there are.',
+    relatedDocs: './components/scatter-chart.md#data',
+  },
+  GHOST240: {
+    level: 'warn',
+    title: 'GhostScatterChart cannot use a size',
+    message:
+      'GhostScatterChart shows no size for point "{point}" of series "{series}", because it is not a finite number of 0 or more ({value}).',
+    relatedDocs: './components/scatter-chart.md#data',
+  },
+  GHOST241: {
+    level: 'warn',
+    title: 'GhostScatterChart has too much data',
+    message:
+      'GhostScatterChart has {points} points in {series} series. It is made for up to 500 points in up to 8 series. Show fewer, or count them in GhostHeatmap.',
+    relatedDocs: './components/scatter-chart.md#how-many-points',
+  },
+  GHOST242: {
+    level: 'warn',
+    title: 'GhostScatterChart cannot use a fixed domain',
+    message:
+      'GhostScatterChart ignores {prop} [{low}, {high}] and fits the range to the points. A domain is two finite numbers, the lower one first.',
+    relatedDocs: './components/scatter-chart.md#fixed-ranges',
+  },
+  GHOST243: {
+    level: 'warn',
+    title: 'Duplicate GhostComboChart key',
+    message:
+      'GhostComboChart has more than one {kind} with the key "{key}". Keys must be unique, also across bars and lines; the first occurrence is used and later ones are dropped.',
+    relatedDocs: './components/combo-chart.md#data',
+  },
+  GHOST244: {
+    level: 'warn',
+    title: 'Duplicate GhostComboChart value',
+    message:
+      'GhostComboChart series "{series}" has more than one value for point "{point}". The first is used and later ones are dropped.',
+    relatedDocs: './components/combo-chart.md#data',
+  },
+  GHOST245: {
+    level: 'warn',
+    title: 'GhostComboChart value dropped',
+    message:
+      'GhostComboChart series "{series}" has a value for point "{point}" that {problem}, so it is dropped and shows as missing ("No data").',
+    relatedDocs: './components/combo-chart.md#data',
+  },
+  GHOST246: {
+    level: 'warn',
+    title: 'GhostComboChart value outside its axis domain',
+    message:
+      'GhostComboChart draws series "{series}" cut off at point "{point}": its value {value} is past the domain [{low}, {high}] of its axis. Its cell name and table text still state the value. Only the first such value of each axis is reported.',
+    relatedDocs: './components/combo-chart.md#axes',
+  },
+  GHOST247: {
+    level: 'warn',
+    title: 'GhostComboChart domain cannot be used',
+    message:
+      'GhostComboChart axis domain [{low}, {high}] is not two finite numbers in ascending order that include 0, so the automatic domain is used. Bars start at zero, and both axes have it at the same height.',
+    relatedDocs: './components/combo-chart.md#axes',
+  },
+  GHOST248: {
+    level: 'warn',
+    title: 'GhostComboChart extends a fixed domain',
+    message:
+      'GhostComboChart draws the domain of {axis} as [{low}, {high}], because the zeros of both axes stand at the same height. Give both domains the same shares below and above 0 to keep them as they are.',
+    relatedDocs: './components/combo-chart.md#axes',
+  },
+  GHOST249: {
+    level: 'warn',
+    title: 'GhostComboChart axis without a title',
+    message:
+      'GhostComboChart has two value axes, and {axis} has no label. Readers need the title to see which axis a series uses.',
+    relatedDocs: './components/combo-chart.md#axes',
+  },
+  GHOST250: {
+    level: 'warn',
+    title: 'Duplicate GhostHeatmap key',
+    message:
+      'GhostHeatmap has more than one {kind} with the key "{key}". Keys must be unique; the first occurrence is used and later ones are dropped.',
+    relatedDocs: './components/heatmap.md#data',
+  },
+  GHOST251: {
+    level: 'warn',
+    title: 'Duplicate GhostHeatmap value',
+    message:
+      'GhostHeatmap series "{series}" has more than one value for point "{point}". The first is used and later ones are dropped.',
+    relatedDocs: './components/heatmap.md#data',
+  },
+  GHOST252: {
+    level: 'warn',
+    title: 'GhostHeatmap value dropped',
+    message:
+      'GhostHeatmap series "{series}" has a value for point "{point}" that {problem}, so it is dropped and shows as missing ("No data").',
+    relatedDocs: './components/heatmap.md#data',
+  },
+  GHOST253: {
+    level: 'warn',
+    title: 'GhostHeatmap valueDomain cannot be used',
+    message:
+      'GhostHeatmap valueDomain [{low}, {high}] is not two finite numbers in ascending order, so the levels cover the smallest to the largest value.',
+    relatedDocs: './components/heatmap.md#levels',
+  },
+  GHOST254: {
+    level: 'warn',
+    title: 'GhostHeatmap thresholds cannot be used',
+    message:
+      'GhostHeatmap thresholds {thresholds} are not one to four finite numbers in ascending order, so even steps are used.',
+    relatedDocs: './components/heatmap.md#levels',
+  },
+  GHOST255: {
+    level: 'warn',
+    title: 'GhostHeatmap has too many cells',
+    message:
+      'GhostHeatmap renders {count} cells. It is made for up to {limit}: group the points or the series, or show fewer of them.',
+    relatedDocs: './components/heatmap.md#data',
+  },
+  GHOST256: {
+    level: 'warn',
+    title: 'Chart has too many values',
+    message:
+      '{component} draws {count} values. It is made for up to {limit}: pass weekly or monthly values instead of daily ones, or fewer series.',
+    relatedDocs: './components/line-chart.md#performance',
   },
   GHOST257: {
     level: 'warn',

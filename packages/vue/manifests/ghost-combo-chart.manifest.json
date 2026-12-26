@@ -1,0 +1,766 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostComboChart",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless SVG chart that draws bars and lines over one row of ordered points, from two lists of series. The lines share the axis of the bars, or get their own axis at the end side when lineAxis is given; both axes include 0 and both zeros are at the same height. A decorative SVG drawing sits under a positioned HTML grid with one roving Tab stop: its rows are the bar series and then the line series, and its columns are the points. Each value's text comes from the formatValue of its axis, so the unit is in cell names, the readout, the table and the legend. Totals add up the bars only. Lines and markers have a casing that sets them off from the bars. A readout lists every series at the inspected point, and an exact-values table sits behind a disclosure. The legend can hide and show series, linkedPoint and inspect show the same point in several charts, and activatable values emit activate. Every observation has a kind, bar or line, that narrows its series. For two units, two linked charts are the first choice.",
+  "summary": "Headless SVG chart of bars and lines with one or two axes.",
+  "relations": {
+    "family": "combo-chart",
+    "root": "GhostComboChart"
+  },
+  "typeParameters": [
+    {
+      "name": "TBar",
+      "constraint": "BarChartSeries",
+      "description": "Inferred from `bars`."
+    },
+    {
+      "name": "TLine",
+      "constraint": "LineChartSeries",
+      "description": "Inferred from `lines`."
+    },
+    {
+      "name": "TPoint",
+      "constraint": "BarChartPoint",
+      "description": "Inferred from `points`."
+    }
+  ],
+  "props": [
+    {
+      "name": "activatable",
+      "type": "((observation: GhostComboChartMeasuredObservation<TBar, TLine, TPoint>) => boolean) | boolean",
+      "default": false,
+      "required": false,
+      "description": "Which measured values can be activated. Missing values never are. Called\nduring render: keep it synchronous and side-effect free.",
+      "deprecated": false
+    },
+    {
+      "name": "barLayout",
+      "type": "'grouped' | 'stacked'",
+      "default": "stacked",
+      "required": false,
+      "description": "`stacked` draws one column for each point, and `grouped` one for each bar\nseries side by side.",
+      "deprecated": false
+    },
+    {
+      "name": "bars",
+      "type": "readonly TBar[]",
+      "required": true,
+      "description": "Series drawn as columns, in stacking, legend and table order.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultHiddenSeries",
+      "type": "readonly string[]",
+      "default": "[]",
+      "required": false,
+      "description": "Hidden series to start with when `hiddenSeries` is not bound.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValuesTableOpen",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Whether the values table starts open when `valuesTableOpen` is not bound.",
+      "deprecated": false
+    },
+    {
+      "name": "dir",
+      "type": "LineChartDirection",
+      "required": false,
+      "description": "Plot and arrow direction. When omitted, read from the root's computed\n`direction` in the browser; server markup is LTR.",
+      "deprecated": false
+    },
+    {
+      "name": "hiddenSeries",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "Keys of the series that are not shown (`v-model:hiddenSeries`). A hidden\nseries leaves everything but the legend. Unknown keys are kept and ignored.",
+      "deprecated": false
+    },
+    {
+      "name": "initialSize",
+      "type": "LineChartSize",
+      "default": "{ width: 640, height: 320 }",
+      "required": false,
+      "description": "Layout size for server rendering and the first client render, before the\nplot is measured.",
+      "deprecated": false
+    },
+    {
+      "name": "interactiveLegend",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Turns the legend into a toolbar with a toggle button for each series.",
+      "deprecated": false
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "required": true,
+      "description": "Accessible name of the grid and the base of the table caption. Use the visible chart title.",
+      "deprecated": false
+    },
+    {
+      "name": "lineAxis",
+      "type": "GhostComboChartAxis<TBar, TLine, TPoint>",
+      "required": false,
+      "description": "Giving it, also as `{}`, puts the lines on their own axis at the end side.",
+      "deprecated": false
+    },
+    {
+      "name": "lines",
+      "type": "readonly TLine[]",
+      "required": true,
+      "description": "Series drawn as lines over the columns. Keys are unique across `bars` and `lines`.",
+      "deprecated": false
+    },
+    {
+      "name": "linkedPoint",
+      "type": "string",
+      "required": false,
+      "description": "The point inspected in another chart. Shows its guide and readout here, and\nmoves no focus. Set it from the other chart's `inspect`.",
+      "deprecated": false
+    },
+    {
+      "name": "locale",
+      "type": "string",
+      "required": false,
+      "description": "Locale of the default formatters. A fixed default keeps server and client text equal.\nWhen not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostComboChartMessages>",
+      "required": false,
+      "description": "Overrides for labels and announcements, merged over the English defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "openedPoint",
+      "type": "LineChartPointRef",
+      "required": false,
+      "description": "The value whose records the application is showing. Marks its cell and\ntable button with `aria-current=\"true\"` and `data-opened`. Unknown refs\nare ignored.",
+      "deprecated": false
+    },
+    {
+      "name": "pointLabel",
+      "type": "string",
+      "required": false,
+      "description": "Visible title of the point axis and the table's first column header (`messages.pointColumn` when unset).",
+      "deprecated": false
+    },
+    {
+      "name": "points",
+      "type": "readonly TPoint[]",
+      "required": true,
+      "description": "Ordered columns, evenly spaced and shared by every series.",
+      "deprecated": false
+    },
+    {
+      "name": "totals",
+      "type": "boolean",
+      "required": false,
+      "description": "Shows the total of the bars at each point in their cell names, the readout\nand the table. No effect with one bar series. On by default, except in the\n`grouped` layout.",
+      "deprecated": false
+    },
+    {
+      "name": "valueAxis",
+      "type": "GhostComboChartAxis<TBar, TLine, TPoint>",
+      "default": "{}",
+      "required": false,
+      "description": "Axis at the start side. For the bars, and for the lines too unless\n`lineAxis` is given.",
+      "deprecated": false
+    },
+    {
+      "name": "valuesTable",
+      "type": "'toggle' | 'visible'",
+      "default": "toggle",
+      "required": false,
+      "description": "`toggle` renders a disclosure button for the values table; `visible`\nalways renders the table and no button.",
+      "deprecated": false
+    },
+    {
+      "name": "valuesTableOpen",
+      "type": "boolean",
+      "required": false,
+      "description": "Open state of the values table in `toggle` mode (`v-model:valuesTableOpen`).\nOmit for uncontrolled. Ignored in `visible` mode.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "hiddenSeries",
+      "event": "update:hiddenSeries",
+      "type": "readonly string[]",
+      "description": "Keys of the series that are not shown. Emits a new array when a legend button is pressed. Keys that name no series are kept. Uncontrolled from defaultHiddenSeries when unbound."
+    },
+    {
+      "prop": "valuesTableOpen",
+      "event": "update:valuesTableOpen",
+      "type": "boolean",
+      "description": "Open state of the values table in toggle mode. Emits when the disclosure button is pressed; the chart never opens or closes the table by itself. Uncontrolled from defaultValuesTableOpen when unbound."
+    }
+  ],
+  "events": [
+    {
+      "name": "activate",
+      "payloadType": "GhostComboChartActivation<TBar, TLine, TPoint>",
+      "description": "Once per activation of a measured, activatable observation: Enter on a plot cell, a mouse or pen press inside its 24×24 marker box, a touch tap on the already focused value, a bare click on a cell (screen reader, voice control, element.click()), or a table button. Emitted after focus is on the activated cell or button. Never emitted for a missing or non-activatable observation; those announce messages.noDataToOpen or messages.notOpenable. Repeated activations emit again."
+    },
+    {
+      "name": "inspect",
+      "payloadType": "LineChartPointRef | undefined",
+      "description": "The user pointed at or moved focus to another observation in this chart, or stopped (undefined). When the pointer leaves a plot that has focus, that is the focused observation. Never emitted for linkedPoint, and not when a point that a newer link replaced loses focus or the pointer. Set another chart's linkedPoint from it, in the handler itself."
+    }
+  ],
+  "slots": [
+    {
+      "name": "empty",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Replaces the empty-state content (`messages.empty` by default)."
+    },
+    {
+      "name": "readout",
+      "receivesBindings": true,
+      "bindingType": "GhostComboChartReadoutSlotProps<TBar, TLine, TPoint>",
+      "props": [
+        {
+          "name": "activeSeriesKey",
+          "type": "string",
+          "description": "The series of the focused or pointer-inspected value."
+        },
+        {
+          "name": "point",
+          "type": "TPoint",
+          "description": "Slot prop `point`."
+        },
+        {
+          "name": "rows",
+          "type": "readonly GhostComboChartReadoutRow<TBar, TLine>[]",
+          "description": "The bars and then the lines, in the order of their lists."
+        },
+        {
+          "name": "total",
+          "type": "BarChartTotal | undefined",
+          "description": "Of the bars. `undefined` when totals are not shown."
+        }
+      ],
+      "description": "Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "focusPlot",
+      "kind": "method",
+      "type": "() => boolean",
+      "description": "Focuses the plot's current Tab stop. `false` when nothing is charted."
+    },
+    {
+      "name": "focusPoint",
+      "kind": "method",
+      "type": "(ref: import('./ghost-line-chart').LineChartPointRef, options?: import('./ghost-line-chart').LineChartFocusOptions) => boolean",
+      "description": "Focuses the observation and makes it the plot's Tab stop. Missing\nobservations can be focused. Resolves against the data the chart has\nrendered: after changing props, call it after `nextTick()`. Works before\nthe first size measurement. `false`, with focus unchanged, when the\nseries or the point is not rendered."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST243",
+    "GHOST244",
+    "GHOST245",
+    "GHOST246",
+    "GHOST247",
+    "GHOST248",
+    "GHOST249",
+    "GHOST256"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Outer element. Native attributes, class and style land here. Carries data-bar-layout and data-dir."
+      },
+      {
+        "name": "legend",
+        "description": "The series legend, named by messages.legendLabel: a <ul>, or a role=\"toolbar\" with interactiveLegend. Rendered with two or more series, hidden ones included."
+      },
+      {
+        "name": "legend-item",
+        "description": "One legend entry: a decorative sample and the series label, and for a line with its own axis the title of that axis. With interactiveLegend a <button aria-pressed>, pressed while the series is shown."
+      },
+      {
+        "name": "legend-sample",
+        "description": "aria-hidden SVG sample: the fill pattern of a bar series, or the dash and marker of a line."
+      },
+      {
+        "name": "summary",
+        "description": "Visually hidden summary before the grid, referenced by the grid's aria-describedby."
+      },
+      {
+        "name": "plot",
+        "description": "Plot frame holding the drawing, the readout band and the grid layer. Give it a height in CSS; the chart measures it."
+      },
+      {
+        "name": "drawing",
+        "description": "The decorative, aria-hidden <svg>. Marks use currentColor."
+      },
+      {
+        "name": "axis-point",
+        "description": "Group of point labels and the point-axis title."
+      },
+      {
+        "name": "axis-value",
+        "description": "Group of ticks, grid lines and the title of valueAxis, at the start side."
+      },
+      {
+        "name": "axis-line-value",
+        "description": "Group of ticks and the title of lineAxis, at the end side. Rendered with lineAxis."
+      },
+      {
+        "name": "axis-title",
+        "description": "pointLabel or the label of an axis, inside its axis group."
+      },
+      {
+        "name": "tick",
+        "description": "One tick label. Value ticks use the formatValue of their axis; point labels are thinned to the space they have."
+      },
+      {
+        "name": "gridline",
+        "description": "Line across the plot at a tick of valueAxis."
+      },
+      {
+        "name": "baseline",
+        "description": "Line at zero."
+      },
+      {
+        "name": "guide",
+        "description": "Rectangle behind the column of the inspected point."
+      },
+      {
+        "name": "series",
+        "description": "Group of one series: its bars and fill pattern, or its line and markers."
+      },
+      {
+        "name": "bar",
+        "description": "One segment, or one bar in grouped, for a value that is not zero."
+      },
+      {
+        "name": "zero-mark",
+        "description": "Solid line on the baseline at a point whose bars are all zero. In grouped, in the slot of each zero."
+      },
+      {
+        "name": "incomplete-mark",
+        "description": "Dashed line past the end of the column at a point where a bar series has no value. In grouped, on the baseline of that series' slot."
+      },
+      {
+        "name": "line-casing",
+        "description": "Line under a line segment, 1 pixel wider on each side, that sets it off from a bar of the same color. Canvas by default: set stroke to your surface color, and leave it at Canvas in forced colors."
+      },
+      {
+        "name": "line",
+        "description": "One stretch of a line without a gap."
+      },
+      {
+        "name": "marker-casing",
+        "description": "Shape under a marker, 1 pixel wider on each side. Canvas by default: set fill and stroke like the line casing."
+      },
+      {
+        "name": "marker",
+        "description": "The mark of one line value, in the marker shape of its series."
+      },
+      {
+        "name": "grid",
+        "description": "The role=\"grid\" layer over the plotting region. Receives every pointer, click and key event; touch-action is pan-y."
+      },
+      {
+        "name": "row",
+        "description": "One series, the bars first (role=\"row\")."
+      },
+      {
+        "name": "cell",
+        "description": "One value (role=\"gridcell\"): a box over its bar segment, at least 24 pixels on each side, a 24×24 box around its marker, or the whole band of a missing value. The roving focus target and its own focus indicator."
+      },
+      {
+        "name": "readout-band",
+        "description": "Band above the plotting region that holds the readout. Its height is reserved whether or not the readout shows."
+      },
+      {
+        "name": "readout",
+        "description": "aria-hidden readout listing every series, and the total of the bars, at the inspected point. Holds the readout slot."
+      },
+      {
+        "name": "readout-heading",
+        "description": "Default readout heading: the point label."
+      },
+      {
+        "name": "readout-row",
+        "description": "Default readout row: a series label and its value or \"No data\"."
+      },
+      {
+        "name": "readout-total",
+        "description": "Default readout total of the bars, after their rows, when totals are shown."
+      },
+      {
+        "name": "status",
+        "description": "Visually hidden role=\"status\" element that carries announcements."
+      },
+      {
+        "name": "table-toggle",
+        "description": "Native disclosure button for the values table in toggle mode."
+      },
+      {
+        "name": "table",
+        "description": "The exact-values <table>: rows are points, columns are the bars, their total and the lines."
+      },
+      {
+        "name": "table-button",
+        "description": "Native button (tabindex=\"-1\") on an activatable value in the table. Name: the value, then visually hidden messages.tableButtonContext."
+      },
+      {
+        "name": "all-hidden",
+        "description": "Focusable (tabindex=\"-1\") text in place of the plot and the table while every series is hidden. Holds messages.allHidden."
+      },
+      {
+        "name": "empty",
+        "description": "Focusable (tabindex=\"-1\") empty state without points, or when bars and lines are both empty. Holds the empty slot."
+      }
+    ],
+    "states": [
+      {
+        "name": "data-bar-layout",
+        "description": "On root: stacked or grouped."
+      },
+      {
+        "name": "data-dir",
+        "description": "On root: ltr or rtl, the plot and arrow direction."
+      },
+      {
+        "name": "data-kind",
+        "description": "On series, legend-item, row and readout-row: bar or line."
+      },
+      {
+        "name": "data-series-index",
+        "description": "On series, legend-item and readout-row: 0-based position in bars and then lines, also while others are hidden, for coloring series."
+      },
+      {
+        "name": "data-hidden",
+        "description": "On legend-item: the series is hidden. Show it by more than a color."
+      },
+      {
+        "name": "data-dimmed",
+        "description": "On series: a legend button of another shown series has the pointer or visible focus. Fade it."
+      },
+      {
+        "name": "data-pattern",
+        "description": "On series, legend-item and readout-row of a bar: the fill pattern."
+      },
+      {
+        "name": "data-marker",
+        "description": "On series, legend-item and readout-row of a line: the marker shape."
+      },
+      {
+        "name": "data-dash",
+        "description": "On series, legend-item and readout-row of a line: the dash."
+      },
+      {
+        "name": "data-point-index",
+        "description": "On bar, marker and cell: 0-based point position."
+      },
+      {
+        "name": "data-missing",
+        "description": "On cell: the series has no value at the point."
+      },
+      {
+        "name": "data-activatable",
+        "description": "On cell, bar and marker: the value can be activated."
+      },
+      {
+        "name": "data-opened",
+        "description": "On cell and table-button: the value is openedPoint (also aria-current=\"true\")."
+      },
+      {
+        "name": "data-inspected",
+        "description": "On cell, bar and marker: the value the readout is about."
+      },
+      {
+        "name": "data-focus-visible",
+        "description": "On cell: focused and the browser reports :focus-visible."
+      },
+      {
+        "name": "data-clipped",
+        "description": "On bar and marker: the value is past a fixed domain. The bar is cut off at the plot edge, and the marker sits there."
+      },
+      {
+        "name": "data-isolated",
+        "description": "On marker: both neighbors are missing, so no line reaches it."
+      },
+      {
+        "name": "data-incomplete",
+        "description": "On readout-total: a bar series has no value at the point."
+      },
+      {
+        "name": "data-press-activates",
+        "description": "On grid: a mouse press at the pointer would activate the inspected value. Use it for cursor: pointer."
+      },
+      {
+        "name": "data-side",
+        "description": "On readout: start or end, the half of the plot it is anchored in."
+      },
+      {
+        "name": "data-open",
+        "description": "On table-toggle: the table is open."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-combo-chart-point-axis-size",
+        "description": "Read by the chart: room for point labels. Default 28px."
+      },
+      {
+        "name": "--ghost-combo-chart-value-axis-size",
+        "description": "Read by the chart: room for the ticks of valueAxis. Default 40px."
+      },
+      {
+        "name": "--ghost-combo-chart-line-axis-size",
+        "description": "Read by the chart: room for the ticks of lineAxis. Default 40px, taken only with lineAxis."
+      },
+      {
+        "name": "--ghost-combo-chart-tick-spacing",
+        "description": "Read by the chart: minimum distance between point labels. Default 56px."
+      },
+      {
+        "name": "--ghost-combo-chart-bar-max-size",
+        "description": "Read by the chart: largest bar thickness. Default 48px."
+      },
+      {
+        "name": "--ghost-combo-chart-readout-band-height",
+        "description": "Read by the chart: height of the readout band above the plotting region. Default 40px; raise it for more series."
+      },
+      {
+        "name": "--ghost-combo-chart-readout-x",
+        "description": "Set on the readout: the inspected column as a percentage of the plot width."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-ghost-combo-chart",
+        "values": [],
+        "description": "Present on the root."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "grid",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/",
+    "keyboard": {
+      "Tab": "Into the plot at its Tab stop: the first series at the first point on first visit, then wherever focus last was. From a cell, leaves the plot; table buttons are never Tab stops. With interactiveLegend the legend is one more Tab stop before the plot.",
+      "Shift+Tab": "Same entry target as Tab; leaves the plot backward.",
+      "ArrowRight": "Next point, same series, stopping at the last. Swapped with ArrowLeft in RTL. In the legend toolbar: next button, around the ends.",
+      "ArrowLeft": "Previous point, same series, stopping at the first. Swapped with ArrowRight in RTL. In the legend toolbar: previous button, around the ends.",
+      "ArrowDown": "Next series, same point: through the bars and then the lines, stopping at the last line.",
+      "ArrowUp": "Previous series, same point, stopping at the first bar series.",
+      "Home": "First point of the series. In the legend toolbar: first button.",
+      "End": "Last point of the series. In the legend toolbar: last button.",
+      "Ctrl+Home": "First point of the first series.",
+      "Ctrl+End": "Last point of the last series.",
+      "Enter": "Activatable value: emits activate with origin plot. Otherwise announces messages.noDataToOpen or messages.notOpenable, and focus stays. On a legend button: hides or shows its series.",
+      "Space": "On a legend button: hides or shows its series. Not handled in the plot.",
+      "Escape": "Only while the readout is visible: hides it until another value is inspected, through the shared Escape layer stack. Otherwise not handled, so an enclosing dialog or drawer still closes."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-readonly",
+      "aria-rowcount",
+      "aria-colcount",
+      "aria-rowindex",
+      "aria-colindex",
+      "aria-describedby",
+      "aria-current",
+      "aria-expanded",
+      "aria-controls",
+      "aria-pressed"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › legend keys: arrows, Home, End, Enter and Space hide and show a series",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › arrow keys pass every series once, over missing values, in both directions @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › legend keys: arrows, Home, End, Enter and Space hide and show a series",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › arrow keys pass every series once, over missing values, in both directions @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › legend keys: arrows, Home, End, Enter and Space hide and show a series",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › arrow keys pass every series once, over missing values, in both directions @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › arrow keys pass every series once, over missing values, in both directions @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › legend keys: arrows, Home, End, Enter and Space hide and show a series",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › legend keys: arrows, Home, End, Enter and Space hide and show a series",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+Home": [
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+End": [
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › Enter and a press open a value, and say when there is nothing to open",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › legend keys: arrows, Home, End, Enter and Space hide and show a series",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › legend keys: arrows, Home, End, Enter and Space hide and show a series",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-combo-chart.spec.ts",
+              "title": "GhostComboChart @component:GhostComboChart › hover: the readout has every series, and Escape hides it",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "combo-chart/two-charts",
+    "combo-chart/sales-and-plan",
+    "combo-chart/two-axes",
+    "combo-chart/gaps"
+  ],
+  "spec": {
+    "path": "docs/components/combo-chart-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-25, accepting each of the decisions O1–O5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099, with a correction in PR #1102: https://github.com/zprue743/ghostvue/pull/1102. Design approval only; not merge approval of any implementation."
+  }
+}

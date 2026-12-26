@@ -24,7 +24,8 @@ export async function doubleTextSize(page: Page): Promise<void> {
 
 /**
  * Lists what does not fit in a chart: labels that overlap, axis labels and
- * titles that leave the plot, and a readout outside its band. A reference label
+ * titles that leave the plot, and a readout that covers something: it has its
+ * band and the empty space between the plot and the part before it. A reference label
  * can be wider than a narrow plot, so only its overlaps count. Boxes may touch by a quarter
  * of the label size, which is line-box padding and not glyphs.
  */
@@ -38,6 +39,7 @@ async function textProblems(root: Locator): Promise<string[]> {
     const labels = [
       ...part('tick'),
       ...part('axis-title'),
+      ...part('value-label'),
       ...part('reference-label'),
       ...part('reference-band-label'),
       ...part('reference-point-label'),
@@ -76,14 +78,14 @@ async function textProblems(root: Locator): Promise<string[]> {
     const [readout] = part('readout')
     const [band] = part('readout-band')
     if (!readout || !band) problems.push('No readout')
-    else if (
-      outside(
-        readout.getBoundingClientRect(),
-        band.getBoundingClientRect(),
-        0.5,
-      )
-    ) {
-      problems.push(`Readout "${readout.textContent.trim()}" leaves its band`)
+    else {
+      const { left, right, top, bottom } = band.getBoundingClientRect()
+      const above =
+        plot.previousElementSibling?.getBoundingClientRect().bottom ?? top
+      const free = Math.min(top, above)
+      const room = new DOMRect(left, free, right - left, bottom - free)
+      if (outside(readout.getBoundingClientRect(), room, 0.5))
+        problems.push(`Readout "${readout.textContent.trim()}" leaves its band`)
     }
     return problems
   })

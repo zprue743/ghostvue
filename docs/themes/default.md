@@ -153,12 +153,16 @@ loads until you import them.
   `@ghostvue/vue` and are never part of `default.css`, so apps that already
   style that component see no change until they import the file. Import them
   on either path, after the palette and the shared base:
+  - `recipes/bar-chart.css` for `GhostBarChart`. See
+    [Theme recipe](../components/bar-chart.md#theme-recipe).
   - `recipes/board.css` for `GhostBoard`. See
     [Theme recipe](../components/board.md#theme-recipe).
   - `recipes/data-grid.css` for `GhostDataGrid`. Load it after the table
     recipe. See [Theme recipe](../components/data-grid.md#theme-recipe).
   - `recipes/gantt.css` for `GhostGantt`. See
     [Theme recipe](../components/gantt.md#theme-recipe).
+  - `recipes/line-chart.css` for `GhostLineChart`. See
+    [Theme recipe](../components/line-chart.md#theme-recipe).
   - `recipes/query-builder.css` for `GhostQueryBuilder`. See
     [Theme recipe](../components/query-builder.md#theme-recipe).
   - `recipes/scheduler.css` for `GhostScheduler`. Load it after the field
@@ -196,11 +200,11 @@ palette itself; each recipe adds roughly 0.2 to 2 KB gzip.
 A recipe styles only the components it was written for. Load it with the
 matching import:
 
-| Recipe                                                                                   | Import the component from                                     | Theme scope                                                                                                                         |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Every component recipe not named below, such as `button.css`, `select.css`, `dialog.css` | `@ghostvue/themes/components`, or `@ghostvue/themes` (all-in) | The themed part brings its own. It only needs a palette host above it.                                                              |
-| `board.css`, `data-grid.css`, `gantt.css`, `query-builder.css`, `scheduler.css`          | `@ghostvue/vue`                                               | Put `class="ghost-theme"` on the palette host, next to `data-ghost-theme`. With `data-ghost-theme` alone, these recipes do nothing. |
-| `prose.css`, `layout.css`                                                                | No component                                                  | See [Prose](./prose.md) and [Layout utilities](./layout.md).                                                                        |
+| Recipe                                                                                                             | Import the component from                                     | Theme scope                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Every component recipe not named below, such as `button.css`, `select.css`, `dialog.css`                           | `@ghostvue/themes/components`, or `@ghostvue/themes` (all-in) | The themed part brings its own. It only needs a palette host above it.                                                              |
+| `bar-chart.css`, `board.css`, `data-grid.css`, `gantt.css`, `line-chart.css`, `query-builder.css`, `scheduler.css` | `@ghostvue/vue`                                               | Put `class="ghost-theme"` on the palette host, next to `data-ghost-theme`. With `data-ghost-theme` alone, these recipes do nothing. |
+| `prose.css`, `layout.css`                                                                                          | No component                                                  | See [Prose](./prose.md) and [Layout utilities](./layout.md).                                                                        |
 
 Do not count on a recipe from the first row to style the headless part of the
 same name from `@ghostvue/vue`. The result depends on the component, and

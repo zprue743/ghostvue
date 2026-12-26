@@ -632,6 +632,7 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
         'line-chart/bands-and-marks',
         'line-chart/show-and-hide',
         'line-chart/linked-charts',
+        'line-chart/themed',
       ] as const) {
         const preview = await waitForExamplePreview(page, playgroundUrl, id)
         const charts = preview.locator('[data-ghost-line-chart]')
