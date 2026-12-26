@@ -14,6 +14,7 @@ import * as themed from '../../packages/themes/src/index'
 import * as headless from '../../packages/vue/src/index'
 
 import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
+import { stubObjectUrls } from '../support/object-urls'
 
 /*
  * Styling hooks are public API (docs/architecture/styling.md): the
@@ -280,6 +281,7 @@ vi.stubGlobal('matchMedia', (query: string) => ({
   addEventListener: vi.fn(),
   removeEventListener: vi.fn(),
 }))
+stubObjectUrls()
 
 /*
  * jsdom never loads images, so GhostAvatar's off-DOM probe would stay

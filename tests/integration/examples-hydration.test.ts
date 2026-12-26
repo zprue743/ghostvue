@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import { beforeAll, afterAll, describe, it, vi } from 'vitest'
 
+import { stubObjectUrls } from '../support/object-urls'
 import { expectSsrHydration } from '../support/ssr-hydration'
 
 const examples = Object.entries(
@@ -20,6 +21,7 @@ describe('examples hydrate without warnings', () => {
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     }))
+    stubObjectUrls()
   })
   afterAll(() => {
     vi.unstubAllGlobals()
