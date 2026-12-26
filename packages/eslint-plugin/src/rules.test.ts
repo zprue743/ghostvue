@@ -719,6 +719,14 @@ ruleTester.run('no-unknown-events', rules['no-unknown-events'], {
         '<GhostLink v-on="listeners" @[name]="a" /><GhostLink as="RouterLink" @navigate="b" /><GhostLink :as="Custom" @navigate="c" />',
       ),
     },
+    // An object or a dynamic argument can set `as` to such a component.
+    {
+      filename,
+      code: sfc(
+        "import { GhostLink } from '@ghostvue/vue'",
+        '<GhostLink v-bind="linkProps" @navigate="a" /><GhostLink :[name]="value" @navigate="b" />',
+      ),
+    },
     {
       filename,
       code: sfc(
@@ -901,6 +909,10 @@ ruleTester.run('require-accessible-name', rules['require-accessible-name'], {
       '<GhostButton icon-only><component :is="icon" /></GhostButton>',
       '<GhostButton icon-only><svg v-html="icon" /></GhostButton>',
       '<GhostButton icon-only><span v-bind="attrs" /></GhostButton>',
+      '<GhostButton :textContent="label" />',
+      '<GhostButton :text-content.prop="label" />',
+      '<GhostButton textContent="Save" />',
+      '<GhostButton icon-only><span :innerHTML="icon" /></GhostButton>',
       '<GhostButton icon-only aria-hidden="true"><svg /></GhostButton>',
       '<div aria-hidden="true"><GhostButton icon-only><svg /></GhostButton></div>',
     ].map((template) => ({ filename, code: sfc(themedButton, template) })),

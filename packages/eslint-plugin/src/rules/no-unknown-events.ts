@@ -7,6 +7,7 @@ import { isNativeEvent } from '../native-events.js'
 import {
   createGhostTemplateVisitor,
   formatNames,
+  hasUnresolvedAttributes,
   staticArgument,
 } from '../template.js'
 import { ruleDocsUrl } from './docs-url.js'
@@ -18,8 +19,9 @@ const VNODE_HOOK = /^(?:vue:|vnode)/u
  * Reports `@name` on a resolved GhostVue component when the component does not
  * emit that event and no browser sends it. A listener for an event that the
  * component does not declare is added to the element it renders, so every
- * native name is accepted. `v-on="object"`, dynamic arguments (`@[name]`) and
- * an element whose `as` renders a component are skipped.
+ * native name is accepted. `v-on="object"` and dynamic arguments (`@[name]`)
+ * are skipped, and so is an element whose `as` renders a component, or may do
+ * so because a spread can set it.
  */
 export const noUnknownEvents: Rule.RuleModule = {
   meta: {
@@ -40,7 +42,13 @@ export const noUnknownEvents: Rule.RuleModule = {
   },
   create(context) {
     return createGhostTemplateVisitor(context, (element, component) => {
-      if (resolveHost(element, component.contract).kind === 'component') return
+      const { contract } = component
+      if (
+        resolveHost(element, contract).kind === 'component' ||
+        (contract.props.includes('as') && hasUnresolvedAttributes(element))
+      ) {
+        return
+      }
       const events = [
         ...component.contract.events,
         ...(defaultHostContract(component)?.events ?? []),

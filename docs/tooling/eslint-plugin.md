@@ -289,9 +289,10 @@ import { GhostButton, GhostDialog } from '@ghostvue/themes'
 
 Camel case and kebab case are the same event, as in Vue. Skipped:
 `v-on="object"`, dynamic names (`@[name]`), `@vue:mounted` and the other vnode
-hooks, and an element with a bound `:as` or an `as` that names a component. If
-you listen for a custom DOM event that bubbles up from your own content, put
-the listener on that content or disable the rule for the line.
+hooks, and an element whose `as` is bound, names a component or can come from
+a `v-bind` spread. If you listen for a custom DOM event that bubbles up from
+your own content, put the listener on that content or disable the rule for the
+line.
 
 ## no-invalid-literals
 
@@ -369,10 +370,10 @@ import { GhostButton, GhostMeter } from '@ghostvue/themes'
   [development warning](../warnings.md) at runtime.
 
 The rule stays silent when something it cannot read may supply the name: a
-`v-bind` spread, a dynamic argument, an expression, a `<slot>`, `v-html`, a
-button with an `id` that a `<label for>` can point to, or a component in the
-button other than `GhostIcon`. `<GhostButton icon-only><SaveIcon /></GhostButton>`
-is therefore not reported, because `SaveIcon` may render its own text. The
+`v-bind` spread, a dynamic argument, an expression, a `<slot>`, `v-html`,
+`:textContent`, a button with an `id` that a `<label for>` can point to, or a
+component in the button other than `GhostIcon`.
+`<GhostButton icon-only><SaveIcon /></GhostButton>` is therefore not reported, because `SaveIcon` may render its own text. The
 development warning [`GHOST161`](../warnings.md#ghost161) covers that case.
 
 ## Limitations

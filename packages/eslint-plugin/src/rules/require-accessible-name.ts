@@ -7,6 +7,7 @@ import {
   createGhostTemplateVisitor,
   hasUnresolvedAttributes,
   type ResolvedGhostComponent,
+  staticArgument,
   staticAttributeName,
   staticAttributeValue,
 } from '../template.js'
@@ -92,13 +93,19 @@ function mayName(
   )
 }
 
+/** DOM properties that Vue sets on the element, like `v-text` and `v-html`. */
+const CONTENT_PROPERTIES = new Set(['textContent', 'innerText', 'innerHTML'])
+
 function setsContent(element: AST.VElement): boolean {
-  return element.startTag.attributes.some(
-    ({ directive, key }) =>
-      directive &&
-      typeof key.name !== 'string' &&
-      (key.name.name === 'html' || key.name.name === 'text'),
-  )
+  return element.startTag.attributes.some((attribute) => {
+    if (!attribute.directive) {
+      return CONTENT_PROPERTIES.has(camelize(attribute.key.rawName))
+    }
+    const directive = attribute.key.name.name
+    if (directive === 'html' || directive === 'text') return true
+    const name = directive === 'bind' ? staticArgument(attribute) : undefined
+    return typeof name === 'string' && CONTENT_PROPERTIES.has(camelize(name))
+  })
 }
 
 /** Whether an element around `element` names it as a label or hides it. */
