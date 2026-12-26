@@ -19,12 +19,13 @@ const DIST = 'apps/docs/.vitepress/dist'
 
 /*
  * Startup JavaScript budgets in bytes, decoded (what the browser parses) and
- * gzipped (about what it transfers). Measured 2026-12-25 on Getting Started:
- * 1,302,599 decoded and 375,011 gzipped, almost all of it the component
- * packages, so the headroom of about 20% is for new components. Before raising
- * a budget, check that the growth is component code every page needs.
+ * gzipped (about what it transfers). Almost all of it is the component
+ * packages: 375,011 gzipped on 2026-12-25, and 454,984 a day later with the
+ * new components of 0.9.0. The headroom of about 10% is for more of them.
+ * Before raising a budget, check that the growth is component code every page
+ * needs.
  */
-const STARTUP_BUDGET = { decoded: 1_570_000, gzip: 450_000 }
+const STARTUP_BUDGET = { decoded: 1_720_000, gzip: 500_000 }
 
 /** Opens every example SFC, and never survives compilation or highlighting. */
 const RAW_SFC_MARKER = '<script setup'
