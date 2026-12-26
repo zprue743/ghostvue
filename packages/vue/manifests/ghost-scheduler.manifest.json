@@ -157,6 +157,13 @@
       "deprecated": false
     },
     {
+      "name": "startCreate",
+      "type": "((interval: SchedulerInterval) => void)",
+      "required": false,
+      "description": "Makes the empty timeline a place to draw a time span with a pointer.\nCalled once for each span, in the display zone. The scheduler creates\nnothing and keeps nothing: the application takes over from there, for\nexample by opening its own form. Drawing needs a pointer, so the\napplication must also have a control, such as a New appointment button,\nthat opens the same form.",
+      "deprecated": false
+    },
+    {
       "name": "timeZone",
       "type": "string",
       "required": true,
@@ -343,6 +350,10 @@
       {
         "name": "selected-interval",
         "description": "The app-supplied selected interval, clipped to the range (offset and length)."
+      },
+      {
+        "name": "draft-interval",
+        "description": "The span being drawn while startCreate is bound (offset and length), with its times as text. Removed on release, before startCreate is called."
       },
       {
         "name": "now",
@@ -819,7 +830,8 @@
     "scheduler/read-only-day",
     "scheduler/clock-change-week",
     "scheduler/resize-events",
-    "scheduler/business-hours"
+    "scheduler/business-hours",
+    "scheduler/new-appointment"
   ],
   "spec": {
     "path": "docs/components/scheduler-spec.md",
