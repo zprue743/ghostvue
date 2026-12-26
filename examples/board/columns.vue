@@ -38,7 +38,7 @@ const issues = shallowRef<readonly BoardCard[]>([
 
 // Save these two to bring back someone's view of the board.
 const order = shallowRef<readonly BoardColumnId[]>(defaultOrder)
-const collapsed = shallowRef<readonly BoardColumnId[]>(['done'])
+const collapsed = shallowRef<readonly BoardColumnId[]>(['triage', 'done'])
 
 const columns = computed(() =>
   order.value.flatMap((id) => allColumns.filter((column) => column.id === id)),

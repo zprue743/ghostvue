@@ -63,6 +63,8 @@ test('footer buttons reorder the columns from the keyboard and keep focus at the
   await page.keyboard.press('Enter')
   expect(await order(preview)).toEqual(['doing', 'triage', 'todo', 'done'])
 
+  // A collapsed column has no footer.
+  await button(preview, 'Cards in Triage').click()
   await button(preview, 'Move Triage later').click()
   await expect
     .poll(() => order(preview))
