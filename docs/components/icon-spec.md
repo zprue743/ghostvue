@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-24, in a blanket approval of the pull requests awaiting a maintainer, recorded in PR #1016: https://github.com/zprue743/ghostvue/pull/1016.'
+  evidence: 'zprue743 approved this specification on 2026-12-24, in a blanket approval of the pull requests awaiting a maintainer, recorded in PR #1016: https://github.com/zprue743/ghostvue/pull/1016. zprue743 approved the 0.9.0 review on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-icon.manifest.json
   - packages/themes/manifests/ghost-icon.manifest.json
@@ -47,7 +47,7 @@ unresolvedQuestions: []
 **Status:** Approved on 2026-12-24 by zprue743 for `0.8.0` (see
 [Approval](#approval)).
 
-> **Reviewed for `0.9.0` (proposed, not approved):** sizes, spinning and icon
+> **Reviewed for `0.9.0` (approved 2026-12-26):** sizes, spinning and icon
 > libraries need no new API. See
 > [Sizes, spinning and icon libraries](#icon-0-9-0-review).
 
@@ -256,11 +256,11 @@ component for consumer-supplied artwork fits its decision.
 
 None.
 
-## Sizes, spinning and icon libraries (proposed) {#icon-0-9-0-review}
+## Sizes, spinning and icon libraries {#icon-0-9-0-review}
 
 > [!IMPORTANT]
-> **Proposed for `0.9.0`, not approved.** The proposal is to add nothing to
-> `GhostIcon` and to answer the three requests in the documentation.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210): add nothing to `GhostIcon` and answer the three requests in the documentation.
 
 | Request                                  | What works today                                                                                                                                                                                      |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

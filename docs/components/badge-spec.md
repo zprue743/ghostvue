@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'On 2026-12-01, the maintainer @zprue743 approved the full GhostBadge contract, including the success and warning tones first approved on 2026-11-29. Approval given in the project tracker for PR #658.'
+  evidence: 'On 2026-12-01, the maintainer @zprue743 approved the full GhostBadge contract, including the success and warning tones first approved on 2026-11-29. Approval given in the project tracker for PR #658. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-badge.manifest.json
   - packages/themes/manifests/ghost-badge.manifest.json
@@ -49,7 +49,7 @@ contract first implemented for [GHO-75](https://linear.app/ghost-vue/issue/GHO-7
 and the `success` and `warning` tones approved on 2026-11-29 (see
 [Post-approval amendments](#post-approval-amendments)).
 
-> **Amendment (proposed for `0.9.0`, not approved):** a dot, and a way to place a
+> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** a dot, and a way to place a
 > badge on the corner of another element. See
 > [Dot and corner placement](#badge-0-9-0-amendment).
 
@@ -359,10 +359,13 @@ reuses `data-part` / class / omitted default `data-*` visual hooks from
   contract was amended here first, in a docs-only change, before the recipe,
   types, manifest, and docs page change.
 
-## Dot and corner placement (proposed) {#badge-0-9-0-amendment}
+## Dot and corner placement {#badge-0-9-0-amendment}
 
 > [!IMPORTANT]
-> **Proposed for `0.9.0`, not approved.** Nothing in this section ships yet, and the text above it stays in force until a maintainer approves this section.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
+> approval only. The text above describes what ships today. Where the two differ, this
+> section replaces it once it ships.
 
 | Request                     | Answer                                                       | Cost                                                      |
 | --------------------------- | ------------------------------------------------------------ | --------------------------------------------------------- |
@@ -418,7 +421,7 @@ for a badge, a dot or any other small element, on any host.
   reset the variable, so a corner inside a corner starts at `0`.
 - `data-layout-gap` has no effect here. The attributes are typed where the other
   layout attributes are.
-- On approval this extends the
+- This extends the
   [layout utilities decision](../plans/layout-primitives.md#decisions), which names
   three layouts that all read the gap scale. This one is a placement and has no gap.
 
