@@ -122,6 +122,11 @@ describe('useGhostInteractiveSurface', () => {
     expect(element.style.getPropertyValue('--ghost-pointer-ny')).toBe('0')
   })
 
+  type ListenerArguments = [
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | AddEventListenerOptions,
+  ]
+
   /** Net listeners by event type added to `target` from now on. */
   function countListeners(target: EventTarget) {
     const counts = new Map<string, number>()
@@ -131,13 +136,13 @@ describe('useGhostInteractiveSurface', () => {
     const add = target.addEventListener.bind(target)
     const remove = target.removeEventListener.bind(target)
     vi.spyOn(target, 'addEventListener').mockImplementation(
-      (type: string, ...rest: [EventListener, boolean?]) => {
+      (type: string, ...rest: ListenerArguments) => {
         change(type, 1)
         add(type, ...rest)
       },
     )
     vi.spyOn(target, 'removeEventListener').mockImplementation(
-      (type: string, ...rest: [EventListener, boolean?]) => {
+      (type: string, ...rest: ListenerArguments) => {
         change(type, -1)
         remove(type, ...rest)
       },
