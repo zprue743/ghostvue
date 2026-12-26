@@ -64,6 +64,9 @@ export default defineConfig({
   test: {
     maxWorkers: process.env.CI ? availableParallelism() : localMaxWorkers,
     environment: 'jsdom',
+    // Tests that read the whole repository take seconds on a shared CI runner,
+    // and more with every component. The 5 s default failed them at random.
+    testTimeout: process.env.CI ? 30_000 : 5000,
     sequence: { sequencer: SlowFirstSequencer },
     include: ['packages/**/*.test.ts', 'tests/integration/**/*.test.{ts,mjs}'],
     exclude: [...configDefaults.exclude, '**/fixtures/**'],
