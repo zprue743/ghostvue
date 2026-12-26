@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostTabsList",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostTabsList: the tab strip. Its size sets the height, label size, and padding of every GhostTabsTrigger in it.",
   "summary": "Styled tab strip with a size option.",
+  "relations": {
+    "family": "tabs",
+    "root": "GhostTabs",
+    "wraps": {
+      "name": "GhostTabsList",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "as",

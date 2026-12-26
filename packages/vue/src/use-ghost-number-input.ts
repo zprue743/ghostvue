@@ -511,18 +511,29 @@ function canStep(
  * keyboard support on a text field with `role="spinbutton"`.
  */
 export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
+  /** The current number, or null when empty. Set it to change the value. */
   value: WritableComputedRef<number | null>
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
+  /** Whether it is read-only. */
   isReadonly: ComputedRef<boolean>
+  /** Whether it is marked as invalid. */
   isInvalid: ComputedRef<boolean>
+  /** Whether a value is required. */
   isRequired: ComputedRef<boolean>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostNumberInputRootProps>
+  /** Attributes and listeners for the input element. */
   inputProps: ComputedRef<GhostNumberInputInputProps>
+  /** Attributes for the hidden input that submits the value. */
   hiddenInputProps: ComputedRef<GhostNumberInputHiddenInputProps>
+  /** Attributes and listeners for the decrease button. */
   decrementProps: ComputedRef<GhostNumberInputButtonProps>
+  /** Attributes and listeners for the increase button. */
   incrementProps: ComputedRef<GhostNumberInputButtonProps>
   increment: () => void
   decrement: () => void
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
 } {
   const seed = toValue(options.defaultValue) ?? null

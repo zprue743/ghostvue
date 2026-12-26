@@ -18,7 +18,9 @@ test.describe('docs IA sidebars', () => {
       await expect(
         sidebar.getByRole('link', { name: 'Overview' }),
       ).toBeVisible()
-      await expect(sidebar.getByRole('link', { name: 'Button' })).toBeVisible()
+      await expect(
+        sidebar.getByRole('link', { name: 'Button', exact: true }),
+      ).toBeVisible()
       await expect(
         sidebar.getByRole('link', { name: 'Code style' }),
       ).toHaveCount(0)
@@ -37,7 +39,9 @@ test.describe('docs IA sidebars', () => {
       await expect(
         sidebar.getByRole('link', { name: 'Spec template' }),
       ).toBeVisible()
-      await expect(sidebar.getByRole('link', { name: 'Button' })).toBeVisible()
+      await expect(
+        sidebar.getByRole('link', { name: 'Button', exact: true }),
+      ).toBeVisible()
       await expect(
         sidebar.getByRole('link', { name: 'Workflow' }),
       ).toBeVisible()

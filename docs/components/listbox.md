@@ -184,6 +184,10 @@ A click or tap focuses the option without a visible ring and then:
 <kbd>Shift</kbd>+click does not select page text. On macOS
 <kbd>Ctrl</kbd>+click is a secondary click and opens the context menu.
 
+In a themed list, each selected option has a muted fill, medium weight and a
+bar at its start edge. The option under the pointer only gets a light tint, so
+the two stay easy to tell apart in single and multiple mode.
+
 ## Focus and removal
 
 Before the user moves in the list, the tab stop is the first selected

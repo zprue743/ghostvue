@@ -1,13 +1,14 @@
 <script setup lang="ts">
-// Narrowed `v-model` payloads under strict templates (slider and select
-// narrowed v-model typing amendments, and the model types of the tree, calendar
-// and date picker 0.9.0 amendments). Each accepted row binds the ref type
-// its payload narrows to. Each `@vue-expect-error` row binds a ref the payload
-// cannot fit, so it must keep failing.
+// Narrowed `v-model` payloads under strict templates (the typing amendments of
+// the slider, select, combobox, tree, calendar and date picker specs). Each
+// accepted row binds the ref type its payload narrows to. Each
+// `@vue-expect-error` row binds a ref the payload cannot fit, so it must keep
+// failing.
 import { ref, shallowRef } from 'vue'
 
 import {
   GhostCalendar as GhostHeadlessCalendar,
+  GhostCombobox as GhostHeadlessCombobox,
   GhostDatePicker as GhostHeadlessDatePicker,
   GhostSelect as GhostHeadlessSelect,
   GhostSlider as GhostHeadlessSlider,
@@ -15,6 +16,7 @@ import {
   type CalendarDate,
   type GhostCalendarSelectionMode,
   type GhostCalendarValue,
+  type GhostComboboxValue,
   type GhostDatePickerRange,
   type GhostDatePickerValue,
   type GhostSelectModelValue,
@@ -25,6 +27,7 @@ import {
 
 import {
   GhostCalendar,
+  GhostCombobox,
   GhostDatePicker,
   GhostSelect,
   GhostSlider,
@@ -86,6 +89,19 @@ const themedCalendar = ref<InstanceType<typeof GhostCalendar> | null>(null)
 const due = shallowRef<CalendarDate | null>(null)
 const travel = shallowRef<GhostDatePickerRange | null>(null)
 const anyPick = shallowRef<GhostDatePickerValue>(null)
+
+const anyChoice = ref<GhostComboboxValue>()
+const isMultiple = ref(false)
+const themedCombobox = ref<InstanceType<typeof GhostCombobox> | null>(null)
+themedCombobox.value?.focus()
+
+function onLabels(value: string[]): void {
+  labels.value = value
+}
+
+function onAnyChoice(value: GhostComboboxValue): void {
+  anyChoice.value = value
+}
 </script>
 
 <template>
@@ -307,4 +323,56 @@ const anyPick = shallowRef<GhostDatePickerValue>(null)
   <GhostHeadlessDatePicker v-model="due" :selection-mode="dateMode" />
   <!-- @vue-expect-error A mode known at runtime keeps the union. -->
   <GhostDatePicker v-model="due" :selection-mode="dateMode" />
+
+  <!-- Combobox: the payload follows `multiple`. -->
+  <GhostHeadlessCombobox v-model="maybeRegion" />
+  <GhostCombobox v-model="maybeRegion" />
+  <GhostHeadlessCombobox v-model="labels" multiple />
+  <GhostCombobox v-model="labels" multiple />
+  <GhostHeadlessCombobox v-model="anyChoice" :multiple="isMultiple" />
+  <GhostCombobox v-model="anyChoice" :multiple="isMultiple" />
+  <GhostHeadlessCombobox @update:model-value="onMaybeRegion" />
+  <GhostCombobox @update:model-value="onMaybeRegion" />
+  <GhostHeadlessCombobox multiple @update:model-value="onLabels" />
+  <GhostCombobox multiple @update:model-value="onLabels" />
+
+  <!-- Combobox: the wide ref and a wide handler keep compiling in every mode. -->
+  <GhostHeadlessCombobox v-model="anyChoice" />
+  <GhostCombobox v-model="anyChoice" />
+  <GhostHeadlessCombobox v-model="anyChoice" multiple />
+  <GhostCombobox v-model="anyChoice" multiple />
+  <GhostHeadlessCombobox multiple @update:model-value="onAnyChoice" />
+  <GhostCombobox multiple @update:model-value="onAnyChoice" />
+
+  <!-- Combobox: the other models, listeners and the exposed handle still apply. -->
+  <GhostCombobox
+    ref="themedCombobox"
+    v-model="labels"
+    v-model:search="region"
+    v-model:open="isMultiple"
+    multiple
+    name="labels"
+    @search="onRegion($event.query)"
+  />
+
+  <!-- @vue-expect-error A form reset or a deselect can clear it. -->
+  <GhostHeadlessCombobox v-model="region" />
+  <!-- @vue-expect-error A form reset or a deselect can clear it. -->
+  <GhostCombobox v-model="region" />
+  <!-- @vue-expect-error `allow-deselect` can clear it whatever the default. -->
+  <GhostHeadlessCombobox v-model="region" default-value="us-east" />
+  <!-- @vue-expect-error `allow-deselect` can clear it whatever the default. -->
+  <GhostCombobox v-model="region" default-value="us-east" />
+  <!-- @vue-expect-error A multiple combobox emits an array. -->
+  <GhostHeadlessCombobox v-model="maybeRegion" multiple />
+  <!-- @vue-expect-error A multiple combobox emits an array. -->
+  <GhostCombobox v-model="maybeRegion" multiple />
+  <!-- @vue-expect-error Without `multiple` it emits a string. -->
+  <GhostHeadlessCombobox v-model="labels" />
+  <!-- @vue-expect-error Without `multiple` it emits a string. -->
+  <GhostCombobox v-model="labels" />
+  <!-- @vue-expect-error A bound `boolean` keeps the union. -->
+  <GhostHeadlessCombobox v-model="labels" :multiple="isMultiple" />
+  <!-- @vue-expect-error A bound `boolean` keeps the union. -->
+  <GhostCombobox v-model="labels" :multiple="isMultiple" />
 </template>

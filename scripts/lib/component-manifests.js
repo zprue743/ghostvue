@@ -23,15 +23,22 @@ import ts from 'typescript'
 import { parse as parseSfc } from 'vue/compiler-sfc'
 import { createChecker } from 'vue-component-meta'
 
+import { BEHAVIOR_FIELDS } from './component-manifest-behavior.js'
+import {
+  deriveRelations,
+  loadSpecFamilies,
+} from './component-manifest-relations.js'
+import { readSlotContract } from './component-manifest-slots.js'
+import { readPublicValueExportNames } from './component-registries.js'
 import { loadApprovedSpecMetadata } from './component-specs.js'
+import { atLeast } from './schema-version.js'
 
 /**
- * schemaVersion for a manifest generated without an existing file. 1.2.0 is
- * the first version that defines `summary`, so a contributor adding the
- * required summary to a new component does not also have to bump the version.
- * Existing files keep their own schemaVersion on regeneration.
+ * schemaVersion the generator writes. Every generated manifest has the slot
+ * fields of 1.3.0, so an older file moves up when it is regenerated; a file
+ * that already declares a later version keeps it.
  */
-export const CURRENT_SCHEMA_VERSION = '1.2.0'
+export const CURRENT_SCHEMA_VERSION = '1.3.0'
 
 export const MANIFEST_PACKAGES = [
   { directory: 'vue', name: '@ghostvue/vue' },
@@ -41,6 +48,8 @@ export const MANIFEST_PACKAGES = [
 const COMPONENT_FILE = /^Ghost[A-Z][A-Za-z0-9]*\.vue$/
 const PROP_NAME = /^[a-z][A-Za-z0-9]*$/
 const EVENT_NAME = /^[a-z][A-Za-z0-9:]*$/
+// A slot can hand over a component to render, such as `DefaultEditor`.
+const SLOT_PROP_NAME = /^[A-Za-z][A-Za-z0-9]*$/
 const SLOT_NAME = /^(default|[a-z][A-Za-z0-9]*)$/
 const EXPOSED_NAME = /^[a-z][A-Za-z0-9]*$/
 const UPDATE_EVENT = /^update:([a-z][A-Za-z0-9]*)$/
@@ -536,6 +545,7 @@ export const PLACEHOLDER_DESCRIPTIONS = Object.freeze({
   slot: (name) =>
     name === 'default' ? 'Primary content.' : `Named slot \`${name}\`.`,
   slotProp: (name) => `Slot prop \`${name}\`.`,
+  typeParameter: (name) => `Type parameter \`${name}\`.`,
   exposed: (kind, name) => `Exposed ${kind} \`${name}\`.`,
 })
 
@@ -548,28 +558,21 @@ function proseOrFallback(prose, fallback) {
 }
 
 function memberDescription(existing, jsdoc, fallback) {
-  return proseOrFallback(existing, jsdoc) ?? fallback
+  // An earlier placeholder is not prose: JSDoc added since then replaces it.
+  const prose = existing === fallback ? undefined : existing
+  return proseOrFallback(prose, jsdoc) ?? fallback
 }
 
-function extractSlotProps(slot) {
-  const schema = slot.schema
-  if (
-    typeof schema !== 'object' ||
-    schema === null ||
-    schema.kind !== 'object' ||
-    schema.schema == null ||
-    Array.isArray(schema.schema)
-  ) {
-    return []
-  }
-  const props = Object.values(schema.schema)
-    .filter((entry) => PROP_NAME.test(entry.name))
-    .map((entry) => ({
-      name: entry.name,
-      type: normalizeType(entry.type, { optional: !entry.required }),
-      description: entry.description,
-    }))
-  return sortMembersByName(props)
+function derivedBindings(props) {
+  return sortMembersByName(
+    props
+      .filter(({ name }) => SLOT_PROP_NAME.test(name))
+      .map(({ name, type, description }) => ({
+        name,
+        type: normalizeType(type),
+        description,
+      })),
+  )
 }
 
 /**
@@ -752,12 +755,30 @@ export function buildDerivedContract(meta, { name, packageName }) {
       violations.push(`${name}: slot "${slot.name}" is not a public slot name`)
       continue
     }
+    const slotProps = derivedBindings(slot.props)
+    if (slot.receivesBindings && slotProps.length === 0 && !slot.bindingType) {
+      violations.push(
+        `${name}: slot "${slot.name}" receives bindings of a type the manifest cannot list; type them with an exported interface`,
+      )
+      continue
+    }
     slots.push({
       name: slot.name,
-      props: extractSlotProps(slot),
+      ...(slot.enabledBy ? { enabledBy: slot.enabledBy } : {}),
+      receivesBindings: slot.receivesBindings,
+      ...(slot.bindingType
+        ? { bindingType: normalizeType(slot.bindingType) }
+        : {}),
+      props: slotProps,
       description: slot.description,
     })
   }
+
+  const dynamicSlots = meta.dynamicSlots.map((slot) => ({
+    ...slot,
+    bindingType: normalizeType(slot.bindingType),
+    props: derivedBindings(slot.props),
+  }))
 
   for (const member of meta.exposed) {
     if (member.name.startsWith('$')) continue
@@ -784,10 +805,14 @@ export function buildDerivedContract(meta, { name, packageName }) {
       name,
       package: packageName,
       description: meta.description ?? '',
+      ...(meta.typeParameters.length > 0
+        ? { typeParameters: meta.typeParameters }
+        : {}),
       props: sortMembersByName(props),
       models: sortModelsByProp(models),
       events: sortMembersByName(events),
       slots: sortMembersByName(slots),
+      ...(dynamicSlots.length > 0 ? { dynamicSlots } : {}),
       exposed: sortMembersByName(exposed),
     },
   }
@@ -863,7 +888,77 @@ export function withApprovedSpec(manifest, specMetadata) {
     : { ...manifest, spec }
 }
 
-export function mergeManifest(derived, existing, specMetadata = undefined) {
+/**
+ * Slot bindings with the prose of an existing record of the same slot. Shared
+ * by named slots, data-named slots and the forwarded slots of a themed
+ * manifest.
+ */
+function mergeBindings(props, existing) {
+  const prior = existingByName(existing)
+  return props.map(({ name, type, description }) => ({
+    name,
+    type,
+    description: memberDescription(
+      prior.get(name)?.description,
+      description,
+      PLACEHOLDER_DESCRIPTIONS.slotProp(name),
+    ),
+  }))
+}
+
+/** The manifest's own schemaVersion, raised to `minimum` when it is older. */
+function raisedSchemaVersion(version, minimum) {
+  return atLeast(version, minimum) ? version : minimum
+}
+
+/**
+ * A handwritten themed manifest with the generated 1.3.0 fields: `relations`,
+ * and the bindings of each slot it forwards from the headless component. A
+ * themed slot entry replaces the headless one for a reader, so without them
+ * the slot would look as if nobody had recorded what it receives. A slot the
+ * headless component does not have is the wrapper's own and stays as written.
+ */
+export function withForwardedContract(manifest, relations, headless) {
+  if (!relations) {
+    const rest = { ...manifest }
+    delete rest.relations
+    return rest
+  }
+  const forwarded = existingByName(headless?.slots)
+  const next = {}
+  for (const [key, value] of Object.entries(manifest)) {
+    if (key === 'relations') continue
+    next[key] =
+      key === 'slots'
+        ? value.map((slot) => {
+            const source = forwarded.get(slot.name)
+            return source
+              ? {
+                  ...source,
+                  props: mergeBindings(source.props, slot.props),
+                  description: slot.description,
+                }
+              : slot
+          })
+        : value
+    if (
+      key === (Object.hasOwn(manifest, 'summary') ? 'summary' : 'description')
+    )
+      next.relations = relations
+  }
+  next.schemaVersion = raisedSchemaVersion(
+    manifest.schemaVersion,
+    CURRENT_SCHEMA_VERSION,
+  )
+  return next
+}
+
+export function mergeManifest(
+  derived,
+  existing,
+  specMetadata = undefined,
+  relations = undefined,
+) {
   const previous =
     existing && typeof existing === 'object' && !Array.isArray(existing)
       ? existing
@@ -873,6 +968,7 @@ export function mergeManifest(derived, existing, specMetadata = undefined) {
   const previousSlots = existingByName(previous.slots)
   const previousExposed = existingByName(previous.exposed)
   const previousModels = existingByProp(previous.models)
+  const previousTypeParameters = existingByName(previous.typeParameters)
 
   const props = derived.props.map((prop) => {
     const prior = previousProps.get(prop.name)
@@ -919,22 +1015,37 @@ export function mergeManifest(derived, existing, specMetadata = undefined) {
 
   const slots = derived.slots.map((slot) => {
     const prior = previousSlots.get(slot.name)
-    const priorProps = existingByName(prior?.props)
     return {
-      name: slot.name,
-      props: slot.props.map((slotProp) => ({
-        name: slotProp.name,
-        type: slotProp.type,
-        description: memberDescription(
-          priorProps.get(slotProp.name)?.description,
-          slotProp.description,
-          PLACEHOLDER_DESCRIPTIONS.slotProp(slotProp.name),
-        ),
-      })),
+      ...slot,
+      props: mergeBindings(slot.props, prior?.props),
       description: memberDescription(
         prior?.description,
         slot.description,
         PLACEHOLDER_DESCRIPTIONS.slot(slot.name),
+      ),
+    }
+  })
+
+  const typeParameters = derived.typeParameters?.map((parameter) => ({
+    ...parameter,
+    description: memberDescription(
+      previousTypeParameters.get(parameter.name)?.description,
+      parameter.description,
+      PLACEHOLDER_DESCRIPTIONS.typeParameter(parameter.name),
+    ),
+  }))
+
+  const dynamicSlots = derived.dynamicSlots?.map((slot) => {
+    const prior = previous.dynamicSlots?.find(
+      ({ pattern }) => pattern === slot.pattern,
+    )
+    return {
+      ...slot,
+      props: mergeBindings(slot.props, prior?.props),
+      description: memberDescription(
+        prior?.description,
+        slot.description,
+        PLACEHOLDER_DESCRIPTIONS.slot(slot.pattern),
       ),
     }
   })
@@ -980,10 +1091,10 @@ export function mergeManifest(derived, existing, specMetadata = undefined) {
   const spec = approvedSpecField(specMetadata)
 
   return {
-    schemaVersion:
-      typeof previous.schemaVersion === 'string' && previous.schemaVersion
-        ? previous.schemaVersion
-        : derived.schemaVersion,
+    schemaVersion: raisedSchemaVersion(
+      previous.schemaVersion,
+      derived.schemaVersion,
+    ),
     source: 'generated',
     name: derived.name,
     package: derived.package,
@@ -999,11 +1110,21 @@ export function mergeManifest(derived, existing, specMetadata = undefined) {
     ...(typeof previous.summary === 'string'
       ? { summary: previous.summary }
       : {}),
+    ...(relations ? { relations } : {}),
+    ...(typeParameters ? { typeParameters } : {}),
     props,
     models,
     events,
     slots,
+    ...(dynamicSlots ? { dynamicSlots } : {}),
     exposed,
+    // Written by hand and compared with the running component by tests, so a
+    // missing one stays missing for the `pnpm manifests` check to report.
+    ...Object.fromEntries(
+      BEHAVIOR_FIELDS.filter((field) => Object.hasOwn(previous, field)).map(
+        (field) => [field, previous[field]],
+      ),
+    ),
     styling,
     accessibility,
     examples,
@@ -1154,11 +1275,12 @@ export function extractComponentMeta(checker, filePath) {
       `vue-component-meta could not load ${filePath} as a Vue component. Include the file from the package tsconfig.`,
     )
   }
-  if (meta.type !== TypeMetaFunction) return meta
   const program = checker.getProgram()
+  const contract = { ...meta, ...readSlotContract(program, filePath) }
+  if (meta.type !== TypeMetaFunction) return contract
   const constraints = typeParameterConstraints(program, filePath)
   return {
-    ...meta,
+    ...contract,
     props: meta.props.map((prop) => {
       const constraint = constraints.get(
         normalizeType(prop.type, { optional: true }),
@@ -1190,27 +1312,37 @@ export async function syncRepositoryManifests({
   const approvedSpecs = repositoryRoot
     ? await loadApprovedSpecMetadata(repositoryRoot)
     : new Map()
+  const families = repositoryRoot ? await loadSpecFamilies(repositoryRoot) : []
+  const exported =
+    families.length > 0 ? await readPublicValueExportNames(repositoryRoot) : {}
+  const headlessManifests = new Map()
 
-  // Handwritten manifests keep their prose, but `spec` is derived the same
-  // way as on generated ones: write mode refreshes it, check mode reports a
-  // stale link. Only `spec` is compared, so formatting elsewhere in a
-  // handwritten file is never rewritten. Without a repository root there are
-  // no specs to read, and a fixture's handwritten `spec` is left alone.
-  const syncHandwrittenSpec = async (absolutePath, relativePath, manifest) => {
+  // Handwritten manifests keep their prose, but `spec`, `relations` and the
+  // bindings of forwarded slots are derived the same way as on generated
+  // ones: write mode refreshes them, check mode reports a stale one. Values
+  // are compared, not text, so formatting elsewhere in a handwritten file is
+  // never rewritten. Without a repository root there are no specs to read,
+  // and a fixture's handwritten fields are left alone.
+  const syncHandwritten = async (absolutePath, relativePath, manifest) => {
     if (!repositoryRoot || typeof manifest.name !== 'string') return
-    const next = withApprovedSpec(manifest, approvedSpecs.get(manifest.name))
-    if (
-      JSON.stringify(next.spec ?? null) ===
-      JSON.stringify(manifest.spec ?? null)
+    const next = withForwardedContract(
+      withApprovedSpec(manifest, approvedSpecs.get(manifest.name)),
+      deriveRelations(manifest, families, exported),
+      headlessManifests.get(manifest.name),
     )
-      return
+    const stale = ['spec', 'relations', 'slots', 'schemaVersion'].filter(
+      (field) =>
+        JSON.stringify(next[field] ?? null) !==
+        JSON.stringify(manifest[field] ?? null),
+    )
+    if (stale.length === 0) return
     if (write) {
       await writeFile(absolutePath, serializeManifest(next))
       written.push(relativePath)
       return
     }
     violations.push(
-      `${relativePath} spec does not match approved spec frontmatter. Run pnpm manifests:write`,
+      `${relativePath} is stale (${stale.join(', ')}) versus the approved spec or the headless component. Run pnpm manifests:write`,
     )
   }
 
@@ -1237,7 +1369,7 @@ export async function syncRepositoryManifests({
           )
           continue
         }
-        await syncHandwrittenSpec(
+        await syncHandwritten(
           join(pkg.manifestsDir, fileName),
           relativePath,
           manifest,
@@ -1290,7 +1422,13 @@ export async function syncRepositoryManifests({
       const existing = (await fileExists(absoluteManifest))
         ? await readJsonObject(absoluteManifest)
         : null
-      const next = mergeManifest(derived, existing, approvedSpecs.get(name))
+      const next = mergeManifest(
+        derived,
+        existing,
+        approvedSpecs.get(name),
+        deriveRelations(derived, families, exported),
+      )
+      if (pkg.name === HEADLESS_PACKAGE) headlessManifests.set(name, next)
       const serialized = serializeManifest(next)
       checked.push(relativeManifest)
 
@@ -1334,7 +1472,7 @@ export async function syncRepositoryManifests({
         )
         continue
       }
-      await syncHandwrittenSpec(absoluteManifest, relativePath, manifest)
+      await syncHandwritten(absoluteManifest, relativePath, manifest)
     }
   }
 

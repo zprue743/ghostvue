@@ -1,18 +1,68 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostDatePicker",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostDatePicker root, inputs, trigger, and anchored modal surface using --ghost-* tokens. Sizes follow the shared control scale, which floors to 44px touch targets on coarse pointers.",
   "summary": "Styled date picker with input, button, and calendar popup.",
+  "relations": {
+    "family": "date-picker",
+    "root": "GhostDatePicker",
+    "wraps": {
+      "name": "GhostDatePicker",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
-      "props": [],
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "clear",
+          "type": "() => void",
+          "description": "Clears the value when the picker is editable."
+        },
+        {
+          "name": "close",
+          "type": "() => void",
+          "description": "Requests that the calendar close."
+        },
+        {
+          "name": "commit",
+          "type": "(value: GhostDatePickerModelValue<Mode>) => boolean",
+          "description": "Commits a value of your own, such as a preset, by the rules of the calendar and closes the dialog. Returns `false` and changes nothing when the value breaks a rule, or when the picker is disabled or readonly."
+        },
+        {
+          "name": "errors",
+          "type": "GhostDatePickerError[]",
+          "description": "Errors currently shown to the user."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "description": "Whether the calendar is open."
+        },
+        {
+          "name": "openCalendar",
+          "type": "() => void",
+          "description": "Requests that the calendar open."
+        },
+        {
+          "name": "pending",
+          "type": "boolean",
+          "description": "`true` while typed text is uncommitted or a range is half chosen."
+        },
+        {
+          "name": "value",
+          "type": "GhostDatePickerValue",
+          "description": "Committed value."
+        }
+      ],
       "description": "Date picker parts composed by the consumer."
     }
   ],

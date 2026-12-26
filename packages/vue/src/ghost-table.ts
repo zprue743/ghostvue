@@ -50,6 +50,7 @@ export type GhostTableCellProps = HTMLAttributes
 export interface UseGhostTableOptions {
   containHorizontal?: () => boolean | undefined
   scrollLabel?: () => string | undefined
+  /** Id of the caption, which names the scroll region. */
   captionId?: () => string | undefined
 }
 

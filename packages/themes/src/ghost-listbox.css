@@ -91,7 +91,44 @@
     user-select: none;
   }
 
-  /* Pointer feedback only changes color, so rows never shift. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
+      > .ghost-listbox-option[aria-selected='true'],
+    .ghost-listbox-option[data-themed][aria-selected='true']
+  ) {
+    --_ghost-listbox-option-fill: var(--ghost-surface-muted-bg);
+
+    background-color: var(--_ghost-listbox-option-fill);
+    font-weight: var(--ghost-type-weight-medium);
+    position: relative;
+  }
+
+  /*
+   * The muted fill and the hover tint are nearly the same gray in light mode,
+   * so a bar at the row's start marks each selected option, as in GhostSelect.
+   * It sits in the row's padding, inside the inset focus ring, and moves no
+   * text.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
+      > .ghost-listbox-option[aria-selected='true'],
+    .ghost-listbox-option[data-themed][aria-selected='true']
+  )::before {
+    background-color: var(--ghost-action-primary-bg);
+    border-radius: var(--ghost-radius-pill);
+    content: '';
+    inline-size: var(--ghost-focus-ring-width);
+    inset-block: var(--ghost-space-inset-2xs);
+    inset-inline-start: var(--ghost-space-inset-2xs);
+    position: absolute;
+  }
+
+  /*
+   * Pointer feedback only changes color, so rows never shift. The state layer
+   * goes over the row's own fill, so a selected row changes on hover too.
+   */
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
       :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
@@ -101,18 +138,8 @@
     background-color: color-mix(
       in oklab,
       var(--ghost-surface-fg) calc(100% * var(--ghost-state-layer-hover)),
-      transparent
+      var(--_ghost-listbox-option-fill, transparent)
     );
-  }
-
-  :where(
-    :is(.ghost-theme, .ghost-themed-scope)
-      :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
-      > .ghost-listbox-option[aria-selected='true'],
-    .ghost-listbox-option[data-themed][aria-selected='true']
-  ) {
-    background-color: var(--ghost-surface-muted-bg);
-    font-weight: var(--ghost-type-weight-medium);
   }
 
   :where(
@@ -174,6 +201,35 @@
       color: HighlightText;
       forced-color-adjust: none;
       outline-color: HighlightText;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
+        > .ghost-listbox-option[aria-selected='true'],
+      .ghost-listbox-option[data-themed][aria-selected='true']
+    )::before {
+      background-color: HighlightText;
+    }
+
+    /*
+     * The hover tint is replaced too. A thin outline in the row's text color
+     * stands in for it, and gives way to the thicker focus ring.
+     */
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        :is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group)
+        > .ghost-listbox-option:hover:not(
+          [aria-disabled='true'],
+          :focus-visible
+        ),
+      .ghost-listbox-option[data-themed]:hover:not(
+          [aria-disabled='true'],
+          :focus-visible
+        )
+    ) {
+      outline: var(--ghost-border-hairline-width) solid currentColor;
+      outline-offset: calc(var(--ghost-border-hairline-width) * -1);
     }
   }
 }

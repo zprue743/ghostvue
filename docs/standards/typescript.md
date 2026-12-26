@@ -331,11 +331,15 @@ following the
   `CalendarDate`, or a `start` and `end` pair in range mode. The date picker
   also emits `null` ([calendar](/specs/calendar#calendar-model-types),
   [date picker](/specs/date-picker#date-picker-model-types)).
+- `GhostCombobox` is generic on `multiple` and emits
+  `GhostComboboxModelValue<Multiple>`: `string[]` with `multiple` and
+  `string | undefined` without it. A `defaultValue` does not narrow it further,
+  because `allowDeselect` can clear any selection.
 
 `ModelUnions.vue` binds a `ref<number>` and a `ref<string>` (with
 `default-value`), and `ModelNarrowing.vue` covers each row, the wide refs, and
 the bindings that must still fail. `h()` erases a generic component's type
 parameter to its constraint, so `h(GhostSlider, …)` gets the union unless it
 is instantiated, as in `h(GhostSlider<false>, …)`. The same rule could narrow
-`GhostSegmentedControl`, `GhostToggleGroup` and `GhostCombobox`, which still
-emit unions; they have no fixture yet.
+`GhostSegmentedControl` and `GhostToggleGroup`, which still emit unions; they
+have no fixture yet.

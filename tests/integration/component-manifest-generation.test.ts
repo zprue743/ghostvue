@@ -677,6 +677,13 @@ describe(
       expect(merged.description).toBe(existing['description'])
     })
 
+    it('prints what a prop typed by a type parameter accepts', () => {
+      expect(
+        derive('GhostSelect').props.find(({ name }) => name === 'multiple')
+          ?.type,
+      ).toBe('boolean')
+    })
+
     it('preserves the public template-ref contract of the generic GhostSelect root', () => {
       expect(
         derive('GhostSelect').exposed.map(({ name, kind, type }) => ({

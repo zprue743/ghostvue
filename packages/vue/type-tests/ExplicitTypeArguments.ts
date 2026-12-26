@@ -8,6 +8,7 @@ import { h } from 'vue'
 
 import {
   GhostCalendar,
+  GhostCombobox,
   GhostDatePicker,
   GhostSelect,
   GhostSlider,
@@ -76,6 +77,14 @@ const pickedStay = h(GhostDatePicker<'range'>, { selectionMode: 'range' })
 // @ts-expect-error `GhostDatePicker<'range'>` needs `selectionMode`.
 const pickedDayAsStay = h(GhostDatePicker<'range'>, {})
 
+// `GhostCombobox<true>` emits `string[]` only with `multiple`.
+const people = h(GhostCombobox<true>, {
+  multiple: true,
+  'onUpdate:modelValue': onLabels,
+})
+// @ts-expect-error `GhostCombobox<true>` needs `multiple`.
+const personAsPeople = h(GhostCombobox<true>, {})
+
 // Type arguments that do not narrow the payload add no requirement.
 const scalar = h(GhostSelect<false>, { name: 'region' })
 const eitherMode = h(GhostSelect<boolean>, { name: 'labels' })
@@ -88,6 +97,10 @@ const multipleSeed = h(GhostSelect<true, readonly string[]>, {
 })
 const single = h(GhostSlider<false>, {})
 const eitherShape = h(GhostSlider<boolean>, {})
+const person = h(GhostCombobox<false>, {})
+const personOrPeople = h(GhostCombobox<boolean>, {})
+const inferredCombobox = h(GhostCombobox, { multiple: true })
+const bareCombobox = h(GhostCombobox)
 const inferredSelect = h(GhostSelect, { defaultValue: 'us-east' })
 const inferredSlider = h(GhostSlider, { range: true })
 const bareSelect = h(GhostSelect)
@@ -105,6 +118,9 @@ const barePicker = h(GhostDatePicker)
 const sliderProps: NonNullable<Parameters<typeof GhostSlider>[0]> = {
   min: 0,
   max: 10,
+}
+const comboboxProps: NonNullable<Parameters<typeof GhostCombobox>[0]> = {
+  name: 'person',
 }
 const selectProps: NonNullable<Parameters<typeof GhostSelect>[0]> = {
   name: 'region',
@@ -127,6 +143,13 @@ markUsed(
   bareTree,
   bareCalendar,
   barePicker,
+  people,
+  personAsPeople,
+  person,
+  personOrPeople,
+  inferredCombobox,
+  bareCombobox,
+  comboboxProps,
   seeded,
   unseeded,
   multiple,

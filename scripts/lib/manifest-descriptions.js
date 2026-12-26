@@ -8,7 +8,8 @@
  * contributors belong in the contributing docs. `summary` is the one-line
  * card copy on the docs catalog (`/components/` and the landing page).
  */
-import { atLeast } from './accessibility-verification.js'
+
+import { atLeast } from './schema-version.js'
 
 /**
  * Phrases that address a contributor instead of a consumer. The list is kept

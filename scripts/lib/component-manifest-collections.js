@@ -20,13 +20,21 @@ import { dirname, join, posix } from 'node:path'
 import Ajv2020 from 'ajv/dist/2020.js'
 
 import { workspacePackages } from '../workspace-packages.mjs'
+import { readPackageApi } from './package-api.js'
 
 /** Envelope schema version; independent of each manifest's `schemaVersion`. */
-export const COLLECTION_SCHEMA_VERSION = '1.0.0'
+export const COLLECTION_SCHEMA_VERSION = '1.1.0'
 
 /** Package export subpath and its built target for per-package collections. */
 export const COLLECTION_EXPORT = './manifest.json'
 export const COLLECTION_EXPORT_TARGET = './dist/manifest.json'
+
+/** Package entry, as source and as the declarations the build writes. */
+const SOURCE_ENTRY = 'src/index.ts'
+const BUILT_ENTRY = 'dist/index.d.ts'
+
+/** Export subpaths that carry every public component, preferred one first. */
+const COMPONENT_SUBPATHS = ['.', './components']
 
 /** Unpublished workspace collection, relative to the repository root. */
 export const WORKSPACE_COLLECTION_PATH = 'dist/manifest.json'
@@ -106,13 +114,42 @@ async function listPackageManifestFiles(repositoryRoot, pkg) {
   return files.sort()
 }
 
-async function readPackageIdentity(repositoryRoot, pkg) {
-  const packageJson = await readJsonObject(
-    join(repositoryRoot, 'packages', pkg.directory, 'package.json'),
-  )
-  return {
+/**
+ * What one package adds to a collection: its identity, its manifests, and the
+ * public API of its entry. Fixture packages without an entry add no API.
+ */
+async function readPackageContent(repositoryRoot, pkg) {
+  const directory = join(repositoryRoot, 'packages', pkg.directory)
+  const packageJson = await readJsonObject(join(directory, 'package.json'))
+  const entries = await readEntries(repositoryRoot, pkg)
+  const identity = {
     name: String(packageJson.name),
     version: String(packageJson.version),
+  }
+  const entry = join(directory, SOURCE_ENTRY)
+  if (!(await fileExists(entry))) {
+    return { identity, entries, composables: [], violations: [] }
+  }
+
+  const api = readPackageApi({
+    entry,
+    packageName: identity.name,
+    manifests: entries.map(({ manifest }) => manifest),
+  })
+  return {
+    identity: {
+      ...identity,
+      importPaths: COMPONENT_SUBPATHS.filter(
+        (subpath) => subpath === '.' || packageJson.exports?.[subpath],
+      ).map((subpath) => posix.join(identity.name, subpath)),
+      exports: api.exports,
+    },
+    entries,
+    composables: api.composables,
+    violations: api.violations.map(
+      (violation) =>
+        `${posix.join('packages', pkg.directory, SOURCE_ENTRY)}: ${violation}`,
+    ),
   }
 }
 
@@ -125,9 +162,15 @@ async function readPackageIdentity(repositoryRoot, pkg) {
  *   scope: 'package' | 'workspace',
  *   packages: { name: string, version: string }[],
  *   entries: { file: string, manifest: Record<string, unknown> }[],
+ *   composables?: import('./package-api.js').ComposableRecord[],
  * }} input
  */
-export function buildManifestCollection({ scope, packages, entries }) {
+export function buildManifestCollection({
+  scope,
+  packages,
+  entries,
+  composables = [],
+}) {
   const violations = []
   const packageNames = new Set(packages.map((pkg) => pkg.name))
   const seen = new Map()
@@ -162,6 +205,9 @@ export function buildManifestCollection({ scope, packages, entries }) {
         compareStrings(left.name, right.name),
       ),
       components,
+      ...(composables.length > 0
+        ? { composables: [...composables].sort(compareComponentIdentity) }
+        : {}),
     },
   }
 }
@@ -183,12 +229,7 @@ async function readEntries(repositoryRoot, pkg) {
  * @param {{ directory: string, name: string }} pkg
  */
 export async function buildPackageCollection(repositoryRoot, pkg) {
-  const identity = await readPackageIdentity(repositoryRoot, pkg)
-  return buildManifestCollection({
-    scope: 'package',
-    packages: [identity],
-    entries: await readEntries(repositoryRoot, pkg),
-  })
+  return buildCollection('package', repositoryRoot, [pkg])
 }
 
 /** Workspace collection: every manifest package, read from source manifests. */
@@ -196,18 +237,30 @@ export async function buildWorkspaceCollection(
   repositoryRoot,
   packages = workspacePackages,
 ) {
-  const manifestPackages = await listManifestPackages(repositoryRoot, packages)
-  const identities = []
-  const entries = []
-  for (const pkg of manifestPackages) {
-    identities.push(await readPackageIdentity(repositoryRoot, pkg))
-    entries.push(...(await readEntries(repositoryRoot, pkg)))
-  }
-  return buildManifestCollection({
-    scope: 'workspace',
-    packages: identities,
-    entries,
+  return buildCollection(
+    'workspace',
+    repositoryRoot,
+    await listManifestPackages(repositoryRoot, packages),
+  )
+}
+
+async function buildCollection(scope, repositoryRoot, packages) {
+  const contents = await Promise.all(
+    packages.map((pkg) => readPackageContent(repositoryRoot, pkg)),
+  )
+  const { collection, violations } = buildManifestCollection({
+    scope,
+    packages: contents.map(({ identity }) => identity),
+    entries: contents.flatMap(({ entries }) => entries),
+    composables: contents.flatMap(({ composables }) => composables),
   })
+  return {
+    collection,
+    violations: [
+      ...contents.flatMap((content) => content.violations),
+      ...violations,
+    ],
+  }
 }
 
 /**
@@ -294,9 +347,50 @@ async function checkBuiltFile(path, label, built, validate) {
 }
 
 /**
+ * Compare a package collection with the declarations consumers compile
+ * against, so the recorded API is the published one and not only the source.
+ */
+async function checkBuiltApi(repositoryRoot, pkg, { collection }) {
+  const [identity] = collection.packages
+  if (!identity.exports) return []
+  const entry = join(repositoryRoot, 'packages', pkg.directory, BUILT_ENTRY)
+  if (!(await fileExists(entry))) {
+    return [`${pkg.name} ${BUILT_ENTRY} is missing. Run pnpm build`]
+  }
+
+  const label = `${pkg.name} ${COLLECTION_EXPORT_TARGET}`
+  const built = readPackageApi({
+    entry,
+    packageName: pkg.name,
+    manifests: collection.components,
+  })
+  const describe = (exports, composables) =>
+    new Map([
+      ...exports.map((name) => [name, name]),
+      ...composables.map((record) => [record.name, JSON.stringify(record)]),
+    ])
+  const recorded = describe(identity.exports, collection.composables ?? [])
+  const published = describe(built.exports, built.composables)
+  return [...new Set([...recorded.keys(), ...published.keys()])]
+    .sort()
+    .flatMap((name) => {
+      if (!recorded.has(name)) {
+        return `${label} does not list ${name}, which ${BUILT_ENTRY} exports`
+      }
+      if (!published.has(name)) {
+        return `${label} lists ${name}, which ${BUILT_ENTRY} does not export`
+      }
+      return recorded.get(name) === published.get(name)
+        ? []
+        : `${label} describes ${name} differently than ${BUILT_ENTRY}`
+    })
+}
+
+/**
  * Post-build gate used by `pnpm published-exports`: every manifest package
  * exports `./manifest.json` -> `./dist/manifest.json`, the built files validate
- * against the collection schema, and they match the checked-in manifests.
+ * against the collection schema, they match the checked-in manifests, and the
+ * recorded exports and composables match the built declarations.
  */
 export async function checkBuiltCollections(
   repositoryRoot,
@@ -315,13 +409,15 @@ export async function checkBuiltCollections(
         `${pkg.name} must export "${COLLECTION_EXPORT}": "${COLLECTION_EXPORT_TARGET}" because it has component manifests`,
       )
     }
+    const built = await buildPackageCollection(repositoryRoot, pkg)
     violations.push(
       ...(await checkBuiltFile(
         packageCollectionPath(repositoryRoot, pkg),
         `${pkg.name} ${COLLECTION_EXPORT_TARGET}`,
-        await buildPackageCollection(repositoryRoot, pkg),
+        built,
         validate,
       )),
+      ...(await checkBuiltApi(repositoryRoot, pkg, built)),
     )
   }
 

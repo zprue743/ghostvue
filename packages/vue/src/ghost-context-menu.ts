@@ -228,15 +228,19 @@ export interface GhostContextMenuRadioItemExposed {
 export interface UseGhostContextMenuOptions {
   open?: MaybeRefOrGetter<boolean | undefined>
   defaultOpen?: MaybeRefOrGetter<boolean | undefined>
+  /** Called with the open state that was asked for. */
   onOpenChange?: (open: boolean) => void
 }
 
 /** Reactive state and helpers returned by {@link useGhostContextMenu}. */
 export interface UseGhostContextMenuReturn {
+  /** Whether it is open. */
   isOpen: Ref<boolean>
   open: () => void
   close: () => void
+  /** Id for the element that opens it. */
   triggerId: ComputedRef<string>
+  /** Id for the content element. */
   contentId: ComputedRef<string>
   /**
    * Last pointer position passed to {@link UseGhostContextMenuReturn.openAtPointer},

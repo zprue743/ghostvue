@@ -1,3 +1,5 @@
+import type { ComposableRecord } from './package-api.js'
+
 export const COLLECTION_SCHEMA_VERSION: string
 export const COLLECTION_EXPORT: './manifest.json'
 export const COLLECTION_EXPORT_TARGET: './dist/manifest.json'
@@ -11,6 +13,8 @@ export interface CollectionPackageSpec {
 export interface CollectionPackageIdentity {
   name: string
   version: string
+  importPaths?: string[]
+  exports?: string[]
 }
 
 export interface ManifestCollection {
@@ -18,6 +22,7 @@ export interface ManifestCollection {
   scope: 'package' | 'workspace'
   packages: CollectionPackageIdentity[]
   components: Record<string, unknown>[]
+  composables?: ComposableRecord[]
 }
 
 export interface ManifestCollectionEntry {
@@ -43,6 +48,7 @@ export function buildManifestCollection(input: {
   scope: 'package' | 'workspace'
   packages: CollectionPackageIdentity[]
   entries: ManifestCollectionEntry[]
+  composables?: ComposableRecord[]
 }): BuiltCollection
 export function buildPackageCollection(
   repositoryRoot: string,

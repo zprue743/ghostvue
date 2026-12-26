@@ -1,17 +1,26 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostCheckboxGroup",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostCheckboxGroup with fieldset reset and vertical stack spacing. Adds no visual props or per-component tokens.",
   "summary": "Styled checkbox group with vertical spacing.",
+  "relations": {
+    "family": "checkbox-group",
+    "root": "GhostCheckboxGroup",
+    "wraps": {
+      "name": "GhostCheckboxGroup",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Member checkboxes, labels, legend, descriptions, and non-member content."
     }

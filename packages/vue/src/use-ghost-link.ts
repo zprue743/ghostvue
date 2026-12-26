@@ -18,11 +18,17 @@ export interface GhostLinkRootProps {
 
 /** Styling hooks, disabled navigation, and safe `rel` for `target="_blank"`. */
 export function useGhostLink(options: UseGhostLinkOptions = {}): {
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
+  /** Whether the root is a native `a` element. */
   isNativeAnchor: ComputedRef<boolean>
+  /** Whether the root is a component, such as a router link. */
   isComponentHost: ComputedRef<boolean>
+  /** Whether to show the external link mark. */
   showExternalIndicator: ComputedRef<boolean>
+  /** Whether to say that the link opens in a new tab. */
   showNewTabHint: ComputedRef<boolean>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostLinkRootProps>
 } {
   const isDisabled = computed(() => Boolean(toValue(options.disabled)))

@@ -73,8 +73,8 @@ unresolvedQuestions: []
 > **Amendment** ([approved
 > 2026-12-25](https://github.com/zprue743/ghostvue/pull/1111) by @zprue743):
 > typing on a cell starts its editor (implemented), and a cell can hold buttons,
-> selects and other controls without adding `Tab` stops (not implemented yet).
-> Both are opt-in. See the [Cell entry amendment](#grid-cell-entry-amendment).
+> selects and other controls without adding `Tab` stops (implemented). Both are
+> opt-in. See the [Cell entry amendment](#grid-cell-entry-amendment).
 
 ## Purpose and user problems
 
@@ -134,9 +134,9 @@ It defines:
   header actions need a later design that preserves the grid's single `Tab`
   stop ([G5](#grid-keyboard-decisions)).
 - Links, buttons, and other widgets embedded in cells. `0.3.0` supports display
-  content and the specified single-line editor only. Embedded widgets wait for
-  a keyboard contract for reaching, operating, and leaving them
-  ([G4](#grid-keyboard-decisions)).
+  content and the specified single-line editor only
+  ([G4](#grid-keyboard-decisions)). They came later as an opt-in per column:
+  [Controls inside cells](#grid-cell-controls).
 - A themed `GhostDataGrid` component in `@ghostvue/themes`. No themed
   wrapper is planned. An opt-in recipe stylesheet for the headless grid is
   approved separately; see the
@@ -676,8 +676,8 @@ ignored.
   first column in reading order. `Enter` and `F2` on a read-only row header
   leave focus on it.
 - **Cell content.** A cell holds display content or the specified single-line
-  editor. Links, buttons, and other widgets inside cells are not supported in
-  `0.3.0` (see [Non-goals](#non-goals)).
+  editor. A `controls` column holds links, buttons and other widgets instead
+  ([Controls inside cells](#grid-cell-controls)).
 - **Column headers.** Plain column headers provide the cell's column label
   and are never focused by grid navigation. They contain no controls in
   `0.3.0`. A sorting control for the grid sits outside the grid in normal page
@@ -766,7 +766,8 @@ scrolling the page) still apply, and an `Escape` in navigation mode still
 reaches an enclosing dialog. They never change the active cell, open an
 editor, or change the cell's value. Other keys not listed in the table are also
 left to the browser. With [`editOnType`](#grid-type-to-edit), printable
-characters, `Delete` and `Backspace` open the editor on an editable cell.
+characters, `Delete` and `Backspace` open the editor on an editable cell. While
+a [control in a cell](#grid-cell-controls) has focus, its keys belong to it.
 
 ### Pointer activation {#grid-keyboard-pointer-activation}
 
@@ -1274,7 +1275,8 @@ this list records where.
    ([Unhandled keys](#grid-keyboard-unhandled-keys)). An app can opt in to more
    with [`editOnType`](#grid-type-to-edit).
 4. **G4: In-cell controls.** Display content and the single-line editor only;
-   embedded widgets are deferred ([Non-goals](#non-goals)).
+   embedded widgets are deferred ([Non-goals](#non-goals)). A column can now opt
+   in with [`controls`](#grid-cell-controls).
 5. **G5: Header controls.** Plain column headers; any sorting control sits
    outside the grid in page `Tab` order ([Non-goals](#non-goals),
    [Semantics](#grid-keyboard-semantics)).
@@ -2269,10 +2271,8 @@ The build PR adds:
 > [!NOTE]
 > **Approved 2026-12-25** by @zprue743 in [PR
 > #1111](https://github.com/zprue743/ghostvue/pull/1111). Each part ships as its
-> own change. [Type to edit](#grid-type-to-edit) is implemented. Until
-> [controls inside cells](#grid-cell-controls) ship,
-> [G4](#grid-keyboard-decisions) and the [non-goals](#non-goals) describe them.
-> The approval covers the two additions below, not the
+> own change. **Implemented**: [type to edit](#grid-type-to-edit) and
+> [controls inside cells](#grid-cell-controls). The approval covers the two additions below, not the
 > [ideas left on hold](#grid-cell-entry-on-hold).
 
 ### What was considered {#grid-cell-entry-considered}

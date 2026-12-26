@@ -1,11 +1,27 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostListbox",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Standalone, always-visible role=\"listbox\" (WAI-ARIA APG listbox) with single or multiple selection. One Tab stop rendered as tabindex (no aria-activedescendant), arrow / Home / End / typeahead movement, the APG multi-select keys, desktop-style pointer ranges with selectionBehavior, focus recovery when options are removed, and a context-menu handshake inside GhostContextMenuTrigger focus-target=\"descendant\". Requires aria-label or aria-labelledby.",
   "summary": "Always-visible list for picking one or more options.",
+  "relations": {
+    "family": "listbox",
+    "root": "GhostListbox",
+    "members": [
+      "GhostListboxOption",
+      "GhostListboxGroup",
+      "GhostListboxLabel"
+    ]
+  },
+  "typeParameters": [
+    {
+      "name": "Multiple",
+      "constraint": "boolean",
+      "description": "Inferred from `multiple`."
+    }
+  ],
   "props": [
     {
       "name": "as",
@@ -89,6 +105,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostListboxSlotProps",
       "props": [
         {
           "name": "activeValue",
@@ -129,6 +147,25 @@
       "type": "(value: string, options?: FocusOptions) => boolean",
       "description": "Moves the tab stop and DOM focus to the option with `value` and scrolls\nit into view (`block: 'nearest'`) unless `options.preventScroll` is set.\nReturns `false` when that option is not mounted or is disabled. Never\nchanges the selection."
     }
+  ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST030",
+    "GHOST031",
+    "GHOST034",
+    "GHOST037",
+    "GHOST038"
   ],
   "styling": {
     "parts": [

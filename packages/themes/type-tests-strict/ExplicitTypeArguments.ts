@@ -7,6 +7,7 @@ import { h } from 'vue'
 
 import {
   GhostCalendar,
+  GhostCombobox,
   GhostDatePicker,
   GhostSelect,
   GhostSlider,
@@ -72,6 +73,14 @@ export const rangePicker = h(GhostDatePicker<'range'>, {
 // @ts-expect-error `GhostDatePicker<'range'>` needs `selectionMode`.
 export const singleAsRangePicker = h(GhostDatePicker<'range'>, {})
 
+// `GhostCombobox<true>` emits `string[]` only with `multiple`.
+export const people = h(GhostCombobox<true>, {
+  multiple: true,
+  'onUpdate:modelValue': onLabels,
+})
+// @ts-expect-error `GhostCombobox<true>` needs `multiple`.
+export const personAsPeople = h(GhostCombobox<true>, {})
+
 // Type arguments that do not narrow the payload add no requirement.
 export const scalar = h(GhostSelect<false>, { name: 'region' })
 export const eitherMode = h(GhostSelect<boolean>, { name: 'labels' })
@@ -80,6 +89,9 @@ export const optionalSeed = h(GhostSelect<false, string | undefined>, {
 })
 export const single = h(GhostSlider<false>, {})
 export const eitherShape = h(GhostSlider<boolean>, {})
+export const person = h(GhostCombobox<false>, {})
+export const personOrPeople = h(GhostCombobox<boolean>, {})
+export const inferredCombobox = h(GhostCombobox, { multiple: true })
 export const inferredSelect = h(GhostSelect, { defaultValue: 'us-east' })
 export const inferredSlider = h(GhostSlider, { range: true })
 export const inferredTree = h(GhostTree, { selectionMode: 'multiple' })

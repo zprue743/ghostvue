@@ -1,11 +1,26 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostForm",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless Standard Schema v1 form container backed by useGhostForm. Manages progressive field and form error visibility, async validation epochs, submit locking, focus-on-invalid recovery, and native form reset coordination.",
   "summary": "Form that validates input and shows errors at the right time.",
+  "relations": {
+    "family": "form",
+    "root": "GhostForm"
+  },
+  "typeParameters": [
+    {
+      "name": "TSchema",
+      "constraint": "StandardSchemaV1",
+      "description": "Inferred from `schema`."
+    },
+    {
+      "name": "TValues",
+      "description": "Inferred from `values`, `onSubmit`, `onInvalid`."
+    }
+  ],
   "props": [
     {
       "name": "focusInvalidOnSubmit",
@@ -89,7 +104,145 @@
   "slots": [
     {
       "name": "default",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostFormSlotProps<TSchema, TValues>",
+      "props": [
+        {
+          "name": "blurField",
+          "type": "(path: GhostFormFieldPath<TValues>) => void",
+          "description": "Reports that a field lost focus."
+        },
+        {
+          "name": "clearErrors",
+          "type": "(path?: GhostFormFieldPath<TValues>) => void",
+          "description": "Clears the messages of one field, or all of them."
+        },
+        {
+          "name": "fieldErrors",
+          "type": "Readonly<Record<string, readonly string[]>>",
+          "description": "Messages by field path, from the schema, the controls and `setFieldErrors`."
+        },
+        {
+          "name": "fieldProps",
+          "type": "(path: GhostFormFieldPath<TValues>) => GhostFormFieldBindings",
+          "description": "Bindings for the control of a field."
+        },
+        {
+          "name": "formErrors",
+          "type": "readonly string[]",
+          "description": "Messages that belong to no single field."
+        },
+        {
+          "name": "getFieldError",
+          "type": "(path: GhostFormFieldPath<TValues>) => string | undefined",
+          "description": "First message of a field, or `undefined`."
+        },
+        {
+          "name": "getFieldErrors",
+          "type": "(path: GhostFormFieldPath<TValues>) => readonly string[]",
+          "description": "Every message of a field."
+        },
+        {
+          "name": "getFieldIssues",
+          "type": "(path: GhostFormFieldPath<TValues>) => readonly StandardSchemaV1.Issue[]",
+          "description": "Issues of a field, from the schema and its control."
+        },
+        {
+          "name": "hasSubmitted",
+          "type": "boolean",
+          "description": "The form was submitted or validated since mount or reset."
+        },
+        {
+          "name": "isDirty",
+          "type": "boolean",
+          "description": "Any value differs from its initial value."
+        },
+        {
+          "name": "isFieldDirty",
+          "type": "(path: GhostFormFieldPath<TValues>) => boolean",
+          "description": "Whether a field's value differs from its initial value."
+        },
+        {
+          "name": "isFieldInvalid",
+          "type": "(path: GhostFormFieldPath<TValues>) => boolean",
+          "description": "Whether a field has a message."
+        },
+        {
+          "name": "isFieldTouched",
+          "type": "(path: GhostFormFieldPath<TValues>) => boolean",
+          "description": "Whether a field lost focus or was marked with `touchField`."
+        },
+        {
+          "name": "isInvalid",
+          "type": "boolean",
+          "description": "At least one field or form message is present."
+        },
+        {
+          "name": "isPending",
+          "type": "boolean",
+          "description": "Validation or submission is running."
+        },
+        {
+          "name": "isSubmitting",
+          "type": "boolean",
+          "description": "A submit attempt is running: its validation or the `onSubmit` handler."
+        },
+        {
+          "name": "issues",
+          "type": "readonly StandardSchemaV1.Issue[]",
+          "description": "Issues of the last validation and of the controls."
+        },
+        {
+          "name": "isValid",
+          "type": "boolean",
+          "description": "No message is present. Also `true` before the first validation."
+        },
+        {
+          "name": "isValidating",
+          "type": "boolean",
+          "description": "A validation is running."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "description": "Clears messages, touched and dirty state and calls `onReset`, where the app restores its values."
+        },
+        {
+          "name": "setFieldErrors",
+          "type": "(path: (string & {}) | GhostFormFieldPath<TValues>, messages: readonly string[]) => void",
+          "description": "Shows messages from outside the schema on a field, such as a server's."
+        },
+        {
+          "name": "setFormErrors",
+          "type": "(messages: readonly string[]) => void",
+          "description": "Shows messages that belong to no single field."
+        },
+        {
+          "name": "submit",
+          "type": "(event?: SubmitEvent | null) => Promise<GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>",
+          "description": "Validates, then calls `onSubmit` or `onInvalid`."
+        },
+        {
+          "name": "submitCount",
+          "type": "number",
+          "description": "Number of submit attempts since mount or reset."
+        },
+        {
+          "name": "touchField",
+          "type": "(path: GhostFormFieldPath<TValues>) => void",
+          "description": "Marks a field as touched."
+        },
+        {
+          "name": "validate",
+          "type": "() => Promise<GhostFormValidateResult<StandardSchemaV1.InferOutput<TSchema>>>",
+          "description": "Validates every value."
+        },
+        {
+          "name": "validateField",
+          "type": "(path: GhostFormFieldPath<TValues>) => Promise<readonly StandardSchemaV1.Issue[]>",
+          "description": "Validates and returns the issues of one field."
+        }
+      ],
       "description": "Form controls, GhostField instances, and action buttons receiving GhostFormSlotProps."
     }
   ],
@@ -143,6 +296,18 @@
       "description": "Marks `path` revealed, runs schema validation, updates only revealed\npaths, and resolves with `path`'s resulting issues."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "form"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {
