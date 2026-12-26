@@ -1,3 +1,13 @@
+import type {
+  GanttDependency,
+  GanttEditRequest,
+  GanttRange,
+  GanttSchedule,
+  GanttScheduledDates,
+  GanttTask,
+  GanttTaskError,
+  GanttTaskId,
+} from '@ghostvue/core/gantt'
 import type { CalendarDate } from '@internationalized/date'
 
 import type { GhostPortalTarget } from './ghost-portal'
@@ -5,68 +15,24 @@ import type { GhostPortalTarget } from './ghost-portal'
 /*
  * Public GhostGantt contracts (docs/components/gantt-spec.md, "Types (exact
  * contracts)"). Every date is a `CalendarDate`: the chart never reads a time,
- * an instant, or the viewer's time zone.
+ * an instant, or the viewer's time zone. The records and requests live in
+ * `@ghostvue/core/gantt`, so a server can use them.
  */
-
-/** Stable task identity. Never an array index or DOM position. */
-export type GanttTaskId = string
-
-/**
- * Calendar dates a task occupies. `finish` is inclusive: June 1–3 occupies
- * three days. A one-day task has `start` equal to `finish` and is still a
- * span, distinct from a milestone.
- */
-export interface GanttSpan {
-  readonly kind: 'span'
-  readonly start: CalendarDate
-  readonly finish: CalendarDate
-}
-
-/** A zero-duration point on one calendar date. */
-export interface GanttMilestone {
-  readonly kind: 'milestone'
-  readonly date: CalendarDate
-}
-
-/** A task without dates. It has a row but no bar. */
-export interface GanttUnscheduled {
-  readonly kind: 'unscheduled'
-}
-
-/** Dates a task can be proposed to have: a span or a milestone. */
-export type GanttScheduledDates = GanttSpan | GanttMilestone
-
-/** Every schedule a task can have, including none. */
-export type GanttSchedule = GanttScheduledDates | GanttUnscheduled
-
-/** One app-owned row. Read by reference; never cloned or mutated. */
-export interface GanttTask {
-  /** Unique, stable ID. Identity for focus, selection, gestures, and errors. */
-  readonly id: GanttTaskId
-  /** Parent task ID, or `null`/omitted for a root row. */
-  readonly parentId?: GanttTaskId | null
-  /** Plain text title. Row name and announcement subject. */
-  readonly title: string
-  /**
-   * App-supplied dates. A parent's span is supplied by the app (a roll-up or
-   * an independently committed window); the chart never derives it.
-   */
-  readonly schedule: GanttSchedule
-  /** Whether Edit dates and gestures are available for this row. @default false */
-  readonly editable?: boolean
-  /**
-   * Completion from 0 to 100, drawn in the bar of a span and described with the
-   * row. Omit it when it is not known.
-   */
-  readonly progress?: number
-  /**
-   * Dates to compare with, such as the approved plan. Display only: they are
-   * drawn beside the task's own dates and described with the row.
-   */
-  readonly baseline?: GanttScheduledDates
-  /** Opaque consumer metadata; the chart never reads it. */
-  readonly meta?: Readonly<Record<string, unknown>>
-}
+export type {
+  GanttDependency,
+  GanttDependencyType,
+  GanttEditIntent,
+  GanttEditRequest,
+  GanttMilestone,
+  GanttRange,
+  GanttSchedule,
+  GanttScheduledDates,
+  GanttSpan,
+  GanttTask,
+  GanttTaskError,
+  GanttTaskId,
+  GanttUnscheduled,
+} from '@ghostvue/core/gantt'
 
 /**
  * Attributes for a task's row. Only `class` and `data-*` names are accepted,
@@ -78,61 +44,6 @@ export interface GanttTaskAttrs {
     string | readonly string[] | Readonly<Record<string, boolean>> | undefined
   readonly [name: `data-${string}`]:
     string | number | boolean | null | undefined
-}
-
-/** Which edge of the predecessor is linked to which edge of the successor. */
-export type GanttDependencyType =
-  'finish-to-start' | 'start-to-start' | 'finish-to-finish' | 'start-to-finish'
-
-/** One app-owned link between two tasks. */
-export interface GanttDependency {
-  /** Unique, stable ID. */
-  readonly id: string
-  readonly type: GanttDependencyType
-  /** Task that comes first. May name a task that is not in `tasks`. */
-  readonly predecessorId: GanttTaskId
-  /** Task that depends on it. May name a task that is not in `tasks`. */
-  readonly successorId: GanttTaskId
-  /**
-   * Whole calendar days added to the link. Positive is lag, negative is lead.
-   * With 0, a finish-to-start successor starts the day after the finish, and
-   * the two dates of any other type are the same day. Text only: the chart
-   * never checks or moves a date by it.
-   * @default 0
-   */
-  readonly lagDays?: number
-}
-
-/** Inclusive visible date range of the timeline. App-owned. */
-export interface GanttRange {
-  readonly start: CalendarDate
-  readonly finish: CalendarDate
-}
-
-/**
- * What the planner changed, derived from the authoritative schedule and the
- * proposed dates (see "Intent derivation" in the specification).
- */
-export type GanttEditIntent =
-  'move' | 'change-start' | 'change-finish' | 'change-dates' | 'schedule'
-
-/** The single proposal emitted for a completed, changed edit. */
-export interface GanttEditRequest {
-  readonly taskId: GanttTaskId
-  readonly intent: GanttEditIntent
-  /** Proposed dates; the same `kind` as the authoritative schedule, or a span for `schedule`. */
-  readonly proposed: GanttScheduledDates
-}
-
-/**
- * App-controlled rejection or validation message for one task. Entries are
- * compared by object identity: a new entry object is a new rejection, even
- * when its message text repeats an earlier one.
- */
-export interface GanttTaskError {
-  readonly taskId: GanttTaskId
-  /** Complete, localized sentence. Shown visibly; announced once per entry object. */
-  readonly message: string
 }
 
 /** The kind of gesture an announcement is about. */

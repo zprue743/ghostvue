@@ -19,6 +19,7 @@ There is no `@ghostvue/core` root import.
 | -------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------- |
 | `@ghostvue/core/board`     | Groups cards into columns and checks a move                                 | [GhostBoard](../components/board.md)                |
 | `@ghostvue/core/diff`      | Compares two texts line by line                                             | [GhostDiff](../components/diff.md)                  |
+| `@ghostvue/core/gantt`     | Checks a date change, the task tree and dependencies                        | [GhostGantt](../components/gantt.md)                |
 | `@ghostvue/core/query`     | Checks a filter, and tells whether a record matches it                      | [GhostQueryBuilder](../components/query-builder.md) |
 | `@ghostvue/core/scheduler` | Finds overlaps, lays out a day, and checks typed times across clock changes | [GhostScheduler](../components/scheduler.md)        |
 
@@ -187,3 +188,51 @@ export async function reschedule(
   offset.
 - `buildSchedulerRequest` moves an event to a new start and keeps its elapsed
   length, also across a clock change.
+
+## Check a Gantt edit {#gantt}
+
+`GhostGantt` proposes new dates for one task, and your application saves them. A
+server can check the request against the task as it is now. Dates travel as
+`YYYY-MM-DD` text in JSON, so turn them into `CalendarDate` values first:
+
+```ts
+import {
+  deriveGanttEditIntent,
+  effectiveGanttSchedule,
+  isValidGanttRange,
+  parseDate,
+  type GanttSpan,
+} from '@ghostvue/core/gantt'
+
+export async function changeDates(
+  taskId: string,
+  body: { start: string; finish: string },
+): Promise<{ status: 'saved' | 'unchanged' | 'rejected' }> {
+  const proposed: GanttSpan = {
+    kind: 'span',
+    start: parseDate(body.start),
+    finish: parseDate(body.finish),
+  }
+  const task = await loadTask(taskId)
+  if (!task?.editable || !isValidGanttRange(proposed)) {
+    return { status: 'rejected' }
+  }
+  const intent = deriveGanttEditIntent(effectiveGanttSchedule(task), proposed)
+  if (!intent) return { status: 'unchanged' }
+  await saveDates(taskId, proposed, intent)
+  return { status: 'saved' }
+}
+```
+
+- `finish` is inclusive: June 1 to June 3 is three days. `parseDate` throws for
+  text that is not a calendar date.
+- `deriveGanttEditIntent` tells what the edit did, for example `move` or
+  `change-finish`. Work it out on the server instead of trusting the request,
+  because the task may have changed in the meantime.
+- `buildGanttHierarchy` puts the tasks in display order and lists repeated ids,
+  missing parents and loops in `problems`. Use it to find the parents whose
+  dates you roll up.
+- `checkGanttDependencies` lists repeated ids, unknown types and lags that are
+  not whole days. It does not check dates or loops, and neither does the chart:
+  `GANTT_DEPENDENCY_EDGES` tells which edges a type links, so that you can apply
+  your own rule.

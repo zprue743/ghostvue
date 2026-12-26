@@ -11,6 +11,13 @@ import {
   type GhostLineDiffRow,
 } from '@ghostvue/core/diff'
 import {
+  deriveGanttEditIntent,
+  effectiveGanttSchedule,
+  parseDate,
+  type GanttEditIntent,
+  type GanttTask,
+} from '@ghostvue/core/gantt'
+import {
   defineQueryFields,
   matchQueryExpression,
   validateQueryExpression,
@@ -65,6 +72,19 @@ export function canMove(
     board.entryById.has(cardId) &&
     isValidBoardPlacement(board, cardId, toColumnId, placement)
   )
+}
+
+/** What a planning server does with new dates for a task. */
+export function editIntent(
+  task: GanttTask,
+  start: string,
+  finish: string,
+): GanttEditIntent | undefined {
+  return deriveGanttEditIntent(effectiveGanttSchedule(task), {
+    kind: 'span',
+    start: parseDate(start),
+    finish: parseDate(finish),
+  })
 }
 
 /** What a booking server does with a proposed time. */

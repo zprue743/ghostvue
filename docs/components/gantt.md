@@ -114,6 +114,9 @@ The chart keeps showing the authoritative dates until you answer. Answer
   not moved. The planner can open Edit dates again; the dialog shows the
   message too.
 
+A server can check the request with the same rules, with
+[`@ghostvue/core/gantt`](../tooling/core.md#gantt).
+
 When you accept a retry for a task that has an error, remove its entry in the
 same update as the revised dates. The chart never hides or clears your
 messages.

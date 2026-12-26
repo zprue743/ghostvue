@@ -20,6 +20,10 @@
       "types": "./dist/diff.d.ts",
       "import": "./dist/diff.js"
     },
+    "./gantt": {
+      "types": "./dist/gantt.d.ts",
+      "import": "./dist/gantt.js"
+    },
     "./query": {
       "types": "./dist/query.d.ts",
       "import": "./dist/query.js"
@@ -55,6 +59,9 @@
       ],
       "diff": [
         "./dist/diff.d.ts"
+      ],
+      "gantt": [
+        "./dist/gantt.d.ts"
       ],
       "query": [
         "./dist/query.d.ts"
