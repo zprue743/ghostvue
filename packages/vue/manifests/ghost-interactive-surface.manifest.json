@@ -86,19 +86,19 @@
     "cssProperties": [
       {
         "name": "--ghost-pointer-x",
-        "description": "Pointer x in CSS pixels, written imperatively on the host."
+        "description": "Pointer x in CSS pixels from the left edge, written imperatively on the host. Starts at the center and keeps its last value when the pointer leaves."
       },
       {
         "name": "--ghost-pointer-y",
-        "description": "Pointer y in CSS pixels, written imperatively on the host."
+        "description": "Pointer y in CSS pixels from the top edge, written imperatively on the host. Starts at the center and keeps its last value when the pointer leaves."
       },
       {
         "name": "--ghost-pointer-nx",
-        "description": "Unitless pointer x from -0.5 to 0.5."
+        "description": "Unitless pointer x from -0.5 to 0.5. Returns to 0 when the pointer leaves."
       },
       {
         "name": "--ghost-pointer-ny",
-        "description": "Unitless pointer y from -0.5 to 0.5."
+        "description": "Unitless pointer y from -0.5 to 0.5. Returns to 0 when the pointer leaves."
       }
     ]
   },

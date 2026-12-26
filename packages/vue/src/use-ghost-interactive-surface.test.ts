@@ -13,6 +13,7 @@ afterEach(() => {
   }
   attached.length = 0
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 function stubPointerMedia(options: {
@@ -114,8 +115,148 @@ describe('useGhostInteractiveSurface', () => {
     await nextTick()
 
     expect(rootProps.value['data-state']).toBe('idle')
+    // The glow fades where the pointer left; a tilt on nx/ny settles flat.
+    expect(element.style.getPropertyValue('--ghost-pointer-x')).toBe('40px')
+    expect(element.style.getPropertyValue('--ghost-pointer-y')).toBe('25px')
     expect(element.style.getPropertyValue('--ghost-pointer-nx')).toBe('0')
     expect(element.style.getPropertyValue('--ghost-pointer-ny')).toBe('0')
+  })
+
+  /** Net listeners by event type added to `target` from now on. */
+  function countListeners(target: EventTarget) {
+    const counts = new Map<string, number>()
+    const change = (type: string, by: number) => {
+      counts.set(type, (counts.get(type) ?? 0) + by)
+    }
+    const add = target.addEventListener.bind(target)
+    const remove = target.removeEventListener.bind(target)
+    vi.spyOn(target, 'addEventListener').mockImplementation(
+      (type: string, ...rest: [EventListener, boolean?]) => {
+        change(type, 1)
+        add(type, ...rest)
+      },
+    )
+    vi.spyOn(target, 'removeEventListener').mockImplementation(
+      (type: string, ...rest: [EventListener, boolean?]) => {
+        change(type, -1)
+        remove(type, ...rest)
+      },
+    )
+    return (type: string) => counts.get(type) ?? 0
+  }
+
+  it('watches the page only while the pointer is over a surface', async () => {
+    stubPointerMedia({})
+    const onWindow = countListeners(window)
+    const onDocument = countListeners(document)
+    const pageListeners = () => [
+      onWindow('scroll'),
+      onWindow('resize'),
+      onDocument('visibilitychange'),
+    ]
+    const Surface = defineComponent({
+      setup() {
+        const host = ref<HTMLElement | null>(null)
+        const { rootProps } = useGhostInteractiveSurface(host)
+        return () => h('div', { ref: host, ...rootProps.value }, 'Card')
+      },
+    })
+    const wrapper = mountSurface(
+      () => undefined,
+      () =>
+        h(
+          'section',
+          [...Array(50).keys()].map((key) => h(Surface, { key })),
+        ),
+    )
+    await nextTick()
+    const surfaces = wrapper.findAll('div').map(({ element }) => element)
+    expect(surfaces).toHaveLength(50)
+    expect(pageListeners()).toEqual([0, 0, 0])
+
+    for (const element of surfaces) {
+      element.dispatchEvent(new PointerEvent('pointerenter'))
+      element.dispatchEvent(new PointerEvent('pointermove'))
+      expect(pageListeners()).toEqual([1, 1, 1])
+      element.dispatchEvent(new PointerEvent('pointerleave'))
+      expect(pageListeners()).toEqual([0, 0, 0])
+    }
+
+    // Unmounting under the pointer never sees a pointerleave.
+    surfaces[0]?.dispatchEvent(new PointerEvent('pointerenter'))
+    expect(pageListeners()).toEqual([1, 1, 1])
+    wrapper.unmount()
+    attached.length = 0
+    expect(pageListeners()).toEqual([0, 0, 0])
+  })
+
+  it('moves the glow when the page scrolls under a still pointer', async () => {
+    stubPointerMedia({})
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      frames.push(callback),
+    )
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    const host = ref<HTMLElement | null>(null)
+    let rootProps!: ReturnType<typeof useGhostInteractiveSurface>['rootProps']
+    const wrapper = mountSurface(
+      () => {
+        ;({ rootProps } = useGhostInteractiveSurface(host))
+      },
+      () => h('div', { ref: host, ...rootProps.value }, 'Card'),
+    )
+    await nextTick()
+    const element = wrapper.get('div').element
+    let top = 100
+    element.getBoundingClientRect = () => new DOMRect(0, top, 200, 100)
+
+    element.dispatchEvent(
+      new PointerEvent('pointerenter', { clientX: 40, clientY: 125 }),
+    )
+    expect(element.style.getPropertyValue('--ghost-pointer-y')).toBe('25px')
+
+    top = 70
+    document.dispatchEvent(new Event('scroll'))
+    window.dispatchEvent(new Event('scroll'))
+    // Several scroll events share one frame.
+    expect(frames).toHaveLength(1)
+    frames[0]?.(0)
+    expect(element.style.getPropertyValue('--ghost-pointer-y')).toBe('55px')
+
+    element.dispatchEvent(new PointerEvent('pointerleave'))
+    top = 0
+    window.dispatchEvent(new Event('scroll'))
+    expect(frames).toHaveLength(1)
+    expect(element.style.getPropertyValue('--ghost-pointer-y')).toBe('55px')
+  })
+
+  it('turns off when reduced motion starts during tracking', async () => {
+    const { reduced } = stubPointerMedia({})
+    const onWindow = countListeners(window)
+    const host = ref<HTMLElement | null>(null)
+    let rootProps!: ReturnType<typeof useGhostInteractiveSurface>['rootProps']
+    const wrapper = mountSurface(
+      () => {
+        ;({ rootProps } = useGhostInteractiveSurface(host))
+      },
+      () => h('div', { ref: host, ...rootProps.value }, 'Card'),
+    )
+    await nextTick()
+    const element = wrapper.get('div').element
+    element.dispatchEvent(new PointerEvent('pointerenter'))
+    expect(onWindow('scroll')).toBe(1)
+
+    reduced.matches = true
+    const [, onChange] = reduced.addEventListener.mock.calls[0] as [
+      string,
+      () => void,
+    ]
+    onChange()
+    expect(rootProps.value['data-state']).toBe('off')
+    expect(onWindow('scroll')).toBe(0)
+    element.dispatchEvent(new PointerEvent('pointermove'))
+    expect(rootProps.value['data-state']).toBe('off')
+    expect(onWindow('scroll')).toBe(0)
   })
 
   it('stays off under prefers-reduced-motion', async () => {
