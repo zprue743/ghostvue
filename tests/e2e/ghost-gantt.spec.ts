@@ -4,7 +4,7 @@ import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
 import {
   expect,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundTest as test,
 } from '../support/playground'
 
@@ -59,7 +59,7 @@ async function pressAndDrag(
 
 /** The GanttReference playground section, which lists requests without applying them. */
 async function openReference(page: Page, playgroundUrl: string) {
-  await gotoPlayground(page, playgroundUrl)
+  await gotoPlaygroundSection(page, playgroundUrl, 'Gantt')
   const section = page.getByTestId('gantt-reference')
   await section.scrollIntoViewIfNeeded()
   const chart = section.getByRole('treegrid', { name: 'GhostGantt' })

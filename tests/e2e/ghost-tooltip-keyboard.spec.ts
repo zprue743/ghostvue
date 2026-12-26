@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 
 import {
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundTest,
   waitForExamplePreview,
 } from '../support'
@@ -39,7 +39,7 @@ playgroundTest.describe('GhostTooltip keyboard', () => {
   playgroundTest(
     'Escape closes a tooltip above a popover before the popover @cross-browser',
     async ({ page, playgroundUrl }) => {
-      await gotoPlayground(page, playgroundUrl)
+      await gotoPlaygroundSection(page, playgroundUrl, 'TooltipLayers')
       const popoverTrigger = page.getByTestId('tooltip-layers-popover-trigger')
       const popover = page.getByTestId('tooltip-layers-popover-content')
       const tipTrigger = page.getByTestId('tooltip-layers-popover-tip-trigger')

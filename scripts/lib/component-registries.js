@@ -10,6 +10,7 @@ import { join, posix } from 'node:path'
 import { format, resolveConfig } from 'prettier'
 import ts from 'typescript'
 
+import { propLiterals, readTypeAliases } from './prop-literals.js'
 import { replaceFile } from './replace-file.js'
 import {
   buildThemesCoverageTable,
@@ -681,8 +682,11 @@ const ESLINT_INDEX_PACKAGES = [
 
 /** @typedef {{
  *   name: string
- *   props?: { name: string }[]
- *   models?: { prop: string }[]
+ *   status?: string
+ *   description?: string
+ *   props?: { name: string, type: string, description: string, deprecated?: boolean }[]
+ *   models?: { prop: string, event: string }[]
+ *   events?: { name: string }[]
  *   slots?: { name: string }[]
  *   host?: { kind: string, element?: string, attributesPart?: string }
  * }} ManifestContract
@@ -762,8 +766,30 @@ function eslintHost(sources) {
 }
 
 /**
- * Static usage contract for `@ghostvue/eslint-plugin`: prop, v-model, and slot
- * names and the host element per package and component, plus the docs page slug.
+ * Deprecated API of a component with the description that names its
+ * replacement, or `undefined`, so an index without any stays unchanged.
+ *
+ * @param {(ManifestContract | undefined)[]} sources Own manifest first.
+ */
+function eslintDeprecations(sources) {
+  const [own] = sources
+  const component =
+    own?.status === 'deprecated' ? (own.description ?? null) : null
+  const props = Object.fromEntries(
+    sources
+      .flatMap((source) => source?.props ?? [])
+      .filter((prop) => prop.deprecated)
+      .map((prop) => [prop.name, prop.description]),
+  )
+  return component === null && Object.keys(props).length === 0
+    ? undefined
+    : { component, props }
+}
+
+/**
+ * Static usage contract for `@ghostvue/eslint-plugin`: prop, v-model, event and
+ * slot names, literal prop values, deprecations and the host element per
+ * package and component, plus the docs page slug.
  *
  * Themed manifests are hand-written and list only what the wrapper adds, while
  * every themed wrapper sets `inheritAttrs: false` and forwards attrs and slots
@@ -796,6 +822,11 @@ async function buildEslintComponentIndex(repositoryRoot, primitives, families) {
       await readManifestContracts(repositoryRoot, pkg.manifests),
     )
   }
+  const typeAliases = await readTypeAliases(
+    ['vue', 'themes'].map((name) =>
+      join(repositoryRoot, 'packages', name, 'src'),
+    ),
+  )
   const headless = byPackage.get('@ghostvue/vue') ?? new Map()
   const themedExports = publicValueExportNames(primitives, families)[
     '@ghostvue/themes'
@@ -822,17 +853,33 @@ async function buildEslintComponentIndex(repositoryRoot, primitives, families) {
         pkg.name === '@ghostvue/themes' && headless.has(name)
           ? [own, headless.get(name)]
           : [own]
+      // The wrapper's entry replaces the headless one with the same name.
+      const props = new Map(
+        sources
+          .toReversed()
+          .flatMap((source) => source?.props ?? [])
+          .map((prop) => [prop.name, prop]),
+      )
+      const values = sortedUnique(props.keys()).flatMap((prop) => {
+        const literals = propLiterals(props.get(prop).type, typeAliases)
+        return literals ? [[prop, literals]] : []
+      })
+      const deprecated = eslintDeprecations(sources)
       components[name] = {
-        props: sortedUnique(
-          sources.flatMap((source) =>
-            (source?.props ?? []).map((prop) => prop.name),
-          ),
-        ),
+        props: sortedUnique(props.keys()),
         models: sortedUnique(
           sources.flatMap((source) =>
             (source?.models ?? []).map((model) => model.prop),
           ),
         ),
+        events: sortedUnique(
+          sources.flatMap((source) => [
+            ...(source?.events ?? []).map((event) => event.name),
+            ...(source?.models ?? []).map((model) => model.event),
+          ]),
+        ),
+        values: Object.fromEntries(values),
+        ...(deprecated ? { deprecated } : {}),
         slots: DATA_DRIVEN_SLOT_COMPONENTS.has(name)
           ? null
           : sortedUnique(

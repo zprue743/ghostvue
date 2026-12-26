@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import { AxeBuilder } from '../support'
+import { AxeBuilder, gotoPlaygroundSection } from '../support'
 
 test.describe('GhostSelect', () => {
   test('opens, selects, and passes axe on the playground demo', async ({
@@ -10,7 +10,7 @@ test.describe('GhostSelect', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Select')
 
       const trigger = page.getByTestId('select-demo-trigger')
       const content = page.getByTestId('select-demo-content')
@@ -48,7 +48,7 @@ test.describe('GhostSelect', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Select')
 
       const trigger = page.getByTestId('select-order-trigger')
       const content = page.getByTestId('select-order-content')
@@ -125,7 +125,7 @@ test.describe('GhostSelect', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Select')
       const cases = [
         // No selection: first enabled option, or the last for ArrowUp.
         ['select-order', 'Enter', 'Apple'],
@@ -167,7 +167,7 @@ test.describe('GhostSelect', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Select')
 
       const trigger = page.getByTestId('select-multi-trigger')
       const content = page.getByTestId('select-multi-content')
