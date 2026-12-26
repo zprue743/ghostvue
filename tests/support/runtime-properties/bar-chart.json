@@ -1,0 +1,3 @@
+{
+  "--ghost-bar-chart-rows": "Set by the app: the number of rows, because CSS cannot count them. The recipe reads it without a fallback, so its row height only applies when this is set."
+}

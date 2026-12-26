@@ -12,6 +12,7 @@ import {
   watch,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostSelectContextKey,
@@ -153,6 +154,7 @@ const triggerAttrs = computed(() => {
 
   const base: Record<string, unknown> = {
     ...rest,
+    ...disabledClickGuard(isEffectivelyDisabled.value),
     id: triggerId.value,
     role: 'combobox',
     'aria-haspopup': 'listbox',

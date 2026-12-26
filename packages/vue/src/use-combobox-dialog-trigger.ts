@@ -9,6 +9,7 @@ import {
   type Ref,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import { ghostFieldContextKey } from './ghost-field'
 import { resolvePopoverHtmlElement } from './ghost-popover'
 import { invokeAttrHandler } from './invoke-attr-handler'
@@ -129,6 +130,7 @@ export function useComboboxDialogTrigger(
       isAriaTrue(attrs['aria-required'])
     return {
       ...rest,
+      ...disabledClickGuard(isDisabled.value),
       id: filled(attrs['id']) ?? context.defaultTriggerId.value,
       role: 'combobox',
       type: attrs['type'] ?? (isButton ? 'button' : undefined),

@@ -13,6 +13,7 @@ import {
   watch,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import { injectCommandPaletteContext } from './command-palette-context'
 import { logGhostCode } from './dev-codes'
 import {
@@ -156,6 +157,7 @@ const itemAttrs = computed(() => {
   const itemDisabled = context.isItemDisabled(id)
   return {
     ...attrs,
+    ...disabledClickGuard(itemDisabled),
     id: optionId.value,
     role: 'option',
     // There is no committed selection (no `modelValue`). Following the APG

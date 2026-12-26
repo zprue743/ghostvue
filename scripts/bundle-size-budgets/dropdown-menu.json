@@ -1,0 +1,19 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/dropdown-menu.css": 1200,
+    "@ghostvue/themes:GhostDropdownMenu": 1100,
+    "@ghostvue/vue:GhostDropdownMenu": 1100,
+    "@ghostvue/vue:GhostDropdownMenuCheckboxItem": 1400,
+    "@ghostvue/vue:GhostDropdownMenuContent": 16800,
+    "@ghostvue/vue:GhostDropdownMenuGroup": 500,
+    "@ghostvue/vue:GhostDropdownMenuItem": 1000,
+    "@ghostvue/vue:GhostDropdownMenuLabel": 600,
+    "@ghostvue/vue:GhostDropdownMenuRadioGroup": 1000,
+    "@ghostvue/vue:GhostDropdownMenuRadioItem": 1100,
+    "@ghostvue/vue:GhostDropdownMenuSeparator": 600,
+    "@ghostvue/vue:GhostDropdownMenuTrigger": 1500,
+    "@ghostvue/vue:GhostSubmenu": 3200,
+    "@ghostvue/vue:GhostSubmenuContent": 12400,
+    "@ghostvue/vue:GhostSubmenuTrigger": 1000
+  }
+}

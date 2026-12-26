@@ -12,6 +12,7 @@ import {
   watch,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import {
   ghostCollapsibleContextKey,
   resolveCollapsibleHtmlElement,
@@ -114,6 +115,7 @@ const triggerAttrs = computed(() => {
 
   const base: Record<string, unknown> = {
     ...rest,
+    ...disabledClickGuard(isInteractionDisabled.value),
     id: triggerId.value,
     'aria-expanded': String(context.isOpen.value),
     'aria-controls': context.contentId.value,

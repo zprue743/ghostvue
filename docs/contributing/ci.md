@@ -77,7 +77,7 @@ touches. The path list and labels live in
 | Tier          | Paths                                                                                                                                  | Accepted label                                        |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Maintainer    | `.github/`, `AGENTS.md`, `CLAUDE.md`, `docs/agents/`, the component gate, and the scripts that implement checks, release and baselines | `guarded-change-approved`                             |
-| Second review | `scripts/bundle-size-budgets.json` and Playwright snapshot directories                                                                 | `second-review-approved` or `guarded-change-approved` |
+| Second review | `scripts/bundle-size-budgets/` and Playwright snapshot directories                                                                     | `second-review-approved` or `guarded-change-approved` |
 
 Only a maintainer applies `guarded-change-approved`. A reviewer other than the
 PR's author applies `second-review-approved` after checking the posted budget

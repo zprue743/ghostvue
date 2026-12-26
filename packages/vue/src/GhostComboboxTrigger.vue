@@ -12,6 +12,7 @@ import {
   watch,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import {
   ghostComboboxContextKey,
   ghostComboboxListboxId,
@@ -71,6 +72,7 @@ const triggerAttrs = computed(() => {
   const open = context.isOpen.value
   return {
     ...rest,
+    ...disabledClickGuard(isEffectivelyDisabled.value),
     type: isNativeButtonTag.value ? (attrs['type'] ?? 'button') : attrs['type'],
     'aria-expanded': String(open),
     'aria-controls': ghostComboboxListboxId(context.contentId.value),

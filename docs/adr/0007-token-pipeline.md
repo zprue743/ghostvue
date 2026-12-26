@@ -4,7 +4,7 @@ Identifiers updated for the GhostVue rebrand (ADR 0010).
 
 - Status: accepted
 - Date: 2026-11-11
-- Decision owners: Zac Pruett, repository maintainers
+- Decision owners: @zprue743, repository maintainers
 - Supersedes in part: [ADR 0005](./0005-design-token-taxonomy.md) (CSS
   prefix, component token tier, and `light-dark()` / `data-color-scheme`
   switching)

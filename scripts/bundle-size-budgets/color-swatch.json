@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/color-swatch.css": 500,
+    "@ghostvue/themes:GhostColorSwatch": 1200,
+    "@ghostvue/vue:GhostColorSwatch": 600
+  }
+}

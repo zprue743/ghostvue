@@ -2,7 +2,7 @@
 
 **Status:** contract updated (resolved decisions below; ADR 0015 and implementation still gated on package landing)  
 **Historical key:** GHO-17 (find `GHO-17: …` in GitHub Issues)  
-**Approved direction (Zac, 2026-11-17, option A):** Local, read-only stdio MCP server with five discovery tools. Version-matched offline bundles of manifests, examples, docs, and tokens. No Vue runtime in the tooling package. HTTP transport (GHO-205), `validate_usage` (GHO-206), arbitrary file access, code execution, HTTP hosting, and npm publication of the server as a network service are **out of scope** for this release.
+**Approved direction (@zprue743, 2026-11-17, option A):** Local, read-only stdio MCP server with five discovery tools. Version-matched offline bundles of manifests, examples, docs, and tokens. No Vue runtime in the tooling package. HTTP transport (GHO-205), `validate_usage` (GHO-206), arbitrary file access, code execution, HTTP hosting, and npm publication of the server as a network service are **out of scope** for this release.
 
 **Related:** [ADR 0015](../adr/0015-mcp-server-first-release.md), [package boundaries](../architecture/package-boundaries.md), [component manifests](../architecture/component-manifest.md), [ADR 0006](../adr/0006-component-manifest-schema.md), [tokens](../architecture/tokens.md), [executable examples](../contributing/examples.md).
 
@@ -383,7 +383,7 @@ Enforce via existing manifest checker: `@ghostvue/mcp` must not list `vue`, `@gh
 
 ## 7. Dependency policy — runtime dependencies
 
-**Approved (Zac, Nov 22, 2026)** for implementation; record adoption in
+**Approved (@zprue743, Nov 22, 2026)** for implementation; record adoption in
 [dependencies.md](../standards/dependencies.md) § GHO-17 when the package
 lands.
 
@@ -434,32 +434,32 @@ production `node_modules` **≤ 18 MiB** installed (see measurement table above)
 1. **M1 — Asset bundle:** Docs corpus/search index generated at build; no
    committed asset-bundle lock hash that docs PRs must bump; CI rebuilds and
    checks the bundle (§4). **Reason:** Docs work must not churn MCP locks.
-   _Approved by Zac, Nov 22, 2026._
+   _Approved by @zprue743, Nov 22, 2026._
 2. **M2 — `get_examples` listing:** With no `id`/`component` filter, return
    metadata only (no `source`), paginated via `cursor` / `nextCursor` like
    `list_components`; fetch source by `id` or `component`. **Reason:** Bounded
-   payloads for catalog discovery. _Approved by Zac, Nov 22, 2026._
+   payloads for catalog discovery. _Approved by @zprue743, Nov 22, 2026._
 3. **M3 — `search_docs` corpus:** Exactly the docs sidebar; individual ADR pages
    added under **Decisions** in `docs-nav.ts`; `docs/plans/*` excluded. **Reason:**
-   Search matches published nav. _Approved by Zac, Nov 22, 2026._
+   Search matches published nav. _Approved by @zprue743, Nov 22, 2026._
 4. **M4 — Ranking:** Small in-house BM25 (no new dependency), title ×3 and
    description ×2 weights, deterministic tie-breaks. **Reason:** Better recall
-   without new deps. _Approved by Zac, Nov 22, 2026._
+   without new deps. _Approved by @zprue743, Nov 22, 2026._
 5. **M5 — `get_tokens`:** `includeValues` default stays `true`; prefix-query
    `limit` default **100** (was 500). Full bundled `tokens.json` is **161,451
    bytes** uncompressed with **482** token entries (measured from
    `packages/themes/src/generated/tokens.json` in-repo). **Reason:** Accurate size
-   expectations with a tighter default page size. _Approved by Zac, Nov 22, 2026._
+   expectations with a tighter default page size. _Approved by @zprue743, Nov 22, 2026._
 6. **M6 — Release train:** Package stays `"private": true` until publish is
    authorized; first release via minor Changeset to **0.1.0** alongside other
    packages; add to release-pipeline invariants test and dry-run when implemented
    ([GHO-232](https://linear.app/ghost-vue/issue/GHO-232)); npm publish requires
-   Zac's separate authorization ([GHO-57](https://linear.app/ghost-vue/issue/GHO-57)).
-   **Reason:** Matches monorepo release discipline. _Approved by Zac, Nov 22, 2026._
+   @zprue743's separate authorization ([GHO-57](https://linear.app/ghost-vue/issue/GHO-57)).
+   **Reason:** Matches monorepo release discipline. _Approved by @zprue743, Nov 22, 2026._
 
 **Q5 — SDK HTTP transitives:** Accept `@modelcontextprotocol/sdk@1.32.2`
 with pinned `zod@4.6.7` and `ajv@8.20.0` under the **18 MiB** cap (stdio-only;
-HTTP stack ships transitively). _Approved by Zac, Nov 22, 2026._
+HTTP stack ships transitively). _Approved by @zprue743, Nov 22, 2026._
 
 ## 9. Implementation decomposition (proposed child issues)
 
