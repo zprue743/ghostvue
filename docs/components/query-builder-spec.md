@@ -50,10 +50,11 @@ unresolvedQuestions: []
 > approval releases.
 
 > **Amendment** ([approved
-> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1111) by @zprue743, not
-> implemented yet): choices the app loads later, relative dates such as "the
-> last 7 days", and rules on a record's list of labels. Each is opt-in per
-> field. See the [Query value additions amendment](#query-values-amendment).
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1111) by @zprue743):
+> choices the app loads later, relative dates such as "the last 7 days", and
+> rules on a record's list of labels. All three are implemented, and each is
+> opt-in per field. See the
+> [Query value additions amendment](#query-values-amendment).
 
 ## Purpose and user problems
 
@@ -97,10 +98,11 @@ The component solves these problems:
   requests or writes saved filters.
 - **Report definitions.** Column selection, sorting, grouping, aggregation
   and result previews stay outside this component.
-- **Relative dates** (such as "in the last 7 days"), asynchronously loaded
-  choice options, and application-defined operators. A field can still use a
-  [custom value editor](#value-editor-customization), for example a person
-  picker that loads its options.
+- **Application-defined operators.** A field can still use a
+  [custom value editor](#value-editor-customization). The builder does not load
+  choice options either; a field can accept
+  [choices the app loads later](#query-partial-options). Relative dates were a
+  non-goal until the operator [`during`](#query-periods).
 - **Reordering rules or groups** by keyboard or drag in the first slice (see
   Q4). New rules and groups are appended. Restored order is always kept.
 - **A themed recipe** in `@ghostvue/themes` in the first slice (see Q6). An
@@ -1969,10 +1971,9 @@ function matchQueryExpression<
 
 > [!NOTE]
 > **Approved 2026-12-25** by @zprue743 in [PR
-> #1111](https://github.com/zprue743/ghostvue/pull/1111), not implemented yet.
-> Each part ships as its own change. Until then the [non-goals](#non-goals) for
-> relative dates and loaded options stand. The approval covers the three
-> contracts below, not the [ideas left on hold](#query-values-on-hold).
+> #1111](https://github.com/zprue743/ghostvue/pull/1111). All three parts are
+> implemented. The approval covers the three contracts below, not the
+> [ideas left on hold](#query-values-on-hold).
 
 ### What was considered {#query-values-considered}
 

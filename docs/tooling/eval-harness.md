@@ -6,10 +6,10 @@
 
 Every run compares two conditions using the same pinned model and generation settings:
 
-| Condition   | Tools provided to the agent                                                                                        | Purpose                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `docs-only` | `docs_search`, `docs_read` over GhostVue's Markdown/`llms-full.txt` corpus                                         | Baseline with published docs and no MCP manifest/example server      |
-| `docs+mcp`  | Live `@ghostvue/mcp` stdio tools (`list_components`, `get_component`, `get_examples`, `search_docs`, `get_tokens`) | Measures the incremental value of structured MCP component contracts |
+| Condition   | Tools provided to the agent                                                                                                   | Purpose                                                              |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `docs-only` | `docs_search`, `docs_read` over GhostVue's Markdown/`llms-full.txt` corpus                                                    | Baseline with published docs and no MCP manifest/example server      |
+| `docs+mcp`  | Live `@ghostvue/mcp` stdio tools (`list_components`, `get_component`, `get_examples`, `search_docs`, `get_doc`, `get_tokens`) | Measures the incremental value of structured MCP component contracts |
 
 ### Fixed five-task suite
 

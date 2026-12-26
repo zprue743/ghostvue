@@ -1,0 +1,511 @@
+{
+  "get_component": {
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "string",
+        "const": "1.0.0"
+      },
+      "ghostvue": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assetBundleId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manifestSchemaId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["version", "assetBundleId", "manifestSchemaId"],
+        "additionalProperties": false
+      },
+      "family": {
+        "type": "string"
+      },
+      "package": {
+        "type": "string",
+        "enum": ["@ghostvue/vue", "@ghostvue/themes"],
+        "description": "Package that owns the returned manifest. Differs from exportPackage when a themed export shares the headless manifest."
+      },
+      "relatedManifest": {
+        "type": "object",
+        "properties": {
+          "package": {
+            "type": "string",
+            "enum": ["@ghostvue/vue", "@ghostvue/themes"]
+          },
+          "family": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manifestPath": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["package", "family", "manifestPath"],
+        "additionalProperties": false
+      },
+      "manifest": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "package": {
+            "type": "string",
+            "enum": ["@ghostvue/vue", "@ghostvue/themes"]
+          }
+        },
+        "required": ["schemaVersion", "name", "package"],
+        "additionalProperties": {},
+        "description": "The full component manifest; it conforms to the schema named by ghostvue.manifestSchemaId."
+      },
+      "exportPackage": {
+        "type": "string",
+        "enum": ["@ghostvue/vue", "@ghostvue/themes"],
+        "description": "The requested package, whose export this contract describes."
+      },
+      "importPaths": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Import specifiers that export this name from exportPackage; empty when exportPackage does not publicly export it."
+      },
+      "inheritedManifest": {
+        "description": "For a themed manifest, the @ghostvue/vue manifest of the same name whose props, models, events, and slots the wrapper forwards.",
+        "type": "object",
+        "properties": {
+          "package": {
+            "type": "string",
+            "enum": ["@ghostvue/vue", "@ghostvue/themes"]
+          },
+          "family": {
+            "type": "string"
+          },
+          "manifestPath": {
+            "type": "string"
+          },
+          "manifest": {
+            "type": "object",
+            "properties": {
+              "schemaVersion": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "package": {
+                "type": "string",
+                "enum": ["@ghostvue/vue", "@ghostvue/themes"]
+              }
+            },
+            "required": ["schemaVersion", "name", "package"],
+            "additionalProperties": {}
+          }
+        },
+        "required": ["package", "family", "manifestPath", "manifest"],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "ghostvue",
+      "family",
+      "package",
+      "manifest",
+      "exportPackage",
+      "importPaths"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false
+  },
+  "get_examples": {
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "string",
+        "const": "1.0.0"
+      },
+      "ghostvue": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assetBundleId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manifestSchemaId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["version", "assetBundleId", "manifestSchemaId"],
+        "additionalProperties": false
+      },
+      "examples": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Example id, e.g. button/basic."
+            },
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "layer": {
+              "type": "string",
+              "enum": ["headless", "themed"]
+            },
+            "sourcePath": {
+              "type": "string",
+              "description": "Repository path of the example, examples/<id>.vue."
+            },
+            "source": {
+              "description": "Full .vue single-file component source. Omitted when includeSource is false and on catalog pages listed without id or component.",
+              "type": "string"
+            }
+          },
+          "required": ["id", "title", "description", "layer", "sourcePath"],
+          "additionalProperties": false
+        }
+      },
+      "nextCursor": {
+        "description": "Pass as cursor for the next page; null on the last page.",
+        "type": ["string", "null"]
+      }
+    },
+    "required": ["schemaVersion", "ghostvue", "examples", "nextCursor"],
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false
+  },
+  "get_tokens": {
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "string",
+        "const": "1.0.0"
+      },
+      "ghostvue": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assetBundleId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manifestSchemaId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["version", "assetBundleId", "manifestSchemaId"],
+        "additionalProperties": false
+      },
+      "catalog": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "theme": {
+            "type": "string"
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "densities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "attributes": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "tokenCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Number of tokens in the whole catalog."
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "theme",
+          "modes",
+          "densities",
+          "attributes",
+          "tokenCount"
+        ],
+        "additionalProperties": false
+      },
+      "tokens": {
+        "description": "Matching tokens. Omitted for a header-only request.",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "string",
+              "enum": ["primitive", "semantic"]
+            },
+            "cssVar": {
+              "description": "CSS custom property, e.g. --ghost-action-primary-bg. Omitted for tokens the themes build does not emit as a variable (primitives).",
+              "type": "string"
+            },
+            "value": {
+              "description": "Resolved value per mode. Omitted when includeValues is false.",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["name", "type", "tier"],
+          "additionalProperties": false
+        }
+      },
+      "matchCount": {
+        "description": "Prefix queries only: tokens that matched before `limit` was applied.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
+    "required": ["schemaVersion", "ghostvue", "catalog"],
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false
+  },
+  "list_components": {
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "string",
+        "const": "1.0.0"
+      },
+      "ghostvue": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assetBundleId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manifestSchemaId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["version", "assetBundleId", "manifestSchemaId"],
+        "additionalProperties": false
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "package": {
+              "type": "string",
+              "enum": ["@ghostvue/vue", "@ghostvue/themes"]
+            },
+            "family": {
+              "type": "string"
+            },
+            "manifestPath": {
+              "type": "string"
+            },
+            "relatedManifest": {
+              "type": "object",
+              "properties": {
+                "package": {
+                  "type": "string",
+                  "enum": ["@ghostvue/vue", "@ghostvue/themes"]
+                },
+                "family": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "manifestPath": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": ["package", "family", "manifestPath"],
+              "additionalProperties": false
+            },
+            "status": {
+              "type": "string",
+              "enum": ["experimental", "beta", "stable", "deprecated"]
+            },
+            "manifestSchemaVersion": {
+              "type": "string",
+              "description": "The component manifest’s own schemaVersion."
+            },
+            "description": {
+              "type": "string"
+            },
+            "exampleIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "spec": {
+              "description": "Approved specification reference; omitted when absent.",
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "required": ["path", "status"],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "name",
+            "package",
+            "family",
+            "manifestPath",
+            "status",
+            "manifestSchemaVersion",
+            "description",
+            "exampleIds"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "nextCursor": {
+        "description": "Pass as cursor for the next page; null on the last page.",
+        "type": ["string", "null"]
+      },
+      "totalApprox": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991,
+        "description": "Rows matching the filters across all pages."
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "ghostvue",
+      "items",
+      "nextCursor",
+      "totalApprox"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false
+  },
+  "search_docs": {
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "string",
+        "const": "1.0.0"
+      },
+      "ghostvue": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assetBundleId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manifestSchemaId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["version", "assetBundleId", "manifestSchemaId"],
+        "additionalProperties": false
+      },
+      "hits": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "Sidebar link text of the page."
+            },
+            "link": {
+              "type": "string",
+              "description": "Docs site path, e.g. /components/button."
+            },
+            "section": {
+              "type": "string",
+              "description": "Top-level sidebar section of the page."
+            },
+            "score": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "BM25 relevance, rounded to 3 decimals. Higher is better."
+            },
+            "snippet": {
+              "type": "string",
+              "description": "Plain-text excerpt around the first match, at most 280 characters, with … where text was cut."
+            }
+          },
+          "required": ["title", "link", "section", "score", "snippet"],
+          "additionalProperties": false
+        },
+        "description": "Matching pages, best first. Empty when nothing matches."
+      }
+    },
+    "required": ["schemaVersion", "ghostvue", "hits"],
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false
+  }
+}

@@ -102,7 +102,7 @@ function sameColumnFilters(
   )
 }
 
-const EMPTY_IDS: readonly DataTableRowId[] = Object.freeze([])
+const EMPTY_IDS: readonly DataTableRowId[] = /* @__PURE__ */ Object.freeze([])
 
 function emptySelection(): DataTableSelection {
   return { mode: 'ids', ids: [] }

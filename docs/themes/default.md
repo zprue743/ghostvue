@@ -203,9 +203,10 @@ nothing warns you:
   `ghost-button` class, so `button.css` styles it inside `.ghost-theme`, but
   not under `data-ghost-theme` alone.
 
-Parts that `@ghostvue/themes` does not export, such as `GhostTableRow`, are the
-exception: the recipe of the themed component around them styles them. See
-[what a themed app imports from `@ghostvue/vue`](../getting-started.md#what-a-themed-app-imports-from-ghostvue-vue).
+Shared parts, such as `GhostTableRow`, are the exception: they are the same
+component in both packages, and the recipe of the themed component around them
+styles them. See
+[where to import each component](../getting-started.md#where-to-import).
 
 In a Nuxt app, auto-imported tags are headless by default, so a recipe needs a
 named import. See

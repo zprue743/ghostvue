@@ -110,7 +110,6 @@ describe('get_examples over the repository bundle', () => {
         examples: [
           {
             id,
-            sourcePath: `examples/${id}.vue`,
             source: await readFile(
               join(repositoryRoot, 'examples', `${id}.vue`),
               'utf8',
@@ -147,7 +146,6 @@ describe('get_examples over the repository bundle', () => {
         title: registered?.title,
         description: registered?.description,
         layer: 'themed',
-        sourcePath: `examples/${id}.vue`,
         source: await readFile(
           join(repositoryRoot, 'examples', `${id}.vue`),
           'utf8',

@@ -13,6 +13,9 @@
     "export { default as GhostPortal } from './GhostPortal.vue'",
     "export type { GhostPortalProps, GhostPortalTarget } from './ghost-portal'"
   ],
+  "themes": {
+    "headlessOnlyReason": "A tool for building components: it teleports content and has nothing to style."
+  },
   "examples": [
     {
       "id": "portal/activity-tray",

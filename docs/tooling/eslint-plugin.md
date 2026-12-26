@@ -138,7 +138,7 @@ manifest:
   `GhostTabsTrigger`, `GhostCollapsibleTrigger`, or `GhostComboboxOption`, use
   the headless manifest they forward to. Diagnostics still name the package
   you imported from. Only names that `@ghostvue/themes` publicly exports
-  resolve this way, so a Vue-only part such as `GhostTableHeaderCell` is not
+  resolve this way, so a Vue-only component such as `GhostPortal` is not
   treated as a themed import.
 
 These usages are never checked, because they carry no static evidence:

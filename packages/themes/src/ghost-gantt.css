@@ -34,9 +34,10 @@
     .ghost-theme [data-ghost-gantt],
     .ghost-themed-scope [data-ghost-gantt]
   ) {
+    --_ghost-gantt-day-default: var(--ghost-control-size-sm-min);
     --_ghost-gantt-day: var(
       --ghost-gantt-day-width,
-      var(--ghost-control-size-sm-min)
+      var(--_ghost-gantt-day-default)
     );
     --_ghost-gantt-row: var(
       --ghost-gantt-row-height,
@@ -72,6 +73,19 @@
     font-size: var(--ghost-type-size-sm);
     line-height: var(--ghost-type-line-snug);
     min-inline-size: 0;
+
+    /* The wider time scales; an app's day width wins at every scale. */
+    &:where([data-time-scale='week']) {
+      --_ghost-gantt-day-default: 0.75rem;
+    }
+
+    &:where([data-time-scale='month']) {
+      --_ghost-gantt-day-default: 0.25rem;
+    }
+
+    &:where([data-time-scale='quarter']) {
+      --_ghost-gantt-day-default: 0.125rem;
+    }
 
     @media (pointer: coarse) {
       --_ghost-gantt-edge: var(--ghost-control-touch-min);
@@ -312,6 +326,14 @@
       position: relative;
     }
 
+    /* Longer units differ in length, so the chart renders their lines. */
+    &:where([data-time-scale]:not([data-time-scale='day']))
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'])
+      > :where([data-part='timeline']) {
+      background-image: none;
+    }
+
     /*
      * Edges of a bar that starts at range.start or ends at range.finish sit
      * partly or fully outside the timeline cell, so the cell clips only past
@@ -364,6 +386,14 @@
       font-weight: var(--ghost-type-weight-regular);
       inset-block-end: var(--ghost-space-inset-2xs);
       text-align: center;
+    }
+
+    /* A unit of several days is labeled at its start, like a month. */
+    &:where([data-time-scale]:not([data-time-scale='day']))
+      :where([data-part='header'] > [data-part='timeline'])
+      > :where([data-gantt-day]) {
+      padding-inline: var(--ghost-space-inset-2xs);
+      text-align: start;
     }
 
     /* ---- Row states ------------------------------------------------------ */
@@ -420,6 +450,20 @@
       text-decoration: underline wavy var(--ghost-border-danger);
       text-decoration-skip-ink: none;
       text-underline-offset: 0.25em;
+    }
+
+    /*
+     * The details are in the row's description. A row has no room to show them,
+     * so an app with taller rows shows the part with its own rule.
+     */
+    & :where([data-part='dates'] > [data-part='details']) {
+      block-size: 1px;
+      clip-path: inset(50%);
+      inline-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      position: absolute;
+      white-space: nowrap;
     }
 
     /* ---- Bars, milestones, and edges ------------------------------------- */
@@ -493,6 +537,52 @@
       border-start-end-radius: 0;
     }
 
+    /*
+     * Progress is a line along the bar's block-end edge in the label's color,
+     * so it is told apart from the fill without color and leaves the label's
+     * contrast alone.
+     */
+    & :where([data-part='bar'] > [data-part='progress']) {
+      background-color: currentColor;
+      block-size: 0.1875rem;
+      border-radius: var(--ghost-radius-pill);
+      inline-size: calc(var(--ghost-gantt-progress) * 100%);
+      inset-block-end: 0.125rem;
+      inset-inline-start: 0;
+      position: absolute;
+    }
+
+    /* The baseline is below the bar, clear of the outline of its states. */
+    & :where([data-part='timeline'] > [data-part='baseline']) {
+      box-sizing: border-box;
+      inset-block-start: calc(
+        50% + var(--_ghost-gantt-bar) / 2 + var(--ghost-focus-ring-offset) +
+          var(--ghost-focus-ring-width) + 0.125rem
+      );
+      position: absolute;
+      z-index: 1;
+    }
+
+    & :where([data-part='baseline'][data-kind='span']) {
+      background-color: var(--ghost-text-subtle);
+      block-size: 0.1875rem;
+      border-radius: var(--ghost-radius-pill);
+      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-day));
+      inset-inline-start: calc(
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-day)
+      );
+    }
+
+    & :where([data-part='baseline'][data-kind='milestone']) {
+      block-size: 0.5rem;
+      border: 0.09375rem solid var(--ghost-text-subtle);
+      inline-size: 0.5rem;
+      inset-inline-start: calc(
+        (var(--ghost-gantt-offset) + 0.5) * var(--_ghost-gantt-day) - 0.25rem
+      );
+      rotate: 45deg;
+    }
+
     /* The diamond is drawn behind any label, so the label is never rotated. */
     &
       :where([data-part='row'] > [data-part='timeline'])
@@ -534,6 +624,23 @@
         [data-part='timeline'] > [data-part='milestone'][data-editable]
       ) {
       cursor: grab;
+    }
+
+    /*
+     * A day is 2 to 4 pixels wide here: bars cannot be dragged, and a short
+     * one keeps its true start and a visible width.
+     */
+    &:where([data-time-scale='month'], [data-time-scale='quarter'])
+      :where([data-part='row'] > [data-part='timeline'])
+      > :where([data-part='bar'], [data-part='milestone']) {
+      cursor: auto;
+    }
+
+    &:where([data-time-scale='month'], [data-time-scale='quarter'])
+      :where([data-part='row'] > [data-part='timeline'])
+      > :where([data-part='bar']) {
+      min-inline-size: 0.25rem;
+      padding-inline: 0;
     }
 
     /*
@@ -631,31 +738,66 @@
      * own bar, so the bar hides it there and the vertical run appears to
      * leave the bar's block-end edge instead of striking through its label.
      */
-    & > :where([data-part='treegrid']) :where([data-part='today']) {
+    &
+      > :where([data-part='treegrid'])
+      :where(
+        [data-part='today'],
+        [data-part='unit-line'],
+        [data-part='non-working']
+      ) {
       block-size: calc(var(--ghost-gantt-rows) * var(--_ghost-gantt-row));
-      border-inline-start: var(--ghost-focus-ring-width) solid
-        var(--ghost-border-danger);
       box-sizing: border-box;
       inset-block-start: var(--_ghost-gantt-header);
-      inset-inline-start: calc(
-        var(--_ghost-gantt-list) + (var(--ghost-gantt-offset) + 0.5) *
-          var(--_ghost-gantt-day) - var(--ghost-focus-ring-width) / 2
-      );
       pointer-events: none;
       position: absolute;
       z-index: 0;
     }
 
+    & > :where([data-part='treegrid']) :where([data-part='today']) {
+      border-inline-start: var(--ghost-focus-ring-width) solid
+        var(--ghost-border-danger);
+      inset-inline-start: calc(
+        var(--_ghost-gantt-list) + (var(--ghost-gantt-offset) + 0.5) *
+          var(--_ghost-gantt-day) - var(--ghost-focus-ring-width) / 2
+      );
+    }
+
+    & > :where([data-part='treegrid']) :where([data-part='unit-line']) {
+      border-inline-start: var(--_ghost-gantt-line);
+      inset-inline-start: calc(
+        var(--_ghost-gantt-list) + var(--ghost-gantt-offset) *
+          var(--_ghost-gantt-day)
+      );
+    }
+
+    /* A hatch, so that a day off is not told by a tint alone. */
+    & > :where([data-part='treegrid']) :where([data-part='non-working']) {
+      background-image: repeating-linear-gradient(
+        135deg,
+        var(--ghost-border-default) 0 var(--ghost-border-hairline-width),
+        transparent var(--ghost-border-hairline-width) 0.375rem
+      );
+      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-day));
+      inset-inline-start: calc(
+        var(--_ghost-gantt-list) + var(--ghost-gantt-offset) *
+          var(--_ghost-gantt-day)
+      );
+    }
+
     /*
-     * An elbow from the predecessor's finish edge to the successor's bar: a
-     * horizontal run along the predecessor's row, then a vertical run with
+     * An elbow from the edge of the predecessor to the edge of the successor
+     * that the type names: a horizontal run along the predecessor's row, then a vertical run with
      * an arrow that stops at the successor's top edge, or at its bottom edge
      * when the successor is in an earlier row. `--_ghost-gantt-up` is 1 for
      * those backwards links and 0 otherwise, so both directions are drawn
      * as supplied without sign(). `--_ghost-gantt-back` is 1 when the
-     * successor starts before the predecessor finishes (days can differ by
-     * half a day at a milestone, hence the large factor): the run then heads
-     * toward the inline start and the vertical run sits at its start side.
+     * successor's edge is before the predecessor's (days can differ by half a
+     * day at a milestone, hence the large factor): the run then heads toward
+     * the inline start and the vertical run sits at its start side.
+     * `--_ghost-gantt-in` moves the vertical run into the successor's bar: from
+     * a start edge toward the inline end, from a finish edge toward the inline
+     * start. So `--_ghost-gantt-tie` makes two finishes on one day a backward
+     * link, whose short run ends inside both bars.
      * The vertical run stops `--_ghost-gantt-ring` short of the successor's
      * edge, so the arrow tip lands outside the outline an invalid or
      * previewing bar draws there (bars paint over connectors).
@@ -669,9 +811,15 @@
         var(--ghost-gantt-from-row) - var(--ghost-gantt-to-row),
         1
       );
+      --_ghost-gantt-in: var(--ghost-space-inset-2xs);
+      --_ghost-gantt-tie: 0;
       --_ghost-gantt-back: clamp(
         0,
-        (var(--ghost-gantt-from-day) - var(--ghost-gantt-to-day)) * 1000,
+        (
+            var(--ghost-gantt-from-day) - var(--ghost-gantt-to-day) +
+              var(--_ghost-gantt-tie)
+          ) *
+          1000,
         1
       );
 
@@ -708,7 +856,7 @@
         (1 - 2 * var(--_ghost-gantt-back)) *
           (
             (var(--ghost-gantt-to-day) - var(--ghost-gantt-from-day)) *
-              var(--_ghost-gantt-day) + var(--ghost-space-inset-2xs)
+              var(--_ghost-gantt-day) + var(--_ghost-gantt-in)
           )
       );
       inset-block-start: calc(
@@ -721,11 +869,21 @@
         var(--_ghost-gantt-list) +
           min(var(--ghost-gantt-from-day), var(--ghost-gantt-to-day)) *
           var(--_ghost-gantt-day) + var(--_ghost-gantt-back) *
-          var(--ghost-space-inset-2xs)
+          var(--_ghost-gantt-in)
       );
       pointer-events: none;
       position: absolute;
       z-index: 0;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      :where(
+        [data-part='connector'][data-type='finish-to-finish'],
+        [data-part='connector'][data-type='start-to-finish']
+      ) {
+      --_ghost-gantt-in: calc(-1 * var(--ghost-space-inset-2xs));
+      --_ghost-gantt-tie: 0.25;
     }
 
     /*
@@ -852,6 +1010,33 @@
         border-inline-start-style: dashed;
       }
 
+      & > :where([data-part='treegrid']) :where([data-part='unit-line']) {
+        border-inline-start-color: GrayText;
+      }
+
+      & > :where([data-part='treegrid']) :where([data-part='non-working']) {
+        background-image: repeating-linear-gradient(
+          135deg,
+          GrayText 0 var(--ghost-border-hairline-width),
+          transparent var(--ghost-border-hairline-width) 0.375rem
+        );
+        forced-color-adjust: none;
+      }
+
+      & :where([data-part='bar'] > [data-part='progress']) {
+        background-color: Canvas;
+        forced-color-adjust: none;
+      }
+
+      & :where([data-part='baseline'][data-kind='span']) {
+        background-color: CanvasText;
+        forced-color-adjust: none;
+      }
+
+      & :where([data-part='baseline'][data-kind='milestone']) {
+        border-color: CanvasText;
+      }
+
       & > :where([data-part='treegrid']) :where([data-part='connector']) {
         color: CanvasText;
       }
@@ -870,7 +1055,7 @@
      * declared here) to print a slice of the display rows under the chart's
      * own header. Rows move with `inset-block-start` and no transform, so a
      * row creates no stacking context and the bars still paint over the
-     * today line and connectors; those two parts are already stacking
+     * today line, the unit lines and connectors; those parts are already stacking
      * contexts and move with `translate`. The private layer wrapper is never
      * transformed, or it would become their containing block.
      */
@@ -927,7 +1112,12 @@
 
       &
         > :where([data-part='treegrid'])
-        :where([data-part='today'], [data-part='connector']) {
+        :where(
+          [data-part='today'],
+          [data-part='unit-line'],
+          [data-part='non-working'],
+          [data-part='connector']
+        ) {
         translate: 0 var(--_ghost-gantt-window-shift);
       }
 

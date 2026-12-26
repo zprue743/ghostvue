@@ -91,11 +91,13 @@ describe('search_docs', () => {
       query: { type: 'string' },
       limit: { type: 'integer', minimum: 1, maximum: 25, default: 10 },
       section: { type: 'string' },
+      audience: { enum: ['consumer', 'contributor', 'all'] },
+      detail: { enum: ['compact', 'full'], default: 'compact' },
       expectedGhostvueVersion: { type: 'string' },
     })
     expect(inputSchema.required).toEqual(['query'])
     expect(outputSchema?.required).toEqual(
-      expect.arrayContaining(['schemaVersion', 'ghostvue', 'hits']),
+      expect.arrayContaining(['schemaVersion', 'ghostvue', 'detail', 'hits']),
     )
     expect(annotations).toMatchObject({ readOnlyHint: true })
   })
@@ -104,8 +106,9 @@ describe('search_docs', () => {
     const result = await callTool({ query: 'keyboard' })
 
     expect(result.structuredContent).toEqual({
-      schemaVersion: '1.0.0',
+      schemaVersion: '2.0.0',
       ghostvue: stamp,
+      detail: 'compact',
       hits: [
         {
           title: 'Button',
@@ -118,12 +121,6 @@ describe('search_docs', () => {
         },
       ],
     })
-    expect(result.content).toEqual([
-      {
-        type: 'text',
-        text: '1 docs page, best first: /components/button',
-      },
-    ])
   })
 
   it('ranks the page titled with the term first', async () => {
@@ -142,7 +139,7 @@ describe('search_docs', () => {
   })
 
   it('breaks score ties by link path within a section', async () => {
-    const hits = hitsOf(await callTool({ query: 'roundness' }))
+    const hits = hitsOf(await callTool({ query: 'roundness', audience: 'all' }))
 
     expect(hits.map((hit) => hit.link)).toEqual([
       '/adr/0002-exit-foundation',
@@ -161,18 +158,46 @@ describe('search_docs', () => {
   })
 
   it('caps hits at limit', async () => {
-    const hits = hitsOf(await callTool({ query: 'roundness', limit: 1 }))
+    const hits = hitsOf(
+      await callTool({ query: 'roundness', audience: 'all', limit: 1 }),
+    )
 
     expect(hits.map((hit) => hit.link)).toEqual(['/adr/0002-exit-foundation'])
+  })
+
+  it.each([
+    [{}, ['/themes/tokens']],
+    [{ audience: 'consumer' }, ['/themes/tokens']],
+    [
+      { audience: 'contributor' },
+      ['/adr/0002-exit-foundation', '/adr/0003-public-api'],
+    ],
+    [
+      { audience: 'all' },
+      ['/adr/0002-exit-foundation', '/adr/0003-public-api', '/themes/tokens'],
+    ],
+    // Naming a contributor section asks for its pages.
+    [
+      { section: 'Contribute' },
+      ['/adr/0002-exit-foundation', '/adr/0003-public-api'],
+    ],
+    [{ section: 'Contribute', audience: 'consumer' }, []],
+    // The 1.0.0 answer searched everything.
+    [
+      { detail: 'full' },
+      ['/adr/0002-exit-foundation', '/adr/0003-public-api', '/themes/tokens'],
+    ],
+    [{ detail: 'full', audience: 'consumer' }, ['/themes/tokens']],
+  ])('searches the pages %j selects', async (args, links) => {
+    const hits = hitsOf(await callTool({ query: 'roundness', ...args }))
+
+    expect(hits.map((hit) => hit.link)).toEqual(links)
   })
 
   it('returns no hits for a query that matches nothing or has only short tokens', async () => {
     for (const query of ['tooltip', 'a b']) {
       const result = await callTool({ query })
       expect(hitsOf(result)).toEqual([])
-      expect(result.content).toEqual([
-        { type: 'text', text: 'No docs pages match.' },
-      ])
     }
   })
 
@@ -198,6 +223,8 @@ describe('search_docs', () => {
     [{ query: 'button', limit: 26 }, /limit:/],
     [{ query: 'button', limit: 2.5 }, /limit:/],
     [{ query: 'button', section: '' }, /section:/],
+    [{ query: 'button', audience: 'agent' }, /audience:/],
+    [{ query: 'button', detail: 'styling' }, /detail:/],
     [{ query: 'button', prefix: 'docs' }, /Unrecognized key/],
   ])('rejects %j as INVALID_INPUT', async (args, message) => {
     const envelope = envelopeOf(await callTool(args))
