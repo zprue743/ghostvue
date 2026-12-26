@@ -12,7 +12,28 @@ export const themesSrcDir = resolve(process.cwd(), 'packages/themes/src')
 export const tokensCssPath = join(themesSrcDir, 'generated', 'tokens.css')
 
 const manifestsDirs = ['packages/vue/manifests', 'packages/themes/manifests']
+const packageSourceDirs = ['packages/vue/src', 'packages/themes/src']
 const familyFilesDir = 'tests/support/runtime-properties'
+
+const declarationPattern = /(--ghost-[a-z0-9-]+)\s*:/g
+// Quoted names cover `setProperty('--ghost-x', …)` and inline style objects.
+const quotedNamePattern = /['"`](--ghost-[a-z0-9-]+)['"`]/g
+// Comments quote names too, without setting them.
+const commentPattern = /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm
+const fallbackReadPattern = /var\(\s*(--ghost-[a-z0-9-]+)\s*,/g
+
+function matchNames(source: string, patterns: RegExp[]): Set<string> {
+  return new Set(
+    patterns.flatMap((pattern) =>
+      Array.from(source.matchAll(pattern), (match) => match[1] ?? ''),
+    ),
+  )
+}
+
+/** Properties a source file declares in CSS or sets by name from script. */
+export function collectSetGhostProperties(source: string): Set<string> {
+  return matchNames(source, [declarationPattern, quotedNamePattern])
+}
 
 function readJsonFiles(directory: string): unknown[] {
   return readdirSync(directory)
@@ -23,21 +44,50 @@ function readJsonFiles(directory: string): unknown[] {
     )
 }
 
-/** `styling.cssProperties` of every component manifest, by name. */
+/** Authored vue and themes source, without comments and compiler output. */
+export function readPackageSource(): string {
+  return packageSourceDirs
+    .flatMap((directory) =>
+      readdirSync(directory, { recursive: true, encoding: 'utf8' })
+        .filter(
+          (name) =>
+            /\.(css|ts|vue)$/.test(name) &&
+            !name.endsWith('.test.ts') &&
+            !name.startsWith('generated'),
+        )
+        .map((name) => readFileSync(join(directory, name), 'utf8')),
+    )
+    .join('\n')
+    .replaceAll(commentPattern, '')
+}
+
+/**
+ * Names in `styling.cssProperties` of the component manifests that a component
+ * sets, or that a consumer may set because the read has a fallback. Manifests
+ * also list compiler tokens. Those are read bare and set nowhere, so they stay
+ * out and a recipe that reads a removed token still fails.
+ */
 export function collectManifestProperties(): Set<string> {
-  const manifests = manifestsDirs.flatMap(readJsonFiles) as {
-    styling: { cssProperties: { name: string }[] }
-  }[]
+  const source = readPackageSource()
+  const owned = new Set([
+    ...collectSetGhostProperties(source),
+    ...matchNames(source, [fallbackReadPattern]),
+  ])
+  const manifests = manifestsDirs.flatMap((directory) =>
+    readJsonFiles(directory),
+  ) as { styling: { cssProperties: { name: string }[] } }[]
   return new Set(
-    manifests.flatMap(({ styling }) =>
-      styling.cssProperties.map(({ name }) => name),
-    ),
+    manifests
+      .flatMap(({ styling }) => styling.cssProperties)
+      .map(({ name }) => name)
+      .filter((name) => owned.has(name)),
   )
 }
 
 /**
- * Properties that no manifest lists, from one file per family in
- * `tests/support/runtime-properties`. Each name has a note on who sets it.
+ * The properties the manifests cannot vouch for, from one file per family in
+ * `tests/support/runtime-properties`: no manifest lists them, or a recipe
+ * reads them without a fallback on purpose. Each has a note on who sets it.
  */
 export function collectFamilyProperties(): Set<string> {
   const families = readJsonFiles(familyFilesDir) as Record<string, string>[]
@@ -45,9 +95,9 @@ export function collectFamilyProperties(): Set<string> {
 }
 
 /**
- * CSS custom properties a component sets at runtime or a consumer sets, rather
- * than emitted by the design-token compiler. Components declare them in their
- * own manifest, so parallel component changes do not meet in this file.
+ * CSS custom properties a component or a consumer sets, rather than the
+ * design-token compiler. Components declare them in their own manifest, so
+ * parallel component changes do not meet in this file.
  */
 export const RUNTIME_GHOST_VARS = new Set([
   ...collectManifestProperties(),
