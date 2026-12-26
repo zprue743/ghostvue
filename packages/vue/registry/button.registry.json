@@ -50,8 +50,8 @@
     },
     {
       "id": "button/marked-parts",
-      "title": "Marked slot parts",
-      "description": "Icons and a custom loading indicator using data-part in the default slot.",
+      "title": "Icons and a custom loading mark",
+      "description": "Icons on both sides of the label, all replaced by your own mark while the action is pending.",
       "layer": "themed"
     },
     {

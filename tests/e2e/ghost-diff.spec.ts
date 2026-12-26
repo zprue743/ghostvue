@@ -7,7 +7,7 @@ import { paintedColor } from '../support/painted-color'
 import { palettes, paletteCss, themeName } from '../support/palettes'
 import {
   expect,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundTest as test,
 } from '../support/playground'
 import { wcagContrastRatio } from '../support/wcag-contrast'
@@ -168,7 +168,7 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'Diff')
     const row = page
       .getByTestId('diff-rtl')
       .locator('[data-part="line"]')
@@ -183,7 +183,7 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'Diff')
     const diff = page.getByTestId('diff-rtl')
     // Both start with a character that has no direction of its own, so the
     // page would move it to the other end.

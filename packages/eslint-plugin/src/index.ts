@@ -4,15 +4,23 @@
  */
 import type { ESLint, Linter, Rule } from 'eslint'
 
+import { noDeprecated } from './rules/no-deprecated.js'
+import { noInvalidLiterals } from './rules/no-invalid-literals.js'
 import { noUndeclaredVModel } from './rules/no-undeclared-v-model.js'
+import { noUnknownEvents } from './rules/no-unknown-events.js'
 import { noUnknownProps } from './rules/no-unknown-props.js'
 import { noUnknownSlots } from './rules/no-unknown-slots.js'
+import { requireAccessibleName } from './rules/require-accessible-name.js'
 
 /** Rules keyed by name, without the plugin namespace. */
 export const rules = {
   'no-unknown-props': noUnknownProps,
   'no-unknown-slots': noUnknownSlots,
   'no-undeclared-v-model': noUndeclaredVModel,
+  'no-unknown-events': noUnknownEvents,
+  'no-invalid-literals': noInvalidLiterals,
+  'no-deprecated': noDeprecated,
+  'require-accessible-name': requireAccessibleName,
 } satisfies Record<string, Rule.RuleModule>
 
 /**
@@ -25,7 +33,8 @@ export interface GhostVueEslintPlugin extends ESLint.Plugin {
   rules: typeof rules
   configs: {
     /**
-     * Enables every rule as an error for `**\/*.vue`. Does not set a parser:
+     * Enables every rule for `**\/*.vue`, as an error except `no-deprecated`,
+     * which warns: deprecated API still works. Does not set a parser:
      * combine it with eslint-plugin-vue's flat configs, which install
      * vue-eslint-parser for `.vue` files.
      */
@@ -40,6 +49,10 @@ const recommended: Linter.Config = {
     'ghostvue/no-unknown-props': 'error',
     'ghostvue/no-unknown-slots': 'error',
     'ghostvue/no-undeclared-v-model': 'error',
+    'ghostvue/no-unknown-events': 'error',
+    'ghostvue/no-invalid-literals': 'error',
+    'ghostvue/no-deprecated': 'warn',
+    'ghostvue/require-accessible-name': 'error',
   },
 }
 

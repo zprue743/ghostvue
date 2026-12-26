@@ -9,7 +9,7 @@ import {
 import { waitForExamplePreview } from '../support/examples'
 import {
   expect,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundAxeScope,
   playgroundTest as test,
 } from '../support/playground'
@@ -779,7 +779,7 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'LineChart')
     const section = page.locator(
       'section[aria-labelledby="line-chart-heading"]',
     )

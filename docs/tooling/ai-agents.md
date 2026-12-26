@@ -370,18 +370,23 @@ export default [
 ]
 ```
 
-`configs.recommended` enables three rules as errors for `**/*.vue`:
+`configs.recommended` enables these rules for `**/*.vue`, as errors except
+`no-deprecated`, which warns:
 
-| Rule                             | Reports                                                    |
-| -------------------------------- | ---------------------------------------------------------- |
-| `ghostvue/no-unknown-props`      | An attribute that is not a declared prop or a native one   |
-| `ghostvue/no-unknown-slots`      | Slot content for a slot the component does not declare     |
-| `ghostvue/no-undeclared-v-model` | `v-model` or `v-model:name` the component does not declare |
+| Rule                               | Reports                                                    |
+| ---------------------------------- | ---------------------------------------------------------- |
+| `ghostvue/no-unknown-props`        | An attribute that is not a declared prop or a native one   |
+| `ghostvue/no-unknown-slots`        | Slot content for a slot the component does not declare     |
+| `ghostvue/no-undeclared-v-model`   | `v-model` or `v-model:name` the component does not declare |
+| `ghostvue/no-unknown-events`       | A listener for an event the component does not emit        |
+| `ghostvue/no-invalid-literals`     | A literal value the prop does not accept                   |
+| `ghostvue/no-deprecated`           | A deprecated component or prop                             |
+| `ghostvue/require-accessible-name` | A button or component without an accessible name           |
 
 The rules only report what they can prove from a static import of
-`@ghostvue/vue` or `@ghostvue/themes`. They do not check value types, events,
-deprecations, or accessible names, and a missing error is not proof that a
-usage is correct. Pair the plugin with `vue-tsc`. Details and limits:
+`@ghostvue/vue` or `@ghostvue/themes`. They skip values and names that the
+template does not show, and a missing error is not proof that a usage is
+correct. Pair the plugin with `vue-tsc`. Details and limits:
 [ESLint plugin](./eslint-plugin.md).
 
 ## Instructions for your repository

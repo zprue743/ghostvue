@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GhostVue playground section</title>
+  </head>
+  <!-- `?name=Dialog` shows `src/DialogReference.vue` as on the home page, alone. -->
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      import { createApp } from 'vue'
+      import './src/consumer-overrides.css'
+      import '@ghostvue/themes/default.css'
+      import '@ghostvue/themes/calm.css'
+      import '@ghostvue/themes/vibrant.css'
+      import '@ghostvue/themes/mono.css'
+      import SectionApp from './src/SectionApp.vue'
+
+      createApp(SectionApp).mount('#app')
+    </script>
+  </body>
+</html>

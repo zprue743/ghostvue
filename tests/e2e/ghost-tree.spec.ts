@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import { AxeBuilder } from '../support'
+import { AxeBuilder, gotoPlaygroundSection } from '../support'
 
 async function openExample(page: Page, url: string, id: string) {
   await page.goto(`${url}/examples.html?id=${encodeURIComponent(id)}`)
@@ -469,7 +469,7 @@ test.describe('GhostTree @component:GhostTree', () => {
   }) => {
     const playground = await startStaticServer('apps/playground/dist')
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Tree')
 
       // Collapse an ancestor while a child holds the tab stop.
       const multiple = page.getByTestId('tree-multiple')
@@ -539,7 +539,7 @@ test.describe('GhostTree @component:GhostTree', () => {
   }) => {
     const playground = await startStaticServer('apps/playground/dist')
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Tree')
       const tree = page.getByTestId('tree-dynamic')
       await tree.scrollIntoViewIfNeeded()
       const item = (name: string) =>

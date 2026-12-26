@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expectNoAxeViolations } from '../support/axe'
 import {
   expect,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundTest as test,
 } from '../support/playground'
 
@@ -18,7 +18,7 @@ import {
 const REFERENCE = '[data-testid="data-table-multi-sort-reference"]'
 
 async function openReference(page: Page, playgroundUrl: string) {
-  await gotoPlayground(page, playgroundUrl)
+  await gotoPlaygroundSection(page, playgroundUrl, 'DataTableMultiSort')
   const section = page.locator(REFERENCE)
   await section.scrollIntoViewIfNeeded()
   return section
