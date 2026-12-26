@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved with ADR 0009 (accepted 2026-11-11). v1 ships spotlight only; tilt and magnetic are follow-ups.'
+  evidence: 'Approved with ADR 0009 (accepted 2026-11-11). v1 ships spotlight only; tilt and magnetic are follow-ups. zprue743 approved the 0.9.0 review on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-interactive-surface.manifest.json
   - packages/themes/manifests/ghost-interactive-surface.manifest.json
@@ -48,7 +48,7 @@ unresolvedQuestions: []
 **Status:** Approved with ADR 0009 (accepted 2026-11-11). v1 ships
 spotlight only; tilt and magnetic are follow-ups.
 
-> **Reviewed for `0.9.0` (proposed, not approved):** tilt, magnetic pull and a
+> **Reviewed for `0.9.0` (approved 2026-12-26):** tilt, magnetic pull and a
 > border glow are not added. See
 > [Tilt, magnetic pull and border glow](#interactive-surface-0-9-0-review).
 
@@ -185,11 +185,11 @@ Additive minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 Existing themed `GhostButton` snapshots stay unchanged when the prop is
 omitted.
 
-## Tilt, magnetic pull and border glow (proposed) {#interactive-surface-0-9-0-review}
+## Tilt, magnetic pull and border glow {#interactive-surface-0-9-0-review}
 
 > [!IMPORTANT]
-> **Proposed for `0.9.0`, not approved.** The proposal is to add no effect and to
-> document what the public variables already allow.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210): add no effect and document what the public variables already allow.
 
 | Request       | Answer                                                                                                                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
