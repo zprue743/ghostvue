@@ -394,7 +394,7 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     playgroundUrl,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'Diff')
     const rtl = page.getByTestId('diff-rtl-below')
     const viewport = rtl.locator('[data-part="viewport"]')
     const accept = rtl.getByRole('button', { name: 'Accept' })
