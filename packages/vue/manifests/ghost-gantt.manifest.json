@@ -422,6 +422,18 @@
         "description": "Set by your stylesheet: the height of one row, used to place connectors."
       },
       {
+        "name": "--ghost-gantt-task-width",
+        "description": "Set by your stylesheet: the width of the Task column, as a CSS length. Read by the Gantt recipe; 10rem when unset, or 8rem in a narrow chart, which also caps your width at half its own."
+      },
+      {
+        "name": "--ghost-gantt-window-start",
+        "description": "Set by your page when it prints one chart on several sheets: the zero-based index of the first row on this sheet. Read by the Gantt recipe in print only; 0 when unset."
+      },
+      {
+        "name": "--ghost-gantt-window-rows",
+        "description": "Set by your page when it prints one chart on several sheets: the number of rows on this sheet. Read by the Gantt recipe in print only; every row prints when it is unset."
+      },
+      {
         "name": "--ghost-gantt-range-days",
         "description": "Set on the treegrid: the number of day columns in range."
       },

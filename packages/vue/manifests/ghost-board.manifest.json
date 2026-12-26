@@ -307,6 +307,10 @@
     "states": [],
     "cssProperties": [
       {
+        "name": "--ghost-board-column-min-width",
+        "description": "Set by your stylesheet: the minimum width of a column, as a CSS length. Read by the board recipe; 16rem when unset."
+      },
+      {
         "name": "--ghost-board-drag-x",
         "description": "Set on the dragged card while a drag is active: the horizontal offset, in CSS pixels, that keeps the pressed point of the card under the pointer, whatever scrolled since. The board sets no transform; use translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y)."
       },

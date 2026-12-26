@@ -452,6 +452,10 @@
         "description": "Consumer-set height of one elapsed hour on the timeline, in any CSS unit. PageUp and PageDown read it (48px when unset); a drag measures it when it activates and does not start when it is unset."
       },
       {
+        "name": "--ghost-scheduler-gutter",
+        "description": "Set by your stylesheet: the width of the hour-label column, as a CSS length. Read by the scheduler recipe; 6.5rem when unset."
+      },
+      {
         "name": "--ghost-scheduler-range-minutes",
         "description": "Set on the timeline: elapsed minutes in the range."
       },
