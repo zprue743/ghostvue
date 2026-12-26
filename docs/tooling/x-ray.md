@@ -96,7 +96,8 @@ startGhostXray({ shortcut: ['mod', 'shift', 'x'] })
 
 - **"missing" next to a token** means that nothing sets it for this part. The
   usual causes are a typing error, a theme stylesheet that is not loaded, or a part outside
-  of the themed area.
+  of the themed area. It is no error for an optional setting such as
+  `--ghost-button-background`: the rule has a fallback until you set it.
 - **A rule that starts with `@container`** is listed with its condition, because a browser
   does not say whether the condition holds.
 - **A warning under "Other warnings"** can still come from the part you look at. X-Ray
