@@ -10,6 +10,7 @@ import {
   AI_AGENTS_GUIDE_PATH,
   extractFences,
 } from '../../scripts/lib/ai-agents-guide.js'
+import { CONSUMER_SKILL_PATH } from '../../scripts/lib/consumer-skill.js'
 import { loadExampleCatalog } from '../../scripts/lib/mcp-asset-sources.js'
 import { MCP_VERSION_PIN_PATHS } from '../../scripts/sync-mcp-version-pins.mjs'
 import {
@@ -25,6 +26,8 @@ import {
  */
 
 const repositoryRoot = process.cwd()
+/** Every page that prints lookups. The skill installs nothing, so has no pins. */
+const lookupPages = [...MCP_VERSION_PIN_PATHS, CONSUMER_SKILL_PATH]
 const { version } = JSON.parse(
   await readFile(join(repositoryRoot, 'packages/mcp/package.json'), 'utf8'),
 ) as { version: string }
@@ -106,7 +109,7 @@ async function call(name: string, args: Record<string, unknown>) {
 
 async function documentedCalls(): Promise<DocumentedCall[]> {
   const pages = await Promise.all(
-    MCP_VERSION_PIN_PATHS.map(async (path) => {
+    lookupPages.map(async (path) => {
       const markdown = await readFile(join(repositoryRoot, path), 'utf8')
       return [...jsonCalls(path, markdown), ...commandCalls(path, markdown)]
     }),
@@ -119,7 +122,7 @@ describe('documented MCP lookups', () => {
     const calls = (await documentedCalls()).filter(
       (entry) => entry.name === 'get_examples',
     )
-    for (const path of MCP_VERSION_PIN_PATHS) {
+    for (const path of lookupPages) {
       expect(
         calls.filter((entry) => entry.label.startsWith(path)).length,
         `${path} shows get_examples`,

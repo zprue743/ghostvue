@@ -5,6 +5,7 @@
  *
  *   node mount.mjs                              # all-in page in dist/
  *   node mount.mjs dist-opt-in opt-in.html      # opt-in theme CSS page
+ *   node mount.mjs dist-skill skill.html        # app from the packed skill
  *
  * Components a page does not render are reported as null and judged only for
  * the page that renders them.
@@ -1520,6 +1521,38 @@ smoke('toast-trigger')?.click()
 await settle()
 result.toast = {
   shown: document.body.textContent.includes('Draft saved'),
+}
+
+// The form of the packed skill (skill.html), used as a reader of it would.
+if (page === 'skill.html') {
+  const form = document.querySelector('form')
+  const email = form?.querySelector('input[type="email"]')
+  const send = async (address) => {
+    if (email && address !== undefined) {
+      email.value = address
+      email.dispatchEvent(new window.Event('input', { bubbles: true }))
+      await settle()
+    }
+    form?.querySelector('button[type="submit"]')?.click()
+    await settle()
+    return {
+      status: form?.querySelector('[role="status"]')?.textContent ?? null,
+      invalid: email?.getAttribute('aria-invalid') ?? null,
+      error:
+        (email?.getAttribute('aria-describedby') ?? '')
+          .split(/\s+/)
+          .map((id) => document.getElementById(id)?.textContent.trim())
+          .filter(Boolean)
+          .join(' ') || null,
+    }
+  }
+  result.skill = {
+    label: email?.labels?.[0]?.textContent.trim() ?? null,
+    themed: Boolean(form?.querySelector('button.ghost-button')),
+    empty: await send(),
+    taken: await send('taken@example.com'),
+    corrected: await send('ada@example.com'),
+  }
 }
 
 result.errors = errors
