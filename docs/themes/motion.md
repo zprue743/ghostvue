@@ -190,7 +190,7 @@ run the browser checks:
 
 ```bash
 pnpm --filter @ghostvue/playground build
-NODE_OPTIONS=--max-old-space-size=6144 pnpm docs:build
+NODE_OPTIONS=--max-old-space-size=8192 pnpm docs:build
 pnpm exec playwright test tests/e2e/docs-input-level-meter.spec.ts -g "sample rate|frame time"
 ```
 

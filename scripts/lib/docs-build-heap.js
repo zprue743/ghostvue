@@ -6,8 +6,11 @@
  * machine, where bundling the docs aborts with "JavaScript heap out of
  * memory". This is a floor, not a fixed size: a machine whose default is
  * already larger keeps it, so CI never builds with less headroom than before.
+ *
+ * About 80 component pages keep 3.9 GiB alive near the end of the build,
+ * and Node's default on a 16 GB runner is 4 GiB, so the floor is above that.
  */
-export const DOCS_BUILD_HEAP_MB = 4096
+export const DOCS_BUILD_HEAP_MB = 6144
 
 // Node accepts `-` or `_` between the words of a V8 flag, NODE_OPTIONS can
 // pass the value after `=` or as the next word, and a token may be wrapped in
