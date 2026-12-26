@@ -2111,7 +2111,7 @@ test.describe('GhostScheduler drawing @component:GhostScheduler', () => {
       form,
       work: form.getByRole('textbox', { name: 'Work' }),
       date: form.getByRole('combobox', { name: 'Date' }),
-      start: form.getByLabel('Start'),
+      start: form.getByRole('combobox', { name: 'Start' }),
       length: form.getByRole('textbox', { name: 'Length in minutes' }),
       add: form.getByRole('button', { name: 'Add appointment' }),
       cancel: form.getByRole('button', { name: 'Cancel' }),
@@ -2148,7 +2148,7 @@ test.describe('GhostScheduler drawing @component:GhostScheduler', () => {
     ).toBeCloseTo(HOUR, 0)
     await expect(form).toBeHidden()
     await page.mouse.up()
-    await expectTimes(example, 'Tuesday, June 8', '11:00', '60')
+    await expectTimes(example, 'Tuesday, June 8', '11:00 AM', '60')
     await expect(draft).toHaveCount(0)
     await expect(kept).toHaveCount(1)
     await expect(work).toBeFocused()
@@ -2161,7 +2161,7 @@ test.describe('GhostScheduler drawing @component:GhostScheduler', () => {
     // Upwards gives the same span.
     await draw(3 + 50 / 60, 3 + 5 / 60)
     await page.mouse.up()
-    await expectTimes(example, 'Tuesday, June 8', '11:00', '60')
+    await expectTimes(example, 'Tuesday, June 8', '11:00 AM', '60')
   })
 
   test('a click draws nothing, and focus stays where it was', async ({
@@ -2215,8 +2215,8 @@ test.describe('GhostScheduler drawing @component:GhostScheduler', () => {
       await page.mouse.up()
     }
     for (const [outside, dy, time] of [
-      [box.y - 1, -HOUR / 2 + 2, '08:30'],
-      [box.y + box.height + 1, HOUR / 2 - 2, '10:30'],
+      [box.y - 1, -HOUR / 2 + 2, '8:30 AM'],
+      [box.y + box.height + 1, HOUR / 2 - 2, '10:30 AM'],
     ] as const) {
       await drag(outside, dy)
       await expect(draft).toBeVisible()
@@ -2233,7 +2233,7 @@ test.describe('GhostScheduler drawing @component:GhostScheduler', () => {
     }, HOUR)
     await example.draw(12, 13)
     await page.mouse.up()
-    await expectTimes(example, 'Tuesday, June 8', '20:00', '60')
+    await expectTimes(example, 'Tuesday, June 8', '8:00 PM', '60')
     await example.work.fill('Night job')
     await example.add.click()
     await expect(form).toContainText('The workshop is closed at that time.')
@@ -2353,7 +2353,7 @@ test.describe('GhostScheduler drawing @component:GhostScheduler', () => {
     await expect(row(grid, 'tune-up')).toBeFocused()
     await expect(draft).toBeVisible()
     await page.mouse.up()
-    await expectTimes(example, 'Tuesday, June 8', '11:00', '60')
+    await expectTimes(example, 'Tuesday, June 8', '11:00 AM', '60')
   })
 
   test('a taken time keeps the form and adds nothing; another time is added and focused', async ({
@@ -2376,7 +2376,7 @@ test.describe('GhostScheduler drawing @component:GhostScheduler', () => {
     await expect(rows).toHaveCount(3)
     await expect(kept).toHaveCount(1)
 
-    await start.fill('11:00')
+    await start.fill('11:00 AM')
     await add.click()
     await expect(form).toBeHidden()
     await expect(rows).toHaveCount(4)
@@ -2428,8 +2428,8 @@ test.describe('GhostScheduler drawing @component:GhostScheduler', () => {
       await expect(date).toHaveText('Wednesday, June 9')
       await page.keyboard.press('Tab')
       await expect(start).toBeFocused()
-      await page.keyboard.type('0130PM')
-      await expect(start).toHaveValue('13:30')
+      await page.keyboard.type('1:30 pm')
+      await expect(start).toHaveValue('1:30 pm')
       await length.focus()
       await replaceText(page, '45')
       await page.keyboard.press('Enter')
@@ -2482,7 +2482,7 @@ test.describe('GhostScheduler drawing @component:GhostScheduler', () => {
       await expect(draft).toBeVisible()
       expect(await gridScroll(grid)).toBe(0)
       await touch.end()
-      await expectTimes(example, 'Tuesday, June 8', '11:00', '60')
+      await expectTimes(example, 'Tuesday, June 8', '11:00 AM', '60')
       await cancel.click()
       await expect(form).toBeHidden()
 
