@@ -159,7 +159,7 @@ const rejectDuplicates: GhostFileUploadValidate = (file, { files }) =>
 A returned string becomes the rejection's `code` and the end of its message,
 for example "a.txt was not added: It is already in the list."
 
-### Dropped folders and empty files
+### Dropped folders and empty files {#dropped-folders}
 
 The contents of a dropped folder are not read. Some browsers surface a dropped
 folder as an empty file. Reject those in `validate`, for example when
