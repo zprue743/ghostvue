@@ -62,7 +62,7 @@ amendment below was approved separately.
 > `undefined` no longer reports GHOST001 on the first selection. See the [shared
 > rule](../architecture/component-state.md#empty-v-model).
 
-> **Amendment (approved 2026-12-26, not implemented yet):** the type of `v-model` follows the values
+> **Amendment (approved 2026-12-26, implemented):** the type of `v-model` follows the values
 > in use, and the highlight slides on a spring. See [Model types and
 > motion](#segmented-control-amendment), which wins where it differs.
 
@@ -521,8 +521,8 @@ question lists the chosen option first and the rejected alternative after it.
 ## Model types and motion (approved) {#segmented-control-amendment}
 
 > **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
-> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
-> approval only. Everything above describes what ships today.
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and implemented. Where the
+> text above differs, this section replaces it.
 
 ### Model types {#segmented-control-model-types}
 

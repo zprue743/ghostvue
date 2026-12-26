@@ -70,7 +70,7 @@ unresolvedQuestions: []
 > follow the mode. See the [amendment](#date-picker-0-9-0-amendment), which also
 > says what stays a recipe and what waits.
 
-> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** themed `size` and `block`.
+> **Amendment (approved 2026-12-26 for `0.9.0`, implemented):** themed `size` and `block`.
 > See [Size and width](#date-picker-size-amendment).
 
 > **Anchored-modal interpretation:** GHO-103's "built on Popover" requirement is satisfied by reusing `GhostPopover`'s floating positioning and overlay infrastructure (`useFloating`, portal, dismissable layer) on `GhostDialog`/`GhostDialogContent`, while preserving `GhostPopover`'s existing non-modal public contract.
@@ -836,9 +836,8 @@ sets `maxValue` to today and `minValue` to 120 years earlier.
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
-> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
-> approval only. The text above describes what ships today. Where the two differ, this
-> section replaces it once it ships.
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and implemented. Where the
+> text above differs, this section replaces it.
 > [Themed sizes and tones](../plans/themed-sizes-and-tones.md) explains which
 > controls get a size and which do not.
 

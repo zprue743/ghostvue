@@ -54,7 +54,7 @@ unresolvedQuestions: []
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the disclosure and navigation family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890). The [default disclosure mark amendment](#default-disclosure-mark-amendment)
 was approved separately.
 
-> **Amendment (approved 2026-12-26):** value types that follow `type` (not implemented yet), focus that
+> **Amendment (approved 2026-12-26):** value types that follow `type` (implemented), focus that
 > survives closing (implemented), and an opt-in `lazy` prop (implemented) are specified in the
 > [Panels and value types amendment](#panels-and-types-amendment).
 
@@ -320,9 +320,9 @@ No open design question.
 > [ADR 0013](../adr/0013-icon-strategy.md) rules 2 and 3. Rule 6 makes a new
 > default mark a contract change, which this approval covers. Approval
 > narrowed the [Non-goals](#non-goals) entry "Built-in chevron icons" to
-> headless `@ghostvue/vue`. Until the implementation ships, the themed
-> trigger renders no mark. This is design approval only: it assigns no
+> headless `@ghostvue/vue`. This is design approval only: it assigns no
 > implementation release and is not merge approval of any implementation.
+> The mark is implemented.
 > The [data table expand mark](/specs/data-table#default-expand-mark-amendment)
 > was approved alongside it and uses the same technique.
 
@@ -484,7 +484,7 @@ does not need a new slot or prop.
 ## Panels and value types amendment {#panels-and-types-amendment}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only. The focus fix and `lazy` are implemented, the value types are not yet. Two fixes and one opt-in prop.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only. Implemented. Two fixes and one opt-in prop.
 
 ### Fix: value types follow `type` {#accordion-value-types}
 
