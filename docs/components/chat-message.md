@@ -13,8 +13,8 @@ the next example shows. To style messages yourself, see
 <GhostExample id="chat-message/streaming-chat" />
 
 Type a message and press `Enter`. The assistant's reply arrives as a typing
-indicator, shows two progress summaries, then streams in word by word, and the
-log follows it. Scroll up while it streams: the log stops following and **Jump
+indicator, shows two progress summaries, then streams in word by word with a
+[caret](#streaming-caret) at its end, and the log follows it. Scroll up while it streams: the log stops following and **Jump
 to latest** appears with a count of replies that finished while you were away.
 Check **Simulate a dropped connection** to see a failed reply.
 
@@ -73,6 +73,69 @@ are static under `prefers-reduced-motion: reduce`. The component never changes
 `status` on its own and never times out; when a stream stops, set `complete`
 and show the error in the `footer` slot. Delivery state (sent, failed, read)
 is your data and also goes in the `footer`.
+
+### Streaming caret {#streaming-caret}
+
+While `status` is `streaming`, the theme draws a thin bar in the text color after
+the last character, so a reply that pauses does not look finished. It does not
+blink, it moves no text, and it is neither read out nor copied.
+
+- **Put rendered Markdown in `.ghost-prose`.** The caret then stands at the end
+  of the last paragraph, heading or list item. After a code block or a table
+  there is none. Leave no loose text after the prose block: the caret would stay
+  in front of it.
+- After any other block element the caret takes a line of its own, and the bubble
+  loses that line on `complete`. Use `.ghost-prose`, or turn the caret off.
+
+To turn it off:
+
+```css
+.ghost-chat-message[data-status='streaming'] > [data-part='bubble']::after,
+.ghost-chat-message[data-status='streaming']
+  > [data-part='bubble']
+  > .ghost-prose
+  :is(p, li, h1, h2, h3, h4, h5, h6)::after {
+  content: none;
+}
+```
+
+### Stop a reply {#stop-a-reply}
+
+[`GhostPromptComposer`](./prompt-composer.md#send-and-stop) has the Stop button,
+and its example ends a simulated reply. The part that is easy to get wrong is the
+text that arrives after Stop:
+
+- Give each reply its own message id and its own `AbortController`. Write a chunk
+  to the message with that id, and only while that controller is not aborted. A
+  late chunk then reaches neither the stopped reply nor the next one.
+- On Stop, abort, set the message to `complete`, keep its text, write "Stopped"
+  in the `footer`, and announce "Reply stopped" once in place of the arrival.
+- Remove a reply that is stopped while it is still `typing`. It has nothing to
+  show.
+- Abort when the chat unmounts.
+
+## Days, groups and versions {#history}
+
+<GhostExample id="chat-message/history" />
+
+The example uses the component as it is. What counts as a group or a version is
+up to your app.
+
+- **One list per day.** Each day is a section with a heading and its own
+  `<ol role="list">`, so a screen reader user can jump by day. Work the day out
+  in one time zone that you name, so the server and the browser agree.
+- **Groups come from the data.** A message continues a group when the one before
+  it has the same author and the same day. Work that out on every render, and a
+  message that comes or goes regroups its neighbors.
+- **A continued message keeps its name.** It has no `header`, so give it an
+  `aria-label` such as "Ada, 10:43". An empty element of the avatar's size in the
+  `avatar` slot keeps the bubbles in line.
+- **Keep the id of the chosen version, not its position.** Show the newest
+  version until someone chooses. Whoever asks for a new version gets to see it; a
+  version that arrives in another way does not replace a chosen one.
+- **Say where you are.** The footer shows "2 of 3", and each press announces
+  "Version 2 of 3" in the one status region. At either end the button gets
+  `aria-disabled="true"`, keeps focus and does nothing.
 
 ## Slots
 

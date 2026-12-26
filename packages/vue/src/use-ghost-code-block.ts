@@ -19,6 +19,7 @@ import {
   FOCUSABILITY_ATTRIBUTES,
   hasTabbableDescendants,
 } from './has-tabbable-descendants'
+import type { GhostScrollAreaOverflowState } from './ghost-scroll-area'
 import { measureScrollOverflow } from './measure-scroll-overflow'
 import { useControllableState } from './use-controllable-state'
 import { useGhostClipboard } from './use-ghost-clipboard'
@@ -35,6 +36,7 @@ export const ghostCodeBlockDefaultMessages: GhostCodeBlockMessages = {
   regionLabel: (language) => (language ? `${language} code` : 'Code'),
   expand: (lineCount) => `Show all ${String(lineCount)} lines`,
   collapse: 'Show fewer lines',
+  highlighted: 'Highlighted',
 }
 
 /**
@@ -61,6 +63,16 @@ function isValidFoldLines(value: number | undefined): value is number {
 const VIEWPORT_STYLE: CSSProperties = /* @__PURE__ */ Object.freeze({
   overflowX: 'auto',
 })
+
+/** Height of one line of the element's text in px, also for `normal`. */
+function lineHeightOf(element: HTMLElement): number {
+  const style = getComputedStyle(element)
+  return (
+    Number.parseFloat(style.lineHeight) ||
+    Number.parseFloat(style.fontSize) * 1.2 ||
+    0
+  )
+}
 
 /**
  * Behavior behind {@link GhostCodeBlock}: line count and fold, the copy
@@ -279,7 +291,7 @@ export function useGhostCodeBlock(
 
   // ------------------------------------------------------------ viewport
 
-  const viewportOverflow = shallowRef<'none' | 'horizontal'>('none')
+  const viewportOverflow = shallowRef<GhostScrollAreaOverflowState>('none')
   const tabStop = shallowRef(false)
   let frame = 0
   let observedViewport: HTMLElement | null = null
@@ -294,13 +306,15 @@ export function useGhostCodeBlock(
       tabStop.value = false
       return
     }
-    viewportOverflow.value =
-      measureScrollOverflow(viewport, 'horizontal') === 'horizontal'
-        ? 'horizontal'
-        : 'none'
+    // A quarter of a line: with a tight line height or a tall glyph the text
+    // stands a pixel or two out of a block that has no height limit.
+    viewportOverflow.value = measureScrollOverflow(
+      viewport,
+      'both',
+      lineHeightOf(viewport) / 4,
+    )
     tabStop.value =
-      viewportOverflow.value === 'horizontal' &&
-      !hasTabbableDescendants(viewport)
+      viewportOverflow.value !== 'none' && !hasTabbableDescendants(viewport)
 
     if (process.env.NODE_ENV !== 'production') {
       const nested = codeRef.value?.querySelector('pre') != null
@@ -413,6 +427,7 @@ export function useGhostCodeBlock(
     'data-part': 'root' as const,
     'data-language': language.value,
     'data-fold': foldActive.value ? foldState.value : undefined,
+    'data-wrap': toValue(options.wrap) ? ('' as const) : undefined,
   }))
 
   const headerProps = computed(() => ({ 'data-part': 'header' as const }))
@@ -451,14 +466,15 @@ export function useGhostCodeBlock(
 
   /*
    * GhostScrollArea tab-stop rule: a tab stop only after mount, only while
-   * the code overflows horizontally, and only without tabbable descendants.
+   * the code overflows in some direction, and only without tabbable
+   * descendants.
    * Only then is it a named region; short samples get no empty region.
    */
   const viewportProps = computed(() => {
     const bag: {
       'data-part': 'viewport'
       dir: 'ltr'
-      'data-overflow': 'none' | 'horizontal'
+      'data-overflow': GhostScrollAreaOverflowState
       style: CSSProperties
       tabindex?: 0
       role?: 'region'
@@ -468,7 +484,15 @@ export function useGhostCodeBlock(
       'data-part': 'viewport',
       dir: 'ltr',
       'data-overflow': viewportOverflow.value,
-      style: VIEWPORT_STYLE,
+      // Inline like the overflow, so it works without a theme. The mutation
+      // observer sees the style change and measures again.
+      style: toValue(options.wrap)
+        ? {
+            ...VIEWPORT_STYLE,
+            whiteSpace: 'pre-wrap',
+            overflowWrap: 'anywhere',
+          }
+        : VIEWPORT_STYLE,
     }
     if (tabStop.value) {
       bag.tabindex = 0

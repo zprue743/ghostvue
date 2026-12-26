@@ -37,6 +37,12 @@
       "layer": "themed"
     },
     {
+      "id": "chat-message/history",
+      "title": "Days, groups and reply versions",
+      "description": "A conversation in one list per day, with consecutive messages of one author grouped and a reply whose versions are switched by keyboard.",
+      "layer": "themed"
+    },
+    {
       "id": "chat-message/headless",
       "title": "Headless",
       "description": "A short conversation on both sides with a delivery footer and a typing reply, styled by consumer CSS through data-part and data-side hooks.",

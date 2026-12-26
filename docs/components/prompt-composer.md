@@ -21,7 +21,9 @@ You arrange the parts. Your app does three things:
 2. **Set `busy` while a reply is on its way.** The person can write the next
    message, but nothing is sent until you turn `busy` off.
 3. **Handle `stop`.** Turn `busy` off when the reply has really stopped. The event
-   can come again for the same reply, so a second one must be harmless.
+   can come again for the same reply, so a second one must be harmless. Text that
+   arrives after Stop must not be shown, as described in
+   [Stop a reply](./chat-message.md#stop-a-reply).
 
 Put Stop before Send in a row that is aligned to the end. Send then keeps its
 place when Stop comes and goes.

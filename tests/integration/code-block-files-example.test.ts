@@ -72,13 +72,13 @@ const activePanel = (view: VueWrapper) =>
 
 const lineNumbers = (view: VueWrapper) =>
   activePanel(view)
-    .findAll('.code-files__line')
-    .map((line) => Number(line.attributes('data-line')))
+    .findAll('[data-part="line-number"]')
+    .map((number) => Number(number.text()))
 
 const highlightedNumbers = (view: VueWrapper) =>
   activePanel(view)
-    .findAll('.code-files__line--highlighted')
-    .map((line) => Number(line.attributes('data-line')))
+    .findAll('[data-highlighted] > [data-part="line-number"]')
+    .map((number) => Number(number.text()))
 
 async function press(view: VueWrapper, name: string): Promise<void> {
   const button = view
@@ -131,9 +131,13 @@ describe('code-block/files example', () => {
     // One element per line, repeated and blank lines included.
     expect(
       activePanel(view)
-        .findAll('.code-files__source')
-        .map((line) => line.element.textContent),
-    ).toEqual(source.split('\n').slice(0, -1))
+        .findAll('[data-part="line"]')
+        // The highlight text and the number come before the source.
+        .map((line) =>
+          line.element.textContent.replace(/^(?:Highlighted )?\d+ /, ''),
+        )
+        .join(''),
+    ).toBe(source.trimEnd())
   })
 
   it('numbers, highlights and folds each file by its own settings', async () => {

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 
-import { GhostVisuallyHidden } from '@ghostvue/vue'
 import {
   GhostButton,
   GhostCodeBlock,
+  GhostCodeLines,
   GhostTabs,
   GhostTabsContent,
   GhostTabsList,
@@ -92,18 +92,10 @@ const files = computed(() => {
     : open
 })
 
-/** The lines of a file. The line break at its end does not start another. */
-function linesOf(file: GuideFile): { number: number; text: string }[] {
-  const start = file.startLine ?? 1
-  return file.code
-    .replace(/\n$/, '')
-    .split('\n')
-    .map((text, index) => ({ number: start + index, text }))
-}
-
 function titleOf(file: GuideFile): string {
   if (file.startLine === undefined) return `src/${file.name}`
-  const last = file.startLine + linesOf(file).length - 1
+  const count = file.code.trimEnd().split('\n').length
+  const last = file.startLine + count - 1
   return `src/${file.name}, lines ${String(file.startLine)} to ${String(last)}`
 }
 
@@ -165,26 +157,12 @@ async function reopenFiles(): Promise<void> {
           :title="titleOf(file)"
           :language="file.language"
           :fold-lines="file.foldLines"
-          ><span class="code-files__lines"
-            ><template v-for="(line, index) in linesOf(file)" :key="line.number"
-              >{{ index > 0 ? '\n' : ''
-              }}<span
-                class="code-files__line"
-                :class="{
-                  'code-files__line--highlighted': file.highlighted?.includes(
-                    line.number,
-                  ),
-                }"
-                :data-line="line.number"
-                ><GhostVisuallyHidden
-                  v-if="file.highlighted?.includes(line.number)"
-                  class="code-files__marker"
-                  >Highlighted: </GhostVisuallyHidden
-                ><span class="code-files__source">{{ line.text }}</span></span
-              ></template
-            ></span
-          ></GhostCodeBlock
         >
+          <GhostCodeLines
+            :start-line="file.startLine"
+            :highlighted-lines="file.highlighted"
+          />
+        </GhostCodeBlock>
       </GhostTabsContent>
     </GhostTabs>
 
@@ -232,48 +210,5 @@ async function reopenFiles(): Promise<void> {
   flex-wrap: wrap;
   gap: var(--ghost-space-gap-sm);
   margin-block-start: var(--ghost-space-gap-md);
-}
-
-/* The line markup of "Line numbers and highlighted lines". */
-.code-files__lines {
-  display: inline-grid;
-  min-inline-size: 100%;
-  vertical-align: top;
-}
-
-.code-files__line {
-  /* Anchors the visually hidden marker to its own line. */
-  position: relative;
-  border-inline-start: var(--ghost-focus-ring-width) solid transparent;
-}
-
-.code-files__line::before {
-  display: inline-block;
-  min-inline-size: 3ch;
-  margin-inline-end: 2ch;
-  color: var(--ghost-text-muted);
-  content: attr(data-line);
-  text-align: end;
-  user-select: none;
-}
-
-.code-files__line--highlighted {
-  background-color: var(--ghost-surface-muted-bg);
-  border-inline-start-color: var(--ghost-border-primary);
-}
-
-.code-files__line--highlighted::before {
-  color: var(--ghost-text-default);
-  font-weight: var(--ghost-type-weight-bold);
-}
-
-.code-files__marker {
-  user-select: none;
-}
-
-@media (forced-colors: active) {
-  .code-files__line--highlighted {
-    border-inline-start-color: Highlight;
-  }
 }
 </style>

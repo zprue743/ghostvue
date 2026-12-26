@@ -1,7 +1,9 @@
 # GhostCodeBlock
 
 `GhostCodeBlock` renders a code sample with a header, a **Copy** button, a body
-that scrolls sideways for long lines, and an optional fold for long samples.
+that scrolls sideways for long lines or [wraps](#wrap) them, and an optional fold
+for long samples. [`GhostCodeLines`](#line-numbers) adds line numbers and
+highlighted lines.
 GhostVue does not bundle a syntax highlighter: your highlighter (Shiki, Prism,
 highlight.js, or none) produces the markup, you put it in the default slot, and
 you pass the raw text as `code`. Copy always writes `code` (or `copyText`), so
@@ -47,18 +49,17 @@ The default slot is phrasing content inside the component's own
 `<pre><code>`. It must not contain a `<pre>` or `<code>` of its own; in
 development a nested `<pre>` logs [GHOST035](../warnings.md#ghost035).
 
-| Highlighter  | Use                                                                                                                                                                                                                                       |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shiki        | `codeToHtml(code, { …, structure: 'inline' })` in `v-html` on a `<span>`, or `codeToTokens` / `codeToHast` rendered as Vue nodes. Not the default `codeToHtml` output. For line numbers, render `codeToTokens` lines as one element each. |
-| Prism        | `Prism.highlight(code, grammar, language)` in `v-html` on a `<span>`. Prism theme selectors such as `code[class*='language-']` match, because `<code>` has the class.                                                                     |
-| highlight.js | `hljs.highlight(code, { language }).value` in `v-html` on a `<span>`. Token classes (`.hljs-keyword`) work anywhere; the recipe paints the container instead of `.hljs`.                                                                  |
+| Highlighter  | Use                                                                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Shiki        | `codeToHtml(code, { …, structure: 'inline' })` in `v-html` on a `<span>`, or `codeToTokens` / `codeToHast` rendered as Vue nodes. Not the default `codeToHtml` output. For line numbers, use `codeToTokens` in [`GhostCodeLines`](#line-tokens). |
+| Prism        | `Prism.highlight(code, grammar, language)` in `v-html` on a `<span>`. Prism theme selectors such as `code[class*='language-']` match, because `<code>` has the class.                                                                            |
+| highlight.js | `hljs.highlight(code, { language }).value` in `v-html` on a `<span>`. Token classes (`.hljs-keyword`) work anywhere; the recipe paints the container instead of `.hljs`.                                                                         |
 
 Shiki's default `codeToHtml` output wraps the tokens in its own
 `<pre class="shiki"><code>`, which would nest a second scroll container inside
 the block. `structure: 'inline'` returns only the token spans, with `<br>`
-between lines and no element per line, so it cannot carry
-[line numbers or highlighted lines](#line-numbers). For those, use
-`codeToTokens`.
+between lines and no element per line. For
+[line numbers or highlighted lines](#line-numbers), use `codeToTokens`.
 
 ```ts
 import { codeToHtml } from 'shiki'
@@ -102,13 +103,39 @@ default text color.
 
 <GhostExample id="code-block/line-numbers" />
 
-Line numbers and highlighted lines need one element per line. GhostCodeBlock
-has no props for them; your markup provides them. Of Shiki's outputs, only
-the default `codeToHtml` / `codeToHast` structure has per-line `.line`
-elements, and it brings its own `<pre><code>`, which the block rules out.
-`structure: 'inline'` has no per-line element. `codeToTokens` returns
-`tokens`, an array with one array of tokens per line, so render each line as
-your own `<span>`:
+Put `GhostCodeLines` in the default slot. It takes the text from the block, so
+the lines on screen are the lines **Copy** writes:
+
+```vue
+<GhostCodeBlock :code="code" title="retry.ts, lines 40 to 53" language="ts">
+  <GhostCodeLines :start-line="40" :highlighted-lines="[47, 48, 49]" />
+</GhostCodeBlock>
+```
+
+`highlightedLines` goes by the number that is shown. With `:numbers="false"` only
+the highlights remain.
+
+- **Numbers stay out of the copy.** Copy writes `code` (or `copyText`). The
+  numbers cannot be selected, so a manual selection holds the source too, blank
+  lines included.
+- **Screen readers get both.** A number is text before its line. A highlighted
+  line starts with a hidden "Highlighted", which is the `highlighted` member of
+  the block's `messages`.
+- **Highlights are not color alone.** The theme adds a bar at the start of the
+  line, which stays in forced colors, and a bold number. A visible caption that
+  names the range, as in the example, helps everyone.
+- **Pick `fold-lines` so that the highlighted lines stay in view.** The fold
+  still clips whole lines.
+- `GhostCodeLines` works only inside `GhostCodeBlock`. Elsewhere it renders
+  nothing and logs [GHOST265](../warnings.md#ghost265) in development.
+
+Added and removed lines are [`GhostDiff`](./diff.md)'s job.
+
+### Color the tokens of a line {#line-tokens}
+
+The `line` slot replaces the text of one line and leaves its number and highlight
+alone. It gets `line` with its `number`, its `index` from 0 and its `text`.
+Shiki's `codeToTokens` returns one array of tokens per line, so use the index:
 
 ```ts
 import { codeToTokens } from 'shiki'
@@ -118,95 +145,68 @@ const { tokens } = await codeToTokens(code, {
   themes: { light: 'github-light', dark: 'github-dark' },
   defaultColor: false,
 })
-// A trailing line break gives a last, empty line; drop it.
-const lines = code.endsWith('\n') ? tokens.slice(0, -1) : tokens
 ```
 
 ```vue
-<GhostCodeBlock
-  :code="code"
-  title="retry.ts, lines 40 to 53"
-  language="ts"
-><span class="quote-lines"
-    ><template v-for="(line, index) in lines" :key="index"
+<GhostCodeLines :start-line="40">
+  <template #line="{ line }"
     ><span
-      class="quote-line"
-      :class="{ 'quote-line--highlighted': highlighted.has(startLine + index) }"
-      :data-line="startLine + index"
-      ><GhostVisuallyHidden v-if="highlighted.has(startLine + index)"
-        >Highlighted: </GhostVisuallyHidden
-      ><span
-        v-for="(token, position) in line"
-        :key="position"
-        :style="token.htmlStyle"
-        >{{ token.content }}</span
-      ></span
-    >{{ index < lines.length - 1 ? '\n' : '' }}</template
-  ></span
-></GhostCodeBlock>
+      v-for="(token, position) in tokens[line.index]"
+      :key="position"
+      :style="token.htmlStyle"
+      >{{ token.content }}</span
+    ></template
+  >
+</GhostCodeLines>
 ```
 
-Keep the template free of whitespace between the tags, as above: the slot
-sits inside `<pre>`, where every space and line break renders.
-`GhostVisuallyHidden` comes from `@ghostvue/vue`. The `htmlStyle` custom
-properties work with the [color-mode CSS](#highlighters) above.
+Render the same characters as `line.text`, without a line break, and keep
+whitespace out from between the tags: the slot sits inside `<pre>`, where every
+space shows. The `htmlStyle` custom properties work with the
+[color-mode CSS](#highlighters) above.
+
+### Lines from your own markup {#own-lines}
+
+A highlighter that returns HTML with one element per line does not need
+`GhostCodeLines`. Put its markup in the default slot and style the lines
+yourself. To get the same result:
+
+- Put each line break **inside** its line element. When a line is a block or a
+  grid item, a line break between two of them is lost or counts twice, and a
+  manual selection loses or doubles the blank lines.
+- Make a number unselectable, or draw it with `::before` from a `data-line`
+  attribute.
+- Add a bar, not only a background, and a visually hidden "Highlighted" that
+  cannot be selected.
+
+## Wrap long lines {#wrap}
+
+<GhostExample id="code-block/build-log" />
+
+`wrap` breaks long lines instead of scrolling sideways, also inside a word that
+is longer than the row. Copied text has no extra line breaks, and with
+`GhostCodeLines` a wrapped line continues beside its number. To let the reader
+choose, put a button with `aria-pressed` in the `actions` slot, as in the example.
+
+The fold counts the lines of the source. A block of ten long lines does not fold
+at `:fold-lines="11"`, however many rows they wrap to.
+
+## Limit the height {#limit-the-height}
+
+There is no prop for a maximum height. One rule on the viewport does it:
 
 ```css
-/* One column as wide as the longest line, so highlights span the scroll width. */
-.quote-lines {
-  display: inline-grid;
-  min-inline-size: 100%;
-  vertical-align: top;
-}
-
-.quote-line {
-  position: relative;
-  border-inline-start: var(--ghost-focus-ring-width) solid transparent;
-}
-
-.quote-line::before {
-  display: inline-block;
-  min-inline-size: 3ch;
-  margin-inline-end: 2ch;
-  color: var(--ghost-text-muted);
-  content: attr(data-line);
-  text-align: end;
-  user-select: none;
-}
-
-.quote-line--highlighted {
-  background-color: var(--ghost-surface-muted-bg);
-  border-inline-start-color: var(--ghost-border-primary);
-}
-
-.quote-line--highlighted::before {
-  color: var(--ghost-text-default);
-  font-weight: var(--ghost-type-weight-bold);
+.build-log [data-part='viewport'] {
+  max-block-size: 20rem;
 }
 ```
 
-- **Start at any line.** The number comes from `data-line`, so set
-  `startLine` to the first quoted line. A CSS counter would need a
-  `counter-reset` per block instead.
-- **Numbers stay out of the copy.** Copy writes `code` (or `copyText`), never
-  the rendered markup, so pass only the quoted source. The numbers are
-  generated content with `user-select: none`, so a manual selection skips them
-  too; give the hidden "Highlighted:" prefix `user-select: none` as well.
-- **Highlights are not color alone.** Each highlighted line has a bar at its
-  start and a bold number besides the background. The bar is a border, so it
-  stays visible in forced colors, where backgrounds are removed. A visually
-  hidden "Highlighted:" opens the line for screen readers, and a visible
-  caption names the range for everyone.
-- **Fold and scroll still work.** Each line is one line box tall, so
-  `fold-lines` clips whole lines; pick a value that keeps the highlighted
-  lines in view. The grid is at least as wide as the viewport and grows with
-  the longest line, so the block scrolls sideways and the highlight runs the
-  full width. Numbers scroll with their line.
-- Take colors from theme tokens, as above, so light, dark and every flagship
-  apply.
+In a scoped style, write `.build-log :deep([data-part='viewport'])`. When the
+text no longer fits, the viewport becomes a named region and a tab stop, so the
+arrow keys, `Home` and `End` scroll it.
 
-This recipe covers line numbers and highlighted lines only. Added and removed
-lines are not covered here.
+Use this for a log or a panel. In an article, prefer the [fold](#fold): it leaves
+one scrollbar on the page.
 
 ## Switch between files {#files}
 
@@ -215,8 +215,8 @@ lines are not covered here.
 A guide that spans several files can show them in one place: one
 [`GhostTabs`](./tabs.md) tab per file, and one `GhostCodeBlock` in each panel.
 There is no separate component for this, so every option of both parts stays
-available. The number and highlight markup is the one from
-[Number and highlight lines](#line-numbers).
+available. The numbers and highlights are
+[`GhostCodeLines`](#line-numbers).
 
 ```vue
 <GhostTabs v-model="active">
@@ -377,16 +377,17 @@ steals focus, and fails in the same embedded contexts.
 
 ## Accessibility
 
-| Topic          | Behavior                                                                                                                                                                                                                                                             |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Structure      | A `div` with no role: a code sample is content, not a landmark. The header has the title, the language label (always exposed, since a title such as "Terminal" does not name the language), your actions and Copy.                                                   |
-| Copy button    | A native button. Its visible text is "Copy" in every state and its name is `Copy <title>` ("Copy code" without a title), so the name contains the visible word. Success shows as `data-state="copied"` (a check in the theme) and a polite announcement.             |
-| Status         | A `role="status"` region in the server markup, visually hidden until a copy fails. The failure text then shows under the header in headless and themed use.                                                                                                          |
-| Failed copy    | The code is selected and focus stays on Copy. `Ctrl+C`, `⌘C` or the device's Copy menu then copies `copyText ?? code`, even on insecure origins, because the block supplies the text to the native `copy` event while the selection still covers the code.           |
-| Scrolling body | The `<pre>` is left to right on every page. While a line overflows and the code holds no links or buttons, it is a tab stop and a region named by the title (or "ts code", "Code" without a title or language), so keyboard users can scroll it with the arrow keys. |
-| Fold           | Visual clip only; the toggle is a plain button with no disclosure state. Focus entering a clipped line expands the fold.                                                                                                                                             |
-| Translation    | `<code>` has `translate="no"`, so page translation leaves identifiers alone.                                                                                                                                                                                         |
-| Forced colors  | Copy and the fold toggle keep a `ButtonText` border, and the fade is removed so clipped text ends at a hard edge.                                                                                                                                                    |
+| Topic          | Behavior                                                                                                                                                                                                                                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Structure      | A `div` with no role: a code sample is content, not a landmark. The header has the title, the language label (always exposed, since a title such as "Terminal" does not name the language), your actions and Copy.                                                                                                      |
+| Copy button    | A native button. Its visible text is "Copy" in every state and its name is `Copy <title>` ("Copy code" without a title), so the name contains the visible word. Success shows as `data-state="copied"` (a check in the theme) and a polite announcement.                                                                |
+| Status         | A `role="status"` region in the server markup, visually hidden until a copy fails. The failure text then shows under the header in headless and themed use.                                                                                                                                                             |
+| Failed copy    | The code is selected and focus stays on Copy. `Ctrl+C`, `⌘C` or the device's Copy menu then copies `copyText ?? code`, even on insecure origins, because the block supplies the text to the native `copy` event while the selection still covers the code.                                                              |
+| Scrolling body | The `<pre>` is left to right on every page. While the text overflows its width or a [height limit](#limit-the-height) and the code holds no links or buttons, it is a tab stop and a region named by the title (or "ts code", "Code" without a title or language), so keyboard users can scroll it with the arrow keys. |
+| Fold           | Visual clip only; the toggle is a plain button with no disclosure state. Focus entering a clipped line expands the fold.                                                                                                                                                                                                |
+| Lines          | With `GhostCodeLines`, a number is read before its line and a highlighted line starts with "Highlighted". Neither can be selected.                                                                                                                                                                                      |
+| Translation    | `<code>` has `translate="no"`, so page translation leaves identifiers alone.                                                                                                                                                                                                                                            |
+| Forced colors  | Copy and the fold toggle keep a `ButtonText` border, and the fade is removed so clipped text ends at a hard edge.                                                                                                                                                                                                       |
 
 ### Keyboard and focus {#keyboard}
 
@@ -406,20 +407,20 @@ targets), and inset tokens for spacing, so `data-ghost-density` tightens or
 loosens the block. Override the code font on the palette host:
 `--ghost-type-family-mono: 'JetBrains Mono', monospace`.
 
-| Hook                                                      | Values                                                                                     |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `data-part`                                               | `root`, `header`, `title`, `language`, `copy`, `status`, `viewport`, `code`, `fold-toggle` |
-| Root `data-language`                                      | The `language` prop, when set.                                                             |
-| Root `data-fold`                                          | `collapsed`, `expanded`; absent when the fold is inactive.                                 |
-| Copy and status `data-state`                              | `idle`, `copied`, `failed`.                                                                |
-| Code and fold toggle `data-state`                         | `collapsed`, `expanded`; absent on code when the fold is inactive.                         |
-| Viewport `data-overflow`                                  | `none`, `horizontal`.                                                                      |
-| Code class `language-<language>`                          | When `language` is set.                                                                    |
-| `--ghost-code-block-fold-lines` (custom property on code) | The `fold-lines` value while the fold is active.                                           |
+| Hook                                                      | Values                                                                                                                                                |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-part`                                               | `root`, `header`, `title`, `language`, `copy`, `status`, `viewport`, `code`, `fold-toggle`; with `GhostCodeLines` also `lines`, `line`, `line-number` |
+| Root `data-language`                                      | The `language` prop, when set.                                                                                                                        |
+| Root `data-fold`                                          | `collapsed`, `expanded`; absent when the fold is inactive.                                                                                            |
+| Copy and status `data-state`                              | `idle`, `copied`, `failed`.                                                                                                                           |
+| Code and fold toggle `data-state`                         | `collapsed`, `expanded`; absent on code when the fold is inactive.                                                                                    |
+| Root `data-wrap`                                          | Present while `wrap` is set.                                                                                                                          |
+| Viewport `data-overflow`                                  | `none`, `horizontal`, `vertical`, `both`.                                                                                                             |
+| Line `data-highlighted`                                   | Present on a highlighted line of `GhostCodeLines`.                                                                                                    |
+| Code class `language-<language>`                          | When `language` is set.                                                                                                                               |
+| `--ghost-code-block-fold-lines` (custom property on code) | The `fold-lines` value while the fold is active.                                                                                                      |
 
-Other class names and wrapper nesting are not part of the contract. Line
-numbers and highlighted lines depend on per-line markup you render in the
-default slot; see [Number and highlight lines](#line-numbers).
+Other class names and wrapper nesting are not part of the contract.
 
 <!-- @generated docs-api:styling/ghost-code-block begin -->
 
@@ -427,30 +428,33 @@ default slot; see [Number and highlight lines](#line-numbers).
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component        | Hook                                  | Description                                                                                                                                                                                                                          |
-| ---------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GhostCodeBlock` | `data-part="root"`                    | Block container (div, no role). Consumer class, style and other attributes land here. Carries data-language and data-fold.                                                                                                           |
-| `GhostCodeBlock` | `data-part="header"`                  | Rendered when title, the title slot, language, the actions slot or copyable applies. No role.                                                                                                                                        |
-| `GhostCodeBlock` | `data-part="title"`                   | Title text or the title slot. Names the viewport region through aria-labelledby.                                                                                                                                                     |
-| `GhostCodeBlock` | `data-part="language"`                | Language label, plain text exposed to assistive technology.                                                                                                                                                                          |
-| `GhostCodeBlock` | `data-part="copy"`                    | Native button. Visible text is messages.copy in every state; accessible name is messages.copyLabel(title). data-state carries idle, copied or failed.                                                                                |
-| `GhostCodeBlock` | `data-part="status"`                  | Polite role=status live region, in the server markup. Visually hidden while idle or copied; visible with the failure text while failed. data-state mirrors the copy state.                                                           |
-| `GhostCodeBlock` | `data-part="viewport"`                | The &lt;pre&gt;, dir=ltr, horizontal scroll container (overflow-x: auto). A named region and tab stop only after mount, while it overflows horizontally and holds no tabbable descendants.                                           |
-| `GhostCodeBlock` | `data-part="code"`                    | &lt;code&gt; with translate=no and class language-&lt;language&gt;; holds the default slot or the escaped code. While the fold is active it carries display: block and --ghost-code-block-fold-lines, plus the clip while collapsed. |
-| `GhostCodeBlock` | `data-part="fold-toggle"`             | Native button after the viewport, rendered only while the fold is active. No aria-expanded or aria-controls; its text says what activating it does.                                                                                  |
-| `GhostCodeBlock` | `data-state="idle"`                   | data-state on copy and status before a copy, after copiedDuration, and after a new copy starts.                                                                                                                                      |
-| `GhostCodeBlock` | `data-state="copied"`                 | data-state on copy and status after a successful write, for copiedDuration.                                                                                                                                                          |
-| `GhostCodeBlock` | `data-state="failed"`                 | data-state on copy and status after a failed write, until the next copy. The code is selected.                                                                                                                                       |
-| `GhostCodeBlock` | `data-state="collapsed"`              | data-state on code and the fold toggle (and data-fold on the root) while the active fold clips the code.                                                                                                                             |
-| `GhostCodeBlock` | `data-state="expanded"`               | data-state on code and the fold toggle (and data-fold on the root) while the active fold shows every line.                                                                                                                           |
-| `GhostCodeBlock` | `data-language` (presence)            | On the root: the language prop, when set.                                                                                                                                                                                            |
-| `GhostCodeBlock` | `data-fold`: `collapsed`, `expanded`  | On the root while the fold is active; absent otherwise.                                                                                                                                                                              |
-| `GhostCodeBlock` | `data-overflow`: `none`, `horizontal` | On the viewport: measured horizontal overflow, none on the server.                                                                                                                                                                   |
-| `GhostCodeBlock` | `--ghost-code-block-fold-lines`       | Set inline on the code part to the foldLines value while the fold is active; the collapsed clip is calc(var(--ghost-code-block-fold-lines) * 1lh).                                                                                   |
+| Component        | Hook                                                      | Description                                                                                                                                                                                                                                                          |
+| ---------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostCodeBlock` | `data-part="root"`                                        | Block container (div, no role). Consumer class, style and other attributes land here. Carries data-language and data-fold.                                                                                                                                           |
+| `GhostCodeBlock` | `data-part="header"`                                      | Rendered when title, the title slot, language, the actions slot or copyable applies. No role.                                                                                                                                                                        |
+| `GhostCodeBlock` | `data-part="title"`                                       | Title text or the title slot. Names the viewport region through aria-labelledby.                                                                                                                                                                                     |
+| `GhostCodeBlock` | `data-part="language"`                                    | Language label, plain text exposed to assistive technology.                                                                                                                                                                                                          |
+| `GhostCodeBlock` | `data-part="copy"`                                        | Native button. Visible text is messages.copy in every state; accessible name is messages.copyLabel(title). data-state carries idle, copied or failed.                                                                                                                |
+| `GhostCodeBlock` | `data-part="status"`                                      | Polite role=status live region, in the server markup. Visually hidden while idle or copied; visible with the failure text while failed. data-state mirrors the copy state.                                                                                           |
+| `GhostCodeBlock` | `data-part="viewport"`                                    | The &lt;pre&gt;, dir=ltr, the scroll container (overflow-x: auto). Limit its max-block-size to scroll a long sample. A named region and tab stop only after mount, while it overflows and holds no tabbable descendants. With wrap it carries white-space: pre-wrap. |
+| `GhostCodeBlock` | `data-part="code"`                                        | &lt;code&gt; with translate=no and class language-&lt;language&gt;; holds the default slot or the escaped code. While the fold is active it carries display: block and --ghost-code-block-fold-lines, plus the clip while collapsed.                                 |
+| `GhostCodeBlock` | `data-part="fold-toggle"`                                 | Native button after the viewport, rendered only while the fold is active. No aria-expanded or aria-controls; its text says what activating it does.                                                                                                                  |
+| `GhostCodeBlock` | `data-state="idle"`                                       | data-state on copy and status before a copy, after copiedDuration, and after a new copy starts.                                                                                                                                                                      |
+| `GhostCodeBlock` | `data-state="copied"`                                     | data-state on copy and status after a successful write, for copiedDuration.                                                                                                                                                                                          |
+| `GhostCodeBlock` | `data-state="failed"`                                     | data-state on copy and status after a failed write, until the next copy. The code is selected.                                                                                                                                                                       |
+| `GhostCodeBlock` | `data-state="collapsed"`                                  | data-state on code and the fold toggle (and data-fold on the root) while the active fold clips the code.                                                                                                                                                             |
+| `GhostCodeBlock` | `data-state="expanded"`                                   | data-state on code and the fold toggle (and data-fold on the root) while the active fold shows every line.                                                                                                                                                           |
+| `GhostCodeBlock` | `data-language` (presence)                                | On the root: the language prop, when set.                                                                                                                                                                                                                            |
+| `GhostCodeBlock` | `data-fold`: `collapsed`, `expanded`                      | On the root while the fold is active; absent otherwise.                                                                                                                                                                                                              |
+| `GhostCodeBlock` | `data-overflow`: `none`, `horizontal`, `vertical`, `both` | On the viewport: the directions in which the text is measured to overflow, none on the server. Less than a quarter of a line of height does not count.                                                                                                               |
+| `GhostCodeBlock` | `data-wrap` (presence)                                    | On the root while wrap is set.                                                                                                                                                                                                                                       |
+| `GhostCodeBlock` | `--ghost-code-block-fold-lines`                           | Set inline on the code part to the foldLines value while the fold is active; the collapsed clip is calc(var(--ghost-code-block-fold-lines) * 1lh).                                                                                                                   |
 
 <!-- @generated docs-api:styling/ghost-code-block end -->
 
 ## API
+
+### GhostCodeBlock
 
 <!-- @generated docs-api:themes/ghost-code-block begin -->
 
@@ -476,6 +480,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `language`        | `string`                          | —        | Language label in the header (for example `ts`). Also `data-language` on the root and the class `language-<language>` on `<code>`.                                                                   |
 | `messages`        | `Partial<GhostCodeBlockMessages>` | `"{}"`   | Text overrides, merged over the defaults. Read at render and when a write settles.                                                                                                                   |
 | `title`           | `string`                          | —        | Header title, usually a file name. Names the copy button and, through the title element, the code region. Replaces the native `title` attribute.                                                     |
+| `wrap`            | `boolean`                         | `false`  | `false` keeps each line on one row and scrolls sideways. `true` wraps long lines, also inside a word that is longer than the row. Copy is the same.                                                  |
 
 | Event         | Payload                          | Description                                                                                                                                 |
 | ------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -489,6 +494,24 @@ Select on these attributes instead of element structure. They are stable public 
 | `title`   | —                                                            | Replaces the title text. The region is named by this element; the copy button name still comes from the `title` prop, so pass both.                                                                            |
 
 <!-- @generated docs-api:vue/ghost-code-block end -->
+
+### GhostCodeLines
+
+<!-- @generated docs-api:vue/ghost-code-lines begin -->
+
+<!-- Source: packages/vue/manifests/ghost-code-lines.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop               | Type                | Default | Description                                                                                                                                            |
+| ------------------ | ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `highlightedLines` | `readonly number[]` | `"[]"`  | Lines to highlight, by the number that is shown: with `startLine` 40, the first line is 40. Order, repeats and numbers outside the code do not matter. |
+| `numbers`          | `boolean`           | `true`  | Shows the numbers. `false` keeps only the highlights.                                                                                                  |
+| `startLine`        | `number`            | `1`     | Number of the first line. A whole number of 0 or more; any other value warns in development and counts from 1.                                         |
+
+| Slot   | Slot props            | Description                                                                                                                                       |
+| ------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `line` | `line: GhostCodeLine` | Replaces the text of one line, for highlighted tokens. Phrasing content with the same characters as `line.text`, without a line break or `<pre>`. |
+
+<!-- @generated docs-api:vue/ghost-code-lines end -->
 
 ### Messages {#messages}
 
@@ -504,6 +527,7 @@ write settles, so a reactive object updates later output.
 | `regionLabel` | `language ? language + ' code' : 'Code'`                                                        |
 | `expand`      | `'Show all ' + lineCount + ' lines'`                                                            |
 | `collapse`    | `'Show fewer lines'`                                                                            |
+| `highlighted` | `'Highlighted'`                                                                                 |
 
 ### Template ref {#template-ref}
 
@@ -535,7 +559,7 @@ elements to keep identical behavior.
 | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `lineCount`, `foldActive`, `expanded`                                                                                                        | Fold state.                                                                       |
 | `clipboardState`, `announcement`                                                                                                             | Clipboard state and the live region content.                                      |
-| `viewportOverflow`                                                                                                                           | `none` or `horizontal`, measured after mount.                                     |
+| `viewportOverflow`                                                                                                                           | `none`, `horizontal`, `vertical` or `both`, measured after mount.                 |
 | `messages`                                                                                                                                   | The defaults merged with the `messages` option.                                   |
 | `copy()`, `toggle()`                                                                                                                         | The Copy action with its fallback, and the fold toggle.                           |
 | `rootRef`, `titleRef`, `viewportRef`, `codeRef`, `foldToggleRef`                                                                             | Template refs. The region name uses `titleRef` to know whether a title renders.   |
@@ -553,9 +577,10 @@ the viewport.
 - How an embedded webview shows the fallback selection (handles, Copy menu)
   varies; it is part of the manual checks required before the component can
   become `stable`.
-- No line numbers, line highlighting, diff markers, word wrap or file tabs.
-  Compose `GhostTabs` around several blocks for tabs, as in
+- No diff markers or file tabs. Use [`GhostDiff`](./diff.md) for changes, and
+  compose `GhostTabs` around several blocks for tabs, as in
   [Switch between files](#files).
+- A custom block built with `useGhostCodeBlock` cannot hold `GhostCodeLines`.
 
 ## See also
 

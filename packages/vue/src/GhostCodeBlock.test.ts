@@ -98,6 +98,13 @@ function stubHorizontalOverflow(element: Element): void {
   })
 }
 
+function stubVerticalOverflow(element: Element, excess: number): void {
+  Object.defineProperties(element, {
+    scrollHeight: { configurable: true, value: 200 + excess },
+    clientHeight: { configurable: true, value: 200 },
+  })
+}
+
 async function flushFrames(): Promise<void> {
   await Promise.resolve()
   await vi.runOnlyPendingTimersAsync()
@@ -607,6 +614,88 @@ describe('GhostCodeBlock viewport', () => {
     expect(viewport.attributes('role')).toBe('region')
     expect(viewport.attributes('aria-labelledby')).toBe(titleId)
     expect(viewport.attributes('aria-label')).toBeUndefined()
+  })
+
+  it('becomes a named region when only its height is limited', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountBlock({ title: 'build.log' })
+    const viewport = wrapper.get('[data-part="viewport"]')
+    stubVerticalOverflow(viewport.element, 300)
+    await flushFrames()
+
+    expect(viewport.attributes('data-overflow')).toBe('vertical')
+    expect(viewport.attributes('tabindex')).toBe('0')
+    expect(viewport.attributes('role')).toBe('region')
+    expect(viewport.attributes('aria-labelledby')).toBe(
+      wrapper.get('[data-part="title"]').attributes('id'),
+    )
+  })
+
+  it('reports overflow in both directions', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountBlock()
+    const viewport = wrapper.get('[data-part="viewport"]')
+    stubHorizontalOverflow(viewport.element)
+    stubVerticalOverflow(viewport.element, 300)
+    await flushFrames()
+    expect(viewport.attributes('data-overflow')).toBe('both')
+    expect(viewport.attributes('tabindex')).toBe('0')
+  })
+
+  // Glyphs taller than a tight line overhang their box by a pixel or two.
+  it.each([
+    ['20px', 5, 'none'],
+    ['20px', 6, 'vertical'],
+    ['normal', 4, 'none'],
+    ['normal', 6, 'vertical'],
+  ])(
+    'with line height %s, %i px of extra height is %s',
+    async (lineHeight, excess, overflow) => {
+      vi.useFakeTimers()
+      const wrapper = mountBlock()
+      const viewport = wrapper.get('[data-part="viewport"]')
+      const element = viewport.element as HTMLElement
+      element.style.fontSize = '16px'
+      element.style.lineHeight = lineHeight
+      stubVerticalOverflow(element, excess)
+      await flushFrames()
+      expect(viewport.attributes('data-overflow')).toBe(overflow)
+      expect(viewport.attributes('tabindex')).toBe(
+        overflow === 'none' ? undefined : '0',
+      )
+    },
+  )
+
+  it('wraps long lines and measures again when wrap changes', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountBlock()
+    const viewport = wrapper.get('[data-part="viewport"]')
+    const element = viewport.element as HTMLElement
+    expect(wrapper.attributes('data-wrap')).toBeUndefined()
+    expect(element.style.whiteSpace).toBe('')
+    stubHorizontalOverflow(element)
+    await flushFrames()
+    expect(viewport.attributes('tabindex')).toBe('0')
+
+    await wrapper.setProps({ wrap: true })
+    expect(wrapper.attributes('data-wrap')).toBe('')
+    expect(element.style.whiteSpace).toBe('pre-wrap')
+    expect(element.style.overflowWrap).toBe('anywhere')
+    expect(element.style.overflowX).toBe('auto')
+    Object.defineProperty(element, 'scrollWidth', {
+      configurable: true,
+      value: 300,
+    })
+    await flushFrames()
+    expect(viewport.attributes('data-overflow')).toBe('none')
+    expect(viewport.attributes('tabindex')).toBeUndefined()
+
+    await wrapper.setProps({ wrap: false })
+    stubHorizontalOverflow(element)
+    await flushFrames()
+    expect(wrapper.attributes('data-wrap')).toBeUndefined()
+    expect(element.style.whiteSpace).toBe('')
+    expect(viewport.attributes('data-overflow')).toBe('horizontal')
   })
 
   it('is named by a title slot alone', async () => {
