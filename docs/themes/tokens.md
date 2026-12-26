@@ -192,10 +192,11 @@ tokens that alias them.
 
 ### control
 
-::: details Show 13 control tokens
+::: details Show 14 control tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
+| `control.border` | `--ghost-control-border` | color | `#828fa1` | `#60666e` | Resting border of text fields and select triggers. At least 3:1 on surface.bg. |
 | `control.size.lg.font` | `--ghost-control-size-lg-font` | fontSize | `0.9375rem` | `0.9375rem` | Large control font size. Comfortable 15px; compact 14px; spacious 16px. |
 | `control.size.lg.min` | `--ghost-control-size-lg-min` | dimension | `2.5rem` | `2.5rem` | Large control minimum block size. Comfortable 40px; compact 36; spacious 44. |
 | `control.size.lg.padding.block` | `--ghost-control-size-lg-padding-block` | dimension | `0.5rem` | `0.5rem` | Large control block padding. Comfortable 8px; compact 6px; spacious 10px. |
@@ -520,11 +521,12 @@ tokens that alias them.
 Primitives are not CSS variables. Color ramps live here so semantic
 tokens can alias a stable OKLCH scale.
 
-::: details Show 253 primitive tokens
+::: details Show 254 primitive tokens
 
 | Token | Type | Value | Description |
 | --- | --- | --- | --- |
 | `asset.noise` | image | `url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20160%20160%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.8%22%20numOctaves%3D%224%22%20seed%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E")` | Tiled fractal-noise SVG for glass and grain overlays. Inline data URI; no network asset. |
+| `color.control.border` | color | `#828fa1` | Light-mode edge of form controls, between neutral 400 and 500. At least 3:1 on the canvas and lighter than the hover border. |
 | `color.danger.100` | color | `#ffecea` | Danger 100 (light-tuned). |
 | `color.danger.1000` | color | `#1f0000` | Danger 1000 (light-tuned). |
 | `color.danger.200` | color | `#ffdad5` | Danger 200 (light-tuned). |

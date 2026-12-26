@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 
-import { GhostButton, GhostScrollArea } from '@ghostvue/themes'
+import {
+  GhostButton,
+  GhostScrollArea,
+  type GhostScrollAreaExposed,
+} from '@ghostvue/themes'
 
 const STEPS = [
   'Resolving workspace packages',
@@ -28,6 +32,7 @@ const lines = ref<string[]>([
 const following = ref(true)
 const unseen = ref(0)
 const running = ref(false)
+const output = useTemplateRef<GhostScrollAreaExposed>('output')
 let timer: ReturnType<typeof setInterval> | undefined
 
 function stop(): void {
@@ -61,7 +66,12 @@ const jumpLabel = computed(() =>
     : 'Jump to latest',
 )
 
-function jumpToLatest(): void {
+function jumpToLatest(event: MouseEvent): void {
+  // The button goes away. After a key press, the output takes the focus.
+  const button = event.currentTarget
+  if (button instanceof HTMLElement && button.matches(':focus-visible')) {
+    output.value?.element?.focus()
+  }
   // Writing `true` returns to the bottom instantly and resumes following.
   following.value = true
   unseen.value = 0
@@ -73,7 +83,7 @@ onBeforeUnmount(stop)
 <template>
   <div class="build-log">
     <div class="build-log__toolbar">
-      <GhostButton size="sm" :disabled="running" @click="runBuild">
+      <GhostButton size="sm" :loading="running" @click="runBuild">
         Run build
       </GhostButton>
       <span class="build-log__state">
@@ -82,6 +92,7 @@ onBeforeUnmount(stop)
     </div>
     <div class="build-log__frame">
       <GhostScrollArea
+        ref="output"
         v-model:stuck="following"
         stick-to-bottom
         label="Build output"

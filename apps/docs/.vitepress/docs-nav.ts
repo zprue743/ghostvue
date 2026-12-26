@@ -23,6 +23,7 @@ const docsMainSidebar: LlmsSidebarGroup['items'] = [
       { text: 'ESLint plugin', link: '/tooling/eslint-plugin' },
       { text: 'Warnings in tests', link: '/tooling/diagnostics' },
       { text: 'X-Ray inspector', link: '/tooling/x-ray' },
+      { text: 'Vue DevTools', link: '/tooling/devtools' },
       // GHO-48: the consumer AI guide sits under Docs; the MCP reference stays
       // under Contribute > Architecture because llms.txt needs unique pages.
       { text: 'AI agents', link: '/tooling/ai-agents' },

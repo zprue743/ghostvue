@@ -17,7 +17,7 @@
     );
     --_ghost-input-group-font-size: var(--ghost-control-size-md-font);
     --_ghost-input-group-background: var(--ghost-surface-bg);
-    --_ghost-input-group-border-color: var(--ghost-border-default);
+    --_ghost-input-group-border-color: var(--ghost-control-border);
     --_ghost-input-group-color: var(--ghost-text-default);
     --_ghost-input-group-text-color: var(--ghost-text-muted);
 

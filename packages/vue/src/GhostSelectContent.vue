@@ -29,9 +29,12 @@ import {
   type GhostSelectStrategy,
 } from './ghost-select'
 import { fitAvailableHeight } from './fit-available-height'
-import { isFocusable } from './get-tabbable-elements'
 import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
 import { isImeComposing } from './is-ime-composing'
+import {
+  hasFocusableAncestor,
+  keepFocusAfterPress,
+} from './outside-press-focus'
 import { createRegistrationOwner } from './registration-owner'
 import { revealInContainer } from './reveal-in-container'
 import { useDismissableLayer } from './use-dismissable-layer'
@@ -155,26 +158,6 @@ watch(isOpen, (open) => {
   }
 })
 
-function hasFocusableAncestor(target: EventTarget | null): boolean {
-  let current: Element | null =
-    target instanceof Element
-      ? target
-      : target instanceof Node
-        ? target.parentElement
-        : null
-  while (
-    current &&
-    current !== document.body &&
-    current !== document.documentElement
-  ) {
-    if (current instanceof HTMLElement && isFocusable(current)) {
-      return true
-    }
-    current = current.parentElement
-  }
-  return false
-}
-
 useDismissableLayer(contentElement, {
   ignore: () => context.triggerElement.value,
   onDismiss: (reason, event) => {
@@ -185,6 +168,9 @@ useDismissableLayer(contentElement, {
       reason === 'outside-pointer' && hasFocusableAncestor(event.target)
     shouldRestoreFocus.value = !skipRestore
     context.close()
+    if (reason === 'outside-pointer' && !skipRestore) {
+      keepFocusAfterPress(() => context.isOpen.value)
+    }
     if (skipRestore) {
       void nextTick(() => {
         if (context.isOpen.value) {

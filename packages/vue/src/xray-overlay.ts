@@ -4,11 +4,11 @@ import type { GhostDiagnostic } from './ghost-diagnostic'
 import { xrayBridge } from './xray-bridge'
 import {
   XRAY_LABEL_HEIGHT_PX,
-  XRAY_PART_SELECTOR,
   clipToAncestors,
   closestPart,
   createStyleReader,
   deepActiveElement,
+  findParts,
   measureParts,
   type XrayRect,
 } from './xray-measure'
@@ -126,7 +126,7 @@ export function showXrayOverlay(options: XrayOverlayOptions): () => void {
 
   function draw(): void {
     frame = undefined
-    const { roots, parts } = findParts()
+    const { roots, parts } = findParts(host)
     observe(roots)
     if (!shiftHeld && !isOverPanel) {
       current = closestPart(
@@ -326,24 +326,6 @@ export function showXrayOverlay(options: XrayOverlayOptions): () => void {
     xrayBridge()?.listeners.delete(schedule)
     if (frame !== undefined) cancelAnimationFrame(frame)
     host.remove()
-  }
-
-  /** The document and its open shadow roots, with the parts in all of them. */
-  function findParts(): { roots: Node[]; parts: Element[] } {
-    const roots: Node[] = [document]
-    const parts: Element[] = []
-    const visit = (root: ParentNode) => {
-      for (const node of root.querySelectorAll('*')) {
-        if (node === host) continue
-        if (node.matches(XRAY_PART_SELECTOR)) parts.push(node)
-        if (node.shadowRoot) {
-          roots.push(node.shadowRoot)
-          visit(node.shadowRoot)
-        }
-      }
-    }
-    visit(document)
-    return { roots, parts }
   }
 }
 

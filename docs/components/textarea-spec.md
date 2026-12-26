@@ -371,8 +371,8 @@ Themed visual values use existing semantic tokens only:
 - `--ghost-elevation-1-bg` for the field fill
 - `--ghost-surface-fg` for text
 - `--ghost-text-muted` for placeholder
-- `--ghost-border-default` and `--ghost-border-hairline-width` for the rest
-  stroke
+- `--ghost-control-border`, at least 3:1 on the page, and
+  `--ghost-border-hairline-width` for the rest stroke
 - `--ghost-border-danger` when `aria-invalid="true"`
 - `--ghost-action-disabled-*` when disabled
 - `--ghost-action-radius` for corner radius

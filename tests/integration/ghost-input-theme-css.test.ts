@@ -41,7 +41,7 @@ describe('GhostInput theme CSS tokens', () => {
     const css = await readFile(cssPath, 'utf8')
     expect(css).toContain('--ghost-surface-bg')
     expect(css).toContain('--ghost-text-default')
-    expect(css).toContain('--ghost-border-default')
+    expect(css).toContain('--ghost-control-border')
     expect(css).toContain('--ghost-border-danger')
     expect(css).toContain('--ghost-action-disabled-bg')
     expect(css).toContain('--ghost-control-size-md-min')

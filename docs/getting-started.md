@@ -351,10 +351,9 @@ Named imports stay the primary API, and the steps above work unchanged in
 any Vue 3.5 app. For Nuxt apps, `@ghostvue/nuxt` auto-imports headless
 `Ghost*` components and `useGhost*` composables from `@ghostvue/vue` and adds
 no CSS by default. To get the themed result from this guide through
-auto-imports, opt in with `components: 'themed'` and
-`css: ['default', 'calm']` under the module's `ghostvue` key and give the
-`<html>` element the same `class="ghost-theme"` and `data-ghost-theme="calm"`
-host as above.
+auto-imports, set `components: 'themed'`, `css: 'auto'` and
+`theme: { palette: 'calm' }` under the module's `ghostvue` key. The module then
+loads the CSS of the components you use and makes `<html>` the theme host.
 Other Vite apps can use `GhostVueThemesResolver()` from
 `@ghostvue/themes/resolver` with `unplugin-vue-components`. It also loads the CSS
 of the components you use, and only that. See

@@ -389,13 +389,18 @@ onBeforeUnmount(() => {
 .level-check__fill {
   background-color: var(--ghost-text-muted);
   block-size: 100%;
-  transform-origin: left center;
+  transform-origin: var(--level-check-start, left) center;
   transition: transform var(--ghost-motion-duration-fast)
     var(--ghost-motion-easing-standard);
 }
 
-[dir='rtl'] .level-check__fill {
-  transform-origin: right center;
+/* The nearest `dir` around the meter decides where the fill starts. */
+:global([dir='ltr' i]) {
+  --level-check-start: left;
+}
+
+:global([dir='rtl' i]) {
+  --level-check-start: right;
 }
 
 .level-check__meter[data-status='signal'] .level-check__fill {

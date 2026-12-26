@@ -34,6 +34,7 @@ export type ThemeOverrideToken =
   | 'border.hairline'
   | 'border.primary'
   | 'border.focus'
+  | 'control.border'
 
 /** Exact colors for one token. Both modes are required. */
 export interface ThemeColorOverride {
@@ -77,8 +78,8 @@ export interface DefineThemeInput {
    * Exact colors for named surface, text and border tokens, applied before the
    * contrast checks. Generated text is re-picked to stay readable on them; an
    * override that is itself unreadable throws. Colors must be in sRGB, and
-   * opaque except on borders other than `border.focus`, which also sets the
-   * focus ring.
+   * opaque except on `control.border` and on borders other than `border.focus`,
+   * which also sets the focus ring.
    */
   overrides?: Partial<Record<ThemeOverrideToken, ThemeColorOverride>>
   /**

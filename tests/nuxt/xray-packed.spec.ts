@@ -1,5 +1,5 @@
-import { readdir, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, readdir, readFile, symlink } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
 
 import { expect, test, type Page } from '@playwright/test'
 import { build, createServer, type ViteDevServer } from 'vite'
@@ -88,7 +88,19 @@ void import('@ghostvue/vue/xray').then(({ startGhostXray }) => {
 })
 `,
   )
-  for (const name of ['main', 'mistake']) {
+  // The start of docs/tooling/devtools.md.
+  await app.write(
+    'devtools.js',
+    `import { connectGhostDevtools } from '@ghostvue/vue/devtools'
+import { createApp } from 'vue'
+import Page from './Page.vue'
+
+const app = createApp(Page)
+connectGhostDevtools(app)
+app.mount('#app')
+`,
+  )
+  for (const name of ['main', 'mistake', 'devtools']) {
     await app.write(
       `${name}.html`,
       `<!doctype html><html lang="en"><head><title>App</title><link rel="icon" href="data:,"></head><body><div id="app"></div><script type="module" src="/${name}.js"></script></body></html>`,
@@ -146,12 +158,16 @@ test('knows every warning and the focus trap of the packed library', async ({
 /** What only the inspector and the records for it contain. */
 const MARKERS = /ghostvue\.xray|__GHOST_XRAY__|X-Ray|x-ray|data-ghost-xray/
 
-async function buildFor(entry: string): Promise<string> {
+async function buildFor(
+  entry: string,
+  mode: 'production' | 'development' = 'production',
+): Promise<string> {
   // A development server in the same process leaves its own value.
-  process.env.NODE_ENV = 'production'
+  process.env.NODE_ENV = mode
   const outDir = join(app.directory, `dist-${entry}`)
   await build({
     ...viteConfig(app),
+    mode,
     build: {
       outDir,
       rolldownOptions: { input: join(app.directory, `${entry}.html`) },
@@ -185,4 +201,21 @@ test('says so when a production build starts it', async ({ page }) => {
   } finally {
     await server.close()
   }
+})
+
+test('connects to Vue DevTools only in development', async () => {
+  // The peer is optional, so nothing but the build tells that it is missing.
+  await expect(buildFor('devtools')).rejects.toThrow('@vue/devtools-api')
+
+  await mkdir(join(app.directory, 'node_modules/@vue'))
+  await symlink(
+    resolve('packages/vue/node_modules/@vue/devtools-api'),
+    join(app.directory, 'node_modules/@vue/devtools-api'),
+  )
+  const DEVTOOLS_MARKERS = /inspectComponent|__VUE_DEVTOOLS_KIT/
+  const production = await buildFor('devtools')
+  expect(production).toContain('data-part')
+  expect(production).not.toMatch(DEVTOOLS_MARKERS)
+  expect(production).not.toMatch(MARKERS)
+  expect(await buildFor('devtools', 'development')).toMatch(DEVTOOLS_MARKERS)
 })

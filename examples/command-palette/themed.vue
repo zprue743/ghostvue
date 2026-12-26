@@ -117,6 +117,7 @@ function runCommand({ id }: GhostCommandPaletteCommandPayload): void {
                 :id="command.id"
                 :key="command.id"
                 :text-value="command.label"
+                class="palette-themed__item"
               >
                 <span class="palette-themed__label">{{ command.label }}</span>
                 <GhostKbd v-if="command.keys" :keys="command.keys" />
@@ -160,8 +161,14 @@ function runCommand({ id }: GhostCommandPaletteCommandPayload): void {
   margin: 0;
 }
 
+/* With large text, the shortcut goes below its label instead of squeezing it. */
+.palette-themed__item {
+  flex-wrap: wrap;
+}
+
 .palette-themed__label {
   flex: 1;
+  overflow-wrap: break-word;
 }
 
 .palette-themed__footer {

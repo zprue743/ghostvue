@@ -35,6 +35,7 @@ function scaleLevels(names) {
  * (plus hover/active backgrounds). Chart series colors are held to the text
  * minimum on the canvas, and to the graphics minimum on a muted surface and
  * against the next series, including the wrap from the last to the first.
+ * The resting border of form controls is held to the graphics minimum.
  * The levels of the chart scale need readable text on each of them, and neighbors
  * that can be told apart side by side.
  *
@@ -56,6 +57,7 @@ export function contrastPairs(tokens) {
   add('surface.inverse.fg', 'surface.inverse.bg', 'surface')
   // Start-side chat bubbles; end-side bubbles are action.primary.fg/bg below.
   add('surface.fg', 'surface.muted.bg', 'chat bubble')
+  add('control.border', 'surface.bg', 'form control edge', WCAG_AA_GRAPHICS)
 
   for (const token of tokens) {
     if (token.tier === 'semantic' && token.type === 'gradient') {

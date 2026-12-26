@@ -188,6 +188,18 @@ function syncTabStops() {
   }
 }
 
+/**
+ * Pressing a date of the next or previous month focuses it, which shows its
+ * month, and that replaces the pressed cell. Read before the new month renders.
+ */
+let hadFocus = false
+watch(
+  () => context.visibleMonth.value.toString(),
+  () => {
+    hadFocus = element.value?.contains(document.activeElement) ?? false
+  },
+)
+
 watch(
   () =>
     [
@@ -197,7 +209,9 @@ watch(
     ] as const,
   () => {
     syncTabStops()
-    if (pendingKeyboardFocus.value) {
+    const lostFocus = hadFocus && document.activeElement === document.body
+    hadFocus = false
+    if (pendingKeyboardFocus.value || lostFocus) {
       pendingKeyboardFocus.value = false
       // This post-flush callback runs after a new month has rendered. Focus it
       // now, not in a later frame: the old cell is gone, so until then focus is

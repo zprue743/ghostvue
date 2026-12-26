@@ -40,7 +40,7 @@ describe('GhostTextarea theme CSS tokens', () => {
   it('uses semantic --ghost-* tokens with no hard-coded colors, px, or time literals', async () => {
     const css = await readFile(cssPath, 'utf8')
     expect(css).toContain('--ghost-elevation-1-bg')
-    expect(css).toContain('--ghost-border-default')
+    expect(css).toContain('--ghost-control-border')
     expect(css).toContain('--ghost-border-danger')
     expect(css).toContain('--ghost-action-disabled-bg')
     expect(css).toContain('--ghost-control-size-md-font')

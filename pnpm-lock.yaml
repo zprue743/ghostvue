@@ -50,6 +50,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 4.1.12
         version: 4.1.12(vitest@4.1.12)
+      '@vue/devtools-kit':
+        specifier: 8.2.1
+        version: 8.2.1
       '@vue/test-utils':
         specifier: 2.6.0
         version: 2.6.0(@vue/compiler-dom@3.5.46)(@vue/server-renderer@3.5.45)(vue@3.5.45(typescript@6.0.3))
@@ -80,6 +83,9 @@ importers:
       publint:
         specifier: 0.3.25
         version: 0.3.25
+      shiki:
+        specifier: 2.5.0
+        version: 2.5.0
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
@@ -264,6 +270,9 @@ importers:
       '@standard-schema/spec':
         specifier: 1.1.0
         version: 1.1.0
+      '@vue/devtools-api':
+        specifier: 8.2.1
+        version: 8.2.1
       vue:
         specifier: 3.5.45
         version: 3.5.45(typescript@6.0.3)

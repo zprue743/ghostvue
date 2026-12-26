@@ -9,7 +9,7 @@
     --_ghost-input-padding-inline: var(--ghost-control-size-md-padding-inline);
     --_ghost-input-font-size: var(--ghost-control-size-md-font);
     --_ghost-input-background: var(--ghost-surface-bg);
-    --_ghost-input-border-color: var(--ghost-border-default);
+    --_ghost-input-border-color: var(--ghost-control-border);
     --_ghost-input-color: var(--ghost-text-default);
 
     appearance: none;

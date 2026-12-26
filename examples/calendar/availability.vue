@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, useTemplateRef } from 'vue'
 
 import {
   CalendarDate,
@@ -62,10 +62,14 @@ function onSelect(date: CalendarDate): void {
   awaitingEnd.value = true
 }
 
+const grid = useTemplateRef<{ focus: () => void }>('grid')
+
 function clear(): void {
   // `null` keeps the calendar controlled while empty and drops a pending start.
   range.value = null
   awaitingEnd.value = false
+  // The button turns itself off, so focus moves to the calendar.
+  grid.value?.focus()
 }
 
 const dayFormat = new Intl.DateTimeFormat('en-US', {
@@ -141,7 +145,7 @@ function request(): void {
         <GhostCalendarPrevButton />
         <GhostCalendarNextButton />
       </GhostCalendarHeader>
-      <GhostCalendarGrid />
+      <GhostCalendarGrid ref="grid" />
     </GhostCalendar>
 
     <template #footer>

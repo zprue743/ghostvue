@@ -11,7 +11,7 @@
     );
     --_ghost-textarea-font-size: var(--ghost-control-size-md-font);
     --_ghost-textarea-background: var(--ghost-elevation-1-bg);
-    --_ghost-textarea-border-color: var(--ghost-border-default);
+    --_ghost-textarea-border-color: var(--ghost-control-border);
     --_ghost-textarea-color: var(--ghost-surface-fg);
 
     appearance: none;

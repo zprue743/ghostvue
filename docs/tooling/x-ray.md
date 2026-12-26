@@ -5,6 +5,8 @@ your page. For one part at a time it shows its states, the theme tokens that sty
 it, and its warnings. It answers questions such as "what do I select to style
 this?" and "why does this token do nothing?" without leaving the application.
 
+To see the same in Vue DevTools, [connect it](./devtools.md).
+
 It is for development. The API is experimental in this release: names can still
 change.
 

@@ -69,6 +69,7 @@ export interface BillingServer {
   conditions: ServerConditions
   /** Every request received, newest first. */
   log: Readonly<Ref<readonly ServerLogEntry[]>>
+  /** Rejects when the server cannot be reached, as `fetch` does. */
   list: (query: {
     status: ServerInvoiceStatus
     pageIndex: number
@@ -162,6 +163,9 @@ export function createBillingServer(latency = 400): BillingServer {
    * Every change passes here. Permission is checked when the server gets to
    * the request, not when the page sent it. `colleague` is what someone else
    * does first when the next change is set to conflict.
+   *
+   * Callers name `T`. Inferred from the two results of `apply`, it would also
+   * be `undefined` in a project without `exactOptionalPropertyTypes`.
    */
   function change<T>(
     request: string,
@@ -253,7 +257,7 @@ export function createBillingServer(latency = 400): BillingServer {
       )
     },
     saveEmail(id, email, version) {
-      return change(`Change the billing email of ${id}`, {
+      return change<ServerInvoice>(`Change the billing email of ${id}`, {
         holdable: false,
         colleague: () => {
           colleagueEdits(id)
@@ -270,7 +274,7 @@ export function createBillingServer(latency = 400): BillingServer {
         'ids' in targets
           ? `${count(targets.ids.length)} selected`
           : `all ${count(targets.expectedCount)} ${targets.status.toLowerCase()}`
-      return change(`Pause reminders for ${scope} invoices`, {
+      return change<number>(`Pause reminders for ${scope} invoices`, {
         colleague: () => {
           // A colleague settles one, so the filter matches one fewer.
           const settled = resolveTargets(targets).at(-1)
@@ -290,7 +294,7 @@ export function createBillingServer(latency = 400): BillingServer {
       })
     },
     undo(token) {
-      return change('Undo the last change', {
+      return change<number>('Undo the last change', {
         colleague: () => {
           colleagueEdits(undoable.get(token)?.[0]?.id)
         },

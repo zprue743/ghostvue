@@ -155,6 +155,7 @@ function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
             :id="page.id"
             :key="page.id"
             :text-value="page.title"
+            class="palette-async__item"
             :disabled="loading"
           >
             <span class="palette-async__title">{{ page.title }}</span>
@@ -204,8 +205,14 @@ function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
   padding-inline: var(--ghost-space-inset-sm);
 }
 
+/* With large text, the space goes below its title instead of squeezing it. */
+.palette-async__item {
+  flex-wrap: wrap;
+}
+
 .palette-async__title {
   flex: 1;
+  overflow-wrap: break-word;
 }
 
 .palette-async__space {

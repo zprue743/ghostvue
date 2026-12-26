@@ -1,8 +1,8 @@
 # Using GhostVue with AI agents
 
-Coding agents write better GhostVue code when they read the real component
-contracts instead of guessing from training data. GhostVue publishes those
-contracts in four forms:
+An agent's training data may not cover GhostVue, or may cover another version.
+GhostVue publishes the contracts of your version, so an agent can look up names
+and values. They come in four forms:
 
 | Surface                                     | What the agent gets                                                            | Needs                |
 | ------------------------------------------- | ------------------------------------------------------------------------------ | -------------------- |
@@ -233,8 +233,8 @@ cannot run commands either, give it
 
 ### Discovery sequence
 
-Agents get the right component faster when they call the tools in this
-order: `list_components` to find candidates, `get_component` for the
+Tell agents to call the tools in this order, which keeps the answers
+small: `list_components` to find candidates, `get_component` for the
 contract of the one they pick, then `get_examples` for the source of one
 example. Here is that path for one feature request:
 
@@ -311,7 +311,7 @@ agents that can neither attach an MCP server nor run
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------- |
 | [`/llms.txt`](https://ghostvue.dev/llms.txt)                         | A link and one line for every page for users                                                                          | About 12,000    |
 | [`/llms-components.txt`](https://ghostvue.dev/llms-components.txt)   | Package, props, `v-model` names, events, slots, exposed members and one small tested example of each public component | About 35,000    |
-| [`/llms-full.txt`](https://ghostvue.dev/llms-full.txt)               | The text of every page for users, with the source of the live examples                                                | About 1,000,000 |
+| [`/llms-full.txt`](https://ghostvue.dev/llms-full.txt)               | The text of every page for users, with the source of the live examples                                                | About 1,100,000 |
 | [`/llms-contributor.txt`](https://ghostvue.dev/llms-contributor.txt) | Specifications, decision records, the roadmap and the guides for working on GhostVue itself                           | About 1,100,000 |
 
 Start with `llms-components.txt`: add its URL as a docs source, or attach the

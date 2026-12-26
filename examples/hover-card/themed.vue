@@ -79,6 +79,7 @@ import {
 .package-preview__header {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--ghost-space-gap-sm);
 }
 
@@ -98,8 +99,9 @@ import {
 
 .package-preview__identity {
   display: grid;
-  flex: 1;
+  flex: 1 1 8rem;
   min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .package-preview__name {

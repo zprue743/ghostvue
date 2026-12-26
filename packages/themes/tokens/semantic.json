@@ -1121,6 +1121,11 @@
     }
   },
   "control": {
+    "border": {
+      "$type": "color",
+      "$value": "{color.control.border}",
+      "$description": "Resting border of text fields and select triggers. At least 3:1 on surface.bg."
+    },
     "touch": {
       "min": {
         "$type": "dimension",

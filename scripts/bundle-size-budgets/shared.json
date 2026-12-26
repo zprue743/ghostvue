@@ -26,6 +26,7 @@
     "@ghostvue/themes/tokens.css": 6200,
     "@ghostvue/themes/vibrant.css": 6300,
     "@ghostvue/vue": 334900,
+    "@ghostvue/vue/devtools": 75,
     "@ghostvue/vue/resolver": 1780,
     "@ghostvue/vue/xray": 300
   },

@@ -312,10 +312,9 @@ const plan = ref<string | undefined>('team')
   See [Themed imports in headless mode](#themed-imports-in-headless-mode).
 - `ghostvue.css` accepts `'tokens'` for the default palette. Do not use
   `'default'` here, because `default.css` already contains every recipe.
-- The board, data grid, Gantt, query builder, and scheduler recipes work the
-  other way: they style the headless component, so its auto-imported tag is the
-  right one. See
-  [which import each recipe needs](./themes/default.md#recipe-imports).
+- The opt-in recipes, such as `board.css` and `line-chart.css`, work the other
+  way: they style the headless component, so its auto-imported tag is the right
+  one. See [which import each recipe needs](./themes/default.md#recipe-imports).
 
 ## Vite and other bundlers
 
@@ -360,12 +359,12 @@ import '@ghostvue/themes/calm.css'
 `<GhostDatePicker>` in a template then brings the shared base and the dialog,
 calendar and date picker recipes, in that order.
 
-| Tag                                                                                      | Imported from                 | CSS                                      |
-| ---------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------- |
-| Has a themed component                                                                   | `@ghostvue/themes/components` | Base, the recipes it depends on, its own |
-| Headless only, with an opt-in recipe (board, data grid, Gantt, query builder, scheduler) | `@ghostvue/vue`               | Base, the recipes it depends on, its own |
-| Any other headless component                                                             | `@ghostvue/vue`               | None                                     |
-| Anything else, including your own `Ghost*` components                                    | Not resolved                  | None                                     |
+| Tag                                                                                                | Imported from                 | CSS                                      |
+| -------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------- |
+| Has a themed component                                                                             | `@ghostvue/themes/components` | Base, the recipes it depends on, its own |
+| Headless only, with an [opt-in recipe](./themes/default.md#recipe-imports), such as `<GhostBoard>` | `@ghostvue/vue`               | Base, the recipes it depends on, its own |
+| Any other headless component                                                                       | `@ghostvue/vue`               | None                                     |
+| Anything else, including your own `Ghost*` components                                              | Not resolved                  | None                                     |
 
 - **Without a palette the components have no colors.** The resolver cannot know
   which one the page uses, so it never imports one.
@@ -387,7 +386,8 @@ calendar and date picker recipes, in that order.
   entry. A single one loads all recipes again. Import from
   `@ghostvue/themes/components` instead.
 - **You load `default.css` yourself?** Use `GhostVueThemesResolver({ css: false })`.
-  The five opt-in recipes are not part of `default.css`, so import those you use.
+  The [opt-in recipes](./themes/default.md#recipe-imports) are not part of
+  `default.css`, so import those you use.
 - Server rendering with Vite needs no extra configuration.
 
 ### Headless components {#headless-resolver}
@@ -427,6 +427,27 @@ export default defineConfig({
   plugins: [vue(), AutoImport({ imports: ['vue', ghostVueImports] })],
 })
 ```
+
+### TypeScript {#unplugin-types}
+
+Both plugins write their types next to `vite.config.ts`. A project from
+`create-vite` type-checks only `src`, so there `vue-tsc` reports auto-imported
+composables as unknown names and does not check the props of auto-imported
+components. Write the files into `src`:
+
+```ts
+Components({
+  dts: 'src/components.d.ts',
+  resolvers: [GhostVueThemesResolver()],
+})
+AutoImport({
+  dts: 'src/auto-imports.d.ts',
+  imports: ['vue', ghostVueImports],
+})
+```
+
+The plugins write them when Vite runs, so commit both files or run the build
+before the type check.
 
 ## Supported versions
 

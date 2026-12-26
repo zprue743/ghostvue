@@ -26,6 +26,40 @@ async function tabToGrid(page: Page) {
 }
 
 test.describe('GhostCalendar', { tag }, () => {
+  test('pressing a day of the next month keeps focus on that day', async ({
+    page,
+  }) => {
+    const { playground, day, heading } = await openExample(
+      page,
+      'calendar/basic',
+    )
+    try {
+      // It cannot be selected, so a plain click would wait for it to enable.
+      await day('2024-07-04').click({ force: true })
+      await expect(heading()).toHaveText('July 2024')
+      await expect(day('2024-07-04')).toBeFocused()
+      await page.keyboard.press('ArrowRight')
+      await expect(day('2024-07-05')).toBeFocused()
+      await expect(day('2024-07-04')).toHaveAttribute('aria-selected', 'false')
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('a month button keeps focus when the month changes', async ({
+    page,
+  }) => {
+    const { playground, heading } = await openExample(page, 'calendar/basic')
+    try {
+      const next = page.getByRole('button', { name: /next month/i })
+      await next.click()
+      await expect(heading()).toHaveText('July 2024')
+      await expect(next).toBeFocused()
+    } finally {
+      await playground.close()
+    }
+  })
+
   test('Home and End use week boundaries', async ({ page }) => {
     const { playground, day } = await openExample(page, 'calendar/basic')
     try {
