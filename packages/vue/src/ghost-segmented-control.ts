@@ -12,6 +12,16 @@ import { resolveToggleGroupHtmlElement } from './ghost-toggle-group'
 /** Controlled value for {@link GhostSegmentedControl}. */
 export type GhostSegmentedControlValue = string | undefined
 
+/**
+ * Value emitted by `update:modelValue` for a {@link GhostSegmentedControl}:
+ * `undefined` is only possible with `deselectable`. The conditional
+ * distributes, so a `deselectable` that is only known at runtime includes it.
+ */
+export type GhostSegmentedControlModelValue<
+  Value extends string = string,
+  Deselect extends boolean = false,
+> = Deselect extends true ? Value | undefined : Value
+
 export type GhostSegmentedControlOrientation = 'horizontal' | 'vertical'
 
 /** Valid `as` targets for {@link GhostSegmentedControl}. */

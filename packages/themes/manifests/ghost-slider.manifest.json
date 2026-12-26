@@ -125,7 +125,9 @@
     "slider/audio-mixer",
     "slider/price-filter",
     "slider/vertical",
-    "slider/input-level-meter"
+    "slider/input-level-meter",
+    "slider/marks",
+    "slider/value-bubble"
   ],
   "spec": {
     "path": "docs/components/slider-spec.md",
