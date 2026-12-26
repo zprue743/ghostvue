@@ -60,6 +60,11 @@
           "description": "The item's group is open."
         },
         {
+          "name": "indeterminate",
+          "type": "boolean",
+          "description": "The item is partly checked. Always `false` without `checkable`."
+        },
+        {
           "name": "level",
           "type": "number",
           "description": "1-based depth in the tree."
@@ -142,6 +147,10 @@
       {
         "name": "checked",
         "description": "Owning leaf item is selected."
+      },
+      {
+        "name": "indeterminate",
+        "description": "Owning leaf item is partly checked in a checkable tree."
       }
     ],
     "cssProperties": [],
@@ -150,6 +159,15 @@
         "name": "data-selected",
         "values": [],
         "description": "Present while the owning item is selected."
+      },
+      {
+        "name": "data-checked",
+        "values": [
+          "true",
+          "false",
+          "mixed"
+        ],
+        "description": "Checked state of the owning item in a checkable tree. Absent on action=\"toggle\" triggers."
       },
       {
         "name": "data-disabled",

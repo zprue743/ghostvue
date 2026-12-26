@@ -1180,6 +1180,15 @@ export const ghostCodes = {
       'GhostSparkline ignores valueDomain [{domain}]: both ends must be finite numbers, and the first must be below the second.',
     relatedDocs: './components/sparkline.md#compare',
   },
+
+  // Reserved range GHOST260–GHOST260: GhostTree
+  GHOST260: {
+    level: 'warn',
+    title: 'checkable on a GhostTree for one item',
+    message:
+      'GhostTree ignores checkable without selectionMode="multiple", because checkboxes choose any number of items. Set selection-mode="multiple", or remove checkable.',
+    relatedDocs: './components/tree.md#checkbox-rows',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1287,6 +1296,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     first: 'GHOST232',
     last: 'GHOST259',
   },
+  // Checkbox rows (docs/components/tree-spec.md#tree-checkbox-rows).
+  { component: 'GhostTree', first: 'GHOST260', last: 'GHOST260' },
 ]
 
 /**

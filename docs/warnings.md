@@ -1347,6 +1347,16 @@ GhostSparkline ignores valueDomain [{domain}]: both ends must be finite numbers,
 
 Related: [./components/sparkline.md#compare](./components/sparkline.md#compare)
 
+<!-- Reserved range GHOST260–GHOST260: GhostTree -->
+
+## GHOST260
+
+**Warning:** checkable on a GhostTree for one item
+
+GhostTree ignores checkable without selectionMode="multiple", because checkboxes choose any number of items. Set selection-mode="multiple", or remove checkable.
+
+Related: [./components/tree.md#checkbox-rows](./components/tree.md#checkbox-rows)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.
