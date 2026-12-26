@@ -66,6 +66,14 @@ test('every documented key moves or edits the active cell @cross-browser', async
     'pin-input/headless',
   )
   const input = preview.getByRole('textbox', { name: 'Pairing code' })
+  // With nothing else to focus, Tab leaves the page and Firefox does not bring
+  // the focus back.
+  await preview.evaluate((element) => {
+    const button = document.createElement('button')
+    button.textContent = 'Next'
+    element.append(button)
+  })
+  const next = preview.getByRole('button', { name: 'Next' })
   await input.focus()
   await page.keyboard.type('1234')
 
@@ -102,14 +110,14 @@ test('every documented key moves or edits the active cell @cross-browser', async
 
   await page.keyboard.type('12')
   await page.keyboard.press('Tab')
-  await expect(input).not.toBeFocused()
+  await expect(next).toBeFocused()
   expect(await readCells(preview)).toBe('12____')
   await page.keyboard.press('Shift+Tab')
   await expect(input).toBeFocused()
   await expect.poll(() => readCells(preview)).toBe('12[_]___')
   await page.keyboard.type('3456')
   await page.keyboard.press('Tab')
-  await expect(input).not.toBeFocused()
+  await expect(next).toBeFocused()
   await page.keyboard.press('Shift+Tab')
   await expect(input).toBeFocused()
   await expect.poll(() => readCells(preview)).toBe('12345[6]')
