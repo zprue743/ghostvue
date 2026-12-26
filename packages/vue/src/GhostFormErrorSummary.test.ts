@@ -299,6 +299,50 @@ describe('GhostFormErrorSummary', () => {
     expect(entries()).toEqual(['Enter an email -> #c-email', 'Enter a name'])
   })
 
+  it('follows controls that come, go, get enabled or move after the submit', async () => {
+    const issues = { name: 'Enter a name', email: 'Enter an email' }
+    const order = ref(['name', 'email'])
+    const hasInput = ref(false)
+    const isOff = ref(true)
+    const { wrapper, entries, submit } = mountForm(issues, () =>
+      order.value.map((name) =>
+        field(name, {}, () => {
+          if (name === 'email') {
+            return h('input', { id: 'c-email', disabled: isOff.value })
+          }
+          return hasInput.value ? h('input', { id: 'c-name' }) : h('p')
+        }),
+      ),
+    )
+    await submit()
+    expect(entries()).toEqual(['Enter a name', 'Enter an email'])
+
+    isOff.value = false
+    await flushPromises()
+    expect(entries()).toEqual(['Enter an email -> #c-email', 'Enter a name'])
+
+    hasInput.value = true
+    await flushPromises()
+    expect(entries()).toEqual([
+      'Enter a name -> #c-name',
+      'Enter an email -> #c-email',
+    ])
+
+    // The links move with the fields, and focus stays on its link.
+    for (const path of ['name', 'email']) {
+      const link = wrapper.get<HTMLElement>(`a[href="#c-${path}"]`).element
+      link.focus()
+      order.value = [...order.value].reverse()
+      await flushPromises()
+      expect(entries()[0]).toContain(`#c-${order.value[0] ?? ''}`)
+      expect(document.activeElement).toBe(link)
+    }
+
+    isOff.value = true
+    await flushPromises()
+    expect(entries()).toEqual(['Enter a name -> #c-name', 'Enter an email'])
+  })
+
   it('links to the first radio of a question and to a hidden control', async () => {
     const { wrapper, entries, submit } = mountForm(
       { plan: 'Choose a plan', email: 'Enter an email' },

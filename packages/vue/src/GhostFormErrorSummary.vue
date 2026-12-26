@@ -205,12 +205,13 @@ async function refresh(): Promise<void> {
   items.value = next
   queueNewMessages(next)
   await nextTick()
-  if (link && !link.isConnected) {
-    // The browser drops focus when its element goes. Someone who moved on
-    // meanwhile keeps their place.
+  if (link) {
+    // The browser drops focus when its element goes or moves. Someone who moved
+    // on meanwhile keeps their place.
     const active = document.activeElement
     if (!active || active === document.body) {
-      if (element.value) element.value.focus()
+      if (link.isConnected) link.focus()
+      else if (element.value) element.value.focus()
       else if (path) focusItem(path)
     }
   }
@@ -229,6 +230,27 @@ if (bridge) {
     { flush: 'post' },
   )
   watch(() => bridge.isAttempting(), announcePending, { flush: 'post' })
+  // Fields do not report a control that comes, goes, moves or gets enabled.
+  watch(element, (root, _previous, onCleanup) => {
+    const form = root?.closest('form')
+    if (!form) return
+    const observer = new MutationObserver(() => {
+      const next = linkItems(readItems())
+      const isSame = next.every(
+        ({ path, href }, index) =>
+          path === items.value[index]?.path && href === items.value[index].href,
+      )
+      if (!isSame) void refresh()
+    })
+    observer.observe(form, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ['disabled', 'aria-disabled'],
+    })
+    onCleanup(() => {
+      observer.disconnect()
+    })
+  })
   let unregister: (() => void) | undefined
   onMounted(() => {
     unregister = bridge.registerSummary(handle)
