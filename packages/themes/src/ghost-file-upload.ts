@@ -70,6 +70,9 @@ const GhostFileUploadComponent = defineComponent({
       blur() {
         inner.value?.blur()
       },
+      addFiles(files: Iterable<File>) {
+        inner.value?.addFiles(files)
+      },
       openPicker() {
         inner.value?.openPicker()
       },

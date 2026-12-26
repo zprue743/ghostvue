@@ -142,5 +142,7 @@ const signups = {
 .pie-or-bars {
   display: grid;
   gap: 2rem;
+  /* Not wider than the page when the text is large. */
+  grid-template-columns: minmax(0, 1fr);
 }
 </style>

@@ -356,7 +356,7 @@ defineExpose<GhostHeatmapExposed>({
           :data-level="entry.level.index"
         >
           <span data-part="legend-sample" aria-hidden="true" />
-          <span>{{ entry.text }}</span>
+          <span dir="auto">{{ entry.text }}</span>
         </li>
       </ul>
       <div

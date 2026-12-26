@@ -495,7 +495,7 @@ lists up to five close prefixes when there are any. `name` combined with a `tier
 Full-text search over the bundled docs corpus `dist/assets/docs/pages.json`
 ([plan §5.4](../plans/gho-17-mcp-first-release.md#54-search_docs)). The corpus
 is exactly the pages linked from the docs sidebar, the same set as
-`llms-full.txt`, minus `docs/plans/*`. Generated TypeDoc output and specs
+`llms-full.txt` and `llms-contributor.txt` together, minus `docs/plans/*`. Generated TypeDoc output and specs
 outside the sidebar are not searched. The generated component reference pages
 are not bundled either: page text that links to one names the
 `get_component` call for that component instead, and links to other pages

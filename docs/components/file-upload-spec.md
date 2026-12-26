@@ -85,7 +85,7 @@ integration mechanism, `remaining` for unlimited capacity, and numeric prop
 normalization. Each can be challenged in review without reopening the approved
 decisions.
 
-> **Amendment (approved 2026-12-26, not implemented yet):** `addFiles` on the component, so that
+> **Amendment (approved 2026-12-26, implemented):** `addFiles` on the component, so that
 > pasting, folders and the camera can use the same checks. See [More ways to add
 > files](#file-upload-amendment), which wins where it differs.
 
@@ -117,9 +117,9 @@ guarantee, or a substitute for server validation.
 - Upload transport, progress, retry, cancel, resume, or chunking. There is no
   request lifecycle.
 - File previews or thumbnails. Item content is consumer-owned.
-- Directory upload (`webkitdirectory`), camera `capture`, and clipboard paste.
-  `useGhostFileUpload().addFiles` is the escape hatch for a custom paste or drop
-  surface.
+- Props for directory upload (`webkitdirectory`), camera `capture`, and clipboard
+  paste. `addFiles` takes files from any source, see
+  [More ways to add files](#file-upload-amendment).
 - Replace-on-select for single-file mode. With `maxFiles: 1`, a second file is
   rejected until the first is removed. A `replace` option can be added later
   without a breaking change.
@@ -901,19 +901,19 @@ None blocking. Recorded for the implementation and review:
 ## More ways to add files (approved) {#file-upload-amendment}
 
 > **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
-> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
-> approval only. Everything above describes what ships today.
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and implemented in `0.9.0`. Where
+> this section differs from the text above, this section wins.
 
 One addition, and four examples that need no more than that.
 
 ### `addFiles` {#file-upload-add-files}
 
-This document calls `useGhostFileUpload().addFiles` the way to build a paste target. That only
-helps apps that also replace every component, because `GhostFileUpload` keeps its own state and
-does not pass `addFiles` on. Writing to `v-model` works, but skips `accept`, the size limit,
+This document calls `useGhostFileUpload().addFiles` the way to build a paste target. Before
+`0.9.0` that only helped apps that also replaced every component, because `GhostFileUpload`
+keeps its own state and did not pass `addFiles` on. Writing to `v-model` works, but skips `accept`, the size limit,
 `validate`, `maxFiles` and the announcement.
 
-`GhostFileUpload` passes it on in the two places where `openPicker` and `clear` already are:
+`GhostFileUpload` passes it on in the two places where `openPicker` and `clear` are:
 
 | Where        | Member                                      |
 | ------------ | ------------------------------------------- |

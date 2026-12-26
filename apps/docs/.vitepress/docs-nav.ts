@@ -32,7 +32,8 @@ const docsMainSidebar: LlmsSidebarGroup['items'] = [
     items: [
       { text: 'API reference', link: '/reference/' },
       { text: 'Dev warnings', link: '/warnings' },
-      { text: 'Roadmap', link: '/roadmap' },
+      // Delivery history and export lists for people who work on GhostVue.
+      { text: 'Roadmap', link: '/roadmap', audience: 'contributor' },
     ],
   },
 ]
@@ -40,6 +41,7 @@ const docsMainSidebar: LlmsSidebarGroup['items'] = [
 const themingSidebar: LlmsSidebarGroup['items'] = [
   { text: 'Default theme', link: '/themes/default' },
   { text: 'Flagships & defineTheme', link: '/themes/define-theme' },
+  { text: 'Switching themes', link: '/themes/switching' },
   { text: 'Tokens', link: '/themes/tokens' },
   { text: 'Density, type, roundness', link: '/themes/density' },
   { text: 'Elevation & materials', link: '/themes/elevation' },
@@ -218,6 +220,7 @@ export const docsSidebar: LlmsSidebarGroup[] = [
   { text: 'Examples', items: examplesSidebar },
   {
     text: 'Contribute',
+    audience: 'contributor',
     items: contributeSidebar.map((group) => ({
       text: group.text,
       collapsed: group.collapsed,
