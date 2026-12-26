@@ -1,3 +1,4 @@
+import { getDataTableCellValue, mapDataTableRows } from '@ghostvue/core/table'
 import {
   computed,
   shallowRef,
@@ -8,7 +9,6 @@ import {
   type Ref,
 } from 'vue'
 
-import { getCellValue, mapDataTableRows } from './data-table-processing'
 import type {
   DataGridCellError,
   DataGridCellKey,
@@ -227,7 +227,7 @@ export function useDataGridEditModel<TData>(
   const getValue = (cell: DataGridCellKey): unknown => {
     const resolved = resolve(cell)
     return resolved
-      ? getCellValue(
+      ? getDataTableCellValue(
           resolved.column,
           resolved.entry.row,
           resolved.entry.rowIndex,

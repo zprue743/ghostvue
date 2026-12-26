@@ -4,6 +4,7 @@
   "@ghostvue/core/gantt": 4650,
   "@ghostvue/core/query": 6900,
   "@ghostvue/core/scheduler": 6300,
+  "@ghostvue/core/table": 1490,
   "@ghostvue/shared": 100,
   "@ghostvue/vue": 260600,
   "@ghostvue/vue/resolver": 1300,

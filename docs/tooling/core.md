@@ -22,6 +22,7 @@ There is no `@ghostvue/core` root import.
 | `@ghostvue/core/gantt`     | Checks a date change, the task tree and dependencies                        | [GhostGantt](../components/gantt.md)                |
 | `@ghostvue/core/query`     | Checks a filter, and tells whether a record matches it                      | [GhostQueryBuilder](../components/query-builder.md) |
 | `@ghostvue/core/scheduler` | Finds overlaps, lays out a day, and checks typed times across clock changes | [GhostScheduler](../components/scheduler.md)        |
+| `@ghostvue/core/table`     | Filters, sorts and pages rows for the query of a table                      | [GhostDataTable](../components/data-table.md)       |
 
 The functions take plain data and return plain data. They keep no state and do
 not read the clock, the time zone or the language of the machine.
@@ -241,3 +242,77 @@ export async function changeDates(
   not whole days. It does not check dates or loops, and neither does the chart:
   `GANTT_DEPENDENCY_EDGES` tells which edges a type links, so that you can apply
   your own rule.
+
+## Answer a table query {#table}
+
+With `manualSorting`, `manualFiltering` and `manualPagination`,
+`GhostDataTable` leaves the work to your server and sends its query. For rows
+that fit in memory, these functions give the page that a local table would show:
+
+```ts
+import {
+  filterDataTableRows,
+  mapDataTableRows,
+  resolveDataTablePage,
+  sortDataTableRows,
+  type DataTableDataColumn,
+  type DataTableQueryState,
+} from '@ghostvue/core/table'
+
+const columns: DataTableDataColumn<Invoice>[] = [
+  { id: 'customer', accessorKey: 'customer' },
+  { id: 'amount', accessorKey: 'amount' },
+]
+const compareText = new Intl.Collator('en').compare
+
+export async function findInvoices(
+  query: DataTableQueryState,
+): Promise<{ rows: Invoice[]; total: number }> {
+  const all = mapDataTableRows(await loadInvoices(), (invoice) => invoice.id)
+  const matching = filterDataTableRows(all, columns, query)
+  const page = resolveDataTablePage(query.pagination, matching.length)
+  const rows = sortDataTableRows(matching, columns, query.sorting, compareText)
+    .slice(page.start, page.end)
+    .map((entry) => entry.row)
+  return { rows, total: matching.length }
+}
+```
+
+- Check the shape of a request before you use it, and limit `pageSize`: a
+  request can ask for every row. Entries for a column that is not in your list
+  are ignored.
+- `sortDataTableRows` needs a function that compares two texts, because the
+  order of names depends on the language. A table that sorts in the browser uses
+  the reader's language, so pass that language if both have to agree.
+- A `DataTableColumnDef` list from `@ghostvue/vue` works here too. Keep `cell`
+  render functions out of a list that a server imports, because they need Vue.
+- A filter value that is a `Date` in the browser arrives as text. Turn it back
+  into a date in the `filterFn` of the column.
+- Your rows are not copied or changed. Each function returns a new list, or the
+  same list if there is nothing to do.
+
+For [Select every matching row](../components/data-table.md#select-all-matching),
+filter with the query of the selection and leave out the excluded ids:
+
+```ts
+import {
+  filterDataTableRows,
+  type DataTableRow,
+  type DataTableRowId,
+  type DataTableSelection,
+} from '@ghostvue/core/table'
+
+function selectedIds(
+  all: readonly DataTableRow<Invoice>[],
+  selection: DataTableSelection,
+): DataTableRowId[] {
+  if (selection.mode === 'ids') return [...selection.ids]
+  const excluded = new Set(selection.excludedIds)
+  return filterDataTableRows(all, columns, selection.query)
+    .map((entry) => entry.rowId)
+    .filter((id) => !excluded.has(id))
+}
+```
+
+Check that the person may act on each of these rows. The rules say nothing about
+permissions.

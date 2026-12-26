@@ -32,6 +32,10 @@
       "types": "./dist/scheduler.d.ts",
       "import": "./dist/scheduler.js"
     },
+    "./table": {
+      "types": "./dist/table.d.ts",
+      "import": "./dist/table.js"
+    },
     "./manifest.schema.json": "./manifest.schema.json",
     "./manifest-collection.schema.json": "./manifest-collection.schema.json"
   },
@@ -68,6 +72,9 @@
       ],
       "scheduler": [
         "./dist/scheduler.d.ts"
+      ],
+      "table": [
+        "./dist/table.d.ts"
       ]
     }
   }

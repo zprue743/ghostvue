@@ -29,6 +29,14 @@ import {
   parseZonedDateTime,
   type SchedulerEvent,
 } from '@ghostvue/core/scheduler'
+import {
+  filterDataTableRows,
+  mapDataTableRows,
+  resolveDataTablePage,
+  sortDataTableRows,
+  type DataTableDataColumn,
+  type DataTableQueryState,
+} from '@ghostvue/core/table'
 
 interface Issue {
   title: string
@@ -104,3 +112,33 @@ export function conflicts(
     proposed,
   )
 }
+
+const issueColumns: DataTableDataColumn<Issue>[] = [
+  { id: 'title', accessorKey: 'title' },
+  { id: 'estimate', accessorKey: 'estimate', enableColumnFilter: false },
+]
+
+/** What an API route does with the query of a table. */
+export function issuePage(
+  issues: readonly Issue[],
+  query: DataTableQueryState,
+): { rows: Issue[]; total: number } {
+  const matching = filterDataTableRows(
+    mapDataTableRows(issues, (issue) => issue.title),
+    issueColumns,
+    query,
+  )
+  const page = resolveDataTablePage(query.pagination, matching.length)
+  const rows = sortDataTableRows(
+    matching,
+    issueColumns,
+    query.sorting,
+    new Intl.Collator('en').compare,
+  )
+    .slice(page.start, page.end)
+    .map((entry) => entry.row)
+  return { rows, total: matching.length }
+}
+
+// @ts-expect-error The language of the order is never taken from the machine.
+sortDataTableRows([], issueColumns, [])

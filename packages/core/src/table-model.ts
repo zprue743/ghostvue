@@ -1,31 +1,165 @@
-import type {
-  DataTableColumnDef,
-  DataTableColumnFilter,
-  DataTableColumnSort,
-  DataTableGetRowId,
-  DataTableRow,
-} from './ghost-data-table'
-
 /*
- * Pure local-processing stages for useGhostDataTable. Kept framework-free so
- * the composable can memoize each stage in its own computed and the stages can
- * be reasoned about (and benchmarked) without Vue.
+ * What a DataTable shows for a query: the order, the matching rows and the
+ * page. The stages are separate so that `useGhostDataTable` can cache each one
+ * and a server can run them on the query it receives.
  */
 
-/*
+/** Stable primary key for selection, expansion, and reactivity-safe maps */
+export type DataTableRowId = string | number
+
+/**
+ * One sorting entry. Array order is priority: `sorting[0]` is the primary
+ * sort. Only the first entry is honored unless `enableMultiSort` is `true`.
+ */
+export interface DataTableColumnSort {
+  id: string
+  desc: boolean
+}
+
+/**
+ * One column filter. Inactive when `value` is `undefined`, `null`, or `''`
+ * (see the default filtering contract in the DataTable spec).
+ */
+export interface DataTableColumnFilter {
+  id: string
+  value: unknown
+}
+
+export interface DataTablePaginationState {
+  /** 1-based page index (matches GhostPagination) */
+  pageIndex: number
+  pageSize: number
+}
+
+/** Snapshot of every dimension that can trigger a server refetch */
+export interface DataTableQueryState {
+  sorting: DataTableColumnSort[]
+  columnFilters: DataTableColumnFilter[]
+  globalFilter: unknown
+  pagination: DataTablePaginationState
+}
+
+/** Required row identity callback; there is no index fallback in any build. */
+export type DataTableGetRowId<TData> = (
+  row: TData,
+  index: number,
+) => DataTableRowId
+
+/**
+ * One entry of a DataTable row model. Field names match
+ * `DataTableCellContext` so renderers can spread them into cell contexts.
+ */
+export interface DataTableRow<TData> {
+  /** The consumer row object (never cloned or mutated). */
+  row: TData
+  /** `getRowId(row, rowIndex)`. */
+  rowId: DataTableRowId
+  /** Index of `row` in the `data` array that was passed in. */
+  rowIndex: number
+}
+
+/**
+ * Filters that define query-selection membership. Sorting and pagination are
+ * left out because they do not change which rows match. A deep, frozen
+ * snapshot taken by `selectAllMatching()`; it never shares references with
+ * the committed filters.
+ */
+export interface DataTableSelectionQuery {
+  /**
+   * Active entries of the committed `columnFilters`, in order. Values hold
+   * only primitives, frozen arrays, and frozen plain objects: each `Date` is
+   * stored as its ISO 8601 string (`toISOString()`).
+   */
+  readonly columnFilters: readonly DataTableColumnFilter[]
+  /**
+   * The committed `globalFilter`, with `undefined` and `''` normalized to
+   * `null` so the snapshot round-trips through JSON unchanged.
+   */
+  readonly globalFilter: unknown
+}
+
+/** Explicit ids: the `selectedRowIds` contract. */
+export interface DataTableIdSelection {
+  mode: 'ids'
+  ids: readonly DataTableRowId[]
+}
+
+/** Every row matching `query` on the server, minus `excludedIds`. */
+export interface DataTableQuerySelection {
+  mode: 'query'
+  query: DataTableSelectionQuery
+  /** Rows the operator unchecked after opting in, in the order they were excluded. */
+  excludedIds: readonly DataTableRowId[]
+  /** `rowCount` when the operator opted in. Never updated afterwards. */
+  matchCount: number
+  /** `rowCountExact` when the operator opted in. */
+  matchCountExact: boolean
+  /**
+   * Opaque app token passed to `selectAllMatching()`, such as a request or
+   * audit correlation id. It must not change which rows the action touches.
+   */
+  queryKey?: string
+}
+
+/**
+ * Selection model of a table with `enableQuerySelection`. Branch on `mode`:
+ * an `ids` selection is a complete list, a `query` selection is a
+ * description only the server can expand.
+ */
+export type DataTableSelection = DataTableIdSelection | DataTableQuerySelection
+
+/**
  * The value-source fields shared by DataTable and DataGrid column definitions.
- * Both column types resolve values through `getCellValue`, so the precedence
- * (`accessorFn` over `accessorKey`) and the `(row, sourceIndex)` arguments
- * cannot drift between the two components.
+ * Both column types resolve values through {@link getDataTableCellValue}, so
+ * the precedence (`accessorFn` over `accessorKey`) and the `(row, sourceIndex)`
+ * arguments cannot drift between the two components.
  */
-export type DataTableAccessorColumn<TData> = Pick<
-  DataTableColumnDef<TData>,
-  'accessorKey' | 'accessorFn'
->
+export interface DataTableAccessorColumn<TData> {
+  accessorKey?: keyof TData & string
+  accessorFn?: (row: TData, index: number) => unknown
+}
 
-export function hasAccessor<TData>(
-  column: DataTableAccessorColumn<TData>,
-): boolean {
+/**
+ * The part of a column definition that decides order and matches. A
+ * `DataTableColumnDef` of `@ghostvue/vue` is one too, so a server and a screen
+ * can share the same list.
+ */
+export interface DataTableDataColumn<
+  TData,
+> extends DataTableAccessorColumn<TData> {
+  id: string
+  enableSorting?: boolean
+  enableColumnFilter?: boolean
+  /**
+   * Placement of `null` / `undefined` values while sorting. Without a
+   * `sortFn`, `NaN` and invalid dates are placed the same way.
+   * @default 'last'
+   */
+  sortUndefined?: 'first' | 'last' | false
+  /**
+   * Local comparator; replaces the default value comparator for this column.
+   * The default puts numbers and bigints first, then dates, text, booleans,
+   * and other values, and compares values only within one of these groups.
+   */
+  sortFn?: (rowA: TData, rowB: TData, columnId: string) => number
+  /** Local predicate; replaces the default column-filter matcher for this column. */
+  filterFn?: (row: TData, columnId: string, filterValue: unknown) => boolean
+}
+
+/** Orders two texts, for example `new Intl.Collator('en').compare`. */
+export type CompareDataTableText = (left: string, right: string) => number
+
+/** One page of a result; `start` and `end` are the bounds for `slice`. */
+export interface DataTablePage extends DataTablePaginationState {
+  /** At least 1, also for an empty result. */
+  pageCount: number
+  /** 0-based index of the first row of the page. */
+  start: number
+  /** Index after the last row of the page. */
+  end: number
+}
+
+function hasAccessor<TData>(column: DataTableAccessorColumn<TData>): boolean {
   return column.accessorKey !== undefined || column.accessorFn !== undefined
 }
 
@@ -46,7 +180,8 @@ export function mapDataTableRows<TData>(
   }))
 }
 
-export function getCellValue<TData>(
+/** The value of one cell; `rowIndex` is the row's index in the source data. */
+export function getDataTableCellValue<TData>(
   column: DataTableAccessorColumn<TData>,
   row: TData,
   rowIndex: number,
@@ -57,8 +192,8 @@ export function getCellValue<TData>(
 }
 
 /** Sorting needs a value source: an accessor or a column `sortFn`. */
-export function isColumnSortable<TData>(
-  column: DataTableColumnDef<TData>,
+export function isDataTableColumnSortable<TData>(
+  column: DataTableDataColumn<TData>,
 ): boolean {
   return (
     column.enableSorting !== false &&
@@ -71,28 +206,19 @@ export function isColumnSortable<TData>(
  * accessor and `enableColumnFilter !== false`. The global filter never calls
  * `filterFn`; that predicate only serves the column's own filter entry.
  */
-export function participatesInGlobalFilter<TData>(
-  column: DataTableColumnDef<TData>,
+export function isGlobalFilterColumn<TData>(
+  column: DataTableDataColumn<TData>,
 ): boolean {
   return column.enableColumnFilter !== false && hasAccessor(column)
 }
 
 /** `undefined`, `null`, and `''` clear a global or column filter. */
-export function isActiveFilterValue(value: unknown): boolean {
+export function isActiveDataTableFilter(value: unknown): boolean {
   return value !== undefined && value !== null && value !== ''
 }
 
 const isMissing = (value: unknown): value is null | undefined =>
   value === null || value === undefined
-
-// One shared collator: `localeCompare` without a cached collator re-resolves
-// the locale per comparison, which dominates 10k-row sorts. Default locale
-// matches `String#localeCompare`; SSR and client locales can still differ.
-let collator: Intl.Collator | undefined
-function getCollator(): Intl.Collator {
-  collator ??= new Intl.Collator()
-  return collator
-}
 
 /**
  * The value one row sorts by. `NaN` and invalid dates have no order, and one
@@ -101,10 +227,10 @@ function getCollator(): Intl.Collator {
  * may handle them itself, so its columns keep the accessor value.
  */
 function getSortValue<TData>(
-  column: DataTableColumnDef<TData>,
+  column: DataTableDataColumn<TData>,
   entry: DataTableRow<TData>,
 ): unknown {
-  const value = getCellValue(column, entry.row, entry.rowIndex)
+  const value = getDataTableCellValue(column, entry.row, entry.rowIndex)
   if (column.sortFn) return value
   const order = value instanceof Date ? value.getTime() : value
   return Number.isNaN(order) ? undefined : value
@@ -126,19 +252,29 @@ function getTypeRank(value: unknown): number {
  * for mixed pairs, `2`, `10` and `'15'` form a cycle and the visible order
  * depends on the order of `data`.
  */
-export function compareValues(a: unknown, b: unknown): number {
+export function compareDataTableValues(
+  a: unknown,
+  b: unknown,
+  compareText: CompareDataTableText,
+): number {
   const rank = getTypeRank(a)
   const rankDelta = rank - getTypeRank(b)
   if (rankDelta !== 0) return rankDelta
   // `<` on two dates calls `valueOf` per comparison, ten times slower.
   if (rank === 1) return (a as Date).getTime() - (b as Date).getTime()
   if (rank === 2 || rank === 4) {
-    return getCollator().compare(String(a), String(b))
+    return compareText(String(a), String(b))
   }
   // Numbers, bigints and booleans. Relational operators compare a number with
   // a bigint exactly, where a conversion would round.
   if ((a as number) < (b as number)) return -1
   return Number((a as number) > (b as number))
+}
+
+function indexColumns<TData>(
+  columns: readonly DataTableDataColumn<TData>[],
+): ReadonlyMap<string, DataTableDataColumn<TData>> {
+  return new Map(columns.map((column) => [column.id, column]))
 }
 
 /**
@@ -171,7 +307,8 @@ function compareMissing(
 function sortRowsByColumn<TData>(
   rows: readonly DataTableRow<TData>[],
   sort: DataTableColumnSort,
-  column: DataTableColumnDef<TData>,
+  column: DataTableDataColumn<TData>,
+  compareText: CompareDataTableText,
 ): readonly DataTableRow<TData>[] {
   const direction = sort.desc ? -1 : 1
   const sortUndefined = column.sortUndefined ?? 'last'
@@ -197,7 +334,7 @@ function sortRowsByColumn<TData>(
     }
     const result = sortFn
       ? sortFn(left.entry.row, right.entry.row, column.id)
-      : compareValues(left.value, right.value)
+      : compareDataTableValues(left.value, right.value, compareText)
     return result * direction
   })
 
@@ -206,7 +343,7 @@ function sortRowsByColumn<TData>(
 
 interface ActiveSortColumn<TData> {
   sort: DataTableColumnSort
-  column: DataTableColumnDef<TData>
+  column: DataTableDataColumn<TData>
   direction: number
   sortUndefined: 'first' | 'last' | false
   withAccessor: boolean
@@ -218,26 +355,23 @@ interface ActiveSortColumn<TData> {
  * single-column path unchanged. Several columns decorate each row once with
  * one value per active column (`O(n * k)` accessor calls), then compare
  * column by column until one differs; full ties keep `rows` order. Returns
- * `rows` itself when nothing sorts.
+ * `rows` itself when nothing sorts. `compareText` decides the language of the
+ * order, because the machine's own language differs between a server and a
+ * browser.
  */
-export function sortRows<TData>(
+export function sortDataTableRows<TData>(
   rows: readonly DataTableRow<TData>[],
+  columns: readonly DataTableDataColumn<TData>[],
   sorting: readonly DataTableColumnSort[],
-  columnsById: ReadonlyMap<string, DataTableColumnDef<TData>>,
+  compareText: CompareDataTableText,
 ): readonly DataTableRow<TData>[] {
   if (rows.length < 2 || sorting.length === 0) return rows
 
-  const [first] = sorting
-  if (sorting.length === 1 && first) {
-    const column = columnsById.get(first.id)
-    if (!column || !isColumnSortable(column)) return rows
-    return sortRowsByColumn(rows, first, column)
-  }
-
+  const columnsById = indexColumns(columns)
   const active: ActiveSortColumn<TData>[] = []
   for (const sort of sorting) {
     const column = columnsById.get(sort.id)
-    if (!column || !isColumnSortable(column)) continue
+    if (!column || !isDataTableColumnSortable(column)) continue
     active.push({
       sort,
       column,
@@ -248,7 +382,9 @@ export function sortRows<TData>(
   }
   const [only] = active
   if (!only) return rows
-  if (active.length === 1) return sortRowsByColumn(rows, only.sort, only.column)
+  if (active.length === 1) {
+    return sortRowsByColumn(rows, only.sort, only.column, compareText)
+  }
 
   const decorated = rows.map((entry) => ({
     entry,
@@ -280,7 +416,7 @@ export function sortRows<TData>(
       }
       const result = column.sortFn
         ? column.sortFn(left.entry.row, right.entry.row, column.id)
-        : compareValues(leftValue, rightValue)
+        : compareDataTableValues(leftValue, rightValue, compareText)
       if (result !== 0) return result * direction
     }
     return 0
@@ -294,12 +430,12 @@ function matchesText(cellValue: unknown, needle: string): boolean {
 }
 
 interface CompiledFilter<TData> {
-  column: DataTableColumnDef<TData>
+  column: DataTableDataColumn<TData>
   test: (entry: DataTableRow<TData>) => boolean
 }
 
 function compileColumnFilter<TData>(
-  column: DataTableColumnDef<TData>,
+  column: DataTableDataColumn<TData>,
   filterValue: unknown,
 ): CompiledFilter<TData> {
   const { filterFn } = column
@@ -314,7 +450,7 @@ function compileColumnFilter<TData>(
     return {
       column,
       test: (entry) => {
-        const value = getCellValue(column, entry.row, entry.rowIndex)
+        const value = getDataTableCellValue(column, entry.row, entry.rowIndex)
         return !isMissing(value) && matchesText(value, needle)
       },
     }
@@ -322,7 +458,7 @@ function compileColumnFilter<TData>(
   return {
     column,
     test: (entry) => {
-      const value = getCellValue(column, entry.row, entry.rowIndex)
+      const value = getDataTableCellValue(column, entry.row, entry.rowIndex)
       return !isMissing(value) && value === filterValue
     },
   }
@@ -333,18 +469,17 @@ function compileColumnFilter<TData>(
  * (OR across participating columns), then active column filters (AND).
  * Returns `rows` itself when no filter is active.
  */
-export function filterRows<TData>(
+export function filterDataTableRows<TData>(
   rows: readonly DataTableRow<TData>[],
-  columns: readonly DataTableColumnDef<TData>[],
-  columnsById: ReadonlyMap<string, DataTableColumnDef<TData>>,
-  globalFilter: unknown,
-  columnFilters: readonly DataTableColumnFilter[],
+  columns: readonly DataTableDataColumn<TData>[],
+  { columnFilters, globalFilter }: DataTableSelectionQuery,
 ): readonly DataTableRow<TData>[] {
+  const columnsById = indexColumns(columns)
   const globalTest = compileGlobalFilter(columns, globalFilter)
 
   const columnTests: CompiledFilter<TData>[] = []
   for (const filter of columnFilters) {
-    if (!isActiveFilterValue(filter.value)) continue
+    if (!isActiveDataTableFilter(filter.value)) continue
     const column = columnsById.get(filter.id)
     // Unknown ids, opted-out columns, and columns with neither an accessor nor
     // a filterFn cannot be evaluated; treat them as inactive instead of
@@ -364,11 +499,11 @@ export function filterRows<TData>(
 }
 
 function compileGlobalFilter<TData>(
-  columns: readonly DataTableColumnDef<TData>[],
+  columns: readonly DataTableDataColumn<TData>[],
   globalFilter: unknown,
 ): ((entry: DataTableRow<TData>) => boolean) | undefined {
-  if (!isActiveFilterValue(globalFilter)) return undefined
-  const participating = columns.filter(participatesInGlobalFilter)
+  if (!isActiveDataTableFilter(globalFilter)) return undefined
+  const participating = columns.filter(isGlobalFilterColumn)
   const matches =
     typeof globalFilter === 'string'
       ? (
@@ -379,8 +514,50 @@ function compileGlobalFilter<TData>(
 
   return (entry) =>
     participating.some((column) => {
-      const value = getCellValue(column, entry.row, entry.rowIndex)
+      const value = getDataTableCellValue(column, entry.row, entry.rowIndex)
       // Skip missing cells: String(undefined) would otherwise match 'un'.
       return !isMissing(value) && matches(value)
     })
+}
+
+/*
+ * Default page size is not fixed by the DataTable spec; 10 matches the common
+ * table-library default and keeps the DOM small when consumers omit it.
+ */
+export const DEFAULT_DATA_TABLE_PAGE_SIZE = 10
+
+/** A whole number of at least 1; the default for a size that is not finite. */
+export function normalizeDataTablePageSize(pageSize: number): number {
+  if (!Number.isFinite(pageSize)) return DEFAULT_DATA_TABLE_PAGE_SIZE
+  return Math.max(1, Math.floor(pageSize))
+}
+
+/** The nearest page that exists; page 1 for an index that is not finite. */
+export function clampDataTablePageIndex(
+  pageIndex: number,
+  pageCount: number,
+): number {
+  if (!Number.isFinite(pageIndex)) return 1
+  return Math.min(pageCount, Math.max(1, Math.floor(pageIndex)))
+}
+
+/**
+ * The page that a DataTable shows for `pagination` over `rowCount` rows. A
+ * page past the end becomes the last page.
+ */
+export function resolveDataTablePage(
+  pagination: DataTablePaginationState,
+  rowCount: number,
+): DataTablePage {
+  const pageSize = normalizeDataTablePageSize(pagination.pageSize)
+  const pageCount = Math.max(1, Math.ceil(rowCount / pageSize))
+  const pageIndex = clampDataTablePageIndex(pagination.pageIndex, pageCount)
+  const start = (pageIndex - 1) * pageSize
+  return {
+    pageIndex,
+    pageSize,
+    pageCount,
+    start,
+    end: Math.min(rowCount, start + pageSize),
+  }
 }

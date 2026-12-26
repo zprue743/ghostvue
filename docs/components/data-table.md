@@ -523,6 +523,9 @@ the pending response apply. It uses the browser's history API, so it needs no
 router; with Vue Router, swap the small URL adapter for the route query and
 `router.push`.
 
+If the server keeps its rows in memory, it can answer the query with the
+table's own rules, with [`@ghostvue/core/table`](../tooling/core.md#table).
+
 ## Select every matching row {#select-all-matching}
 
 <GhostExample id="data-table/select-all-matching" />
