@@ -138,6 +138,17 @@ const rows: Record<Family, Row> = {
     member: 'noChanges',
     fallback: 'No changed lines',
   },
+  editable: {
+    render: (part, props) =>
+      h(part('GhostEditable'), {
+        label: 'Title',
+        defaultValue: 'Plan',
+        ...props,
+      }),
+    member: 'edit',
+    callable: true,
+    fallback: 'Edit Title',
+  },
   fileUpload: {
     render: (part, props) =>
       h(
@@ -196,6 +207,16 @@ const rows: Record<Family, Row> = {
     fallback: 'No conditions. All issues match.',
     headlessOnly: true,
   },
+  rating: {
+    render: (part, props) =>
+      h(part('GhostRating'), {
+        'aria-label': 'Service',
+        readonly: true,
+        ...props,
+      }),
+    member: 'empty',
+    fallback: 'Not rated',
+  },
   scheduler: {
     render: (part, props) =>
       h(part('GhostScheduler'), {
@@ -242,6 +263,16 @@ const rows: Record<Family, Row> = {
     member: 'removeLabel',
     callable: true,
     fallback: 'Remove bug',
+  },
+  transfer: {
+    render: (part, props) =>
+      h(part('GhostTransfer'), {
+        'aria-label': 'Permissions',
+        items: [],
+        ...props,
+      }),
+    member: 'empty',
+    fallback: 'No items',
   },
 }
 

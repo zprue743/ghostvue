@@ -18,16 +18,19 @@ import type { GhostCodeBlockMessages } from './ghost-code-block'
 import type { GhostComboboxMessages } from './ghost-combobox'
 import type { GhostCopyButtonMessages } from './ghost-copy-button'
 import type { GhostDiffMessages } from './ghost-diff'
+import type { GhostEditableMessages } from './ghost-editable'
 import type { GhostFileUploadMessages } from './ghost-file-upload'
 import type { GanttMessages } from './ghost-gantt'
 import type { LineChartMessages } from './ghost-line-chart'
 import type { GhostLinkElement } from './ghost-link'
 import type { GhostPortalTarget } from './ghost-portal'
 import type { GhostQueryBuilderMessages } from './ghost-query-builder'
+import type { GhostRatingMessages } from './ghost-rating'
 import type { SchedulerMessages } from './ghost-scheduler'
 import type { GhostSelectMessages } from './ghost-select'
 import type { GhostSliderMessages } from './ghost-slider'
 import type { GhostTagsInputMessages } from './ghost-tags-input'
+import type { GhostTransferMessages } from './ghost-transfer'
 
 /**
  * Turns the `href` of a {@link GhostLink} into the application's router link: the
@@ -54,14 +57,17 @@ export interface GhostConfigMessages {
   commandPalette?: Partial<GhostComboboxMessages> | undefined
   copyButton?: Partial<GhostCopyButtonMessages> | undefined
   diff?: Partial<GhostDiffMessages> | undefined
+  editable?: Partial<GhostEditableMessages> | undefined
   fileUpload?: Partial<GhostFileUploadMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined
   queryBuilder?: Partial<GhostQueryBuilderMessages> | undefined
+  rating?: Partial<GhostRatingMessages> | undefined
   scheduler?: Partial<SchedulerMessages> | undefined
   select?: Partial<GhostSelectMessages> | undefined
   slider?: Partial<GhostSliderMessages> | undefined
   tagsInput?: Partial<GhostTagsInputMessages> | undefined
+  transfer?: Partial<GhostTransferMessages> | undefined
 }
 
 /**

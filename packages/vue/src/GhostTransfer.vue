@@ -12,6 +12,7 @@ import { logGhostCode } from './dev-codes'
 import { useDisabledFieldset } from './disabled-fieldset'
 import { useNativeFormReset } from './form-reset'
 import type { GhostButtonExposed } from './ghost-button'
+import { useConfigMessages } from './ghost-config-provider'
 import GhostButton from './GhostButton.vue'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import GhostInput from './GhostInput.vue'
@@ -76,9 +77,10 @@ const model = useControllableState<readonly string[]>({
 
 const isInDisabledFieldset = useDisabledFieldset(() => root.value)
 const isDisabled = computed(() => props.disabled || isInDisabledFieldset.value)
+const configMessages = useConfigMessages('transfer', () => props.messages)
 const text = computed(() => ({
   ...defaultGhostTransferMessages,
-  ...props.messages,
+  ...configMessages.value,
 }))
 const label = (side: GhostTransferSide) =>
   side === 'source' ? props.sourceLabel : props.targetLabel

@@ -12,6 +12,7 @@ import {
 } from 'vue'
 
 import { useNativeFormReset } from './form-reset'
+import { useConfigMessages } from './ghost-config-provider'
 import {
   defaultGhostEditableMessages,
   type GhostEditableCancelDetail,
@@ -79,9 +80,10 @@ const editing = useControllableState<boolean>({
 
 const isLocked = computed(() => props.disabled || props.readonly)
 const isOpen = computed(() => editing.value && !isLocked.value)
+const configMessages = useConfigMessages('editable', () => props.messages)
 const text = computed(() => ({
   ...defaultGhostEditableMessages,
-  ...props.messages,
+  ...configMessages.value,
 }))
 
 const draft = ref(value.value)

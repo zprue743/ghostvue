@@ -3,6 +3,7 @@ import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 
 import { logGhostCode } from './dev-codes'
 import { useNativeFormReset } from './form-reset'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   defaultGhostRatingMessages,
@@ -65,9 +66,10 @@ const shown = computed(() => {
     : null
 })
 
+const configMessages = useConfigMessages('rating', () => props.messages)
 const text = computed(() => ({
   ...defaultGhostRatingMessages,
-  ...props.messages,
+  ...configMessages.value,
 }))
 const valueText = computed(() =>
   shown.value === null
