@@ -306,10 +306,13 @@ test.describe('toast swipe @component:GhostToast', () => {
 
   test('the mouse selects text instead', async ({ page, playgroundUrl }) => {
     await open(page, playgroundUrl)
-    const from = await center(title(page))
-    await page.mouse.move(from.x - 40, from.y)
+    const { x, y } = await center(title(page))
+    // Whole pixels: Chromium can place the caret at the end of the text when a
+    // press falls between two.
+    const from = Math.floor(x) - 40
+    await page.mouse.move(from, y)
     await page.mouse.down()
-    await page.mouse.move(from.x + 40, from.y, { steps: 5 })
+    await page.mouse.move(from + 80, y, { steps: 5 })
     await expect(toasts(page)).not.toHaveAttribute('data-swiping')
     expect(
       await page.evaluate(() => getSelection()?.toString().length ?? 0),
