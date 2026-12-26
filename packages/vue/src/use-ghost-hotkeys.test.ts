@@ -358,6 +358,29 @@ describe('presses that are ignored', () => {
     expect(handler).toHaveBeenCalledTimes(1)
   })
 
+  it('leaves the keys that move a native slider or radio group', () => {
+    const handler = vi.fn()
+    const keys = ['right', 'home', 'pageup'].flatMap((key) => [
+      { keys: key, handler },
+      { keys: ['mod', key], handler },
+    ])
+    show(() => [
+      h(group(keys)),
+      h('input', { id: 'range', type: 'range' }),
+      h('input', { id: 'radio', type: 'radio' }),
+    ])
+    for (const key of ['ArrowRight', 'Home', 'PageUp']) {
+      expect(press(key, element('#range')).defaultPrevented).toBe(false)
+    }
+    expect(press('ArrowRight', element('#radio')).defaultPrevented).toBe(false)
+    expect(handler).not.toHaveBeenCalled()
+    // Keys that the focused input does not use, and combinations, still answer.
+    press('Home', element('#radio'))
+    press('ArrowRight', element('#range'), { ctrlKey: true })
+    press('ArrowRight')
+    expect(handler).toHaveBeenCalledTimes(3)
+  })
+
   it.each(['before', 'after'])(
     'leaves Escape to a popover opened %s the shortcut',
     async (when) => {

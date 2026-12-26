@@ -102,6 +102,20 @@ function isActivatable(element: Element): boolean {
   )
 }
 
+const MOVES_RADIO = /^Arrow(?:Up|Down|Left|Right)$/
+const MOVES_RANGE = /^(?:Arrow(?:Up|Down|Left|Right)|Home|End|Page(?:Up|Down))$/
+
+/**
+ * Whether the browser itself moves the value of the focused input. It does so
+ * after the event, so `defaultPrevented` cannot tell. A slider or radio built
+ * with ARIA handles its keys first and needs no rule.
+ */
+function movesNatively(element: Element, key: string): boolean {
+  if (!(element instanceof HTMLInputElement)) return false
+  if (element.type === 'radio') return MOVES_RADIO.test(key)
+  return element.type === 'range' && MOVES_RANGE.test(key)
+}
+
 /** Keys that belong to what has focus, or to an open layer. */
 function belongsElsewhere(
   parsed: ParsedHotkey,
@@ -121,7 +135,8 @@ function belongsElsewhere(
         (node) => node instanceof Element && node.matches(TYPING_WIDGETS),
       )) ||
     ((parsed.key === 'enter' || parsed.key === 'space') &&
-      isActivatable(element))
+      isActivatable(element)) ||
+    movesNatively(element, event.key)
   )
 }
 
