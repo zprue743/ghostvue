@@ -233,12 +233,9 @@ export function installLineChartBench(host: HTMLElement | null): void {
       const { points, series } = dataOfSize(seriesCount, pointCount)
       unmount()
       const start = performance.now()
+      const props = { label: 'Chart of a given size', points, series }
       const root = show(() =>
-        h(chart === 'line' ? GhostLineChart : GhostBarChart, {
-          label: 'Chart of a given size',
-          points,
-          series,
-        }),
+        chart === 'line' ? h(GhostLineChart, props) : h(GhostBarChart, props),
       )
       const render = (await whenWidth(root, 960)) - start
       root
