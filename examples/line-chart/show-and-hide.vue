@@ -411,6 +411,7 @@ const only = computed({
 .show-and-hide__header {
   align-items: baseline;
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
   justify-content: space-between;
 }

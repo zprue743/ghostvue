@@ -134,6 +134,28 @@ test.describe('GhostPieChart', () => {
     await expectTextInRing(page)
   })
 
+  test('stays inside a narrow column with text at 200%', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    await waitForExamplePreview(page, playgroundUrl, 'pie-chart/or-bars')
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%'
+    })
+    // The preview's own padding also doubles, so measure against its content.
+    const [column = 0, pie, bars] = await page
+      .locator('.pie-or-bars')
+      .evaluate((element) =>
+        [element, ...element.children].map(
+          (box) => box.getBoundingClientRect().width,
+        ),
+      )
+    expect(column).toBeGreaterThan(0)
+    expect(pie).toBeLessThanOrEqual(column)
+    expect(bars).toBeLessThanOrEqual(column)
+  })
+
   test('keeps patterns and gaps in forced colors', async ({
     page,
     playgroundUrl,
