@@ -1,5 +1,6 @@
 import type { MarkdownRenderer } from 'vitepress'
 
+import { ghostExampleById } from '../../../examples/registry'
 import { mapOutsideFences } from './markdown-fences'
 
 /**
@@ -129,6 +130,31 @@ export function toExampleSourceBinding(html: string): string {
   const markup = inner.replace(/(<pre\b[^>]*?) v-pre(?:="")?(?=[\s>])/, '$1')
   const literal = escapeAttribute(JSON.stringify(markup))
   return `<div class="${className}" v-html="${literal}"></div>\n`
+}
+
+/**
+ * Write each example's title, description and layer on its host, as the
+ * `meta` prop.
+ *
+ * The catalog of all examples grows with every one that is added. If the host
+ * looked its entry up in the browser, every page of the site would load the
+ * whole catalog with the theme.
+ */
+export function bindExampleMeta(md: MarkdownRenderer): void {
+  md.core.ruler.push('ghost-example-meta', (state) => {
+    for (const token of state.tokens) {
+      if (token.type !== 'html_block') continue
+      const id = EXAMPLE_HOST_OPEN.exec(token.content)?.[1]
+      const example = id ? ghostExampleById(id) : undefined
+      if (!example) continue
+      const { title, description, layer } = example
+      const meta = JSON.stringify({ title, description, layer })
+      token.content = token.content.replace(
+        /\s*>\s*$/,
+        () => ` :meta="${escapeAttribute(meta)}">\n`,
+      )
+    }
+  })
 }
 
 /**

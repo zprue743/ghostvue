@@ -390,29 +390,41 @@ describe('CI workflow', () => {
   it('starts both browser jobs from the shared host artifact while package checks run independently', () => {
     const hosts = jobBlock(workflow, 'build-browser-hosts')
     const packages = jobBlock(workflow, 'verify-build')
-    for (const producer of [hosts, packages]) {
+    const size = jobBlock(workflow, 'bundle-size')
+    for (const producer of [hosts, packages, size]) {
       expect(producer).toMatch(/^ {4}needs: changes$/m)
       expect(producer).toContain("needs.changes.outputs.skip_heavy != 'true'")
     }
     expect(hosts).toContain('name: e2e-prebuilt-dist')
     expect(hosts).toContain('run: pnpm docs:links')
-    expect(packages).toContain('run: pnpm verify:packages')
+    expect(packages).toContain('run: pnpm verify:packed')
+    expect(size).toContain('pnpm size')
     for (const jobId of ['browser-shard', 'browser-cross']) {
       const consumer = jobBlock(workflow, jobId)
-      expect(consumer).toMatch(/needs:\s*\[changes,\s*build-browser-hosts\]/)
+      expect(consumer).toMatch(
+        /needs:\s*\[changes,\s*build-browser-hosts,\s*bundle-size\]/,
+      )
       expect(consumer).toContain('name: e2e-prebuilt-dist')
     }
     const verify = jobBlock(workflow, 'verify')
     const needs = /needs:\s*\[([^\]]+)\]/.exec(verify)
     expect(needs?.[1]?.split(',').map((need) => need.trim())).toEqual(
-      expect.arrayContaining(['verify-build', 'build-browser-hosts']),
+      expect.arrayContaining([
+        'verify-build',
+        'bundle-size',
+        'build-browser-hosts',
+      ]),
     )
-    for (const jobId of ['verify-build', 'build-browser-hosts']) {
+    for (const jobId of [
+      'verify-build',
+      'bundle-size',
+      'build-browser-hosts',
+    ]) {
       expect(verify).toContain('${{ needs.' + jobId + '.result }}')
     }
     const browser = jobBlock(workflow, 'browser')
     expect(browser).toMatch(
-      /needs:\s*\[changes,\s*build-browser-hosts,\s*browser-shard,\s*browser-cross\]/,
+      /needs:\s*\[changes,\s*build-browser-hosts,\s*bundle-size,\s*browser-shard,\s*browser-cross\]/,
     )
     expect(browser).toContain('needs.build-browser-hosts.result')
   })

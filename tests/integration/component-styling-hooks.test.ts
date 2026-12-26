@@ -31,9 +31,11 @@ import { stubObjectUrls } from '../support/object-urls'
  * Rendered hooks are read from mounted components, not parsed from templates:
  * many values are computed (`data-state` from open, checked or active state)
  * and many parts render only after interaction. Every registered example is
- * mounted, each collapsed `aria-expanded="false"` control is clicked once to
- * reach open overlays, panels and menus, each form is then validated once to
- * reach error parts, and the live vnode tree is walked after each step.
+ * mounted, and every fixture below for what no example shows. Each collapsed
+ * `aria-expanded="false"` control is clicked once to reach open overlays,
+ * panels and menus, each form is then validated once to reach error parts, and
+ * the live vnode tree is walked after each step. A component that nothing
+ * mounts fails.
  *
  * Attribution follows who created each element, not where it sits in the DOM:
  * - Slot content belongs to the consumer that wrote it, so an example's own
@@ -52,18 +54,23 @@ import { stubObjectUrls } from '../support/object-urls'
  */
 
 /*
- * Components whose manifest `styling` blocks have not yet been reconciled with
- * what they render. Each one is skipped by the drift assertions, and the last
- * test fails once an entry passes, so the list only shrinks. To extend
- * coverage, fill the manifest's `styling.parts` and `styling.states` (adding
- * an example or interaction when a part only renders in a state no example
- * reaches) and delete the entry here.
+ * Parts that no component renders: they are hooks for the consumer's own
+ * markup in the default slot (docs/components/button-spec.md and
+ * badge-spec.md, "Styling hooks"). An example has to show each one.
  */
-const pendingStylingHooks = new Set([
-  'GhostBadge',
-  'GhostButton',
-  'GhostFileUpload',
-])
+const slottedParts: Readonly<Record<string, readonly string[]>> = {
+  GhostBadge: ['icon'],
+  GhostButton: ['icon', 'loading-indicator'],
+}
+
+/*
+ * Parts that a component renders and its spec keeps out of the styling hooks
+ * (docs/components/file-upload-spec.md, "Anatomy"). Listing one in the
+ * manifest, or no longer rendering it, fails.
+ */
+const internalParts: Readonly<Record<string, readonly string[]>> = {
+  GhostFileUpload: ['picker', 'form-input', 'announcer'],
+}
 
 interface Observation {
   /** Hook value to the examples that rendered it. */
@@ -84,6 +91,8 @@ for (const [name, value] of Object.entries(headless) as [string, unknown][]) {
     headlessNames.set(value, name)
   }
 }
+
+const exportedNames = new Set(headlessNames.values())
 
 const themedTypes = new Set<unknown>()
 for (const [name, value] of Object.entries(themed) as [string, unknown][]) {
@@ -206,6 +215,7 @@ function setterOf(
 }
 
 const observations = new Map<string, Observation>()
+const mounted = new Set<string>()
 
 function observationFor(name: string): Observation {
   let observation = observations.get(name)
@@ -255,6 +265,8 @@ function observeElement(vnode: VNode, element: Element, example: string): void {
 function walk(vnode: VNode | null | undefined, example: string): void {
   if (!vnode) return
   if (vnode.component) {
+    const name = headlessNames.get(vnode.component.type)
+    if (name) mounted.add(name)
     walk(vnode.component.subTree, example)
     return
   }
@@ -683,7 +695,91 @@ const ganttRange = {
   finish: new CalendarDate(2027, 6, 30),
 }
 
+/** Groups that no example uses, and what only a theme adds to a tree. */
+const groups = () => [
+  h(headless.GhostContextMenu, null, () => [
+    h(headless.GhostContextMenuTrigger, null, () => 'Row'),
+    h(headless.GhostContextMenuContent, { 'aria-label': 'Row' }, () =>
+      h(headless.GhostContextMenuGroup, null, () => 'Actions'),
+    ),
+  ]),
+  h(headless.GhostMenubar, { 'aria-label': 'App' }, () =>
+    h(headless.GhostMenubarMenu, null, () => [
+      h(headless.GhostMenubarTrigger, null, () => 'File'),
+      h(headless.GhostMenubarContent, null, () =>
+        h(headless.GhostMenubarGroup, null, () => 'Actions'),
+      ),
+    ]),
+  ),
+  h(headless.GhostSelect, null, () => [
+    h(headless.GhostSelectTrigger, { 'aria-label': 'Fruit' }, () => 'Fruit'),
+    h(headless.GhostSelectContent, null, () =>
+      h(headless.GhostSelectGroup, null, () => [
+        h(headless.GhostSelectLabel, null, () => 'Citrus'),
+        h(headless.GhostSelectOption, { value: 'lemon' }, () => 'Lemon'),
+      ]),
+    ),
+  ]),
+  // A themed group with a height to animate has one more element.
+  h(
+    headless.GhostTree,
+    { 'aria-label': 'Files', defaultExpanded: ['docs'] },
+    () =>
+      h(headless.GhostTreeItem, { value: 'docs' }, () => [
+        'Docs',
+        h(headless.GhostTreeGroup, { as: 'div', 'data-themed': '' }, () =>
+          h(headless.GhostTreeItem, { value: 'readme' }, () => 'Readme'),
+        ),
+      ]),
+  ),
+]
+
+const columns = headless.defineDataTableColumns<{
+  id: string
+  amount: number
+}>()
+const tableColumns = [
+  columns.accessorKey('id', { header: 'Invoice' }),
+  columns.accessorKey('amount', { header: 'Amount' }),
+]
+
+/** Two sorted columns, and a selection of all rows on the server. */
+const sortedTables = () =>
+  [
+    () => h(headless.GhostDataTableTable, { columns: tableColumns }),
+    () =>
+      h(
+        headless.GhostDataTablePreset,
+        { columns: tableColumns, layoutSlots: ['toolbarStart'] },
+        { toolbarStart: () => 'Invoices' },
+      ),
+  ].map((table) =>
+    h(
+      // Generic components do not fit the types of `h`.
+      headless.GhostDataTable as Component,
+      {
+        'aria-label': 'Invoices',
+        data: [{ id: 'INV-1', amount: 1 }],
+        columns: tableColumns,
+        getRowId: (row: { id: string }) => row.id,
+        enableMultiSort: true,
+        sorting: [
+          { id: 'amount', desc: true },
+          { id: 'id', desc: false },
+        ],
+        enableRowSelection: true,
+        enableQuerySelection: true,
+        manualPagination: true,
+        manualFiltering: true,
+        rowCount: 1,
+      },
+      table,
+    ),
+  )
+
 const fixtures: Readonly<Record<string, Component>> = {
+  'fixture/groups': groups,
+  'fixture/sorted-tables': sortedTables,
   'fixture/bar-chart-empty': () =>
     h(headless.GhostBarChart, { label: 'Nothing', points: [], series: [] }),
   'fixture/gantt-empty': () =>
@@ -759,6 +855,8 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     commit('[data-scheduler-part="time-field"] input', '11:00 AM'),
     click('[data-scheduler-part="save"]'),
   ],
+  // Its own loading indicator shows only during a save.
+  'button/marked-parts': [click('.sync')],
   // Value labels, then every series hidden.
   'bar-chart/targets': giveTheChartASize,
   'bar-chart/show-and-hide': [
@@ -934,18 +1032,53 @@ async function runExampleSteps(
   }
 }
 
+/** Records the parts that an example marks in the slot of a component. */
+function observeSlottedParts(
+  root: ComponentInternalInstance,
+  example: string,
+): void {
+  for (const [name, parts] of Object.entries(slottedParts)) {
+    const types = new Set(
+      [...headlessNames]
+        .filter(([, own]) => own === name)
+        .map(([type]) => type),
+    )
+    for (const element of rootElementsOf(root.subTree, types)) {
+      for (const part of parts) {
+        if (element.querySelector(`[data-part="${part}"]`))
+          record(slotted, `${name} ${part}`, example)
+      }
+    }
+  }
+}
+const slotted = new Map<string, Set<string>>()
+
 const stylingBlocks = readStylingBlocks()
 
 function drift(name: string): string[] {
   const block = stylingBlocks.get(name)
   if (!block) return [`${name} has no manifest`]
+  // An internal component is not exported. Its hooks count for its root.
+  if (exportedNames.has(name) && !mounted.has(name)) {
+    return ['no example or fixture mounts it, so its hooks are not checked']
+  }
   const observation = observationFor(name)
   const problems: string[] = []
+  const internal = internalParts[name] ?? []
+  for (const part of internal) {
+    if (!observation.parts.has(part)) {
+      problems.push(`no longer renders its internal part "${part}"`)
+    }
+    if (block.parts.includes(part)) {
+      problems.push(`lists part "${part}", which its spec keeps internal`)
+    }
+  }
   for (const [kind, rendered, listed] of [
     ['data-part', observation.parts, block.parts],
     ['data-state', observation.states, block.states],
   ] as const) {
     for (const [value, examples] of rendered) {
+      if (kind === 'data-part' && internal.includes(value)) continue
       if (!listed.includes(value)) {
         problems.push(
           `renders ${kind}="${value}" (in ${[...examples].sort().join(', ')}) but styling does not list it`,
@@ -966,7 +1099,10 @@ function drift(name: string): string[] {
     }
   }
   for (const part of block.parts) {
-    if (!familyHosted.has(part)) {
+    const shown = slottedParts[name]?.includes(part)
+      ? slotted.has(`${name} ${part}`)
+      : familyHosted.has(part)
+    if (!shown) {
       problems.push(`lists part "${part}" but no example renders it`)
     }
   }
@@ -981,17 +1117,12 @@ describe('manifest styling hooks match rendered hooks', () => {
     document.body.innerHTML = ''
   })
 
-  it('covers the registered examples and every pending entry is a component', () => {
+  it('covers the registered examples', () => {
     expect(ids.length).toBeGreaterThan(100)
-    for (const name of pendingStylingHooks) {
-      expect(stylingBlocks.has(name), name).toBe(true)
-    }
   })
 
   it.each(ids)('observe %s', async (id) => {
-    const loader = exampleLoader(id)
-    const example: Component | undefined =
-      fixtures[id] ?? (await loader?.())?.default
+    const example = fixtures[id] ?? (await exampleLoader(id)?.())?.default
     if (!example) throw new Error(`No example ${id}`)
     // Examples log expected development warnings (for instance missing
     // optional labels in deliberately minimal samples); they are not under
@@ -1010,27 +1141,15 @@ describe('manifest styling hooks match rendered hooks', () => {
       await requestFormValidation(root, id)
       await publishExampleToasts(root, id)
       await runExampleSteps(root, id)
+      observeSlottedParts(root, id)
     } finally {
       wrapper.unmount()
       warn.mockRestore()
     }
   })
 
-  it.each(components.filter((name) => !pendingStylingHooks.has(name)))(
-    '%s',
-    (name) => {
-      // Joined so a failure prints every problem with the examples involved.
-      expect(drift(name).join('\n')).toBe('')
-    },
-  )
-
-  it('lists only components that still drift as pending', () => {
-    const reconciled = [...pendingStylingHooks].filter(
-      (name) => drift(name).length === 0,
-    )
-    expect(
-      reconciled,
-      'these components now match their manifests; remove them from pendingStylingHooks',
-    ).toEqual([])
+  it.each(components)('%s', (name) => {
+    // Joined so a failure prints every problem with the examples involved.
+    expect(drift(name).join('\n')).toBe('')
   })
 })

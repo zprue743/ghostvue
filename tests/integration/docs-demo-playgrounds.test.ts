@@ -13,6 +13,7 @@ import {
 } from '../../apps/docs/.vitepress/theme/demo-playgrounds'
 import GhostExample from '../../apps/docs/.vitepress/theme/GhostExample.vue'
 import { exampleLoader } from '../../examples/load'
+import { ghostExampleById } from '../../examples/registry'
 
 const SOURCE_PROBE = 'original-source-probe'
 
@@ -66,7 +67,7 @@ function defaultsOf(
 
 async function mountExample(id: string) {
   const wrapper = mount(GhostExample, {
-    props: { id },
+    props: { id, meta: ghostExampleById(id) },
     slots: { default: () => h('pre', null, [h('code', null, SOURCE_PROBE)]) },
     attachTo: document.body,
   })

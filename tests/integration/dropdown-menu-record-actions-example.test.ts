@@ -41,12 +41,21 @@ function menu(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[role="menu"]')
 }
 
+/** The item's name: its text without the parts hidden from the name. */
+function labelOf(element: Element): string {
+  const copy = element.cloneNode(true) as Element
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) {
+    hidden.remove()
+  }
+  return copy.textContent.trim()
+}
+
 function item(label: string): HTMLElement {
   const element = [
     ...document.querySelectorAll<HTMLElement>(
       '[role="menu"] [role="menuitem"]',
     ),
-  ].find((candidate) => candidate.textContent.trim() === label)
+  ].find((candidate) => labelOf(candidate) === label)
   if (!element) throw new Error(`No menu item ${label}`)
   return element
 }
@@ -93,10 +102,17 @@ describe('dropdown-menu/record-actions example', () => {
     expect(content?.querySelectorAll('[role="separator"]')).toHaveLength(2)
     const items = [
       ...(content?.querySelectorAll('[role="menuitem"]') ?? []),
-    ].map((element) => element.textContent.trim())
+    ].map((element) => labelOf(element))
     expect(items).toEqual(['Edit title', 'Duplicate', 'Publish', 'Archive'])
-    expect(item('Archive').classList).toContain('record-menu__danger')
-    // Icons are decorative; the item text is the accessible name.
+    expect(item('Archive').dataset['tone']).toBe('danger')
+    expect(item('Duplicate').getAttribute('aria-keyshortcuts')).toBe(
+      'Control+D',
+    )
+    const hint = item('Duplicate').getAttribute('aria-describedby') ?? ''
+    expect(document.getElementById(hint)?.textContent.trim()).toBe(
+      'Creates a draft',
+    )
+    // Icons are decorative; the item's label is the accessible name.
     for (const icon of content?.querySelectorAll('svg') ?? []) {
       expect(icon.getAttribute('aria-hidden')).toBe('true')
     }

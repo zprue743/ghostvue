@@ -102,6 +102,11 @@
         }
       }
 
+      /* The menu's own danger text, on the hover tint too (`pnpm contrast`). */
+      &:where([data-tone='danger']) {
+        color: var(--ghost-status-danger-fg);
+      }
+
       &:where([data-disabled]) {
         background-color: transparent;
         color: var(--ghost-text-muted);
@@ -200,6 +205,92 @@
         outline: var(--ghost-focus-ring-width) solid
           var(--ghost-focus-ring-color);
         outline-offset: var(--ghost-focus-ring-offset);
+      }
+    }
+  }
+
+  /*
+   * The nearest `dir` decides where a submenu trigger's chevron points. Not
+   * `:dir()`, which Vite's default CSS minifier lowers to a `:lang()` list (see
+   * ghost-data-table.css).
+   */
+  :where([dir='ltr' i]) {
+    --_ghost-menu-chevron-direction: 1;
+  }
+
+  :where([dir='rtl' i]) {
+    --_ghost-menu-chevron-direction: -1;
+  }
+
+  /*
+   * Marks of checked items and submenu triggers. Painted, so they add nothing
+   * to a name or to typeahead. Only for items of a `data-themed` surface: a
+   * headless menu may paint the same pseudo-elements itself. A direct child
+   * with the `data-part` below replaces the mark and its space.
+   */
+  :where(
+    :is(.ghost-menubar-content, [data-part='sub-content'])[data-themed],
+    :is(.ghost-menubar-content, [data-part='sub-content'])[data-themed]
+      > [role='group']
+  ) {
+    & > :where([data-part]) > :where([data-part='item-indicator']) {
+      flex: none;
+      inline-size: var(--ghost-action-icon-size);
+      text-align: center;
+    }
+
+    &
+      > :where([data-part='checkbox-item'], [data-part='radio-item']):where(
+        :not(:has(> [data-part='item-indicator']))
+      ) {
+      /* Unchecked items keep the empty space, so a label never moves. */
+      &::before {
+        block-size: var(--ghost-action-icon-size);
+        content: '';
+        flex: none;
+        forced-color-adjust: none;
+        inline-size: var(--ghost-action-icon-size);
+      }
+
+      &:where([data-state='checked'])::before {
+        background-color: currentColor;
+        clip-path: polygon(
+          28% 48%,
+          21% 56%,
+          43% 76%,
+          79% 35%,
+          71% 28%,
+          42% 61%
+        );
+      }
+
+      &:where([data-part='radio-item'])::before {
+        clip-path: circle(25%);
+      }
+    }
+
+    &
+      > :where(
+        [data-part='sub-trigger']:not(:has(> [data-part='expand-indicator']))
+      ) {
+      /* The select's chevron, turned to the inline end. */
+      &::after {
+        background-color: currentColor;
+        block-size: var(--ghost-action-icon-size);
+        clip-path: polygon(
+          78% 50%,
+          39% 12%,
+          30% 21%,
+          59% 50%,
+          30% 79%,
+          39% 88%
+        );
+        content: '';
+        flex: none;
+        forced-color-adjust: none;
+        inline-size: var(--ghost-action-icon-size);
+        margin-inline-start: auto;
+        scale: var(--_ghost-menu-chevron-direction, 1) 1;
       }
     }
   }

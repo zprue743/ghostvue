@@ -33,17 +33,20 @@ const maxNames = 10
 
 const componentDetailSchema = z.enum(['compact', 'styling', 'full'])
 
-/** Names a `get_component` call for `pkg` can answer. */
+/**
+ * Names a `get_component` call for `pkg` can answer with an import. A manifest
+ * can also describe a part that no package exports, such as
+ * `GhostSegmentedControlIndicator`.
+ */
 function lookupNames(
   catalog: ComponentCatalog,
   pkg: ComponentPackage,
 ): string[] {
   const names = catalog.entries.flatMap((entry) =>
     entry.name !== undefined &&
+    catalog.exports[pkg].names.has(entry.name) &&
     // A themed export without its own manifest answers with the headless one.
-    (entry.package === pkg ||
-      (pkg === '@ghostvue/themes' &&
-        catalog.exports[pkg].names.has(entry.name)))
+    (entry.package === pkg || pkg === '@ghostvue/themes')
       ? [entry.name]
       : [],
   )
@@ -152,9 +155,7 @@ function groupByFamily(
   asked: readonly string[],
   withParts: boolean,
 ): FamilyRequest[] {
-  const exported = lookupNames(catalog, pkg).filter((name) =>
-    catalog.exports[pkg].names.has(name),
-  )
+  const exported = lookupNames(catalog, pkg)
   const found = asked.map((name) => ({ name, found: findName(name, exported) }))
   const unknown = found.filter((entry) => entry.found === undefined)
   if (unknown.length > 0) {

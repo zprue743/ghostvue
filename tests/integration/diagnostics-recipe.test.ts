@@ -66,7 +66,13 @@ import recipe from './recipe.config'
 export default mergeConfig(recipe, {
   root: ${JSON.stringify(directory)},
   plugins: [vue()],
-  resolve: { alias: { '@ghostvue/vue': ${JSON.stringify(join(root, 'packages/vue/src/index.ts'))} } },
+  // Sources, because no test may count on another one having built \`dist\`.
+  resolve: {
+    alias: [
+      { find: '@ghostvue/vue', replacement: ${JSON.stringify(join(root, 'packages/vue/src/index.ts'))} },
+      { find: /^@ghostvue\\/core\\/([\\w-]+)$/, replacement: ${JSON.stringify(join(root, 'packages/core/src/$1.ts'))} },
+    ],
+  },
   test: { environment: 'jsdom' },
 })
 `,
