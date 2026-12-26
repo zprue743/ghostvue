@@ -6,7 +6,7 @@ import {
   type GhostColorPickerTriggerElement,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 /** Height, label size and padding of the trigger. Omitting it selects `md`. */
 export type GhostColorPickerTriggerSize = 'sm' | 'md' | 'lg'
@@ -63,7 +63,8 @@ const GhostColorPickerTriggerComponent = defineComponent({
 
 /** Themed closed field of GhostColorPicker. It looks like GhostSelectTrigger. */
 export const GhostColorPickerTrigger =
-  GhostColorPickerTriggerComponent as GhostThemedComponent<
+  GhostColorPickerTriggerComponent as GhostThemedPolymorphicComponent<
     typeof GhostColorPickerTriggerComponent,
-    typeof GhostUnstyledColorPickerTrigger
+    GhostColorPickerTriggerElement,
+    'button'
   >

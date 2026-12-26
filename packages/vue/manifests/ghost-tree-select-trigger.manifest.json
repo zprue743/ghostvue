@@ -10,10 +10,17 @@
     "family": "tree-select",
     "root": "GhostTreeSelect"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostTreeSelectTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostTreeSelectTriggerElement",
+      "type": "GhostTreeSelectTriggerElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Tag name or component rendered for the closed field.",

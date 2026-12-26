@@ -272,10 +272,10 @@ attributes on `GhostTreeSelectTrigger` or `GhostTreeSelectContent`.
 
 <!-- Source: packages/vue/manifests/ghost-tree-select-trigger.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop       | Type                            | Default    | Description                                          |
-| ---------- | ------------------------------- | ---------- | ---------------------------------------------------- |
-| `as`       | `GhostTreeSelectTriggerElement` | `"button"` | Tag name or component rendered for the closed field. |
-| `disabled` | `boolean`                       | `false`    | Disables the trigger only.                           |
+| Prop       | Type                                       | Default    | Description                                          |
+| ---------- | ------------------------------------------ | ---------- | ---------------------------------------------------- |
+| `as`       | `GhostTreeSelectTriggerElement \| TTarget` | `"button"` | Tag name or component rendered for the closed field. |
+| `disabled` | `boolean`                                  | `false`    | Disables the trigger only.                           |
 
 | Slot      | Slot props | Description                              |
 | --------- | ---------- | ---------------------------------------- |

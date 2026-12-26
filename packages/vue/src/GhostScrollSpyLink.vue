@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="TTarget extends GhostLinkElement = 'a'">
 import {
   computed,
   inject,
@@ -8,7 +8,7 @@ import {
   watch,
 } from 'vue'
 
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import type { GhostLinkElement } from './ghost-link'
 import { resolveGhostLinkHtmlElement } from './ghost-link'
 import {
@@ -22,24 +22,28 @@ import { useGhostLink } from './use-ghost-link'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(
-  defineProps<
-    {
-      target: string
-      href?: string
-      as?: GhostLinkElement
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'a', 'href' | 'target'>
-  >(),
+const {
+  target,
+  href = '',
+  as = 'a',
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+  disabled = false,
+} = defineProps<
   {
-    as: 'a',
-    disabled: false,
-    href: '',
-  },
-)
+    target: string
+    href?: string
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostLinkElement
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'a',
+    'target' | 'href' | 'as' | 'disabled'
+  >
+>()
 
 defineSlots<{
-  default(props: {
+  default?(props: {
     /** The link's section is the active one. */
     active: boolean
     /** Id of the section, without `#`. */
@@ -63,9 +67,9 @@ const element = computed(() => {
   return resolveScrollSpyHtmlElement(hostRef.value)
 })
 
-const targetId = computed(() => normalizeScrollSpyTargetId(props.target))
+const targetId = computed(() => normalizeScrollSpyTargetId(target))
 const resolvedHref = computed(() =>
-  props.href.length > 0 ? props.href : `#${targetId.value}`,
+  href.length > 0 ? href : `#${targetId.value}`,
 )
 const relAttr = computed(() => {
   const value = attrs['rel']
@@ -76,8 +80,8 @@ const active = computed(() =>
 )
 
 const { isDisabled, isComponentHost, rootProps } = useGhostLink({
-  as: () => props.as,
-  disabled: () => props.disabled,
+  as: () => as,
+  disabled: () => disabled,
   href: () => resolvedHref.value,
   rel: () => relAttr.value,
 })
@@ -87,12 +91,12 @@ function getLinkElement(): HTMLElement | null {
 }
 
 watch(
-  [targetId, () => props.disabled],
+  [targetId, () => disabled],
   () => {
     scrollSpyContext.registerItem(
       registrationId,
       targetId.value,
-      props.disabled,
+      disabled,
       getLinkElement,
     )
   },
@@ -103,7 +107,7 @@ watch(element, () => {
   scrollSpyContext.registerItem(
     registrationId,
     targetId.value,
-    props.disabled,
+    disabled,
     getLinkElement,
   )
 })
@@ -145,7 +149,7 @@ const hostAttrs = computed(() => {
 })
 
 function handleClick(event: MouseEvent): void {
-  if (scrollSpyContext === null || props.disabled) {
+  if (scrollSpyContext === null || disabled) {
     return
   }
   if (!isScrollSpyPlainActivation(event)) {
@@ -178,7 +182,7 @@ defineExpose<GhostScrollSpyLinkExposed>({
     return element.value
   },
   focus(options?: FocusOptions) {
-    if (props.disabled) {
+    if (disabled) {
       return
     }
     element.value?.focus(options)

@@ -62,13 +62,13 @@ ordinary usage. It stays optional for consumers.
 
 Each failure group has a fixture in `packages/themes/type-tests-strict/`:
 
-| Group                                                                                      | Fixture                     | Status                                                                                       |
-| ------------------------------------------------------------------------------------------ | --------------------------- | -------------------------------------------------------------------------------------------- |
-| 1. Native attributes and listeners (`id`, `name`, `placeholder`, `href`, `role`, `@click`) | `FallthroughAttributes.vue` | Passes                                                                                       |
-| 2. Props for a component `as` target (`:as="RouterLink" to="/settings"`)                   | `PolymorphicAs.vue`         | Passes for links, triggers and overlay close parts (see [Polymorphic `as`](#polymorphic-as)) |
-| 3. `v-model` onto a narrower ref than the emitted union                                    | `ModelUnions.vue`           | Passes (see [`v-model` unions](#v-model-unions-group-3))                                     |
-| 4. `data-gradient` and `data-material` on plain elements and components                    | `UtilityAttributes.vue`     | Passes                                                                                       |
-| 5. Opt-in `data-layout`, `data-layout-gap`, `data-layout-fit` and `--ghost-layout-min`     | `LayoutAttributes.vue`      | Passes                                                                                       |
+| Group                                                                                      | Fixture                     | Status                                                                         |
+| ------------------------------------------------------------------------------------------ | --------------------------- | ------------------------------------------------------------------------------ |
+| 1. Native attributes and listeners (`id`, `name`, `placeholder`, `href`, `role`, `@click`) | `FallthroughAttributes.vue` | Passes                                                                         |
+| 2. Props for a component `as` target (`:as="RouterLink" to="/settings"`)                   | `PolymorphicAs*.vue`        | Passes for every part a user acts on (see [Polymorphic `as`](#polymorphic-as)) |
+| 3. `v-model` onto a narrower ref than the emitted union                                    | `ModelUnions.vue`           | Passes (see [`v-model` unions](#v-model-unions-group-3))                       |
+| 4. `data-gradient` and `data-material` on plain elements and components                    | `UtilityAttributes.vue`     | Passes                                                                         |
+| 5. Opt-in `data-layout`, `data-layout-gap`, `data-layout-fit` and `--ghost-layout-min`     | `LayoutAttributes.vue`      | Passes                                                                         |
 
 `AllComponents.ts` checks groups 1 and 4 for every component exported from
 `@ghostvue/vue` and `@ghostvue/themes`, so a new component that does not admit
@@ -88,11 +88,10 @@ section together). vue-tsc reports only the first unknown attribute per element,
 so counts are lower bounds.
 
 When the fixtures were added, they produced 18 diagnostics (9, 1, 4 and 4 for
-groups 1 to 4). They now produce none. Group 2 is fixed for the
-links, triggers and overlay close parts listed under
-[Polymorphic `as`](#polymorphic-as), which `PolymorphicAs.vue` covers. Other
-components that accept `as`, such as content, item and label parts, still
-type only their default target. Library source templates
+groups 1 to 4). They now produce none. Group 2 is fixed for the parts listed
+under [Polymorphic `as`](#polymorphic-as), which the `PolymorphicAs*.vue`
+fixtures cover. Content, group and label parts still type only their default
+target. Library source templates
 produce 264 more, mostly `data-part` on plain elements. The check reports those
 but does not fail on them, because consumers compile against the published
 declarations, not GhostVue's templates.
@@ -202,6 +201,21 @@ These components adopt it, headless and themed:
 - Overlay close parts: `GhostDialogClose`, `GhostDrawerClose`,
   `GhostPopoverClose`. (`GhostToastClose` always renders a native button and
   has no `as`.)
+- Menu items: the item, checkbox item and radio item of the dropdown menu,
+  context menu and menubar.
+- Items and options: `GhostTabsTrigger`, `GhostToggleGroupItem`,
+  `GhostSegmentedControlItem`, `GhostSelectOption`, `GhostComboboxOption`,
+  `GhostCommandPaletteItem`, `GhostTreeTrigger`, and `GhostListboxOption`,
+  which takes a tag only.
+- Field triggers: `GhostSelectTrigger`, `GhostComboboxTrigger`,
+  `GhostTreeSelectTrigger`, `GhostColorPickerTrigger`,
+  `GhostCommandPaletteTrigger`.
+- Text fields: `GhostComboboxInput`, `GhostCommandPaletteInput`,
+  `GhostMentionInput` (components only).
+- Navigation: `GhostCalendarPrevButton`, `GhostCalendarNextButton`,
+  `GhostNavigationShellTrigger`, `GhostNavigationShellContent`,
+  `GhostScrollSpyLink`.
+- `GhostCard`, which takes a fixed set of tags, so `href` needs `as="a"`.
 
 So `<GhostDialogTrigger :as="GhostButton" variant="soft" size="sm">` and
 `<GhostDialogClose :as="GhostButton" variant="ghost">` type `variant` and
@@ -210,11 +224,17 @@ the target's: `disabled` is the part's prop. Every converted trigger except
 `GhostContextMenuTrigger` (which sets `aria-disabled` instead), and every
 converted close part, also forwards it to a component target.
 
-Every other component that accepts `as` still types only its default target:
-global attributes such as `id`, `role` and `aria-*` work for any target, but
-attributes specific to another element (`href` on a component whose default
-is a button) and props for a component target are not typed. Expand the
-pattern one component (or family) at a time.
+Every other component that accepts `as` types only its default target, on
+purpose: content panels, groups, labels, titles, separators, lists, overlays,
+static text and calendar days. Global attributes such as `id`, `role` and
+`aria-*` work for any target there, but attributes of another element and props
+of a component target are not typed. `tests/integration/polymorphic-as.test.ts`
+lists each of them with its reason. It fails when a component with `as` neither
+types its target nor is listed, and when a typed one has no type test.
+
+`GhostButton` has no `as`: it always renders a native button. For a link that
+looks like a button, use
+`<GhostLink :as="RouterLink" to="/settings" appearance="button">`.
 
 The pattern, as `GhostLink` uses it:
 
@@ -292,7 +312,16 @@ The pattern, as `GhostLink` uses it:
 - **Type-check cost.** The pilot did not measurably change vue-tsc time
   (median of three cold runs before and after: `@ghostvue/vue` 37.0 s and
   36.3 s, `@ghostvue/themes` 27.1 s and 26.9 s).
-- **Tests.** Add the component to `PolymorphicAs.vue` for both the headless
+- **Generic targets.** A generic SFC used as a target (`:as="GhostTabsTrigger"`)
+  has an index signature in its props when `strictTemplates` is off.
+  `GhostAsAttributes` drops that signature and keeps the named props, so a
+  missing required prop of the target is still an error.
+- **Template refs and `InstanceType`.** A headless generic SFC is a function
+  type, so `InstanceType<typeof GhostTabsTrigger>` does not resolve. Use the
+  exposed type (`GhostTabsTriggerExposed`) for a template ref and
+  `Parameters<typeof GhostTabsTrigger>[0]` for the props. `InstanceType` of the
+  themed component still works.
+- **Tests.** Add the component to a `PolymorphicAs*.vue` fixture for both the headless
   and the themed component: a component target with a required prop
   (`RouterLink`; `vue-router` is a development dependency of
   `@ghostvue/themes` for this fixture only), a `@vue-expect-error` for a
@@ -304,9 +333,9 @@ The pattern, as `GhostLink` uses it:
   attributes, so `GhostBreadcrumbLink as="button" href="..."` becomes an
   error. Note this in the Changeset.
 
-Until a component adopts the pattern, pass target props in an object, which
-strict templates do not check per key:
-`<GhostButton :as="RouterLink" v-bind="{ to: '/settings' }">`.
+For a component that types only its default target, pass target props in an
+object, which strict templates do not check per key:
+`<GhostTabsContent :as="Panel" v-bind="{ tone: 'soft' }">`.
 
 ### `v-model` unions (group 3)
 

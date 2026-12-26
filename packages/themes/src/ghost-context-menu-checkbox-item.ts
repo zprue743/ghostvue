@@ -6,7 +6,7 @@ import {
   type GhostContextMenuCheckboxItemExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostContextMenuCheckboxItemComponent = defineComponent({
   name: 'GhostContextMenuCheckboxItem',
@@ -82,9 +82,10 @@ const GhostContextMenuCheckboxItemComponent = defineComponent({
 
 /** Themed {@link GhostContextMenuCheckboxItem} wrapper. */
 export const GhostContextMenuCheckboxItem =
-  GhostContextMenuCheckboxItemComponent as GhostThemedComponent<
+  GhostContextMenuCheckboxItemComponent as GhostThemedPolymorphicComponent<
     typeof GhostContextMenuCheckboxItemComponent,
-    typeof GhostUnstyledContextMenuCheckboxItem
+    GhostContextMenuCheckboxItemElement,
+    'div'
   >
 
 export type {

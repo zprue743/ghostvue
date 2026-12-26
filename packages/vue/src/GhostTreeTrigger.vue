@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostTreeTriggerElement = 'span'"
+>
 import {
   computed,
   inject,
@@ -10,7 +14,7 @@ import {
   watch,
 } from 'vue'
 
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostTreeItemContextKey,
   resolveTreeHtmlElement,
@@ -25,26 +29,29 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(
-  defineProps<
-    {
-      /** Tag name or component for the non-focusable row or disclosure target. */
-      as?: GhostTreeTriggerElement
-      /** Pointer click behavior: select and toggle, toggle only, or select only. */
-      action?: GhostTreeTriggerAction
-      /** Local disable flag, combined with the item and root `disabled`. */
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'span'>
-  >(),
+const {
+  as = 'span',
+  action = 'both',
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+  disabled = false,
+} = defineProps<
   {
-    as: 'span',
-    action: 'both',
-    disabled: false,
-  },
-)
+    /** Tag name or component for the non-focusable row or disclosure target. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostTreeTriggerElement
+    /** Pointer click behavior: select and toggle, toggle only, or select only. */
+    action?: GhostTreeTriggerAction
+    /** Local disable flag, combined with the item and root `disabled`. */
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'span',
+    'as' | 'action' | 'disabled'
+  >
+>()
 
 defineSlots<{
-  default(props: GhostTreeTriggerSlotProps): unknown
+  default?(props: GhostTreeTriggerSlotProps): unknown
 }>()
 
 const injected = inject(ghostTreeItemContextKey)
@@ -88,20 +95,20 @@ function syncLabelRegistration(action: GhostTreeTriggerAction): void {
   }
 }
 
-syncLabelRegistration(props.action)
-watch(() => props.action, syncLabelRegistration)
+syncLabelRegistration(action)
+watch(() => action, syncLabelRegistration)
 
 onBeforeUnmount(() => {
   item.unregisterLabelTrigger(token)
 })
 
-const isDisabled = computed(() => props.disabled || item.disabled.value)
+const isDisabled = computed(() => disabled || item.disabled.value)
 
 function onTriggerClick(event: MouseEvent): void {
   if (event.defaultPrevented || isDisabled.value) {
     return
   }
-  item.activate(props.action)
+  item.activate(action)
 }
 
 const slotProps = computed<GhostTreeTriggerSlotProps>(() => ({

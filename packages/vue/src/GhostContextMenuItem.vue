@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostContextMenuItemElement = 'div'"
+>
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
 import {
@@ -7,7 +11,7 @@ import {
   type GhostContextMenuItemElement,
   type GhostContextMenuItemExposed,
 } from './ghost-context-menu'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   omitMenuItemClickAttr,
   runMenuItemConsumerClick,
@@ -19,18 +23,18 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(
-  defineProps<
-    {
-      as?: GhostContextMenuItemElement
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'div', 'onSelect'>
-  >(),
+// eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+const { as = 'div', disabled = false } = defineProps<
   {
-    as: 'div',
-    disabled: false,
-  },
-)
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostContextMenuItemElement
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'div',
+    'as' | 'disabled' | 'onSelect'
+  >
+>()
 
 const emit = defineEmits<{
   select: [event: Event]
@@ -52,14 +56,14 @@ const itemAttrs = computed(() => {
     ...omitMenuItemClickAttr(attrs),
     role: 'menuitem',
     tabindex: -1,
-    'aria-disabled': props.disabled ? 'true' : undefined,
+    'aria-disabled': disabled ? 'true' : undefined,
     'data-part': 'item',
-    'data-disabled': props.disabled ? '' : undefined,
+    'data-disabled': disabled ? '' : undefined,
   }
 })
 
 function handleClick(event: MouseEvent): void {
-  if (!runMenuItemConsumerClick(event, props.disabled, attrs)) {
+  if (!runMenuItemConsumerClick(event, disabled, attrs)) {
     return
   }
   emit('select', event)

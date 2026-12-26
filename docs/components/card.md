@@ -132,10 +132,10 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-card.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop      | Type               | Default     | Description                                                                       |
-| --------- | ------------------ | ----------- | --------------------------------------------------------------------------------- |
-| `as`      | `GhostCardElement` | `"article"` | Root element. Use `a` only when the whole card navigates without nested controls. |
-| `effects` | `'spotlight'[]`    | `"[]"`      | Ambient spotlight recipes. Empty list keeps the card inert.                       |
+| Prop      | Type                          | Default     | Description                                                                       |
+| --------- | ----------------------------- | ----------- | --------------------------------------------------------------------------------- |
+| `as`      | `GhostCardElement \| TTarget` | `"article"` | Root element. Use `a` only when the whole card navigates without nested controls. |
+| `effects` | `'spotlight'[]`               | `"[]"`      | Ambient spotlight recipes. Empty list keeps the card inert.                       |
 
 | Slot      | Slot props | Description                                         |
 | --------- | ---------- | --------------------------------------------------- |

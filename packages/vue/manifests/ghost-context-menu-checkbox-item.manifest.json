@@ -10,10 +10,17 @@
     "family": "context-menu",
     "root": "GhostContextMenu"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostContextMenuCheckboxItemElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostContextMenuCheckboxItemElement",
+      "type": "GhostContextMenuCheckboxItemElement | TTarget",
       "default": "div",
       "required": false,
       "description": "Element or component to render.",
