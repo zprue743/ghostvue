@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-17
-- Decision owners: Zac (repository maintainer), option A approved 2026-11-17
+- Decision owners: @zprue743 (repository maintainer), option A approved 2026-11-17
 - Relates to: [ADR 0004](./0004-headless-styled-layering.md) (layering and
   styling hooks), [ADR 0005](./0005-design-token-taxonomy.md) (tokens),
   [dependency policy](../standards/dependencies.md),

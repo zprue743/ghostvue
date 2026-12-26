@@ -11,7 +11,7 @@ and components without recorded AT testing stay `not-reviewed`.
 
 ## Ownership and attribution
 
-- **Coordination and final sign-off:** Zac owns AT review coordination and
+- **Coordination and final sign-off:** @zprue743 owns AT review coordination and
   final sign-off before a component is promoted to `stable`.
 - **Tester attribution:** Identify and credit the actual person who ran each
   screen-reader session in both the review record and the manifest's
@@ -51,7 +51,7 @@ Every AT review record must capture:
    entry and focus restoration where applicable).
 5. **Results and exclusions:** pass/fail outcomes per pairing, any defects or
    workarounds found, and explicit rationale for any excluded conditional pairing.
-6. **Sign-off:** Zac's coordination and final sign-off record before promotion.
+6. **Sign-off:** @zprue743's coordination and final sign-off record before promotion.
 
 ## Review record template
 
@@ -69,7 +69,7 @@ repository-relative path):
 - **Revision:** `<git-sha-or-package-version>`
 - **Review date:** `<YYYY-MM-DD>`
 - **Tester:** `<actual tester name / handle>`
-- **Coordinator & final sign-off:** Zac (`<pending | approved YYYY-MM-DD>`)
+- **Coordinator & final sign-off:** @zprue743 (`<pending | approved YYYY-MM-DD>`)
 
 ## Environment matrix
 
@@ -167,7 +167,7 @@ hold:
 3. `assistiveTechnology.evidence` includes recorded desktop evidence for both
    **NVDA + Firefox** and **VoiceOver + Safari**, plus any relevant conditional
    pairings (with explicit exclusions documented in the review record).
-4. Zac has recorded final sign-off on the review record, and the actual tester
+4. @zprue743 has recorded final sign-off on the review record, and the actual tester
    is credited in `reviewer`.
 
 `pnpm manifests` (run by `pnpm verify:static`) enforces items 2 and 3

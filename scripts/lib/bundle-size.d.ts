@@ -10,6 +10,7 @@ export const BUNDLE_SIZE_PACKAGES: readonly BundleSizePackage[]
 export const ALLOWED_EXTERNALS: readonly string[]
 export const BUDGET_HEADROOM: number
 export const BUDGET_ROUNDING_BYTES: number
+export const SHARED_STYLESHEET: string
 
 export interface PackageEntry {
   specifier: string
@@ -77,6 +78,15 @@ export function bundleFixture(options: {
   external?: readonly string[]
 }): Promise<BundleMeasurement>
 
+export function chargedSize(
+  id: string,
+  measurement: Pick<
+    BundleMeasurement,
+    'js' | 'css' | 'minifiedBytes' | 'gzipBytes'
+  >,
+  sharedCss: string | undefined,
+): { minifiedBytes: number; gzipBytes: number; sharedStylesheet: boolean }
+
 export function findExternalViolations(
   measurement: Pick<BundleMeasurement, 'externalImports' | 'bundledModules'>,
   allowedExternals?: readonly string[],
@@ -86,10 +96,6 @@ export function evaluateBudgets(
   results: SizeResult[],
   budgets: Record<string, number>,
 ): BudgetEvaluation
-
-export function proposeBudgets(
-  results: { id: string; gzipBytes: number }[],
-): Record<string, number>
 
 export function formatBytes(bytes: number): string
 

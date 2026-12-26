@@ -13,7 +13,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved the GHO-106 design plan in chat on 2026-11-17 (recorded in GHO-210), including its six review points. See the Status line in this spec.'
+  evidence: '@zprue743 approved the GHO-106 design plan in chat on 2026-11-17 (recorded in GHO-210), including its six review points. See the Status line in this spec.'
 manifests:
   - packages/vue/manifests/ghost-file-upload.manifest.json
   - packages/vue/manifests/ghost-file-upload-dropzone.manifest.json
@@ -55,7 +55,7 @@ unresolvedQuestions: []
 # GhostFileUpload specification
 
 **Status:** Approved design, recorded as the canonical specification for
-[GHO-106](https://linear.app/ghost-vue/issue/GHO-106). Zac approved the design
+[GHO-106](https://linear.app/ghost-vue/issue/GHO-106). @zprue743 approved the design
 plan in chat on 2026-11-17 (recorded in
 [GHO-210](https://linear.app/ghost-vue/issue/GHO-210)), including its six
 review points. This document transfers that contract into the repository and is
@@ -886,7 +886,7 @@ None blocking. Recorded for the implementation and review:
    to set `aria-labelledby` themselves. Recommended: the composed name, verified
    with axe and the assistive-technology review. Caveat: a custom `id` on
    `GhostFieldLabel` is not tracked by Field, so the reference would dangle and
-   the name degrades to the trigger's own text. Reviewer: Zac.
+   the name degrades to the trigger's own text. Reviewer: @zprue743.
 2. **`aria-invalid` on a button.** axe-core 4.13.0 treats `aria-invalid` as a
    global attribute, so it passes, but ARIA 1.2 deprecates it as global and
    screen-reader support on `button` is inconsistent. The linked error text

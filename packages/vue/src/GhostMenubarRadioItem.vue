@@ -5,6 +5,7 @@
 >
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostMenubarMenuContextKey,
@@ -70,6 +71,7 @@ const checked = computed(() => group.isSelected(value))
 const itemAttrs = computed(() => {
   return {
     ...omitMenuItemClickAttr(attrs),
+    ...disabledClickGuard(isDisabled.value),
     role: 'menuitemradio',
     tabindex: -1,
     'aria-checked': checked.value ? 'true' : 'false',

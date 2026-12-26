@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/citation.css": 600,
+    "@ghostvue/themes:GhostCitation": 18000,
+    "@ghostvue/vue:GhostCitation": 17800
+  }
+}

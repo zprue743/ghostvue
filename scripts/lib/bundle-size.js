@@ -43,6 +43,12 @@ export const ALLOWED_EXTERNALS = ['vue']
 export const BUDGET_HEADROOM = 0.1
 export const BUDGET_ROUNDING_BYTES = 100
 
+/**
+ * The stylesheet the `@ghostvue/themes` main entry imports, so every bundle
+ * that starts there contains a copy of it.
+ */
+export const SHARED_STYLESHEET = '@ghostvue/themes/default.css'
+
 const VUE_RUNTIME_MODULE =
   /[\\/]node_modules[\\/](?:\.pnpm[\\/].*?[\\/])?(?:vue|@vue[\\/][^\\/]+)[\\/]/
 
@@ -329,6 +335,29 @@ export async function bundleFixture({
 }
 
 /**
+ * Size a fixture is charged for. The shared stylesheet has its own limit under
+ * its own entry, so a bundle that contains exactly that stylesheet is charged
+ * only for the rest. Counting it in every themed import would make one recipe
+ * change move the limit of every themed component. A bundle with any other CSS
+ * is charged in full, so extra styles cannot hide behind the exemption.
+ *
+ * @param {string} id
+ * @param {{ js: string, css: string, minifiedBytes: number, gzipBytes: number }} measurement
+ * @param {string | undefined} sharedCss
+ */
+export function chargedSize(id, measurement, sharedCss) {
+  const { js, css, minifiedBytes, gzipBytes } = measurement
+  if (id === SHARED_STYLESHEET || !js || !css || css !== sharedCss) {
+    return { minifiedBytes, gzipBytes, sharedStylesheet: false }
+  }
+  return {
+    minifiedBytes: Buffer.byteLength(js),
+    gzipBytes: gzipSync(js, { level: 9 }).length,
+    sharedStylesheet: true,
+  }
+}
+
+/**
  * Structural problems that make a size measurement untrustworthy, independent
  * of the numeric budget.
  *
@@ -379,18 +408,6 @@ export function evaluateBudgets(results, budgets) {
   return { rows, stale, failed }
 }
 
-/**
- * Budgets with headroom for every measured fixture, ordered like the fixtures.
- *
- * @param {{ id: string, gzipBytes: number }[]} results
- * @returns {Record<string, number>}
- */
-export function proposeBudgets(results) {
-  return Object.fromEntries(
-    results.map((result) => [result.id, proposeBudget(result.gzipBytes)]),
-  )
-}
-
 /** @param {number} bytes */
 export function formatBytes(bytes) {
   if (bytes < 1000) return `${bytes} B`
@@ -436,7 +453,7 @@ export function renderMarkdownReport(evaluation) {
     '## Bundle size',
     '',
     evaluation.failed
-      ? 'Bundle size check **failed**. Fix the regression, or run `pnpm size:write` and justify the new budgets in this PR.'
+      ? 'Bundle size check **failed**. Fix the regression, or run `pnpm size:write --for <family>` and justify the new budgets in this PR.'
       : `All ${evaluation.rows.length} fixtures are within budget. Vue stays external in every fixture.`,
     '',
     '### Package entries',
@@ -470,7 +487,7 @@ export function renderMarkdownReport(evaluation) {
     '',
     '</details>',
     '',
-    'Each component fixture is `export { Component } from <package>` built as a minified production app bundle with only `vue` external. Budgets live in `scripts/bundle-size-budgets.json`.',
+    'Each component fixture is `export { Component } from <package>` built as a minified production app bundle with only `vue` external. Imports from `@ghostvue/themes` leave out the shared stylesheet, which is limited once as `@ghostvue/themes/default.css`. Budgets live in `scripts/bundle-size-budgets/`, one file per component family.',
     '',
   )
   return lines.join('\n')

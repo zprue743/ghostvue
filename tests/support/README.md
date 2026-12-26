@@ -22,8 +22,13 @@ See `docs/standards/testing.md` and `tests/integration/ssr-hydration.test.ts`.
 `RUNTIME_GHOST_VARS` (properties set at runtime or by the consumer rather than
 emitted by the token compiler). `tests/integration/recipe-tokens.test.ts` and
 `tests/integration/example-theme-tokens.test.ts` share them, so theme recipes
-and docs examples agree on which properties are defined. Add a new runtime
-property there, with a comment saying who sets it. Import it directly.
+and docs examples agree on which properties are defined. Declare a new runtime
+property in `styling.cssProperties` of the component's manifest. It counts when
+package source sets it or reads it with a fallback; compiler tokens in the same
+list do neither, so a removed token still fails. For a property without a
+manifest entry, or one a recipe reads without a fallback on purpose, add it with
+a note on who sets it to the family's file in
+`tests/support/runtime-properties/`. Import the helpers directly.
 
 ## Playwright
 

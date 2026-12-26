@@ -5,6 +5,7 @@
 >
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import {
   ghostCalendarContextKey,
   resolveCalendarHtmlElement,
@@ -38,6 +39,7 @@ const buttonAttrs = computed(() => {
   const rest: Record<string, unknown> = { ...attrs }
   return {
     ...rest,
+    ...disabledClickGuard(context.disabled.value),
     type: isNativeButton.value ? (attrs['type'] ?? 'button') : attrs['type'],
     class: ['ghost-calendar-next', attrs.class],
     'data-part': 'next',

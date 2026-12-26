@@ -525,7 +525,7 @@ export function useGhostDataTable<TData>(
   }
 
   /*
-   * Clamp rule (Zac, PR #265): after the derived pageCount changes, a stored
+   * Clamp rule (zprue743, PR #265): after the derived pageCount changes, a stored
    * pageIndex beyond it is written back as pageCount. That covers full-local
    * filter shrink, local `data` refresh (clamp, never an unconditional reset),
    * and server `rowCount` shrink, which also emits exactly one stateChange so
