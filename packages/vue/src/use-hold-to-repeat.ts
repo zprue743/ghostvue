@@ -46,11 +46,12 @@ export function useHoldToRepeat(): {
 
     isMouse = event.pointerType === 'mouse'
 
-    // Touch captures the pointer, which would hide that the finger left. jsdom
-    // does not have these methods, and apps click this button in their tests.
-    const button = event.currentTarget as Partial<Element> | null
-    if (button?.hasPointerCapture?.(event.pointerId)) {
-      button.releasePointerCapture?.(event.pointerId)
+    // Touch captures the pointer for the innermost element, which may be part of
+    // an icon. That would hide that the finger left the button. jsdom does not
+    // have these methods, and apps click this button in their tests.
+    const touched = event.composedPath()[0] as Partial<Element> | undefined
+    if (touched?.hasPointerCapture?.(event.pointerId)) {
+      touched.releasePointerCapture?.(event.pointerId)
     }
     window.addEventListener('blur', stopHold)
 

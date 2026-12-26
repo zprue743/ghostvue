@@ -116,6 +116,10 @@ test.describe('GhostNumberInput stock order on a touch screen', () => {
     const crates = page.getByRole('spinbutton', { name: 'Crates' })
     const more = page.getByRole('button', { name: 'One crate more' })
     const { x, y } = await centerOf(more)
+    // Otherwise the page scrolls, and that alone cancels the touch.
+    await more.evaluate((button) => {
+      button.style.touchAction = 'none'
+    })
     await page.evaluate(() => {
       window.addEventListener('contextmenu', (event) => {
         document.title = event.defaultPrevented ? 'prevented' : 'opened'
