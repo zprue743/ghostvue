@@ -99,12 +99,17 @@ unitless `--ghost-pointer-nx` / `--ghost-pointer-ny` on the host. Render the
 Recipes key off `data-interactive~='spotlight'` and `data-part="glow"`.
 Peak opacity is
 `calc(var(--ghost-interactive-spotlight-opacity) * var(--ghost-motion-intensity, 1))`.
-Leave settles with `--ghost-interactive-leave-spring`. Forced colors and
+When the pointer leaves, the glow fades where it was, over
+`--ghost-interactive-leave-spring-duration`. Forced colors and
 `prefers-reduced-motion: reduce` drop the glow. Coarse pointers never
 track.
 
+`data-part="glow"` covers the host and clips. The glow itself is its
+`::before`, a disc that moves with the pointer, so restyle the gradient there.
+
 One active tracking surface is the expected case. The library does not
-enforce a singleton.
+enforce a singleton. A surface listens to page scrolling and resizing only while
+the pointer is over it, so many idle surfaces on a page add no such listeners.
 
 <!-- @generated docs-api:styling/ghost-interactive-surface begin -->
 
@@ -112,17 +117,17 @@ enforce a singleton.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                 | Hook                    | Description                                                                                         |
-| ------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
-| `GhostInteractiveSurface` | `data-part="root"`      | The element selected by as. Receives data-interactive, data-state, and --ghost-pointer-* variables. |
-| `GhostInteractiveSurface` | `data-part="glow"`      | Decorative spotlight overlay. aria-hidden. Not a public slot.                                       |
-| `GhostInteractiveSurface` | `data-state="off"`      | Reduced motion, coarse pointer, empty effects, or unmounted. No listeners.                          |
-| `GhostInteractiveSurface` | `data-state="idle"`     | Capable of tracking. At rest; glow opacity is 0.                                                    |
-| `GhostInteractiveSurface` | `data-state="tracking"` | Pointer is over the host. Glow follows --ghost-pointer-x/y.                                         |
-| `GhostInteractiveSurface` | `--ghost-pointer-x`     | Pointer x in CSS pixels, written imperatively on the host.                                          |
-| `GhostInteractiveSurface` | `--ghost-pointer-y`     | Pointer y in CSS pixels, written imperatively on the host.                                          |
-| `GhostInteractiveSurface` | `--ghost-pointer-nx`    | Unitless pointer x from -0.5 to 0.5.                                                                |
-| `GhostInteractiveSurface` | `--ghost-pointer-ny`    | Unitless pointer y from -0.5 to 0.5.                                                                |
+| Component                 | Hook                    | Description                                                                                                                                          |
+| ------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostInteractiveSurface` | `data-part="root"`      | The element selected by as. Receives data-interactive, data-state, and --ghost-pointer-* variables.                                                  |
+| `GhostInteractiveSurface` | `data-part="glow"`      | Decorative spotlight overlay. aria-hidden. Not a public slot.                                                                                        |
+| `GhostInteractiveSurface` | `data-state="off"`      | Reduced motion, coarse pointer, empty effects, or unmounted. No listeners.                                                                           |
+| `GhostInteractiveSurface` | `data-state="idle"`     | Capable of tracking. At rest; glow opacity is 0.                                                                                                     |
+| `GhostInteractiveSurface` | `data-state="tracking"` | Pointer is over the host. Glow follows --ghost-pointer-x/y.                                                                                          |
+| `GhostInteractiveSurface` | `--ghost-pointer-x`     | Pointer x in CSS pixels from the left edge, written imperatively on the host. Starts at the center and keeps its last value when the pointer leaves. |
+| `GhostInteractiveSurface` | `--ghost-pointer-y`     | Pointer y in CSS pixels from the top edge, written imperatively on the host. Starts at the center and keeps its last value when the pointer leaves.  |
+| `GhostInteractiveSurface` | `--ghost-pointer-nx`    | Unitless pointer x from -0.5 to 0.5. Returns to 0 when the pointer leaves.                                                                           |
+| `GhostInteractiveSurface` | `--ghost-pointer-ny`    | Unitless pointer y from -0.5 to 0.5. Returns to 0 when the pointer leaves.                                                                           |
 
 <!-- @generated docs-api:styling/ghost-interactive-surface end -->
 

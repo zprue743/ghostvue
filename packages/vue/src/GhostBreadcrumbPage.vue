@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, useTemplateRef } from 'vue'
+import { computed, inject, mergeProps, useTemplateRef } from 'vue'
 
 import {
   ghostBreadcrumbContextKey,
@@ -45,7 +45,7 @@ defineExpose<GhostBreadcrumbPageExposed>({
 </script>
 
 <template>
-  <component :is="as" ref="host" v-bind="{ ...pageAttrs, ...$attrs }">
+  <component :is="as" ref="host" v-bind="mergeProps(pageAttrs, $attrs)">
     <slot />
   </component>
 </template>

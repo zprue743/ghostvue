@@ -27,11 +27,11 @@ import {
 
 const nested = new URLSearchParams(window.location.search).has('nested')
 const nestedHost = nested
-  ? {
+  ? ({
       class: 'ghost-theme',
       'data-ghost-theme': 'calm',
       'data-ghost-mode': 'dark',
-    }
+    } as const)
   : {}
 const portalHost = useTemplateRef<HTMLElement>('portalHost')
 
