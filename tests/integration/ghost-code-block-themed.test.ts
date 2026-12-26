@@ -6,6 +6,7 @@ import {
   GhostCodeBlock,
   type GhostCodeBlockExposed,
 } from '../../packages/themes/src/ghost-code-block'
+import { GhostCodeLines } from '../../packages/vue/src/index'
 
 const code = 'a\nb\nc\nd\n'
 
@@ -27,6 +28,22 @@ describe('themed GhostCodeBlock', () => {
     expect(root.attributes('data-language')).toBe('txt')
     expect(wrapper.get('[data-part="copy"]').attributes('aria-label')).toBe(
       'Copy notes.txt',
+    )
+    wrapper.unmount()
+  })
+
+  it('forwards wrap and gives its text to GhostCodeLines', async () => {
+    const wrapper = mount(GhostCodeBlock, {
+      props: { code, wrap: true },
+      slots: { default: () => h(GhostCodeLines, { startLine: 7 }) },
+    })
+    expect(wrapper.get('[data-part="root"]').attributes('data-wrap')).toBe('')
+    expect(wrapper.get('[data-part="code"]').element.textContent).toBe(
+      '7 a\n8 b\n9 c\n10 d',
+    )
+    await wrapper.setProps({ wrap: false })
+    expect(wrapper.get('[data-part="root"]').attributes()).not.toHaveProperty(
+      'data-wrap',
     )
     wrapper.unmount()
   })

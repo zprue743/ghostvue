@@ -115,6 +115,41 @@
     text-decoration: underline;
   }
 
+  /*
+   * Caret of a reply that is still arriving: the inline-end border of an empty
+   * inline box. The negative margin takes its width back, so no line wraps
+   * because of it, and the box gives an empty bubble the height of one line.
+   */
+  :where(
+    :is(
+        .ghost-theme .ghost-chat-message,
+        .ghost-themed-scope .ghost-chat-message,
+        .ghost-chat-message[data-themed]
+      )[data-status='streaming']
+      > [data-part='bubble']:not(:has(> .ghost-prose:last-child:not(:empty)))
+  )::after,
+  /*
+   * In prose, the end of the last block. Ancestors have to be last as well,
+   * and an item that ends in another block leaves the caret to that block.
+   */
+  :where(
+    :is(
+        .ghost-theme .ghost-chat-message,
+        .ghost-themed-scope .ghost-chat-message,
+        .ghost-chat-message[data-themed]
+      )[data-status='streaming']
+      > [data-part='bubble']
+      > .ghost-prose:last-child
+      :is(p, li, h1, h2, h3, h4, h5, h6):last-child:not(
+        .ghost-prose :not(:last-child) *,
+        :has(> :is(p, ul, ol, dl, pre, table, blockquote, div):last-child)
+      )
+  )::after {
+    border-inline-end: 2px solid currentColor;
+    content: '';
+    margin-inline-end: -2px;
+  }
+
   :where(
     .ghost-theme .ghost-chat-message > [data-part='footer'],
     .ghost-themed-scope .ghost-chat-message > [data-part='footer'],

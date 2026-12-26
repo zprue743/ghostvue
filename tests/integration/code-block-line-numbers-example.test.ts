@@ -1,18 +1,21 @@
-import { mount } from '@vue/test-utils'
+import { mount, type DOMWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
 import LineNumbers from '../../examples/code-block/line-numbers.vue'
 
 /*
- * The line-number recipe renders numbers and a screen reader "Highlighted:"
- * prefix next to the source. Copy must still write only the source text, so
+ * GhostCodeLines renders numbers and a screen reader "Highlighted" next to the
+ * source. Copy must still write only the source text, so
  * a quoted file pastes back exactly as it is on disk.
  */
 
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'clipboard')
 })
+
+const numberOf = (line: DOMWrapper<Element>) =>
+  line.get('[data-part="line-number"]').text()
 
 /** The source text of one rendered line: its tokens, without number or marker. */
 function sourceOf(line: Element): string {
@@ -24,28 +27,22 @@ function sourceOf(line: Element): string {
 describe('code-block/line-numbers example', () => {
   it('renders one element per line, numbered from 40, with lines 47 to 49 highlighted', () => {
     const wrapper = mount(LineNumbers)
-    const lines = wrapper.findAll('[data-part="code"] .line-quote__line')
+    const lines = wrapper.findAll('[data-part="code"] [data-part="line"]')
 
     expect(lines).toHaveLength(14)
-    expect(lines.map((line) => line.attributes('data-line'))).toEqual(
+    expect(lines.map(numberOf)).toEqual(
       Array.from({ length: 14 }, (_, index) => String(40 + index)),
     )
 
-    const highlighted = lines.filter((line) =>
-      line.classes('line-quote__line--highlighted'),
+    const highlighted = lines.filter(
+      (line) => line.attributes('data-highlighted') !== undefined,
     )
-    expect(highlighted.map((line) => line.attributes('data-line'))).toEqual([
-      '47',
-      '48',
-      '49',
-    ])
+    expect(highlighted.map(numberOf)).toEqual(['47', '48', '49'])
     // Each highlighted line, and only those, carries the text equivalent.
     for (const line of lines) {
-      const marker = line.find('.line-quote__marker')
-      expect(marker.exists()).toBe(
-        line.classes('line-quote__line--highlighted'),
+      expect(line.text().startsWith('Highlighted ')).toBe(
+        highlighted.includes(line),
       )
-      if (marker.exists()) expect(marker.text()).toBe('Highlighted:')
     }
 
     expect(wrapper.get('figcaption').text()).toBe(
@@ -77,7 +74,7 @@ describe('code-block/line-numbers example', () => {
       value: { writeText },
     })
     const wrapper = mount(LineNumbers)
-    const lines = wrapper.findAll('[data-part="code"] .line-quote__line')
+    const lines = wrapper.findAll('[data-part="code"] [data-part="line"]')
 
     await wrapper.get('[data-part="copy"]').trigger('click')
     await nextTick()

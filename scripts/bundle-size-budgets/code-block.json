@@ -2,6 +2,14 @@
   "limits": {
     "@ghostvue/themes/recipes/code-block.css": 1400,
     "@ghostvue/themes:GhostCodeBlock": 6200,
-    "@ghostvue/vue:GhostCodeBlock": 5800
+    "@ghostvue/vue:GhostCodeBlock": 5800,
+    "@ghostvue/vue:GhostCodeLines": 1100
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes": 710,
+    "@ghostvue/themes/components": 710,
+    "@ghostvue/themes/default.css": 272,
+    "@ghostvue/vue": 655,
+    "@ghostvue/vue/resolver": 5
   }
 }

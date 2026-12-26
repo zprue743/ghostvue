@@ -51,7 +51,7 @@ streaming chat. Two amendments ship with it: `stickToBottom` on
 [GhostScrollArea](/specs/scroll-area#stick-to-bottom) and `submitOnEnter` on
 [GhostTextarea](/specs/textarea#submit-on-enter).
 
-> **Amendment (approved 2026-12-26, not implemented yet):** a caret while a reply
+> **Amendment (approved 2026-12-26, implemented):** a caret while a reply
 > streams, and examples for stopping a reply, grouping and versions. See the
 > [amendment](#chat-0-9-0-amendment), which also says what waits.
 
@@ -584,9 +584,9 @@ None blocking.
 ## Streaming caret, stopping and history amendment {#chat-0-9-0-amendment}
 
 > [!IMPORTANT] **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
-> [PR #1213](https://github.com/zprue743/ghostvue/pull/1213), and not
-> implemented yet. Design approval only. Everything above this section describes
-> what ships today. Where the two differ, this section replaces it once it ships.
+> [PR #1213](https://github.com/zprue743/ghostvue/pull/1213), design approval
+> only. It is implemented. Where it differs from the sections above, this section
+> applies.
 
 ### What changes
 
@@ -721,7 +721,10 @@ One new example, `chat-message/history`, with today's API. It adds no export.
 
 A draft of the caret was tried in Chromium with 1,926 combinations of text and
 bubble width, as plain text and as prose paragraphs. No bubble changed height.
-The other engines were not tried.
+The test in `tests/e2e/chat-message.spec.ts` does the same for text, inline
+elements, a prose paragraph and a nested list in three engines. A line moved only
+in Firefox and WebKit, and only where the text box was narrower than one
+character.
 
 ### Compatibility and release
 

@@ -5,6 +5,7 @@ import type { GhostClipboardState, GhostCodeBlockProps } from '@ghostvue/vue'
 
 import {
   GhostCodeBlock,
+  GhostCodeLines,
   type GhostCodeBlockCopySettledEvent,
 } from '../src/components'
 
@@ -43,12 +44,16 @@ function label(state: GhostClipboardState): string {
     v-model:expanded="expanded"
     code="x"
     :fold-lines="2"
+    wrap
     @copy-settled="onSettled"
   >
     <template #copy="{ state }">{{ label(state) }}</template>
     <template #actions="{ copy, state }">
       <button type="button" @click="copy">{{ label(state) }}</button>
     </template>
+    <GhostCodeLines :start-line="2" :highlighted-lines="[2]">
+      <template #line="{ line }">{{ line.text }}</template>
+    </GhostCodeLines>
   </GhostCodeBlock>
 
   <!-- @vue-expect-error code is required. -->

@@ -44,6 +44,7 @@ const GhostCodeBlockComponent = defineComponent({
       type: Number as PropType<number | undefined>,
       default: undefined,
     },
+    wrap: { type: Boolean, default: false },
     expanded: {
       type: Boolean as PropType<boolean | undefined>,
       default: undefined,
@@ -85,6 +86,7 @@ const GhostCodeBlockComponent = defineComponent({
           language: props.language,
           copyable: props.copyable,
           foldLines: props.foldLines,
+          wrap: props.wrap,
           // Forward only when bound, so the headless component stays
           // uncontrolled and reads defaultExpanded.
           ...(props.expanded === undefined ? {} : { expanded: props.expanded }),

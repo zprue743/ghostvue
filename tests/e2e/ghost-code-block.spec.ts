@@ -30,6 +30,7 @@ const HIGHLIGHTED = 'code-block/highlighted' satisfies GhostExampleId
 const SHELL = 'code-block/shell' satisfies GhostExampleId
 const LINE_NUMBERS = 'code-block/line-numbers' satisfies GhostExampleId
 const FILES = 'code-block/files' satisfies GhostExampleId
+const BUILD_LOG = 'code-block/build-log' satisfies GhostExampleId
 
 const FAILED_TEXT =
   "Copy failed. The code is now selected; copy it with Ctrl+C, ⌘C, or your device's Copy menu."
@@ -574,8 +575,8 @@ test.describe('GhostCodeBlock @component:GhostCodeBlock', () => {
       await scriptClipboard(page, [])
       const block = await openExample(page, playgroundUrl, LINE_NUMBERS, mode)
       const { code, copy, status, toggle, viewport } = parts(block)
-      const lines = code.locator('.line-quote__line')
-      const highlighted = code.locator('.line-quote__line--highlighted')
+      const lines = code.locator('[data-part="line"]')
+      const highlighted = code.locator('[data-highlighted]')
 
       await expect(viewport).toHaveAttribute('data-overflow', 'horizontal')
       await expect(block).toHaveAttribute('data-fold', 'collapsed')
@@ -584,11 +585,11 @@ test.describe('GhostCodeBlock @component:GhostCodeBlock', () => {
       await expect(highlighted).toHaveCount(3)
 
       // Numbering starts at the quoted file's line, not at 1.
-      const numbers = await lines.evaluateAll((elements) =>
-        elements.map((el) => getComputedStyle(el, '::before').content),
-      )
-      expect(numbers[0]).toBe('"40"')
-      expect(numbers.at(-1)).toBe('"53"')
+      const numbers = await code
+        .locator('[data-part="line-number"]')
+        .evaluateAll((elements) => elements.map((el) => el.textContent.trim()))
+      expect(numbers[0]).toBe('40')
+      expect(numbers.at(-1)).toBe('53')
 
       // Collapsed, the block shows exactly eleven whole lines, and all three
       // highlighted lines sit inside the clip.
@@ -616,11 +617,14 @@ test.describe('GhostCodeBlock @component:GhostCodeBlock', () => {
       const styles = await highlighted.first().evaluate((el) => {
         const style = getComputedStyle(el)
         const pre = el.closest('pre')
+        const number = el.querySelector('[data-part="line-number"]')
         return {
           barWidth: Number.parseFloat(style.borderInlineStartWidth),
           barStyle: style.borderInlineStartStyle,
           background: style.backgroundColor,
-          numberWeight: Number(getComputedStyle(el, '::before').fontWeight),
+          numberWeight: Number(
+            number ? getComputedStyle(number).fontWeight : 0,
+          ),
           width: el.getBoundingClientRect().width,
           scrollWidth: pre ? pre.scrollWidth : 0,
           clientWidth: pre ? pre.clientWidth : 0,
@@ -639,7 +643,7 @@ test.describe('GhostCodeBlock @component:GhostCodeBlock', () => {
         styles.scrollWidth - styles.paddingInline - 1,
       )
 
-      await expect(highlighted.first()).toContainText('Highlighted:')
+      await expect(highlighted.first()).toContainText('Highlighted 47')
       await expect(block.getByRole('region')).toHaveAccessibleName(
         'retry.ts, lines 40 to 53',
       )
@@ -682,9 +686,7 @@ test.describe('GhostCodeBlock @component:GhostCodeBlock', () => {
   }) => {
     await page.emulateMedia({ forcedColors: 'active' })
     const block = await openExample(page, playgroundUrl, LINE_NUMBERS)
-    const highlighted = parts(block).code.locator(
-      '.line-quote__line--highlighted',
-    )
+    const highlighted = parts(block).code.locator('[data-highlighted]')
     await expect(highlighted).toHaveCount(3)
     for (const line of await highlighted.all()) {
       const bar = await line.evaluate((el) => {
@@ -698,6 +700,213 @@ test.describe('GhostCodeBlock @component:GhostCodeBlock', () => {
       expect(bar.style).toBe('solid')
       expect(bar.width).toBeGreaterThan(0)
       expect(bar.color).not.toBe('rgba(0, 0, 0, 0)')
+    }
+  })
+
+  test('line numbers: a selection and the failure fallback give the source alone @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await scriptClipboard(page, [
+      { delay: 0, ok: true },
+      { delay: 0, ok: false },
+    ])
+    const block = await openExample(page, playgroundUrl, LINE_NUMBERS)
+    const { code, copy, status, toggle } = parts(block)
+    await toggle.click()
+    await copy.click()
+    await expect(status).toHaveText('Copied')
+    const source = await page.evaluate(
+      () =>
+        (window as unknown as ClipboardHooks).__clipboardCalls[0]?.text ?? '',
+    )
+    const sourceLines = source.trimEnd().split('\n')
+    expect(sourceLines).toHaveLength(14)
+
+    // From the middle of highlighted line 47 to the last line, past blank 52.
+    const selected = await code.evaluate((el) => {
+      const lines = [...el.querySelectorAll('[data-part="line"]')]
+      const range = document.createRange()
+      const first = document.createTreeWalker(
+        lines[7]?.querySelector('[class*="comment"]') ?? el,
+        NodeFilter.SHOW_TEXT,
+      )
+      const start = first.nextNode()
+      const end = lines.at(-1)
+      if (!start || !end) throw new Error('lines missing')
+      range.setStart(start, 3)
+      range.setEnd(end, end.childNodes.length)
+      const selection = getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+      return selection?.toString()
+    })
+    expect(selected).toBe(
+      [sourceLines[7]?.trimStart().slice(3), ...sourceLines.slice(8)].join(
+        '\n',
+      ),
+    )
+
+    await copy.click()
+    await expect(status).toHaveText(FAILED_TEXT)
+    // WebKit ends the selection of the last line with its line break.
+    expect(
+      await page.evaluate(() => getSelection()?.toString().trimEnd()),
+    ).toBe(source.trimEnd())
+  })
+
+  test('line numbers: a screen reader gets the number and the word Highlighted', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const block = await openExample(page, playgroundUrl, LINE_NUMBERS)
+    const tree = await parts(block).code.ariaSnapshot()
+    expect(tree.match(/Highlighted/g)).toHaveLength(3)
+    expect(tree).toMatch(/Highlighted 47 +\/\/ Double the wait/)
+    expect(tree).toMatch(/53 export const DEFAULT_ENDPOINT/)
+  })
+
+  /** Two frames: the observers have run and Vue has rendered the result. */
+  const settled = (page: Page) =>
+    page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve))
+        }),
+    )
+
+  test('limited height: each direction of overflow makes a named tab stop, and End shows the last line @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 800 })
+    const block = await openExample(page, playgroundUrl, BUILD_LOG)
+    const { viewport } = parts(block)
+    const wrap = block.getByRole('button', { name: 'Wrap lines' })
+    const region = block.getByRole('region', { name: 'Build log' })
+
+    await expect(viewport).toHaveAttribute('data-overflow', 'both')
+    await expect(region).toHaveAttribute('tabindex', '0')
+
+    // Wrapped, the log only scrolls down.
+    await wrap.focus()
+    await page.keyboard.press('Space')
+    await expect(viewport).toHaveAttribute('data-overflow', 'vertical')
+    await expect(wrap).toBeFocused()
+    await region.focus()
+    await page.keyboard.press('End')
+    await expect
+      .poll(() =>
+        viewport.evaluate((el) =>
+          Math.round(el.scrollHeight - el.clientHeight - el.scrollTop),
+        ),
+      )
+      .toBeLessThanOrEqual(1)
+
+    // Without the limit nothing scrolls, so nothing is a tab stop.
+    await viewport.evaluate((el) => {
+      el.style.maxBlockSize = 'none'
+    })
+    await expect(viewport).toHaveAttribute('data-overflow', 'none')
+    await expect(viewport).not.toHaveAttribute('tabindex')
+    await expect(viewport).not.toHaveAttribute('role')
+
+    await wrap.focus()
+    await page.keyboard.press('Space')
+    await expect(viewport).toHaveAttribute('data-overflow', 'horizontal')
+    await expect(region).toHaveAttribute('tabindex', '0')
+  })
+
+  test('without a height limit, tight lines, tall glyphs and zoom add no tab stop @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 900 })
+    const block = await openExample(page, playgroundUrl, SHELL)
+    const { code, viewport } = parts(block)
+    await expect(viewport).toHaveAttribute('data-overflow', 'none')
+    for (const text of ['pnpm dev', '🚀 🧪 👩‍💻', 'مرحبا بالعالم']) {
+      for (const lineHeight of ['1', '1.2', '']) {
+        for (const zoom of ['0.9', '1', '1.1']) {
+          await code.evaluate(
+            (el, sample) => {
+              const lines = document.createElement('span')
+              lines.textContent = `${sample.text}\n${sample.text}`
+              el.replaceChildren(lines)
+              el.style.lineHeight = sample.lineHeight
+              document.documentElement.style.zoom = sample.zoom
+            },
+            { text, lineHeight, zoom },
+          )
+          await settled(page)
+          expect(
+            await viewport.getAttribute('data-overflow'),
+            `${text}, line height ${lineHeight || 'of the recipe'}, zoom ${zoom}`,
+          ).toBe('none')
+        }
+      }
+    }
+  })
+
+  for (const mode of ['light', 'dark'] as const) {
+    test(`wrap: a long line stays inside the block at 390px in ${mode} mode, and its button keeps focus`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      const block = await openExample(page, playgroundUrl, BUILD_LOG, mode)
+      const { viewport } = parts(block)
+      const wrap = block.getByRole('button', { name: 'Wrap lines' })
+      const sideways = () =>
+        viewport.evaluate((el) => el.scrollWidth - el.clientWidth)
+      expect(await sideways()).toBeGreaterThan(0)
+      await expect(viewport).toHaveAttribute('data-overflow', 'both')
+      await expectNoAxeViolations(page, { exampleId: BUILD_LOG, mode })
+
+      await wrap.focus()
+      await page.keyboard.press('Enter')
+      await expect(block).toHaveAttribute('data-wrap', '')
+      await expect(wrap).toHaveAttribute('aria-pressed', 'true')
+      await expect(wrap).toBeFocused()
+      expect(await sideways()).toBeLessThanOrEqual(0)
+      await expect(viewport).toHaveAttribute('data-overflow', 'vertical')
+      await expectNoAxeViolations(page, { exampleId: BUILD_LOG, mode })
+
+      await page.keyboard.press('Enter')
+      await expect(block).not.toHaveAttribute('data-wrap')
+      await expect(viewport).toHaveAttribute('data-overflow', 'both')
+      await expect(wrap).toBeFocused()
+    })
+  }
+
+  test('wrap: a wrapped line continues beside its number @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const block = await openExample(page, playgroundUrl, LINE_NUMBERS)
+    const { viewport } = parts(block)
+    // The declarations `wrap` puts on the viewport.
+    await viewport.evaluate((el) => {
+      el.style.whiteSpace = 'pre-wrap'
+      el.style.overflowWrap = 'anywhere'
+    })
+    await expect(viewport).toHaveAttribute('data-overflow', 'none')
+    const rows = await block
+      .locator('[data-highlighted]')
+      .first()
+      .evaluate((line) => {
+        const number = line.querySelector('[data-part="line-number"]')
+        const text = line.querySelector('[class*="comment"]')
+        if (!number || !text) throw new Error('line parts missing')
+        return {
+          numberEnd: number.getBoundingClientRect().right,
+          starts: [...text.getClientRects()].map((rect) => rect.left),
+        }
+      })
+    expect(rows.starts.length).toBeGreaterThan(1)
+    for (const start of rows.starts) {
+      expect(start).toBeGreaterThanOrEqual(rows.numberEnd - 0.5)
     }
   })
 

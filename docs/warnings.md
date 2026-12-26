@@ -1589,6 +1589,24 @@ GhostTree ignores checkable without selectionMode="multiple", because checkboxes
 
 Related: [./components/tree.md#checkbox-rows](./components/tree.md#checkbox-rows)
 
+<!-- Reserved range GHOST265–GHOST269: GhostCodeBlock parts and GhostDiff -->
+
+## GHOST265
+
+**Warning:** GhostCodeLines outside a GhostCodeBlock
+
+GhostCodeLines shows the lines of the GhostCodeBlock around it, and there is none, so it renders nothing. Put it in the default slot of a GhostCodeBlock.
+
+Related: [./components/code-block.md#line-numbers](./components/code-block.md#line-numbers)
+
+## GHOST266
+
+**Warning:** Invalid GhostCodeLines startLine
+
+GhostCodeLines startLine is {value}, which is not a whole number of 0 or more, so the lines count from 1.
+
+Related: [./components/code-block.md#line-numbers](./components/code-block.md#line-numbers)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.

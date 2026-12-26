@@ -2,6 +2,7 @@ import { defineComponent, h } from 'vue'
 import { describe, expect, it } from 'vitest'
 
 import GhostCodeBlock from '../../packages/vue/src/GhostCodeBlock.vue'
+import GhostCodeLines from '../../packages/vue/src/GhostCodeLines.vue'
 import { expectSsrHydration } from '../support/ssr-hydration'
 
 const twelve = Array.from(
@@ -72,6 +73,27 @@ describe('GhostCodeBlock SSR and hydration', () => {
           expect(html).toContain(
             '<code data-part="code" class="language-js" translate="no">',
           )
+        },
+      },
+    )
+  })
+
+  it('renders numbered lines on the server, blank and highlighted ones included', async () => {
+    const code = 'first\n\n  <b>\n'
+    await expectSsrHydration(
+      fixture({ code, wrap: true }, () => [
+        h(GhostCodeLines, { startLine: 9, highlightedLines: [10] }),
+      ]),
+      {
+        assertServerHtml(html) {
+          expect(html.match(/data-part="line"/g)).toHaveLength(3)
+          expect(html).toContain('&lt;b&gt;')
+          expect(html).toContain('data-wrap')
+        },
+        assertHydrated(container) {
+          expect(
+            container.querySelector('[data-part="code"]')?.textContent,
+          ).toBe('9 first\nHighlighted 10 \n11   <b>')
         },
       },
     )

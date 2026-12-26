@@ -1,6 +1,7 @@
 import type {
   ComputedRef,
   CSSProperties,
+  InjectionKey,
   MaybeRefOrGetter,
   Ref,
   ShallowRef,
@@ -11,6 +12,7 @@ import type {
   GhostClipboardAnnouncement,
   GhostClipboardState,
 } from './ghost-clipboard'
+import type { GhostScrollAreaOverflowState } from './ghost-scroll-area'
 
 /** Text overrides for {@link GhostCodeBlock}, merged over the defaults. */
 export interface GhostCodeBlockMessages {
@@ -28,6 +30,8 @@ export interface GhostCodeBlockMessages {
   expand: (lineCount: number) => string
   /** Fold toggle text while expanded. */
   collapse: string
+  /** Read before a highlighted line of `GhostCodeLines`; never shown. */
+  highlighted: string
 }
 
 /** Props for the headless and themed {@link GhostCodeBlock}. */
@@ -65,6 +69,12 @@ export interface GhostCodeBlockProps {
    * fold.
    */
   foldLines?: number | undefined
+  /**
+   * `false` keeps each line on one row and scrolls sideways. `true` wraps long
+   * lines, also inside a word that is longer than the row. Copy is the same.
+   * @default false
+   */
+  wrap?: boolean
   /**
    * Controlled fold state (`v-model:expanded`). Ignored when the fold is not
    * active.
@@ -147,6 +157,59 @@ export interface GhostCodeBlockSlots {
   }) => VNode[]
 }
 
+/** One line of the code in a {@link GhostCodeLines}. */
+export interface GhostCodeLine {
+  /** The number shown for the line. */
+  number: number
+  /** Position in `code`, from 0. */
+  index: number
+  /** The line's text, without its line ending. */
+  text: string
+}
+
+/** Props of {@link GhostCodeLines}. */
+export interface GhostCodeLinesProps {
+  /**
+   * Number of the first line. A whole number of 0 or more; any other value
+   * warns in development and counts from 1.
+   * @default 1
+   */
+  startLine?: number
+  /**
+   * Shows the numbers. `false` keeps only the highlights.
+   * @default true
+   */
+  numbers?: boolean
+  /**
+   * Lines to highlight, by the number that is shown: with `startLine` 40, the
+   * first line is 40. Order, repeats and numbers outside the code do not
+   * matter.
+   * @default []
+   */
+  highlightedLines?: readonly number[]
+}
+
+/** Slots of {@link GhostCodeLines}. */
+export interface GhostCodeLinesSlots {
+  /**
+   * Replaces the text of one line, for highlighted tokens. Phrasing content
+   * with the same characters as `line.text`, without a line break or `<pre>`.
+   */
+  line?: (props: {
+    /** The line: its shown number, its position from 0 and its text. */
+    line: GhostCodeLine
+  }) => VNode[]
+}
+
+/** What {@link GhostCodeBlock} gives the `GhostCodeLines` in its slot. */
+export interface GhostCodeBlockContext {
+  code: () => string
+  messages: () => GhostCodeBlockMessages
+}
+
+export const ghostCodeBlockContextKey: InjectionKey<GhostCodeBlockContext> =
+  Symbol('GhostCodeBlock')
+
 /** Template ref contract of {@link GhostCodeBlock}. */
 export interface GhostCodeBlockExposed {
   /** Root element; `null` before mount and after unmount. */
@@ -164,6 +227,8 @@ export interface UseGhostCodeBlockOptions {
   /** @default true */
   copyable?: MaybeRefOrGetter<boolean | undefined>
   foldLines?: MaybeRefOrGetter<number | undefined>
+  /** Wraps long lines instead of scrolling sideways. @default false */
+  wrap?: MaybeRefOrGetter<boolean | undefined>
   expanded?: MaybeRefOrGetter<boolean | undefined>
   /** Read once at setup. @default false */
   defaultExpanded?: MaybeRefOrGetter<boolean | undefined>
@@ -189,7 +254,7 @@ export interface UseGhostCodeBlockReturn {
   /** Text for the live region. */
   announcement: Readonly<Ref<GhostClipboardAnnouncement>>
   /** Measured after mount; `none` on the server. */
-  viewportOverflow: Readonly<Ref<'none' | 'horizontal'>>
+  viewportOverflow: Readonly<Ref<GhostScrollAreaOverflowState>>
   /** Defaults merged with the `messages` option. */
   messages: ComputedRef<GhostCodeBlockMessages>
   /** Copies `copyText ?? code`; on failure selects the code. Never rejects. */
@@ -212,6 +277,7 @@ export interface UseGhostCodeBlockReturn {
     'data-part': 'root'
     'data-language': string | undefined
     'data-fold': 'collapsed' | 'expanded' | undefined
+    'data-wrap': '' | undefined
   }>
   /** Attributes for the header element. */
   headerProps: ComputedRef<{ 'data-part': 'header' }>
@@ -240,7 +306,7 @@ export interface UseGhostCodeBlockReturn {
   viewportProps: ComputedRef<{
     'data-part': 'viewport'
     dir: 'ltr'
-    'data-overflow': 'none' | 'horizontal'
+    'data-overflow': GhostScrollAreaOverflowState
     style: CSSProperties
     tabindex?: 0
     role?: 'region'

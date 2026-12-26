@@ -1392,6 +1392,21 @@ export const ghostCodes = {
       'GhostTree ignores checkable without selectionMode="multiple", because checkboxes choose any number of items. Set selection-mode="multiple", or remove checkable.',
     relatedDocs: './components/tree.md#checkbox-rows',
   },
+  // Reserved range GHOST265–GHOST269: GhostCodeBlock parts and GhostDiff
+  GHOST265: {
+    level: 'warn',
+    title: 'GhostCodeLines outside a GhostCodeBlock',
+    message:
+      'GhostCodeLines shows the lines of the GhostCodeBlock around it, and there is none, so it renders nothing. Put it in the default slot of a GhostCodeBlock.',
+    relatedDocs: './components/code-block.md#line-numbers',
+  },
+  GHOST266: {
+    level: 'warn',
+    title: 'Invalid GhostCodeLines startLine',
+    message:
+      'GhostCodeLines startLine is {value}, which is not a whole number of 0 or more, so the lines count from 1.',
+    relatedDocs: './components/code-block.md#line-numbers',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1501,6 +1516,14 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   },
   // Checkbox rows (docs/components/tree-spec.md#tree-checkbox-rows).
   { component: 'GhostTree', first: 'GHOST260', last: 'GHOST260' },
+  // Line numbers and changed words (docs/components/code-block-spec.md and
+  // docs/components/diff-spec.md). The gap leaves room for components developed
+  // at the same time.
+  {
+    component: 'GhostCodeBlock parts and GhostDiff',
+    first: 'GHOST265',
+    last: 'GHOST269',
+  },
 ]
 
 /**
