@@ -383,7 +383,9 @@ function inputAttrs() {
   delete rest.class
   delete rest.style
   delete rest['dir']
+  // Styling hooks of the themed wrapper belong on the root.
   delete rest['data-themed']
+  delete rest['data-size']
   const describedBy =
     typeof rest['aria-describedby'] === 'string' ? rest['aria-describedby'] : ''
   const ids = [describedBy, field?.ariaDescribedBy.value]
@@ -428,6 +430,7 @@ defineExpose<GhostTagsInputExposed>({
     :style="attrs.style"
     :dir="typeof attrs['dir'] === 'string' ? attrs['dir'] : undefined"
     :data-themed="attrs['data-themed']"
+    :data-size="attrs['data-size']"
     data-part="root"
     :data-disabled="disabled ? '' : undefined"
     :data-readonly="readonly ? '' : undefined"

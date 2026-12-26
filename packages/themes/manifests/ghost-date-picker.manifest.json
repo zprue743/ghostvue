@@ -118,7 +118,8 @@
     "date-picker/custom-format",
     "date-picker/rtl",
     "date-picker/nested-dialog",
-    "date-picker/themed"
+    "date-picker/themed",
+    "date-picker/full-width"
   ],
   "spec": {
     "path": "docs/components/date-picker-spec.md",

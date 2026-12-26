@@ -34,6 +34,19 @@ the form. Disabled fields skip focus, editing, and submission. The nearest
 native disabled fieldset applies the same rules, including the first legend
 exception.
 
+## Size {#size}
+
+Set `size` to `sm`, `md` (the default) or `lg` on the themed `GhostTagsInput`:
+
+```vue-html
+<GhostTagsInput size="sm" aria-label="Labels" />
+```
+
+With one row of tags, or none, the field is as tall as a `GhostInput` of the same size.
+Each further row makes it one tag row taller. On touch screens the remove buttons are
+44px, so a field with tags is taller than an input there. The field always fills its
+container.
+
 ## Keyboard and focus
 
 Tab enters the text input. On an empty entry, Backspace or the arrow toward
@@ -110,7 +123,11 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/themes/manifests/ghost-tags-input.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-`@ghostvue/themes` adds no props, events, or slots to the headless `GhostTagsInput` API, which it forwards.
+`@ghostvue/themes` adds these to the headless `GhostTagsInput` API, which it forwards:
+
+| Prop   | Type                   | Default | Description                                                                      |
+| ------ | ---------------------- | ------- | -------------------------------------------------------------------------------- |
+| `size` | `'sm' \| 'md' \| 'lg'` | `"md"`  | Control size. The default omits data-size so CSS can treat a missing hook as md. |
 
 <!-- @generated docs-api:themes/ghost-tags-input end -->
 

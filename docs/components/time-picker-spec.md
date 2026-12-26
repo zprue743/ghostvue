@@ -19,6 +19,7 @@ manifests:
   - packages/vue/manifests/ghost-time-picker-content.manifest.json
   - packages/themes/manifests/ghost-time-picker.manifest.json
   - packages/themes/manifests/ghost-time-picker-input.manifest.json
+  - packages/themes/manifests/ghost-time-picker-trigger.manifest.json
 sections:
   purpose:
     applicable: true

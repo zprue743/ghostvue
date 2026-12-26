@@ -1,16 +1,49 @@
 @layer ghostvue-theme {
+  /*
+   * One row of tags is as tall as a GhostInput of the same `data-size` (a
+   * missing attribute is `md`): the tag height plus padding and borders. A tag
+   * never gets lower than the 24px target of its remove button.
+   */
   :where(.ghost-tags-input[data-themed]) {
+    --_ghost-tags-input-min: var(--ghost-control-size-md-min);
+    --_ghost-tags-input-font: var(--ghost-control-size-md-font);
+    --_ghost-tags-input-tag: max(
+      var(--ghost-track-target),
+      var(--_ghost-tags-input-min) - 2 * var(--ghost-space-inset-2xs)
+    );
+
     background: var(--ghost-surface-bg);
     border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
     border-radius: var(--ghost-action-radius);
     color: var(--ghost-text-default);
     display: flex;
     flex-wrap: wrap;
+    align-content: center;
     align-items: center;
     gap: var(--ghost-space-gap-xs);
-    padding: var(--ghost-space-gap-xs);
+    /*
+     * A hairline is up to 1px. Where it is thinner, the minimum height makes
+     * up the difference.
+     */
+    padding: calc(
+      (var(--_ghost-tags-input-min) - var(--_ghost-tags-input-tag)) / 2 - 1px
+    );
+    box-sizing: border-box;
+    min-block-size: var(--_ghost-tags-input-min);
     font-family: var(--ghost-type-family-sans);
+    font-size: var(--_ghost-tags-input-font);
+    line-height: var(--ghost-type-line-normal);
     min-inline-size: 0;
+  }
+
+  :where(.ghost-tags-input[data-themed][data-size='sm']) {
+    --_ghost-tags-input-min: var(--ghost-control-size-sm-min);
+    --_ghost-tags-input-font: var(--ghost-control-size-sm-font);
+  }
+
+  :where(.ghost-tags-input[data-themed][data-size='lg']) {
+    --_ghost-tags-input-min: var(--ghost-control-size-lg-min);
+    --_ghost-tags-input-font: var(--ghost-control-size-lg-font);
   }
 
   :where(.ghost-tags-input[data-themed][data-invalid]) {
@@ -40,6 +73,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--ghost-space-gap-xs);
+    min-block-size: var(--_ghost-tags-input-tag);
     min-inline-size: 0;
     max-inline-size: 100%;
     overflow-wrap: anywhere;
@@ -60,9 +94,20 @@
     cursor: pointer;
     flex: none;
     font: inherit;
-    min-block-size: var(--ghost-control-size-sm-min);
-    min-inline-size: var(--ghost-control-size-sm-min);
+    min-block-size: var(--_ghost-tags-input-tag);
+    min-inline-size: var(--_ghost-tags-input-tag);
     padding: 0;
+  }
+
+  /* The touch target can make a field with tags taller than an input. */
+  @media (pointer: coarse) {
+    :where(.ghost-tags-input[data-themed])
+      > :where([data-part='list'])
+      > :where([data-part='tag'])
+      > :where([data-part='remove']) {
+      min-block-size: var(--ghost-control-touch-min);
+      min-inline-size: var(--ghost-control-touch-min);
+    }
   }
 
   :where(.ghost-tags-input[data-themed])
@@ -86,8 +131,9 @@
     color: inherit;
     flex: 1 1 8ch;
     font: inherit;
-    min-block-size: var(--ghost-control-size-md-min);
+    min-block-size: var(--_ghost-tags-input-tag);
     min-inline-size: 0;
+    padding-block: 0;
     padding-inline: var(--ghost-space-inset-xs);
   }
 

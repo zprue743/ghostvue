@@ -14,7 +14,7 @@
     "export type { GhostTagsInputExposed, GhostTagsInputMessages, GhostTagsInputProps } from './ghost-tags-input'"
   ],
   "themesBarrel": [
-    "export { GhostTagsInput, type GhostTagsInputExposed, type GhostTagsInputMessages, type GhostTagsInputProps } from './ghost-tags-input'"
+    "export { GhostTagsInput, type GhostTagsInputExposed, type GhostTagsInputMessages, type GhostTagsInputProps, type GhostTagsInputSize } from './ghost-tags-input'"
   ],
   "examples": [
     {

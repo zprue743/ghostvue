@@ -219,8 +219,8 @@ select triggers. A control that already fills its container, such as
   because it sits inside text. `GhostDataTable` offers `sm` and `md`, which set
   row density. Review when either gains a size.
 - **Checked by.** `GhostControlSizeConsumer.vue` for the values. Nothing checks
-  that a control has both props; `Combobox`, `DatePicker` and `TagsInput` have
-  neither.
+  that a control has both props. `Combobox` and `TagsInput` have `size` and no
+  `block`, because they already fill their container.
 - **Migration.** Both props are additive. Without them the control looks as it
   does today.
 

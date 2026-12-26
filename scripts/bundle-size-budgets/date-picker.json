@@ -1,11 +1,19 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/date-picker.css": 1600,
+    "@ghostvue/themes/recipes/date-picker.css": 1900,
     "@ghostvue/themes:GhostDatePicker": 9200,
+    "@ghostvue/themes:GhostDatePickerInput": 1900,
+    "@ghostvue/themes:GhostDatePickerTrigger": 5300,
     "@ghostvue/vue:GhostDatePicker": 9100,
     "@ghostvue/vue:GhostDatePickerCalendar": 10400,
     "@ghostvue/vue:GhostDatePickerContent": 26800,
     "@ghostvue/vue:GhostDatePickerInput": 1800,
     "@ghostvue/vue:GhostDatePickerTrigger": 5000
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes": 157,
+    "@ghostvue/themes/components": 157,
+    "@ghostvue/themes/default.css": 390,
+    "@ghostvue/vue": 150
   }
 }

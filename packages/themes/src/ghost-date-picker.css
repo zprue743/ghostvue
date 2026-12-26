@@ -3,9 +3,9 @@
  * modal surface. Visual values come from semantic --ghost-* tokens; private
  * --_ghost-date-picker-* properties are per-instance wiring, not public API.
  *
- * The inputs and the calendar trigger follow the medium control height, so
- * the picker lines up with a neighbouring GhostInput, GhostSelect, or
- * GhostButton. The close button and the calendar parts use the small control
+ * The inputs and the calendar trigger follow the control height of their
+ * `data-size` (a missing attribute is `md`), so the picker lines up with a
+ * neighbouring GhostInput, GhostSelect, or GhostButton. The close button and the calendar parts use the small control
  * height. Both tokens floor to 44px on coarse pointers, which is where the
  * >= 44px touch target comes from; fine pointers keep the mapped height.
  *
@@ -16,6 +16,57 @@
  * --_ghost-date-picker-header-row is per-instance wiring, not public API.
  */
 @layer ghostvue-theme {
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-date-picker-input, .ghost-date-picker-trigger),
+    :is(.ghost-date-picker-input, .ghost-date-picker-trigger)[data-themed]
+  ) {
+    --_ghost-date-picker-min: var(--ghost-control-size-md-min);
+    --_ghost-date-picker-font: var(--ghost-control-size-md-font);
+    --_ghost-date-picker-padding-block: var(
+      --ghost-control-size-md-padding-block
+    );
+    --_ghost-date-picker-padding-inline: var(
+      --ghost-control-size-md-padding-inline
+    );
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-date-picker-input, .ghost-date-picker-trigger)[data-size='sm'],
+    :is(
+        .ghost-date-picker-input,
+        .ghost-date-picker-trigger
+      )[data-themed][data-size='sm']
+  ) {
+    --_ghost-date-picker-min: var(--ghost-control-size-sm-min);
+    --_ghost-date-picker-font: var(--ghost-control-size-sm-font);
+    --_ghost-date-picker-padding-block: var(
+      --ghost-control-size-sm-padding-block
+    );
+    --_ghost-date-picker-padding-inline: var(
+      --ghost-control-size-sm-padding-inline
+    );
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-date-picker-input, .ghost-date-picker-trigger)[data-size='lg'],
+    :is(
+        .ghost-date-picker-input,
+        .ghost-date-picker-trigger
+      )[data-themed][data-size='lg']
+  ) {
+    --_ghost-date-picker-min: var(--ghost-control-size-lg-min);
+    --_ghost-date-picker-font: var(--ghost-control-size-lg-font);
+    --_ghost-date-picker-padding-block: var(
+      --ghost-control-size-lg-padding-block
+    );
+    --_ghost-date-picker-padding-inline: var(
+      --ghost-control-size-lg-padding-inline
+    );
+  }
+
   :where(
     .ghost-theme .ghost-date-picker-input,
     .ghost-themed-scope .ghost-date-picker-input,
@@ -34,23 +85,39 @@
     color: var(--_ghost-date-picker-input-fg);
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
-    font-size: var(--ghost-control-size-md-font);
+    font-size: var(--_ghost-date-picker-font);
     font-variant-numeric: tabular-nums;
     /*
      * Room for "YYYY-MM-DD" plus padding and borders. The placeholder is
      * capitals, which run wider than the digits `ch` measures, so 11ch clipped
      * its last letter in proportional UI fonts.
      */
-    inline-size: calc(
-      12ch + 2 * var(--ghost-control-size-md-padding-inline) + 2 *
+    --_ghost-date-picker-input-width: calc(
+      12ch + 2 * var(--_ghost-date-picker-padding-inline) + 2 *
         var(--ghost-border-hairline-width)
     );
-    line-height: var(--ghost-type-line-normal);
+    inline-size: var(--_ghost-date-picker-input-width);
+    /* The normal line height outgrows the `lg` minimum, as on GhostInput. */
+    line-height: var(--ghost-action-label-line);
     margin: 0;
     max-inline-size: 100%;
-    min-block-size: var(--ghost-control-size-md-min);
-    padding-block: var(--ghost-control-size-md-padding-block);
-    padding-inline: var(--ghost-control-size-md-padding-inline);
+    min-block-size: var(--_ghost-date-picker-min);
+    padding-block: var(--_ghost-date-picker-padding-block);
+    padding-inline: var(--_ghost-date-picker-padding-inline);
+  }
+
+  /*
+   * In a flex row a full-width input shrinks beside its trigger, but never
+   * below the width of a date, so the inputs of a range wrap in a row that
+   * allows it.
+   */
+  :where(
+    .ghost-theme .ghost-date-picker-input[data-block],
+    .ghost-themed-scope .ghost-date-picker-input[data-block],
+    .ghost-date-picker-input[data-themed][data-block]
+  ) {
+    inline-size: 100%;
+    min-inline-size: var(--_ghost-date-picker-input-width);
   }
 
   :where(
@@ -120,8 +187,8 @@
     cursor: pointer;
     display: inline-flex;
     justify-content: center;
-    min-block-size: var(--ghost-control-size-md-min);
-    min-inline-size: var(--ghost-control-size-md-min);
+    min-block-size: var(--_ghost-date-picker-min);
+    min-inline-size: var(--_ghost-date-picker-min);
     padding: var(--ghost-space-inset-2xs);
   }
 

@@ -55,6 +55,26 @@ Themed `interactive="spotlight"` tracks the pointer across the card. Pointer
 tracking uses `data-interactive-state` so a future `data-state` on the card is
 reserved for consumer semantics.
 
+## Elevation and materials {#elevation}
+
+<GhostExample id="card/surfaces" />
+
+A themed card has the look of elevation 1. The
+[`data-elevation` and `data-material`](../themes/elevation.md) attributes change it:
+
+- `data-elevation`, from `0` to `5`, sets the background, border and shadow. Use `0` for
+  a flat card inside another card.
+- `data-material` (`solid`, `glass` or `grain`) replaces the background, and `glass` also
+  the border color. The card keeps its shadow unless you set `data-elevation` as well.
+
+The corners and the padding stay the card's. For tighter padding, add a class:
+
+```css
+.dense {
+  padding: var(--ghost-space-inset-sm);
+}
+```
+
 ### Themed props {#themed-use}
 
 <!-- @generated docs-api:themes/ghost-card begin -->
