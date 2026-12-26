@@ -130,6 +130,33 @@ const trends = [
   gap: 0.375rem;
 }
 
+/* With `interactive-legend` the items are toggle buttons. A hidden series is
+ * struck through, so the state does not rest on a color. */
+.line-chart-demo button[data-part='legend-item'] {
+  background: none;
+  border: 1px solid var(--ghost-border-default, GrayText);
+  border-radius: var(--ghost-radius-sm, 0.25rem);
+  cursor: pointer;
+  font: inherit;
+  min-block-size: 1.75rem;
+  padding: 0.125rem 0.5rem;
+}
+.line-chart-demo [data-part='legend-item'][data-hidden] > svg {
+  opacity: 0.4;
+}
+.line-chart-demo [data-part='legend-item'][data-hidden] > span {
+  text-decoration: line-through;
+}
+@media (pointer: coarse) {
+  .line-chart-demo button[data-part='legend-item'] {
+    min-block-size: 2.75rem;
+  }
+}
+/* The other series, while a legend button has the pointer or focus. */
+.line-chart-demo [data-dimmed] {
+  opacity: 0.25;
+}
+
 /* Series colors by index; marker shape and dash stay the redundant cue. */
 .line-chart-demo :is([data-series-index='0'], [data-series-index='4']) {
   color: var(--line-chart-demo-series-0);
@@ -158,12 +185,12 @@ const trends = [
   font-weight: 600;
 }
 
-/* A reference line is not a series, so it takes a neutral text color. */
-.line-chart-demo [data-part='reference-line'],
-.line-chart-demo [data-part='reference-label'] {
+/* Reference lines, bands and marked points are not series, so they take a
+ * neutral text color. */
+.line-chart-demo [data-reference-index] {
   color: var(--ghost-text-muted, GrayText);
 }
-.line-chart-demo [data-part='reference-label'] {
+.line-chart-demo text[data-reference-index] {
   font-size: 0.75rem;
 }
 
@@ -203,8 +230,7 @@ const trends = [
  * series apart. */
 @media (forced-colors: active) {
   .line-chart-demo [data-series-index],
-  .line-chart-demo [data-part='reference-line'],
-  .line-chart-demo [data-part='reference-label'] {
+  .line-chart-demo [data-reference-index] {
     color: CanvasText;
   }
   .line-chart-demo [data-part='tick'],
@@ -224,6 +250,13 @@ const trends = [
 
 .line-chart-demo [data-part='grid'][data-press-activates] {
   cursor: pointer;
+}
+
+/* Large text in a narrow container wraps the readout, so its band is taller. */
+@container (max-width: 16rem) {
+  .line-chart-demo [data-part='root'] {
+    --ghost-line-chart-readout-band-height: 4.25rem;
+  }
 }
 
 /* The readout sits in its band above the plot and follows the guide line. */
@@ -302,7 +335,7 @@ const trends = [
   font-weight: 600;
   text-align: start;
 }
-.line-chart-demo [data-part='caption-reference-lines'] {
+.line-chart-demo [data-part^='caption-reference-'] {
   display: block;
   font-weight: 400;
 }
@@ -312,7 +345,8 @@ const trends = [
   text-align: start;
 }
 
-.line-chart-demo [data-part='empty'] {
+.line-chart-demo [data-part='empty'],
+.line-chart-demo [data-part='all-hidden'] {
   padding: 2rem;
   text-align: center;
 }
@@ -335,10 +369,15 @@ const trends = [
 }
 /* Less room for the axes and the readout, and fewer scan labels. */
 .small-charts [data-part='root'] {
-  --ghost-line-chart-readout-band-height: 34px;
-  --ghost-line-chart-tick-spacing: 80px;
-  --ghost-line-chart-x-axis-height: 24px;
-  --ghost-line-chart-y-axis-width: 28px;
+  --ghost-line-chart-readout-band-height: 2.125rem;
+  --ghost-line-chart-tick-spacing: 5rem;
+  --ghost-line-chart-x-axis-height: 1.5rem;
+  --ghost-line-chart-y-axis-width: 1.75rem;
+}
+@container (max-width: 13rem) {
+  .small-charts [data-part='root'] {
+    --ghost-line-chart-readout-band-height: 3rem;
+  }
 }
 .small-charts .line-chart-demo [data-part='plot'] {
   block-size: 10rem;

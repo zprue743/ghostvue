@@ -12,6 +12,7 @@ import {
 
 import { computeLineDiff, toLineDiffRows } from './compute-line-diff'
 import { logGhostCode } from './dev-codes'
+import { useConfigMessages } from './ghost-config-provider'
 import type {
   GhostDiffExposed,
   GhostDiffLine,
@@ -52,6 +53,8 @@ const props = withDefaults(
   },
 )
 
+const configMessages = useConfigMessages('diff', () => props.messages)
+
 const slots = defineSlots<GhostDiffSlots>()
 
 const attrs = useAttrs()
@@ -79,7 +82,7 @@ const defaultMessages: GhostDiffMessages = {
 
 const text = computed((): GhostDiffMessages => ({
   ...defaultMessages,
-  ...props.messages,
+  ...configMessages.value,
 }))
 const label = computed(() => text.value.label(props.title))
 

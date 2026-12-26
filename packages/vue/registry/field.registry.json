@@ -21,6 +21,14 @@
   "themesBarrel": [
     "export {\n  GhostField,\n  GhostFieldControl,\n  GhostFieldDescription,\n  GhostFieldError,\n  GhostFieldLabel,\n  type GhostFieldControlSlotProps,\n  type GhostFieldErrorSlotProps,\n  type GhostFieldExposed,\n  type GhostFieldLabelAssociate,\n  type GhostFieldSlotProps,\n} from './ghost-field'"
   ],
+  "themes": {
+    "shared": [
+      "GhostFieldLabel",
+      "GhostFieldDescription",
+      "GhostFieldError",
+      "GhostFieldControl"
+    ]
+  },
   "examples": [
     {
       "id": "field/billing-address",
@@ -44,6 +52,12 @@
       "id": "field/native-validation",
       "title": "Contact form with native validation",
       "description": "Required name and type=\"email\" checks from the browser's constraint validation drive each field's invalid state and error, with no schema or GhostForm.",
+      "layer": "themed"
+    },
+    {
+      "id": "field/short-form",
+      "title": "Short form",
+      "description": "Label, description and error as props, with an input and a radio group.",
       "layer": "themed"
     },
     {

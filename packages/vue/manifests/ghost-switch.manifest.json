@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostSwitch",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless on/off switch. useGhostSwitch owns v-model, APG switch semantics, disabled/readonly, and form submit/reset; GhostSwitch is the thin unstyled button. Themed visual props live on @ghostvue/themes.",
   "summary": "Toggle for turning a setting on or off.",
+  "relations": {
+    "family": "switch",
+    "root": "GhostSwitch"
+  },
   "props": [
     {
       "name": "defaultValue",
@@ -73,6 +77,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional inner content, usually a visible name. Prefer a label for=id or aria-label when the name should not sit inside the control. Do not put On/Off in the name."
     }
@@ -108,6 +113,26 @@
       "type": "() => void",
       "description": "User-activation toggle. No-op when disabled or readonly."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "button"
+  },
+  "form": {
+    "control": "hidden-input",
+    "externalOwner": true,
+    "emptySubmission": "omitted",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001"
   ],
   "styling": {
     "parts": [

@@ -1,15 +1,5 @@
 <script setup lang="ts">
-import {
-  Comment,
-  Fragment,
-  Text,
-  computed,
-  isVNode,
-  useAttrs,
-  type FunctionalComponent,
-  type VNode,
-  type VNodeArrayChildren,
-} from 'vue'
+import { computed, useAttrs, type FunctionalComponent, type VNode } from 'vue'
 
 import type {
   GhostCodeBlockEmits,
@@ -17,8 +7,10 @@ import type {
   GhostCodeBlockProps,
   GhostCodeBlockSlots,
 } from './ghost-code-block'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostCodeBlock } from './use-ghost-code-block'
+import { isEmptyChildren } from './vnode-content'
 
 /*
  * Headless code block (docs/components/code-block-spec.md): a header with a
@@ -47,6 +39,8 @@ const props = withDefaults(
   },
 )
 
+const configMessages = useConfigMessages('codeBlock', () => props.messages)
+
 const emit = defineEmits<GhostCodeBlockEmits>()
 
 const slots = defineSlots<GhostCodeBlockSlots>()
@@ -63,7 +57,7 @@ const block = useGhostCodeBlock({
   expanded: () => props.expanded,
   defaultExpanded: props.defaultExpanded,
   copiedDuration: () => props.copiedDuration,
-  messages: () => props.messages,
+  messages: () => configMessages.value,
   onUpdateExpanded: (expanded) => {
     emit('update:expanded', expanded)
   },
@@ -106,32 +100,6 @@ const rootBindings = computed(() => ({
   ...rootProps.value,
   class: [rootProps.value.class, attrs.class],
 }))
-
-/*
- * An empty slot is absent, or renders only comments and whitespace text (a
- * `v-if` that is still false while an async highlighter loads). Decided from
- * the rendered vnodes, so server and client agree.
- */
-function isEmptyChildren(children: VNodeArrayChildren): boolean {
-  return children.every((child) => {
-    if (child == null || typeof child === 'boolean') return true
-    if (typeof child === 'string') return child.trim() === ''
-    if (typeof child === 'number') return false
-    if (Array.isArray(child)) return isEmptyChildren(child)
-    return isVNode(child) ? isEmptyVNode(child) : false
-  })
-}
-
-function isEmptyVNode(node: VNode): boolean {
-  if (node.type === Comment) return true
-  if (node.type === Text) {
-    return typeof node.children !== 'string' || node.children.trim() === ''
-  }
-  if (node.type === Fragment) {
-    return Array.isArray(node.children) ? isEmptyChildren(node.children) : true
-  }
-  return false
-}
 
 /** Slot markup when it renders something, otherwise `null`. */
 function codeContent(): VNode[] | null {

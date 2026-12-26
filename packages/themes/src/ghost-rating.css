@@ -1,0 +1,210 @@
+/*
+ * Themed GhostRating. An empty mark is an outlined star and a filled one is
+ * solid, so color is never the only difference. Private --_ghost-rating-*
+ * properties are per-instance wiring, not a public API.
+ */
+@layer ghostvue-theme {
+  :where(.ghost-rating[data-themed]) {
+    --_ghost-rating-mark: 1.5rem;
+    --_ghost-rating-target: 2rem;
+    --_ghost-rating-on: var(--ghost-action-primary-bg);
+    /* The lightest border token that keeps 3:1 against the page. */
+    --_ghost-rating-off: var(--ghost-border-strong);
+
+    display: inline-flex;
+    flex-wrap: wrap;
+    max-inline-size: 100%;
+    vertical-align: middle;
+  }
+
+  :where(.ghost-rating[data-themed][data-size='sm']) {
+    --_ghost-rating-mark: 1.125rem;
+    --_ghost-rating-target: 1.5rem;
+  }
+
+  :where(.ghost-rating[data-themed][data-size='lg']) {
+    --_ghost-rating-mark: 2rem;
+    --_ghost-rating-target: 2.5rem;
+  }
+
+  :where(.ghost-rating[data-themed][data-state='invalid']) {
+    --_ghost-rating-off: var(--ghost-action-danger-bg);
+  }
+
+  :where(.ghost-rating[data-themed]) > :where([data-part='item']) {
+    block-size: var(--_ghost-rating-target);
+    cursor: pointer;
+    display: grid;
+    flex: none;
+    inline-size: var(--_ghost-rating-target);
+    place-items: center;
+    position: relative;
+  }
+
+  /* Nothing to press, so the marks sit closer together. */
+  :where(.ghost-rating[data-themed][role='img']) > :where([data-part='item']) {
+    block-size: var(--_ghost-rating-mark);
+    cursor: inherit;
+    inline-size: calc(var(--_ghost-rating-mark) + var(--ghost-space-gap-xs));
+  }
+
+  :where(.ghost-rating[data-themed][data-state='disabled'])
+    > :where([data-part='item']) {
+    cursor: not-allowed;
+    opacity: var(--ghost-action-disabled-opacity);
+  }
+
+  /* The radio covers its mark, so the focus ring surrounds the whole step. */
+  :where(.ghost-rating[data-themed])
+    > :where([data-part='item'])
+    > :where([data-part='control']) {
+    appearance: none;
+    block-size: 100%;
+    border-radius: var(--ghost-radius-sm);
+    cursor: inherit;
+    inline-size: 100%;
+    inset: 0;
+    margin: 0;
+    position: absolute;
+  }
+
+  :where(.ghost-rating[data-themed])
+    > :where([data-part='item'])
+    > :where([data-part='control']:focus-visible) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: calc(-1 * var(--ghost-focus-ring-width));
+  }
+
+  :where(.ghost-rating[data-themed]:focus-visible) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: var(--ghost-focus-ring-offset);
+  }
+
+  :where(.ghost-rating[data-themed])
+    > :where([data-part='item'])
+    > :where([data-part='indicator']) {
+    color: var(--_ghost-rating-on);
+    display: grid;
+    font-size: var(--_ghost-rating-mark);
+    line-height: 1;
+    pointer-events: none;
+    place-items: center;
+  }
+
+  /* Without slot content the theme draws the star. */
+  :where(.ghost-rating[data-themed])
+    > :where([data-part='item'])
+    > :where([data-part='indicator']:empty) {
+    block-size: 1em;
+    inline-size: 1em;
+  }
+
+  :where(.ghost-rating[data-themed])
+    > :where([data-part='item'])
+    > :where([data-part='indicator']:empty)::before,
+  :where(.ghost-rating[data-themed])
+    > :where([data-part='item'])
+    > :where([data-part='indicator']:empty)::after {
+    block-size: 100%;
+    content: '';
+    grid-area: 1 / 1;
+    inline-size: 100%;
+  }
+
+  :where(.ghost-rating[data-themed])
+    > :where([data-part='item'])
+    > :where([data-part='indicator']:empty)::before {
+    background: var(--_ghost-rating-off);
+    /* One star inside another; evenodd leaves the inner one open. */
+    clip-path: polygon(
+      evenodd,
+      50% 4.8%,
+      63.2% 36.6%,
+      97.6% 39.3%,
+      71.4% 61.8%,
+      79.4% 95.3%,
+      50% 77.3%,
+      20.6% 95.3%,
+      28.6% 61.8%,
+      2.4% 39.3%,
+      36.8% 36.6%,
+      50% 4.8%,
+      50% 19.8%,
+      59.3% 42.1%,
+      83.3% 44%,
+      65% 59.7%,
+      70.6% 83.1%,
+      50% 70.5%,
+      29.4% 83.1%,
+      35% 59.7%,
+      16.7% 44%,
+      40.7% 42.1%,
+      50% 19.8%
+    );
+  }
+
+  :where(.ghost-rating[data-themed])
+    > :where([data-part='item'])
+    > :where([data-part='indicator']:empty)::after {
+    --_ghost-rating-fill: calc(var(--ghost-rating-fill) * 100%);
+
+    background: linear-gradient(
+      var(--_ghost-rating-direction, 90deg),
+      var(--_ghost-rating-on) var(--_ghost-rating-fill),
+      transparent var(--_ghost-rating-fill)
+    );
+    clip-path: polygon(
+      50% 4.8%,
+      63.2% 36.6%,
+      97.6% 39.3%,
+      71.4% 61.8%,
+      79.4% 95.3%,
+      50% 77.3%,
+      20.6% 95.3%,
+      28.6% 61.8%,
+      2.4% 39.3%,
+      36.8% 36.6%
+    );
+  }
+
+  /* Gradients have no logical direction. */
+  :where(.ghost-rating[data-themed]:dir(rtl)) {
+    --_ghost-rating-direction: 270deg;
+  }
+
+  @media (pointer: coarse) {
+    :where(.ghost-rating[data-themed][role='radiogroup']) {
+      --_ghost-rating-target: var(--ghost-control-touch-min);
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(.ghost-rating[data-themed]) {
+      --_ghost-rating-on: Highlight;
+      --_ghost-rating-off: CanvasText;
+    }
+
+    :where(.ghost-rating[data-themed][data-state='disabled']) {
+      --_ghost-rating-on: GrayText;
+      --_ghost-rating-off: GrayText;
+    }
+
+    :where(.ghost-rating[data-themed][data-state='disabled'])
+      > :where([data-part='item']) {
+      opacity: 1;
+    }
+
+    :where(.ghost-rating[data-themed])
+      > :where([data-part='item'])
+      > :where([data-part='indicator']) {
+      forced-color-adjust: none;
+    }
+
+    :where(.ghost-rating[data-themed]:focus-visible),
+    :where(.ghost-rating[data-themed])
+      > :where([data-part='item'])
+      > :where([data-part='control']:focus-visible) {
+      outline-color: Highlight;
+    }
+  }
+}

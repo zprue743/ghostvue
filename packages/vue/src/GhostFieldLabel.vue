@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
+import { countFieldPart } from './field-part-count'
 import {
   ghostFieldContextKey,
   resolveFieldHtmlElement,
@@ -35,6 +36,8 @@ const context = inject(ghostFieldContextKey)
 if (!context) {
   throw new Error('GhostFieldLabel must be used inside GhostField')
 }
+
+if (process.env.NODE_ENV !== 'production') countFieldPart(context, 'label')
 
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')

@@ -12,8 +12,13 @@ import GhostDialogTitle from './GhostDialogTitle.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { readConsumerDataAttrs } from './consumer-data-attrs'
 import { logGhostCode } from './dev-codes'
-import { useConfigLocale } from './ghost-config-provider'
-import { rangeDays } from './gantt-model'
+import { useConfigLocale, useConfigMessages } from './ghost-config-provider'
+import {
+  rangeDays,
+  readBaseline,
+  readProgress,
+  timelineLabels,
+} from './gantt-model'
 import type {
   GanttExposed,
   GanttTask,
@@ -76,6 +81,8 @@ const props = withDefaults(
     selectionMode: 'single',
     taskErrors: () => [],
     taskAttrs: undefined,
+    timeScale: 'day',
+    isNonWorkingDay: undefined,
     today: undefined,
     locale: undefined,
     dir: undefined,
@@ -83,6 +90,8 @@ const props = withDefaults(
     messages: undefined,
   },
 )
+
+const configMessages = useConfigMessages('gantt', () => props.messages)
 
 const emit = defineEmits<GhostGanttEmits>()
 
@@ -97,6 +106,14 @@ const gantt = useGanttController({
   tasks: () => props.tasks,
   dependencies: () => props.dependencies,
   range: () => props.range,
+  timeScale: () => props.timeScale,
+  isNonWorkingDay: () => props.isNonWorkingDay,
+  onNonWorkingDayError: (error) => {
+    if (process.env.NODE_ENV === 'production') return
+    warnOnce('non-working-day', () => {
+      logGhostCode('GHOST081', { error: errorText(error) })
+    })
+  },
   expanded: () => props.expanded,
   defaultExpanded: () => props.defaultExpanded,
   selected: () => props.selected,
@@ -105,7 +122,7 @@ const gantt = useGanttController({
   taskErrors: () => props.taskErrors,
   locale: () => resolvedLocale.value,
   dir: () => props.dir,
-  messages: () => props.messages,
+  messages: () => configMessages.value,
   editorKey: () => baseId.value,
   onEditRequest: (request) => {
     emit('editRequest', request)
@@ -176,9 +193,19 @@ function idFor(id: GanttTaskId, part: string): string {
 
 const flag = (value: boolean | undefined) => (value ? '' : undefined)
 
+/* What a row is, then what it waits for, then what went wrong. */
+const descriptionIds = (id: GanttTaskId) =>
+  [
+    gantt.getDetailsText(id) !== '' && idFor(id, 'details'),
+    idFor(id, 'dependencies'),
+    gantt.getError(id) !== undefined && idFor(id, 'error'),
+  ]
+    .filter(Boolean)
+    .join(' ')
+
 /* The chart's own `data-*` names, on any part, which `taskAttrs` cannot set. */
 const PROTECTED_DATA =
-  /^data-(?:(?:ghost|gantt)-|(?:part|kind|level|expanded|selected|editable|state|invalid|clipped-start|clipped-finish|dangling)$)/
+  /^data-(?:(?:ghost|gantt)-|(?:part|time-scale|kind|level|expanded|selected|editable|state|invalid|clipped-start|clipped-finish|dangling)$)/
 
 /*
  * `taskAttrs` for a task's row. It gets the task as supplied, so a drag
@@ -207,42 +234,14 @@ function consumerAttrs(task: GanttTask): Record<string, unknown> {
 
 // ---- Timeline header ---------------------------------------------------------------
 
-const dayCount = computed(() => rangeDays(props.range))
-
-const dayLabels = computed(() => {
-  const labels: { key: string; offset: number; label: string }[] = []
-  for (let offset = 0; offset < dayCount.value; offset += 1) {
-    const date = props.range.start.add({ days: offset })
-    labels.push({ key: date.toString(), offset, label: String(date.day) })
-  }
-  return labels
-})
-
-const monthLabels = computed(() => {
-  const formatter = new Intl.DateTimeFormat(resolvedLocale.value, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
-  const months: { key: string; offset: number; days: number; label: string }[] =
-    []
-  for (const day of dayLabels.value) {
-    const date = props.range.start.add({ days: day.offset })
-    const last = months[months.length - 1]
-    const key = `${String(date.year)}-${String(date.month)}`
-    if (last?.key === key) {
-      last.days += 1
-    } else {
-      months.push({
-        key,
-        offset: day.offset,
-        days: 1,
-        label: formatter.format(date.toDate('UTC')),
-      })
-    }
-  }
-  return months
-})
+const timeline = computed(() =>
+  timelineLabels(
+    props.range,
+    props.timeScale,
+    resolvedLocale.value,
+    text.value.quarter,
+  ),
+)
 
 const todayOffset = computed(() => {
   const today = props.today
@@ -264,15 +263,18 @@ const position = (offset: number, days?: number) =>
         '--ghost-gantt-days': String(days),
       }
 
+/* Drawings that a press must reach the bar through, also without a stylesheet. */
+const PRESS_THROUGH = { 'pointer-events': 'none' } as const
+
 // ---- Gestures -----------------------------------------------------------------------
 
 /*
- * Listeners of an editable bar or milestone. Read-only bars get none, so
+ * Listeners of a bar or milestone that can be dragged. Others get none, so
  * touch over them stays passive. The body's press is a move; an edge's
  * press stops before it reaches the body.
  */
 function gestureListeners(task: GanttTask): Record<string, unknown> {
-  if (!task.editable) return {}
+  if (!gantt.canDrag(task)) return {}
   return {
     pointerdown: (event: PointerEvent) => {
       gantt.onGesturePointerDown(task.id, 'move', event)
@@ -374,15 +376,25 @@ if (process.env.NODE_ENV !== 'production') {
   })
   watch(
     [gantt.hierarchy, gantt.dependencyProblems],
-    ([hierarchy, duplicateDependencies]) => {
+    ([hierarchy, dependencies]) => {
       for (const id of hierarchy.problems.duplicateIds) {
         warnOnce(`task:${id}`, () => {
           logGhostCode('GHOST046', { kind: 'task', id })
         })
       }
-      for (const id of duplicateDependencies) {
+      for (const id of dependencies.duplicateIds) {
         warnOnce(`dependency:${id}`, () => {
           logGhostCode('GHOST046', { kind: 'dependency', id })
+        })
+      }
+      for (const { id, type } of dependencies.unknownTypes) {
+        warnOnce(`dependency-type:${id}`, () => {
+          logGhostCode('GHOST079', { id, type })
+        })
+      }
+      for (const { id, lagDays } of dependencies.badLags) {
+        warnOnce(`dependency-lag:${id}`, () => {
+          logGhostCode('GHOST080', { id, lagDays: String(lagDays) })
         })
       }
       for (const { id, parentId } of hierarchy.problems.missingParents) {
@@ -404,13 +416,27 @@ if (process.env.NODE_ENV !== 'production') {
         })
       }
       for (const entry of hierarchy.rows) {
-        const schedule = entry.task.schedule
+        const { task } = entry
+        const { schedule } = task
         if (
           schedule.kind === 'span' &&
           schedule.finish.compare(schedule.start) < 0
         ) {
           warnOnce(`span:${entry.id}`, () => {
             logGhostCode('GHOST048', { id: entry.id })
+          })
+        }
+        if (task.progress != null && readProgress(task) === undefined) {
+          warnOnce(`progress:${entry.id}`, () => {
+            logGhostCode('GHOST082', {
+              id: entry.id,
+              progress: String(task.progress),
+            })
+          })
+        }
+        if (task.baseline && !readBaseline(task)) {
+          warnOnce(`baseline:${entry.id}`, () => {
+            logGhostCode('GHOST083', { id: entry.id })
           })
         }
       }
@@ -454,7 +480,13 @@ defineExpose<GanttExposed>({
 </script>
 
 <template>
-  <div v-bind="rootAttrs" class="ghost-gantt" data-part="root" data-ghost-gantt>
+  <div
+    v-bind="rootAttrs"
+    class="ghost-gantt"
+    data-part="root"
+    data-ghost-gantt
+    :data-time-scale="timeScale"
+  >
     <div :ref="gantt.treegridRef" v-bind="treegridAttrs">
       <div role="row" data-part="header">
         <div role="columnheader" data-part="title">{{ text.columnTask }}</div>
@@ -468,18 +500,18 @@ defineExpose<GanttExposed>({
           data-part="timeline"
         >
           <span
-            v-for="month in monthLabels"
-            :key="month.key"
+            v-for="unit in timeline.upper"
+            :key="unit.offset"
             data-gantt-month
-            :style="position(month.offset, month.days)"
-            >{{ month.label }}</span
+            :style="position(unit.offset, unit.days)"
+            >{{ unit.label }}</span
           >
           <span
-            v-for="day in dayLabels"
-            :key="day.key"
+            v-for="unit in timeline.lower"
+            :key="unit.offset"
             data-gantt-day
-            :style="position(day.offset, 1)"
-            >{{ day.label }}</span
+            :style="position(unit.offset, unit.days)"
+            >{{ unit.label }}</span
           >
         </div>
       </div>
@@ -498,11 +530,7 @@ defineExpose<GanttExposed>({
           :aria-expanded="gantt.isExpanded(entry)"
           :aria-selected="gantt.isSelected(entry.id)"
           :aria-labelledby="`${idFor(entry.id, 'title')} ${idFor(entry.id, 'dates')}`"
-          :aria-describedby="
-            gantt.getError(entry.id) !== undefined
-              ? `${idFor(entry.id, 'dependencies')} ${idFor(entry.id, 'error')}`
-              : idFor(entry.id, 'dependencies')
-          "
+          :aria-describedby="descriptionIds(entry.id)"
           :data-level="entry.level"
           :data-kind="
             gantt.getBar(entry.task)?.kind ?? entry.task.schedule.kind
@@ -538,6 +566,12 @@ defineExpose<GanttExposed>({
             <span :id="idFor(entry.id, 'dates')">{{
               gantt.getDatesText(entry.task)
             }}</span>
+            <span
+              v-if="gantt.getDetailsText(entry.id) !== ''"
+              :id="idFor(entry.id, 'details')"
+              data-part="details"
+              >{{ gantt.getDetailsText(entry.id) }}</span
+            >
             <button
               v-if="entry.task.editable"
               type="button"
@@ -582,6 +616,29 @@ defineExpose<GanttExposed>({
             data-part="timeline"
           >
             <template
+              v-for="baseline in [gantt.getBaselineBar(entry.task)]"
+              :key="baseline?.kind ?? 'none'"
+            >
+              <span
+                v-if="baseline"
+                data-part="baseline"
+                :data-kind="baseline.kind"
+                :data-clipped-start="
+                  flag(baseline.kind === 'span' && baseline.clippedStart)
+                "
+                :data-clipped-finish="
+                  flag(baseline.kind === 'span' && baseline.clippedFinish)
+                "
+                :style="[
+                  position(
+                    baseline.offset,
+                    baseline.kind === 'span' ? baseline.days : undefined,
+                  ),
+                  PRESS_THROUGH,
+                ]"
+              />
+            </template>
+            <template
               v-for="bar in [gantt.getBar(entry.task)]"
               :key="bar?.kind ?? 'none'"
             >
@@ -602,6 +659,18 @@ defineExpose<GanttExposed>({
                 ]"
                 v-on="gestureListeners(entry.task)"
               >
+                <span
+                  v-if="gantt.getProgressFill(entry.task, bar) > 0"
+                  data-part="progress"
+                  :style="[
+                    {
+                      '--ghost-gantt-progress': String(
+                        gantt.getProgressFill(entry.task, bar),
+                      ),
+                    },
+                    PRESS_THROUGH,
+                  ]"
+                />
                 <span
                   v-if="
                     gantt.getGestureTargets(entry.task).start &&
@@ -663,6 +732,20 @@ defineExpose<GanttExposed>({
         }"
       >
         <span
+          v-for="run in gantt.shadedDays.value"
+          :key="run.offset"
+          data-part="non-working"
+          :style="[position(run.offset, run.days), PRESS_THROUGH]"
+        />
+        <template v-if="timeScale !== 'day'">
+          <span
+            v-for="unit in timeline.lower"
+            :key="unit.offset"
+            data-part="unit-line"
+            :style="position(unit.offset)"
+          />
+        </template>
+        <span
           v-if="todayOffset !== undefined"
           data-part="today"
           :style="position(todayOffset, 1)"
@@ -671,6 +754,7 @@ defineExpose<GanttExposed>({
           v-for="connector in gantt.connectors.value"
           :key="connector.dependency.id"
           data-part="connector"
+          :data-type="connector.dependency.type"
           :style="{
             '--ghost-gantt-from-day': String(connector.fromDay),
             '--ghost-gantt-from-row': String(connector.fromRow),

@@ -20,6 +20,7 @@
     --_ghost-button-tone-color: var(--ghost-action-primary-bg);
     --_ghost-button-tone-contrast: var(--ghost-action-primary-fg);
     --_ghost-button-tone-border: var(--ghost-action-primary-border);
+    --_ghost-button-spotlight: var(--ghost-action-primary-spotlight);
     --_ghost-button-fill: var(
       --ghost-button-fill,
       var(--ghost-gradient-action-primary)
@@ -121,6 +122,7 @@
     --_ghost-button-tone-color: var(--ghost-action-neutral-bg);
     --_ghost-button-tone-contrast: var(--ghost-action-neutral-fg);
     --_ghost-button-tone-border: var(--ghost-action-neutral-border);
+    --_ghost-button-spotlight: var(--ghost-action-neutral-spotlight);
     --_ghost-button-fill: var(
       --ghost-button-fill,
       var(--ghost-gradient-action-neutral)
@@ -142,6 +144,7 @@
     --_ghost-button-tone-color: var(--ghost-action-danger-bg);
     --_ghost-button-tone-contrast: var(--ghost-action-danger-fg);
     --_ghost-button-tone-border: var(--ghost-action-danger-border);
+    --_ghost-button-spotlight: var(--ghost-action-danger-spotlight);
     --_ghost-button-fill: var(
       --ghost-button-fill,
       var(--ghost-gradient-action-danger)
@@ -183,6 +186,7 @@
     );
     --_ghost-button-fill: none;
     --_ghost-button-shadow: none;
+    --_ghost-button-spotlight: initial;
   }
 
   :where(
@@ -209,6 +213,7 @@
     --_ghost-button-fill: none;
     --_ghost-button-focus-ring-color: var(--_ghost-inline-alert-button-color);
     --_ghost-button-shadow: none;
+    --_ghost-button-spotlight: initial;
   }
 
   :where(
@@ -232,6 +237,7 @@
     --_ghost-button-fill: none;
     --_ghost-button-focus-ring-color: var(--_ghost-inline-alert-button-color);
     --_ghost-button-shadow: none;
+    --_ghost-button-spotlight: initial;
   }
 
   :where(
@@ -338,6 +344,54 @@
       var(--ghost-action-highlight)
     );
     scale: var(--ghost-motion-press-scale);
+  }
+
+  /*
+   * An outline or ghost label is the tone itself, and each state layer is a
+   * tint of the label. A light brand color would drop below 4.5:1 there, so
+   * these states mix in the same share of the surface text color as `soft`.
+   * The label keeps the plain tone at rest.
+   */
+  :where(
+    .ghost-theme
+      :is(.ghost-button, .ghost-link[data-appearance='button']):is(
+        [data-variant='outline'],
+        [data-variant='ghost']
+      ):is(
+        :hover,
+        :active,
+        [aria-pressed='true'],
+        [aria-grabbed='true'],
+        [data-visual-state='hover'],
+        [data-visual-state='hover-focus'],
+        [data-visual-state='selected'],
+        [data-visual-state='active'],
+        [data-visual-state='press-focus']
+      ):not(:disabled):not([aria-disabled='true']),
+    .ghost-themed-scope
+      :is(.ghost-button, .ghost-link[data-appearance='button']):is(
+        [data-variant='outline'],
+        [data-variant='ghost']
+      ):is(
+        :hover,
+        :active,
+        [aria-pressed='true'],
+        [aria-grabbed='true'],
+        [data-visual-state='hover'],
+        [data-visual-state='hover-focus'],
+        [data-visual-state='selected'],
+        [data-visual-state='active'],
+        [data-visual-state='press-focus']
+      ):not(:disabled):not([aria-disabled='true'])
+  ) {
+    --_ghost-button-color: var(
+      --_ghost-inline-alert-button-color,
+      color-mix(
+        in oklab,
+        var(--_ghost-button-tone-color) 75%,
+        var(--ghost-surface-fg)
+      )
+    );
   }
 
   :where(

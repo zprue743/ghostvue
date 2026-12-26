@@ -10,6 +10,7 @@ import {
   loadRepositoryManifests,
   validateRepositoryVerification,
 } from './lib/accessibility-verification.js'
+import { validateRepositoryContracts } from './lib/component-manifest-contracts.js'
 import {
   resolveManifestFamilies,
   syncRepositoryManifests,
@@ -65,6 +66,12 @@ const descriptionViolations =
 // show. The schema keeps it optional for older v1 documents, so this is the
 // check that fails, with guidance, when a new manifest has none.
 const summaryViolations = validateRepositorySummaries(repositoryManifests)
+// Families, slot bindings and wrapper defaults compare manifests with each
+// other, with the examples and with the wrapper sources.
+const contractViolations = await validateRepositoryContracts(
+  repositoryRoot,
+  repositoryManifests,
+)
 const violations = [
   ...result.violations,
   ...exampleViolations,
@@ -73,6 +80,7 @@ const violations = [
   ...statusViolations,
   ...descriptionViolations,
   ...summaryViolations,
+  ...contractViolations,
 ]
 
 if (violations.length > 0) {
@@ -100,4 +108,7 @@ if (violations.length > 0) {
   )
   console.log('Example files match manifest example ids.')
   console.log('Component manifests match the manifest schema.')
+  console.log(
+    'Families, slot bindings and wrapper defaults match their sources.',
+  )
 }

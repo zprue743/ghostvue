@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCheckbox",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless native checkbox. useGhostCheckbox owns boolean v-model and mixed state; GhostCheckbox is the thin unstyled input. Themed visual props live on @ghostvue/themes.",
   "summary": "Checkbox for yes or no choices, with a mixed state.",
+  "relations": {
+    "family": "checkbox",
+    "root": "GhostCheckbox"
+  },
   "props": [
     {
       "name": "defaultValue",
@@ -68,6 +72,37 @@
       "type": "(options?: FocusOptions) => void",
       "description": "Focuses the native checkbox when it is mounted and enabled. No-op before mount."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "input"
+  },
+  "form": {
+    "control": "native",
+    "externalOwner": true,
+    "emptySubmission": "omitted",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostCheckboxGroup"
+        ],
+        "required": false,
+        "description": "Selected values, name and disabled state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST015",
+    "GHOST016",
+    "GHOST017"
   ],
   "styling": {
     "parts": [

@@ -98,7 +98,7 @@ export interface BoardCardSlotProps<TCard extends BoardCard = BoardCard> {
   readonly moveError: string | undefined
 }
 
-/** Props of the `column-heading` and `column-empty` slots. */
+/** Props of the `columnHeading`, `columnEmpty` and `columnFooter` slots. */
 export interface BoardColumnSlotProps {
   /** The app's column record, unchanged. */
   readonly column: BoardColumn
@@ -271,6 +271,13 @@ export interface GhostBoardSlots<TCard extends BoardCard> {
   columnHeading?: (props: BoardColumnSlotProps) => unknown
   /** Content of a column with no cards. Default: `messages.emptyColumn`. */
   columnEmpty?: (props: BoardColumnSlotProps) => unknown
+  /**
+   * Content after the cards of every column, including empty ones, such as a
+   * quick-add form or a load-more button. Renders outside the card list, so
+   * the list count stays the card count. Without the slot there is no
+   * element. The app adds records and moves focus itself.
+   */
+  columnFooter?: (props: BoardColumnSlotProps) => unknown
   /** Content of the scroll region when `columns` is empty. */
   empty?: () => unknown
 }

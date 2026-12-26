@@ -6,6 +6,7 @@ import {
   GhostToastDescription,
   GhostToastTitle,
   GhostToastViewport as GhostUnstyledToastViewport,
+  type GhostPortalTarget,
   type GhostToastViewportElement,
   type GhostToastViewportExposed,
   type GhostToastViewportItemSlotProps,
@@ -14,6 +15,13 @@ import {
 
 import { GhostToast } from './ghost-toast'
 import type { GhostThemedComponent } from './themed-component'
+
+/**
+ * Where a portaled stack sits in the window. `start` and `end` follow the text
+ * direction; `top` and `bottom` are centered.
+ */
+export type GhostToastPlacement =
+  'top-start' | 'top' | 'top-end' | 'bottom-start' | 'bottom' | 'bottom-end'
 
 /**
  * Default themed content for one record. It uses the headless parts, so the
@@ -57,6 +65,14 @@ const GhostToastViewportComponent = defineComponent({
       default: 'div',
     },
     portal: { type: Boolean, default: true },
+    portalTo: {
+      type: [String, Object, null] as PropType<GhostPortalTarget | undefined>,
+      default: undefined,
+    },
+    placement: {
+      type: String as PropType<GhostToastPlacement>,
+      default: 'bottom-end',
+    },
   },
   slots: Object as SlotsType<{
     /** Replaces the whole stack, as on the headless viewport. */
@@ -89,8 +105,13 @@ const GhostToastViewportComponent = defineComponent({
           ref: inner,
           as: props.as,
           portal: props.portal,
+          portalTo: props.portalTo,
           'data-themed': '',
           'data-inline': props.portal ? undefined : '',
+          'data-placement':
+            props.portal && props.placement !== 'bottom-end'
+              ? props.placement
+              : undefined,
         },
         forwarded,
       )
@@ -100,8 +121,9 @@ const GhostToastViewportComponent = defineComponent({
 
 /**
  * Themed {@link GhostToastViewport} wrapper. Sets `data-themed` so the
- * portaled region gets the theme's fixed bottom-end stack (gap, width, and
- * stacking order) outside any `.ghost-theme` host. With `portal: false` it
+ * portaled region gets the theme's fixed stack (corner, gap, width, and
+ * stacking order) outside any `.ghost-theme` host. `placement` picks the
+ * corner and never changes the order of the toasts. With `portal: false` it
  * also sets `data-inline`, and the stack stays in normal flow so the
  * surrounding layout places it.
  *

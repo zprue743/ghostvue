@@ -72,12 +72,16 @@ const PC_LABELS: Record<string, KeyLabel> = {
   right: { label: '→' },
 }
 
-function canonicalToken(token: string): string {
+/** Token name after aliases, such as `meta` for `Command`. Internal. */
+export function canonicalKbdToken(token: string): string {
   const lower = token.toLowerCase()
   return TOKEN_ALIASES[lower] ?? lower
 }
 
-function toKeyList(value: string | readonly string[] | undefined): string[] {
+/** One token per key. A string is one key and is never split. Internal. */
+export function toKbdTokens(
+  value: string | readonly string[] | undefined,
+): string[] {
   if (value == null) return []
   const list = typeof value === 'string' ? [value] : value
   return list.map((token) => token.trim()).filter((token) => token.length > 0)
@@ -92,7 +96,7 @@ export function resolveGhostKbdKey(
   platform: GhostKbdResolvedPlatform,
 ): GhostKbdKeyItem {
   const trimmed = token.trim()
-  const canonical = canonicalToken(trimmed)
+  const canonical = canonicalKbdToken(trimmed)
   const table = platform === 'apple' ? APPLE_LABELS : PC_LABELS
   const mapped = table[canonical]
   if (mapped) {
@@ -139,8 +143,11 @@ export const ghostKbdNavigator = {
 
 /** Key-token labels, SSR-safe platform, `data-part` / `data-platform`. */
 export function useGhostKbd(options: UseGhostKbdOptions = {}): {
+  /** Platform whose key labels are shown. */
   resolvedPlatform: ComputedRef<GhostKbdResolvedPlatform>
+  /** Label and accessible name of each key. */
   keyItems: ComputedRef<GhostKbdKeyItem[]>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostKbdRootProps>
 } {
   const detectedPlatform = ref<GhostKbdResolvedPlatform | null>(null)
@@ -158,7 +165,7 @@ export function useGhostKbd(options: UseGhostKbdOptions = {}): {
   })
 
   const keyItems = computed((): GhostKbdKeyItem[] =>
-    toKeyList(toValue(options.keys)).map((token) =>
+    toKbdTokens(toValue(options.keys)).map((token) =>
       resolveGhostKbdKey(token, resolvedPlatform.value),
     ),
   )

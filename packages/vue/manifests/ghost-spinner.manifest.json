@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostSpinner",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless indeterminate loading indicator. useGhostSpinner owns status semantics and the live-region message; GhostSpinner is the thin unstyled element. Themed visual props live on @ghostvue/themes. Loading-state orchestration stays with the consumer.",
   "summary": "Spinning indicator that something is loading.",
+  "relations": {
+    "family": "spinner",
+    "root": "GhostSpinner"
+  },
   "props": [
     {
       "name": "label",
@@ -20,6 +24,18 @@
   "events": [],
   "slots": [],
   "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "span"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

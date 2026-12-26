@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostSelectContent",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostSelectContent with the ghost-select-content surface. The list opens under the trigger, lined up with its start edge, and is at least as wide as the trigger.",
   "summary": "Styled popup list of options for the select.",
+  "relations": {
+    "family": "select",
+    "root": "GhostSelect",
+    "wraps": {
+      "name": "GhostSelectContent",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "placement",

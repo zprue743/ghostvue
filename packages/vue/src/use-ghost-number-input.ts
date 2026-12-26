@@ -11,6 +11,7 @@ import {
 import type { UseGhostNumberInputOptions } from './ghost-number-input'
 import { isImeComposing } from './is-ime-composing'
 import { useControllableState } from './use-controllable-state'
+import { useHoldToRepeat, type HoldToRepeatProps } from './use-hold-to-repeat'
 
 export interface GhostNumberInputRootProps {
   class: 'ghost-number-input'
@@ -49,7 +50,7 @@ export interface GhostNumberInputHiddenInputProps {
   disabled: boolean | undefined
 }
 
-export interface GhostNumberInputButtonProps {
+export interface GhostNumberInputButtonProps extends HoldToRepeatProps {
   type: 'button'
   class: 'ghost-number-input__button'
   tabindex: -1
@@ -472,13 +473,14 @@ function parseDraft(
   return { kind: 'valid', value: parsed === 0 ? 0 : sign * parsed }
 }
 
+/** The value one or more steps on, or `current` when the bound is behind it. */
 function stepFrom(
   current: number | null,
   deltaSteps: number,
   step: number,
   min?: number,
   max?: number,
-): number {
+): number | null {
   const seed = current ?? min ?? 0
   const decimals = Math.min(
     100,
@@ -491,6 +493,9 @@ function stepFrom(
   )
   const next = seed + deltaSteps * step
   const clamped = clampNumber(next, min, max)
+  // A supplied value may be outside the range. Clamping it on a step away from
+  // the range would move it the other way.
+  if (current !== null && (clamped - current) * deltaSteps <= 0) return current
   return Number(clamped.toFixed(decimals))
 }
 
@@ -501,9 +506,9 @@ function canStep(
   min?: number,
   max?: number,
 ): boolean {
-  const next = stepFrom(current, direction, step, min, max)
-  if (current === null) return true
-  return next !== current
+  return (
+    current === null || stepFrom(current, direction, step, min, max) !== current
+  )
 }
 
 /**
@@ -511,18 +516,29 @@ function canStep(
  * keyboard support on a text field with `role="spinbutton"`.
  */
 export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
+  /** The current number, or null when empty. Set it to change the value. */
   value: WritableComputedRef<number | null>
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
+  /** Whether it is read-only. */
   isReadonly: ComputedRef<boolean>
+  /** Whether it is marked as invalid. */
   isInvalid: ComputedRef<boolean>
+  /** Whether a value is required. */
   isRequired: ComputedRef<boolean>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostNumberInputRootProps>
+  /** Attributes and listeners for the input element. */
   inputProps: ComputedRef<GhostNumberInputInputProps>
+  /** Attributes for the hidden input that submits the value. */
   hiddenInputProps: ComputedRef<GhostNumberInputHiddenInputProps>
+  /** Attributes and listeners for the decrease button. */
   decrementProps: ComputedRef<GhostNumberInputButtonProps>
+  /** Attributes and listeners for the increase button. */
   incrementProps: ComputedRef<GhostNumberInputButtonProps>
   increment: () => void
   decrement: () => void
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
 } {
   const seed = toValue(options.defaultValue) ?? null
@@ -611,10 +627,10 @@ export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
       return current
     }
 
-    const committed =
-      parsed.kind === 'empty'
-        ? null
-        : clampNumber(parsed.value, min.value, max.value)
+    let committed = parsed.kind === 'empty' ? null : parsed.value
+    if (committed !== null && toValue(options.outOfRange) !== 'keep') {
+      committed = clampNumber(committed, min.value, max.value)
+    }
     proposeValue(committed, target)
     return committed
   }
@@ -637,6 +653,27 @@ export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
   function decrement(): void {
     if (!isDisabled.value && !isReadonly.value) stepBy(-1)
   }
+
+  const { getHoldProps, isEndOfHold, stopHold } = useHoldToRepeat()
+  watch([isDisabled, isReadonly], stopHold)
+
+  function getButtonHandlers(
+    direction: 1 | -1,
+  ): Pick<GhostNumberInputButtonProps, 'onClick'> & HoldToRepeatProps {
+    const stepOnce = direction === 1 ? increment : decrement
+    return {
+      ...getHoldProps(() => {
+        const before = commitDraft()
+        stepOnce()
+        return () => value.value !== before
+      }),
+      onClick: (event) => {
+        if (!isEndOfHold(event) && !event.defaultPrevented) stepOnce()
+      },
+    }
+  }
+  const decrementHandlers = getButtonHandlers(-1)
+  const incrementHandlers = getButtonHandlers(1)
 
   function onFocus(): void {
     // Disabling a focused field can skip its blur event and strand a draft.
@@ -785,10 +822,7 @@ export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
       undefined,
     'aria-label': toValue(options.decrementLabel) ?? 'Decrease',
     'data-part': 'decrement',
-    onClick: (event: MouseEvent) => {
-      if (event.defaultPrevented) return
-      decrement()
-    },
+    ...decrementHandlers,
   }))
 
   const incrementProps = computed((): GhostNumberInputButtonProps => ({
@@ -802,10 +836,7 @@ export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
       undefined,
     'aria-label': toValue(options.incrementLabel) ?? 'Increase',
     'data-part': 'increment',
-    onClick: (event: MouseEvent) => {
-      if (event.defaultPrevented) return
-      increment()
-    },
+    ...incrementHandlers,
   }))
 
   return {

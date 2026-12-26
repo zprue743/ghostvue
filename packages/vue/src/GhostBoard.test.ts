@@ -1687,6 +1687,65 @@ describe('GhostBoard pointer drag', () => {
     })
   })
 
+  it('ends a drop over a column footer at the end of that column; a press on the footer starts nothing', async () => {
+    const harness = mountForDrag({
+      slots: {
+        columnFooter: ({ column }: { column: BoardColumn }) =>
+          h('div', { 'data-footer': column.id }, [
+            h('span', 'Add a card'),
+            h('button', { type: 'button' }, 'Add'),
+          ]),
+      },
+    })
+    // Below the last To do card, where the footer sits.
+    let pointerId = await startDrag('vue', 340, 620)
+    expect(indicators()).toEqual({
+      dragging: ['root', 'vue'],
+      target: ['todo'],
+      before: [],
+      end: ['todo'],
+    })
+    await drop(pointerId, 340, 620)
+    expect(harness.requestMove).toHaveBeenCalledTimes(1)
+    expect(harness.requestMove).toHaveBeenLastCalledWith({
+      cardId: 'vue',
+      fromColumnId: 'doing',
+      toColumnId: 'todo',
+      placement: { kind: 'end' },
+    })
+    at(harness.deferred, 0).resolve({ status: 'rejected', message: 'No.' })
+    await settle()
+
+    // An empty column with a footer: still its end.
+    pointerId = await startDrag('vue', 740, 620)
+    expect(indicators().end).toEqual(['done'])
+    pointer('pointercancel', window, { pointerId })
+    await settle()
+
+    // The footer is in no card, so a press on its text or button never drags.
+    for (const target of [
+      $('[data-footer="todo"] span'),
+      $('[data-footer="todo"] button'),
+    ]) {
+      if (!target) throw new Error('no footer content')
+      nextPointerId += 1
+      pointer('pointerdown', target, {
+        pointerId: nextPointerId,
+        clientX: 340,
+        clientY: 620,
+      })
+      await moveTo(nextPointerId, 540, 300)
+      expect(indicators()).toEqual(NONE)
+      pointer('pointerup', window, {
+        pointerId: nextPointerId,
+        clientX: 540,
+        clientY: 300,
+      })
+      await settle()
+    }
+    expect(harness.requestMove).toHaveBeenCalledTimes(1)
+  })
+
   it('offers no drag target without requestMove, on movable: false, while pending or open, or with pointerDrag: false', async () => {
     const unbound = mountForDrag({ requestMove: null })
     await startDrag('login', 540, 110)
@@ -2307,5 +2366,280 @@ describe('GhostBoard pointer drag', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('GhostBoard column footer', () => {
+  /*
+   * Spec board-additions-footer and its guardrails. The footer holds the
+   * application's quick-add form: it writes `cards` itself, keeps focus in
+   * its field and announces through the board, which creates nothing.
+   */
+  interface QuickAdd {
+    harness: Harness
+    field: (columnId: string) => HTMLInputElement
+    add: (columnId: string, title: string) => Promise<void>
+    added: string[]
+  }
+
+  function mountQuickAdd(options: HarnessOptions = {}): QuickAdd {
+    let nextId = 0
+    const added: string[] = []
+    const drafts = reactive<Record<string, string>>({})
+    const quickAdd = (column: BoardColumn) => {
+      const title = (drafts[column.id] ?? '').trim()
+      if (title === '') return
+      nextId += 1
+      const id = `new-${String(nextId)}`
+      added.push(id)
+      // A new array with one more record; existing records are reused.
+      harness.cards.value = [
+        ...harness.cards.value,
+        { id, columnId: column.id, title },
+      ]
+      drafts[column.id] = ''
+      const count = harness.cards.value.filter(
+        (card) => card.columnId === column.id,
+      ).length
+      harness
+        .board()
+        .announce(
+          `${title} added to ${column.title}, ${String(count)} of ${String(count)}.`,
+        )
+    }
+    const harness = mountBoard({
+      ...options,
+      slots: {
+        ...options.slots,
+        columnFooter: ({
+          column,
+          count,
+        }: {
+          column: BoardColumn
+          count: number
+        }) =>
+          h(
+            'form',
+            {
+              'data-quick-add': column.id,
+              'data-count': count,
+              onSubmit: (event: Event) => {
+                event.preventDefault()
+                quickAdd(column)
+              },
+            },
+            [
+              h('input', {
+                'aria-label': `New card in ${column.title}`,
+                value: drafts[column.id] ?? '',
+                onInput: (event: Event) => {
+                  drafts[column.id] = (event.target as HTMLInputElement).value
+                },
+              }),
+              h('button', { type: 'submit' }, 'Add'),
+            ],
+          ),
+      },
+    })
+    const field = (columnId: string) => {
+      const input = $(`[data-quick-add="${columnId}"] input`)
+      if (!(input instanceof HTMLInputElement)) {
+        throw new Error(`no quick-add field in ${columnId}`)
+      }
+      return input
+    }
+    const add = async (columnId: string, title: string) => {
+      const input = field(columnId)
+      input.focus()
+      input.value = title
+      input.dispatchEvent(new Event('input'))
+      input.form?.requestSubmit()
+      await settle()
+    }
+    return { harness, field, add, added }
+  }
+
+  const footers = () => $$('[data-part="column-footer"]')
+
+  it('renders no element and the same markup without the slot', async () => {
+    const plain = mountBoard()
+    const before = $('[data-part="region"]')?.innerHTML
+    expect(footers()).toEqual([])
+    for (const section of $$('[data-part="column"]')) {
+      expect(
+        [...section.children].map((el) => el.getAttribute('data-part')),
+      ).toEqual([
+        'column-heading',
+        section.hasAttribute('data-empty') ? 'column-empty' : 'cards',
+      ])
+    }
+    plain.wrapper.unmount()
+    mounted.splice(0)
+    document.body.innerHTML = ''
+    mountBoard()
+    await settle()
+    expect($('[data-part="region"]')?.innerHTML).toBe(before)
+  })
+
+  it('renders after the cards or the empty content of every column, outside the list', () => {
+    mountQuickAdd()
+    expect(footers()).toHaveLength(COLUMNS.length)
+    for (const section of $$('[data-part="column"]')) {
+      const id = section.dataset['columnId'] ?? ''
+      const parts = [...section.children].map((el) =>
+        el.getAttribute('data-part'),
+      )
+      expect(parts).toEqual([
+        'column-heading',
+        section.hasAttribute('data-empty') ? 'column-empty' : 'cards',
+        'column-footer',
+      ])
+      // The list holds only cards, so its count is the card count.
+      const list = section.querySelector('[data-part="cards"]')
+      expect(list?.children.length ?? 0).toBe(columnCards(id).length)
+      expect(list?.querySelector('[data-quick-add]') ?? null).toBeNull()
+      expect(
+        section
+          .querySelector('[data-part="column-footer"] [data-quick-add]')
+          ?.getAttribute('data-count'),
+      ).toBe(String(columnCards(id).length))
+    }
+    // The board adds no name, key or tab stop of its own.
+    for (const footer of footers()) {
+      expect(footer.attributes).toHaveLength(1)
+    }
+  })
+
+  it('quick add: keeps focus in the field, keeps every card element and requests nothing (trace 1)', async () => {
+    const { harness, field, add, added } = mountQuickAdd()
+    const records = Object.freeze(fixture().map((card) => Object.freeze(card)))
+    harness.cards.value = records
+    await settle()
+    const elements = new Map(
+      ['login', 'docs', 'auth'].map((id) => [id, cardEl(id)]),
+    )
+
+    await add('todo', 'Write tests')
+    expect(columnCards('todo')).toEqual(['login', 'docs', 'auth', 'new-1'])
+    expect(document.activeElement).toBe(field('todo'))
+    expect(field('todo').value).toBe('')
+    expect(rootStatus()?.textContent).toBe(
+      'Write tests added to To do, 4 of 4.',
+    )
+    expect(
+      $('[data-column-id="todo"] [data-part="column-count"]')?.textContent,
+    ).toBe('4 cards')
+    for (const [id, element] of elements) expect(cardEl(id)).toBe(element)
+    expect(harness.requestMove).not.toHaveBeenCalled()
+    expect(added).toEqual(['new-1'])
+    // The app replaced the array; its earlier records are untouched.
+    expect(records.map((card) => `${card.id}:${card.columnId}`)).toEqual(
+      fixture().map((card) => `${card.id}:${card.columnId}`),
+    )
+
+    // An empty title adds nothing and changes nothing.
+    await add('todo', '   ')
+    expect(columnCards('todo')).toEqual(['login', 'docs', 'auth', 'new-1'])
+    expect(added).toEqual(['new-1'])
+    expect(document.activeElement).toBe(field('todo'))
+  })
+
+  it('keeps the same footer and its focus when the first card replaces the empty content', async () => {
+    const { field, add } = mountQuickAdd()
+    const footer = $('[data-column-id="done"] [data-part="column-footer"]')
+    const input = field('done')
+    await add('done', 'Ship it')
+    expect(columnCards('done')).toEqual(['new-1'])
+    expect($('[data-column-id="done"]')?.hasAttribute('data-empty')).toBe(false)
+    expect($('[data-column-id="done"] [data-part="column-footer"]')).toBe(
+      footer,
+    )
+    expect(field('done')).toBe(input)
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('focusCard after nextTick moves focus to the added card', async () => {
+    const { harness, add } = mountQuickAdd()
+    await add('todo', 'Write tests')
+    await nextTick()
+    expect(harness.board().focusCard('new-1')).toBe(true)
+    expect(document.activeElement).toBe(moveButton('new-1'))
+  })
+
+  it('keeps focus on a footer control when the app reorders the columns', async () => {
+    const { harness, field } = mountQuickAdd()
+    const input = field('doing')
+    input.focus()
+    harness.columns.value = [...harness.columns.value].reverse()
+    await settle()
+    expect(
+      $$('[data-part="column"]').map((el) => el.dataset['columnId']),
+    ).toEqual(['done', 'doing', 'todo', 'triage'])
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('settles out-of-order outcomes around a quick add without moving focus or repeating a request', async () => {
+    const { harness, field, add } = mountQuickAdd()
+    await open('login')
+    await choose('column', 'Done')
+    await submit()
+    cancelButton()?.click()
+    await settle()
+    await open('docs')
+    await choose('column', 'In progress')
+    await submit()
+    cancelButton()?.click()
+    await settle()
+    expect(harness.requestMove).toHaveBeenCalledTimes(2)
+
+    // The user adds a card while both requests are outstanding.
+    await add('todo', 'Write tests')
+    const input = field('todo')
+    expect(document.activeElement).toBe(input)
+
+    // The later request is accepted first, then the earlier one is rejected.
+    const login = at(harness.deferred, 0)
+    const docs = at(harness.deferred, 1)
+    harness.cards.value = applyMove(harness.cards.value, docs.request)
+    docs.resolve({ status: 'accepted' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe(
+      'Update docs moved to In progress, 2 of 2.',
+    )
+    expect(columnCards('doing')).toEqual(['vue', 'docs'])
+    expect(columnCards('todo')).toEqual(['login', 'auth', 'new-1'])
+    expect(document.activeElement).toBe(input)
+
+    const beforeReject = harness.cards.value
+    login.resolve({ status: 'rejected', message: 'Login is locked.' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe('Login is locked.')
+    // The rejected card keeps its logical position; the records are the app's.
+    expect(harness.cards.value).toBe(beforeReject)
+    expect(columnCards('todo')).toEqual(['login', 'auth', 'new-1'])
+    expect(columnCards('done')).toEqual([])
+    expect(cardEl('login')?.hasAttribute('data-move-error')).toBe(true)
+    expect(document.activeElement).toBe(input)
+    expect(harness.requestMove).toHaveBeenCalledTimes(2)
+  })
+
+  it('a rejected move keeps the card, its focus and the records while the footer is present', async () => {
+    const { harness } = mountQuickAdd({
+      requestMove: () => ({ status: 'rejected', message: 'Done is frozen.' }),
+    })
+    const records = harness.cards.value
+    await open('login')
+    await choose('column', 'Done')
+    const confirm = confirmButton()
+    confirm?.focus()
+    await submit()
+    expect(harness.requestMove).toHaveBeenCalledTimes(1)
+    expect(dialog()).not.toBeNull()
+    expect(document.activeElement).toBe(confirm)
+    expect(harness.cards.value).toBe(records)
+    expect(columnCards('todo')).toEqual(['login', 'docs', 'auth'])
+    cancelButton()?.click()
+    await settle()
+    expect(document.activeElement).toBe(moveButton('login'))
   })
 })

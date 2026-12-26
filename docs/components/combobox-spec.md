@@ -28,6 +28,7 @@ manifests:
   - packages/themes/manifests/ghost-combobox.manifest.json
   - packages/themes/manifests/ghost-combobox-input.manifest.json
   - packages/themes/manifests/ghost-combobox-trigger.manifest.json
+  - packages/themes/manifests/ghost-combobox-content.manifest.json
 sections:
   purpose:
     applicable: true
@@ -293,7 +294,9 @@ selected option keeps `checked` while highlighted, style the highlight from
 `data-highlighted`, which is present on the highlighted option whatever its
 `data-state`.
 
-Open content stays mounted while closed with `hidden` / `inert` (options register).
+Content stays mounted while closed with `hidden` / `inert` (options register).
+`hidden` waits for its own [exit motion](/specs/presence#menu-list-exits), and the
+list keeps the options it showed until then.
 Floating and dismiss layers attach while open.
 
 Highlight: `activeOptionValue` drives `aria-activedescendant` on the input,
@@ -499,7 +502,8 @@ performance optimization for very large unvirtualized lists.
 Themed CSS uses `--ghost-*` tokens only (mirrors Select).
 Because DOM focus stays in the input, the themed highlighted option draws the
 focus-ring token inset, like a focused Select option; the muted highlight fill
-alone is under 3:1 against the panel and matches the checked fill.
+alone is under 3:1 against the panel and matches the checked fill. A checked
+option has a bar at its start edge, as in Select.
 Content merges consumer `class` (string, array, or object) and `style` with
 `ghost-combobox-content` and its floating position styles, portaled or inline.
 

@@ -31,6 +31,19 @@
     "export {\n  GhostCommandPaletteContent,\n  type GhostCommandPaletteContentElement,\n  type GhostCommandPaletteContentExposed,\n} from './ghost-command-palette-content'",
     "export {\n  GhostCommandPaletteTrigger,\n  GhostCommandPaletteTitle,\n  GhostCommandPaletteInput,\n  GhostCommandPaletteList,\n  GhostCommandPaletteItem,\n  GhostCommandPaletteGroup,\n  GhostCommandPaletteLabel,\n  GhostCommandPaletteEmpty,\n  GhostCommandPaletteSeparator,\n  useGhostCommandPalette,\n  useGhostCommandPaletteAsyncSearch,\n} from '@ghostvue/vue'"
   ],
+  "themes": {
+    "shared": [
+      "GhostCommandPaletteTrigger",
+      "GhostCommandPaletteTitle",
+      "GhostCommandPaletteInput",
+      "GhostCommandPaletteList",
+      "GhostCommandPaletteItem",
+      "GhostCommandPaletteGroup",
+      "GhostCommandPaletteLabel",
+      "GhostCommandPaletteEmpty",
+      "GhostCommandPaletteSeparator"
+    ]
+  },
   "examples": [
     {
       "id": "command-palette/basic",

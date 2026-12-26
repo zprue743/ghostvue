@@ -208,6 +208,64 @@ properties work with the [color-mode CSS](#highlighters) above.
 This recipe covers line numbers and highlighted lines only. Added and removed
 lines are not covered here.
 
+## Switch between files {#files}
+
+<GhostExample id="code-block/files" />
+
+A guide that spans several files can show them in one place: one
+[`GhostTabs`](./tabs.md) tab per file, and one `GhostCodeBlock` in each panel.
+There is no separate component for this, so every option of both parts stays
+available. The number and highlight markup is the one from
+[Number and highlight lines](#line-numbers).
+
+```vue
+<GhostTabs v-model="active">
+  <GhostTabsList aria-label="Files of the menu page">
+    <GhostTabsTrigger v-for="file in files" :key="file.name" :value="file.name">
+      {{ file.name }}
+    </GhostTabsTrigger>
+  </GhostTabsList>
+  <GhostTabsContent
+    v-for="file in files"
+    :key="file.name"
+    :value="file.name"
+    variant="plain"
+  >
+    <GhostCodeBlock
+      :code="file.code"
+      :title="`src/${file.name}`"
+      :language="file.language"
+      :fold-lines="file.foldLines"
+    />
+  </GhostTabsContent>
+</GhostTabs>
+```
+
+- **Name the tab list.** `aria-label` says what the files belong to. The tabs
+  have the [tab keys](./tabs.md#accessibility), and each block keeps its own
+  **Copy** button, which writes only its own file.
+- **Use the file name as the value and the key.** Line numbers, highlighted
+  lines and an open fold then stay with their file when the files change
+  order. An index would hand them to another file.
+- **Set `variant="plain"` on the panels.** The code block draws its own frame.
+- **Pick the next file yourself when one goes away.** `GhostTabs` never changes
+  `v-model` on its own, so closing the open file would leave no tab selected
+  and no code on screen. Set the value in the same step that removes the file,
+  and move focus to the new tab if the button that closed it can become
+  disabled:
+
+```ts
+async function closeFile() {
+  const index = files.value.findIndex((file) => file.name === active.value)
+  const next = files.value[index + 1] ?? files.value[index - 1]
+  if (!next) return
+  files.value = files.value.filter((file) => file.name !== active.value)
+  active.value = next.name
+  await nextTick()
+  focusActiveTab()
+}
+```
+
 ## Copy shell commands {#copy-text}
 
 <GhostExample id="code-block/shell" />
@@ -263,6 +321,9 @@ block with `line-height: normal`, or lines with taller glyphs (emoji, CJK), can
 show part of a line.
 
 ## Clipboard helper {#clipboard}
+
+For a plain copy button, use [`GhostCopyButton`](./copy-button.md), which
+includes the status element. This section is for controls you build yourself.
 
 <GhostExample id="code-block/copy-invite-link" />
 
@@ -493,7 +554,8 @@ the viewport.
   varies; it is part of the manual checks recorded before the component
   leaves `experimental`.
 - No line numbers, line highlighting, diff markers, word wrap or file tabs.
-  Compose `GhostTabs` around several blocks for tabs.
+  Compose `GhostTabs` around several blocks for tabs, as in
+  [Switch between files](#files).
 
 ## See also
 

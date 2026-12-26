@@ -14,7 +14,8 @@
     "export { useGhostQueryBuilder } from './use-ghost-query-builder'",
     "export {\n  defineQueryFields,\n  validateQueryExpression,\n} from './query-builder-model'",
     "export { matchQueryExpression } from './query-builder-match'",
-    "export type {\n  GhostQueryActionsSlotProps,\n  GhostQueryApplyEvent,\n  GhostQueryApplyResult,\n  GhostQueryBooleanOperator,\n  GhostQueryBuilderEmits,\n  GhostQueryBuilderExposed,\n  GhostQueryBuilderMessages,\n  GhostQueryBuilderProps,\n  GhostQueryBuilderSlots,\n  GhostQueryChoiceOperator,\n  GhostQueryChoiceOption,\n  GhostQueryDateOperator,\n  GhostQueryDeepReadonly,\n  GhostQueryDraft,\n  GhostQueryDraftGroup,\n  GhostQueryDraftNode,\n  GhostQueryDraftRule,\n  GhostQueryDraftValue,\n  GhostQueryDraftValueFor,\n  GhostQueryDraftValueForField,\n  GhostQueryDraftValueReadFor,\n  GhostQueryExpression,\n  GhostQueryField,\n  GhostQueryFieldBase,\n  GhostQueryFieldById,\n  GhostQueryFieldType,\n  GhostQueryFields,\n  GhostQueryGroup,\n  GhostQueryIssue,\n  GhostQueryIssueCode,\n  GhostQueryIssueContext,\n  GhostQueryMalformedReason,\n  GhostQueryMatchOptions,\n  GhostQueryNumberOperator,\n  GhostQueryOperatorList,\n  GhostQueryOperatorOf,\n  GhostQueryOperatorsByType,\n  GhostQueryOptionValueOf,\n  GhostQueryPositiveTextOperator,\n  GhostQueryPartialDateRange,\n  GhostQueryPartialNumberRange,\n  GhostQueryPresenceOperator,\n  GhostQueryRestoreResult,\n  GhostQueryRule,\n  GhostQueryRuleForField,\n  GhostQueryRuleForOperator,\n  GhostQueryStoredValue,\n  GhostQueryTextOperator,\n  GhostQueryValidationResult,\n  GhostQueryValue,\n  GhostQueryValueControlProps,\n  GhostQueryValueOf,\n  GhostQueryValueSlotProps,\n  GhostQueryValueSlotPropsFor,\n  GhostQueryValuelessOperator,\n  UseGhostQueryBuilderOptions,\n  UseGhostQueryBuilderReturn,\n} from './ghost-query-builder'"
+    "export { resolveQueryPeriod } from './query-builder-period'",
+    "export type {\n  GhostQueryActionsSlotProps,\n  GhostQueryApplyEvent,\n  GhostQueryApplyResult,\n  GhostQueryBooleanOperator,\n  GhostQueryBuilderEmits,\n  GhostQueryBuilderExposed,\n  GhostQueryBuilderMessages,\n  GhostQueryBuilderProps,\n  GhostQueryBuilderSlots,\n  GhostQueryChoiceOperator,\n  GhostQueryChoiceOption,\n  GhostQueryDateOperator,\n  GhostQueryDeepReadonly,\n  GhostQueryDraft,\n  GhostQueryDraftGroup,\n  GhostQueryDraftNode,\n  GhostQueryDraftRule,\n  GhostQueryDraftValue,\n  GhostQueryDraftValueFor,\n  GhostQueryDraftValueForField,\n  GhostQueryDraftValueReadFor,\n  GhostQueryExpression,\n  GhostQueryField,\n  GhostQueryFieldBase,\n  GhostQueryFieldById,\n  GhostQueryFieldType,\n  GhostQueryFields,\n  GhostQueryGroup,\n  GhostQueryIssue,\n  GhostQueryIssueCode,\n  GhostQueryIssueContext,\n  GhostQueryMalformedReason,\n  GhostQueryMatchOptions,\n  GhostQueryNumberOperator,\n  GhostQueryOperatorList,\n  GhostQueryOperatorOf,\n  GhostQueryOperatorsByType,\n  GhostQueryOptionValueOf,\n  GhostQueryPositiveTextOperator,\n  GhostQueryPartialDateRange,\n  GhostQueryPartialNumberRange,\n  GhostQueryPeriod,\n  GhostQueryPeriodOperator,\n  GhostQueryPresenceOperator,\n  GhostQueryRestoreResult,\n  GhostQueryRule,\n  GhostQueryRuleForField,\n  GhostQueryRuleForOperator,\n  GhostQueryStoredValue,\n  GhostQueryTagOperator,\n  GhostQueryTextOperator,\n  GhostQueryValidationResult,\n  GhostQueryValue,\n  GhostQueryValueControlProps,\n  GhostQueryValueOf,\n  GhostQueryValueSlotProps,\n  GhostQueryValueSlotPropsFor,\n  GhostQueryValuelessOperator,\n  UseGhostQueryBuilderOptions,\n  UseGhostQueryBuilderReturn,\n} from './ghost-query-builder'"
   ],
   "examples": [
     {
@@ -33,6 +34,12 @@
       "id": "query-builder/themed-custom-editor",
       "title": "Themed person lookup editor",
       "description": "In a builder themed by the opt-in recipes/query-builder.css stylesheet, the `value` slot renders a themed GhostCombobox that searches a team directory for the Assignee and Reviewer fields. Typed text that is not a chosen person blocks Apply as pending; Title keeps the built-in editor.",
+      "layer": "themed"
+    },
+    {
+      "id": "query-builder/people-filter",
+      "title": "Search people the app loads",
+      "description": "The Assignee field sets partialOptions and starts with no loaded people. A themed GhostCombobox in the `value` slot searches a slow directory for several people, ignores a late answer, and shows a failed search. A saved filter applies by id at once, and its names appear when they have loaded.",
       "layer": "themed"
     },
     {

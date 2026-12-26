@@ -28,44 +28,27 @@ export interface GhostAvatarImageProps {
   onError: () => void
 }
 
-/** First Unicode code point in a word (avoids splitting surrogate pairs). */
-function firstGrapheme(word: string): string {
-  return Array.from(word)[0] ?? ''
-}
-
-/** First two code points in a word. */
-function firstTwoGraphemes(word: string): string {
-  return Array.from(word).slice(0, 2).join('')
-}
-
 /**
- * A word can supply an initial only if it contains a letter, a number, or a
- * pictographic emoji. Standalone separators such as `&`, `+`, `-`, `/` or `·`
- * ("Lumen & Daughter") are skipped so they never become an initial.
- * Extended_Pictographic is included because emoji words already supplied
- * initials ("😀 Smith" gives "😀S") and avatars keep that behavior. Keycap
- * bases such as `#` and `*` are not pictographic, so they are still skipped.
+ * One initial: a flag, letter, number or emoji with the marks, emoji
+ * modifiers, joined emoji and subdivision flag tags that belong to it. A
+ * fixed pattern and not `Intl.Segmenter`, because a server and a browser of
+ * which only one has it would render different initials.
  */
-const INITIALS_WORD_PATTERN = /[\p{L}\p{N}\p{Extended_Pictographic}]/u
+const INITIAL_PATTERN =
+  /(?:\p{RI}{2}|[\p{L}\p{N}\p{Extended_Pictographic}])(?:[\p{M}\p{Emoji_Modifier}\u{E0020}-\u{E007F}]|\u200D\p{Extended_Pictographic})*/gu
 
 /**
- * Derive up to two uppercase initials from a display name. Words without a
- * letter, number, or emoji are ignored; returns `''` when none remain so the
- * host's fallback content decides what shows.
+ * Derive up to two uppercase initials from a display name, from its first two
+ * words that have a letter, number, or emoji. Other characters are skipped.
+ * Returns `''` when no word has one, so the host's fallback content decides
+ * what shows.
  */
 export function deriveGhostAvatarInitials(name: string): string {
-  const parts = name
-    .trim()
+  const [first = [], second] = name
     .split(/\s+/)
-    .filter((part) => INITIALS_WORD_PATTERN.test(part))
-  if (parts.length === 0) return ''
-  if (parts.length >= 2) {
-    return (
-      firstGrapheme(parts[0] ?? '') + firstGrapheme(parts[1] ?? '')
-    ).toLocaleUpperCase()
-  }
-
-  return firstTwoGraphemes(parts[0] ?? '').toLocaleUpperCase()
+    .map((word) => word.match(INITIAL_PATTERN) ?? [])
+    .filter((initials) => initials.length > 0)
+  return [first[0], second ? second[0] : first[1]].join('').toUpperCase()
 }
 
 // Trim like the probe does: a whitespace-only `src` is no image, so it must
@@ -93,11 +76,17 @@ function detachProbeHandlers(image: ProbeImage): void {
  * `data-state="loading"` and no `<img>`.
  */
 export function useGhostAvatar(options: UseGhostAvatarOptions = {}): {
+  /** Loading state of the image. */
   imageStatus: Ref<GhostAvatarImageStatus>
+  /** Whether to render the image. */
   showImage: ComputedRef<boolean>
+  /** Whether to render the fallback. */
   showFallback: ComputedRef<boolean>
+  /** Initials taken from the name. */
   initials: ComputedRef<string>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostAvatarRootProps>
+  /** Attributes and listeners for the image, or null without a source. */
   imageProps: ComputedRef<GhostAvatarImageProps | null>
 } {
   const imageStatus = ref<GhostAvatarImageStatus>(

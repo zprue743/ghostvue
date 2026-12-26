@@ -33,8 +33,8 @@ import type {
 
 /*
  * The model reads only the value, identity, and editing fields of
- * `DataGridColumnDef` (`accessorKey`, `accessorFn`, `editable`,
- * `toDraftText`); render fields belong to `useGhostDataGrid`.
+ * `DataGridColumnDef` (`accessorKey`, `accessorFn`, `controls`,
+ * `editable`, `toDraftText`); render fields belong to `useGhostDataGrid`.
  */
 export type {
   DataGridCellError,
@@ -238,7 +238,8 @@ export function useDataGridEditModel<TData>(
   const isEditable = (cell: DataGridCellKey): boolean => {
     const resolved = resolve(cell)
     if (!resolved) return false
-    const { editable } = resolved.column
+    const { controls, editable } = resolved.column
+    if (controls) return false
     return typeof editable === 'function'
       ? editable(resolved.entry.row, resolved.entry.rowId)
       : editable === true

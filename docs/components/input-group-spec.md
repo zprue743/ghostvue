@@ -3,12 +3,18 @@ schemaVersion: 1.0.0
 component: GhostInputGroup
 components:
   - GhostInputGroup
+  - GhostInputGroupText
 packages:
+  - '@ghostvue/vue'
   - '@ghostvue/themes'
 specStatus: approved
 approval:
   evidence: 'On 2026-11-29 the requester for issue #465 approved this design in the task conversation for PR #560: “approved, go with your recommendations on all three”. This covers the themed documentation recipe with no new exports, adjacent parts that keep their own border and focus ring, and a clear button in the Tab order. zprue743 approved the component amendment (GhostInputGroup and GhostInputGroupText) on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-input-group.manifest.json
+  - packages/vue/manifests/ghost-input-group-text.manifest.json
+  - packages/themes/manifests/ghost-input-group.manifest.json
+  - packages/themes/manifests/ghost-input-group-text.manifest.json
 sections:
   purpose:
     applicable: true
@@ -43,8 +49,7 @@ unresolvedQuestions: []
 
 **Status:** The recipe below is approved and shipped. The
 [component amendment](#input-group-component-amendment) at the end was
-approved on 2026-12-25 for `0.9.0` and is not built yet. Until it ships, the recipe
-is what consumers have.
+approved on 2026-12-25 for `0.9.0` and adds the components.
 
 ## Purpose and user problems
 

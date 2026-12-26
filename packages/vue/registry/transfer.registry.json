@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "transfer",
+  "docs": {
+    "title": "GhostTransfer",
+    "specStatus": "approved",
+    "link": "/components/transfer",
+    "specLink": "/specs/transfer",
+    "category": "forms",
+    "sidebarLabel": "Transfer"
+  },
+  "vueBarrel": [
+    "export { default as GhostTransfer } from './GhostTransfer.vue'",
+    "export type {\n  GhostTransferExposed,\n  GhostTransferItem,\n  GhostTransferItemSlotProps,\n  GhostTransferMessages,\n  GhostTransferProps,\n  GhostTransferSide,\n  GhostTransferSlots,\n} from './ghost-transfer'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostTransfer,\n  type GhostTransferExposed,\n  type GhostTransferItem,\n  type GhostTransferItemSlotProps,\n  type GhostTransferMessages,\n  type GhostTransferProps,\n  type GhostTransferSide,\n  type GhostTransferSize,\n  type GhostTransferSlots,\n} from './ghost-transfer'"
+  ],
+  "examples": [
+    {
+      "id": "transfer/permissions",
+      "title": "Permissions",
+      "description": "Two lists side by side, with one permission that cannot be taken away.",
+      "layer": "themed"
+    },
+    {
+      "id": "transfer/team-members",
+      "title": "Filtered members",
+      "description": "A filter above each list, and two lines per person from the item slot.",
+      "layer": "themed"
+    },
+    {
+      "id": "transfer/form",
+      "title": "In a form",
+      "description": "The chosen reports submit under one name, and a reset restores the first choice.",
+      "layer": "themed"
+    },
+    {
+      "id": "transfer/headless",
+      "title": "Headless transfer",
+      "description": "The same lists and buttons with your own CSS.",
+      "layer": "headless"
+    }
+  ]
+}

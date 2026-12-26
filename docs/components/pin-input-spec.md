@@ -9,7 +9,9 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-pin-input.manifest.json
+  - packages/themes/manifests/ghost-pin-input.manifest.json
 sections:
   purpose:
     applicable: true
@@ -43,7 +45,7 @@ unresolvedQuestions: []
 # GhostPinInput specification
 
 **Status:** Approved on 2026-12-25 by zprue743 for `0.9.0` (see
-[Approval](#approval)). Not built yet.
+[Approval](#approval)).
 
 **Related:** [GhostInput](/specs/input) and
 [GhostPasswordInput](/specs/password-input).

@@ -33,7 +33,7 @@ export function buildSystemPrompt(condition) {
   if (condition === 'docs+mcp') {
     return [
       ...shared,
-      'You have access to the `@ghostvue/mcp` server tools (`list_components`, `get_component`, `get_examples`, `search_docs`, `get_tokens`). Inspect component manifests and working examples before writing code.',
+      'You have access to the `@ghostvue/mcp` server tools (`list_components`, `get_component`, `get_examples`, `search_docs`, `get_doc`, `get_tokens`). Inspect component manifests and working examples before writing code.',
     ].join('\n')
   }
   return [

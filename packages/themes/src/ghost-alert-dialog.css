@@ -1,0 +1,96 @@
+/*
+ * Themed GhostAlertDialog. The surface and backdrop come from ghost-dialog.css
+ * and the buttons from ghost-button.css; this file sets the tone of the confirm
+ * button and lays out the parts between them.
+ *
+ * The surface is also a `.ghost-themed-scope`, so its buttons are themed when it
+ * is portaled out of the theme. That class is laid out as `display: contents`,
+ * which the first two rules undo with a class selector of their own.
+ */
+@layer ghostvue-theme {
+  .ghost-alert-dialog-content[data-themed] {
+    display: grid;
+  }
+
+  @media print {
+    .ghost-alert-dialog-content[data-themed] {
+      display: none;
+    }
+  }
+
+  :where(
+    .ghost-theme .ghost-alert-dialog-content,
+    .ghost-themed-scope .ghost-alert-dialog-content,
+    .ghost-alert-dialog-content[data-themed]
+  ) {
+    & > :where([data-part='body']) {
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      min-inline-size: 0;
+    }
+
+    & > :where([data-part='error']) {
+      color: var(--ghost-status-danger-fg);
+      font-size: var(--ghost-type-size-sm);
+      line-height: var(--ghost-type-line-normal);
+      overflow-wrap: anywhere;
+    }
+
+    /*
+     * The empty alert stays in the accessibility tree, so its text is announced
+     * when it arrives. Only its share of the grid gap is taken back.
+     */
+    & > :where([data-part='error']:empty) {
+      margin-block-start: calc(-1 * var(--ghost-space-gap-md));
+    }
+
+    & > :where([data-part='actions']) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-sm);
+      justify-content: flex-end;
+    }
+
+    & > :where([data-part='actions']) > :where([data-part='cancel']) {
+      --ghost-button-background: transparent;
+      --ghost-button-border-color: var(--ghost-action-neutral-border);
+      --ghost-button-foreground: var(--ghost-action-neutral-bg);
+      --ghost-button-fill: none;
+      --ghost-button-shadow: none;
+    }
+
+    @media (max-width: 30rem) {
+      & > :where([data-part='actions']) {
+        align-items: stretch;
+        flex-direction: column;
+      }
+    }
+  }
+
+  /* No data-tone is the default, danger. Accent is the button's own look. */
+  :where(
+      .ghost-theme .ghost-alert-dialog-content,
+      .ghost-themed-scope .ghost-alert-dialog-content,
+      .ghost-alert-dialog-content[data-themed]
+    ):where(:not([data-tone]))
+    > :where([data-part='actions'])
+    > :where([data-part='confirm']) {
+    --ghost-button-background: var(--ghost-action-danger-bg);
+    --ghost-button-border-color: var(--ghost-action-danger-border);
+    --ghost-button-foreground: var(--ghost-action-danger-fg);
+    --ghost-button-fill: var(--ghost-gradient-action-danger);
+  }
+
+  :where(
+      .ghost-theme .ghost-alert-dialog-content,
+      .ghost-themed-scope .ghost-alert-dialog-content,
+      .ghost-alert-dialog-content[data-themed]
+    ):where([data-tone='neutral'])
+    > :where([data-part='actions'])
+    > :where([data-part='confirm']) {
+    --ghost-button-background: var(--ghost-action-neutral-bg);
+    --ghost-button-border-color: var(--ghost-action-neutral-border);
+    --ghost-button-foreground: var(--ghost-action-neutral-fg);
+    --ghost-button-fill: var(--ghost-gradient-action-neutral);
+  }
+}

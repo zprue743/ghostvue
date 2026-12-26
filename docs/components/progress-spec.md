@@ -74,8 +74,8 @@ unready layout. This primitive does not replace either.
 - It is not a compact spinner, skeleton, toast, or live-region manager. Those
   are separate primitives (`GhostSpinner`, `GhostSkeleton`, `GhostToast`).
 - It is not a slider, meter, or range input. Users cannot change `value`.
-  Measurement of a static quantity (disk used, score) belongs to a later
-  `GhostMeter` if one is needed; this role is task progress.
+  Measurement of a static quantity (disk used, score) belongs to
+  [`GhostMeter`](/specs/meter); this role is task progress.
 - It does not generate ids (`useGhostId` is unused) and has no
   controlled/uncontrolled model (`useControllableState` is unused). `value` is
   a one-way prop; there is no `v-model`.
@@ -446,7 +446,8 @@ None blocking.
 - **Native `<progress>`.** Rejected for this primitive; see Public API. Revisit
   only if a future UA makes the fill a restyleable child that can carry
   `data-part="indicator"` without a wrapper.
-- **Meter.** Deferred. APG Meter is a different role.
+- **Meter.** APG Meter is a different role, built separately as
+  [`GhostMeter`](/specs/meter).
 - **Circular / vertical.** Deferred. Horizontal track is the smallest complete
   indicator for GHO-90.
 - **Reduced-motion pulse trough for existing tones.** Non-blocking, recorded
@@ -473,9 +474,8 @@ already takes `success` and `warning`; a bar next to a status badge should be
 able to match it.
 
 The amendment stays within task progress. A bounded quantity such as storage
-used against a quota is a meter, not a progressbar, and stays with the
-deferred `GhostMeter` (see
-[Open architectural questions](#open-architectural-questions)).
+used against a quota is a meter, not a progressbar, and belongs to
+[`GhostMeter`](/specs/meter).
 
 ### Proposed public API
 

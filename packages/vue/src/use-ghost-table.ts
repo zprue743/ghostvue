@@ -28,9 +28,9 @@ const partClass: Record<Exclude<GhostTablePart, 'scroll-container'>, string> = {
   cell: 'ghost-table-cell',
 }
 
-function tablePartProps(
-  part: Exclude<GhostTablePart, 'root' | 'scroll-container'>,
-) {
+function tablePartProps<
+  Part extends Exclude<GhostTablePart, 'root' | 'scroll-container'>,
+>(part: Part): ComputedRef<{ class: string; 'data-part': Part }> {
   return computed(() => ({
     class: partClass[part],
     'data-part': part,
@@ -93,7 +93,9 @@ export interface GhostTableScrollContainerProps {
  */
 export function useGhostTable(options: UseGhostTableOptions = {}): {
   containHorizontal: ComputedRef<boolean>
+  /** Attributes for the table element. */
   tableProps: ComputedRef<GhostTableRootProps>
+  /** Attributes for the scrolling element around the table. */
   scrollContainerProps: ComputedRef<GhostTableScrollContainerProps>
 } {
   const containHorizontal = computed(() =>
@@ -126,24 +128,44 @@ export function useGhostTable(options: UseGhostTableOptions = {}): {
   return { containHorizontal, tableProps, scrollContainerProps }
 }
 
+/** Styling hooks for a table `caption` element. */
 export function useGhostTableCaption() {
-  return { rootProps: tablePartProps('caption') }
+  return {
+    /** Attributes for the root element. */
+    rootProps: tablePartProps('caption'),
+  }
 }
 
+/** Styling hooks for a table `thead` element. */
 export function useGhostTableHead() {
-  return { rootProps: tablePartProps('head') }
+  return {
+    /** Attributes for the root element. */
+    rootProps: tablePartProps('head'),
+  }
 }
 
+/** Styling hooks for a table `tbody` element. */
 export function useGhostTableBody() {
-  return { rootProps: tablePartProps('body') }
+  return {
+    /** Attributes for the root element. */
+    rootProps: tablePartProps('body'),
+  }
 }
 
+/** Styling hooks for a table `tfoot` element. */
 export function useGhostTableFoot() {
-  return { rootProps: tablePartProps('foot') }
+  return {
+    /** Attributes for the root element. */
+    rootProps: tablePartProps('foot'),
+  }
 }
 
+/** Styling hooks for a table `tr` element. */
 export function useGhostTableRow() {
-  return { rootProps: tablePartProps('row') }
+  return {
+    /** Attributes for the root element. */
+    rootProps: tablePartProps('row'),
+  }
 }
 
 export interface GhostTableHeaderCellRootProps {
@@ -152,9 +174,11 @@ export interface GhostTableHeaderCellRootProps {
   scope?: GhostTableHeaderScope
 }
 
+/** Styling hooks and `scope` for a table `th` element. */
 export function useGhostTableHeaderCell(
   options: UseGhostTableHeaderCellOptions = {},
 ): {
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostTableHeaderCellRootProps>
 } {
   const rootProps = computed((): GhostTableHeaderCellRootProps => {
@@ -172,6 +196,10 @@ export function useGhostTableHeaderCell(
   return { rootProps }
 }
 
+/** Styling hooks for a table `td` element. */
 export function useGhostTableCell() {
-  return { rootProps: tablePartProps('cell') }
+  return {
+    /** Attributes for the root element. */
+    rootProps: tablePartProps('cell'),
+  }
 }

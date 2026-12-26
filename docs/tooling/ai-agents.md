@@ -25,11 +25,11 @@ prints it).
 [Model Context Protocol](https://modelcontextprotocol.io/) server. It installs
 one executable, `ghostvue-mcp`, which speaks MCP over stdio, needs Node 22 or
 later, and makes no network requests: every answer comes from data bundled in
-the package. It exposes five read-only tools: `list_components` and
+the package. It exposes six read-only tools: `list_components` and
 `get_component` for component manifests (props, models, events, slots, styling
 hooks, and accessibility), `get_examples` for the `.vue` source of the docs
-examples, `search_docs` for the published docs pages, and `get_tokens` for
-design tokens. The [generated tool list](./mcp-server.md#what-ships-in-v1) in
+examples, `search_docs` to find a docs page, `get_doc` to read it, and
+`get_tokens` for design tokens. The [generated tool list](./mcp-server.md#what-ships-in-v1) in
 the MCP server reference is the authoritative list, built from the server
 source by `pnpm docs:api`.
 
@@ -245,11 +245,9 @@ example. Here is that path for one feature request:
    { "name": "list_components", "arguments": { "query": "collapsible" } }
    ```
 
-   The rows include `GhostCollapsible` twice, once per package, plus its
-   `GhostCollapsibleTrigger` and `GhostCollapsibleContent` parts. Components
-   that only mention collapsing in their description, such as
-   `GhostAccordion`, match too. The app is themed, so the agent picks the
-   `@ghostvue/themes` row. Its `exampleIds` already name the themed examples.
+   `GhostCollapsible` comes first, followed by its parts and by components that
+   mention the word in their description. `packages` says which packages export
+   it. The app is themed, so the agent continues with `@ghostvue/themes`.
 
 2. **Read the contract.** Ask for the component from the package the app
    imports:
@@ -267,7 +265,7 @@ example. Here is that path for one feature request:
    the import specifier. The same call with `GhostCollapsibleTrigger` or
    `GhostCollapsibleContent` returns each part's contract.
 
-3. **Read one example.** The `exampleIds` from step 1 include
+3. **Read one example.** The manifest's `examples` include
    `collapsible/release-notes`, which matches the request. Fetch that one by
    its id:
 
@@ -281,24 +279,23 @@ example. Here is that path for one feature request:
    The result is one example with its `.vue` source.
 
 When no id clearly fits the request, list the titles and descriptions first,
-without source, then fetch the one that fits by its id:
+then fetch the one that fits by its id:
 
 ```json
 {
   "name": "get_examples",
-  "arguments": { "component": "collapsible", "includeSource": false }
+  "arguments": { "component": "GhostCollapsible" }
 }
 ```
 
-`component` is the `examples/` directory name, `collapsible`, not the manifest
-family `ghost-collapsible`. Without `"includeSource": false`, the same call
-returns the source of every example for the component. That fills the agent's
-context with code it does not need, so ask for it only to compare them all.
+The list has no source. `"includeSource": true` adds the source of every
+example for the component, which fills the agent's context with code it does not
+need, so ask for it only to compare them all.
 
 The agent then writes the section from the example and the contract, and
 runs the [ESLint plugin](#eslint-plugin) to catch any name it got wrong. Use
-`search_docs` for guides, such as theming or SSR, and `get_tokens` when a
-change needs design tokens.
+`search_docs` to find a guide, such as theming or SSR, `get_doc` with the link
+of the best hit to read it, and `get_tokens` when a change needs design tokens.
 
 ## `llms.txt` and `llms-full.txt`
 
@@ -313,8 +310,9 @@ of the docs site:
 Use them with agents that can neither attach an MCP server nor run
 [commands](#without-an-mcp-host): add the `llms-full.txt` URL as
 a docs source, or attach the file to the conversation. `search_docs` searches
-the same pages (minus internal planning documents), so an agent gets the same
-answers either way. The
+the same pages (minus internal planning documents) and `get_doc` returns them
+in parts, so an agent gets the same answers either way. By default the search
+leaves out specifications and contributor guides. The
 files describe the docs as published, which may be ahead of the version you
 have installed; the MCP server and manifests are pinned to your version.
 
@@ -334,7 +332,10 @@ import headless from '@ghostvue/vue/manifest.json' with { type: 'json' }
 import themed from '@ghostvue/themes/manifest.json' with { type: 'json' }
 ```
 
-Both files are manifest collections. The schemas they follow ship in
+Both files are manifest collections. Besides the manifests, each lists the
+components its package exports and the paths to import them from, and the
+headless one lists every public composable with its signature, options and
+result. The schemas they follow ship in
 `@ghostvue/core`:
 
 - `@ghostvue/core/manifest.schema.json` for one manifest
@@ -398,14 +399,14 @@ wrappers (with `variant`, `tone`, and `size` props) from `@ghostvue/themes`.
 - Before using a GhostVue component, read its contract with the `ghostvue`
   MCP server: `list_components` to find it, `get_component` for props, slots,
   `v-model` bindings, events, styling hooks, and accessibility notes. Use
-  `search_docs` for guides and `get_tokens` for design tokens. Without the MCP
+  `search_docs` and `get_doc` for guides and `get_tokens` for design tokens. Without the MCP
   server, run the same lookups as commands, such as
   `pnpm exec ghostvue-mcp get-component GhostButton` (`--help` lists them). Do
   not read files inside `node_modules/@ghostvue/mcp`.
-- For working usage, pick one id from the component's `exampleIds` and call
+- For working usage, pick one id from the manifest's `examples` and call
   `get_examples` with that `id`. If no id clearly fits, call it with
-  `component` and `includeSource: false` to read the descriptions first. Do
-  not fetch the source of every example.
+  `component` to read the descriptions first. Do not fetch the source of every
+  example.
 - On the first lookup, pass the installed `@ghostvue/vue` version as
   `expectedGhostvueVersion`. If it fails with `VERSION_MISMATCH`, say that the
   MCP server version needs to match the app instead of guessing.

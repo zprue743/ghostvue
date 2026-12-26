@@ -8,6 +8,7 @@ import {
   type WritableComputedRef,
 } from 'vue'
 
+import { isInDisabledFieldset } from './disabled-fieldset'
 import { useControllableState } from './use-controllable-state'
 import type {
   GhostSliderOrientation,
@@ -159,20 +160,33 @@ function normalizeSeed(
  */
 export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   value: WritableComputedRef<GhostSliderValue>
+  /** Whether it has two thumbs. */
   isRange: ComputedRef<boolean>
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
   orientation: ComputedRef<GhostSliderOrientation>
+  /** Text direction in use. */
   dir: ComputedRef<'ltr' | 'rtl'>
+  /** Lowest and highest value. */
   bounds: ComputedRef<{ min: number; max: number }>
   step: ComputedRef<number>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostSliderRootProps>
+  /** Attributes and listeners for the track. */
   trackProps: ComputedRef<GhostSliderTrackProps>
+  /** Attributes for the filled part of the track. */
   rangeProps: ComputedRef<GhostSliderRangeProps>
+  /** Attributes and listeners for each thumb. */
   thumbProps: ComputedRef<GhostSliderThumbProps[]>
+  /** Attributes for the hidden input of each thumb. */
   inputProps: ComputedRef<GhostSliderInputProps[]>
+  /** Sets the value of one thumb. */
   setThumbValue: (index: 0 | 1, next: number) => void
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
+  /** Moves focus to a thumb. */
   focusThumb: (index?: 0 | 1) => void
+  /** Removes focus from the focused thumb. */
   blurActiveThumb: () => void
 } {
   const isRange = computed(() => Boolean(toValue(options.range)))
@@ -249,24 +263,12 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   const inDisabledFieldset = shallowRef(false)
 
   /**
-   * True inside `<fieldset disabled>`, except in its first `<legend>`. The
-   * thumbs are not form controls, so the browser does not disable them, and the
-   * slot may hold other form controls, so no input speaks for the slider.
+   * The thumbs are not form controls, so a disabled fieldset does not disable
+   * them, and the slot may hold other form controls, so no input speaks for the
+   * slider. Reads the fieldsets again: a slider can move into one unobserved.
    */
-  function isFieldsetDisabled(): boolean {
-    const root = toValue(options.root)
-    let fieldset = root?.closest('fieldset[disabled]')
-    while (fieldset) {
-      const legend = fieldset.querySelector(':scope > legend')
-      if (!legend?.contains(root ?? null)) return true
-      fieldset = fieldset.parentElement?.closest('fieldset[disabled]')
-    }
-    return false
-  }
-
-  /** Reads the fieldsets again: a slider can move into one unobserved. */
   function ignoresInput(): boolean {
-    inDisabledFieldset.value = isFieldsetDisabled()
+    inDisabledFieldset.value = isInDisabledFieldset(toValue(options.root))
     return isDisabled.value || inDisabledFieldset.value
   }
 

@@ -3,6 +3,12 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref, type Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import GhostCombobox from './GhostCombobox.vue'
+import GhostComboboxContent from './GhostComboboxContent.vue'
+import GhostComboboxEmpty from './GhostComboboxEmpty.vue'
+import GhostComboboxGroup from './GhostComboboxGroup.vue'
+import GhostComboboxInput from './GhostComboboxInput.vue'
+import GhostComboboxOption from './GhostComboboxOption.vue'
 import GhostCommandPalette from './GhostCommandPalette.vue'
 import GhostCommandPaletteContent from './GhostCommandPaletteContent.vue'
 import GhostCommandPaletteInput from './GhostCommandPaletteInput.vue'
@@ -33,6 +39,10 @@ import GhostMenubarTrigger from './GhostMenubarTrigger.vue'
 import GhostPopover from './GhostPopover.vue'
 import GhostPopoverContent from './GhostPopoverContent.vue'
 import GhostPopoverTrigger from './GhostPopoverTrigger.vue'
+import GhostSelect from './GhostSelect.vue'
+import GhostSelectContent from './GhostSelectContent.vue'
+import GhostSelectOption from './GhostSelectOption.vue'
+import GhostSelectTrigger from './GhostSelectTrigger.vue'
 import GhostSubmenu from './GhostSubmenu.vue'
 import GhostSubmenuContent from './GhostSubmenuContent.vue'
 import GhostSubmenuTrigger from './GhostSubmenuTrigger.vue'
@@ -640,4 +650,88 @@ describe('menu exits', () => {
     expect(query('.edit-menu')).toBeNull()
     expectExiting(query('.file-menu'))
   })
+})
+
+describe('list exits', () => {
+  it('a select list delays only `hidden` and the move out of the portal', async () => {
+    const open = ref(true)
+    mountAttached(
+      defineComponent({
+        setup: () => () =>
+          h(GhostSelect, { open: open.value, defaultValue: 'a' }, () => [
+            h(GhostSelectTrigger, () => 'Pick'),
+            h(GhostSelectContent, { class: 'list' }, () =>
+              h(GhostSelectOption, { value: 'a' }, () => 'A'),
+            ),
+          ]),
+      }),
+    )
+    await flushPromises()
+    const list = query('.list')
+    const option = query('[role="option"]')
+    animatedSelector = '.list[data-state="closed"]'
+    open.value = false
+    await flushPromises()
+    expectExiting(list)
+    expect(list?.hasAttribute('inert')).toBe(true)
+    expect(list?.hidden).toBe(false)
+    expect(list?.parentElement).toBe(document.body)
+    await finishExits()
+    expect(list?.isConnected).toBe(true)
+    expect(list?.hidden).toBe(true)
+    expect(list?.hasAttribute('inert')).toBe(false)
+    expect(list?.parentElement).not.toBe(document.body)
+    expect(query('[role="option"]')).toBe(option)
+  })
+
+  for (const grouped of [false, true]) {
+    it(`a combobox list holds its options while it exits (${grouped ? 'grouped' : 'direct'})`, async () => {
+      const open = ref(true)
+      const shown = ref(['a', 'b'])
+      const options = () =>
+        shown.value.map((value) =>
+          h(GhostComboboxOption, { key: value, value }, () => value),
+        )
+      mountAttached(
+        defineComponent({
+          setup: () => () =>
+            h(GhostCombobox, { open: open.value }, () => [
+              h(GhostComboboxInput),
+              h(GhostComboboxContent, { class: 'list' }, () => [
+                grouped ? h(GhostComboboxGroup, options) : options(),
+                h(GhostComboboxEmpty, () => 'Nothing'),
+              ]),
+            ]),
+        }),
+      )
+      await flushPromises()
+      const rendered = () =>
+        [...document.querySelectorAll('[role="option"]')].map(
+          (option) => option.textContent,
+        )
+      const close = async (next: string[]) => {
+        shown.value = next
+        open.value = false
+        await flushPromises()
+      }
+      animatedSelector = '.list[data-state="closed"]'
+      await close(['a', 'b', 'c'])
+      expect(rendered()).toEqual(['a', 'b'])
+      await finishExits()
+      expect(rendered()).toEqual(['a', 'b', 'c'])
+
+      open.value = true
+      await flushPromises()
+      await close(['c'])
+      expect(rendered()).toEqual(['a', 'b', 'c'])
+      open.value = true
+      await flushPromises()
+      expect(rendered()).toEqual(['c'])
+
+      // Without motion the list renders the current options at once.
+      animatedSelector = ''
+      await close(['a'])
+      expect(rendered()).toEqual(['a'])
+    })
+  }
 })

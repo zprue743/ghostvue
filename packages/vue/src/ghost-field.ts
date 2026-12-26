@@ -32,6 +32,18 @@ export interface GhostFieldProps {
    */
   name?: string
   /**
+   * Label text. Renders a {@link GhostFieldLabel} before the slot, and a
+   * {@link GhostFieldError} after it. Bind the `control` slot prop to the control.
+   */
+  label?: string
+  /** Hint text. Renders a {@link GhostFieldDescription} after the label. */
+  description?: string
+  /**
+   * First message of the field. While it is not empty the field is invalid,
+   * unless `invalid` is `false`. A form does not know about it.
+   */
+  error?: string
+  /**
    * Propagates disabled semantics to the control through {@link GhostFieldControl}.
    * @default false
    */
@@ -51,11 +63,15 @@ export interface GhostFieldProps {
 
 /** Scoped slot props from {@link GhostField}. */
 export interface GhostFieldSlotProps {
-  invalid: boolean
-  error: string | undefined
-  errors: readonly string[]
-  touched: boolean
-  dirty: boolean
+  /** Same object that `GhostFieldControl` passes. Bind it to the control. */
+  readonly control: GhostFieldControlSlotProps
+  /** ID of the label, for `aria-labelledby` on a group or slider. */
+  readonly labelId: string
+  readonly invalid: boolean
+  readonly error: string | undefined
+  readonly errors: readonly string[]
+  readonly touched: boolean
+  readonly dirty: boolean
 }
 
 /** Scoped slot props from {@link GhostFieldError}. */
@@ -160,9 +176,13 @@ export interface UseGhostFieldOptions {
 
 /** Reactive ids and state returned by {@link useGhostField}. */
 export interface UseGhostFieldReturn {
+  /** Id for the control. */
   controlId: ComputedRef<string>
+  /** Id for the label. */
   labelId: ComputedRef<string>
+  /** Id for the description element. */
   descriptionId: ComputedRef<string>
+  /** Id for the error message. */
   errorId: ComputedRef<string>
   disabled: ComputedRef<boolean>
   invalid: ComputedRef<boolean>

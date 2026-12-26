@@ -309,15 +309,16 @@ kept fence
       manifestSchemaId: 'https://ghostvue.dev/schemas/v1/manifest.schema.json',
     }
 
+    // A name that few pages mention, so the reference index stays in the hits.
     const result = await searchDocs.call(
-      { query: 'GhostInput', limit: 25 },
+      { query: 'GhostKbd', limit: 25 },
       { stamp },
       () => undefined,
     )
     const { hits } = result.structuredContent as { hits: { link: string }[] }
     const links = hits.map((hit) => hit.link)
     expect(links).toEqual(
-      expect.arrayContaining(['/components/input', '/reference/']),
+      expect.arrayContaining(['/components/kbd', '/reference/']),
     )
 
     const resolveDocsLink = createDocsLinkResolver(corpus)

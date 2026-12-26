@@ -102,6 +102,31 @@ const config = {
       },
     },
     {
+      name: 'cli-no-internal-dependencies',
+      severity: 'error',
+      comment:
+        'The ghostvue command runs in projects that have no GhostVue package yet, so it loads neither Vue nor another workspace package; data is copied in at build time (docs/plans/cli.md).',
+      from: {
+        path: '^packages/cli/',
+      },
+      to: {
+        path: '(^|node_modules/)(vue|@vue/[^/]+|@ghostvue/[^/]+)(/|$)|^packages/(?!cli/)',
+      },
+    },
+    {
+      name: 'no-imports-from-cli',
+      severity: 'error',
+      comment:
+        'The ghostvue command has no JavaScript API, so no package or app may import it (docs/plans/cli.md).',
+      from: {
+        path: '^(packages|apps|examples)/',
+        pathNot: '^packages/cli/',
+      },
+      to: {
+        path: '(^|node_modules/)ghostvue(/|$)|^packages/cli/',
+      },
+    },
+    {
       name: 'library-packages-no-nuxt',
       severity: 'error',
       comment:

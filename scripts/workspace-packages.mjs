@@ -12,6 +12,9 @@
  * {@link publishableWorkspacePackages}. Every source manifest, publishable or
  * not, keeps `"private": true` until a maintainer authorizes publication
  * (GHO-57).
+ *
+ * `commandOnly` marks a package whose only interface is its `bin` command: it
+ * must have one, and it may not declare `exports`, `main` or `types`.
  */
 export const workspacePackages = [
   {
@@ -72,6 +75,30 @@ export const workspacePackages = [
     // runtime. These names are rejected in every dependency group, including
     // the external `vue` package that `allowedDependencies` cannot express.
     forbiddenDependencies: ['vue', '@ghostvue/vue', '@ghostvue/themes'],
+  },
+  {
+    directory: 'cli',
+    // Not on the release train yet. The npm name `ghostvue` has never been
+    // published, and a release that contains it cannot finish until a
+    // maintainer has set up publishing for that name (docs/plans/cli.md).
+    publishable: false,
+    commandOnly: true,
+    name: 'ghostvue',
+    responsibility:
+      'Node-only command line tool: recognizes a project; the only tooling that may write into one.',
+    allowedDependencies: [],
+    // It runs inside projects before GhostVue is installed there, so it must
+    // not need Vue or any GhostVue package, not even for its own tests.
+    forbiddenDependencies: [
+      'vue',
+      '@ghostvue/shared',
+      '@ghostvue/core',
+      '@ghostvue/vue',
+      '@ghostvue/themes',
+      '@ghostvue/nuxt',
+      '@ghostvue/eslint-plugin',
+      '@ghostvue/mcp',
+    ],
   },
 ]
 

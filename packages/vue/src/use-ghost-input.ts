@@ -1,6 +1,7 @@
 import {
   computed,
   nextTick,
+  shallowRef,
   toValue,
   type ComputedRef,
   type WritableComputedRef,
@@ -21,6 +22,9 @@ export interface GhostInputRootProps {
   'data-part': 'root'
   'data-state': 'invalid' | 'disabled' | 'readonly' | undefined
   onInput: (event: Event) => void
+  onCompositionstart: (event: Event) => void
+  onCompositionend: (event: Event) => void
+  onBlur: (event: Event) => void
 }
 
 /**
@@ -29,12 +33,19 @@ export interface GhostInputRootProps {
  * form-reset seed, not a live prop.
  */
 export function useGhostInput(options: UseGhostInputOptions = {}): {
+  /** The current value. Set it to change the value. */
   value: WritableComputedRef<string>
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
+  /** Whether it is read-only. */
   isReadonly: ComputedRef<boolean>
+  /** Whether it is marked as invalid. */
   isInvalid: ComputedRef<boolean>
+  /** Whether a value is required. */
   isRequired: ComputedRef<boolean>
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostInputRootProps>
 } {
   // Captured once so later defaultValue writes cannot retarget form reset.
@@ -53,7 +64,15 @@ export function useGhostInput(options: UseGhostInputOptions = {}): {
   const isInvalid = computed(() => Boolean(toValue(options.invalid)))
   const isRequired = computed(() => Boolean(toValue(options.required)))
 
+  // Text in the field while an input method composes, otherwise null. Writing
+  // to the field in that time breaks the composition, so it renders this
+  // instead of the model.
+  const composedText = shallowRef<string | null>(null)
+  let isComposing = false
+
   function applyFormReset(): void {
+    isComposing = false
+    composedText.value = null
     value.value = seed
     const el = toValue(options.element)
     if (!el) return
@@ -66,50 +85,68 @@ export function useGhostInput(options: UseGhostInputOptions = {}): {
       return
     }
 
+    reconcileAfterFlush(el)
+  }
+
+  /**
+   * Shows the model again if the parent changed or ignored a write.
+   *
+   * Controlled writes do not update local state, so the prop is still stale
+   * here, and restoring it at once would jump the caret to the end. After the
+   * flush: parent followed → values match, skip; parent ignored → restore the
+   * prop and keep the selection.
+   */
+  function reconcileAfterFlush(target: HTMLInputElement): void {
     void nextTick(() => {
-      if (!el.isConnected || el.value === value.value) return
-      const selectionStart = el.selectionStart
-      const selectionEnd = el.selectionEnd
-      el.value = value.value
-      if (selectionStart == null || selectionEnd == null) return
-      const max = el.value.length
-      el.setSelectionRange(
-        Math.min(selectionStart, max),
-        Math.min(selectionEnd, max),
-      )
+      if (isComposing) return
+      if (target.isConnected && target.value !== value.value) {
+        const { selectionStart, selectionEnd } = target
+        target.value = value.value
+        if (selectionStart != null && selectionEnd != null) {
+          const max = target.value.length
+          target.setSelectionRange(
+            Math.min(selectionStart, max),
+            Math.min(selectionEnd, max),
+          )
+        }
+      }
+      // Last, so the render that follows finds the model in the field already.
+      composedText.value = null
     })
   }
 
-  function handleInput(event: Event) {
+  function handleInput(event: Event): void {
     const target = event.target
     if (!(target instanceof HTMLInputElement)) return
+    if (composedText.value !== null) composedText.value = target.value
     // Native disabled/readonly already block typing; skip so scripted events
     // cannot bypass those states through the model.
     if (isDisabled.value || isReadonly.value) return
     value.value = target.value
+    reconcileAfterFlush(target)
+  }
 
-    // Controlled writes do not update local state. Restoring `target.value`
-    // here would use the still-stale prop and jump the caret to the end.
-    // After flush: parent followed → values match, skip; parent ignored →
-    // restore the prop and keep the selection.
-    void nextTick(() => {
-      if (!target.isConnected || target.value === value.value) return
-      const selectionStart = target.selectionStart
-      const selectionEnd = target.selectionEnd
-      target.value = value.value
-      if (selectionStart == null || selectionEnd == null) return
-      const max = target.value.length
-      target.setSelectionRange(
-        Math.min(selectionStart, max),
-        Math.min(selectionEnd, max),
-      )
-    })
+  function handleCompositionStart(event: Event): void {
+    if (!(event.target instanceof HTMLInputElement)) return
+    isComposing = true
+    composedText.value = event.target.value
+  }
+
+  /** Also runs on blur, in case the browser has not reported the end. */
+  function handleCompositionEnd(event: Event): void {
+    const target = event.target
+    if (!isComposing || !(target instanceof HTMLInputElement)) return
+    isComposing = false
+    // Some browsers send the last `input` only after this event. Without the
+    // final text in the model, the field would go back to the text before it.
+    if (target.value !== composedText.value) handleInput(event)
+    reconcileAfterFlush(target)
   }
 
   const rootProps = computed((): GhostInputRootProps => ({
     class: 'ghost-input',
     type: toValue(options.type) ?? 'text',
-    value: value.value,
+    value: composedText.value ?? value.value,
     defaultValue: seed,
     disabled: isDisabled.value || undefined,
     readonly: isReadonly.value || undefined,
@@ -126,6 +163,9 @@ export function useGhostInput(options: UseGhostInputOptions = {}): {
           ? 'readonly'
           : undefined,
     onInput: handleInput,
+    onCompositionstart: handleCompositionStart,
+    onCompositionend: handleCompositionEnd,
+    onBlur: handleCompositionEnd,
   }))
 
   return {

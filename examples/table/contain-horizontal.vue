@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { GhostTable } from '@ghostvue/themes'
 import {
+  GhostTable,
   GhostTableBody,
   GhostTableCaption,
   GhostTableCell,
   GhostTableHead,
   GhostTableHeaderCell,
   GhostTableRow,
-} from '@ghostvue/vue'
+} from '@ghostvue/themes'
 
 // Deterministic local data with long values, so the table is wider than a phone.
 const deployments = [

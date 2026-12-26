@@ -9,6 +9,7 @@ import {
   type GhostCommandPaletteSlotProps,
 } from './ghost-command-palette'
 import type { GhostComboboxMessages } from './ghost-combobox'
+import { useConfigMessages } from './ghost-config-provider'
 import { useGhostCommandPalette } from './use-ghost-command-palette'
 import { warnRenderlessRootAttrs } from './renderless-root-attrs'
 
@@ -64,6 +65,8 @@ const props = withDefaults(
   },
 )
 
+const configMessages = useConfigMessages('commandPalette', () => props.messages)
+
 const emit = defineEmits<{
   /**
    * Open state of the palette dialog. Emits `true` when a trigger or
@@ -98,7 +101,7 @@ const palette = useGhostCommandPalette({
   disabled: () => props.disabled,
   closeOnSelect: () => props.closeOnSelect,
   closeOnEscape: () => props.closeOnEscape,
-  messages: () => props.messages,
+  messages: () => configMessages.value,
   onOpenChange: (next) => {
     emit('update:open', next)
   },

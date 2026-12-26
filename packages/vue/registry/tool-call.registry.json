@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "tool-call",
+  "docs": {
+    "title": "GhostToolCall",
+    "specStatus": "approved",
+    "link": "/components/tool-call",
+    "specLink": "/specs/tool-call",
+    "category": "utilities",
+    "sidebarLabel": "Tool call"
+  },
+  "vueBarrel": [
+    "export { default as GhostToolCall } from './GhostToolCall.vue'",
+    "export type {\n  GhostToolCallDecideEvent,\n  GhostToolCallDecision,\n  GhostToolCallExposed,\n  GhostToolCallMessages,\n  GhostToolCallProps,\n  GhostToolCallSlots,\n  GhostToolCallStatus,\n} from './ghost-tool-call'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostToolCall,\n  type GhostToolCallDecideEvent,\n  type GhostToolCallDecision,\n  type GhostToolCallExposed,\n  type GhostToolCallMessages,\n  type GhostToolCallProps,\n  type GhostToolCallSlots,\n  type GhostToolCallStatus,\n} from './ghost-tool-call'"
+  ],
+  "examples": [
+    {
+      "id": "tool-call/approval",
+      "title": "Approve a tool call",
+      "description": "A call that needs approval, with a rejection, an approval that could not be sent, and one status region that announces the request.",
+      "layer": "themed"
+    },
+    {
+      "id": "tool-call/file-edits",
+      "title": "Review file edits one by one",
+      "description": "A queue of proposed edits shown as diffs in the input slot. Each decision brings the next request into the same place.",
+      "layer": "themed"
+    },
+    {
+      "id": "tool-call/statuses",
+      "title": "Every status",
+      "description": "The seven statuses of a tool call, with an input, a result or an error in the details.",
+      "layer": "themed"
+    },
+    {
+      "id": "tool-call/history",
+      "title": "History without approvals",
+      "description": "Two calls that run at the same time and finish in reverse order, with Cancel and Retry in the footer.",
+      "layer": "themed"
+    },
+    {
+      "id": "tool-call/headless",
+      "title": "Headless",
+      "description": "An unstyled tool call with a custom label and approval buttons, styled by consumer CSS through data-part and data-status.",
+      "layer": "headless"
+    }
+  ]
+}

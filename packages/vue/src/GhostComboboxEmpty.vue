@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 
+import { comboboxListExitingKey } from './combobox-held-slot'
 import {
   ghostComboboxContextKey,
   type GhostComboboxContext,
@@ -25,9 +26,11 @@ if (!injected) {
 }
 const context: GhostComboboxContext = injected
 
+const isExiting = inject(comboboxListExitingKey, () => false)
+
 const visible = computed(
   () =>
-    context.isOpen.value &&
+    (context.isOpen.value || isExiting()) &&
     !context.loading.value &&
     context.optionCount.value === 0,
 )

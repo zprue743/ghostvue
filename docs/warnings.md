@@ -69,7 +69,7 @@ Related: [./components/toast.md](./components/toast.md)
 
 **Warning:** Toast duration ignored
 
-duration is ignored on toast "{id}" because {reason} toasts persist until dismissed. Remove duration, or make the toast informational.
+duration is ignored on toast "{id}" because error toasts persist until dismissed. Remove duration, or use another type.
 
 Related: [./components/toast.md](./components/toast.md)
 
@@ -597,6 +597,46 @@ GhostGantt taskAttrs threw for task "{id}" ({error}). The row renders without th
 
 Related: [./components/gantt.md](./components/gantt.md)
 
+## GHOST079
+
+**Warning:** GhostGantt dependency type unknown
+
+GhostGantt dependency "{id}" has the type "{type}", so it is not shown. Use "finish-to-start", "start-to-start", "finish-to-finish" or "start-to-finish".
+
+Related: [./components/gantt.md](./components/gantt.md)
+
+## GHOST080
+
+**Warning:** GhostGantt dependency lag invalid
+
+GhostGantt dependency "{id}" has lagDays {lagDays}, which counts as 0. Use a whole number of days: positive for lag, negative for lead.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
+## GHOST081
+
+**Warning:** GhostGantt isNonWorkingDay threw
+
+GhostGantt isNonWorkingDay threw ({error}). That date counts as worked. Later errors are not logged.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
+## GHOST082
+
+**Warning:** GhostGantt progress invalid
+
+GhostGantt task "{id}" has the progress {progress}, which is not shown. Use a finite number from 0 to 100, or omit it.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
+## GHOST083
+
+**Warning:** GhostGantt baseline invalid
+
+GhostGantt task "{id}" has a baseline that is not shown. Use a milestone, or a span whose finish is not before its start.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
 <!-- Reserved range GHOST087–GHOST096: GhostBoard -->
 
 <!-- Reserved range GHOST097–GHOST111: GhostScheduler -->
@@ -779,6 +819,22 @@ GhostLineChart pointPosition returned a value for point "{key}" that is not a fi
 
 Related: [./components/line-chart.md](./components/line-chart.md)
 
+## GHOST120
+
+**Warning:** GhostLineChart area without zero
+
+GhostLineChart yDomain [{low}, {high}] leaves zero out, so area draws no fill: a fill shows how far a value is above or below zero. Include zero in yDomain, or remove area.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
+## GHOST121
+
+**Warning:** GhostLineChart reference band or marked point dropped
+
+GhostLineChart {prop}[{position}] has {problem}, so it is dropped: it is not drawn and is not in the summary or the table caption.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
 <!-- Reserved range GHOST122–GHOST122: GhostTabs -->
 
 ## GHOST122
@@ -809,13 +865,21 @@ Related: [./components/portal.md](./components/portal.md)
 
 Related: [./themes/default.md#scoped-styles-and-wrapper-roots](./themes/default.md#scoped-styles-and-wrapper-roots)
 
-<!-- Reserved range GHOST125–GHOST125: GhostField -->
+<!-- Reserved range GHOST125–GHOST127: GhostField -->
 
-## GHOST125
+## GHOST126
 
-**Warning:** GhostField has no label prop
+**Warning:** GhostField shows a part twice
 
-GhostField received a label attribute, but label is not a GhostField prop, so it lands on the root element and does not name the control. Put the label text in a GhostFieldLabel inside the GhostField instead.
+GhostField already renders a {part} because of its {prop} prop, so the {part} inside it repeats the text. Remove one of the two.
+
+Related: [./components/field.md#label-the-control](./components/field.md#label-the-control)
+
+## GHOST127
+
+**Warning:** GhostField label names no control
+
+GhostField with label "{label}" contains no element with its control ID, so the label names nothing. Take control from the slot props and put v-bind="control" on the control.
 
 Related: [./components/field.md#label-the-control](./components/field.md#label-the-control)
 
@@ -911,7 +975,73 @@ Related: [./components/button.md#icon-only-actions](./components/button.md#icon-
 
 <!-- Reserved range GHOST162–GHOST166: GhostDataGrid -->
 
+## GHOST162
+
+**Warning:** GhostDataGrid column with both controls and editable
+
+GhostDataGrid column "{column}" sets controls and editable. A cell with controls has no text editor, so editable is ignored. Remove one of them.
+
+Related: [./components/data-grid.md#cell-controls](./components/data-grid.md#cell-controls)
+
+## GHOST163
+
+**Warning:** GhostDataGrid control without controlTabindex
+
+GhostDataGrid column "{column}" renders a control that Tab reaches while its cell is not entered, so every row adds a Tab stop. Bind context.controlTabindex as tabindex on every control in the cell.
+
+Related: [./components/data-grid.md#cell-controls](./components/data-grid.md#cell-controls)
+
 <!-- Reserved range GHOST170–GHOST179: Form and date components -->
+
+## GHOST170
+
+**Warning:** GhostInputGroup without its control
+
+GhostInputGroup has no element with the control ID "{id}", so its text does not describe the input and pressing the group does not focus it. Add v-slot="control" to the group and v-bind="control" to the input inside it.
+
+Related: [./components/input-group.md#basic-use](./components/input-group.md#basic-use)
+
+## GHOST171
+
+**Warning:** GhostPinInput length out of range
+
+GhostPinInput got length {length} and uses {used}. Pass an integer from 1 to 12. Use GhostInput for a longer code.
+
+Related: [./components/pin-input.md#api](./components/pin-input.md#api)
+
+## GHOST172
+
+**Warning:** GhostFieldset without a name
+
+GhostFieldset "{id}" has no legend, so screen readers do not say what its fields belong to. Fill the legend slot, or pass aria-label or aria-labelledby.
+
+Related: [./components/fieldset.md#name-the-group](./components/fieldset.md#name-the-group)
+
+<!-- Reserved range GHOST180–GHOST189: AI chat components -->
+
+## GHOST180
+
+**Warning:** GhostCitation address is not linked
+
+GhostCitation {index} has an href that is not a web address, so it renders as text: {href} Pass an http: or https: address, a relative address, or a fragment such as #source-1.
+
+Related: [./components/citation.md#addresses](./components/citation.md#addresses)
+
+## GHOST181
+
+**Warning:** GhostToolCall value cannot be shown
+
+GhostToolCall "{name}" got an {prop} that cannot be written as text, so it shows messages.unreadable. Pass plain data: a string, or a value that JSON.stringify can write.
+
+Related: [./components/tool-call.md#input-and-result](./components/tool-call.md#input-and-result)
+
+## GHOST182
+
+**Warning:** GhostPromptComposerInput without an accessible name
+
+GhostPromptComposerInput has no accessible name. Pass aria-label or aria-labelledby, or give it an id and a label element. A placeholder does not count.
+
+Related: [./components/prompt-composer.md#name-the-input](./components/prompt-composer.md#name-the-input)
 
 <!-- Reserved range GHOST190–GHOST209: Choice and editing components -->
 
@@ -922,4 +1052,112 @@ Related: [./components/button.md#icon-only-actions](./components/button.md#icon-
 GhostTagGroup has no accessible name, so screen readers announce an unnamed list. Pass aria-label, or aria-labelledby with the id of a visible heading or label.
 
 Related: [./components/tag.md#keyboard-and-screen-readers](./components/tag.md#keyboard-and-screen-readers)
+
+## GHOST191
+
+**Warning:** GhostColorSwatch color was not applied
+
+GhostColorSwatch did not apply the color {color}. It accepts one CSS color or var(--name): ASCII letters, digits, spaces and # % . , / ( ) + - * _, with balanced parentheses and without url(), image() or image-set(). Check that the value is not empty and holds only the color.
+
+Related: [./components/color-swatch.md#accepted-colors](./components/color-swatch.md#accepted-colors)
+
+## GHOST192
+
+**Warning:** GhostRating max is not usable
+
+GhostRating received max="{max}" and uses 5. Pass a whole number from 1 to 10.
+
+Related: [./components/rating.md#number-of-steps](./components/rating.md#number-of-steps)
+
+## GHOST193
+
+**Warning:** GhostRating value has no step
+
+GhostRating shows no score for the value {value}, because a person can only choose whole steps from 1 to {max}. To show an average such as 3.5, set readonly, and use a second GhostRating to collect a new score. Pass null when there is no score yet.
+
+Related: [./components/rating.md#show-an-average](./components/rating.md#show-an-average)
+
+## GHOST194
+
+**Warning:** Repeated GhostTransfer item value
+
+GhostTransfer received more than one item with the value "{value}" and shows only the first. Give every item its own value.
+
+Related: [./components/transfer.md#items](./components/transfer.md#items)
+
+<!-- Reserved range GHOST210–GHOST229: Layout and feedback components -->
+
+## GHOST210
+
+**Warning:** GhostMeter without an accessible name
+
+GhostMeter has no accessible name, so a value such as "94%" is announced without what it measures. Pass aria-labelledby with the id of visible text, or aria-label.
+
+Related: [./components/meter.md#name](./components/meter.md#name)
+
+## GHOST211
+
+**Warning:** GhostMeter numbers cannot be used
+
+GhostMeter cannot use its input: {problems}. Without a usable value, min and max it renders an empty track that assistive technology skips; a threshold is ignored. When a measurement can be missing, render your own text instead of the meter.
+
+Related: [./components/meter.md#missing-values](./components/meter.md#missing-values)
+
+## GHOST212
+
+**Warning:** GhostAvatarGroup without an accessible name
+
+GhostAvatarGroup has no accessible name, so its list of people is announced without what they belong to. Pass aria-labelledby with the id of a visible heading, or aria-label.
+
+Related: [./components/avatar-group.md#accessibility](./components/avatar-group.md#accessibility)
+
+## GHOST213
+
+**Warning:** GhostAvatarGroup max cannot be used
+
+GhostAvatarGroup max is {max}, which is not a count, so every avatar is shown. Pass 0 or a positive number, or omit max to show everyone.
+
+Related: [./components/avatar-group.md#project-members](./components/avatar-group.md#project-members)
+
+## GHOST214
+
+**Warning:** Duplicate GhostAvatarGroup item id
+
+GhostAvatarGroup has more than one item with the id "{id}". Give every person a unique, stable id; with duplicates, an avatar can show the wrong person after the list changes.
+
+Related: [./components/avatar-group.md#project-members](./components/avatar-group.md#project-members)
+
+## GHOST215
+
+**Warning:** GhostAlertDialog action failed
+
+The action of GhostAlertDialog threw or rejected, so the dialog shows messages.failed and stays open. This is reported in development only; to report it in production, catch it in the action and throw it again. The error: {error}
+
+Related: [./components/alert-dialog.md#failure](./components/alert-dialog.md#failure)
+
+<!-- Reserved range GHOST230–GHOST231: useGhostHotkeys -->
+
+## GHOST230
+
+**Warning:** Hotkey that can never answer
+
+useGhostHotkeys cannot read the keys {keys}. {hint}
+
+Related: [./hotkeys.md#keys](./hotkeys.md#keys)
+
+## GHOST231
+
+**Warning:** Two hotkeys with the same claim to a key press
+
+Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.
+
+Related: [./hotkeys.md#one-handler](./hotkeys.md#one-handler)
+
+## Retired codes
+
+These numbers remain reserved and must not be reassigned.
+
+### GHOST125
+
+Versions before 0.9.0 log it for a label attribute on GhostField, which had no label prop. Put the text in a GhostFieldLabel there, or update.
 

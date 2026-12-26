@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostColorSwatch",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed wrapper around the @ghostvue/vue GhostColorSwatch. Adds a border, three sizes and a checkerboard that shows through transparent colors, and keeps the color in forced colors mode.",
+  "summary": "Bordered color chip in three sizes.",
+  "relations": {
+    "family": "color-swatch",
+    "root": "GhostColorSwatch",
+    "wraps": {
+      "name": "GhostColorSwatch",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Chip dimensions: 1, 1.25 or 1.5rem. Set --ghost-color-swatch-size for another size.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The span with the border and checkerboard. The color is painted by its ::before."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-color-swatch-size",
+        "description": "Width and height of the chip. Replaces the size prop's value."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "img",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "color-swatch/tokens",
+    "color-swatch/standalone",
+    "color-swatch/transparency"
+  ],
+  "spec": {
+    "path": "docs/components/color-swatch-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

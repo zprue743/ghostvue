@@ -6,7 +6,8 @@ import { expect, playgroundTest as test } from '../support/playground'
 import { wcagContrastRatio } from '../support/wcag-contrast'
 
 /*
- * State cues in the themed Select list and on the themed Combobox trigger.
+ * State cues in the themed Select list, in the themed Listbox, and on the
+ * themed Combobox list and trigger.
  * `/theme-states.html` renders each one twice: in a host that follows the page
  * mode, and in a nested host that is always dark.
  */
@@ -46,6 +47,20 @@ async function rowFill(list: Locator, row: Locator): Promise<string> {
   ])
 }
 
+/** Size and painted color of the bar at a selected row's start edge. */
+async function readBar(row: Locator) {
+  const bar = await row.evaluate((element) => {
+    const style = getComputedStyle(element, '::before')
+    return {
+      content: style.content,
+      color: style.backgroundColor,
+      inline: parseFloat(style.inlineSize),
+      block: parseFloat(style.blockSize),
+    }
+  })
+  return { ...bar, color: await paintedColor(row, [{ color: bar.color }]) }
+}
+
 async function look(control: Locator) {
   return control.evaluate((element) => {
     const style = getComputedStyle(element)
@@ -72,23 +87,11 @@ test.describe('Themed Select option states', () => {
         await expect(checked).toHaveAttribute('aria-selected', 'true')
 
         // A bar marks the checked row, whatever its fill.
-        const bar = await checked.evaluate((element) => {
-          const style = getComputedStyle(element, '::before')
-          return {
-            color: style.backgroundColor,
-            inline: parseFloat(style.inlineSize),
-            block: parseFloat(style.blockSize),
-          }
-        })
+        const bar = await readBar(checked)
         expect(bar.inline).toBeGreaterThanOrEqual(2)
         expect(bar.block).toBeGreaterThanOrEqual(16)
-        const barColor = await paintedColor(checked, [{ color: bar.color }])
         for (const row of [plain, disabled]) {
-          expect(
-            await row.evaluate(
-              (element) => getComputedStyle(element, '::before').content,
-            ),
-          ).toBe('none')
+          expect((await readBar(row)).content).toBe('none')
         }
 
         await page.mouse.move(0, 0)
@@ -103,7 +106,7 @@ test.describe('Themed Select option states', () => {
         const checkedHover = await rowFill(list, checked)
         expect(checkedHover).not.toBe(checkedRest)
         for (const fill of [checkedRest, checkedHover]) {
-          expect(wcagContrastRatio(barColor, fill)).toBeGreaterThanOrEqual(3)
+          expect(wcagContrastRatio(bar.color, fill)).toBeGreaterThanOrEqual(3)
         }
 
         await disabled.hover({ force: true })
@@ -173,6 +176,146 @@ test.describe('Themed Select option states', () => {
     await expect(plain).toHaveCSS('background-color', 'rgb(4, 5, 6)')
     await expect(checked).toHaveCSS('background-color', 'rgb(1, 2, 3)')
   })
+})
+
+test.describe('Themed Listbox option states', () => {
+  for (const mode of modes) {
+    for (const scope of scopes) {
+      test(`selected, hovered and focused options differ in ${mode} mode, ${scope} host`, async ({
+        page,
+        playgroundUrl,
+      }) => {
+        await openFixture(page, playgroundUrl, { colorScheme: mode })
+        const host = page.getByTestId(`${scope}-lists`)
+        const single = host.getByRole('listbox', { name: 'Folder' })
+        const multiple = host.getByRole('listbox', { name: 'Labels' })
+        const option = (list: Locator, name: string) =>
+          list.getByRole('option', { name })
+
+        for (const { list, selected, plain } of [
+          { list: single, selected: ['Inbox'], plain: 'Drafts' },
+          { list: multiple, selected: ['Red', 'Green'], plain: 'Blue' },
+        ]) {
+          const plainRow = option(list, plain)
+          expect((await readBar(plainRow)).content).toBe('none')
+          await page.mouse.move(0, 0)
+          const plainRest = await rowFill(list, plainRow)
+          await plainRow.hover()
+          expect(await rowFill(list, plainRow)).not.toBe(plainRest)
+
+          // Every selected row has its own bar, whatever its fill.
+          for (const name of selected) {
+            const row = option(list, name)
+            await expect(row).toHaveAttribute('aria-selected', 'true')
+            const bar = await readBar(row)
+            expect(bar.inline).toBeGreaterThanOrEqual(2)
+            expect(bar.block).toBeGreaterThanOrEqual(16)
+            const rest = await rowFill(list, row)
+            await row.hover()
+            const hover = await rowFill(list, row)
+            expect(hover).not.toBe(rest)
+            for (const fill of [rest, hover]) {
+              expect(wcagContrastRatio(bar.color, fill)).toBeGreaterThanOrEqual(
+                3,
+              )
+            }
+          }
+        }
+
+        const disabled = option(single, 'Spam')
+        await page.mouse.move(0, 0)
+        const disabledRest = await rowFill(single, disabled)
+        await disabled.hover({ force: true })
+        expect(await rowFill(single, disabled)).toBe(disabledRest)
+
+        // Focus moves without selecting here, and leaves the marks alone.
+        await option(multiple, 'Green').click()
+        await expect(option(multiple, 'Green')).toHaveAttribute(
+          'aria-selected',
+          'false',
+        )
+        await page.keyboard.press('ArrowDown')
+        await expect(option(multiple, 'Blue')).toBeFocused()
+        await expect(option(multiple, 'Blue')).toHaveCSS(
+          'outline-style',
+          'solid',
+        )
+        expect((await readBar(option(multiple, 'Blue'))).content).toBe('none')
+        expect((await readBar(option(multiple, 'Red'))).content).not.toBe(
+          'none',
+        )
+
+        await expectNoAxeViolations(page, {
+          include: `[data-testid="${scope}-lists"]`,
+        })
+      })
+    }
+  }
+
+  test('selected, hovered and focused options differ in forced colors', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openFixture(page, playgroundUrl, { forcedColors: 'active' })
+    const list = page
+      .getByTestId('page-lists')
+      .getByRole('listbox', { name: 'Folder' })
+    const selected = list.getByRole('option', { name: 'Inbox' })
+    const plain = list.getByRole('option', { name: 'Drafts' })
+    await selected.click()
+    await page.mouse.move(0, 0)
+    await page.keyboard.press('ArrowDown')
+    await expect(plain).toBeFocused()
+
+    const selectedRest = await look(selected)
+    const focused = await look(plain)
+    expect(selectedRest.background).not.toBe(focused.background)
+    await selected.hover()
+    expect((await look(selected)).background).toBe(selectedRest.background)
+    expect((await look(selected)).outline).not.toBe(selectedRest.outline)
+
+    await page.keyboard.press('ArrowUp')
+    await expect(selected).toBeFocused()
+    await page.mouse.move(0, 0)
+    const plainRest = await look(plain)
+    await plain.hover()
+    const plainHover = await look(plain)
+    expect(plainHover.outline).not.toBe(plainRest.outline)
+    expect(plainHover.outline).not.toBe(focused.outline)
+  })
+})
+
+test.describe('Themed Combobox option states', () => {
+  for (const mode of modes) {
+    for (const scope of scopes) {
+      test(`the checked option keeps its bar while another is highlighted in ${mode} mode, ${scope} host`, async ({
+        page,
+        playgroundUrl,
+      }) => {
+        await openFixture(page, playgroundUrl, { colorScheme: mode })
+        const field = page.getByTestId(`${scope}-combobox-enabled`)
+        await field.getByRole('combobox').focus()
+        await page.keyboard.press('ArrowDown')
+        const list = field.getByRole('listbox')
+        await expect(list).toBeVisible()
+        const checked = list.getByRole('option', { name: 'Ana' })
+        const plain = list.getByRole('option', { name: 'Ben' })
+        await expect(checked).toHaveAttribute('data-state', 'checked')
+
+        for (const highlighted of [checked, plain]) {
+          await highlighted.hover()
+          await expect(highlighted).toHaveAttribute('data-highlighted', /.*/)
+          const bar = await readBar(checked)
+          expect(bar.inline).toBeGreaterThanOrEqual(2)
+          expect(bar.block).toBeGreaterThanOrEqual(16)
+          expect(
+            wcagContrastRatio(bar.color, await rowFill(list, checked)),
+          ).toBeGreaterThanOrEqual(3)
+          expect((await readBar(plain)).content).toBe('none')
+        }
+      })
+    }
+  }
 })
 
 test.describe('Themed Combobox trigger states', () => {
