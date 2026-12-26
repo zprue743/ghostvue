@@ -502,6 +502,36 @@ describe('GhostCombobox', () => {
     expect(form.checkValidity()).toBe(false)
   })
 
+  it('gives the text field the same external form as the submitted value', async () => {
+    const owner = ref<string | undefined>('first')
+    const wrapper = mountAttached(
+      defineComponent({
+        setup() {
+          return () => [
+            h('form', { id: 'first' }),
+            h('form', { id: 'second' }),
+            h('form', { id: 'around' }, [
+              h(GhostCombobox, { name: 'fruit', form: owner.value }, () =>
+                h(GhostComboboxInput),
+              ),
+            ]),
+          ]
+        },
+      }),
+    )
+    const owners = () =>
+      wrapper
+        .findAll('input')
+        .map(({ element }) => (element as HTMLInputElement).form?.id)
+    expect(owners()).toEqual(['first', 'first'])
+    owner.value = 'second'
+    await nextTick()
+    expect(owners()).toEqual(['second', 'second'])
+    owner.value = undefined
+    await nextTick()
+    expect(owners()).toEqual(['around', 'around'])
+  })
+
   it('focuses the combobox input and marks invalid on failed submit', async () => {
     const onSubmit = vi.fn((event: Event) => {
       event.preventDefault()

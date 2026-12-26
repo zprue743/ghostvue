@@ -196,6 +196,20 @@
     --_ghost-number-input-focus-color: var(--ghost-border-danger);
   }
 
+  /* After the error color: as on GhostInput, a disabled field does not show it. */
+  :where(
+    .ghost-theme .ghost-number-input > .ghost-number-input__input:disabled,
+    .ghost-themed-scope
+      .ghost-number-input
+      > .ghost-number-input__input:disabled
+  ) {
+    --_ghost-number-input-background: var(--ghost-action-disabled-bg);
+    --_ghost-number-input-border-color: var(--ghost-action-disabled-border);
+    --_ghost-number-input-color: var(--ghost-action-disabled-fg);
+
+    cursor: not-allowed;
+  }
+
   /*
    * Forced colors strip box-shadow focus rings and repaint control chrome, so
    * preserve system colors, Highlight outlines, and GrayText disabled state.

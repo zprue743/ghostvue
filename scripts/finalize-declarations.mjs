@@ -22,5 +22,8 @@ for (const file of await readdir(directory, { recursive: true })) {
   }
   // CSS side effects belong in the JS entry; they provide no declaration types.
   source = source.replace(/^import ['"][^'"]+\.css['"];?\r?\n/gm, '')
+  // vue-tsc writes this helper into some components without declaring it, which
+  // is an error in an app that does not set `skipLibCheck`.
+  source = source.replaceAll('__VLS_Elements[', 'HTMLElementTagNameMap[')
   await writeFile(path, source)
 }

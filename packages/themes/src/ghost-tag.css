@@ -172,7 +172,9 @@
   }
 
   :where(.ghost-tag[data-themed])
-    > :where([data-part='remove']:hover:not([aria-disabled='true'])) {
+    > :where(
+      [data-part='remove']:hover:not(:disabled, [aria-disabled='true'])
+    ) {
     background: color-mix(
       in oklab,
       currentColor calc(100% * var(--ghost-state-mix-soft)),
@@ -181,7 +183,7 @@
   }
 
   :where(.ghost-tag[data-themed])
-    > :where([data-part='remove'][aria-disabled='true']) {
+    > :where([data-part='remove']:is(:disabled, [aria-disabled='true'])) {
     cursor: not-allowed;
     opacity: var(--ghost-action-disabled-opacity);
   }
@@ -227,13 +229,15 @@
     }
 
     :where(.ghost-tag[data-themed])
-      > :where([data-part='remove'][aria-disabled='true']) {
+      > :where([data-part='remove']:is(:disabled, [aria-disabled='true'])) {
       color: GrayText;
       opacity: 1;
     }
 
     :where(.ghost-tag[data-themed])
-      > :where([data-part='remove'][aria-disabled='true'])::before {
+      > :where(
+        [data-part='remove']:is(:disabled, [aria-disabled='true'])
+      )::before {
       background: GrayText;
     }
 

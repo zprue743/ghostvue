@@ -41,6 +41,7 @@ import {
   GhostSelectValue,
   GhostSlider,
   GhostSwitch,
+  GhostTag,
   GhostTagsInput,
   GhostTextarea,
   GhostToggleGroup,
@@ -116,6 +117,7 @@ function submit(event: Event): void {
           <GhostFileUploadTrigger>Choose files</GhostFileUploadTrigger>
         </GhostFileUploadDropzone>
       </GhostFileUpload>
+      <GhostTag removable>Open</GhostTag>
       <GhostToggleGroup aria-label="Density" default-value="a">
         <GhostToggleGroupItem value="a">Compact</GhostToggleGroupItem>
       </GhostToggleGroup>

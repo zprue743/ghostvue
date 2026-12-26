@@ -35,7 +35,7 @@ function read(preview: Locator) {
   })
 }
 
-/** Waits until this slide is at rest, current and in view. */
+/** Waits until this slide is current and in view. The last pixel may still move. */
 async function expectSlide(preview: Locator, index: number): Promise<void> {
   await expect
     .poll(async () => {
@@ -46,8 +46,31 @@ async function expectSlide(preview: Locator, index: number): Promise<void> {
 }
 
 /**
+ * Waits until the scroll to this slide is over. It takes real time. With a clock
+ * that the test moves, running it on meanwhile ends the carousel's wait for the
+ * scroll, and what is left of it then counts as a swipe, which stops autoplay.
+ */
+async function expectRest(preview: Locator, index: number): Promise<void> {
+  await expectSlide(preview, index)
+  let last: number | undefined
+  await expect
+    .poll(
+      async () => {
+        const previous = last
+        last = await preview
+          .locator('[data-part=viewport]')
+          .evaluate((element) => element.scrollLeft)
+        return last === previous
+      },
+      { intervals: [100] },
+    )
+    .toBe(true)
+}
+
+/**
  * Scrolls the slides without the component's help, as a trackpad does, by a part
- * of their width. Snapping finishes the move.
+ * of their width. Snapping finishes the move. Call it at rest: Chromium drops a
+ * scripted `scrollBy` on a snapping row that still scrolls, unlike a real swipe.
  */
 async function swipe(preview: Locator, slides: number): Promise<void> {
   await preview.locator('[data-part=viewport]').evaluate((element, by) => {
@@ -148,7 +171,7 @@ test.describe('GhostCarousel @component:GhostCarousel', () => {
     await next.click()
     await expectSlide(preview, 2)
     await page.setViewportSize({ width: 320, height: 640 })
-    await expectSlide(preview, 2)
+    await expectRest(preview, 2)
     await swipe(preview, -1)
     await expectSlide(preview, 1)
     await page.setViewportSize({ width: 900, height: 640 })
@@ -173,7 +196,7 @@ test.describe('GhostCarousel @component:GhostCarousel', () => {
     })
     const next = button(preview, 'Next slide')
     await next.click()
-    await expectSlide(preview, 1)
+    await expectRest(preview, 1)
     await swipe(preview, -1)
     await expectSlide(preview, 2)
     const [nextBox, previousBox] = await Promise.all([
@@ -244,28 +267,6 @@ test.describe('GhostCarousel autoplay @component:GhostCarousel', () => {
     await page.clock.pauseAt(new Date(Date.now() + 1000))
     await expectRest(preview, await currentOf(preview))
     return preview
-  }
-
-  /**
-   * Waits until the scroll to this slide is over. It takes real time: running the
-   * clock on meanwhile ends the carousel's wait for it, and what is left of the
-   * scroll then counts as a swipe, which stops autoplay.
-   */
-  async function expectRest(preview: Locator, index: number): Promise<void> {
-    await expectSlide(preview, index)
-    let last: number | undefined
-    await expect
-      .poll(
-        async () => {
-          const previous = last
-          last = await preview
-            .locator('[data-part=viewport]')
-            .evaluate((element) => element.scrollLeft)
-          return last === previous
-        },
-        { intervals: [100] },
-      )
-      .toBe(true)
   }
 
   /** Runs the clock until the next slide, which then comes to rest. */

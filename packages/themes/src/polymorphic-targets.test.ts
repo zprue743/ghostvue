@@ -17,6 +17,12 @@ import {
   GhostContextMenuContent,
   GhostContextMenuItem,
   GhostContextMenuTrigger,
+  GhostDialog,
+  GhostDialogClose,
+  GhostDialogContent,
+  GhostDrawer,
+  GhostDrawerClose,
+  GhostDrawerContent,
   GhostDropdownMenu,
   GhostDropdownMenuContent,
   GhostDropdownMenuItem,
@@ -26,6 +32,10 @@ import {
   GhostMenubarItem,
   GhostMenubarMenu,
   GhostMenubarTrigger,
+  GhostPopover,
+  GhostPopoverClose,
+  GhostPopoverContent,
+  GhostPopoverTrigger,
   GhostSelect,
   GhostSelectContent,
   GhostSelectTrigger,
@@ -42,6 +52,7 @@ let wrapper: VueWrapper | undefined
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
+  vi.useRealTimers()
 })
 
 async function mountWithRouter(render: () => VNode) {
@@ -118,7 +129,50 @@ describe.each(menus)('$name as a RouterLink', ({ render }) => {
     expect(router.currentRoute.value.path).toBe('/billing')
     expect(onClick).toHaveBeenCalledOnce()
     expect(onSelect).toHaveBeenCalledOnce()
+    expect(wrapper.find('[role="menu"][data-state="open"]').exists()).toBe(
+      false,
+    )
   })
+
+  it.each([
+    ['onSelect', '/billing'],
+    ['onClick', '/billing'],
+    ['onClickCapture', '/'],
+  ])('keeps the menu open when %s prevents it', async (listener, path) => {
+    const { router, wrapper } = await mountWithRouter(() =>
+      render({
+        as: RouterLink,
+        to: '/billing',
+        [listener]: (event: Event) => {
+          event.preventDefault()
+        },
+      }),
+    )
+    await wrapper.get('a[role="menuitem"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe(path)
+    expect(wrapper.find('[role="menu"][data-state="open"]').exists()).toBe(true)
+  })
+
+  // Vue skips a second listener of its own for an event as old as the listener.
+  it.each([
+    ['a router link', { as: RouterLink, to: '/billing' }],
+    ['a plain item', {}],
+  ])(
+    'closes the menu while an application holds the clock: %s',
+    async (_, props) => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      const { wrapper } = await mountWithRouter(() => render(props))
+      // `trigger()` dates its events ahead to avoid this.
+      wrapper.get<HTMLElement>('[role="menuitem"]').element.click()
+      await flushPromises()
+
+      expect(wrapper.find('[role="menu"][data-state="open"]').exists()).toBe(
+        false,
+      )
+    },
+  )
 
   it('is marked disabled and does not emit while disabled', async () => {
     const onSelect = vi.fn()
@@ -140,6 +194,74 @@ describe.each(menus)('$name as a RouterLink', ({ render }) => {
 
     expect(onClick).not.toHaveBeenCalled()
     expect(onSelect).not.toHaveBeenCalled()
+  })
+})
+
+const closes: {
+  name: string
+  render: (
+    rootProps: Record<string, unknown>,
+    closeProps: Record<string, unknown>,
+  ) => VNode
+}[] = [
+  {
+    name: 'GhostDialogClose',
+    render: (rootProps, closeProps) =>
+      h(GhostDialog, rootProps, () =>
+        h(GhostDialogContent, { ...content, 'aria-label': 'Invoice' }, () =>
+          h(GhostDialogClose, closeProps, () => 'Billing'),
+        ),
+      ),
+  },
+  {
+    name: 'GhostDrawerClose',
+    render: (rootProps, closeProps) =>
+      h(GhostDrawer, rootProps, () =>
+        h(GhostDrawerContent, { ...content, 'aria-label': 'Invoice' }, () =>
+          h(GhostDrawerClose, closeProps, () => 'Billing'),
+        ),
+      ),
+  },
+  {
+    name: 'GhostPopoverClose',
+    render: (rootProps, closeProps) =>
+      h(GhostPopover, rootProps, () => [
+        h(GhostPopoverTrigger, null, () => 'Invoice'),
+        h(GhostPopoverContent, content, () =>
+          h(GhostPopoverClose, closeProps, () => 'Billing'),
+        ),
+      ]),
+  },
+]
+
+describe.each(closes)('$name as a RouterLink', ({ render }) => {
+  it.each([
+    { does: 'navigates and closes', listener: 'onClick', prevent: false },
+    { does: 'stays open when prevented', listener: 'onClick', prevent: true },
+    {
+      does: 'does nothing when prevented before the link',
+      listener: 'onClickCapture',
+      prevent: true,
+    },
+  ])('$does', async ({ listener, prevent }) => {
+    const onUpdateOpen = vi.fn()
+    const onClick = vi.fn((event: Event) => {
+      if (prevent) event.preventDefault()
+    })
+    const { router, wrapper } = await mountWithRouter(() =>
+      render(
+        { defaultOpen: true, 'onUpdate:open': onUpdateOpen },
+        { as: RouterLink, to: '/billing', [listener]: onClick },
+      ),
+    )
+    await wrapper.get('a[href="/billing"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe(
+      listener === 'onClick' ? '/billing' : '/',
+    )
+    expect(onClick).toHaveBeenCalledOnce()
+    expect(onUpdateOpen.mock.calls).toEqual(prevent ? [] : [[false]])
   })
 })
 

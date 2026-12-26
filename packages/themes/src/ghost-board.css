@@ -110,6 +110,8 @@
       box-sizing: border-box;
       display: grid;
       gap: var(--ghost-space-gap-sm);
+      /* A wide footer must not widen the cards past the column. */
+      grid-template-columns: minmax(0, 1fr);
       min-inline-size: 0;
       padding: var(--ghost-space-inset-sm);
       padding-block-start: 0;

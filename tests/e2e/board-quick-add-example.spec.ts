@@ -225,3 +225,24 @@ test('a card dropped over a footer goes to the end of that column', async ({
   await page.mouse.up()
   await expectCards(preview, 'todo', ['docs'])
 })
+
+test('cards and the form stay inside their column in large text', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'board/quick-add',
+  )
+  // By default a text field is as wide as 20 characters of its font.
+  await preview.locator('[data-ghost-board]').evaluate((element) => {
+    element.style.fontSize = '1.5rem'
+  })
+  const overflow = await preview
+    .locator('[data-part="column"]')
+    .evaluateAll((columns) =>
+      columns.map((column) => column.scrollWidth - column.clientWidth),
+    )
+  expect(overflow).toEqual([0, 0, 0])
+})

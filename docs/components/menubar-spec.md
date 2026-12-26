@@ -75,7 +75,7 @@ The approved [nested-menu contract](/specs/submenu) covers child menus and switc
 > side are specified in the shared
 > [Long menus amendment](/specs/dropdown-menu#long-menus-amendment).
 
-> **Approved on 2026-12-26 for 0.9.0, not built yet:** marks for checked items and submenus,
+> **Approved on 2026-12-26 for 0.9.0, implemented:** marks for checked items and submenus,
 > and danger items.
 > See [Additions for 0.9.0](/specs/dropdown-menu#additions-0-9-0) in the
 > dropdown menu specification.

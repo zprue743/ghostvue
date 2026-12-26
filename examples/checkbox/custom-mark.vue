@@ -69,6 +69,7 @@ label {
   box-sizing: border-box;
   color: HighlightText;
   display: inline-grid;
+  flex: none;
   forced-color-adjust: none;
   grid-template: none;
   inline-size: 1.5rem;

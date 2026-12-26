@@ -2206,6 +2206,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     if (!state || !event) return undefined
     let proposed = draftProposal.value
     if (state.phase === 'pending') {
+      // A request for only a new length proposes no other start.
+      if (state.untouched) return undefined
       proposed = state.requested
         ? buildSchedulerRequest(event, state.requested, timeZone.value).proposed
         : undefined

@@ -215,11 +215,8 @@
             var(--ghost-motion-enter-easing);
 
         @starting-style {
-          translate: -0.5rem 0;
-
-          &:where(:dir(rtl)) {
-            translate: 0.5rem 0;
-          }
+          translate: calc(-0.5rem * var(--_ghost-navigation-menu-direction, 1))
+            0;
         }
       }
     }
@@ -251,5 +248,17 @@
         display: none;
       }
     }
+  }
+
+  /*
+   * Where a panel slides in from. The nearest `dir` decides, not `:dir()`,
+   * which bundlers can lower to a `:lang()` list (see ghost-data-table.css).
+   */
+  :where([dir='ltr' i]) {
+    --_ghost-navigation-menu-direction: 1;
+  }
+
+  :where([dir='rtl' i]) {
+    --_ghost-navigation-menu-direction: -1;
   }
 }

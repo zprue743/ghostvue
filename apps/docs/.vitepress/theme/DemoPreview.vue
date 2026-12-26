@@ -63,9 +63,10 @@ const slots = defineSlots<{
   source?: () => unknown
   /**
    * Optional note shown at the top of the open source panel, above the strip
-   * that holds the file label and Copy.
+   * that holds the file label and Copy. `readSource` returns the text that Copy
+   * writes, so nothing in the note needs a second copy of the file.
    */
-  'source-note'?: () => unknown
+  'source-note'?: (scope: { readSource: () => string }) => unknown
 }>()
 
 const uid = useId()
@@ -217,6 +218,11 @@ function sourceCode(): HTMLElement | null {
   )
 }
 
+/** The example file, with the trailing newline that VitePress drops. */
+function readSource(): string {
+  return `${sourceCode()?.textContent ?? ''}\n`
+}
+
 /**
  * Without a clipboard (insecure origin, denied permission, embedded frame),
  * select the source text so Ctrl/Cmd+C still works. Copy sits inside the
@@ -245,7 +251,7 @@ let copyRequest = 0
 function copySource(): void {
   const request = ++copyRequest
   // No await before the write, so it stays inside the click.
-  void copyText(`${sourceCode()?.textContent ?? ''}\n`).then(async (copied) => {
+  void copyText(readSource()).then(async (copied) => {
     if (!copied && request === copyRequest) {
       await revealSourceForManualCopy()
     }
@@ -497,7 +503,7 @@ onBeforeUnmount(() => {
       role="region"
       :aria-label="`${title} source`"
     >
-      <slot name="source-note" />
+      <slot name="source-note" :read-source="readSource" />
       <!--
         The same header strip as a plain markdown fence: file label at the
         start, Copy at the end. It sits above the fence rather than over it,

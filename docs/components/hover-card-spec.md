@@ -57,7 +57,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-24, implemented):** a tap on a link trigger does not open its
 > card. See the [Link tap amendment](#link-tap-amendment).
 
-> **Approved on 2026-12-26 for 0.9.0, not built yet:** a root `disabled` that turns off only
+> **Approved on 2026-12-26 for 0.9.0, implemented:** a root `disabled` that turns off only
 > the card. See [Additions for 0.9.0](#additions-0-9-0).
 
 ## Purpose and user problems
@@ -769,7 +769,7 @@ removed.
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-26 for 0.9.0**, as written in
-> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). **Not implemented yet.**
+> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). **Implemented.**
 
 `GhostHoverCard` gets `disabled?: boolean`, default `false`, with the contract
 and the acceptance cases of the tooltip's

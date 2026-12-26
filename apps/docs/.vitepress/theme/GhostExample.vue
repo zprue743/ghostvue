@@ -11,6 +11,7 @@ import {
 } from './demo-playgrounds'
 import DemoPlaygroundPanel from './DemoPlaygroundPanel.vue'
 import DemoPreview from './DemoPreview.vue'
+import ExampleSandbox from './ExampleSandbox.vue'
 import ExampleSetup from './ExampleSetup.vue'
 
 /*
@@ -44,10 +45,6 @@ const title = computed(() => props.meta?.title ?? props.id)
 const sourceLabel = computed(
   () => `${props.id.split('/').pop() ?? props.id}.vue`,
 )
-/** How to run the copied file; an unregistered example has no known layer. */
-const setup = computed(() =>
-  props.meta ? exampleSetup(props.id, props.meta.layer) : undefined,
-)
 const loader = exampleLoader(props.id)
 
 if (!loader) {
@@ -67,6 +64,16 @@ const Preview = defineDemoPreview(loader)
  */
 const playground = demoPlaygroundFor(props.id)
 const overrides = ref<DemoPlaygroundOverrides>({})
+
+/**
+ * How to run the copied file with the current settings; an unregistered
+ * example has no known layer.
+ */
+const setup = computed(() =>
+  props.meta
+    ? exampleSetup(props.id, props.meta.layer, overrides.value)
+    : undefined,
+)
 </script>
 
 <template>
@@ -89,19 +96,30 @@ const overrides = ref<DemoPlaygroundOverrides>({})
 
     <!--
       With a playground the code below is still the unmodified SFC. Say so,
-      so it is not read as the current settings (Copy props has those). The
-      frame puts the note above the source strip, so it never sits between
-      Copy and the code it copies.
+      so it is not read as the current settings; the setup and the sandbox
+      pass those as props. The frame puts the note above the source strip, so
+      it never sits between Copy and the code it copies.
     -->
-    <template v-if="slots.default && (setup || playground)" #source-note>
+    <template
+      v-if="slots.default && (setup || playground)"
+      #source-note="{ readSource }"
+    >
       <ExampleSetup v-if="setup" :title="title" :setup="setup" />
+      <ExampleSandbox
+        v-if="meta"
+        :id="id"
+        :title="title"
+        :layer="meta.layer"
+        :settings="overrides"
+        :read-source="readSource"
+      />
       <p
         v-if="playground"
         class="ghost-example__source-note"
         data-testid="ghost-example-source-note"
       >
-        Original source. Playground overrides are not applied here; use Copy
-        props for the current settings.
+        Original source. Both ways to run it above pass the playground settings
+        as props.
       </p>
     </template>
 

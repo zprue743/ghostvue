@@ -5,6 +5,7 @@
 >
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
+import { watchEarlyCancellation } from './click-cancellation'
 import { disabledClickGuard } from './disabled-click-guard'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
@@ -65,11 +66,12 @@ const itemAttrs = computed(() => {
 })
 
 function handleClick(event: MouseEvent): void {
-  if (!runMenuItemConsumerClick(event, disabled, attrs)) {
+  const isCancelled = runMenuItemConsumerClick(event, disabled, attrs, as)
+  if (!isCancelled) {
     return
   }
   emit('select', event)
-  if (event.defaultPrevented) {
+  if (isCancelled()) {
     return
   }
   if (level) level.root.select()
@@ -90,7 +92,13 @@ defineExpose<GhostMenubarItemExposed>({
 </script>
 
 <template>
-  <component :is="as" ref="host" v-bind="itemAttrs" @click="handleClick">
+  <component
+    :is="as"
+    ref="host"
+    v-bind="itemAttrs"
+    @vue:mounted="watchEarlyCancellation"
+    @click="handleClick"
+  >
     <slot />
   </component>
 </template>

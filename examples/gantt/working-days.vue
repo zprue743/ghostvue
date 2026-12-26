@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@ghostvue/themes/recipes/gantt.css'
 import { isWeekend } from '@internationalized/date'
-import { shallowRef } from 'vue'
+import { shallowRef, useTemplateRef } from 'vue'
 
 import {
   CalendarDate,
@@ -67,6 +67,9 @@ const tasks = shallowRef<readonly GanttTask[]>([
   },
 ])
 
+// The editor teleports here, inside the theme scope.
+const portalHost = useTemplateRef<HTMLElement>('portalHost')
+
 function onEditRequest(request: GanttEditRequest): void {
   tasks.value = tasks.value.map((task) =>
     task.id === request.taskId ? { ...task, schedule: request.proposed } : task,
@@ -82,6 +85,7 @@ function onEditRequest(request: GanttEditRequest): void {
       :range="range"
       :today="today"
       :is-non-working-day="isNonWorkingDay"
+      :portal-to="portalHost ?? 'body'"
       @edit-request="onEditRequest"
     >
       <template #bar="{ task }">
@@ -89,5 +93,6 @@ function onEditRequest(request: GanttEditRequest): void {
       </template>
       <template #empty>No tasks are planned.</template>
     </GhostGantt>
+    <div ref="portalHost" />
   </div>
 </template>

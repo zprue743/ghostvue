@@ -789,7 +789,7 @@ useGhostHotkeys([
 
 The hotkeys contract, not this one, decides which handler answers when two views use the
 same keys. An open modal palette blocks the shortcuts behind it, so a second press does
-not open a second palette. Until it ships, the current example stays. The example
+not open a second palette. It has shipped, and the example uses it. The example
 binds Mod+J because the docs search owns Mod+K.
 
 | Must hold                                                                    | Would break it                            | Evidence                           |

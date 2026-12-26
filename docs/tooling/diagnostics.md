@@ -19,7 +19,8 @@ const stop = onGhostDiagnostic(({ code, level, message, url }) => {
 | `message` | The text, without the code and the link. Its wording can change. |
 | `url`     | The code's entry on the [warnings page](../warnings.md)          |
 
-The console still shows every warning.
+The console still shows every warning. To see them on the page, next to the
+component they are about, use [X-Ray](./x-ray.md).
 
 ## Fail a test on a warning {#vitest}
 

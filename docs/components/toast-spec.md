@@ -1000,11 +1000,10 @@ option first, with the alternative considered.
 
 ## Timing, placement and dismissal (approved) {#toast-behavior-amendment}
 
-> **Approved by @zprue743 on 2026-12-25.** Status types, timed actions,
-> placement, target and swipe are implemented. The other parts are not yet. All five parts merged in
+> **Approved by @zprue743 on 2026-12-25.** All parts are implemented. All five parts merged in
 > [PR #1104](https://github.com/zprue743/ghostvue/pull/1104) are accepted as
 > written, with decisions [T8–T12](#toast-behavior-decisions). Where a part replaces
-> earlier approved text, that text describes what ships until the part is built.
+> earlier approved text, the part applies.
 
 | Part                                     | What an app can do that it cannot do today                        | New public API                                                                  |
 | ---------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |

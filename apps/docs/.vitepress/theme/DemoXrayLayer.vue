@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 
-import { type XrayBox, measureParts } from './demo-xray'
+import {
+  type XrayBox,
+  measureParts,
+} from '../../../../packages/vue/src/xray-measure'
 
 /**
  * Overlay that outlines and labels every `[data-part]` inside `target`. The
@@ -45,7 +48,7 @@ function isAnimating(target: HTMLElement): boolean {
 function measure(): void {
   frame = undefined
   if (!props.target || !layer.value) return
-  boxes.value = measureParts(props.target, layer.value)
+  boxes.value = measureParts(props.target, layer.value.getBoundingClientRect())
   if (isAnimating(props.target)) schedule()
 }
 

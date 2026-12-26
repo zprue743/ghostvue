@@ -49,7 +49,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-25):** a fix for typing with an input
 > method when the app changes the text, and the reasons for adding no clear button,
 > counter, spinner or mask. See [Composition and extras](#input-composition-amendment).
-> The typing fix is implemented; the two new guide examples are not yet.
+> The typing fix and the two new guide examples are implemented.
 
 ## Purpose and user problems
 

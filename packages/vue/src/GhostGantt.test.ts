@@ -2217,6 +2217,13 @@ describe('GhostGantt working days, progress and baseline', () => {
     )
   })
 
+  it('does not ask an own taskDetails about a task that has none of them', () => {
+    const taskDetails = vi.fn(() => 'Own details.')
+    mountGantt({ tasks: PLAN, attrs: { messages: { taskDetails } } })
+    expect(part('Build', 'details')?.textContent.trim()).toBe('Own details.')
+    expect(part('Docs', 'details')).toBeNull()
+  })
+
   it('draws the progress in the bar and the baseline beside it, neither as a target', () => {
     mountGantt({ tasks: PLAN })
     const progress = part('Design', 'progress')

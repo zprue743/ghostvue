@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
+import { waitForExamplePreview } from '../support/examples'
 import { expect, playgroundTest as test } from '../support/playground'
 import {
   expectQuietButton,
@@ -563,6 +564,33 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     await expect(editor).toBeHidden()
     await expect(row(chart, 'Build')).toBeFocused()
   })
+
+  for (const id of [
+    'gantt/print-preview',
+    'gantt/time-scale',
+    'gantt/undo',
+    'gantt/working-days',
+  ] as const) {
+    test(`the ${id} example opens a themed editor`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const preview = await waitForExamplePreview(page, playgroundUrl, id)
+      await preview
+        .getByRole('button', { name: /^Edit dates for/ })
+        .first()
+        .click()
+      const editor = page.getByRole('dialog', { name: /^Edit dates:/ })
+      await expect(editor).toBeVisible()
+      // Outside the theme scope it is plain text at the end of the page.
+      await expect(editor).toHaveCSS('position', 'fixed')
+      await expect(page.locator('[data-ghost-gantt-editor-overlay]')).toHaveCSS(
+        'position',
+        'fixed',
+      )
+      await expect(editor).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    })
+  }
 
   test('portalTo themes the editor, its overlay and its calendar in a nested theme scope', async ({
     page,

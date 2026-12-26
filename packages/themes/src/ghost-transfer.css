@@ -127,8 +127,8 @@
         rotate: 180deg;
       }
 
-      & > :where([data-part='actions']) > :where(*):dir(rtl)::before {
-        scale: -1 1;
+      & > :where([data-part='actions']) > :where(*)::before {
+        scale: var(--_ghost-transfer-direction, 1) 1;
       }
     }
 
@@ -138,5 +138,17 @@
         forced-color-adjust: none;
       }
     }
+  }
+
+  /*
+   * Which way the move buttons point. The nearest `dir` decides, not `:dir()`,
+   * which bundlers can lower to a `:lang()` list (see ghost-data-table.css).
+   */
+  :where([dir='ltr' i]) {
+    --_ghost-transfer-direction: 1;
+  }
+
+  :where([dir='rtl' i]) {
+    --_ghost-transfer-direction: -1;
   }
 }

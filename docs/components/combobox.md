@@ -287,7 +287,7 @@ element for layout. In development, passing them logs
 | `defaultSearch` | `string`                | `""`    | Initial query when `search` is omitted.                                                                      |
 | `defaultValue`  | `GhostComboboxValue`    | —       | Uncontrolled seed and reset value.                                                                           |
 | `disabled`      | `boolean`               | `false` | Disables input, trigger, and options.                                                                        |
-| `form`          | `string`                | —       | Id of an external `<form>` that the hidden submit input(s) belong to.                                        |
+| `form`          | `string`                | —       | Id of an external `<form>` that the value and the text field belong to.                                      |
 | `invalid`       | `boolean`               | `false` | `aria-invalid` on the input.                                                                                 |
 | `loading`       | `boolean`               | `false` | Hides empty slot; sets listbox `aria-busy`.                                                                  |
 | `messages`      | `GhostComboboxMessages` | —       | Overridable live-region announcements (`loading`, `empty`, `results`) and the `required` validation message. |

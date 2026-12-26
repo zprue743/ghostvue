@@ -25,7 +25,8 @@ import {
  * example does; `.ghost-theme` on <body> puts that host in the theme scope.
  *
  * `?collapsed=todo,done` starts with those columns collapsed and gives every
- * column its toggle; without the parameter the board has no toggles.
+ * column its toggle; without the parameter the board has no toggles. `?footer`
+ * adds a field and a button that are wider than a column together.
  *
  * The `triage-board` class only gives the cascade test a single-class
  * consumer selector to aim at.
@@ -47,9 +48,9 @@ const issues = shallowRef<readonly BoardCard[]>([
   { id: 'vue', columnId: 'doing', title: 'Upgrade Vue', movable: false },
 ])
 
-const collapsedColumns = new URLSearchParams(window.location.search)
-  .get('collapsed')
-  ?.split(',')
+const params = new URLSearchParams(window.location.search)
+const collapsedColumns = params.get('collapsed')?.split(',')
+const hasFooter = params.has('footer')
 
 const portalHost = useTemplateRef<HTMLElement>('portalHost')
 
@@ -95,7 +96,14 @@ function describeMove(request: BoardMoveRequest): BoardMoveNotice | undefined {
       :request-move="requestMove"
       :describe-move="describeMove"
       :portal-to="portalHost ?? 'body'"
-    />
+    >
+      <template v-if="hasFooter" #columnFooter="{ column }">
+        <form class="board-recipe-footer" @submit.prevent>
+          <input :aria-label="`New card in ${column.title}`" />
+          <button type="submit">Add to column</button>
+        </form>
+      </template>
+    </GhostBoard>
     <div ref="portalHost" />
   </div>
 </template>
@@ -104,6 +112,20 @@ function describeMove(request: BoardMoveRequest): BoardMoveNotice | undefined {
 /* Page chrome only; nothing here reaches the board. */
 .board-recipe-page {
   padding: 1rem;
+}
+
+.board-recipe-footer {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.board-recipe-footer input {
+  flex: 1 1 6rem;
+  min-inline-size: 0;
+}
+
+.board-recipe-footer button {
+  white-space: nowrap;
 }
 
 h1 {

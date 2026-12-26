@@ -1648,9 +1648,15 @@ export function useGhostForm<
         if (settledRef.cancel) {
           pendingResetCancels.delete(settledRef.cancel)
         }
-        void nextTick(() => {
-          releaseResetSuppression(nativeHold)
-        })
+        // Only now, when every control is back at its own default. A control
+        // that settles later would replace the values that the handler writes.
+        try {
+          options.onReset?.(event)
+        } finally {
+          void nextTick(() => {
+            releaseResetSuppression(nativeHold)
+          })
+        }
       })
       if (!settledRef.done) {
         pendingResetCancels.add(settledRef.cancel)
@@ -1658,7 +1664,6 @@ export function useGhostForm<
 
       resetCoreState()
       clearControlsAttempted()
-      options.onReset?.(event)
     })
     pendingResetCancels.add(cancelReconcile)
   }

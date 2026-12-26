@@ -115,19 +115,29 @@
     border-width: 0.125em 0 0 0.125em;
     box-sizing: border-box;
     inline-size: 0.5625em;
-    rotate: -45deg;
-    translate: 0.125em;
+    rotate: calc(45deg - 90deg * var(--_ghost-carousel-direction, 1));
+    translate: calc(0.125em * var(--_ghost-carousel-direction, 1));
   }
 
   :where(
-      .ghost-theme .ghost-carousel-next:dir(ltr),
-      .ghost-themed-scope .ghost-carousel-next:dir(ltr),
-      .ghost-theme .ghost-carousel-previous:dir(rtl),
-      .ghost-themed-scope .ghost-carousel-previous:dir(rtl)
+      .ghost-theme .ghost-carousel-next,
+      .ghost-themed-scope .ghost-carousel-next
     )
     > :where(.ghost-carousel-icon) {
-    rotate: 135deg;
-    translate: -0.125em;
+    rotate: calc(45deg + 90deg * var(--_ghost-carousel-direction, 1));
+    translate: calc(-0.125em * var(--_ghost-carousel-direction, 1));
+  }
+
+  /*
+   * Which way "next" points. The nearest `dir` decides, not `:dir()`,
+   * which bundlers can lower to a `:lang()` list (see ghost-data-table.css).
+   */
+  :where([dir='ltr' i]) {
+    --_ghost-carousel-direction: 1;
+  }
+
+  :where([dir='rtl' i]) {
+    --_ghost-carousel-direction: -1;
   }
 
   :where(

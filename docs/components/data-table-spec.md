@@ -2887,9 +2887,9 @@ zprue743 approved these on 2026-12-01.
 > amendment replaces the text glyph on the themed preset's row expand button
 > with a CSS-painted mark, under [ADR 0013](../adr/0013-icon-strategy.md)
 > rules 2 and 3. Rule 6 makes a new default mark a contract change, which
-> this approval covers. Until the implementation ships, the expand button
-> keeps the `▸` / `▾` glyph. This is design approval only: it assigns no
+> this approval covers. This is design approval only: it assigns no
 > implementation release and is not merge approval of any implementation.
+> The mark is implemented.
 > The [accordion disclosure mark](/specs/accordion#default-disclosure-mark-amendment)
 > was approved alongside it and uses the same technique.
 

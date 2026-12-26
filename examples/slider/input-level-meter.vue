@@ -394,7 +394,7 @@ onBeforeUnmount(() => {
     var(--ghost-motion-easing-standard);
 }
 
-.level-check__fill:dir(rtl) {
+[dir='rtl'] .level-check__fill {
   transform-origin: right center;
 }
 

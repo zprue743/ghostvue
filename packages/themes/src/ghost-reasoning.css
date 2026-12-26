@@ -66,13 +66,19 @@
     content: '';
     flex: none;
     inline-size: 1em;
-    rotate: -90deg;
+    rotate: calc(-90deg * var(--_ghost-reasoning-direction, 1));
   }
 
-  :where(
-    .ghost-reasoning:dir(rtl) > [data-part='trigger'][data-themed]
-  )::after {
-    rotate: 90deg;
+  /*
+   * Where the closed mark points. The nearest `dir` decides, not `:dir()`,
+   * which bundlers can lower to a `:lang()` list (see ghost-data-table.css).
+   */
+  :where([dir='ltr' i]) {
+    --_ghost-reasoning-direction: 1;
+  }
+
+  :where([dir='rtl' i]) {
+    --_ghost-reasoning-direction: -1;
   }
 
   :where(

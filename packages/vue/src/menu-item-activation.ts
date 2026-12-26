@@ -1,3 +1,4 @@
+import { watchClickCancellation } from './click-cancellation'
 import { invokeAttrHandler } from './invoke-attr-handler'
 import { isImeComposing } from './is-ime-composing'
 
@@ -33,26 +34,29 @@ export function omitMenuItemClickAttr(
 }
 
 /**
- * Runs the shared, disabled-first prefix of a menu item click and reports
- * whether the part may continue with its own activation.
+ * Runs the shared, disabled-first prefix of a menu item click. Returns `null`
+ * when the part must stop, and otherwise a function that tells whether the
+ * consumer has cancelled the click so far.
  *
  * A disabled item cancels the click and never reaches consumer listeners, so a
  * disabled item cannot run consumer side effects (GHO-161). An enabled item
- * runs the consumer `onClick` (function or array) before any library behavior,
- * so a consumer `preventDefault()` is observable by the caller via
- * `event.defaultPrevented`.
+ * runs the consumer `onClick` (function or array) before any library behavior.
+ * A router link given as `as` cancels every click that it follows, which does
+ * not count.
  */
 export function runMenuItemConsumerClick(
   event: MouseEvent,
   disabled: boolean,
   attrs: Record<string, unknown>,
-): boolean {
+  as: unknown,
+): (() => boolean) | null {
   if (disabled) {
     event.preventDefault()
-    return false
+    return null
   }
+  const isCancelled = watchClickCancellation(event, as)
   invokeAttrHandler(attrs['onClick'], event)
-  return true
+  return isCancelled
 }
 
 /**

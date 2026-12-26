@@ -5,6 +5,7 @@
 >
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
+import { watchEarlyCancellation } from './click-cancellation'
 import { disabledClickGuard } from './disabled-click-guard'
 import {
   ghostDropdownMenuContextKey,
@@ -86,12 +87,18 @@ const itemAttrs = computed(() => {
 })
 
 function handleClick(event: MouseEvent): void {
-  if (!runMenuItemConsumerClick(event, isDisabled.value, attrs)) {
+  const isCancelled = runMenuItemConsumerClick(
+    event,
+    isDisabled.value,
+    attrs,
+    as,
+  )
+  if (!isCancelled) {
     return
   }
   group.select(value)
   emit('select', value, event)
-  if (event.defaultPrevented) {
+  if (isCancelled()) {
     return
   }
   if (level) level.root.select()
@@ -112,7 +119,13 @@ defineExpose<GhostDropdownMenuRadioItemExposed>({
 </script>
 
 <template>
-  <component :is="as" ref="host" v-bind="itemAttrs" @click="handleClick">
+  <component
+    :is="as"
+    ref="host"
+    v-bind="itemAttrs"
+    @vue:mounted="watchEarlyCancellation"
+    @click="handleClick"
+  >
     <slot />
   </component>
 </template>

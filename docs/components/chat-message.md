@@ -114,6 +114,35 @@ text that arrives after Stop:
   show.
 - Abort when the chat unmounts.
 
+## Markdown and code {#markdown}
+
+<GhostExample id="chat-message/markdown" />
+
+Press **Ask again** to see the reply arrive in small chunks.
+
+- **Read all of the text again on each chunk.** A chunk can end inside a fence, a
+  link or a word. Keep the whole text in the message and work the blocks out from
+  it.
+- **Wait with an unfinished last line** that is only a list mark or may become a
+  fence. Otherwise its marks show up for a moment. When the reply has ended, or
+  after Stop, read that line as it is.
+- **Pass the text of a fence to [`GhostCodeBlock`](./code-block.md)** as `code`.
+  Copy then gives exactly what was sent. The example turns `copyable` on when the
+  fence has closed or the reply has ended, so nobody copies half of it.
+- **Use the position of a block as its key.** Blocks are only added at the end, so
+  finished ones keep their elements, and with them focus and selected text.
+- **Do not pass a reply to `v-html`.** It is untrusted text, and markup in it would
+  run in your page. The example writes each part as text and makes links only of
+  `http` and `https` addresses.
+- **Use a Markdown library.** The example reads only paragraphs, lists, inline code,
+  links and fences. Take the tokens from a library such as markdown-it or marked
+  and write them the same way.
+
+A code block shows its source and never runs it. To show a page that an assistant
+wrote, wait until its fence has closed and put it in an `<iframe>` with
+`sandbox="allow-scripts"`. Leave out `allow-same-origin`, which would give it access
+to your page.
+
 ## Days, groups and versions {#history}
 
 <GhostExample id="chat-message/history" />

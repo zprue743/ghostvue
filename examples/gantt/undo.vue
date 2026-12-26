@@ -67,6 +67,8 @@ const redoable = shallowRef<readonly Step[]>([])
 const status = shallowRef('')
 
 const chart = useTemplateRef<GanttExposed>('chart')
+// The editor teleports here: inside the theme scope, outside the key listener.
+const portalHost = useTemplateRef<HTMLElement>('portalHost')
 
 const nextUndo = computed(() => undoable.value.at(-1))
 const nextRedo = computed(() => redoable.value.at(-1))
@@ -165,7 +167,7 @@ function redo(): void {
   }
 }
 
-/* The Edit dates dialog is teleported, so typing in it never reaches this listener. */
+/* The Edit dates dialog is teleported to `portalHost`, so typing in it never reaches this listener. */
 function onKeydown(event: KeyboardEvent): void {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return
   const key = event.key.toLowerCase()
@@ -192,47 +194,51 @@ function teammateMovesBuild(): void {
 </script>
 
 <template>
-  <div class="undo ghost-themed-scope" @keydown="onKeydown">
-    <div class="undo__toolbar">
-      <!--
-        aria-disabled, not disabled: a disabled button would lose keyboard focus
-        when the last step is undone. With nothing left, undo() does nothing.
-      -->
-      <GhostButton
-        variant="outline"
-        tone="neutral"
-        size="sm"
-        aria-keyshortcuts="Control+Z Meta+Z"
-        :aria-disabled="nextUndo ? undefined : 'true'"
-        @click="undo"
-        >Undo{{ nextUndo ? ` ${nextUndo.title}` : '' }}</GhostButton
-      >
-      <GhostButton
-        variant="outline"
-        tone="neutral"
-        size="sm"
-        aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
-        :aria-disabled="nextRedo ? undefined : 'true'"
-        @click="redo"
-        >Redo{{ nextRedo ? ` ${nextRedo.title}` : '' }}</GhostButton
-      >
-      <GhostButton
-        class="undo__teammate"
-        variant="ghost"
-        tone="neutral"
-        size="sm"
-        @click="teammateMovesBuild"
-        >Teammate moves Build</GhostButton
-      >
+  <div class="ghost-themed-scope">
+    <div class="undo" @keydown="onKeydown">
+      <div class="undo__toolbar">
+        <!--
+          aria-disabled, not disabled: a disabled button would lose keyboard focus
+          when the last step is undone. With nothing left, undo() does nothing.
+        -->
+        <GhostButton
+          variant="outline"
+          tone="neutral"
+          size="sm"
+          aria-keyshortcuts="Control+Z Meta+Z"
+          :aria-disabled="nextUndo ? undefined : 'true'"
+          @click="undo"
+          >Undo{{ nextUndo ? ` ${nextUndo.title}` : '' }}</GhostButton
+        >
+        <GhostButton
+          variant="outline"
+          tone="neutral"
+          size="sm"
+          aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+          :aria-disabled="nextRedo ? undefined : 'true'"
+          @click="redo"
+          >Redo{{ nextRedo ? ` ${nextRedo.title}` : '' }}</GhostButton
+        >
+        <GhostButton
+          class="undo__teammate"
+          variant="ghost"
+          tone="neutral"
+          size="sm"
+          @click="teammateMovesBuild"
+          >Teammate moves Build</GhostButton
+        >
+      </div>
+      <GhostGantt
+        ref="chart"
+        aria-label="Release plan with undo"
+        :tasks="tasks"
+        :range="range"
+        :portal-to="portalHost ?? 'body'"
+        @edit-request="onEditRequest"
+      />
+      <p class="undo__status">{{ status || 'Move a task, then undo it.' }}</p>
     </div>
-    <GhostGantt
-      ref="chart"
-      aria-label="Release plan with undo"
-      :tasks="tasks"
-      :range="range"
-      @edit-request="onEditRequest"
-    />
-    <p class="undo__status">{{ status || 'Move a task, then undo it.' }}</p>
+    <div ref="portalHost" />
   </div>
 </template>
 

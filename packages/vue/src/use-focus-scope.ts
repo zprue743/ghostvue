@@ -22,6 +22,7 @@ import {
   isSameRadioGroup,
 } from './get-tabbable-elements'
 import { revealInContainer } from './reveal-in-container'
+import { shareXrayFocusTraps } from './xray-bridge'
 
 export interface UseFocusScopeOptions {
   /** When true, focus and Tab/Shift+Tab cannot leave this container. Default false. */
@@ -115,6 +116,7 @@ function pushTrappedScope(entry: TrappedScopeEntry): void {
   } else {
     trappedStack.push(entry)
   }
+  if (process.env.NODE_ENV !== 'production') shareXrayFocusTraps(trappedStack)
   attachDocumentListeners()
 }
 

@@ -60,7 +60,7 @@ unresolvedQuestions: []
 > stays blocked until this approved spec is merged into `master` and the #467
 > implementation criteria are reconciled with it.
 
-> **Amendment (approved 2026-12-26, not implemented yet):** `required` and `orientation` were
+> **Amendment (approved 2026-12-26, guide examples added):** `required` and `orientation` were
 > reviewed again and are not added. See [Choose at least one](#checkbox-group-at-least-one).
 
 ## Purpose and user problems
@@ -1226,8 +1226,7 @@ not change any other approved decision. They are not a new approval.
 ## Choose at least one, and rows (approved) {#checkbox-group-at-least-one}
 
 > **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
-> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
-> approval only. Everything above describes what ships today.
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and the guide examples are added.
 
 This confirms the approved [decision](#props-and-configuration) against `required` and
 `orientation`, and adds two examples to the guide.
