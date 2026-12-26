@@ -234,6 +234,7 @@ async function save(event: SubmitEvent): Promise<void> {
  * lets the card shrink with the preview on phones.
  */
 .profile {
+  container: profile / inline-size;
   max-inline-size: 32rem;
 }
 
@@ -296,7 +297,7 @@ async function save(event: SubmitEvent): Promise<void> {
 }
 
 /* Give labels their own column when the preview has room for the values. */
-@container ghost-demo (min-width: 26rem) {
+@container profile (min-width: 24rem) {
   .profile__detail {
     align-items: baseline;
     grid-template-columns: 5rem minmax(0, 1fr);

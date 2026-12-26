@@ -64,6 +64,7 @@ function nextStep(): void {
 
 <style scoped>
 .spinner-showcase {
+  container: spinner-showcase / inline-size;
   display: grid;
 }
 
@@ -99,7 +100,7 @@ function nextStep(): void {
   line-height: var(--ghost-type-line-normal);
 }
 
-@container ghost-demo (min-width: 28rem) {
+@container spinner-showcase (min-width: 28rem) {
   .spinner-showcase__row {
     align-items: center;
     grid-template-columns: minmax(0, 1fr) auto;

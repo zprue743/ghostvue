@@ -127,7 +127,7 @@ const xrayOn = ref(false)
 /*
  * Preview width. This narrows the demo canvas only: it is not viewport or
  * device emulation, so media queries still see the real window. Demos that
- * want to react query the `ghost-demo` container instead. The setting
+ * want to react query a container of their own instead. The setting
  * persists while the band is collapsed so collapsing never moves the demo.
  */
 const requestedWidth = ref<DemoPreviewWidth>('auto')
@@ -465,10 +465,8 @@ onBeforeUnmount(() => {
       data-testid="ghost-example-preview"
     >
       <!--
-        Named inline-size query container. Container queries resolve against
-        this box, so demos that use `@container ghost-demo (...)` respond to
-        the preview width. It deliberately has no `position`, transform, or
-        `contain: layout`: inline popovers (`:portal="false"`) must keep
+        Narrows the demo to the preview width. It deliberately has no
+        `position`, transform, or `contain: layout`: inline popovers (`:portal="false"`) must keep
         `.ghost-example__preview` as their containing block, otherwise the
         stage's horizontal scroll box would start clipping them.
       -->

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { exampleSourceToggle } from './docs-example-source'
 import { startStaticServer } from './static-server'
+import { exampleSetup } from '../../examples/setup'
 import { AxeBuilder } from '../support'
 
 /*
@@ -290,6 +291,41 @@ test.describe('docs DemoPreview frame', () => {
       await expect(
         failure.getByRole('button', { name: 'Reload page' }),
       ).toBeVisible()
+    } finally {
+      await docs.close()
+    }
+  })
+
+  test('shows and copies the setup of an example from the keyboard', async ({
+    context,
+    page,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    const docs = await startStaticServer('apps/docs/.vitepress/dist')
+    try {
+      await openDocs(page, `${docs.url}/components/button.html`, 'light')
+      const id = 'button/themed'
+      const frame = page.locator(`[data-example-id="${id}"]`)
+      await exampleSourceToggle(page, id).click()
+      const setup = frame.getByTestId('ghost-example-setup')
+      const copy = setup.getByRole('button', { name: /^Copy .+ setup$/ })
+      await expect(copy).toBeHidden()
+
+      await setup.getByText('Run it in your app').focus()
+      await page.keyboard.press('Enter')
+      await expect(copy).toBeVisible()
+      await page.keyboard.press('Tab')
+      await expect(copy).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(setup.getByRole('status')).toHaveText('Copied')
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        exampleSetup(id, 'themed'),
+      )
+
+      const { violations } = await new AxeBuilder({ page })
+        .include(`[data-example-id="${id}"]`)
+        .analyze()
+      expect(violations).toEqual([])
     } finally {
       await docs.close()
     }

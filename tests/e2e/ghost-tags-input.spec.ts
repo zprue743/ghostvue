@@ -103,6 +103,58 @@ test('TagsInput commits a delimiter that an on-screen keyboard types @cross-brow
   await expect(page.getByRole('status')).toHaveText('Vue already exists.')
 })
 
+test('TagsInput splits a pasted list and explains what the app did not add', async ({
+  page,
+  context,
+  playgroundUrl,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Needs clipboard permissions.')
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto(`${playgroundUrl}/examples.html?id=tags-input/label-rules`)
+  const entry = page.getByRole('textbox', { name: 'Labels' })
+  const tags = page.getByRole('listitem')
+  const status = page.getByRole('status')
+  const paste = async (text: string): Promise<void> => {
+    await page.evaluate((value) => navigator.clipboard.writeText(value), text)
+    await entry.press('ControlOrMeta+v')
+  }
+  await expect(entry).toHaveAccessibleDescription(/Up to five labels/)
+
+  // One copied cell stays a draft.
+  await entry.focus()
+  await paste('red\n')
+  await expect(entry).toHaveValue(/^red\s?$/)
+  await expect(tags).toHaveCount(1)
+  await entry.fill('')
+
+  await paste('Red\r\nGreen\nBlue')
+  await expect(tags).toHaveText([/frontend/, /red/, /green/, /blue/])
+  await expect(status).toHaveText('3 tags added.')
+  await expect(entry).toHaveValue('')
+  await expect(entry).toBeFocused()
+
+  await entry.fill('RED')
+  await entry.press('Enter')
+  await expect(entry).toHaveValue('RED')
+  await expect(entry).toHaveAttribute('aria-invalid', 'true')
+  await expect(entry).toHaveAccessibleDescription(
+    /That label is already in the list\./,
+  )
+  await expectNoAxeViolations(page)
+
+  await entry.fill('Docs')
+  await entry.press('Enter')
+  await expect(status).toHaveText('docs added.')
+  await expect(entry).not.toHaveAttribute('aria-invalid', 'true')
+
+  await entry.fill('sixth')
+  await entry.press('Enter')
+  await expect(tags).toHaveCount(5)
+  await expect(entry).toHaveValue('sixth')
+  await expect(entry).toHaveAccessibleDescription(/Use at most five labels\./)
+})
+
 test('TagsInput saves and resets committed form values and passes axe', async ({
   page,
   playgroundUrl,

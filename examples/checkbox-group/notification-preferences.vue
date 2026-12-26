@@ -253,6 +253,7 @@ function save(event: Event): void {
 
 <style scoped>
 .prefs {
+  container: prefs / inline-size;
   max-inline-size: 42rem;
 }
 
@@ -362,7 +363,7 @@ function save(event: Event): void {
   inline-size: 100%;
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container prefs (min-width: 30rem) {
   .prefs__actions {
     align-items: center;
     display: flex;

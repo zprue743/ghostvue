@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-avatar.manifest.json
   - packages/themes/manifests/ghost-avatar.manifest.json
@@ -53,7 +53,7 @@ unresolvedQuestions:
 > keep whole characters, and no longer depend on the locale. See
 > [`deriveGhostAvatarInitials`](#deriveghostavatarinitials).
 
-> **Amendment (proposed for `0.9.0`, not approved):** presence dots use the
+> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** presence dots use the
 > badge's dot and corner placement, and the avatar gets no new API. See
 > [Groups, presence and shape](#avatar-0-9-0-amendment).
 
@@ -308,16 +308,17 @@ None blocking. GHO-38 remains undecided; this component reuses existing
   guidance under [Semantics and relationships](#semantics-and-relationships)
   applies.
 
-## Groups, presence and shape (proposed) {#avatar-0-9-0-amendment}
+## Groups, presence and shape {#avatar-0-9-0-amendment}
 
 > [!IMPORTANT]
-> **Proposed for `0.9.0`, not approved.** This section adds no API to
-> `GhostAvatar`. It records where each request is answered.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210). This section adds no API
+> to `GhostAvatar`. It records where each request is answered.
 
 | Request          | Answer                                                                                                                            |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | A row of avatars | Ships as [`GhostAvatarGroup`](/specs/avatar-group).                                                                               |
-| A presence dot   | An example with the proposed [badge dot and corner placement](/specs/badge#badge-0-9-0-amendment). It depends on their approval.  |
+| A presence dot   | An example with the [badge dot and corner placement](/specs/badge#badge-0-9-0-amendment), once they ship.                         |
 | A square avatar  | Not now. The recipe has zero specificity, so one line in the app does it: `.team-logo { border-radius: var(--ghost-radius-md) }`. |
 
 ```vue

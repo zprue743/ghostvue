@@ -1,6 +1,8 @@
 # Themed sizes, full width and tones (specification)
 
-**Status:** proposed for 0.9.0, not approved. Nothing here is implemented.
+**Status:** approved by @zprue743 on 2026-12-26, as written in
+[PR #1210](https://github.com/zprue743/ghostvue/pull/1210); target 0.9.0. Not
+implemented yet. Design approval only.
 
 **Related:** the shared rules for
 [size and block](../standards/public-api.md#convention-size-block) and
@@ -15,7 +17,7 @@ contracts. It changes no shared rule.
 
 ## Sizes {#sizes}
 
-| Control                                          | Today                            | Proposal                                                                                                                                               |
+| Control                                          | Today                            | Decision                                                                                                                                               |
 | ------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `GhostDatePickerInput`, `GhostDatePickerTrigger` | Always `md`                      | **Add** `size`. [Contract](/specs/date-picker#date-picker-size-amendment)                                                                              |
 | `GhostTimePickerTrigger`                         | Always `md` beside a sized input | **Add** `size`, in the same contract                                                                                                                   |
@@ -34,7 +36,7 @@ Density still works on its own: every size reads `control.size.*`, which
 
 `block` is for a control that is as wide as its content.
 
-| Control                                     | Today                  | Proposal                                                                                                               |
+| Control                                     | Today                  | Decision                                                                                                               |
 | ------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `GhostDatePickerInput`                      | As wide as a date      | **Add** `block`. [Contract](/specs/date-picker#date-picker-size-amendment)                                             |
 | `GhostTextarea`, `GhostTagsInput`           | Fill their container   | Nothing. `block` would do nothing                                                                                      |

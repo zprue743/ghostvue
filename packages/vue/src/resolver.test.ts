@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import * as publicApi from './index'
-import { GhostVueResolver } from './resolver'
+import { GhostVueResolver, ghostVueImports } from './resolver'
 
 /** Public `Ghost*` exports that are Vue components (SFC objects). */
 function exportedComponentNames(): string[] {
@@ -70,5 +70,19 @@ describe('GhostVueResolver', () => {
     expect(resolvable.sort((left, right) => left.localeCompare(right))).toEqual(
       exported,
     )
+  })
+})
+
+describe('ghostVueImports', () => {
+  it('lists exactly the public composables of the package entry', () => {
+    const composables = Object.keys(publicApi).filter((name) =>
+      /^useGhost[A-Z]/.test(name),
+    )
+    expect(composables.length).toBeGreaterThan(50)
+    expect(ghostVueImports).toEqual({
+      '@ghostvue/vue': composables.sort((left, right) =>
+        left.localeCompare(right),
+      ),
+    })
   })
 })

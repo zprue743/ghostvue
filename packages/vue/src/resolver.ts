@@ -1,6 +1,7 @@
 /**
- * `unplugin-vue-components` resolver for headless GhostVue components, published
- * as `@ghostvue/vue/resolver`.
+ * `unplugin-vue-components` resolver for headless GhostVue components and
+ * `unplugin-auto-import` preset for the composables, published as
+ * `@ghostvue/vue/resolver`.
  *
  * This entry runs in build tooling (Vite, webpack, Rollup config), not in the
  * browser bundle. It deliberately imports nothing from Vue or the component
@@ -11,11 +12,11 @@
  *
  * Only headless components resolve here, always to `@ghostvue/vue`. Themed
  * wrappers live in the optional `@ghostvue/themes` package, which this package
- * must never depend on or name (docs/architecture/package-boundaries.md), so a
- * themed opt-in belongs in an integration that may depend on themes, such as
- * `@ghostvue/nuxt`.
+ * must never depend on or name (docs/architecture/package-boundaries.md). That
+ * package has a resolver of its own.
  */
 import { ghostVueComponentNames } from './.registries/component-names.generated'
+import { ghostVueComposableNames } from './.registries/composable-names.generated'
 
 /** Package that every name resolved by {@link GhostVueResolver} imports from. */
 export type GhostVueResolverSource = '@ghostvue/vue'
@@ -77,4 +78,26 @@ export function GhostVueResolver(): GhostVueComponentResolver {
     resolve: (name) =>
       components.has(name) ? { name, from: '@ghostvue/vue' } : undefined,
   }
+}
+
+/**
+ * Preset for `unplugin-auto-import` with every public `useGhost*` composable.
+ *
+ * Lower-level helpers such as `useFocusScope` are left out, so that they cannot
+ * shadow a composable of the application. `@ghostvue/nuxt` registers the same
+ * list.
+ *
+ * @example
+ * ```ts
+ * // vite.config.ts
+ * import AutoImport from 'unplugin-auto-import/vite'
+ * import { ghostVueImports } from '@ghostvue/vue/resolver'
+ *
+ * export default defineConfig({
+ *   plugins: [vue(), AutoImport({ imports: ['vue', ghostVueImports] })],
+ * })
+ * ```
+ */
+export const ghostVueImports: Record<'@ghostvue/vue', string[]> = {
+  '@ghostvue/vue': [...ghostVueComposableNames],
 }

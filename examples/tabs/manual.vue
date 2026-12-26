@@ -32,6 +32,6 @@ import {
 <style scoped>
 .tabs {
   display: grid;
-  gap: var(--ghost-space-stack-sm);
+  gap: var(--ghost-space-stack-sm, 0.5rem);
 }
 </style>

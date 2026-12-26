@@ -133,11 +133,41 @@ examples load with the examples, so a new component does not use up that budget.
 The **Width** disclosure reveals a "Preview width" band with Auto, 320, 480 and
 768 presets and a range. It narrows the canvas only, capped at the width the
 frame has, and reports the applied size; it is not viewport emulation, so
-`@media` queries still see the real window. The demo sits in an inline-size
-query container named `ghost-demo`, so an example that should adapt to the
-preview width uses `@container ghost-demo (min-width: …)`. The container adds
-no layout containment, so inline popovers (`:portal="false"`) still position
-against the canvas.
+`@media` queries still see the real window. The canvas is not a query
+container. An example that should adapt to the preview width names a container
+of its own, so the copied file behaves the same in an app:
+
+```css
+.sizes {
+  container: sizes / inline-size;
+}
+
+@container sizes (min-width: 26rem) {
+  .sizes__row {
+    /* side by side */
+  }
+}
+```
+
+A container cannot restyle itself. When the query changes the root element,
+put a frame around it and make the frame the container, as
+`card/project-summary` does. `tests/integration/example-setup.test.ts` fails
+when a query names a container that its file does not declare.
+
+### Setup shown with each example
+
+Above the source, **Run it in your app** shows the `main.ts` that runs the copied file in
+an empty Vite and Vue app: the packages to install, the stylesheet that has to
+load first, and the theme on `<html>`, where overlays in `<body>` find it too.
+[`examples/setup.ts`](https://github.com/zprue743/ghostvue/blob/master/examples/setup.ts)
+writes it from the example's id and layer. When an example imports another
+package, add the package to `extraPackages` in that file.
+
+An example brings everything else itself, for example its `GhostToastProvider`
+or the element that `portal-to` names. The screens under `docs/examples/` have
+these in their own `*App.vue` and `main.ts`, which are among the files under
+**View source**. `tests/e2e/examples-copied.spec.ts` builds the copied files
+with nothing but the listed packages and uses them in a browser.
 
 Keep API tables, CSS snippets, and non-runnable illustrations as fenced
 blocks.
@@ -360,8 +390,7 @@ These constraints apply to every example the docs frame renders:
   grid of fields, a row with a token gap). The canvas is block layout: it
   does not center, stretch, or shrink-wrap the demo. Several roots fall
   back to a wrapping row. To adapt to the preview width, use
-  `@container ghost-demo (...)`, not `@media`. The playground
-  `/examples.html` canvas is the same named container.
+  a container query on an element of the example, not `@media`.
 - **Surfaces.** The canvas uses `--ghost-surface-subtle-bg` inside a frame
   on elevation 1. Do not paint a page or card background on the example
   root; let themed components bring their own surfaces. Use semantic tokens

@@ -5,12 +5,8 @@ description: A keyboard-first deploy console built with GhostVue's tree, menus, 
 ---
 
 <script setup>
-import {
-  GhostKbd,
-  GhostToastProvider,
-  GhostToastViewport,
-} from '@ghostvue/themes'
-import DeployConsole from '../../apps/docs/showcases/deploy-console/DeployConsole.vue'
+import { GhostKbd } from '@ghostvue/themes'
+import DeployApp from '../../apps/docs/showcases/deploy-console/DeployApp.vue'
 import { deployConsoleScreen } from '../../apps/docs/showcases/catalog'
 
 // Shared with the examples index card (`apps/docs/showcases/catalog.ts`).
@@ -23,10 +19,7 @@ const builtWith = deployConsoleScreen.builtWith
     <p>Move through services, menus and commands without leaving the keyboard. Promotions and rollbacks run on sample data.</p>
   </header>
   <ExamplePage :built-with="builtWith">
-    <GhostToastProvider>
-      <DeployConsole />
-      <GhostToastViewport />
-    </GhostToastProvider>
+    <DeployApp />
     <template v-slot:walkthrough>
       <li>Press <GhostKbd size="sm" keys="tab" /> until the Commands button has focus, then press <GhostKbd size="sm" :keys="['mod', 'k']" /> to open the command palette. The shortcut works anywhere inside the console; outside it, <GhostKbd size="sm" :keys="['mod', 'k']" /> still opens the docs search.</li>
       <li>Type <code>promote checkout</code> and press <GhostKbd size="sm" keys="enter" />. The rollout bar fills, and a status message says when the release is live.</li>
@@ -45,6 +38,10 @@ const builtWith = deployConsoleScreen.builtWith
 <<< @/../apps/docs/showcases/deploy-console/deployments.ts [deployments.ts]
 
 <<< @/../apps/docs/showcases/deploy-console/deploy-console.css [deploy-console.css]
+
+<<< @/../apps/docs/showcases/deploy-console/DeployApp.vue [DeployApp.vue]
+
+<<< @/../apps/docs/showcases/deploy-console/main.ts [main.ts]
 
 :::
 

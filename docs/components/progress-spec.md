@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 zprue743 approved the active motion amendment, merged in PR #1015, in a general go-ahead that took the recommended option on open decisions: https://github.com/zprue743/ghostvue/pull/1015.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 zprue743 approved the active motion amendment, merged in PR #1015, in a general go-ahead that took the recommended option on open decisions: https://github.com/zprue743/ghostvue/pull/1015. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-progress.manifest.json
   - packages/themes/manifests/ghost-progress.manifest.json
@@ -50,7 +50,7 @@ unresolvedQuestions: []
 > themed `GhostProgress`, for a bar that has a value while work continues, is
 > specified in the [Active motion amendment](#active-motion-amendment).
 
-> **Amendment (proposed for `0.9.0`, not approved):** a ring with text in its
+> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** a ring with text in its
 > middle, and a readable pulse under reduced motion. See
 > [Ring and reduced motion](#progress-0-9-0-amendment).
 
@@ -693,10 +693,13 @@ Additive for `@ghostvue/themes` (minor Changeset). `@ghostvue/vue` is
 untouched. Removing the prop or hook, changing the default, or adding ARIA to
 the active state requires compatibility review.
 
-## Ring and reduced motion (proposed) {#progress-0-9-0-amendment}
+## Ring and reduced motion {#progress-0-9-0-amendment}
 
 > [!IMPORTANT]
-> **Proposed for `0.9.0`, not approved.** Nothing in this section ships yet, and the text above it stays in force until a maintainer approves this section.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
+> approval only. The text above describes what ships today. Where the two differ, this
+> section replaces it once it ships.
 
 | Request                              | Answer                                                         | Cost                                                                                                      |
 | ------------------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -742,7 +745,7 @@ component.
 </GhostProgress>
 ```
 
-On approval this replaces two statements above: that circular visuals are out of
+Once it ships, this replaces two statements above: that circular visuals are out of
 scope, and that there is no default slot. For the bar, a visible percent still belongs
 next to it.
 
