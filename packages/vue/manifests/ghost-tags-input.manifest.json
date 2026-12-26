@@ -283,7 +283,8 @@
     }
   },
   "examples": [
-    "tags-input/headless-field"
+    "tags-input/headless-field",
+    "tags-input/label-rules"
   ],
   "spec": {
     "path": "docs/components/tags-input-spec.md",
