@@ -515,6 +515,16 @@ const rows: Record<Family, Row> = {
     member: 'approve',
     fallback: 'Approve',
   },
+  tour: {
+    render: (part, props) =>
+      h(part('GhostTour'), {
+        defaultOpen: true,
+        steps: [{ value: 'a', title: 'Search', description: 'Find it.' }],
+        ...props,
+      }),
+    member: 'skip',
+    fallback: 'Skip tour',
+  },
   transfer: {
     render: (part, props) =>
       h(part('GhostTransfer'), {

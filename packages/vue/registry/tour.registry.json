@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "tour",
+  "docs": {
+    "title": "GhostTour",
+    "specStatus": "approved",
+    "link": "/components/tour",
+    "specLink": "/specs/tour",
+    "category": "overlays",
+    "sidebarLabel": "Tour"
+  },
+  "vueBarrel": [
+    "export { default as GhostTour } from './GhostTour.vue'",
+    "export type { GhostTourEmits, GhostTourExposed, GhostTourMessages, GhostTourProps, GhostTourSlotProps, GhostTourSlots, GhostTourStep, GhostTourTarget } from './ghost-tour'"
+  ],
+  "themesBarrel": [
+    "export { GhostTour, type GhostTourExposed } from './ghost-tour'"
+  ],
+  "examples": [
+    {
+      "id": "tour/first-visit",
+      "title": "First visit",
+      "description": "Three steps over a project list, offered once and again on request.",
+      "layer": "themed"
+    },
+    {
+      "id": "tour/two-pages",
+      "title": "Across two pages",
+      "description": "A tour that changes the page, and finds its target when the page has loaded.",
+      "layer": "themed"
+    },
+    {
+      "id": "tour/headless",
+      "title": "Headless",
+      "description": "The unstyled tour with a picture in a step and your own look.",
+      "layer": "headless"
+    }
+  ]
+}
