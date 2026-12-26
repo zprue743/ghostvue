@@ -49,6 +49,10 @@ unresolvedQuestions: []
 > [Approval](#approval)). The design decisions D1–D12 are listed under
 > [Design decisions](#design-decisions) and folded into the sections below.
 
+> **Amendment (proposed 2026-12-26, not implemented):** changed words as an optional
+> import, and a slot for a row below a line. See the
+> [amendment](#diff-0-9-0-amendment), which also says what waits.
+
 ## Purpose and user problems
 
 Apps that propose or review changes to files have to show what changed: a fix
@@ -593,3 +597,231 @@ approved on 2026-12-24 under the delegation zprue743 gave for the 0.8.0 release.
 
 This is design approval only. It is not merge approval of any implementation or
 a release inclusion decision.
+
+## Changed words and review rows amendment {#diff-0-9-0-amendment}
+
+> [!IMPORTANT] **Proposed 2026-12-26, not approved and not implemented.**
+> Everything above this section describes what ships today. No code for this
+> section lands before a maintainer approves it.
+
+### What is proposed
+
+| Need                                                   | Answer                                                               | Cost, gzipped                          |
+| ------------------------------------------------------ | -------------------------------------------------------------------- | -------------------------------------- |
+| See which words changed inside a line                  | [Addition](#diff-words): `GhostDiffWords`, imported only where used  | About 0.7 kB where used (prototype)    |
+| Accept or reject one change, show comments below lines | [Addition](#diff-below-line): one slot, `below-line`                 | About 0.3 kB in `GhostDiff` (estimate) |
+| Syntax colors                                          | [Recipe](/specs/code-block#code-highlighter) shared with code blocks | Documentation                          |
+| Side by side, patch input, ignoring whitespace         | [Not now](#diff-not-now)                                             | None                                   |
+| Expanding skipped lines, very long diffs               | [Not now](#diff-not-now)                                             | None                                   |
+
+The styles add about 0.2 kB to the diff recipe (estimate). A diff that uses
+neither addition renders as it does today.
+
+### Changed words {#diff-words}
+
+`GhostDiffWords` goes into the existing `line` slot and marks the words that
+changed.
+
+```vue
+<GhostDiff :before="before" :after="after" title="welcome.md" wrap>
+  <template #line="{ line }">
+    <GhostDiffWords :line="line" />
+  </template>
+</GhostDiff>
+```
+
+It needs to know which line it is compared with, so `GhostDiffLine` gains one
+field:
+
+```ts
+interface GhostDiffLine {
+  // …today's fields
+  /**
+   * Text of the line this one is compared with: in one run of changed lines, the
+   * first removed line goes with the first added one, and so on. `null` for an
+   * unchanged line and for a line without a partner.
+   */
+  counterpart: string | null
+}
+```
+
+| Prop   | Type            | Default  | Contract                             |
+| ------ | --------------- | -------- | ------------------------------------ |
+| `line` | `GhostDiffLine` | required | The `line` slot prop of `GhostDiff`. |
+
+It has no slots, events or messages, and no root element, so attributes on it
+are not supported. Its type is `GhostDiffWordsProps`.
+
+1. The rendered text always equals `line.text`. Changed parts are each in a
+   `<mark data-part="word">`.
+2. A line is split into runs of letters, digits, combining marks and
+   underscores, runs of white space, and single other characters. Chinese
+   characters, hiragana and katakana are compared one by one. The rules are
+   fixed and do not use the browser's own word lists, so the server and the
+   browser agree.
+3. A mark never cuts through a letter with combining accents, a joined emoji
+   such as a family, an emoji with a skin tone, or a flag. Other sequences that
+   a font draws as one sign are not promised.
+4. Upper and lower case count, as for lines.
+5. **No marks when they would not help:** for a line without a partner, when
+   less than a third of the visible characters of the longer line are unchanged,
+   and when either line is longer than 5,000 characters. The line then looks as
+   it does today.
+
+**Reading and color.** The row already says "Added" or "Removed", and both lines
+are read in full, so the marks add no hidden text. The themed recipe gives a
+marked word a stronger tint **and** a line under it, so it does not depend on
+color. In forced colors the underline stays.
+
+**Limits, said in the documentation.** Lines are paired by position. If a line
+is inserted right above a changed one, the pairs shift and rule 5 usually
+removes the marks. Words that are only partly different are marked as a whole.
+The component renders plain text, so it does not combine with a highlighter's
+tokens; the `line` slot holds one or the other.
+
+### Rows below a line {#diff-below-line}
+
+A review needs buttons for one change and comments at one line. Both are content
+that the application owns, in a row between two lines. So there is one slot and
+no list of review features.
+
+| Slot         | Slot props                                                  | Renders inside           | Contract                                                                                                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `below-line` | `{ line: GhostDiffLine, hunk: GhostDiffHunk \| undefined }` | `<td data-part="below">` | Called once per shown line. A row follows the line only when the slot renders something; nothing, comments and white space add no row. A component counts as content even when it renders nothing, so the `v-if` belongs in the slot. Any flow content is allowed. |
+
+```ts
+/** One run of changed lines, without the unchanged lines around it. */
+interface GhostDiffHunk {
+  /** Position among the hunks of this diff, from 0. */
+  index: number
+  /** First line it replaces in `before`, 1-based. */
+  beforeStart: number
+  /** Number of lines it removes. 0 for an insertion before `beforeStart`. */
+  beforeCount: number
+  /** First line it brings from `after`, 1-based. */
+  afterStart: number
+  /** Number of lines it adds. 0 for a deletion. */
+  afterCount: number
+}
+```
+
+`hunk` is set on the **last** line of a run of changed lines and is `undefined`
+on every other line, so `v-if="hunk"` places something once per change. A hunk
+here does not depend on `contextLines`, unlike a hunk in a patch file. It is a
+new object after each update; `index` and the four numbers stay the same as long
+as `before` and `after` do.
+
+- **Structure.** The row is `<tr data-part="below-row">` with one cell across
+  the four columns. A screen reader reaches it as the next row after its line.
+- **Placement.** While the code scrolls sideways, the content stays at the start
+  of the visible area and is as wide as that area. The width is measured with
+  the viewport after mount and kept up to date by the observer that is already
+  there; until then the content is as wide as the table. Container units are not
+  used, because they make a diff collapse in a parent that sizes to its content.
+  It starts at the left like the table; an application on a right-to-left page
+  sets `dir` on its own element.
+- **Selection.** Text in the row can be selected, so a comment can be quoted. A
+  selection that runs across the row includes it. An application that wants only
+  code there sets `user-select: none` on its content.
+- **Tab order.** Controls in the row follow the document order. As
+  [today](#semantics-and-relationships), a viewport that holds controls is not a
+  tab stop itself.
+- **Focus.** The component does not move focus. A row keeps its elements while
+  `before` and `after` stay the same, also when `contextLines` changes and the
+  line is still shown. When either text changes, rows can be created again, so
+  the application keeps drafts in its own state.
+
+**Accept and reject** is the example `diff/review-actions`:
+
+- The application stores a decision per `hunk.index` and leaves `before` and
+  `after` alone until the review is submitted. Nothing disappears under the
+  reader, focus stays on the pressed button, and each hunk can wait for a server
+  on its own. A press while that hunk is pending does nothing. "Stage" is the
+  same decision with another name.
+- When `before` or `after` does change, the numbers can mean another change, so
+  the application drops its decisions.
+- Each button names its change and the side its number comes from: "Accept
+  change at new line 40", or "at old line 40" for a deletion.
+- The example has a tested function that builds the result, for copying.
+  Unchanged lines always come from `before`, with its line endings. Accepted
+  lines come from `after`, with theirs. Accepting none gives exactly `before`.
+  Accepting every hunk gives `after`, apart from the endings of unchanged lines.
+  Two lines are never joined because one had no line ending.
+- **A difference only in line endings belongs to no hunk.** A converted file can
+  have no hunk at all. When the diff shows its [line-ending note](#comparison),
+  the example therefore offers one more choice for the whole file: keep the old
+  line endings or take the new ones. With every hunk accepted and the new
+  endings taken, the result is exactly `after`.
+
+**Comments** are the example `diff/comments`:
+
+- A thread is stored with its side and line number: `beforeLine` for a removed
+  line, `afterLine` for any other. A replaced line can therefore have one thread
+  on the old and one on the new text, and showing more context does not move
+  either.
+- A thread on a line that `contextLines` hides is not shown. The example sets
+  `contextLines` to `Infinity` while the file has threads. A diff without
+  changed lines has no table, so it shows no threads.
+- A new thread starts from a "Comment" button in the row below each change and
+  belongs to the change's last line. When it is dismissed, focus returns to that
+  button. Threads on other lines, such as the old side of a replacement, come
+  from the application's data.
+
+### Not now {#diff-not-now}
+
+- **Side by side.** [D4](#design-decisions) still holds: it needs twice the
+  width, turns into one column on phones, and needs a second table layout with
+  empty cells and a reading order of its own. It is the largest item on the list
+  and every diff would carry it.
+- **Expanding skipped lines in place.** An application can set `contextLines` to
+  `Infinity` from its own button. Expanding single gaps needs state per gap and
+  a focus rule for a button that goes away ([D7](#design-decisions)).
+- **Patch input.** It needs a parser, a set of error states, and rules for what
+  `contextLines` means without the full text. The application builders who asked
+  have both texts ([D2](#design-decisions)).
+- **Ignoring white space.** The table would show lines as unchanged that are
+  not, which breaks [rule 3](#comparison), or show normalized text that is in
+  neither file. An application that accepts the second normalizes both texts.
+- **Character marks.** Word marks are easier to read, and single characters in
+  code produce scattered marks.
+- **Windowing.** Rows that are not mounted cannot be found with the browser's
+  search, copied or reached with table commands. Showing a very long diff on
+  request stays the advice.
+- **A button on every line.** Thousands of tab stops. The hunk is the unit for
+  actions.
+
+### Evidence {#diff-0-9-0-evidence}
+
+| Invariant                                                    | Violating example                                                     | Evidence the build supplies                                                                                                                                                                                       |
+| ------------------------------------------------------------ | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Marked text equals the line's text                           | A space between two marks is lost                                     | Unit: many seeded random pairs, with repeated words, punctuation, tabs and Unicode; browser: a copied selection                                                                                                   |
+| Marks never split the characters named in rule 3             | A family emoji shows as two people and a mark                         | Unit: joined emoji, flags, skin tones, combining accents                                                                                                                                                          |
+| Server and browser mark the same words                       | A hydration warning                                                   | SSR and hydration with the same texts                                                                                                                                                                             |
+| Marking has a bound                                          | One 200,000 character line blocks the page                            | Unit: 5,000 and 5,001 characters, and two lines of 5,000 with nothing in common, with the time recorded                                                                                                           |
+| Word marks are visible without color                         | A marked word looks like its line in forced colors                    | Browser: light, dark and forced colors; contrast of text on the stronger tint in every theme                                                                                                                      |
+| A diff without the additions does not change                 | An empty row under each line                                          | Existing tests and screenshots, unchanged; bundle check that `GhostDiffWords` is absent when not imported                                                                                                         |
+| `hunk` comes once per change and its numbers cut out exactly | An insertion at the end is off by one                                 | Unit: insertions, deletions and replacements at the start, middle and end; the example's function with all, none and one of three hunks, with no hunk, and with mixed line endings and a missing final line break |
+| One press is one decision for one hunk                       | A double press sends twice, or the neighbor changes too               | Browser, on the example, by keyboard: pending, refused and accepted, two hunks at once                                                                                                                            |
+| Threads stay at their line                                   | More context moves a thread, or both sides of a replacement share one | Browser, on the example                                                                                                                                                                                           |
+| Row content stays in view and does not collapse              | At 390 px the Accept button is only visible after scrolling sideways  | Browser at 390 px with a long line, on a right-to-left page, in a parent with `fit-content`, and before hydration                                                                                                 |
+
+### Compatibility and release
+
+- Minor for both packages: one component, one slot, one field, two types and the
+  parts `word`, `below-row` and `below`.
+- `counterpart` is a new required field on an object that the component makes.
+  Code that builds a `GhostDiffLine` by hand, for example in a test, has to add
+  it.
+- The build measures `GhostDiff`, `GhostDiffWords` and the shared totals, and
+  raises only the limits it needs.
+- If this is approved, the non-goals "Marking the changed words inside a line"
+  and "Comments, line selection, and accepting or rejecting a change" change:
+  the first ships as an import, and the second stays with the application, which
+  gets a place to show it.
+
+### Choices this approval settles
+
+1. Word marks are a separate import and not a prop.
+2. Review is one slot with a stable description of each change. Decisions,
+   threads and requests stay in the application.
+3. Side by side, patches, white space, expanding and windowing wait.
