@@ -69,8 +69,8 @@ Direction (Option A) approved by @zprue743 in chat on the same date.
 > spring](#rendering-and-customization), which slows into place without
 > overshooting.
 
-> **Approved on 2026-12-26 for 0.9.0, not built yet:** the dialog's focus options, and a body
-> that scrolls between the title and the footer. See
+> **Approved on 2026-12-26 for 0.9.0:** the dialog's focus options (implemented), and a body
+> that scrolls between the title and the footer (not built yet). See
 > [Additions for 0.9.0](#additions-0-9-0).
 
 ## Purpose and user problems
@@ -167,16 +167,19 @@ Renders only when both `open` and `modal` are `true`.
 
 #### `GhostDrawerContent`
 
-| Prop                  | Type                                                | Default                              | Contract                                                                                |
-| --------------------- | --------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------- |
-| `as`                  | `GhostDrawerContentElement` (`Component \| string`) | `'div'`                              | Element tag or component for the drawer surface.                                        |
-| `side`                | `GhostDrawerSide \| undefined`                      | `undefined`                          | Overrides the root `side` when provided; otherwise inherits the root `side` (`'end'`).  |
-| `dir`                 | `GhostDrawerDirection \| undefined`                 | `undefined`                          | Overrides the root `dir` when provided; otherwise resolves from root/ancestor/document. |
-| `role`                | `'dialog' \| 'alertdialog'`                         | `'dialog'`                           | Semantic role. `'alertdialog'` turns off outside-click close by default.                |
-| `closeOnEscape`       | `boolean`                                           | `true`                               | Whether `Escape` dismisses the topmost open layer.                                      |
-| `closeOnOutsideClick` | `boolean \| undefined`                              | `true` (`false` for `'alertdialog'`) | Whether pointerdown outside content (including the overlay) dismisses the drawer.       |
-| `portal`              | `boolean`                                           | `true`                               | Teleports content through `GhostPortal` when `true`, or renders inline when `false`.    |
-| `portalTo`            | `GhostPortalTarget`                                 | `'body'`                             | Teleport target passed to `GhostPortal` when `portal` is `true`.                        |
+| Prop                  | Type                                                | Default                              | Contract                                                                                      |
+| --------------------- | --------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `as`                  | `GhostDrawerContentElement` (`Component \| string`) | `'div'`                              | Element tag or component for the drawer surface.                                              |
+| `side`                | `GhostDrawerSide \| undefined`                      | `undefined`                          | Overrides the root `side` when provided; otherwise inherits the root `side` (`'end'`).        |
+| `dir`                 | `GhostDrawerDirection \| undefined`                 | `undefined`                          | Overrides the root `dir` when provided; otherwise resolves from root/ancestor/document.       |
+| `role`                | `'dialog' \| 'alertdialog'`                         | `'dialog'`                           | Semantic role. `'alertdialog'` turns off outside-click close by default.                      |
+| `closeOnEscape`       | `boolean`                                           | `true`                               | Whether `Escape` dismisses the topmost open layer.                                            |
+| `closeOnOutsideClick` | `boolean \| undefined`                              | `true` (`false` for `'alertdialog'`) | Whether pointerdown outside content (including the overlay) dismisses the drawer.             |
+| `portal`              | `boolean`                                           | `true`                               | Teleports content through `GhostPortal` when `true`, or renders inline when `false`.          |
+| `portalTo`            | `GhostPortalTarget`                                 | `'body'`                             | Teleport target passed to `GhostPortal` when `portal` is `true`.                              |
+| `focusReady`          | `boolean`                                           | `true`                               | Gates the first focus-scope activation of each opening (see [Focus options](#focus-options)). |
+| `initialFocus`        | `(() => HTMLElement \| null) \| undefined`          | `undefined`                          | Preferred initial focus target; invalid or `null` keeps the default order.                    |
+| `returnFocus`         | `(() => HTMLElement \| null) \| undefined`          | `undefined`                          | Preferred close focus target; invalid or `null` keeps the saved opener.                       |
 
 #### `GhostDrawerTitle`, `GhostDrawerDescription`, `GhostDrawerClose`
 
@@ -411,6 +414,10 @@ Direction resolution walks DOM ancestors only on open/mount changes.
   reduced-motion `translate: none`, a panel that never leaves its edge while it
   arrives, closing during arrival, non-modal page interaction, nested dialog
   Escape order, and Axe with the drawer open and closed.
+- **Focus options:** `packages/vue/src/GhostDrawer.test.ts` (every target,
+  fallback and non-modal case, and a drawer in a dialog that reopens at once) and
+  `tests/e2e/long-overlay-focus.spec.ts` (a deleted opener, content that loads
+  late, and a far target in a dialog and a drawer, in all three engines).
 - **Cross-browser (`@cross-browser`):** the RTL-subtree edge flip and nested
   dialog Escape order also run in Firefox and WebKit. The drawer shares the
   dialog's modal outside-press handling, including the WebKit focus reapply
@@ -433,14 +440,15 @@ generated reference pages from manifests; roadmap row 41; playground fixtures.
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-26 for 0.9.0**, as written in
-> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). **Not implemented yet.** It covers `GhostDrawerContent` in `@ghostvue/vue` and
-> `@ghostvue/themes`.
+> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). It covers `GhostDrawerContent` in
+> `@ghostvue/vue` and `@ghostvue/themes`. The focus options are implemented, the
+> scrolling body is **not implemented yet**.
 
 ### Focus options {#focus-options}
 
 `GhostDialogContent` lets an app choose where focus starts and where it returns.
-A drawer has the same focus code but not the props, so the same form cannot do
-this in a drawer. `GhostDrawerContent` gets the dialog's three props:
+`GhostDrawerContent` has the dialog's three props, so the same form can do this in
+a drawer:
 
 | Prop           | Type                                       | Default     |
 | -------------- | ------------------------------------------ | ----------- |
@@ -459,8 +467,7 @@ rules a drawer already has:
 - **Exit motion.** Focus returns when the drawer closes, not when its slide ends.
 
 An app that sets none of them sees no change. A far `initialFocus` target is
-[scrolled into view](/specs/dialog#focus-scrolls-into-view). The sentence in the
-dialog specification that drawers lack these props goes when this ships.
+[scrolled into view](/specs/dialog#focus-scrolls-into-view).
 
 | Invariant                                                                            | Violating example                                                | Evidence                                                     |
 | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------ |

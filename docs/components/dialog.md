@@ -190,11 +190,11 @@ Exposes `{ element, focus, blur }`.
 Three optional props control focus entry and exit. Most dialogs never need
 them.
 
-| Prop           | Default     | Behavior                                                                                                                                                           |
-| -------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `focusReady`   | `true`      | While `false`, focus does not enter the dialog yet. Use it while content is still positioning or rendering. Once focus has entered, the trap stays on until close. |
-| `initialFocus` | `undefined` | Function returning the element to focus on entry. `null` or an invalid element keeps the default: `[data-autofocus]`, then the first tabbable element.             |
-| `returnFocus`  | `undefined` | Function returning the element to focus on close. `null`, or a removed or disabled element, keeps the default: the element focused when the dialog opened.         |
+| Prop           | Default     | Behavior                                                                                                                                                                                                     |
+| -------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `focusReady`   | `true`      | While `false`, focus does not enter the dialog yet. Use it while content is still positioning or rendering. Once focus has entered, the trap stays on until close.                                           |
+| `initialFocus` | `undefined` | Function returning the element to focus on entry. `null` or an invalid element keeps the default: `[data-autofocus]`, then the first tabbable element. The dialog scrolls to an element that is out of view. |
+| `returnFocus`  | `undefined` | Function returning the element to focus on close. `null`, or a removed or disabled element, keeps the default: the element focused when the dialog opened.                                                   |
 
 ```vue
 <GhostDialogContent
