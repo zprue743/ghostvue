@@ -47,10 +47,10 @@ const props = withDefaults(
        * `GhostConfigProvider` decides, then `'body'`.
        */
       portalTo?: GhostPortalTarget | undefined
-      /** Accessible name of the built-in Close control. */
-      closeLabel?: string
-      /** Polite instruction announced after the first range activation. */
-      endDateInstruction?: string
+      /** Accessible name of the built-in Close control. Wins over the root's `messages.close`. */
+      closeLabel?: string | undefined
+      /** Polite instruction announced after the first range activation. Wins over the root's `messages.chooseEndDate`. */
+      endDateInstruction?: string | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
@@ -61,8 +61,8 @@ const props = withDefaults(
     strategy: 'absolute',
     portal: true,
     portalTo: undefined,
-    closeLabel: 'Close date picker',
-    endDateInstruction: 'Choose an end date',
+    closeLabel: undefined,
+    endDateInstruction: undefined,
   },
 )
 
@@ -76,6 +76,7 @@ if (!injected) {
   throw new Error('GhostDatePickerContent must be used inside GhostDatePicker')
 }
 const context = injected
+const { messages } = context
 const attrs = useAttrs()
 
 /**
@@ -234,7 +235,11 @@ const statusText = computed(() => {
   if (error) {
     return error.message
   }
-  return context.anchor.value ? props.endDateInstruction : ''
+  return context.anchor.value
+    ? (props.endDateInstruction ??
+        messages.value?.chooseEndDate ??
+        'Choose an end date')
+    : ''
 })
 
 const summaryTextId = computed(() => `${context.summaryId.value}-text`)
@@ -250,7 +255,9 @@ const contentBindings = computed(() => {
     attrs['aria-label'] !== undefined || attrs['aria-labelledby'] !== undefined
   if (!labelled) {
     rest['aria-label'] =
-      context.selectionMode.value === 'range' ? 'Choose dates' : 'Choose date'
+      context.selectionMode.value === 'range'
+        ? (messages.value?.chooseDates ?? 'Choose dates')
+        : (messages.value?.chooseDate ?? 'Choose date')
   }
   return {
     ...rest,
@@ -299,7 +306,7 @@ defineExpose<GhostDatePickerPartExposed>({
       type="button"
       class="ghost-date-picker-close"
       data-part="close"
-      :aria-label="closeLabel"
+      :aria-label="closeLabel ?? messages?.close ?? 'Close date picker'"
       @click="context.close()"
     >
       <span aria-hidden="true">×</span>

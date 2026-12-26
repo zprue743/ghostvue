@@ -58,6 +58,33 @@ export interface GhostStepperStepContext<TStep extends GhostStepperStep> {
   readonly navigable: boolean
 }
 
+/** Built-in names and hidden text of a {@link GhostStepper}. */
+export interface GhostStepperMessages {
+  /**
+   * Accessible name of the `nav` root, or of the list when `navigation` is
+   * `none`.
+   * @default 'Steps'
+   */
+  label: string
+  /**
+   * Visually hidden text that starts each trigger's accessible name. Return
+   * text without trailing punctuation; the stepper adds the separator.
+   * @default (position, count) => `Step ${position} of ${count}`
+   */
+  position: (position: number, count: number) => string
+  /**
+   * Visually hidden status text for a complete, valid step that is not current.
+   * @default 'Completed'
+   */
+  complete: string
+  /**
+   * Visually hidden status text for any invalid step, including the current
+   * one. Takes precedence over `complete`.
+   * @default 'Has errors'
+   */
+  invalid: string
+}
+
 /** Props for {@link GhostStepper}. Native attributes fall through to the root. */
 export interface GhostStepperProps<TStep extends GhostStepperStep> {
   /** Ordered steps. `value` must be unique and non-empty. Read, never mutated. */
@@ -89,28 +116,21 @@ export interface GhostStepperProps<TStep extends GhostStepperStep> {
    */
   disabled?: boolean
   /**
-   * Accessible name of the `nav` root, or of the list when `navigation` is
-   * `none`.
-   * @default 'Steps'
+   * Built-in names and hidden text. Members you leave out come from the nearest
+   * `GhostConfigProvider`, then keep their defaults.
    */
-  ariaLabel?: string
+  messages?: Partial<GhostStepperMessages> | undefined
+  /** Accessible name of the stepper. Wins over `messages.label`. */
+  ariaLabel?: string | undefined
   /**
-   * Visually hidden text that starts each trigger's accessible name. Return
-   * text without trailing punctuation; the stepper adds the separator.
-   * @default (position, count) => `Step ${position} of ${count}`
+   * Hidden text that starts each trigger's accessible name. Wins over
+   * `messages.position`.
    */
   getPositionLabel?: ((position: number, count: number) => string) | undefined
-  /**
-   * Visually hidden status text for a complete, valid step that is not current.
-   * @default 'Completed'
-   */
-  completeLabel?: string
-  /**
-   * Visually hidden status text for any invalid step, including the current
-   * one. Takes precedence over `completeLabel`.
-   * @default 'Has errors'
-   */
-  invalidLabel?: string
+  /** Hidden status text of a complete step. Wins over `messages.complete`. */
+  completeLabel?: string | undefined
+  /** Hidden status text of an invalid step. Wins over `messages.invalid`. */
+  invalidLabel?: string | undefined
 }
 
 /** Events emitted by {@link GhostStepper}. */

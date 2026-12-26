@@ -6,7 +6,7 @@ import {
   type GhostDropdownMenuItemExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostDropdownMenuItemComponent = defineComponent({
   name: 'GhostDropdownMenuItem',
@@ -62,9 +62,10 @@ const GhostDropdownMenuItemComponent = defineComponent({
 
 /** Themed {@link GhostDropdownMenuItem} wrapper. */
 export const GhostDropdownMenuItem =
-  GhostDropdownMenuItemComponent as GhostThemedComponent<
+  GhostDropdownMenuItemComponent as GhostThemedPolymorphicComponent<
     typeof GhostDropdownMenuItemComponent,
-    typeof GhostUnstyledDropdownMenuItem
+    GhostDropdownMenuItemElement,
+    'div'
   >
 
 export type { GhostDropdownMenuItemElement, GhostDropdownMenuItemExposed }

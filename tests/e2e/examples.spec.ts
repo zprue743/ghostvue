@@ -20,13 +20,15 @@ const PAINT_SELECTOR = [
 ].join(', ')
 
 /**
- * Themed overlays whose trigger is a plain element the example leaves
- * unstyled: the recipe-scoped content mounts only while open. Their open
- * state is themed-checked in the docs and component specs.
+ * Themed overlays whose trigger is a plain element or a headless chart that
+ * the example styles itself: the recipe-scoped content mounts only while open.
+ * Their open state is themed-checked in the docs and component specs.
  */
 const closedOverlayExamples = new Set([
   'context-menu/themed',
+  'heatmap/own-levels',
   'hover-card/themed',
+  'scatter-chart/drill-down',
   'tooltip/themed',
 ])
 

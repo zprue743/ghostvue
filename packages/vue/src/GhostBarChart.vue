@@ -3,18 +3,35 @@
   lang="ts"
   generic="TSeries extends BarChartSeries, TPoint extends BarChartPoint"
 >
-import { computed, useTemplateRef, watch, type CSSProperties } from 'vue'
+import {
+  computed,
+  onMounted,
+  shallowRef,
+  useTemplateRef,
+  watch,
+  type CSSProperties,
+} from 'vue'
 
 import {
+  placeReferenceLabels,
+  placeValueLabels,
+  valueLabelExtent,
+  visibleReferences,
+  type BarChartLabelPosition,
+  type BarChartReferenceLayout,
+  type BarChartValueLabel,
+} from './bar-chart-annotations'
+import {
+  SHARE_DOMAIN,
   DEFAULT_GEOMETRY,
   PATTERN_ORDER,
   ROW_LABEL_SPACING,
   computeValueScale,
   createFrame,
   createRegion,
-  incompleteMarkPath,
   inspectBarAt,
   isBarDomain,
+  layoutMarks,
   layoutSegments,
   missingCell,
   patternTile,
@@ -25,19 +42,23 @@ import {
   segmentPath,
   seriesPattern,
   stackPoints,
-  zeroMarkPath,
   type BarChartFrameOptions,
 } from './bar-chart-model'
 import {
+  applyMove,
   asMeasured,
+  at,
   indexChart,
   observationAt,
   pathData,
   percent,
   px,
+  shareText,
+  refKey,
   slotKey,
   tickIndices,
   type ChartIndex,
+  type ChartScale,
 } from './chart-model'
 import { logGhostCode } from './dev-codes'
 import type {
@@ -46,6 +67,7 @@ import type {
   BarChartPoint,
   BarChartReadoutRow,
   BarChartSeries,
+  BarChartSize,
   BarChartTotal,
   GhostBarChartEmits,
   GhostBarChartProps,
@@ -54,12 +76,14 @@ import type {
 import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
+import { keepReferenceBands, keepReferenceLines } from './line-chart-model'
 import {
   useChartInteraction,
   useChartMeasurement,
   useChartValues,
   useChartValuesTable,
   warnAboutChartData,
+  warnAboutReferences,
 } from './use-chart-interaction'
 import { useChartLegend } from './use-chart-legend'
 import { useGhostId } from './use-ghost-id'
@@ -83,10 +107,14 @@ const props = withDefaults(
   >(),
   {
     orientation: 'vertical',
+    layout: 'stacked',
     pointLabel: undefined,
     valueLabel: undefined,
     valueDomain: undefined,
-    totals: true,
+    totals: undefined,
+    valueLabels: false,
+    referenceLines: () => [],
+    referenceBands: () => [],
     formatValue: undefined,
     locale: undefined,
     dir: undefined,
@@ -153,13 +181,55 @@ const {
 const emptyText = computed(() =>
   allHidden.value ? text.value.allHidden : text.value.empty,
 )
-const { formatMeasured, formatNumber, isActivatable } = useChartValues(props)
+const { locale, formatMeasured, formatNumber, isActivatable } =
+  useChartValues(props)
 
-const stacks = computed(() => stackPoints(index.value, props.orientation))
+const stacks = computed(() =>
+  stackPoints(index.value, props.orientation, props.layout),
+)
+/* Shares are rounded before; the digits are for a target such as 99.5%. */
+const percentFormat = computed(
+  () =>
+    new Intl.NumberFormat(locale.value, {
+      style: 'percent',
+      maximumFractionDigits: 2,
+    }),
+)
+const formatPercent = (share: number) => percentFormat.value.format(share)
+/* Value ticks and references. */
+const formatAxis = (value: number) =>
+  props.layout === 'percent' ? formatPercent(value) : formatNumber(value)
+
+const referenceLines = computed(() => keepReferenceLines(props.referenceLines))
+const referenceBands = computed(() => keepReferenceBands(props.referenceBands))
+/* The drawing is aria-hidden, so this is the only text the references have. */
+const referenceTexts = computed(() => {
+  const messages = text.value
+  const lines = referenceLines.value.map((line) => ({
+    line,
+    valueText: formatAxis(line.value),
+  }))
+  const bands = referenceBands.value.map((band) => ({
+    band,
+    fromText: formatAxis(band.from),
+    toText: formatAxis(band.to),
+  }))
+  return [
+    lines.length > 0 && {
+      part: 'lines',
+      text: messages.referenceLineSummary(lines),
+    },
+    bands.length > 0 && {
+      part: 'bands',
+      text: messages.referenceBandSummary(bands),
+    },
+  ].filter((entry) => entry !== false)
+})
 
 /* By point; `undefined` when totals are not shown. */
 const totals = computed(() => {
-  if (!props.totals || index.value.series.length < 2) return undefined
+  const shown = props.totals ?? props.layout !== 'grouped'
+  if (!shown || index.value.series.length < 2) return undefined
   const { noData, incompleteTotal } = text.value
   return stacks.value.map(({ total, incomplete }): BarChartTotal => {
     const valueText = total === undefined ? noData : formatNumber(total)
@@ -184,14 +254,107 @@ const { size, geometry, dir, measure } = useChartMeasurement({
   readGeometry: readBarChartGeometry,
 })
 
-// A stylesheet can set the axis sizes per `data-orientation`, and the plot can
-// keep its size, so no resize would report the change.
-watch(() => props.orientation, measure, { flush: 'post' })
+// A stylesheet can set the sizes per `data-orientation` and `data-bar-layout`, and
+// the plot can keep its own size, so no resize would report the change.
+watch([() => props.orientation, () => props.layout], measure, {
+  flush: 'post',
+})
+
+/* What stands past the end of each bar: its value, or the total of a stack. */
+const valueLabels = computed<BarChartValueLabel[]>(() => {
+  const { series, points } = index.value
+  if (!props.valueLabels || props.layout === 'percent') return []
+  if (props.layout === 'grouped' || series.length === 1)
+    return series.flatMap(({ key }, rowIndex) =>
+      points.flatMap((point, pointIndex) => {
+        const measured = asMeasured(
+          observationAt(index.value, rowIndex, pointIndex),
+        )
+        return measured
+          ? [
+              {
+                key: slotKey(key, point.key),
+                pointIndex,
+                rowIndex,
+                seriesIndex: fullIndex.value.seriesPosition.get(key),
+                text: formatMeasured(measured),
+                value: measured.value,
+                incomplete: false,
+              },
+            ]
+          : []
+      }),
+    )
+  return (totals.value ?? []).flatMap(({ value, text, incomplete }, i) => {
+    const { high, low } = at(stacks.value, i)
+    return value === undefined
+      ? []
+      : [
+          {
+            key: at(points, i).key,
+            pointIndex: i,
+            rowIndex: 0,
+            seriesIndex: undefined,
+            text,
+            value: high > 0 ? high : low,
+            incomplete: incomplete && low === 0,
+          },
+        ]
+  })
+})
+
+/*
+ * Sizes of the texts whose place depends on them, by part and text. Empty on the
+ * server and in the first render, which then have no value labels.
+ */
+const textSizes = shallowRef<ReadonlyMap<string, BarChartSize>>(new Map())
+const sizeKey = (part: string, label: string) => `${part} ${label}`
+const referencePart = ({ band }: BarChartReferenceLayout) =>
+  band ? 'reference-band-label' : 'reference-label'
+const sizedTexts = computed(() => [
+  ...valueLabels.value.map((label) => ['value-label', label.text] as const),
+  ...(vertical.value
+    ? []
+    : [
+        ...referenceLines.value.map(
+          ({ label }) => ['reference-label', label] as const,
+        ),
+        ...referenceBands.value.map(
+          ({ label }) => ['reference-band-label', label] as const,
+        ),
+      ]),
+])
+
+function measureTexts(): void {
+  const sizes = new Map<string, BarChartSize>()
+  const drawing = plotRef.value?.querySelector('[data-part="drawing"]')
+  if (drawing && sizedTexts.value.length > 0) {
+    // One element for all of them, gone before the browser paints.
+    const probe = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+    drawing.append(probe)
+    for (const [part, label] of sizedTexts.value) {
+      const key = sizeKey(part, label)
+      if (sizes.has(key)) continue
+      probe.setAttribute('data-part', part)
+      probe.textContent = label
+      // Not in a test DOM. Unlike a box on the page, free of any transform.
+      if (!('getBBox' in probe)) break
+      const { width, height } = probe.getBBox()
+      sizes.set(key, { width, height })
+    }
+    probe.remove()
+  }
+  if (JSON.stringify([...sizes]) !== JSON.stringify([...textSizes.value]))
+    textSizes.value = sizes
+}
+
+onMounted(measureTexts)
+watch([sizedTexts, size, geometry], measureTexts, { flush: 'post' })
 
 /* Room for an axis title, added to its axis area when one is set. */
 const TITLE_SIZE = 16
 
-const layout = computed(() => {
+const plan = computed(() => {
   const { textScale } = geometry.value
   const titleSize = TITLE_SIZE * textScale
   const options: BarChartFrameOptions = {
@@ -202,18 +365,85 @@ const layout = computed(() => {
     dir: dir.value,
     orientation: props.orientation,
     pointCount: index.value.points.length,
+    slots:
+      props.layout === 'grouped' ? Math.max(1, index.value.series.length) : 1,
   }
-  const region = createRegion(options)
-  const scale = computeValueScale(
-    stacks.value,
-    index.value.values,
-    props.valueDomain,
-    vertical.value ? region.height : region.width,
-    props.orientation,
-    textScale,
+  const bare = createRegion(options)
+  const length = vertical.value ? bare.height : bare.width
+  const fixed = props.layout === 'percent' ? SHARE_DOMAIN : props.valueDomain
+  const scaleFor = (extra: readonly number[]) =>
+    computeValueScale(
+      stacks.value,
+      index.value.values,
+      fixed,
+      length,
+      props.orientation,
+      textScale,
+      extra,
+    )
+  const layoutWith = (scale: ChartScale) => {
+    const references = visibleReferences(
+      referenceLines.value,
+      referenceBands.value,
+      scale,
+    )
+    const { region, labels } = placeReferenceLabels(
+      options,
+      bare,
+      scale,
+      references,
+      references.map(
+        (entry) =>
+          textSizes.value.get(sizeKey(referencePart(entry), entry.label))
+            ?.width ?? 0,
+      ),
+    )
+    const frame = createFrame(options, region, scale.domain)
+    return {
+      frame,
+      scale,
+      segments: layoutSegments(frame, stacks.value),
+      references: references.map((entry, i) => ({
+        ...entry,
+        at: at(labels, i),
+      })),
+      readoutHeight: bare.top,
+      valueLabels: [] as (BarChartValueLabel & BarChartLabelPosition)[],
+    }
+  }
+
+  const covered = [
+    ...referenceLines.value.map(({ value }) => value),
+    ...referenceBands.value.flatMap(({ from, to }) => [from, to]),
+  ]
+  const plain = scaleFor(covered)
+  const labels = valueLabels.value
+  const sizes = labels.flatMap(
+    ({ text }) => textSizes.value.get(sizeKey('value-label', text)) ?? [],
   )
-  const frame = createFrame(options, region, scale.domain)
-  return { frame, scale, segments: layoutSegments(frame, stacks.value) }
+  // Without the sizes of all labels there are none yet.
+  if (labels.length > 0 && sizes.length === labels.length) {
+    let scale = plain
+    // More room makes a unit shorter, so the second pass corrects the first.
+    for (let pass = 0; pass < 3 && !scale.fixed; pass++)
+      scale = scaleFor([
+        ...covered,
+        ...valueLabelExtent(labels, sizes, scale, length, vertical.value),
+      ])
+    const labeled = layoutWith(scale)
+    const placed = placeValueLabels(
+      labeled.frame,
+      labeled.segments,
+      labels,
+      sizes,
+    )
+    if (placed)
+      return {
+        ...labeled,
+        valueLabels: labels.map((label, i) => ({ ...label, ...at(placed, i) })),
+      }
+  }
+  return layoutWith(plain)
 })
 
 // ---- Cells -----------------------------------------------------------------------------
@@ -224,6 +454,7 @@ interface CellModel {
   readonly pointIndex: number
   readonly observation: BarChartObservation<TSeries, TPoint>
   readonly valueText: string
+  readonly share: number | undefined
   readonly name: string
   readonly activatable: boolean
   readonly style: Record<string, string>
@@ -254,17 +485,27 @@ const seriesModels = computed(() =>
 /* `[series][point]`, in both orientations. */
 const cells = computed<CellModel[][]>(() => {
   const idx = index.value
-  const { frame, segments } = layout.value
+  const { frame, segments } = plan.value
   const { region } = frame
   const messages = text.value
   return idx.series.map((series, seriesIndex) =>
     idx.points.map((point, pointIndex): CellModel => {
       const observation = observationAt(idx, seriesIndex, pointIndex)
       const measured = asMeasured(observation)
-      const valueText = measured ? formatMeasured(measured) : messages.noData
+      const { shares } = at(stacks.value, pointIndex)
+      const share = shares?.[seriesIndex]
+      let valueText = measured ? formatMeasured(measured) : messages.noData
+      if (measured && props.layout === 'percent')
+        valueText =
+          share === undefined
+            ? messages.valueWithoutShare(valueText)
+            : messages.valueWithShare(
+                valueText,
+                shareText(share, formatPercent),
+              )
       const box = frame.place(
         segments[pointIndex]?.[seriesIndex]?.cell ??
-          missingCell(frame, pointIndex),
+          missingCell(frame, pointIndex, seriesIndex),
       )
       return {
         key: slotKey(series.key, point.key),
@@ -272,6 +513,7 @@ const cells = computed<CellModel[][]>(() => {
         pointIndex,
         observation,
         valueText,
+        share,
         name: messages.cellName(
           observation,
           valueText,
@@ -311,9 +553,11 @@ const summary = computed(() => {
   const messages = text.value
   return [
     // With every series hidden, the text in place of the grid says so.
-    !allHidden.value && messages.summary({ series, points }),
+    !allHidden.value &&
+      messages.summary({ series, points, layout: props.layout }),
     cells.value.some((row) => row.some((cell) => cell.activatable)) &&
       messages.activateHint,
+    ...(allHidden.value ? [] : referenceTexts.value.map((entry) => entry.text)),
     hiddenEntries.value.length > 0 &&
       messages.hiddenSummary(hiddenEntries.value),
   ]
@@ -321,11 +565,7 @@ const summary = computed(() => {
     .join(' ')
 })
 
-const openedKey = computed(() =>
-  props.openedPoint
-    ? slotKey(props.openedPoint.seriesKey, props.openedPoint.pointKey)
-    : undefined,
-)
+const openedKey = computed(() => refKey(props.openedPoint))
 
 // ---- Interaction -----------------------------------------------------------------------
 
@@ -354,11 +594,11 @@ const {
     empty: emptyRef,
     tableToggle: toggleRef,
   },
-  layoutSize: () => layout.value.frame,
+  layoutSize: () => plan.value.frame,
   inspectAt: (x, y) =>
-    inspectBarAt(layout.value.frame, layout.value.segments, x, y),
+    inspectBarAt(plan.value.frame, plan.value.segments, x, y),
   resolvePress: (x, y, focused, touch) => {
-    const { frame, segments } = layout.value
+    const { frame, segments } = plan.value
     return resolveBarPress(frame, segments, x, y, focused, touch)
   },
   isActivatable,
@@ -373,12 +613,29 @@ const {
   // Leaving the grid sideways and then going up reaches the readout (spec B7).
   keepsInspection: (target) => plotRef.value?.contains(target) ?? false,
   pointRows: () => !vertical.value,
+  move: ({ series, points }, { seriesIndex, pointIndex }, move) => {
+    if (vertical.value)
+      return applyMove(
+        { seriesIndex, pointIndex },
+        move,
+        series.length,
+        points.length,
+      )
+    // Moves are named for series rows; with point rows the axes swap.
+    const next = applyMove(
+      { seriesIndex: pointIndex, pointIndex: seriesIndex },
+      move,
+      points.length,
+      series.length,
+    )
+    return { seriesIndex: next.pointIndex, pointIndex: next.seriesIndex }
+  },
 })
 
 // ---- Drawing ---------------------------------------------------------------------------
 
 const drawing = computed(() => {
-  const { frame, scale, segments } = layout.value
+  const { frame, scale, segments } = plan.value
   const { region, orientation, space } = frame
   const isVertical = orientation === 'vertical'
   const rtl = frame.dir === 'rtl'
@@ -440,7 +697,7 @@ const drawing = computed(() => {
       ticks: scale.ticks.map((value, i) => ({
         key: String(value),
         at: isVertical ? { y: gridlines[i]?.y1 } : { x: gridlines[i]?.x1 },
-        text: formatNumber(value),
+        text: formatAxis(value),
       })),
     },
     {
@@ -472,26 +729,44 @@ const drawing = computed(() => {
     },
   ]
 
-  const marks = stacks.value.flatMap((stack, pointIndex) => {
-    const key = index.value.points[pointIndex]?.key
-    if (key === undefined) return []
-    if (stack.incomplete) {
-      return [
-        {
-          key,
-          part: 'incomplete-mark',
-          d: incompleteMarkPath(frame, pointIndex, stack),
-        },
-      ]
-    }
-    return stack.high === 0 && stack.low === 0
-      ? [{ key, part: 'zero-mark', d: zeroMarkPath(frame, pointIndex) }]
-      : []
-  })
+  const marks = layoutMarks(
+    frame,
+    stacks.value,
+    index.value,
+    props.layout === 'grouped',
+  )
+
+  const anchor = isVertical ? (rtl ? 'end' : 'start') : 'middle'
+  const references = plan.value.references.map((entry) => ({
+    index: entry.index,
+    label: entry.label,
+    text: { x: px(entry.at.x), y: px(entry.at.y), 'text-anchor': anchor },
+    line: across(entry.value),
+    band: entry.band && {
+      d: rectPath(
+        frame.place({
+          valueStart: frame.valueOffset(entry.band.from),
+          valueSize:
+            frame.valueOffset(entry.band.to) -
+            frame.valueOffset(entry.band.from),
+          pointStart: 0,
+          pointSize: pointLength,
+        }),
+      ),
+      ends: entry.band.ends.map(across),
+    },
+  }))
 
   return {
     viewBox: pathData(0, 0, frame.width, frame.height),
     axes,
+    lines: references.filter(({ band }) => !band),
+    bands: references.filter(({ band }) => band),
+    valueLabels: plan.value.valueLabels.map((label) => ({
+      ...label,
+      x: px(label.x),
+      y: px(label.y),
+    })),
     baseline: across(0),
     series: seriesModels.value.map((entry, rowIndex) => ({
       ...entry,
@@ -502,7 +777,7 @@ const drawing = computed(() => {
               {
                 key: cell.key,
                 pointIndex: cell.pointIndex,
-                d: segmentPath(frame, cell.pointIndex, segment),
+                d: segmentPath(frame, cell.pointIndex, segment, rowIndex),
                 activatable: cell.activatable,
                 clipped: segment.clipped,
               },
@@ -515,7 +790,7 @@ const drawing = computed(() => {
 })
 
 const gridStyle = computed((): CSSProperties => {
-  const { region, width, height } = layout.value.frame
+  const { region, width, height } = plan.value.frame
   return {
     position: 'absolute',
     left: percent(region.left, width),
@@ -527,13 +802,13 @@ const gridStyle = computed((): CSSProperties => {
 })
 
 const bandStyle = computed((): CSSProperties => {
-  const { region, height } = layout.value.frame
+  const { frame, readoutHeight } = plan.value
   return {
     position: 'absolute',
     left: '0',
     right: '0',
     top: '0',
-    height: percent(region.top, height),
+    height: percent(readoutHeight, frame.height),
   }
 })
 
@@ -559,13 +834,14 @@ const readout = computed(() => {
               seriesIndex,
               value: cell.observation.value,
               text: cell.valueText,
+              share: cell.share,
               pattern,
             },
           ]
         : []
     },
   )
-  const { frame } = layout.value
+  const { frame } = plan.value
   // The column's center, or the far end of the row's bar.
   const anchor = frame.place({
     valueStart: frame.valueOffset(stack.high > 0 ? stack.high : stack.low),
@@ -625,10 +901,11 @@ if (process.env.NODE_ENV !== 'production') {
       invalidDomain: 'GHOST154',
     },
     index,
-    domain: () => props.valueDomain,
+    domain: () => (props.layout === 'percent' ? undefined : props.valueDomain),
+    size: ['GhostBarChart', 60],
     isUsableDomain: isBarDomain,
     isOutside: ({ seriesIndex, pointIndex }) =>
-      layout.value.segments[pointIndex]?.[seriesIndex]?.clipped ?? false,
+      plan.value.segments[pointIndex]?.[seriesIndex]?.clipped ?? false,
   })
   watch(
     () =>
@@ -645,6 +922,41 @@ if (process.env.NODE_ENV !== 'production') {
     },
     { immediate: true },
   )
+  watch(
+    () => props.layout === 'percent' && props.valueDomain !== undefined,
+    (ignored) => {
+      if (ignored) logGhostCode('GHOST156', {})
+    },
+    { immediate: true },
+  )
+  watch(
+    [() => props.layout, index],
+    ([layout, { series, points, values }]) => {
+      if (layout !== 'percent') return
+      for (const [seriesIndex, row] of values.entries()) {
+        const pointIndex = row.findIndex(
+          (value) => value !== undefined && value < 0,
+        )
+        if (pointIndex < 0) continue
+        logGhostCode('GHOST157', {
+          series: at(series, seriesIndex).key,
+          point: at(points, pointIndex).key,
+          value: String(row[pointIndex]),
+        })
+        return
+      }
+    },
+    { immediate: true },
+  )
+  warnAboutReferences({
+    codes: { line: 'GHOST158', band: 'GHOST158', outside: 'GHOST159' },
+    lines: () => props.referenceLines,
+    bands: () => props.referenceBands,
+    domain: () => {
+      if (props.layout === 'percent') return SHARE_DOMAIN
+      return isBarDomain(props.valueDomain) ? props.valueDomain : undefined
+    },
+  })
 }
 
 // ---- Exposed ---------------------------------------------------------------------------
@@ -659,6 +971,7 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
     data-part="root"
     data-ghost-bar-chart
     :data-orientation="orientation"
+    :data-bar-layout="props.layout"
     :data-dir="dir"
   >
     <template v-if="!isEmpty">
@@ -764,6 +1077,30 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
               {{ axis.text }}
             </text>
           </g>
+          <template
+            v-for="{ index: i, band, ...entry } in drawing.bands"
+            :key="i"
+          >
+            <g data-part="reference-band" :data-reference-index="i">
+              <path :d="band?.d" fill="currentColor" fill-opacity="0.08" />
+              <!-- They show the band where a faint fill does not. -->
+              <line
+                v-for="(end, endIndex) in band?.ends"
+                :key="endIndex"
+                v-bind="end"
+                stroke="currentColor"
+              />
+            </g>
+            <text
+              data-part="reference-band-label"
+              :data-reference-index="i"
+              v-bind="entry.text"
+              dominant-baseline="middle"
+              fill="currentColor"
+            >
+              {{ entry.label }}
+            </text>
+          </template>
           <path
             v-if="readout"
             data-part="guide"
@@ -816,6 +1153,49 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
             stroke-width="2"
             stroke-dasharray="4 3"
           />
+          <!-- Over the bars, with a casing that sets a line off from a bar of
+               the same color. -->
+          <template v-for="entry in drawing.lines" :key="entry.index">
+            <line
+              data-part="reference-line-casing"
+              v-bind="entry.line"
+              stroke="Canvas"
+              stroke-width="3"
+            />
+            <line
+              data-part="reference-line"
+              :data-reference-index="entry.index"
+              v-bind="entry.line"
+              stroke="currentColor"
+              stroke-dasharray="12 4"
+            />
+            <text
+              data-part="reference-label"
+              :data-reference-index="entry.index"
+              v-bind="entry.text"
+              dominant-baseline="middle"
+              fill="currentColor"
+            >
+              {{ entry.label }}
+            </text>
+          </template>
+          <!-- An outline keeps a label readable where a line runs through it. -->
+          <text
+            v-for="entry in drawing.valueLabels"
+            :key="entry.key"
+            data-part="value-label"
+            :data-series-index="entry.seriesIndex"
+            stroke="Canvas"
+            stroke-width="3"
+            paint-order="stroke"
+            :x="entry.x"
+            :y="entry.y"
+            text-anchor="middle"
+            dominant-baseline="middle"
+            fill="currentColor"
+          >
+            {{ entry.text }}
+          </text>
         </svg>
         <div data-part="readout-band" :style="bandStyle">
           <div
@@ -920,7 +1300,12 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
         <caption>
           {{
             text.tableCaption(label)
-          }}
+          }}<template v-for="entry in referenceTexts" :key="entry.part"
+            >{{ ' '
+            }}<span :data-part="`caption-reference-${entry.part}`">{{
+              entry.text
+            }}</span></template
+          >
         </caption>
         <thead>
           <tr>

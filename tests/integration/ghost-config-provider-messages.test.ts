@@ -160,6 +160,18 @@ const rows: Record<Family, Row> = {
     fallback: 'No cards',
     headlessOnly: true,
   },
+  breadcrumb: {
+    render: (part, props) =>
+      h(part('GhostBreadcrumb'), props, () => [
+        h(part('GhostBreadcrumbList'), () => [
+          h(part('GhostBreadcrumbItem'), () => [
+            h(part('GhostBreadcrumbEllipsis'), () => 'Archive'),
+          ]),
+        ]),
+      ]),
+    member: 'ellipsis',
+    fallback: 'Show more breadcrumb segments',
+  },
   bulletChart: {
     render: (part, props) =>
       h(part('GhostBulletChart'), { label: 'Budget', segments: [], ...props }),
@@ -215,6 +227,19 @@ const rows: Record<Family, Row> = {
     member: 'required',
     fallback: 'Select a value.',
   },
+  comboChart: {
+    render: (part, props) =>
+      h(part('GhostComboChart'), {
+        label: 'Orders',
+        points: [],
+        bars: [],
+        lines: [],
+        ...props,
+      }),
+    member: 'empty',
+    fallback: 'No data to chart',
+    headlessOnly: true,
+  },
   commandPalette: {
     render: (part, props) =>
       h(
@@ -255,6 +280,15 @@ const rows: Record<Family, Row> = {
     fallback: '2 more rows selected',
     // An announcement keeps its words until the next one.
     act: selectRowRange,
+  },
+  datePicker: {
+    render: (part, props) =>
+      h(part('GhostDatePicker'), props, () => [
+        h(part('GhostDatePickerInput'), { 'aria-label': 'Due date' }),
+        h(part('GhostDatePickerTrigger')),
+      ]),
+    member: 'chooseDate',
+    fallback: 'Choose date',
   },
   dateTimePicker: {
     render: (part, props) =>
@@ -351,6 +385,18 @@ const rows: Record<Family, Row> = {
     fallback: 'Dependencies',
     headlessOnly: true,
   },
+  heatmap: {
+    render: (part, props) =>
+      h(part('GhostHeatmap'), {
+        label: 'Visits',
+        series: [],
+        points: [],
+        ...props,
+      }),
+    member: 'empty',
+    fallback: 'No data to chart',
+    headlessOnly: true,
+  },
   lineChart: {
     render: (part, props) =>
       h(part('GhostLineChart'), {
@@ -398,6 +444,26 @@ const rows: Record<Family, Row> = {
     member: 'listLabel',
     fallback: 'Suggestions',
   },
+  navigationShell: {
+    render: (part, props) =>
+      h(part('GhostNavigationShell'), props, () => [
+        h(part('GhostNavigationShellPanel'), () => 'Projects'),
+      ]),
+    member: 'label',
+    fallback: 'Main navigation',
+  },
+  numberInput: {
+    render: (part, props) =>
+      h(part('GhostNumberInput'), { 'aria-label': 'Seats', ...props }),
+    member: 'increment',
+    fallback: 'Increase',
+  },
+  pagination: {
+    render: (part, props) =>
+      h(part('GhostPagination'), { pageCount: 3, ...props }),
+    member: 'next',
+    fallback: 'Next page',
+  },
   promptComposer: {
     render: (part, props) =>
       h(part('GhostPromptComposer'), props, () => [
@@ -439,6 +505,19 @@ const rows: Record<Family, Row> = {
       }),
     member: 'empty',
     fallback: 'Not rated',
+  },
+  scatterChart: {
+    render: (part, props) =>
+      h(part('GhostScatterChart'), {
+        label: 'Reviews',
+        series: [],
+        x: { label: 'Lines' },
+        y: { label: 'Hours' },
+        ...props,
+      }),
+    member: 'empty',
+    fallback: 'No data to chart',
+    headlessOnly: true,
   },
   scheduler: {
     render: (part, props) =>
@@ -484,6 +563,19 @@ const rows: Record<Family, Row> = {
     fallback: 'Visits',
     headlessOnly: true,
   },
+  stepper: {
+    render: (part, props) =>
+      h(part('GhostStepper'), {
+        steps: [
+          { value: 'dates', label: 'Dates' },
+          { value: 'payment', label: 'Payment' },
+        ],
+        ...props,
+      }),
+    member: 'position',
+    callable: true,
+    fallback: 'Step 1 of 2',
+  },
   tagsInput: {
     render: (part, props) =>
       h(part('GhostTagsInput'), {
@@ -514,6 +606,16 @@ const rows: Record<Family, Row> = {
       }),
     member: 'approve',
     fallback: 'Approve',
+  },
+  tour: {
+    render: (part, props) =>
+      h(part('GhostTour'), {
+        defaultOpen: true,
+        steps: [{ value: 'a', title: 'Search', description: 'Find it.' }],
+        ...props,
+      }),
+    member: 'skip',
+    fallback: 'Skip tour',
   },
   transfer: {
     render: (part, props) =>

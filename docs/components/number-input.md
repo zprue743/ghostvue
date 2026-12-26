@@ -39,7 +39,7 @@ the component emits and submits the number and does not mark itself invalid. Use
 Stepping still stops at `min` and `max`, and a step from beyond a bound goes back to it.
 
 The `decrement` and `increment` slots replace the `−` and `+` with your own icons. The
-buttons keep their names from `decrement-label` and `increment-label`, so an icon needs
+buttons keep their names from `messages`, so an icon needs
 no text. Do not put a button or link in these slots.
 
 ## Size and layout {#themed-use}
@@ -119,8 +119,9 @@ Follows the [WAI-ARIA spinbutton pattern](https://www.w3.org/WAI/ARIA/apg/patter
 Arrow keys, Home, End, and Page Up/Down adjust the value while the spinbutton is
 focused. With Alt, Control, or Command held, those keys keep their text editing
 and browser behavior, and Shift+Home and Shift+End select text. Tab targets the spinbutton only; buttons are pointer and
-programmatic accessories (`tabindex="-1"`). Give the buttons specific names with
-`decrement-label` and `increment-label` when a form has several spinbuttons.
+programmatic accessories (`tabindex="-1"`). Give the buttons specific names when a
+form has several spinbuttons:
+`:messages="{ decrement: 'Fewer seats', increment: 'More seats' }"`.
 
 ## Advanced: headless composition {#advanced-headless-composition}
 
@@ -188,22 +189,23 @@ Inside a [config provider](./config-provider.md), an unset `locale` follows the 
 
 <!-- Source: packages/vue/manifests/ghost-number-input.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop             | Type                         | Default      | Description                                                                                                                                                                    |
-| ---------------- | ---------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `decrementLabel` | `string`                     | `"Decrease"` | `aria-label` on the decrement button.                                                                                                                                          |
-| `defaultValue`   | `null \| number`             | `null`       | Initial uncontrolled value and form-reset seed.                                                                                                                                |
-| `disabled`       | `boolean`                    | `false`      | Disables the field and buttons.                                                                                                                                                |
-| `formatOptions`  | `Intl.NumberFormatOptions`   | —            | Display and round-trip parse options (`notation: 'standard'`).                                                                                                                 |
-| `incrementLabel` | `string`                     | `"Increase"` | `aria-label` on the increment button.                                                                                                                                          |
-| `invalid`        | `boolean`                    | `false`      | Sets `aria-invalid` on the spinbutton.                                                                                                                                         |
-| `locale`         | `string`                     | —            | `Intl.NumberFormat` locale. When not set, the nearest `GhostConfigProvider` decides, then the runtime default.                                                                 |
-| `max`            | `number`                     | —            | Inclusive maximum (`aria-valuemax`).                                                                                                                                           |
-| `min`            | `number`                     | —            | Inclusive minimum (`aria-valuemin`).                                                                                                                                           |
-| `modelValue`     | `null \| number`             | —            | Controlled value. Omit for uncontrolled mode. `null` is empty.                                                                                                                 |
-| `outOfRange`     | `GhostNumberInputOutOfRange` | `"clamp"`    | What blur and Enter do with a typed number beyond `min` or `max`: `clamp` commits the nearest bound, `keep` commits the number as typed, for a schema or `invalid` to explain. |
-| `readonly`       | `boolean`                    | `false`      | Focusable; edits and buttons do not change the value.                                                                                                                          |
-| `required`       | `boolean`                    | `false`      | Native `required` on the spinbutton.                                                                                                                                           |
-| `step`           | `number`                     | `1`          | Step for buttons and arrow keys.                                                                                                                                               |
+| Prop             | Type                                | Default   | Description                                                                                                                                                                    |
+| ---------------- | ----------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `decrementLabel` | `string`                            | —         | `aria-label` on the decrement button. Wins over `messages.decrement`. Falls back to 'Decrease'.                                                                                |
+| `defaultValue`   | `null \| number`                    | `null`    | Initial uncontrolled value and form-reset seed.                                                                                                                                |
+| `disabled`       | `boolean`                           | `false`   | Disables the field and buttons.                                                                                                                                                |
+| `formatOptions`  | `Intl.NumberFormatOptions`          | —         | Display and round-trip parse options (`notation: 'standard'`).                                                                                                                 |
+| `incrementLabel` | `string`                            | —         | `aria-label` on the increment button. Wins over `messages.increment`. Falls back to 'Increase'.                                                                                |
+| `invalid`        | `boolean`                           | `false`   | Sets `aria-invalid` on the spinbutton.                                                                                                                                         |
+| `locale`         | `string`                            | —         | `Intl.NumberFormat` locale. When not set, the nearest `GhostConfigProvider` decides, then the runtime default.                                                                 |
+| `max`            | `number`                            | —         | Inclusive maximum (`aria-valuemax`).                                                                                                                                           |
+| `messages`       | `Partial<GhostNumberInputMessages>` | —         | Built-in names. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults.                                                                   |
+| `min`            | `number`                            | —         | Inclusive minimum (`aria-valuemin`).                                                                                                                                           |
+| `modelValue`     | `null \| number`                    | —         | Controlled value. Omit for uncontrolled mode. `null` is empty.                                                                                                                 |
+| `outOfRange`     | `GhostNumberInputOutOfRange`        | `"clamp"` | What blur and Enter do with a typed number beyond `min` or `max`: `clamp` commits the nearest bound, `keep` commits the number as typed, for a schema or `invalid` to explain. |
+| `readonly`       | `boolean`                           | `false`   | Focusable; edits and buttons do not change the value.                                                                                                                          |
+| `required`       | `boolean`                           | `false`   | Native `required` on the spinbutton.                                                                                                                                           |
+| `step`           | `number`                            | `1`       | Step for buttons and arrow keys.                                                                                                                                               |
 
 | Slot        | Slot props | Description                                                                           |
 | ----------- | ---------- | ------------------------------------------------------------------------------------- |

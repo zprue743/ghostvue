@@ -92,6 +92,95 @@ export interface GhostDatePickerError {
   message: string
 }
 
+/** Built-in text of a {@link GhostDatePicker} and its parts. */
+export interface GhostDatePickerMessages {
+  /**
+   * Name of the dialog, and of the trigger while no date is chosen.
+   * @default 'Choose date'
+   */
+  chooseDate: string
+  /**
+   * The same in range mode.
+   * @default 'Choose dates'
+   */
+  chooseDates: string
+  /**
+   * Name of the trigger once a date is chosen.
+   * @default (date) => `Choose date, selected date is ${date}`
+   */
+  selectedDate: (date: string) => string
+  /**
+   * Name of the trigger once a range is chosen.
+   * @default (start, end) => `Choose dates, selected range is ${start} to ${end}`
+   */
+  selectedRange: (start: string, end: string) => string
+  /**
+   * Announcement after the first date of a range.
+   * @default 'Choose an end date'
+   */
+  chooseEndDate: string
+  /**
+   * Name of the dialog's close button.
+   * @default 'Close date picker'
+   */
+  close: string
+  /**
+   * Format description linked to every input.
+   * @default 'YYYY-MM-DD'
+   */
+  formatHint: string
+  /**
+   * The text is not a date.
+   * @default (formatHint) => `Enter a valid date (${formatHint})`
+   */
+  parse: (formatHint: string) => string
+  /**
+   * The date is before `minValue`.
+   * @default (min) => `Choose a date on or after ${min}`
+   */
+  min: (min: string) => string
+  /**
+   * The date is after `maxValue`.
+   * @default (max) => `Choose a date on or before ${max}`
+   */
+  max: (max: string) => string
+  /**
+   * `isDateDisabled` returned `true`.
+   * @default 'This date is unavailable'
+   */
+  unavailable: string
+  /**
+   * A range has only one of its dates.
+   * @default 'Enter both a start date and an end date'
+   */
+  incomplete: string
+  /**
+   * A range ends before it starts.
+   * @default 'The end date must be on or after the start date'
+   */
+  rangeOrder: string
+  /**
+   * An empty required picker.
+   * @default 'Enter a date'
+   */
+  required: string
+  /**
+   * An empty required picker in range mode.
+   * @default 'Enter a date range'
+   */
+  requiredRange: string
+  /**
+   * The `invalid` prop is set.
+   * @default 'Enter a valid date'
+   */
+  externalInvalid: string
+  /**
+   * The form was submitted before the text was committed.
+   * @default 'Confirm this date'
+   */
+  uncommitted: string
+}
+
 /** Props for the renderless {@link GhostDatePicker} root. */
 export interface GhostDatePickerProps {
   /**
@@ -161,11 +250,16 @@ export interface GhostDatePickerProps {
   /** External `<form>` id for submission, validation, and reset. */
   form?: string | undefined
   /**
-   * Format description linked to every input.
-   * @default 'YYYY-MM-DD'
+   * Built-in text of the picker and its parts. Members you leave out come from
+   * the nearest `GhostConfigProvider`, then keep their defaults.
    */
-  formatHint?: string
-  /** Localizes built-in error messages. */
+  messages?: Partial<GhostDatePickerMessages> | undefined
+  /** Format description linked to every input. Wins over `messages.formatHint`. */
+  formatHint?: string | undefined
+  /**
+   * Replaces error messages by code. `error.message` holds the text from
+   * `messages`.
+   */
   validationMessage?: ((error: GhostDatePickerError) => string) | undefined
 }
 
@@ -229,10 +323,15 @@ export interface GhostDatePickerContentProps {
   /** When not set, the nearest `GhostConfigProvider` decides, then `'body'`. */
   portalTo?: GhostPortalTarget | undefined
   /**
-   * Accessible name of the built-in Close control.
-   * @default 'Close date picker'
+   * Accessible name of the built-in Close control. Wins over the root's
+   * `messages.close`.
    */
-  closeLabel?: string
+  closeLabel?: string | undefined
+  /**
+   * Polite instruction announced after the first range activation. Wins over
+   * the root's `messages.chooseEndDate`.
+   */
+  endDateInstruction?: string | undefined
 }
 
 /** Template ref contract shared by DatePicker DOM parts. */
@@ -280,6 +379,8 @@ export interface UseGhostDatePickerOptions {
   readonly?: MaybeRefOrGetter<boolean | undefined>
   required?: MaybeRefOrGetter<boolean | undefined>
   invalid?: MaybeRefOrGetter<boolean | undefined>
+  /** Built-in text. Members you leave out keep their defaults. */
+  messages?: MaybeRefOrGetter<Partial<GhostDatePickerMessages> | undefined>
   formatHint?: MaybeRefOrGetter<string | undefined>
   validationMessage?: GhostDatePickerCallbackSource<
     (error: GhostDatePickerError) => string
@@ -379,6 +480,8 @@ export interface GhostDatePickerContext extends Omit<
   isDateDisabled: ComputedRef<((date: CalendarDate) => boolean) | undefined>
   weekStartsOn: ComputedRef<GhostDatePickerWeekday | undefined>
   today: ComputedRef<CalendarDate | undefined>
+  /** Built-in text the consumer or a config provider changed. */
+  messages: ComputedRef<Partial<GhostDatePickerMessages> | undefined>
   formatHint: ComputedRef<string>
   /** Errors to show in the open dialog's error summary (empty when hidden). */
   summaryErrors: ComputedRef<readonly GhostDatePickerShownError[]>

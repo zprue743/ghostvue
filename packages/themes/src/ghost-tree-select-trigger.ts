@@ -6,7 +6,7 @@ import {
   type GhostTreeSelectTriggerElement,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 /** Height, label size and padding of the trigger. Omitting it selects `md`. */
 export type GhostTreeSelectTriggerSize = 'sm' | 'md' | 'lg'
@@ -62,7 +62,8 @@ const GhostTreeSelectTriggerComponent = defineComponent({
 
 /** Themed closed field of GhostTreeSelect. It looks like GhostSelectTrigger. */
 export const GhostTreeSelectTrigger =
-  GhostTreeSelectTriggerComponent as GhostThemedComponent<
+  GhostTreeSelectTriggerComponent as GhostThemedPolymorphicComponent<
     typeof GhostTreeSelectTriggerComponent,
-    typeof GhostUnstyledTreeSelectTrigger
+    GhostTreeSelectTriggerElement,
+    'button'
   >

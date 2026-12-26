@@ -11,11 +11,8 @@
   },
   "vueBarrel": [
     "export { default as GhostBarChart } from './GhostBarChart.vue'",
-    "export type {\n  BarChartActivation,\n  BarChartDirection,\n  BarChartExposed,\n  BarChartFocusOptions,\n  BarChartMeasuredObservation,\n  BarChartMessages,\n  BarChartObservation,\n  BarChartOrientation,\n  BarChartPattern,\n  BarChartPoint,\n  BarChartPointKey,\n  BarChartPointRef,\n  BarChartReadoutRow,\n  BarChartReadoutSlotProps,\n  BarChartSeries,\n  BarChartSeriesKey,\n  BarChartSize,\n  BarChartTotal,\n  BarChartValue,\n  GhostBarChartEmits,\n  GhostBarChartProps,\n  GhostBarChartSlots,\n} from './ghost-bar-chart'"
+    "export type {\n  BarChartActivation,\n  BarChartDirection,\n  BarChartExposed,\n  BarChartFocusOptions,\n  BarChartLayout,\n  BarChartMeasuredObservation,\n  BarChartMessages,\n  BarChartObservation,\n  BarChartOrientation,\n  BarChartPattern,\n  BarChartPoint,\n  BarChartPointKey,\n  BarChartPointRef,\n  BarChartReadoutRow,\n  BarChartReadoutSlotProps,\n  BarChartReferenceBand,\n  BarChartReferenceBandText,\n  BarChartReferenceLine,\n  BarChartReferenceLineText,\n  BarChartSeries,\n  BarChartSeriesKey,\n  BarChartSize,\n  BarChartTotal,\n  BarChartValue,\n  GhostBarChartEmits,\n  GhostBarChartProps,\n  GhostBarChartSlots,\n} from './ghost-bar-chart'"
   ],
-  "themes": {
-    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/bar-chart#styling)."
-  },
   "examples": [
     {
       "id": "bar-chart/findings-by-status",
@@ -30,10 +27,28 @@
       "layer": "headless"
     },
     {
+      "id": "bar-chart/layouts",
+      "title": "Grouped, stacked and percent bars",
+      "description": "Support requests by channel for four months: side by side, stacked, or as shares of each month, in columns or rows. One count is missing and one is zero.",
+      "layer": "headless"
+    },
+    {
       "id": "bar-chart/show-and-hide",
       "title": "Legend that shows and hides kinds of work",
       "description": "Stacked hours for four teams, as columns or rows. Legend buttons take a kind of work out of the bars, the totals and the table.",
       "layer": "headless"
+    },
+    {
+      "id": "bar-chart/targets",
+      "title": "Value labels, a target and a usual range",
+      "description": "Net change in accounts for six months, above and below zero, in columns or rows. Each bar has its value past its end, a line marks the target and a band last year's range.",
+      "layer": "headless"
+    },
+    {
+      "id": "bar-chart/themed",
+      "title": "Themed with the ready-made stylesheet",
+      "description": "The chart with no CSS of its own: the opt-in recipes/bar-chart.css stylesheet brings the colors, readout, legend buttons and table of the active theme. Planned hours for five teams in rows, stacked by kind of work, with the capacity marked.",
+      "layer": "themed"
     }
   ]
 }

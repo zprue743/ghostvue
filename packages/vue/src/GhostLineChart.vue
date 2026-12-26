@@ -12,7 +12,13 @@ import {
   type CSSProperties,
 } from 'vue'
 
-import { asMeasured, percent, slotKey, type ChartIndex } from './chart-model'
+import {
+  asMeasured,
+  percent,
+  refKey,
+  slotKey,
+  type ChartIndex,
+} from './chart-model'
 import { logGhostCode } from './dev-codes'
 import { useConfigMessages } from './ghost-config-provider'
 import type {
@@ -67,6 +73,7 @@ import {
   useChartValues,
   useChartValuesTable,
   warnAboutChartData,
+  warnAboutReferences,
 } from './use-chart-interaction'
 import { useChartLegend } from './use-chart-legend'
 import { useGhostId } from './use-ghost-id'
@@ -405,11 +412,7 @@ const legend = computed(() =>
   })),
 )
 
-const openedKey = computed(() =>
-  props.openedPoint
-    ? slotKey(props.openedPoint.seriesKey, props.openedPoint.pointKey)
-    : undefined,
-)
+const openedKey = computed(() => refKey(props.openedPoint))
 
 // ---- Drawing ---------------------------------------------------------------------------
 
@@ -733,6 +736,7 @@ if (process.env.NODE_ENV !== 'production') {
     },
     index,
     domain: () => props.yDomain,
+    size: ['GhostLineChart', 260],
     isUsableDomain: isValidDomain,
     isOutside: (_slot, value, [low, high]) => value < low || value > high,
   })
@@ -753,37 +757,12 @@ if (process.env.NODE_ENV !== 'production') {
     },
     { immediate: true },
   )
-  watch(
-    () => props.referenceLines,
-    (lines) => {
-      lines.forEach((line, position) => {
-        if (keepReferenceLines([line]).length > 0) return
-        logGhostCode('GHOST117', {
-          position: String(position),
-          problem: Number.isFinite(line.value)
-            ? 'an empty label'
-            : `a value that is not a finite number (${String(line.value)})`,
-        })
-      })
-    },
-    { immediate: true },
-  )
-  watch(
-    () => props.referenceBands,
-    (bands) => {
-      bands.forEach((band, position) => {
-        if (keepReferenceBands([band]).length > 0) return
-        logGhostCode('GHOST121', {
-          prop: 'referenceBands',
-          position: String(position),
-          problem: isValidDomain([band.from, band.to])
-            ? 'an empty label'
-            : `ends that are not two finite numbers in order (from ${String(band.from)} to ${String(band.to)})`,
-        })
-      })
-    },
-    { immediate: true },
-  )
+  warnAboutReferences({
+    codes: { line: 'GHOST117', band: 'GHOST121', outside: 'GHOST118' },
+    lines: () => props.referenceLines,
+    bands: () => props.referenceBands,
+    domain: () => (isValidDomain(props.yDomain) ? props.yDomain : undefined),
+  })
   watch(
     [() => props.referencePoints, index],
     ([marks, { pointPosition }]) => {
@@ -797,22 +776,6 @@ if (process.env.NODE_ENV !== 'production') {
             ? 'an empty label'
             : `the unknown point key "${mark.pointKey}"`,
         })
-      })
-    },
-    { immediate: true },
-  )
-  watch(
-    [referenceLines, () => props.yDomain],
-    ([lines, domain]) => {
-      if (!isValidDomain(domain)) return
-      const [low, high] = domain
-      const outside = lines.find(({ value }) => value < low || value > high)
-      if (!outside) return
-      logGhostCode('GHOST118', {
-        label: outside.label,
-        value: String(outside.value),
-        low: String(low),
-        high: String(high),
       })
     },
     { immediate: true },
@@ -991,7 +954,7 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
               data-part="reference-band-label"
               :data-reference-index="band.index"
               :x="drawing.referenceLabelX"
-              :y="px(band.labelY)"
+              :y="band.labelY"
               :text-anchor="drawing.labelAnchor"
               dominant-baseline="middle"
               fill="currentColor"
@@ -1031,7 +994,7 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
               data-part="reference-label"
               :data-reference-index="reference.index"
               :x="drawing.referenceLabelX"
-              :y="px(reference.labelY)"
+              :y="reference.labelY"
               :text-anchor="drawing.labelAnchor"
               dominant-baseline="middle"
               fill="currentColor"
@@ -1054,8 +1017,8 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             <text
               data-part="reference-point-label"
               :data-reference-index="markIndex"
-              :x="px(mark.labelX)"
-              :y="px(mark.labelY)"
+              :x="mark.labelX"
+              :y="mark.labelY"
               :text-anchor="mark.anchor"
               dominant-baseline="middle"
               fill="currentColor"

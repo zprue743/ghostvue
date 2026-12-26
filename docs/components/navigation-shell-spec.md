@@ -155,11 +155,12 @@ export type GhostNavigationShellLayout = 'wide' | 'narrow'
 
 #### `GhostNavigationShell`
 
-| Prop              | Type                             | Default     | Contract                                                                                                                                           |
-| ----------------- | -------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open`            | `boolean \| undefined`           | `undefined` | Controlled state of the drawer. Omit it and the shell keeps its own state, starting closed.                                                        |
-| `breakpoint`      | `GhostNavigationShellBreakpoint` | `'md'`      | Viewport width from which the layout is wide. `md` is `48rem` and `lg` is `64rem`. See [Custom breakpoints](#navigation-shell-custom) for lengths. |
-| `closeOnNavigate` | `boolean`                        | `true`      | Closes the drawer when the user follows a link in it or goes back or forward in history.                                                           |
+| Prop              | Type                                    | Default     | Contract                                                                                                                                                                                    |
+| ----------------- | --------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`            | `boolean \| undefined`                  | `undefined` | Controlled state of the drawer. Omit it and the shell keeps its own state, starting closed.                                                                                                 |
+| `breakpoint`      | `GhostNavigationShellBreakpoint`        | `'md'`      | Viewport width from which the layout is wide. `md` is `48rem` and `lg` is `64rem`. See [Custom breakpoints](#navigation-shell-custom) for lengths.                                          |
+| `closeOnNavigate` | `boolean`                               | `true`      | Closes the drawer when the user follows a link in it or goes back or forward in history.                                                                                                    |
+| `messages`        | `Partial<GhostNavigationShellMessages>` | omitted     | Built-in text of the parts: `label`, `menu` and `close`, by the [messages convention](../standards/public-api.md#convention-messages). `label` and `closeLabel` on the panel win over them. |
 
 There is no `defaultOpen`. A page that starts under an open menu is not a use
 the shell supports.
@@ -171,7 +172,7 @@ the shell supports.
 | `as`       | `Component \| string` | `'button'` | Element or component, for example `GhostButton`. As on the drawer. |
 | `disabled` | `boolean`             | `false`    | Prevents opening. As on the drawer.                                |
 
-The default slot falls back to the text `Menu`.
+The default slot falls back to `messages.menu`, `Menu`.
 
 #### `GhostNavigationShellPanel`
 
@@ -197,7 +198,7 @@ the `nav` and the trigger before mount, in the rail and in the drawer.
   `v-model:open` works.
 - `GhostNavigationShellPanel` `close` slot: the content of the drawer's close
   button, for example an icon with visually hidden text. It falls back to
-  `closeLabel`.
+  `closeLabel`, then `messages.close`.
 - `GhostNavigationShell` default slot:
   `{ layout: GhostNavigationShellLayout | null, open: boolean, close: () => void }`.
   `layout` is `null` until the shell has mounted. `open` says whether the drawer

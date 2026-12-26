@@ -1,4 +1,18 @@
-import type { Component, InjectionKey } from 'vue'
+import type { Component, ComputedRef, InjectionKey } from 'vue'
+
+/** Built-in names of a {@link GhostBreadcrumb} and its parts. */
+export interface GhostBreadcrumbMessages {
+  /**
+   * Accessible name of the navigation landmark.
+   * @default 'Breadcrumb'
+   */
+  label: string
+  /**
+   * Accessible name of the button that shows the collapsed segments.
+   * @default 'Show more breadcrumb segments'
+   */
+  ellipsis: string
+}
 
 /** Valid `as` targets for {@link GhostBreadcrumb}. */
 export type GhostBreadcrumbElement = string | Component
@@ -26,10 +40,14 @@ export interface GhostBreadcrumbProps {
    */
   as?: GhostBreadcrumbElement
   /**
-   * Accessible name for the breadcrumb navigation.
-   * @default 'Breadcrumb'
+   * Accessible name for the breadcrumb navigation. Wins over `messages.label`.
    */
-  ariaLabel?: string
+  ariaLabel?: string | undefined
+  /**
+   * Built-in names of the breadcrumb and its parts. Members you leave out come
+   * from the nearest `GhostConfigProvider`, then keep their defaults.
+   */
+  messages?: Partial<GhostBreadcrumbMessages> | undefined
 }
 
 /** Props for {@link GhostBreadcrumbList}. */
@@ -133,9 +151,9 @@ export interface GhostBreadcrumbEllipsisExposed {
   blur(): void
 }
 
-/** Internal marker that parts are composed under {@link GhostBreadcrumb}. */
+/** Internal context that {@link GhostBreadcrumb} gives its parts. */
 export interface GhostBreadcrumbContext {
-  readonly present: true
+  readonly messages: ComputedRef<Partial<GhostBreadcrumbMessages> | undefined>
 }
 
 export const ghostBreadcrumbContextKey: InjectionKey<GhostBreadcrumbContext> =

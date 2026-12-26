@@ -7,6 +7,6 @@ const props = {
   effects: ['spotlight'],
 } satisfies GhostCardProps
 
-const componentProps: InstanceType<typeof GhostCard>['$props'] = props
+const componentProps: Parameters<typeof GhostCard>[0] = props
 
 markUsed(componentProps)

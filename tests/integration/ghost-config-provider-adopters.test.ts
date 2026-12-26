@@ -257,6 +257,76 @@ const localeAdopters: Record<string, LocaleAdopter> = {
     fallback: 'June 2024',
     headlessOnly: true,
   },
+  GhostComboChart: {
+    render: (library, props) =>
+      h(part(library, 'GhostComboChart'), {
+        label: 'Sales and plan',
+        points: [{ key: 'may', label: 'May' }],
+        bars: [
+          {
+            key: 'sales',
+            label: 'Sales',
+            values: [{ pointKey: 'may', value: 6000 }],
+          },
+        ],
+        lines: [
+          {
+            key: 'plan',
+            label: 'Plan',
+            values: [{ pointKey: 'may', value: 5000 }],
+          },
+        ],
+        valuesTable: 'visible',
+        ...props,
+      }),
+    read: bodyText,
+    german: '6.000',
+    french: '6\u202f000',
+    fallback: '6,000',
+    headlessOnly: true,
+  },
+  GhostHeatmap: {
+    render: (library, props) =>
+      h(part(library, 'GhostHeatmap'), {
+        label: 'Sales by city',
+        points: [{ key: 'may', label: 'May' }],
+        series: [
+          {
+            key: 'rome',
+            label: 'Rome',
+            values: [{ pointKey: 'may', value: 6000 }],
+          },
+        ],
+        ...props,
+      }),
+    read: bodyText,
+    german: '6.000',
+    french: '6\u202f000',
+    fallback: '6,000',
+    headlessOnly: true,
+  },
+  GhostScatterChart: {
+    render: (library, props) =>
+      h(part(library, 'GhostScatterChart'), {
+        label: 'Findings by age',
+        xLabel: 'Age',
+        yLabel: 'Risk',
+        series: [
+          {
+            key: 'open',
+            label: 'Open',
+            points: [{ key: 'one', label: 'One', x: 1, y: 6000 }],
+          },
+        ],
+        valuesTable: 'visible',
+        ...props,
+      }),
+    read: bodyText,
+    german: '6.000',
+    french: '6\u202f000',
+    fallback: '6,000',
+    headlessOnly: true,
+  },
   GhostScheduler: {
     render: (library, props) =>
       h(part(library, 'GhostScheduler'), {
@@ -431,6 +501,14 @@ const alertDialog: Surface = (library, content) =>
     ...content,
   })
 
+const tour: Surface = (library, content) =>
+  h(part(library, 'GhostTour'), {
+    'data-testid': 'surface',
+    defaultOpen: true,
+    steps: [{ value: 'a', title: 'Search', description: 'Find it.' }],
+    ...content,
+  })
+
 /** Narrow viewport, where the panel is a drawer. */
 const shell: Surface = (library, content) =>
   h(part(library, 'GhostNavigationShell'), { open: true }, () => [
@@ -470,6 +548,7 @@ describe.each(layers)('teleported surfaces, %s', (_layer, library) => {
       GhostAlertDialog: alertDialog,
       GhostSubmenuContent: submenu,
       GhostNavigationShellPanel: shell,
+      GhostTour: tour,
     }),
   ]
 

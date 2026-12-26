@@ -10,10 +10,17 @@
     "family": "listbox",
     "root": "GhostListbox"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostListboxOptionElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "string",
+      "type": "string | TTarget",
       "default": "div",
       "required": false,
       "description": "Host element. Use `li` inside a `ul` / `ol` root.",

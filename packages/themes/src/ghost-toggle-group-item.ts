@@ -6,7 +6,7 @@ import {
   type GhostToggleGroupItemExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostToggleGroupItemComponent = defineComponent({
   name: 'GhostToggleGroupItem',
@@ -58,9 +58,10 @@ const GhostToggleGroupItemComponent = defineComponent({
 
 /** Themed {@link GhostToggleGroupItem} wrapper. */
 export const GhostToggleGroupItem =
-  GhostToggleGroupItemComponent as GhostThemedComponent<
+  GhostToggleGroupItemComponent as GhostThemedPolymorphicComponent<
     typeof GhostToggleGroupItemComponent,
-    typeof GhostUnstyledToggleGroupItem
+    GhostToggleGroupItemElement,
+    'button'
   >
 
 export type { GhostToggleGroupItemElement, GhostToggleGroupItemExposed }

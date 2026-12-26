@@ -109,7 +109,11 @@ export function createGhostDatePickerState(
   const isExternallyInvalid = computed(() => Boolean(toValue(options.invalid)))
   const minValue = computed(() => toValue(options.minValue))
   const maxValue = computed(() => toValue(options.maxValue))
-  const formatHint = computed(() => toValue(options.formatHint) ?? 'YYYY-MM-DD')
+  const messages = computed(() => toValue(options.messages))
+  const formatHint = computed(
+    () =>
+      toValue(options.formatHint) ?? messages.value?.formatHint ?? 'YYYY-MM-DD',
+  )
 
   const isOpen = computed(
     () => requestedOpen.value && !isDisabled.value && !isReadonly.value,
@@ -130,48 +134,59 @@ export function createGhostDatePickerState(
   // ---------------------------------------------------------------------------
   // Messages
 
-  function defaultMessage(
-    code: GhostDatePickerErrorCode,
-    detail?: string,
-  ): string {
+  function defaultMessage(code: GhostDatePickerErrorCode, detail = ''): string {
+    const own = messages.value
     switch (code) {
       case 'parse':
-        return `Enter a valid date (${formatHint.value})`
+        return (
+          own?.parse?.(formatHint.value) ??
+          `Enter a valid date (${formatHint.value})`
+        )
       case 'incomplete':
-        return 'Enter both a start date and an end date'
+        return own?.incomplete ?? 'Enter both a start date and an end date'
       case 'min':
-        return `Choose a date on or after ${detail ?? ''}`.trim()
+        return own?.min?.(detail) ?? `Choose a date on or after ${detail}`
       case 'max':
-        return `Choose a date on or before ${detail ?? ''}`.trim()
+        return own?.max?.(detail) ?? `Choose a date on or before ${detail}`
       case 'unavailable':
-        return 'This date is unavailable'
+        return own?.unavailable ?? 'This date is unavailable'
       case 'range-order':
-        return 'The end date must be on or after the start date'
+        return (
+          own?.rangeOrder ?? 'The end date must be on or after the start date'
+        )
       case 'range-validation':
-        return detail ?? 'This range is not allowed'
+        return detail || 'This range is not allowed'
       case 'required':
-        return mode === 'range' ? 'Enter a date range' : 'Enter a date'
+        return mode === 'range'
+          ? (own?.requiredRange ?? 'Enter a date range')
+          : (own?.required ?? 'Enter a date')
       case 'external-invalid':
-        return 'Enter a valid date'
+        return own?.externalInvalid ?? 'Enter a valid date'
       case 'configuration':
         return 'This date picker is misconfigured'
       case 'uncommitted':
-        return 'Confirm this date'
+        return own?.uncommitted ?? 'Confirm this date'
     }
   }
 
+  /**
+   * The message is read late, so an error that is already on screen follows a
+   * new language.
+   */
   function makeError(
     code: GhostDatePickerErrorCode,
     part: GhostDatePickerError['part'],
-    detail?: string,
+    detail?: () => string,
   ): GhostDatePickerError {
-    const error: GhostDatePickerError = {
+    return {
       code,
       part,
-      message: defaultMessage(code, detail),
+      get message() {
+        const message = defaultMessage(code, detail?.())
+        const localize = toValue(options.validationMessage)
+        return localize ? localize({ code, part, message }) : message
+      },
     }
-    const localize = toValue(options.validationMessage)
-    return localize ? { ...error, message: localize(error) } : error
   }
 
   // ---------------------------------------------------------------------------
@@ -247,10 +262,10 @@ export function createGhostDatePickerState(
     const min = minValue.value
     const max = maxValue.value
     if (min && date.compare(min) < 0) {
-      return makeError('min', part, formatDate(min, part))
+      return makeError('min', part, () => formatDate(min, part))
     }
     if (max && date.compare(max) > 0) {
-      return makeError('max', part, formatDate(max, part))
+      return makeError('max', part, () => formatDate(max, part))
     }
     if (toValue(options.isDateDisabled)?.(date)) {
       return makeError('unavailable', part)
@@ -266,7 +281,9 @@ export function createGhostDatePickerState(
       return makeError('range-order', 'range')
     }
     const message = toValue(options.validateRange)?.(range)
-    return message ? makeError('range-validation', 'range', message) : null
+    return message
+      ? makeError('range-validation', 'range', () => message)
+      : null
   }
 
   function parseText(text: string, part: GhostDatePickerPart): ParsedText {

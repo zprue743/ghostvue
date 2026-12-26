@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostDropdownMenuRadioItemElement = 'div'"
+>
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
 import {
@@ -8,7 +12,7 @@ import {
   type GhostDropdownMenuRadioItemElement,
   type GhostDropdownMenuRadioItemExposed,
 } from './ghost-dropdown-menu'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   omitMenuItemClickAttr,
   runMenuItemConsumerClick,
@@ -20,19 +24,23 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(
-  defineProps<
-    {
-      as?: GhostDropdownMenuRadioItemElement
-      value: string
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'div', 'onSelect'>
-  >(),
+const {
+  as = 'div',
+  value,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+  disabled = false,
+} = defineProps<
   {
-    as: 'div',
-    disabled: false,
-  },
-)
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostDropdownMenuRadioItemElement
+    value: string
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'div',
+    'as' | 'value' | 'disabled' | 'onSelect'
+  >
+>()
 
 const emit = defineEmits<{
   select: [value: string, event: Event]
@@ -58,8 +66,8 @@ const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 const element = computed(() => resolveDropdownMenuHtmlElement(hostRef.value))
 
-const isDisabled = computed(() => group.disabled.value || props.disabled)
-const checked = computed(() => group.isSelected(props.value))
+const isDisabled = computed(() => group.disabled.value || disabled)
+const checked = computed(() => group.isSelected(value))
 
 const itemAttrs = computed(() => {
   return {
@@ -69,7 +77,7 @@ const itemAttrs = computed(() => {
     'aria-checked': checked.value ? 'true' : 'false',
     'aria-disabled': isDisabled.value ? 'true' : undefined,
     'data-part': 'radio-item',
-    'data-value': props.value,
+    'data-value': value,
     'data-state': checked.value ? 'checked' : undefined,
     'data-disabled': isDisabled.value ? '' : undefined,
   }
@@ -79,8 +87,8 @@ function handleClick(event: MouseEvent): void {
   if (!runMenuItemConsumerClick(event, isDisabled.value, attrs)) {
     return
   }
-  group.select(props.value)
-  emit('select', props.value, event)
+  group.select(value)
+  emit('select', value, event)
   if (event.defaultPrevented) {
     return
   }

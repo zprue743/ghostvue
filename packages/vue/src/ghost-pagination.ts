@@ -2,6 +2,45 @@ import type { HTMLAttributes, MaybeRefOrGetter } from 'vue'
 
 import type { GhostPaginationRangeEntry } from './get-pagination-range'
 
+/** Built-in names of a {@link GhostPagination}. */
+export interface GhostPaginationMessages {
+  /**
+   * Accessible name of the navigation landmark.
+   * @default 'Pagination'
+   */
+  label: string
+  /**
+   * Accessible name of the button to the first page.
+   * @default 'First page'
+   */
+  first: string
+  /**
+   * Accessible name of the button to the previous page.
+   * @default 'Previous page'
+   */
+  previous: string
+  /**
+   * Accessible name of the button to the next page.
+   * @default 'Next page'
+   */
+  next: string
+  /**
+   * Accessible name of the button to the last page.
+   * @default 'Last page'
+   */
+  last: string
+  /**
+   * Accessible name of a numbered button.
+   * @default (page) => `Page ${page}`
+   */
+  page: (page: number) => string
+  /**
+   * Accessible name of a gap between numbers.
+   * @default 'More pages'
+   */
+  ellipsis: string
+}
+
 /**
  * Unstyled {@link GhostPagination} props. `@vue-ignore` keeps native attributes as
  * fallthrough at runtime while typing the full nav contract for consumers.
@@ -31,28 +70,31 @@ export interface GhostPaginationProps extends /* @vue-ignore */ HTMLAttributes {
   disabled?: boolean
 
   /**
-   * Accessible name for the navigation landmark.
-   * @default 'Pagination'
+   * Built-in names. Members you leave out come from the nearest
+   * `GhostConfigProvider`, then keep their defaults.
    */
-  ariaLabel?: string
+  messages?: Partial<GhostPaginationMessages> | undefined
 
-  /** Accessible name formatter for numbered pages. */
-  getPageLabel?: (page: number) => string
+  /** Accessible name for the navigation landmark. Wins over `messages.label`. */
+  ariaLabel?: string | undefined
 
-  /** Accessible name for the previous control. @default 'Previous page' */
-  previousLabel?: string
+  /** Accessible name formatter for numbered pages. Wins over `messages.page`. */
+  getPageLabel?: ((page: number) => string) | undefined
 
-  /** Accessible name for the next control. @default 'Next page' */
-  nextLabel?: string
+  /** Accessible name for the previous control. Wins over `messages.previous`. */
+  previousLabel?: string | undefined
 
-  /** Accessible name for the first control. @default 'First page' */
-  firstLabel?: string
+  /** Accessible name for the next control. Wins over `messages.next`. */
+  nextLabel?: string | undefined
 
-  /** Accessible name for the last control. @default 'Last page' */
-  lastLabel?: string
+  /** Accessible name for the first control. Wins over `messages.first`. */
+  firstLabel?: string | undefined
 
-  /** Accessible name for ellipsis list items. @default 'More pages' */
-  ellipsisLabel?: string
+  /** Accessible name for the last control. Wins over `messages.last`. */
+  lastLabel?: string | undefined
+
+  /** Accessible name for ellipsis list items. Wins over `messages.ellipsis`. */
+  ellipsisLabel?: string | undefined
 }
 
 /** Options for {@link useGhostPagination}. */

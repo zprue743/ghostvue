@@ -14,17 +14,15 @@
     {
       "name": "closeLabel",
       "type": "string",
-      "default": "Close date picker",
       "required": false,
-      "description": "Accessible name of the built-in Close control.",
+      "description": "Accessible name of the built-in Close control. Wins over the root's `messages.close`. Falls back to 'Close date picker'.",
       "deprecated": false
     },
     {
       "name": "endDateInstruction",
       "type": "string",
-      "default": "Choose an end date",
       "required": false,
-      "description": "Polite instruction announced after the first range activation.",
+      "description": "Polite instruction announced after the first range activation. Wins over the root's `messages.chooseEndDate`. Falls back to 'Choose an end date'.",
       "deprecated": false
     },
     {

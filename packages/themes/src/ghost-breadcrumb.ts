@@ -12,6 +12,7 @@ import {
   type GhostBreadcrumbLinkExposed,
   type GhostBreadcrumbListElement,
   type GhostBreadcrumbListExposed,
+  type GhostBreadcrumbMessages,
   type GhostBreadcrumbPageElement,
   type GhostBreadcrumbPageExposed,
   type GhostBreadcrumbProps,
@@ -27,7 +28,15 @@ const GhostBreadcrumbComponent = defineComponent({
       type: [String, Object] as PropType<GhostBreadcrumbElement>,
       default: 'nav',
     },
-    ariaLabel: { type: String, default: 'Breadcrumb' },
+    // Unset must reach the headless root, so a config provider can apply.
+    ariaLabel: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
+    messages: {
+      type: Object as PropType<Partial<GhostBreadcrumbMessages> | undefined>,
+      default: undefined,
+    },
   },
   setup(props, { attrs, slots }) {
     return () =>
@@ -37,6 +46,7 @@ const GhostBreadcrumbComponent = defineComponent({
           ...attrs,
           as: props.as,
           ariaLabel: props.ariaLabel,
+          messages: props.messages,
         },
         slots,
       )
@@ -68,6 +78,7 @@ export type {
   GhostBreadcrumbLinkExposed,
   GhostBreadcrumbListElement,
   GhostBreadcrumbListExposed,
+  GhostBreadcrumbMessages,
   GhostBreadcrumbPageElement,
   GhostBreadcrumbPageExposed,
   GhostBreadcrumbProps,

@@ -8,6 +8,10 @@ import type {
   LineChartPoint,
   LineChartPointKey,
   LineChartPointRef,
+  LineChartReferenceBand,
+  LineChartReferenceBandText,
+  LineChartReferenceLine,
+  LineChartReferenceLineText,
   LineChartSeriesKey,
   LineChartSize,
   LineChartValue,
@@ -34,6 +38,21 @@ export type BarChartValue = LineChartValue
 /** Identifies one slot: a series at a point. */
 export type BarChartPointRef = LineChartPointRef
 
+/**
+ * A line across the bars at one value, such as a target. It is not data: it is
+ * named in the summary and the table caption only.
+ */
+export type BarChartReferenceLine = LineChartReferenceLine
+
+/** One reference line and its formatted value. */
+export type BarChartReferenceLineText = LineChartReferenceLineText
+
+/** A band between two values, such as a normal range. Not data either. */
+export type BarChartReferenceBand = LineChartReferenceBand
+
+/** One reference band and its formatted ends. */
+export type BarChartReferenceBandText = LineChartReferenceBandText
+
 /** Plot and arrow-key direction. */
 export type BarChartDirection = LineChartDirection
 
@@ -48,6 +67,12 @@ export type BarChartExposed = LineChartExposed
 
 /** `vertical` draws columns; `horizontal` draws rows. */
 export type BarChartOrientation = 'vertical' | 'horizontal'
+
+/**
+ * `stacked` draws one bar for each point, `grouped` one for each series side by
+ * side, and `percent` one full bar of shares.
+ */
+export type BarChartLayout = 'stacked' | 'grouped' | 'percent'
 
 /** Fill pattern of a series. Drawn in the series' own color. */
 export type BarChartPattern =
@@ -106,8 +131,13 @@ export interface BarChartReadoutRow<
   /** Position in the full `series` list, also while others are hidden. */
   readonly seriesIndex: number
   readonly value: number | undefined
-  /** `formatValue` output, or `messages.noData` for a missing value. */
+  /**
+   * `formatValue` output, or `messages.noData` for a missing value. In the
+   * `percent` layout with the share: "6 (33%)".
+   */
   readonly text: string
+  /** 0 to 1 in the `percent` layout. `undefined` otherwise, or without a share. */
+  readonly share: number | undefined
   readonly pattern: BarChartPattern
 }
 
@@ -148,11 +178,14 @@ export interface BarChartMessages {
    * Plot summary, rendered as visually hidden text and referenced by
    * `aria-describedby` on the grid. "Stacked bar chart, 3 series: Critical,
    * High, Medium. 8 points from Scan 1 to Scan 8. Use the arrow keys to
-   * inspect values." With one series it starts with "Bar chart".
+   * inspect values." It starts with "Grouped bar chart" or "Percent bar chart"
+   * in those layouts, and with "Bar chart" for one series.
    */
   summary: (context: {
     readonly series: readonly BarChartSeries[]
     readonly points: readonly BarChartPoint[]
+    /** Always set by the chart. */
+    readonly layout?: BarChartLayout
   }) => string
   /** Appended to `summary` when any value is activatable. "Press Enter to open a value." */
   activateHint: string
@@ -166,6 +199,13 @@ export interface BarChartMessages {
   hideTable: string
   /** Table caption. "Findings by status, exact values" */
   tableCaption: (label: string) => string
+  /**
+   * Text for the reference lines, in the summary and the table caption.
+   * "Reference line: Target at 10."
+   */
+  referenceLineSummary: (lines: readonly BarChartReferenceLineText[]) => string
+  /** The same for the reference bands. "Reference band: Normal from 2 to 6." */
+  referenceBandSummary: (bands: readonly BarChartReferenceBandText[]) => string
   /** First column header when `pointLabel` is not set. "Point" */
   pointColumn: string
   /** Visually hidden text after a table button's value. ", High, Scan 4" */
@@ -174,6 +214,10 @@ export interface BarChartMessages {
   total: string
   /** Total text when a series is missing at the point. "12, incomplete" */
   incompleteTotal: (valueText: string) => string
+  /** Value text in the `percent` layout. "6 (33%)" */
+  valueWithShare: (valueText: string, shareText: string) => string
+  /** Value text in `percent` when the point has no shares. "0, no share" */
+  valueWithoutShare: (valueText: string) => string
   /** Legend name. "Series" */
   legendLabel: string
   /** Default empty-state text. "No data to chart" */
@@ -203,21 +247,49 @@ export interface GhostBarChartProps<
    * @default 'vertical'
    */
   orientation?: BarChartOrientation
+  /**
+   * `stacked` draws one bar for each point, `grouped` one for each series side
+   * by side, and `percent` one full bar of each series' share. The arrow keys
+   * are the same in all of them.
+   * @default 'stacked'
+   */
+  layout?: BarChartLayout
   /** Visible title of the point axis and the table's first column header (`messages.pointColumn` when unset). */
   pointLabel?: string | undefined
   /** Visible title of the value axis. Not part of cell names; put units in `formatValue`. */
   valueLabel?: string | undefined
   /**
    * Fixed value range, such as `[0, 100]`, or one range shared by two charts.
-   * Must include 0. Automatic when omitted.
+   * Must include 0. Automatic when omitted, and ignored in the `percent` layout.
    */
   valueDomain?: readonly [number, number] | undefined
   /**
    * Shows the total at each point in cell names, the readout and the table.
-   * No effect with one series. Turn it off when a sum has no meaning.
-   * @default true
+   * No effect with one series. Turn it off when a sum has no meaning. On by
+   * default, except in the `grouped` layout.
    */
-  totals?: boolean
+  totals?: boolean | undefined
+  /**
+   * Prints the value past the end of each bar, or the total of a stack. All
+   * of them are left out when one would touch a bar or another label, or leave
+   * the plot. No effect in the `percent` layout. The names, the readout and
+   * the table state the values either way.
+   * @default false
+   */
+  valueLabels?: boolean
+  /**
+   * Lines across the bars, such as a target. Drawn over the bars, and named in
+   * the summary and the table caption. The automatic range covers them. Shares
+   * from 0 to 1 in the `percent` layout.
+   * @default []
+   */
+  referenceLines?: readonly BarChartReferenceLine[]
+  /**
+   * Bands between two values, such as a normal range. Drawn behind the bars and
+   * named in the same places. A fixed range cuts a band to the part inside it.
+   * @default []
+   */
+  referenceBands?: readonly BarChartReferenceBand[]
   /**
    * Text for cells, readout, table, totals and value ticks. `observation` is
    * `undefined` for totals and ticks. Defaults to `Intl.NumberFormat(locale)`.

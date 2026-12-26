@@ -1,0 +1,469 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostHeatmap",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless heatmap: a table of shaded cells with a number for each pair of a row (series) and a column (point), such as weekday and hour. It is a native table with role grid and one roving Tab stop, so it needs no second table of exact values. Two to five levels with round ends cover the numbers; valueDomain fixes the range and thresholds sets the levels. The level is an attribute, the legend says what each one stands for, and the colors come from the stylesheet. Every cell's name has its row, its column and its number. With showValues off, a readout above the grid shows the inspected cell. A missing value has no level and says No data, so it never looks like a 0. A focused cell is scrolled clear of row headers that stay in view. Activatable values emit activate.",
+  "summary": "Headless table of shaded cells with keyboard access to every number.",
+  "relations": {
+    "family": "heatmap",
+    "root": "GhostHeatmap"
+  },
+  "typeParameters": [
+    {
+      "name": "TSeries",
+      "constraint": "LineChartSeries",
+      "description": "Inferred from `series`."
+    },
+    {
+      "name": "TPoint",
+      "constraint": "LineChartPoint",
+      "description": "Inferred from `points`."
+    }
+  ],
+  "props": [
+    {
+      "name": "activatable",
+      "type": "((observation: LineChartMeasuredObservation<TSeries, TPoint>) => boolean) | boolean",
+      "default": false,
+      "required": false,
+      "description": "Which measured values can be activated. Missing ones never are. Called\nduring render: keep it synchronous and side-effect free.",
+      "deprecated": false
+    },
+    {
+      "name": "dir",
+      "type": "LineChartDirection",
+      "required": false,
+      "description": "Direction of the columns and the arrow keys. When omitted, read from the\nroot's computed `direction` in the browser.",
+      "deprecated": false
+    },
+    {
+      "name": "formatValue",
+      "type": "((value: number, observation?: LineChartMeasuredObservation<TSeries, TPoint>) => string)",
+      "required": false,
+      "description": "Text for cells, names, readout and legend. `observation` is `undefined` for\nthe legend and the summary. Defaults to `Intl.NumberFormat(locale)`.",
+      "deprecated": false
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "required": true,
+      "description": "Accessible name of the grid. Use the visible title.",
+      "deprecated": false
+    },
+    {
+      "name": "locale",
+      "type": "string",
+      "required": false,
+      "description": "Locale of the default formatter. A fixed default keeps server and client text equal.\nWhen not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostHeatmapMessages>",
+      "required": false,
+      "description": "Text overrides, merged over the English defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "openedPoint",
+      "type": "LineChartPointRef",
+      "required": false,
+      "description": "The value whose records the application is showing. Marks its cell with\n`aria-current=\"true\"` and `data-opened`. Unknown refs are ignored.",
+      "deprecated": false
+    },
+    {
+      "name": "points",
+      "type": "readonly TPoint[]",
+      "required": true,
+      "description": "Columns, in order.",
+      "deprecated": false
+    },
+    {
+      "name": "series",
+      "type": "readonly TSeries[]",
+      "required": true,
+      "description": "Rows, in order. `marker` and `dash` are ignored.",
+      "deprecated": false
+    },
+    {
+      "name": "seriesLabel",
+      "type": "string",
+      "required": false,
+      "description": "Text of the corner cell, above the row names.",
+      "deprecated": false
+    },
+    {
+      "name": "showValues",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Prints each number in its cell. When `false`, a readout above the grid\nshows the inspected one.",
+      "deprecated": false
+    },
+    {
+      "name": "thresholds",
+      "type": "readonly number[]",
+      "required": false,
+      "description": "One to four rising numbers where a new level starts. Replaces the even\nsteps, and wins over `valueDomain`.",
+      "deprecated": false
+    },
+    {
+      "name": "valueDomain",
+      "type": "readonly [number, number]",
+      "required": false,
+      "description": "Range that the levels divide, so that two heatmaps can be compared.\nAutomatic when omitted: the smallest and largest value, with round ends. A\nvalue outside gets the first or last level, which the legend then shows as\nopen.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [
+    {
+      "name": "activate",
+      "payloadType": "GhostHeatmapActivation<TSeries, TPoint>",
+      "description": "Once per activation of an activatable value, after focus is on its cell: Enter, a mouse or pen click, a touch tap on the cell that already has focus, or a click from assistive technology. The payload holds the records and the value; origin is always plot."
+    }
+  ],
+  "slots": [
+    {
+      "name": "empty",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Replaces the empty-state content (messages.empty by default)."
+    },
+    {
+      "name": "readout",
+      "receivesBindings": true,
+      "bindingType": "GhostHeatmapReadoutSlotProps<TSeries, TPoint>",
+      "props": [
+        {
+          "name": "level",
+          "type": "GhostHeatmapLevel | undefined",
+          "description": "`undefined` for a missing value."
+        },
+        {
+          "name": "point",
+          "type": "TPoint",
+          "description": "Slot prop `point`."
+        },
+        {
+          "name": "pointIndex",
+          "type": "number",
+          "description": "Slot prop `pointIndex`."
+        },
+        {
+          "name": "pointKey",
+          "type": "string",
+          "description": "Slot prop `pointKey`."
+        },
+        {
+          "name": "series",
+          "type": "TSeries",
+          "description": "Slot prop `series`."
+        },
+        {
+          "name": "seriesIndex",
+          "type": "number",
+          "description": "0-based positions in `series` and `points` after duplicates are dropped."
+        },
+        {
+          "name": "seriesKey",
+          "type": "string",
+          "description": "Slot prop `seriesKey`."
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "`formatValue` output, or `messages.noData`."
+        },
+        {
+          "name": "value",
+          "type": "number | undefined",
+          "description": "`undefined` for a missing observation."
+        }
+      ],
+      "description": "Replaces the readout content, with showValues off. Receives the observation, its text and its level. Must be non-interactive; the readout is aria-hidden."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "focusPlot",
+      "kind": "method",
+      "type": "() => boolean",
+      "description": "Focuses the current Tab stop. `false` when there is no cell."
+    },
+    {
+      "name": "focusPoint",
+      "kind": "method",
+      "type": "(ref: import('./ghost-line-chart').LineChartPointRef) => boolean",
+      "description": "Focuses the cell and makes it the Tab stop. Missing values can be focused. Resolves against the data the heatmap has rendered: after changing props, call it after `nextTick()`. `false`, with focus unchanged, when the row or the column is not rendered."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST250",
+    "GHOST251",
+    "GHOST252",
+    "GHOST253",
+    "GHOST254",
+    "GHOST255"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Outer element. Native attributes, class and style land here. Carries data-values, data-level-count and the dir prop."
+      },
+      {
+        "name": "summary",
+        "description": "Visually hidden summary before the grid, referenced by the grid's aria-describedby."
+      },
+      {
+        "name": "legend",
+        "description": "The <ul> of the levels, from the lowest, named by messages.legendLabel. Left out when nothing is measured."
+      },
+      {
+        "name": "legend-item",
+        "description": "One level: a sample and its range as text."
+      },
+      {
+        "name": "legend-sample",
+        "description": "aria-hidden, empty element for the shade of the level."
+      },
+      {
+        "name": "readout-band",
+        "description": "Space above the grid that holds the readout, with showValues off. Reserve its height in CSS, and leave no gap to the scroller. A pointer inside it keeps the inspection."
+      },
+      {
+        "name": "readout",
+        "description": "aria-hidden text of the inspected cell. Holds the readout slot."
+      },
+      {
+        "name": "scroller",
+        "description": "Region around the table that scrolls sideways, named by label. A focused cell is scrolled into view, clear of headers that stay in place."
+      },
+      {
+        "name": "grid",
+        "description": "The <table role=\"grid\">. Receives every pointer, click and key event."
+      },
+      {
+        "name": "column-header",
+        "description": "Header of one point. The first one is the corner: a header with seriesLabel, and an empty cell without it."
+      },
+      {
+        "name": "row",
+        "description": "One series, as a <tr>."
+      },
+      {
+        "name": "row-header",
+        "description": "Header of one series."
+      },
+      {
+        "name": "cell",
+        "description": "One value, as a <td role=\"gridcell\">, at least 24 by 24 pixels. The roving focus target."
+      },
+      {
+        "name": "value",
+        "description": "The number in a cell, or an em dash for a missing one. Rendered with showValues."
+      },
+      {
+        "name": "status",
+        "description": "Visually hidden live region for messages.noDataToOpen and messages.notOpenable."
+      },
+      {
+        "name": "empty",
+        "description": "Focusable container of the empty slot, without points or series."
+      }
+    ],
+    "states": [
+      {
+        "name": "data-values",
+        "description": "On the root: shown or hidden, from showValues."
+      },
+      {
+        "name": "data-level-count",
+        "description": "On the root: how many levels there are, 0 to 5. Spread them over the shades by it."
+      },
+      {
+        "name": "data-level",
+        "description": "On cell and legend-item: the level, from 0 for the lowest. Not on a missing value."
+      },
+      {
+        "name": "data-missing",
+        "description": "On cell: there is no value."
+      },
+      {
+        "name": "data-activatable",
+        "description": "On cell: the value can be activated."
+      },
+      {
+        "name": "data-opened",
+        "description": "On cell: the value in openedPoint."
+      },
+      {
+        "name": "data-inspected",
+        "description": "On cell: the pointer is on it, or it has focus."
+      },
+      {
+        "name": "data-focus-visible",
+        "description": "On cell: focused by keyboard, so it needs a focus indicator."
+      },
+      {
+        "name": "data-press-activates",
+        "description": "On grid: a click where the pointer is would activate a value."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-ghost-heatmap",
+        "values": [],
+        "description": "Present on the root."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "grid",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/",
+    "keyboard": {
+      "Tab": "Into the grid at its Tab stop: the first cell on first visit, then wherever focus last was. From a cell, leaves the grid.",
+      "Shift+Tab": "Same entry target as Tab; leaves the grid backward.",
+      "ArrowRight": "Next column, same row, stopping at the last. Swapped with ArrowLeft in RTL.",
+      "ArrowLeft": "Previous column, same row, stopping at the first. Swapped with ArrowRight in RTL.",
+      "ArrowDown": "Next row, same column, stopping at the last.",
+      "ArrowUp": "Previous row, same column, stopping at the first.",
+      "Home": "First cell of the row.",
+      "End": "Last cell of the row.",
+      "Ctrl+Home": "First cell of the first row.",
+      "Ctrl+End": "Last cell of the last row.",
+      "Enter": "Activatable value: emits activate. Otherwise announces messages.noDataToOpen or messages.notOpenable, and focus stays.",
+      "Escape": "Hides the readout while it shows, and only that; the next Escape goes to an enclosing overlay. The readout returns when another cell is inspected."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-readonly",
+      "aria-describedby",
+      "aria-current"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-heatmap.spec.ts",
+              "title": "GhostHeatmap @component:GhostHeatmap › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-heatmap.spec.ts",
+              "title": "GhostHeatmap @component:GhostHeatmap › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-heatmap.spec.ts",
+              "title": "GhostHeatmap @component:GhostHeatmap › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-heatmap.spec.ts",
+              "title": "GhostHeatmap @component:GhostHeatmap › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-heatmap.spec.ts",
+              "title": "GhostHeatmap @component:GhostHeatmap › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-heatmap.spec.ts",
+              "title": "GhostHeatmap @component:GhostHeatmap › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-heatmap.spec.ts",
+              "title": "GhostHeatmap @component:GhostHeatmap › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-heatmap.spec.ts",
+              "title": "GhostHeatmap @component:GhostHeatmap › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+Home": [
+            {
+              "spec": "tests/e2e/ghost-heatmap.spec.ts",
+              "title": "GhostHeatmap @component:GhostHeatmap › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+End": [
+            {
+              "spec": "tests/e2e/ghost-heatmap.spec.ts",
+              "title": "GhostHeatmap @component:GhostHeatmap › navigation keys: Tab, arrows, Home, End, Ctrl+Home and Ctrl+End @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-heatmap.spec.ts",
+              "title": "GhostHeatmap @component:GhostHeatmap › Enter and a click open a value, and closing the dialog returns focus",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-heatmap.spec.ts",
+              "title": "GhostHeatmap @component:GhostHeatmap › hover: the line above the grid follows the cell, the band keeps it, Escape hides it",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "heatmap/weekdays-by-hours",
+    "heatmap/year-of-days",
+    "heatmap/own-levels"
+  ],
+  "spec": {
+    "path": "docs/components/heatmap-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-25, accepting each of the decisions H1–H5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. zprue743 approved the values of the themed color tokens on the same day. Design approval only; not merge approval of any implementation."
+  }
+}

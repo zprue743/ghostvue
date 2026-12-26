@@ -14,9 +14,8 @@
     {
       "name": "decrementLabel",
       "type": "string",
-      "default": "Decrease",
       "required": false,
-      "description": "`aria-label` on the decrement button.",
+      "description": "`aria-label` on the decrement button. Wins over `messages.decrement`. Falls back to 'Decrease'.",
       "deprecated": false
     },
     {
@@ -45,9 +44,8 @@
     {
       "name": "incrementLabel",
       "type": "string",
-      "default": "Increase",
       "required": false,
-      "description": "`aria-label` on the increment button.",
+      "description": "`aria-label` on the increment button. Wins over `messages.increment`. Falls back to 'Increase'.",
       "deprecated": false
     },
     {
@@ -70,6 +68,13 @@
       "type": "number",
       "required": false,
       "description": "Inclusive maximum (`aria-valuemax`).",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostNumberInputMessages>",
+      "required": false,
+      "description": "Built-in names. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults.",
       "deprecated": false
     },
     {

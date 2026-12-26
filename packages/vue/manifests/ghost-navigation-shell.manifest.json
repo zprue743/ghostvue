@@ -33,6 +33,13 @@
       "deprecated": false
     },
     {
+      "name": "messages",
+      "type": "Partial<GhostNavigationShellMessages>",
+      "required": false,
+      "description": "Built-in text of the shell's parts. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults.",
+      "deprecated": false
+    },
+    {
       "name": "open",
       "type": "boolean",
       "required": false,

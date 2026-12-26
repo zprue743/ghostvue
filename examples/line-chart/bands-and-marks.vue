@@ -297,6 +297,13 @@ const marks: LineChartReferencePoint[] = [
     calc(100% - 16rem)
   );
 }
+.line-chart-demo [data-dir='rtl'] [data-part='readout'][data-side='end'] {
+  inset-inline-end: clamp(
+    0.25rem,
+    var(--ghost-line-chart-readout-x),
+    calc(100% - 16rem)
+  );
+}
 .line-chart-demo [data-part='readout-heading'] {
   font-weight: 600;
 }
