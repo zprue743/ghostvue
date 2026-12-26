@@ -318,7 +318,8 @@
     "file-upload/paste",
     "file-upload/folder",
     "file-upload/camera",
-    "file-upload/preview"
+    "file-upload/preview",
+    "file-upload/upload-queue"
   ],
   "spec": {
     "path": "docs/components/file-upload-spec.md",
