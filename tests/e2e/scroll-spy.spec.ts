@@ -111,21 +111,25 @@ for (const fontSize of [undefined, '24px']) {
       const panel = page.getByRole('region', { name: 'Backups' })
       const active = rail.locator('[aria-current="location"]')
 
-      /** Below the header, unless the panel ended before the section got there. */
-      const expectVisibleHeading = async (title: string) => {
-        const heading = panel.getByRole('heading', { name: title })
-        const [box, header, frame] = await Promise.all([
-          heading.boundingBox(),
-          panel.locator('.guide__header').boundingBox(),
-          panel.boundingBox(),
-        ])
-        expect(box?.y).toBeGreaterThanOrEqual(
-          (header?.y ?? 0) + (header?.height ?? 0),
-        )
-        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
-          (frame?.y ?? 0) + (frame?.height ?? 0),
-        )
-      }
+      /**
+       * Between the header and the end of the panel. Repeated, because the link
+       * is marked at once while the panel still scrolls to the section.
+       */
+      const expectVisibleHeading = (title: string) =>
+        expect(async () => {
+          const heading = panel.getByRole('heading', { name: title })
+          const [box, header, frame] = await Promise.all([
+            heading.boundingBox(),
+            panel.locator('.guide__header').boundingBox(),
+            panel.boundingBox(),
+          ])
+          expect(box?.y).toBeGreaterThanOrEqual(
+            (header?.y ?? 0) + (header?.height ?? 0),
+          )
+          expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+            (frame?.y ?? 0) + (frame?.height ?? 0),
+          )
+        }).toPass({ timeout: 5000 })
 
       await page.goto(
         `${playgroundUrl}/examples.html?id=scroll-spy/sticky-header`,

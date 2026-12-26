@@ -100,7 +100,7 @@ const panel = ref<HTMLElement | null>(null)
         tabindex="-1"
         class="guide__section"
       >
-        <h3>{{ section.title }}</h3>
+        <h2>{{ section.title }}</h2>
         <p v-for="line in section.text" :key="line">{{ line }}</p>
       </section>
     </div>
@@ -144,7 +144,7 @@ const panel = ref<HTMLElement | null>(null)
   margin: var(--ghost-space-inset-md);
 }
 
-.guide__section h3 {
+.guide__section h2 {
   font-size: var(--ghost-type-size-md);
   line-height: var(--ghost-type-line-snug);
   margin: 0;

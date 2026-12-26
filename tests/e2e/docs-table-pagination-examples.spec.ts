@@ -205,6 +205,7 @@ test.describe('docs Table and Pagination guides', () => {
       expect(await exampleLayers(page)).toEqual([
         [PAGER_ID, 'themed'],
         ['pagination/controlled', 'themed'],
+        ['pagination/page-size', 'themed'],
         ['pagination/ellipsis', 'themed'],
         ['pagination/basic', 'headless'],
       ])
@@ -212,6 +213,9 @@ test.describe('docs Table and Pagination guides', () => {
       for (const anchor of [
         'basic-use',
         'controlled-state',
+        'page-size',
+        'page-links',
+        'icons',
         'ellipsis',
         'api',
         'keyboard-and-focus',
