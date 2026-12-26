@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { readThemeStylesheets } from '../../../scripts/lib/theme-stylesheets.js'
 import { createRecipeLayers, layerBase } from './lib/recipe-layers.js'
+import { sortStylesheet } from './lib/sorted-selectors.js'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const sourceDir = resolve(packageRoot, 'src')
@@ -58,7 +59,9 @@ if (!sourceCss.includes('./generated/tokens.css')) {
   )
 }
 
-const concatenated = await inlineLocalImports(sourceCss, dirname(sourcePath))
+const concatenated = sortStylesheet(
+  await inlineLocalImports(sourceCss, dirname(sourcePath)),
+)
 
 await mkdir(dirname(outputCssPath), { recursive: true })
 // Concatenate so the published default.css is one file; source keeps @import.
@@ -72,7 +75,9 @@ await writeFile(outputCssPath, concatenated)
 await writeFile(
   outputBasePath,
   layerBase(
-    await inlineLocalImports(await readFile(basePath, 'utf8'), sourceDir),
+    sortStylesheet(
+      await inlineLocalImports(await readFile(basePath, 'utf8'), sourceDir),
+    ),
   ),
 )
 const { recipes } = await readThemeStylesheets(resolve(packageRoot, '../..'))
@@ -86,7 +91,9 @@ for (const file of await readdir(sourceDir)) {
     resolve(outputRecipesDir, match[1]),
     layerRecipe(
       match[1].slice(0, -'.css'.length),
-      await inlineLocalImports(await readFile(recipePath, 'utf8'), sourceDir),
+      sortStylesheet(
+        await inlineLocalImports(await readFile(recipePath, 'utf8'), sourceDir),
+      ),
     ),
   )
 }

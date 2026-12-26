@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
+import { sortedSelectorsPlugin } from '../../packages/themes/scripts/lib/sorted-selectors.js'
+
 const playgroundDir = fileURLToPath(new URL('.', import.meta.url))
 
 /**
@@ -34,6 +36,8 @@ function playgroundInputs(): Record<string, string> {
 
 export default defineConfig({
   plugins: [vue()],
+  // The theme sources below, with the selectors that the package publishes.
+  css: { postcss: { plugins: [sortedSelectorsPlugin] } },
   build: {
     rolldownOptions: {
       input: playgroundInputs(),
