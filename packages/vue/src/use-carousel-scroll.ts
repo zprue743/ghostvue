@@ -86,7 +86,7 @@ export function useCarouselScroll(options: CarouselScrollOptions): {
     const index = distances[nearest] === distances[current] ? current : nearest
     if (isAligning) {
       // A new `align` ends the scroll of the one before it on its way.
-      if (index === current) isAligning = false
+      if (index === current) isAligning = isUserScrolling = false
       return
     }
     isUserScrolling = false

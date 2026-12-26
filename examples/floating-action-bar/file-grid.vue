@@ -59,7 +59,7 @@ async function deleteSelected(): Promise<void> {
 
 <template>
   <div class="folder">
-    <div class="folder__scroll">
+    <div class="folder__scroll" role="region" aria-label="Folder">
       <ul class="folder__files" aria-label="Files">
         <li v-for="file in files" :key="file.id">
           <label class="folder__file">

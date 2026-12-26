@@ -14,7 +14,7 @@ function water(): void {
 </script>
 
 <template>
-  <div class="plants">
+  <div class="plants" role="region" aria-label="Plant care">
     <fieldset class="plants__list">
       <legend>Plants</legend>
       <label v-for="plant in plants" :key="plant">

@@ -172,11 +172,11 @@ provide(ghostSplitterContextKey, {
 })
 
 // Focus must not stay in a panel that is about to be hidden and inert.
-watch(isCollapsed, (collapsed) => {
-  const side = props.primary
-  if (!collapsed || !panels[side].value?.contains(document.activeElement)) {
-    return
-  }
+const hiddenSide = computed(() =>
+  isCollapsed.value ? props.primary : undefined,
+)
+watch(hiddenSide, (side) => {
+  if (!side || !panels[side].value?.contains(document.activeElement)) return
   void nextTick(() => {
     const active = document.activeElement
     // The app may have moved focus itself.

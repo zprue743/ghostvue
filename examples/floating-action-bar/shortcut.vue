@@ -81,7 +81,7 @@ function returnFocus(): HTMLElement | null {
       With a message selected, press <GhostKbd>A</GhostKbd> in the list to go to
       the actions.
     </p>
-    <div class="inbox__scroll">
+    <div class="inbox__scroll" role="region" aria-label="Inbox">
       <ul class="inbox__messages" aria-label="Messages" @keydown="handleKey">
         <li v-for="message in messages" :key="message.id">
           <label class="inbox__message">

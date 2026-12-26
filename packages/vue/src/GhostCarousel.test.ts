@@ -451,6 +451,8 @@ describe('GhostCarousel autoplay', () => {
     for (const act of [
       (carousel: ReturnType<typeof setup>) => carousel.click('next'),
       (carousel: ReturnType<typeof setup>) => carousel.swipe(200),
+      // Too short to leave the slide.
+      (carousel: ReturnType<typeof setup>) => carousel.swipe(0),
       (carousel: ReturnType<typeof setup>) => {
         carousel.wrapper.get<HTMLElement>('#kitchen').element.focus()
         return nextTick()
@@ -470,6 +472,26 @@ describe('GhostCarousel autoplay', () => {
       expect(carousel.current()).toBe(now)
       carousel.wrapper.unmount()
     }
+  })
+
+  it('stops for a swipe that follows one the app overtook', async () => {
+    const { wrapper, viewport, click, current, swipe } = setupPlayer({
+      modelValue: 'kitchen',
+    })
+    await nextTick()
+    await viewport.trigger('touchstart')
+    viewport.element.scrollLeft = 30
+    await viewport.trigger('scroll')
+    await wrapper.setProps({ modelValue: 'garden' })
+    await nextTick()
+    await viewport.trigger('touchend')
+    await advance(200)
+    expect(current()).toBe('2 of 3: Garden')
+
+    await click('play')
+    expect(playing(wrapper)).toBe(true)
+    await swipe(100)
+    expect(playing(wrapper)).toBe(false)
   })
 
   it('stops at the last slide without loop, and plays from the first', async () => {

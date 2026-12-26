@@ -183,11 +183,11 @@ const { isPlaying, toggle } = player
 const { align } = useCarouselScroll({
   viewport,
   index: () => index.value,
+  // Also when the swipe comes back to the same slide.
   onScrollStart: () => {
-    player.setScrolling(true)
+    player.stop()
   },
   onSettle: (settled) => {
-    player.setScrolling(false)
     const slide = slides.value[settled]
     if (slide && settled !== index.value) select(slide.value)
   },

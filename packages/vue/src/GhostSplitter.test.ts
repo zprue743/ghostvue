@@ -554,6 +554,14 @@ describe('GhostSplitter focus', () => {
     expect(document.activeElement).toBe(handle.element)
   })
 
+  it('moves focus from a panel that becomes the collapsed one', async () => {
+    const { wrapper, handle } = setup({ collapsible: true, collapsed: true })
+    focus('in-end')
+    await wrapper.setProps({ primary: 'end' })
+    await nextTick()
+    expect(document.activeElement).toBe(handle.element)
+  })
+
   it('leaves focus in the other panel, and where the app has put it', async () => {
     const { wrapper } = setup({ collapsible: true, collapsed: false })
     focus('in-end')

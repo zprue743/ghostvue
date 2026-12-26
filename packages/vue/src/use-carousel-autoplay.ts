@@ -45,23 +45,16 @@ export function useCarouselAutoplay(options: CarouselAutoplayOptions): {
   isPlaying: ComputedRef<boolean>
   toggle: () => void
   stop: () => void
-  /** Waits while the user scrolls. */
-  setScrolling: (isScrolling: boolean) => void
   /** Listeners for the root. */
   rootListeners: Record<string, (event: never) => void>
 } {
   const isStarted = shallowRef(false)
   const isPlaying = computed(() => isStarted.value && options.duration() > 0)
   const isHovered = shallowRef(false)
-  const isScrolling = shallowRef(false)
   const isHidden = shallowRef(false)
   const isOutOfView = shallowRef(false)
   const isWaiting = computed(
-    () =>
-      isHovered.value ||
-      isScrolling.value ||
-      isHidden.value ||
-      isOutOfView.value,
+    () => isHovered.value || isHidden.value || isOutOfView.value,
   )
   /** The autoplay button is being pressed, which can focus it. */
   let isPressing = false
@@ -170,9 +163,6 @@ export function useCarouselAutoplay(options: CarouselAutoplayOptions): {
     isPlaying,
     toggle,
     stop,
-    setScrolling(value) {
-      isScrolling.value = value
-    },
     rootListeners: {
       pointerenter: () => {
         isHovered.value = true
