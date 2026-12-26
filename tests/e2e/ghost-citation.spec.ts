@@ -246,6 +246,29 @@ test.describe('GhostCitation', () => {
     expect(colors.marker).toBe(colors.linkText)
   })
 
+  /* WCAG 2.5.8 Target Size: 24px, or that much room around it. */
+  for (const id of [SOURCE_LIST, CHAT])
+    test(`the source links of ${id} are large enough to tap`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const preview = await waitForExamplePreview(page, playgroundUrl, id)
+      const links = preview.locator('ol a')
+      await expect(links.first()).toBeVisible()
+      const boxes = await links.evaluateAll((elements) =>
+        elements.map((element) => {
+          const { top, bottom, height } = element.getBoundingClientRect()
+          return { top, bottom, height }
+        }),
+      )
+      expect(boxes.length).toBeGreaterThan(1)
+      boxes.forEach((box, index) => {
+        expect(box.height).toBeGreaterThanOrEqual(24)
+        const next = boxes[index + 1]
+        if (next) expect(next.top).toBeGreaterThanOrEqual(box.bottom)
+      })
+    })
+
   test('keeps the line height and the text position', async ({
     page,
     playgroundUrl,
