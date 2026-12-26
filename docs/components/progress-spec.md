@@ -744,7 +744,7 @@ So the fill stays opaque for all five tones, and the bar pulses the way a bar wi
 
 ### Ring {#progress-ring}
 
-The app imports `@ghostvue/themes/recipes/progress-ring.css` and sets an attribute.
+The app imports a new opt-in recipe, `progress-ring.css`, and sets an attribute.
 Role, name, bounds and value text are those of the bar, because it is the same
 component.
 
