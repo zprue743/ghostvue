@@ -633,11 +633,22 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
   'reasoning/streaming': [click('.reasoning-demo button')],
 }
 
+/*
+ * Vue ignores an event in a listener that was attached in the same millisecond,
+ * once another listener has stamped it. A button has two click listeners, so a
+ * click right after mounting could reach only the first.
+ */
+async function passListenerMillisecond(): Promise<void> {
+  const start = Date.now()
+  while (Date.now() === start) await flushPromises()
+}
+
 async function runExampleSteps(
   root: ComponentInternalInstance,
   example: string,
 ): Promise<void> {
   for (const step of exampleSteps[example] ?? []) {
+    await passListenerMillisecond()
     await step()
     await flushPromises()
     walk(root.subTree, example)
@@ -712,6 +723,7 @@ describe('manifest styling hooks match rendered hooks', () => {
       walk(root.subTree, id)
       await flushPromises()
       walk(root.subTree, id)
+      await passListenerMillisecond()
       await expandCollapsedControls(root, id)
       await openContextAndFocusOverlays(root, id)
       await inspectChartValues(root, id)
