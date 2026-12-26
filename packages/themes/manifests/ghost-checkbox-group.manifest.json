@@ -96,7 +96,9 @@
     "checkbox-group/room-extras",
     "checkbox-group/basic",
     "checkbox-group/form",
-    "checkbox-group/field"
+    "checkbox-group/field",
+    "checkbox-group/at-least-one",
+    "checkbox-group/row"
   ],
   "spec": {
     "path": "docs/components/checkbox-group-spec.md",
