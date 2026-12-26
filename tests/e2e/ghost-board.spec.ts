@@ -4,7 +4,7 @@ import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
 import {
   expect,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundTest as test,
 } from '../support/playground'
 
@@ -34,7 +34,7 @@ async function openReference(
   page: Page,
   playgroundUrl: string,
 ): Promise<Locator> {
-  await gotoPlayground(page, playgroundUrl)
+  await gotoPlaygroundSection(page, playgroundUrl, 'Board')
   const section = page.locator('#board-reference')
   await section.scrollIntoViewIfNeeded()
   await expect(

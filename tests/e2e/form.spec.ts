@@ -4,6 +4,7 @@ import {
   expectNoAxeViolations,
   waitForAnimationsToSettle,
   waitForExamplePreview,
+  gotoPlaygroundSection,
 } from '../support'
 import { startStaticServer } from './static-server'
 
@@ -14,7 +15,7 @@ test.describe('GhostForm', () => {
     async ({ page }) => {
       const playground = await startStaticServer('apps/playground/dist')
       try {
-        await page.goto(playground.url)
+        await gotoPlaygroundSection(page, playground.url, 'Form')
 
         const section = page.getByTestId('form-reference')
         await expect(section).toBeVisible()

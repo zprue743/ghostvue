@@ -1,9 +1,9 @@
 # GhostInteractiveSurface
 
 Pointer spotlight for surfaces that should notice the cursor. Import the
-themed `GhostInteractiveSurface` from `@ghostvue/themes`. v1 is **spotlight
-only**; tilt and magnetic are follow-ups. See
-[ADR 0009](../adr/0009-ambient-interactivity.md). To track the pointer on
+themed `GhostInteractiveSurface` from `@ghostvue/themes`. The spotlight is the only
+built-in effect. For others, use the pointer variables in
+[your own CSS](#tilt). See [ADR 0009](../adr/0009-ambient-interactivity.md). To track the pointer on
 markup you style yourself, see
 [Advanced: headless composition](#advanced-headless-composition).
 
@@ -60,6 +60,23 @@ variable. If your own CSS reads it, give it a fallback:
   );
 }
 ```
+
+## Tilt and border glow {#tilt}
+
+<GhostExample id="interactive-surface/tilt" />
+
+The surface writes where the pointer is, and your CSS can use it. This card tilts
+an element inside it and draws a glow along its edge with
+`--ghost-pointer-nx`, `--ghost-pointer-ny`, `--ghost-pointer-x` and
+`--ghost-pointer-y`.
+
+- Select on `tracking`. `GhostCard` and `GhostButton` set `data-interactive-state`,
+  and `GhostInteractiveSurface` sets `data-state`. Neither is ever `tracking` under
+  reduced motion or with a coarse pointer, so you need no media query.
+- Tilt an element inside the surface, not the surface. The pointer is measured
+  against the surface, and a control that moves is harder to press.
+- To have your effect without the spotlight, set
+  `--ghost-interactive-spotlight-color: transparent`.
 
 ## Theme knob
 

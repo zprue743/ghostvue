@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { waitForExamplePreview } from '../support'
 import {
   expect,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundTest as test,
 } from '../support/playground'
 
@@ -171,9 +171,13 @@ test.describe('Themed dialog arrival', () => {
   })
 })
 
-/** Opens the playground home with a themed page, so portaled parts get tokens. */
-async function openPlayground(page: Page, playgroundUrl: string) {
-  await gotoPlayground(page, playgroundUrl)
+/** Opens a playground section with a themed page, so portaled parts get tokens. */
+async function openPlayground(
+  page: Page,
+  playgroundUrl: string,
+  section: 'Drawer' | 'Popover',
+) {
+  await gotoPlaygroundSection(page, playgroundUrl, section)
   await page.evaluate(() => {
     document.documentElement.classList.add('ghost-theme')
   })
@@ -204,7 +208,7 @@ test.describe('Themed drawer arrival', () => {
       playgroundUrl,
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await openPlayground(page, playgroundUrl)
+      await openPlayground(page, playgroundUrl, 'Drawer')
       const { trigger, content } = await openOverlay(page, prefix)
       await expect
         .poll(() => runningMotion(content))
@@ -262,7 +266,7 @@ test.describe('Themed drawer arrival', () => {
     playgroundUrl,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await openPlayground(page, playgroundUrl)
+    await openPlayground(page, playgroundUrl, 'Drawer')
     const { content } = await openOverlay(page, 'drawer-side-end')
     await expect.poll(() => runningMotion(content)).toEqual(['opacity'])
     await expect(content).toHaveCSS('translate', 'none')
@@ -275,7 +279,7 @@ test.describe('Themed popover arrival', () => {
     playgroundUrl,
   }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await openPlayground(page, playgroundUrl)
+    await openPlayground(page, playgroundUrl, 'Popover')
     const { trigger, content } = await openOverlay(page, 'popover-themed')
     await expect
       .poll(() => runningMotion(content))
@@ -316,7 +320,7 @@ test.describe('Themed popover arrival', () => {
     playgroundUrl,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await openPlayground(page, playgroundUrl)
+    await openPlayground(page, playgroundUrl, 'Popover')
     const { content } = await openOverlay(page, 'popover-themed')
     await expect.poll(() => runningMotion(content)).toEqual(['opacity'])
     const scale = await content.evaluate(
