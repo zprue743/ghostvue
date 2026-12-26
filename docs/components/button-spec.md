@@ -320,15 +320,16 @@ with …" button, an image, a badge or a keyboard hint.
 
 While `loading` is set, the theme hides every element in the slot, whatever its
 color, except `data-part="loading-indicator"`, which stays visible at any depth.
-The button keeps its size, and the hidden content still names it. Nothing changes
-in `@ghostvue/vue`.
+An element that contains the mark is not hidden itself. The other elements inside it
+are, so give that element no color of its own. The button keeps its size, and the
+hidden content still names it. Nothing changes in `@ghostvue/vue`.
 
-| Must hold                                                             | Would break it                                  | Evidence                                                                                    |
-| --------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Only the loading mark is visible in a loading button                  | A red logo shows through the ring               | Browser test with an icon that has its own `fill`, an image and a `GhostBadge`, per variant |
-| A custom mark is visible as a direct child and inside another element | Its parent is hidden, so the button looks empty | The same test with both positions                                                           |
-| Size and accessible name are the same with and without `loading`      | `display: none` drops the text from the name    | Bounding box and accessible name before, during and after loading                           |
-| The spotlight layer and the focus ring do not change                  | The glow vanishes while loading                 | Existing interactive and focus tests                                                        |
+| Must hold                                                             | Would break it                                                                           | Evidence                                                                                           |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Only the loading mark is visible in a loading button                  | A red logo shows through the ring, or a themed badge does because its wrapper has no box | Browser test with an icon that has its own `fill`, an image and a themed `GhostBadge`, per variant |
+| A custom mark is visible as a direct child and inside another element | Its parent is hidden, so the button looks empty                                          | The same test with both positions                                                                  |
+| Size and accessible name are the same with and without `loading`      | `display: none` or `visibility: hidden` drops the text from the name                     | Bounding box and accessible name before, during and after loading                                  |
+| The spotlight layer and the focus ring do not change                  | The glow vanishes while loading                                                          | Existing interactive and focus tests                                                               |
 
 ### Not added {#button-not-added}
 

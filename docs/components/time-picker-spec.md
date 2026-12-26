@@ -54,6 +54,11 @@ unresolvedQuestions: []
 **Status:** Approved on 2026-12-25 by zprue743 for `0.9.0` (see
 [Approval](#approval)).
 
+> **Amendment (proposed for `0.9.0`, not approved):** a themed `size` on
+> `GhostTimePickerTrigger`, to match the input. See
+> [Size and width](/specs/date-picker#date-picker-size-amendment) in the date picker's
+> specification.
+
 **Related:** [GhostDatePicker](/specs/date-picker),
 [GhostCombobox](/specs/combobox) and
 [GhostDateTimePicker](/specs/date-time-picker).

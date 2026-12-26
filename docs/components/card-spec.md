@@ -289,8 +289,14 @@ and `data-material`. On a plain element they work. On a themed `GhostCard` the
 card's own background, border and shadow win, so `data-elevation="4"` looks the
 same as `data-elevation="0"`, and glass is opaque.
 
-After the fix, a themed card that carries one of these attributes looks like a
-plain element that carries it, and keeps its own radius, padding and layout:
+After the fix:
+
+- `data-elevation` sets background, border, shadow and highlight, as on a plain
+  element.
+- `data-material` replaces the background, and for `glass` the border color. The card
+  keeps its border and its shadow, unless `data-elevation` is set as well. The noise
+  of `glass` and `grain` follows the card's radius.
+- Radius, padding and layout stay the card's.
 
 ```vue
 <GhostCard data-elevation="0">Flat, inside another card</GhostCard>
@@ -300,13 +306,14 @@ plain element that carries it, and keeps its own radius, padding and layout:
 A card without the attributes does not change. There is no new prop: the attribute
 falls through today, on the headless and the themed card.
 
-| Must hold                                                                               | Would break it                                        | Evidence                                                                      |
-| --------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
-| For each elevation and material, background, border and shadow equal a plain element's  | Level 4 has the shadow of level 1                     | Browser test that compares computed styles with a plain `div`, light and dark |
-| Without an attribute, the card is unchanged                                             | The dark highlight appears on every card              | The current screenshots                                                       |
-| An attribute on a card does not reach a card inside it                                  | A flat card flattens its children                     | The same test with a nested card                                              |
-| It does not depend on the order in which the app imports `base.css` and the card recipe | It works with `default.css` and not with single files | The same test with both import paths                                          |
-| The card has a visible edge in forced colors at every level                             | Level 0 has no border                                 | Browser test with forced colors                                               |
+| Must hold                                                                                                                                                   | Would break it                                                  | Evidence                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| For each elevation, background, border and shadow equal a plain element's. For each material, the background does, and the card keeps its border and shadow | Level 4 has the shadow of level 1, or grain takes the edge away | Browser test that compares computed styles with a plain `div`, light and dark   |
+| The noise stays inside the rounded corners                                                                                                                  | A square of noise covers the corners of the card                | Browser test that samples a pixel in the corner with the noise at full strength |
+| Without an attribute, the card is unchanged                                                                                                                 | The dark highlight appears on every card                        | The current screenshots                                                         |
+| An attribute on a card does not reach a card inside it                                                                                                      | A flat card flattens its children                               | The same test with a nested card                                                |
+| It does not depend on the order in which the app imports `base.css` and the card recipe                                                                     | It works with `default.css` and not with single files           | The same test with both import paths                                            |
+| The card has a visible edge in forced colors at every level and with every material                                                                         | Level 0 or grain has no border                                  | Browser test with forced colors                                                 |
 
 ### Not added {#card-not-added}
 

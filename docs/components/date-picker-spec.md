@@ -849,21 +849,25 @@ Themed parts in `@ghostvue/themes`:
   popover keeps its size.
 - In a flex row with the trigger, a `block` input gives the trigger its width first
   and shrinks to the rest. On its own line it is 100% wide.
+- Two `block` inputs of a range share one line only while both dates fit. In a
+  narrower container they wrap onto two lines. The example in the documentation shows
+  the flex row that does this.
 - The rest follows the select's
   [Control size amendment](/specs/select#control-size-amendment). The types are
   exported as `GhostDatePickerInputSize` and `GhostDatePickerTriggerSize`.
 - `GhostTimePickerInput` already has both props. Themed `GhostTimePickerTrigger` gets
-  the same `size` here, so that a small or large input has a trigger that fits.
+  the same `size` here, so that a small or large input has a trigger that fits. It is exported as
+  `GhostTimePickerTriggerSize`.
 - Without `size`, `<GhostDatePickerInput size="20">` sets the native width in
   characters today. The themed width wins over it, so it has no visible effect, and it
   becomes a type error, as it did on the Combobox.
 
 The cost is about 0.25 kB, script and CSS, gzipped (estimate).
 
-| Must hold                                                                                                              | Would break it                                    | Evidence                                                                                  |
-| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| At each size and density, input and trigger are as tall as a `GhostInput` of that size, within 0.5px                   | An `sm` input beside an `md` trigger              | The size parity browser fixture that Select uses, with rows for the date and time pickers |
-| With `block`, input and trigger fill a 240px grid cell without overflow, for one date and for a range, `ltr` and `rtl` | The input is 100% wide and pushes the trigger out | Browser test of the bounding boxes                                                        |
-| The error text of the field and the trigger stay visible with `block`                                                  | The row clips them                                | The same test inside `GhostField` with an error                                           |
-| `YYYY-MM-DD` is not cut off at any size without `block`                                                                | `lg` text in an `md` width                        | The existing placeholder width test, at each size                                         |
-| Without the props, nothing changes                                                                                     | A new attribute or width                          | Wrapper unit test and the current screenshots                                             |
+| Must hold                                                                                                                                      | Would break it                                                                              | Evidence                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| At each size and density, input and trigger are as tall as a `GhostInput` of that size, within 0.5px                                           | An `sm` input beside an `md` trigger                                                        | The size parity browser fixture that Select uses, with rows for the date and time pickers |
+| With `block`, input and trigger fill a 240px grid cell without overflow, `ltr` and `rtl`, and no date is cut off, for one date and for a range | The input is 100% wide and pushes the trigger out, or two range inputs squeeze `2026-12-26` | Browser test of the bounding boxes and of the scroll width of each input, at each size    |
+| The error text of the field and the trigger stay visible with `block`                                                                          | The row clips them                                                                          | The same test inside `GhostField` with an error                                           |
+| `YYYY-MM-DD` is not cut off at any size without `block`                                                                                        | `lg` text in an `md` width                                                                  | The existing placeholder width test, at each size                                         |
+| Without the props, nothing changes                                                                                                             | A new attribute or width                                                                    | Wrapper unit test and the current screenshots                                             |

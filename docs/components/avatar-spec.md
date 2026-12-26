@@ -326,17 +326,23 @@ None blocking. GHO-38 remains undecided; this component reuses existing
   data-layout-corner="end"
   style="--ghost-layout-corner-inset: 15%"
 >
-  <GhostAvatar :src="ada.photo" name="Ada Lovelace" />
+  <GhostAvatar :src="ada.photo" alt="Ada Lovelace">
+    <template #fallback>
+      <span aria-hidden="true">AL</span>
+      <GhostVisuallyHidden>Ada Lovelace</GhostVisuallyHidden>
+    </template>
+  </GhostAvatar>
   <GhostBadge dot tone="success">Online</GhostBadge>
 </span>
 ```
 
-The avatar is the name and the dot is the state: "Ada Lovelace", then "Online".
-Beside a visible name, the avatar is decoration as it is today, and the state
-stays readable. The dot needs its words because
+The avatar is the name and the dot is the state: "Ada Lovelace", then "Online". The
+`fallback` slot says the full name while the photo loads or when it fails, because the
+default initials would be read as "AL". Beside a visible name, the avatar is
+decoration as it is today, and the state stays readable. The dot needs its words because
 [status is not shown by color alone](../standards/accessibility.md).
 
-| Must hold                                                         | Would break it                                 | Evidence                                                                |
-| ----------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------- |
-| The dot is on the edge of the circle at all three avatar sizes    | It floats outside the photo at the corner      | Browser test of the distance from the avatar's center, `sm`, `md`, `lg` |
-| The state is read once, with the photo loaded, loading and failed | The dot is empty, so the state is only a color | Accessibility tree test of the example in the three image states        |
+| Must hold                                                                                 | Would break it                                                              | Evidence                                                                |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| The dot is on the edge of the circle at all three avatar sizes                            | It floats outside the photo at the corner                                   | Browser test of the distance from the avatar's center, `sm`, `md`, `lg` |
+| The full name and the state are each read once, with the photo loaded, loading and failed | The dot is empty, so the state is only a color, or "AL" is read as the name | Accessibility tree test of the example in the three image states        |

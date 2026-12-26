@@ -34,11 +34,12 @@ Density still works on its own: every size reads `control.size.*`, which
 
 `block` is for a control that is as wide as its content.
 
-| Control                           | Today                | Proposal                                                                   |
-| --------------------------------- | -------------------- | -------------------------------------------------------------------------- |
-| `GhostDatePickerInput`            | As wide as a date    | **Add** `block`. [Contract](/specs/date-picker#date-picker-size-amendment) |
-| `GhostTextarea`, `GhostTagsInput` | Fill their container | Nothing. `block` would do nothing                                          |
-| `GhostCombobox`                   | Fills its container  | Nothing, as its [approved contract](/specs/combobox#combobox-size) says    |
+| Control                                     | Today                  | Proposal                                                                                                               |
+| ------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `GhostDatePickerInput`                      | As wide as a date      | **Add** `block`. [Contract](/specs/date-picker#date-picker-size-amendment)                                             |
+| `GhostTextarea`, `GhostTagsInput`           | Fill their container   | Nothing. `block` would do nothing                                                                                      |
+| `GhostSegmentedControl`, `GhostToggleGroup` | As wide as their items | Not now. A line of CSS in the app stretches them, as the [segmented control page](/components/segmented-control) shows |
+| `GhostCombobox`                             | Fills its container    | Nothing, as its [approved contract](/specs/combobox#combobox-size) says                                                |
 
 The [shared rule](../standards/public-api.md#convention-size-block) says that
 `Combobox`, `DatePicker` and `TagsInput` have neither prop. The pull request that
@@ -59,9 +60,10 @@ No component gets a new tone.
   `warning` exist only on Badge. That was true before 0.4.0. It is corrected with the
   next change to Badge.
 
-Two contrast gaps were found on the way. Neither needs a tone:
-[the reduced-motion pulse of Progress](/specs/progress#progress-reduced-motion) and
-[colored content in a loading button](/specs/button#button-loading-content).
+Three contrast gaps were found on the way. None needs a tone:
+[the reduced-motion pulse of Progress](/specs/progress#progress-reduced-motion),
+[colored content in a loading button](/specs/button#button-loading-content) and
+[transparent buttons in solid alerts](/specs/inline-alert#inline-alert-close).
 
 ## Behavior and evidence
 

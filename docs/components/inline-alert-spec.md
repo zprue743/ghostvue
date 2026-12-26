@@ -448,19 +448,24 @@ button in `actions` that has `data-part="close"`:
 - The button is in the top corner at the inline end. The text does not run under
   it, and an alert with only a close button has no empty row for the actions.
 - It stays last in reading and Tab order.
+- **Fix that comes with it:** on `solid` alerts with the `accent` or `neutral` tone,
+  transparent buttons in `actions` take the text color of the alert, as they already
+  do for `danger`, `success` and `warning`. Today they keep their accent color, which
+  has between 1:1 and 1.8:1 against the fill. On approval this extends the
+  "Actions" rule under [Token mapping](#token-mapping).
 - The alert emits nothing and hides nothing. One press is one native `click`.
 - Before the app removes the alert, it moves focus to a place that stays, as the
   shipped example does. The alert cannot know that place.
 
 ### Behavior and evidence {#inline-alert-0-9-0-evidence}
 
-| Must hold                                                                             | Would break it                                    | Evidence                                                                     |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Without the slot and the attribute, markup and look are unchanged                     | An empty icon column moves the text               | Vue test of the markup and the current screenshots                           |
-| The icon is not read, in all three `announce` modes                                   | `role="alert"` reads "warning triangle" first     | Accessibility tree test with a named icon in the slot                        |
-| Close works with Enter, Space, click and touch, once each                             | The button also submits the form around the alert | Browser test that counts events, inside a form                               |
-| The close button and the text never overlap, at 320px, at 200% text size and in `rtl` | A long title runs under the button                | Browser test of the bounding boxes                                           |
-| The close button has 3:1 for its mark and focus ring on every tone and variant        | It keeps the accent color on a solid danger alert | The existing transparent action contrast matrix, with the close button added |
+| Must hold                                                                             | Would break it                                    | Evidence                                                                                                    |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Without the slot and the attribute, markup and look are unchanged                     | An empty icon column moves the text               | Vue test of the markup and the current screenshots                                                          |
+| The icon is not read, in all three `announce` modes                                   | `role="alert"` reads "warning triangle" first     | Accessibility tree test with a named icon in the slot                                                       |
+| Close works with Enter, Space, click and touch, once each                             | The button also submits the form around the alert | Browser test that counts events, inside a form                                                              |
+| The close button and the text never overlap, at 320px, at 200% text size and in `rtl` | A long title runs under the button                | Browser test of the bounding boxes                                                                          |
+| The close button has 3:1 for its mark and focus ring on every tone and variant        | It is invisible on a solid accent alert, as today | The existing transparent action contrast matrix, extended to `accent` and `neutral` and to the close button |
 
 ### Not added {#inline-alert-not-added}
 

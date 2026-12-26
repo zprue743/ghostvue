@@ -201,21 +201,23 @@ omitted.
 follow-ups. This closes that for `0.9.0` without ruling them out later. The
 spotlight stays the only value of `effects`.
 
-The documentation gains one example, a card with a border glow and a slight tilt of
-an inner element, in the app's own CSS:
+The documentation gains one example, a
+`<GhostCard class="plan" interactive="spotlight">` with a border glow and a slight tilt
+of an inner element, in the app's own CSS:
 
 ```css
-.plan[data-state='tracking'] .plan-face {
+.plan[data-interactive-state='tracking'] .plan-face {
   transform: perspective(60rem) rotateY(calc(var(--ghost-pointer-nx) * 4deg))
     rotateX(calc(var(--ghost-pointer-ny) * -4deg));
 }
 ```
 
-`data-state="tracking"` is never set under reduced motion or with a coarse pointer,
-so the example needs no media query of its own. An app that wants its own effect
+`GhostCard` and `GhostButton` set `data-interactive-state`; `GhostInteractiveSurface`
+sets `data-state`. Neither is ever `tracking` under reduced motion or with a coarse
+pointer, so the example needs no media query of its own. An app that wants its own effect
 without the glow sets `--ghost-interactive-spotlight-color: transparent`.
 
-| Must hold                                                                                                     | Would break it                                             | Evidence                                                                       |
-| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| The four `--ghost-pointer-*` variables and the state attribute keep their meaning                             | A change to how the glow moves drops or renames a variable | Vue test of the four variables on enter and move, and of the state on leave    |
-| The example does not move under reduced motion or with a coarse pointer, and its link stays where it is drawn | The host itself is tilted                                  | Browser test of the example in both modes, and a click at the edge of the card |
+| Must hold                                                                                                                                | Would break it                                                                              | Evidence                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| The four `--ghost-pointer-*` variables and the state attribute keep their meaning                                                        | A change to how the glow moves drops or renames a variable                                  | Vue test of the four variables on enter and move, and of the state on leave         |
+| The example moves with a fine pointer, does not move under reduced motion or with a coarse pointer, and its link stays where it is drawn | The selector names the wrong attribute and nothing ever moves, or the host itself is tilted | Browser test of the example in the three modes, and a click at the edge of the card |

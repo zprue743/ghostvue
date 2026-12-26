@@ -408,24 +408,31 @@ for a badge, a dot or any other small element, on any host.
 | `--ghost-layout-corner-inset` | A length or percentage, default `0` | Moves the last child toward the middle. `15%` puts it on the edge of a round avatar.                          |
 
 - The wrapper holds exactly two children: the host, then the indicator.
-- The indicator does not take pointer input, so a press on it reaches the host.
-  An indicator that is itself a control is not supported.
+- The indicator takes no pointer input. Where it covers the host, a press reaches
+  the host. The part outside the host is not a target, and a press there reaches
+  what is behind it. An indicator that is itself a control is not supported.
 - It gets a 2px ring in `--ghost-surface-bg`, so a dot stays distinct on a photo.
 - It takes no space, so it can overlap what is next to the wrapper by half its
   size. The app leaves room for it.
+- A percentage in `--ghost-layout-corner-inset` is relative to the wrapper. Children
+  reset the variable, so a corner inside a corner starts at `0`.
 - `data-layout-gap` has no effect here. The attributes are typed where the other
   layout attributes are.
+- On approval this extends the
+  [layout utilities decision](../plans/layout-primitives.md#decisions), which names
+  three layouts that all read the gap scale. This one is a placement and has no gap.
 
 ### Behavior and evidence {#badge-0-9-0-evidence}
 
-| Must hold                                                                                   | Would break it                                                                     | Evidence                                                                                  |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Each tone's dot has at least 3:1 against the surface, light and dark, in the four flagships | A soft tint is used for the dot                                                    | Contrast check of the five fills. They measure between 6.1:1 and 17.9:1 today             |
-| Slot text of a dot is read once and not shown; an empty dot adds nothing                    | "3 unread" is read from the button and again from the badge                        | Accessibility tree test for a dot with text, an empty dot and the example above           |
-| The indicator is on the inline-end corner in both directions                                | It stays on the right in a right-to-left page                                      | Browser test of the center point, `dir` `ltr` and `rtl`, `start` and `end`, tolerance 1px |
-| It works with themed and headless children                                                  | The themed badge's `display: contents` wrapper gets the position and nothing moves | The same test with a themed badge, a headless badge and a plain `span`                    |
-| A press on the indicator activates the host                                                 | The badge covers the corner of the button                                          | Browser test that clicks the center of the badge                                          |
-| Without the new attributes nothing changes                                                  | An existing badge or layout moves                                                  | Wrapper unit test and the current screenshots                                             |
+| Must hold                                                                                                                   | Would break it                                                                     | Evidence                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Each tone's dot has at least 3:1 against the surface, light and dark, in the four flagships                                 | A soft tint is used for the dot                                                    | Contrast check of the five fills. They measure between 6.1:1 and 17.9:1 today             |
+| Slot text of a dot is read once and not shown; an empty dot adds nothing                                                    | "3 unread" is read from the button and again from the badge                        | Accessibility tree test for a dot with text, an empty dot and the example above           |
+| The indicator is on the inline-end corner in both directions                                                                | It stays on the right in a right-to-left page                                      | Browser test of the center point, `dir` `ltr` and `rtl`, `start` and `end`, tolerance 1px |
+| It works with themed and headless children                                                                                  | The themed badge's `display: contents` wrapper gets the position and nothing moves | The same test with a themed badge, a headless badge and a plain `span`                    |
+| Where the indicator covers the host, a press activates the host                                                             | The badge covers the corner of the button                                          | Browser test that clicks a point where the badge lies over the button                     |
+| The placement does not depend on whether `layout.css` is imported before or after the theme and the recipes of the children | A spinner or a tag keeps its own `position: relative` and is not placed            | Browser test in both import orders, with a badge, a spinner and an avatar                 |
+| Without the new attributes nothing changes                                                                                  | An existing badge or layout moves                                                  | Wrapper unit test and the current screenshots                                             |
 
 ### Not added {#badge-not-added}
 

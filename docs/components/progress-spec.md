@@ -761,13 +761,17 @@ component.
 </GhostProgress>
 ```
 
+On approval this replaces two statements above: that circular visuals are out of
+scope, and that there is no default slot. For the bar, a visible percent still belongs
+next to it.
+
 Headless `GhostProgress` gains two things, which the themed one passes through:
 
 - **A default slot** after the indicator, with
   `{ percent: number | null, value: number | null, max: number }` as in
-  `useGhostProgress`. The children of a progress bar are not exposed to assistive
-  technology, so the text in the slot is only for the eye, and `valueText` is what is
-  read. Use the same wording in both.
+  `useGhostProgress`. It is rendered in
+  `<span data-part="value" aria-hidden="true">`, only when the slot is used. The text
+  is for the eye, and `valueText` is what is read, so say the same in both.
 - **`--ghost-progress-value`** on the root: the share from `0` to `1`. It is absent
   while the value is unknown. An app can draw its own shape with it.
 
@@ -779,6 +783,7 @@ The ring:
 - centers the slot. Text that has to be readable needs `md` or `lg`;
 - shows a turning quarter while the value is unknown. Under reduced motion it is a
   full ring that pulses under the rule above;
+- changes to a new value without a transition;
 - does not support `active`, which has no effect on it;
 - is drawn in system colors in forced colors.
 
@@ -786,15 +791,16 @@ Without the stylesheet, the attribute does nothing and the bar is shown. The slo
 for shapes that have room for it: a themed bar is 4 to 8px tall and cuts off what is
 inside, so text for a bar goes beside it, as today.
 
-| Must hold                                                                                                    | Would break it                                 | Evidence                                                      |
-| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- | ------------------------------------------------------------- |
-| Bar and ring with the same props have the same role, name, value, bounds and value text                      | The slot's text is read as well as `valueText` | Accessibility tree test of both, side by side                 |
-| The arc matches the value at 0, 1, 50, 99 and 100%, with a custom `max`, and out-of-range values are clamped | 100% leaves a gap, or 0% shows a dot           | Browser test that samples pixels on the ring                  |
-| An unknown value has no `aria-valuenow` and no `--ghost-progress-value`, and the slot gets `null`            | "0%" while the total is not known yet          | Vue test, also when the value becomes known and unknown again |
-| No turning motion under reduced motion                                                                       | The quarter keeps turning                      | Browser test of the running animations                        |
-| Each tone has at least 3:1 between arc and track                                                             | The ring uses other colors than the bar        | The contrast check of the bar, on the ring                    |
-| Server and client render the same markup                                                                     | The share is set after mount                   | `expectSsrHydration`                                          |
-| Without slot and attribute only the custom property is new                                                   | A bar changes its size                         | Vue test of the markup and the current screenshots            |
+| Must hold                                                                                                       | Would break it                                 | Evidence                                                      |
+| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------- |
+| Bar and ring with the same props have the same role, name, value, bounds and value text                         | The slot's text is read as well as `valueText` | Accessibility tree test of both, side by side                 |
+| The arc matches the value at 0, 1, 50, 99 and 100%, with a custom `max`, and out-of-range values are clamped    | 100% leaves a gap, or 0% shows a dot           | Browser test that samples pixels on the ring                  |
+| An unknown value has no `aria-valuenow` and no `--ghost-progress-value`, and the slot gets `null`               | "0%" while the total is not known yet          | Vue test, also when the value becomes known and unknown again |
+| No turning motion under reduced motion                                                                          | The quarter keeps turning                      | Browser test of the running animations                        |
+| The ring does not depend on whether its stylesheet is imported before or after the theme or the progress recipe | The bar's height wins and the ring is 6px tall | Browser test in both import orders                            |
+| Each tone has at least 3:1 between arc and track                                                                | The ring uses other colors than the bar        | The contrast check of the bar, on the ring                    |
+| Server and client render the same markup                                                                        | The share is set after mount                   | `expectSsrHydration`                                          |
+| Without slot and attribute only the custom property is new                                                      | A bar changes its size                         | Vue test of the markup and the current screenshots            |
 
 ### Not added {#progress-not-added}
 
