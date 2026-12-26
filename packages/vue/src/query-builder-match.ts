@@ -4,7 +4,11 @@ import type {
   GhostQueryField,
   GhostQueryFields,
   GhostQueryMatchOptions,
+  GhostQueryOperatorList,
+  GhostQueryPeriod,
+  GhostQueryPeriodOperator,
   GhostQueryPositiveTextOperator,
+  GhostQueryTagOperator,
 } from './ghost-query-builder'
 
 /*
@@ -52,10 +56,31 @@ export type QueryMatchFields<FieldId extends string> =
     id: FieldId
   })[]
 
+/*
+ * A schema with the operators that a field has only when it lists them. The
+ * types for any schema leave those out, so that a consumer's own translator
+ * rejects an expression it does not handle, but the matcher handles them all.
+ */
+export type QueryMatchAnyFields = readonly (
+  | GhostQueryField
+  | (Extract<GhostQueryField, { type: 'date' }> & {
+      operators: GhostQueryOperatorList<GhostQueryPeriodOperator>
+    })
+  | (Extract<GhostQueryField, { type: 'choice' }> & {
+      operators: GhostQueryOperatorList<GhostQueryTagOperator>
+    })
+)[]
+
 type ReadValue<FieldId extends string> = (fieldId: FieldId) => unknown
-type CompareText = NonNullable<
-  GhostQueryMatchOptions<GhostQueryFields, object>['compareText']
->
+type AnyMatchOptions = GhostQueryMatchOptions<GhostQueryFields, object>
+type CompareText = NonNullable<AnyMatchOptions['compareText']>
+
+/** What every rule of one call shares. */
+interface MatchContext<FieldId extends string> {
+  read: ReadValue<FieldId>
+  compareText: CompareText
+  resolvePeriod: AnyMatchOptions['resolvePeriod']
+}
 
 /*
  * The options parameter: `GhostQueryMatchOptions` re-mapped with `Pick` so
@@ -71,7 +96,7 @@ export type QueryMatchOptionsFor<
   R extends object,
 > = Pick<
   GhostQueryMatchOptions<QueryMatchFields<FieldId>, R>,
-  'getValue' | 'compareText'
+  'getValue' | 'compareText' | 'resolvePeriod'
 >
 
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -118,15 +143,14 @@ function isRecordObject(
 
 function matchGroup<FieldId extends string>(
   group: QueryMatchGroup<FieldId>,
-  read: ReadValue<FieldId>,
-  compareText: CompareText,
+  context: MatchContext<FieldId>,
 ): boolean {
   const matches = (
     child: QueryMatchGroup<FieldId> | QueryMatchRule<FieldId>,
   ): boolean =>
     child.kind === 'group'
-      ? matchGroup(child, read, compareText)
-      : matchRule(child, read, compareText)
+      ? matchGroup(child, context)
+      : matchRule(child, context)
   // `every` already returns true for no children; the explicit length check
   // keeps an empty OR root matching every record, as the semantics require.
   const matched =
@@ -146,8 +170,7 @@ function matchGroup<FieldId extends string>(
  */
 function matchRule<FieldId extends string>(
   rule: QueryMatchRule<FieldId>,
-  read: ReadValue<FieldId>,
-  compareText: CompareText,
+  { read, compareText, resolvePeriod }: MatchContext<FieldId>,
 ): boolean {
   const actual = read(rule.field)
   const missing = actual === undefined || actual === null
@@ -176,6 +199,20 @@ function matchRule<FieldId extends string>(
       if (typeof actual !== 'string' || !Array.isArray(expected)) return false
       const found = expected.includes(actual)
       return rule.operator === 'isAnyOf' ? found : !found
+    }
+    case 'includesAny':
+    case 'includesAll':
+    case 'includesNone': {
+      if (
+        !Array.isArray(expected) ||
+        !Array.isArray(actual) ||
+        !actual.every((item) => typeof item === 'string')
+      ) {
+        return false
+      }
+      const has = (choice: unknown) => actual.some((item) => item === choice)
+      if (rule.operator === 'includesAll') return expected.every(has)
+      return expected.some(has) === (rule.operator === 'includesAny')
     }
     case 'equals':
     case 'notEquals': {
@@ -218,6 +255,17 @@ function matchRule<FieldId extends string>(
       return isDate(actual) && typeof expected === 'string' && actual > expected
     case 'between':
       return matchBetween(actual, expected)
+    case 'during':
+      // Matching nothing would hide the missing option, and turn into every
+      // record under NOT.
+      if (!resolvePeriod) {
+        throw new TypeError(
+          'matchQueryExpression needs the resolvePeriod option to match a "during" rule',
+        )
+      }
+      // Trusted like every value here; `resolveQueryPeriod` throws for any
+      // other string.
+      return matchBetween(actual, resolvePeriod(expected as GhostQueryPeriod))
     default:
       // Input is trusted (see the TSDoc); an operator outside the model
       // matches nothing rather than throwing mid-filter.
@@ -283,10 +331,14 @@ function readOwnValue(record: object, fieldId: string): unknown {
  *   and `notContains`.
  * - A present value of the wrong type for the operator also matches no value
  *   comparison, including the negative ones: choice operators need a string
- *   (an array is wrong-typed), boolean `is` a boolean, number operators a
- *   finite number, and date operators a valid `'YYYY-MM-DD'` string (a
- *   date-time string or an impossible date is wrong-typed; convert other
- *   shapes in `getValue`).
+ *   (an array is wrong-typed), `includesAny`, `includesAll` and
+ *   `includesNone` an array of strings, boolean `is` a boolean, number
+ *   operators a finite number, and date operators a valid `'YYYY-MM-DD'`
+ *   string (a date-time string or an impossible date is wrong-typed; convert
+ *   other shapes in `getValue`). An empty array is a present value.
+ * - `during` needs `resolvePeriod`, which gives the dates of a period for the
+ *   day the app calls today. Without it, reaching such a rule throws a
+ *   `TypeError`.
  * - Text operators need a string. `compareText` decides `equals`, `contains`
  *   and `startsWith` (default: case-insensitive with `toLowerCase()`, no
  *   trimming); `notEquals` and `notContains` are their complement.
@@ -297,7 +349,7 @@ function readOwnValue(record: object, fieldId: string): unknown {
  */
 export function matchQueryExpression<FieldId extends string, R extends object>(
   expression:
-    | (GhostQueryDeepReadonly<GhostQueryExpression> & {
+    | (GhostQueryDeepReadonly<GhostQueryExpression<QueryMatchAnyFields>> & {
         readonly root: QueryMatchGroup<FieldId>
       })
     | null,
@@ -309,9 +361,9 @@ export function matchQueryExpression<FieldId extends string, R extends object>(
   const read: ReadValue<FieldId> = getValue
     ? (fieldId) => getValue(record, fieldId)
     : (fieldId) => readOwnValue(record, fieldId)
-  return matchGroup(
-    expression.root,
+  return matchGroup(expression.root, {
     read,
-    options?.compareText ?? defaultCompareText,
-  )
+    compareText: options?.compareText ?? defaultCompareText,
+    resolvePeriod: options?.resolvePeriod,
+  })
 }

@@ -1,10 +1,12 @@
 import {
   defineQueryFields,
   matchQueryExpression,
+  resolveQueryPeriod,
   validateQueryExpression,
   type GhostQueryDeepReadonly,
   type GhostQueryExpression,
   type GhostQueryMatchOptions,
+  type GhostQueryPeriod,
   type GhostQueryPositiveTextOperator,
 } from '../src/index'
 
@@ -119,3 +121,66 @@ if (result.status === 'valid') {
 matchQueryExpression(applied, 'GV-101')
 // @ts-expect-error -- an expression is required (null is accepted, undefined is not).
 matchQueryExpression(undefined, issue)
+
+// A schema that lists `during` gives expressions with it, and the matcher
+// takes them (spec §Relative dates).
+const dueFields = defineQueryFields([
+  {
+    id: 'due',
+    label: 'Due',
+    type: 'date',
+    operators: ['on', 'between', 'during', 'isMissing'],
+    periods: ['today', 'thisWeek', 'nextWeek', 'thisMonth'],
+  },
+])
+declare const dueApplied: GhostQueryDeepReadonly<
+  GhostQueryExpression<typeof dueFields>
+> | null
+const resolvePeriod = (period: GhostQueryPeriod) =>
+  resolveQueryPeriod(period, { today: '2026-12-25', weekStartsOn: 0 })
+markUsed(matchQueryExpression(dueApplied, issue, { resolvePeriod }))
+const dueOptions: GhostQueryMatchOptions<typeof dueFields, Issue> = {
+  resolvePeriod: (period) => {
+    const exact: GhostQueryPeriod = period
+    return resolvePeriod(exact)
+  },
+}
+matchQueryExpression(dueApplied, issue, dueOptions)
+markUsed(dueFields)
+
+// A helper typed for any schema knows the default operators only, so it
+// rejects this one until its author adds `during`.
+declare function toSql(
+  expression: GhostQueryDeepReadonly<GhostQueryExpression>,
+): string
+if (dueApplied) {
+  // @ts-expect-error -- `during` is not a default operator.
+  toSql(dueApplied)
+}
+
+// The same holds for the list operators.
+const labelFields = defineQueryFields([
+  {
+    id: 'labels',
+    label: 'Labels',
+    type: 'choice',
+    options: [
+      { value: 'bug', label: 'Bug' },
+      { value: 'ui', label: 'UI' },
+    ],
+    operators: ['includesAny', 'includesAll', 'includesNone', 'isMissing'],
+  },
+])
+declare const labelsApplied: GhostQueryDeepReadonly<
+  GhostQueryExpression<typeof labelFields>
+> | null
+markUsed(labelFields, matchQueryExpression(labelsApplied, issue))
+if (labelsApplied) {
+  // @ts-expect-error -- the list operators are not default operators.
+  toSql(labelsApplied)
+}
+
+// @ts-expect-error -- not a period.
+resolveQueryPeriod('someday', { today: '2026-12-25' })
+// @ts-expect-error -- the app has to say what today is.
+resolveQueryPeriod('today', {})

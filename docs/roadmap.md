@@ -342,6 +342,7 @@ build order, not package boundaries.
 `resolveDrawerDir`,
 `resolveGhostLinkHtmlElement`,
 `resolveHoverCardHtmlElement`,
+`resolveQueryPeriod`,
 `resolveScrollSpyActiveIndex`,
 `resolveScrollSpyHtmlElement`,
 `resolveScrollSpyProbeY`,

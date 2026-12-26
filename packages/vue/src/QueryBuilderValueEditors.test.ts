@@ -336,6 +336,99 @@ describe('query builder value editors: choice', () => {
   })
 })
 
+describe('query builder value editors: choices the app loads later', () => {
+  const peopleFields = (...options: { value: string; label: string }[]) =>
+    defineQueryFields([
+      {
+        id: 'assignee',
+        label: 'Assignee',
+        type: 'choice',
+        partialOptions: true,
+        options,
+      },
+    ])
+
+  it('shows an unlisted value as stored, then its label once the option arrives', async () => {
+    const props = reactive({
+      fields: peopleFields(),
+      defaultExpression: expression(rule('r-1', 'assignee', 'is', 'u-1')),
+      applyDefault: true,
+    })
+    const { exposed, emitted } = mountBuilder(props)
+    await settle()
+    const condition = ruleNamed('Condition 1')
+    const value = trigger(condition, 'value')
+    const remove = within(condition, '[data-part="remove"]')
+    expect(value.textContent.trim()).toBe('u-1')
+    expect(value.getAttribute('aria-invalid')).not.toBe('true')
+    expect(remove.getAttribute('aria-label')).toBe(
+      'Remove condition 1: Assignee is u-1',
+    )
+    const { draft, applied } = exposed
+    value.focus()
+
+    props.fields = peopleFields({ value: 'u-1', label: 'Ana Ruiz' })
+    await settle()
+    // The same trigger keeps focus, so nothing remounted.
+    expect(document.activeElement).toBe(value)
+    expect(trigger(condition, 'value')).toBe(value)
+    expect(value.textContent.trim()).toBe('Ana Ruiz')
+    expect(remove.getAttribute('aria-label')).toBe(
+      'Remove condition 1: Assignee is Ana Ruiz',
+    )
+    expect(exposed.draft).toBe(draft)
+    expect(exposed.applied).toBe(applied)
+    expect(emitted).toHaveLength(0)
+  })
+
+  it('offers an unlisted value while it is selected, as a choice like any other', async () => {
+    const { exposed } = mountBuilder({
+      fields: peopleFields({ value: 'u-2', label: 'Ben' }),
+      defaultExpression: expression(rule('r-1', 'assignee', 'is', 'u-1')),
+    })
+    await settle()
+    const value = trigger(ruleNamed('Condition 1'), 'value')
+    const listbox = await open(value)
+    expect(optionTexts(listbox)).toEqual(['u-1', 'Ben'])
+    expect(
+      within(listbox, '[data-value="u-1"]').getAttribute('aria-disabled'),
+    ).not.toBe('true')
+    within(listbox, '[data-value="u-2"]').click()
+    await settle()
+    expect(draftValue(exposed)).toBe('u-2')
+    expect(optionTexts(await open(value))).toEqual(['Ben'])
+  })
+
+  it('labels each value of a list as its option arrives', async () => {
+    const props = reactive({
+      fields: peopleFields({ value: 'u-2', label: 'Ben' }),
+      defaultExpression: expression(
+        rule('r-1', 'assignee', 'isAnyOf', ['u-1', 'u-2']),
+      ),
+      readonly: false,
+    })
+    const { exposed } = mountBuilder(props)
+    await settle()
+    const remove = () =>
+      within(ruleNamed('Condition 1'), '[data-part="remove"]').getAttribute(
+        'aria-label',
+      )
+    expect(remove()).toBe('Remove condition 1: Assignee is any of u-1, Ben')
+    props.fields = peopleFields(
+      { value: 'u-1', label: 'Ana Ruiz' },
+      { value: 'u-2', label: 'Ben' },
+    )
+    await settle()
+    expect(remove()).toBe(
+      'Remove condition 1: Assignee is any of Ana Ruiz, Ben',
+    )
+    expect(exposed.apply().ok).toBe(true)
+    props.readonly = true
+    await settle()
+    expect(ruleNamed('Condition 1').textContent).toContain('Ana Ruiz, Ben')
+  })
+})
+
 describe('query builder value editors: yes/no', () => {
   it('has no selection until picked, and No stores false as an ordinary value', async () => {
     const { exposed, emitted } = mountBuilder()
@@ -615,6 +708,159 @@ describe('query builder value editors: date', () => {
   })
 })
 
+describe('query builder value editors: lists on a record', () => {
+  const labelFields = defineQueryFields([
+    {
+      id: 'labels',
+      label: 'Labels',
+      type: 'choice',
+      options: [
+        { value: 'bug', label: 'Bug' },
+        { value: 'ui', label: 'UI' },
+        { value: 'api', label: 'API' },
+      ],
+      operators: ['includesAny', 'includesAll', 'includesNone', 'isMissing'],
+    },
+  ])
+
+  it('uses one multiple select for all three operators', async () => {
+    const { exposed } = mountBuilder({ fields: labelFields })
+    const added = await addRule('labels')
+    const operator = trigger(added, 'operator')
+    const value = trigger(added, 'value')
+    expect(optionTexts(await open(operator))).toEqual([
+      'includes any of',
+      'includes all of',
+      'includes none of',
+      'is missing',
+    ])
+    await close(operator)
+
+    const listbox = await open(value)
+    expect(listbox.getAttribute('aria-multiselectable')).toBe('true')
+    for (const id of ['bug', 'api']) {
+      within(listbox, `[data-value="${id}"]`).click()
+      await settle()
+    }
+    await close(value)
+    expect(draftValue(exposed)).toEqual(['bug', 'api'])
+
+    await choose(operator, 'includesNone')
+    // The same select, with the same selection.
+    expect(trigger(added, 'value')).toBe(value)
+    expect(draftValue(exposed)).toEqual(['bug', 'api'])
+    expect(added.querySelector('[data-part="value-text"]')).toBeNull()
+    expect(
+      within(added, '[data-part="remove"]').getAttribute('aria-label'),
+    ).toBe('Remove condition 1: Labels includes none of Bug, API')
+    expect(exposed.apply().ok).toBe(true)
+  })
+})
+
+describe('query builder value editors: period', () => {
+  const dueFields = (extra: Partial<GhostQueryField> = {}) =>
+    [
+      {
+        id: 'due',
+        label: 'Due',
+        type: 'date',
+        operators: ['on', 'during'],
+        periods: ['today', 'last7Days', 'thisWeek'],
+        ...extra,
+      },
+    ] as unknown as readonly GhostQueryField[]
+
+  it('offers the listed periods in a labelled select that starts empty', async () => {
+    const { exposed } = mountBuilder({ fields: dueFields() })
+    const added = await addRule('due', 'during')
+    expect(trigger(added, 'operator').textContent.trim()).toBe('is within')
+    const value = trigger(added, 'value')
+    expect(value.getAttribute('aria-labelledby')).toBe(
+      within(added, '[data-part="value"] > [data-part="label"]').id,
+    )
+    expect(value.textContent.trim()).toBe('')
+    expect(exposed.apply().ok).toBe(false)
+    await settle()
+    expect(document.activeElement).toBe(value)
+    expect(value.getAttribute('aria-invalid')).toBe('true')
+
+    expect(optionTexts(await open(value))).toEqual([
+      'today',
+      'the last 7 days',
+      'this week',
+    ])
+    await close(value)
+    await choose(value, 'last7Days')
+    expect(draftValue(exposed)).toBe('last7Days')
+    expect(value.textContent.trim()).toBe('the last 7 days')
+    expect(
+      within(added, '[data-part="remove"]').getAttribute('aria-label'),
+    ).toBe('Remove condition 1: Due is within the last 7 days')
+    expect(exposed.apply().ok).toBe(true)
+  })
+
+  it('swaps the editor and clears the value when the operator changes', async () => {
+    const { exposed } = mountBuilder({ fields: dueFields() })
+    const added = await addRule('due', 'on')
+    await typeAndBlur(inputIn(added, '[data-part="value"] input'), '2026-13-45')
+    await choose(trigger(added, 'operator'), 'during')
+    expect(draftValue(exposed)).toBe('absent')
+    // The half-typed date went with its editor and blocks nothing.
+    await choose(trigger(added, 'value'), 'today')
+    expect(exposed.apply().ok).toBe(true)
+    await choose(trigger(added, 'operator'), 'on')
+    expect(draftValue(exposed)).toBe('absent')
+    expect(inputIn(added, '[data-part="value"] input').value).toBe('')
+  })
+
+  it('keeps a saved period that the field no longer offers until it changes', async () => {
+    const { exposed } = mountBuilder({
+      fields: dueFields(),
+      defaultExpression: expression(rule('r-1', 'due', 'during', 'lastYear')),
+    })
+    await settle()
+    const value = trigger(ruleNamed('Condition 1'), 'value')
+    expect(value.textContent.trim()).toBe('last year')
+    expect(exposed.issues).toEqual([])
+    expect(optionTexts(await open(value))).toEqual([
+      'last year',
+      'today',
+      'the last 7 days',
+      'this week',
+    ])
+    await close(value)
+    await choose(value, 'today')
+    expect(optionTexts(await open(value))).not.toContain('last year')
+  })
+
+  it('prints a restored value that is no period next to an empty select', async () => {
+    mountBuilder({
+      fields: dueFields(),
+      defaultExpression: expression(rule('r-1', 'due', 'during', 'someday')),
+    })
+    await settle()
+    const condition = ruleNamed('Condition 1')
+    const value = trigger(condition, 'value')
+    const stored = within(condition, '[data-part="value-text"]')
+    expect(value.textContent.trim()).toBe('')
+    expect(stored.textContent).toBe('someday')
+    expect(value.getAttribute('aria-describedby')).toContain(stored.id)
+  })
+
+  it('takes its texts from messages, and prints them when read-only', async () => {
+    mountBuilder({
+      fields: dueFields(),
+      readonly: true,
+      messages: {
+        value: (value: unknown) => `period:${String(value)}`,
+      },
+      defaultExpression: expression(rule('r-1', 'due', 'during', 'today')),
+    })
+    await settle()
+    expect(ruleNamed('Condition 1').textContent).toContain('period:today')
+  })
+})
+
 describe('query builder value editors: missing, empty, zero and false', () => {
   it('keeps every value distinct through Apply and a save/restore round trip', async () => {
     const saved = expression(
@@ -876,7 +1122,17 @@ describe('query builder value editors: SSR and hydration', () => {
       rule('r-4', 'dueDate', 'between', { start: '2026-12-01', end: null }),
       rule('r-5', 'dueDate', 'on', '2026-12-01'),
       rule('r-6', 'estimate', 'equals', 0),
+      rule('r-7', 'replyDue', 'during', 'thisWeek'),
     )
+    const fields = defineQueryFields([
+      ...FIELDS,
+      {
+        id: 'replyDue',
+        label: 'Reply due',
+        type: 'date',
+        operators: ['during'],
+      },
+    ])
     const Page = defineComponent({
       setup() {
         return () =>
@@ -885,7 +1141,7 @@ describe('query builder value editors: SSR and hydration', () => {
             ...['one', 'two'].map((key) =>
               h(GhostQueryBuilder, {
                 key,
-                fields: FIELDS,
+                fields,
                 defaultExpression: saved,
                 'aria-labelledby': 'filter-heading',
                 onApply: () => {
@@ -900,6 +1156,7 @@ describe('query builder value editors: SSR and hydration', () => {
     document.body.append(host)
     host.innerHTML = await renderToString(createSSRApp(Page))
     expect(host.innerHTML).toContain('is no longer an option.')
+    expect(host.innerHTML).toContain('Reply due is within this week')
     const client = createSSRApp(Page)
     const warnings: string[] = []
     client.config.warnHandler = (message) => {
