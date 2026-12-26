@@ -123,6 +123,29 @@ export default [
 ]
 ```
 
+## Fixes and suggestions
+
+Where a report has a likely correction, the message names it and your editor
+offers it as a suggestion. `eslint --fix` applies only the two corrections with
+one possible answer:
+
+| Problem                                           | Correction                                   | Applied by           |
+| ------------------------------------------------- | -------------------------------------------- | -------------------- |
+| `loading="false"` on a `boolean` or number prop   | `:loading="false"`                           | `eslint --fix`       |
+| `@keyDown`                                        | `@keydown`                                   | `eslint --fix`       |
+| A misspelled prop, slot, event, model or value    | The closest declared name, such as `variant` | You, as a suggestion |
+| `v-model` on a component with one model, `open`   | `v-model:open`                               | You, as a suggestion |
+| A themed prop on a component from `@ghostvue/vue` | The same import from `@ghostvue/themes`      | You, as a suggestion |
+
+A fix changes what the app does: `loading="false"` shows the loading state
+today, and `@keyDown` never fires. Look through the changes after a first
+`eslint --fix`.
+
+A correction replaces only the name or the value. Expressions, modifiers and
+other imports stay as they are. Nothing is offered when two names are equally
+close, or when the element already has the prop, slot, model or listener that
+was probably meant.
+
 ## How components are resolved
 
 A tag is checked only when it resolves to a component export that has a

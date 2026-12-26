@@ -261,7 +261,7 @@ export default { components: { GhostButton } }
         "import { GhostMentionInput } from '@ghostvue/vue'",
         '<GhostMentionInput max-row="6" />',
       ),
-      errors: [{ messageId: 'unknownProp' }],
+      errors: [{ messageId: 'unknownProp', suggestions: 1 }],
     },
     {
       filename,
@@ -274,6 +274,7 @@ export default { components: { GhostButton } }
           messageId: 'unknownProp',
           data: {
             name: 'varient',
+            hint: '',
             component: 'GhostButton',
             packageName: '@ghostvue/vue',
             props: 'disabled, loading, type',
@@ -295,10 +296,12 @@ export default { components: { GhostButton } }
         {
           message:
             /^'sise' is not a prop of GhostButton from @ghostvue\/themes and/,
+          suggestions: 1,
         },
         {
           message:
             /^'varient' is not a prop of GhostButton from @ghostvue\/themes and/,
+          suggestions: 1,
         },
       ],
     },
@@ -315,6 +318,7 @@ export default { components: { GhostButton } }
           messageId: 'unknownProp',
           data: {
             name: 'definitely-unknown-prop',
+            hint: '',
             component: 'GhostTabsTrigger',
             packageName: '@ghostvue/themes',
             props: 'as, disabled, value',
@@ -339,6 +343,8 @@ export default { components: { GhostButton } }
         message: new RegExp(
           `^'varient' is not a prop of ${component} from @ghostvue/themes and`,
         ),
+        // The only one of them with a `variant`.
+        ...(component === 'GhostCollapsibleContent' && { suggestions: 1 }),
       })),
     },
     // A themed-only prop is unknown on the headless import.
@@ -346,10 +352,14 @@ export default { components: { GhostButton } }
       filename,
       code: sfc(headlessButton, '<GhostButton variant="soft" :tone="t" />'),
       errors: [
-        "'variant' is not a prop of GhostButton from @ghostvue/vue, but GhostButton from @ghostvue/themes has it. Import the themed component, or remove 'variant'. See ".concat(
-          BUTTON_DOCS,
-        ),
-        { messageId: 'themedOnlyProp', line: 5 },
+        {
+          message:
+            "'variant' is not a prop of GhostButton from @ghostvue/vue, but GhostButton from @ghostvue/themes has it. Import the themed component, or remove 'variant'. See ".concat(
+              BUTTON_DOCS,
+            ),
+          suggestions: 1,
+        },
+        { messageId: 'themedOnlyProp', line: 5, suggestions: 1 },
       ],
     },
     // Native names that the rendered element does not have.
@@ -422,6 +432,7 @@ export default { components: { GhostButton } }
         {
           message:
             /^'sise' is not a prop of GhostButton from @ghostvue\/themes/,
+          suggestions: 1,
         },
         {
           message:
@@ -533,6 +544,7 @@ ruleTester.run('no-unknown-slots', rules['no-unknown-slots'], {
             component: 'GhostCard',
             packageName: '@ghostvue/vue',
             slot: 'heading',
+            hint: '',
             slots: 'default, footer, header',
             docs: 'https://github.com/zprue743/ghostvue/blob/master/docs/components/card.md',
           },
@@ -625,6 +637,7 @@ ruleTester.run('no-undeclared-v-model', rules['no-undeclared-v-model'], {
             packageName: '@ghostvue/vue',
             directive: 'v-model',
             prop: 'modelValue',
+            hint: '',
             models: '(none)',
             docs: BUTTON_DOCS,
           },
@@ -747,6 +760,7 @@ ruleTester.run('no-unknown-events', rules['no-unknown-events'], {
           messageId: 'unknownEvent',
           data: {
             name: 'open-change',
+            hint: '',
             component: 'GhostDialog',
             packageName: '@ghostvue/themes',
             events: 'update:open',
@@ -759,6 +773,7 @@ ruleTester.run('no-unknown-events', rules['no-unknown-events'], {
     {
       filename,
       code: sfc(headlessButton, '<GhostButton @keyDown="a">Go</GhostButton>'),
+      output: sfc(headlessButton, '<GhostButton @keydown="a">Go</GhostButton>'),
       errors: [
         {
           messageId: 'nativeEventCase',
@@ -819,6 +834,7 @@ ruleTester.run('no-invalid-literals', rules['no-invalid-literals'], {
           messageId: 'invalidLiteral',
           data: {
             value: "'primary'",
+            hint: '',
             name: 'variant',
             component: 'GhostButton',
             packageName: '@ghostvue/themes',
@@ -844,12 +860,14 @@ ruleTester.run('no-invalid-literals', rules['no-invalid-literals'], {
     {
       filename,
       code: sfc(headlessButton, '<GhostButton disabled="false" />'),
+      output: sfc(headlessButton, '<GhostButton :disabled="false" />'),
       errors: [
         {
           messageId: 'stringLiteral',
           data: {
             value: 'false',
             name: 'disabled',
+            hint: '',
             component: 'GhostButton',
             packageName: '@ghostvue/vue',
             values: 'boolean',
@@ -863,6 +881,10 @@ ruleTester.run('no-invalid-literals', rules['no-invalid-literals'], {
       code: sfc(
         "import { GhostProgress } from '@ghostvue/vue'",
         '<GhostProgress max="50" />',
+      ),
+      output: sfc(
+        "import { GhostProgress } from '@ghostvue/vue'",
+        '<GhostProgress :max="50" />',
       ),
       errors: [{ messageId: 'stringLiteral' }],
     },
