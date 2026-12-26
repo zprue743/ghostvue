@@ -549,6 +549,10 @@ export function cssTransferSize(stylesheets) {
  *   barChart?: BarChartObservation
  *   linkTriggers?: LinkTriggersObservation
  *   dropzoneClicks?: DropzoneClicksObservation
+ *   pinInput?: PinInputObservation
+ *   promptComposer?: PromptComposerObservation
+ *   pieChart?: PieChartObservation
+ *   coreQuery?: string | null
  *   errors?: string[]
  * }} MountObservation
  */
@@ -750,6 +754,39 @@ export function cssTransferSize(stylesheets) {
  *
  * @typedef {{ byDefault?: number | null, dropOnly?: number | null }} DropzoneClicksObservation
  */
+
+/**
+ * The digits in a PIN input's cells, and every code its form has submitted.
+ *
+ * @typedef {{ cells?: (string | null)[], submits?: (string | null)[] }} PinStateObservation
+ */
+
+/**
+ * @typedef {{
+ *   themed?: boolean
+ *   label?: string | null
+ *   partial?: PinStateObservation
+ *   full?: PinStateObservation
+ * }} PinInputObservation
+ */
+
+/**
+ * Whether a prompt composer renders its Stop button.
+ *
+ * @typedef {{ stop?: boolean }} ComposerButtonsObservation
+ */
+
+/**
+ * @typedef {{
+ *   themed?: boolean
+ *   sent?: (string | null)[]
+ *   draft?: string | null
+ *   busy?: ComposerButtonsObservation
+ *   idle?: ComposerButtonsObservation
+ * }} PromptComposerObservation
+ */
+
+/** @typedef {{ slices?: number | null, table?: string[] }} PieChartObservation */
 
 /**
  * Revision and dirty flag from the actions slot, and the app's results for
@@ -1611,6 +1648,65 @@ function shellRecipeMountProblems(result) {
 }
 
 /**
+ * Checks for the 0.9.0 components in `vite-app/src/AssistantRecipes.vue`: the
+ * PIN input's cells and submit, the prompt composer's send and Stop, the pie
+ * chart's shapes and table, and a filter run with `@ghostvue/core/query`.
+ *
+ * @param {MountObservation} result
+ * @returns {string[]}
+ */
+function assistantRecipeMountProblems(result) {
+  /** @type {string[]} */
+  const problems = []
+  /** @param {boolean} condition @param {string} message */
+  const expect = (condition, message) => {
+    if (!condition) problems.push(message)
+  }
+  const pin = result.pinInput
+  expect(
+    pin?.themed === true && pin.label === 'Sign-in code',
+    `GhostPinInput is not a themed control with its field's label (${JSON.stringify({ themed: pin?.themed, label: pin?.label })})`,
+  )
+  expect(
+    same(pin?.partial, { cells: ['1', '2', '3', '', '', ''], submits: [] }) &&
+      same(pin?.full, {
+        cells: ['1', '2', '3', '4', '5', '6'],
+        submits: ['123456'],
+      }),
+    `GhostPinInput did not show each digit and send its form once, when the code was full (${JSON.stringify({ partial: pin?.partial, full: pin?.full })})`,
+  )
+
+  const composer = result.promptComposer
+  expect(
+    composer?.themed === true &&
+      same(composer.sent, ['When is low tide?']) &&
+      composer.draft === '',
+    `GhostPromptComposer did not send its message on Enter and clear the draft (${JSON.stringify({ themed: composer?.themed, sent: composer?.sent, draft: composer?.draft })})`,
+  )
+  expect(
+    composer?.busy?.stop === true && composer.idle?.stop === false,
+    `GhostPromptComposerStop was not offered only while a reply was under way (${JSON.stringify({ busy: composer?.busy, idle: composer?.idle })})`,
+  )
+
+  expect(
+    result.pieChart?.slices === 3 &&
+      same(result.pieChart.table, [
+        'Part|Value|Share',
+        'Rent|1,200|60%',
+        'Food|540|27%',
+        'Fun|260|13%',
+        'Total|2,000|',
+      ]),
+    `GhostPieChart did not draw three slices and list every value and share (${JSON.stringify(result.pieChart)})`,
+  )
+  expect(
+    result.coreQuery === 'valid, needs-repair: Fix login, Fix logout',
+    `@ghostvue/core/query did not check both saved filters and run the valid one (${JSON.stringify(result.coreQuery)})`,
+  )
+  return problems
+}
+
+/**
  * Mount and Field/Input checks both fixture pages share.
  *
  * @param {MountObservation} result
@@ -1806,6 +1902,7 @@ export function viteAppMountProblems(result) {
   problems.push(...boardMountProblems(result))
   problems.push(...focusRecipeMountProblems(result))
   problems.push(...shellRecipeMountProblems(result))
+  problems.push(...assistantRecipeMountProblems(result))
   return [...problems, ...runtimeErrorProblems(result)]
 }
 

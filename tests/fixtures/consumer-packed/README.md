@@ -37,6 +37,10 @@ workspace build, lint, or typecheck; the consumer's own tools check them.
   GhostNavigationShell and GhostDiff, a headless GhostBarChart with a missing
   value, GhostHoverCard and GhostTooltip triggers rendered as links, a themed
   and a headless GhostIcon, and two file dropzones, one with `click-to-open` off.
+  `src/AssistantRecipes.vue` adds 0.9.0 components: a themed GhostPinInput
+  that sends its GhostForm, a themed GhostPromptComposer, a headless
+  GhostPieChart, and a saved filter checked and run with
+  `@ghostvue/core/query`.
   `src/App.vue` also lists each `cssVar` from the 0.4.0 `semanticTokens`
   export, so the build fails if the packed entry drops it. The
   production bundle is mounted in jsdom by `mount.mjs`, which reads each
@@ -78,8 +82,11 @@ workspace build, lint, or typecheck; the consumer's own tools check them.
   must close it), and widens the window again. It reads the diff's changed
   rows and skipped-line marker; the chart's value names, one tab stop,
   ArrowRight, an Enter activation, and the values table with its totals; the
-  link triggers' native role; which icon is hidden and which is named; and whether a click on each dropzone opens the
-  picker. `opt-in.html` is a second page, built on its own with
+  link triggers' native role; which icon is hidden and which is named; and
+  whether a click on each dropzone opens the picker. For 0.9.0 it types half a
+  code and then all of it, and checks that only the full one submits; sends a
+  prompt with Enter, checks that the draft is cleared, and presses Stop; and
+  reads the pie chart's table and the filter's matches. `opt-in.html` is a second page, built on its own with
   `GHOSTVUE_SMOKE_VARIANT=opt-in`, that uses the opt-in theme CSS path (one
   palette, `base.css`, and selected `recipes/*.css` with components from
   `@ghostvue/themes/components`); the smoke test compares both pages' CSS

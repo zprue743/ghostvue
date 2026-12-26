@@ -54,7 +54,7 @@ import {
   type GhostQueryExpression,
   type GhostQueryGroup,
   type GhostQueryRule,
-  type GhostQueryValueSlotPropsFor,
+  type GhostQueryValueSlotProps,
 } from '@ghostvue/vue'
 
 /*
@@ -126,7 +126,10 @@ const fields = defineQueryFields([
 ] as const)
 type Fields = typeof fields
 type ReportExpression = GhostQueryDeepReadonly<GhostQueryExpression<Fields>>
-type ChoiceSlot = GhostQueryValueSlotPropsFor<Fields, 'status' | 'priority'>
+type ChoiceSlot = Extract<
+  GhostQueryValueSlotProps<Fields>,
+  { fieldId: 'status' | 'priority' }
+>
 
 type Status = 'open' | 'inProgress' | 'closed'
 type Priority = 'urgent' | 'high' | 'normal' | 'low'
@@ -401,10 +404,13 @@ function resultSummary(): string {
  * ------------------------------------------------------------------------- */
 
 function onChoice(slot: ChoiceSlot, picked: string | undefined): void {
-  // Look the option up so only this field's own values are proposed.
-  slot.setValue(
-    slot.field.options.find((option) => option.value === picked)?.value,
-  )
+  // Look the option up so only this field's own values are proposed. The two
+  // fields have different values, so each branch has its own type.
+  if (slot.fieldId === 'status') {
+    slot.setValue(slot.field.options.find((o) => o.value === picked)?.value)
+  } else {
+    slot.setValue(slot.field.options.find((o) => o.value === picked)?.value)
+  }
 }
 
 function yesNo(value: unknown): string | undefined {
