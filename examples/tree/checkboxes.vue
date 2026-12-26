@@ -124,11 +124,11 @@ function load(value: string) {
     </template>
 
     <GhostTree
+      v-model:expanded="open"
       :model-value="checked"
       selection-mode="multiple"
       checkable
       :expand-on-click="false"
-      v-model:expanded="open"
       aria-label="Permissions"
       class="role-permissions__tree"
       @select="({ value, selected }) => (granted = cascade(value, selected))"
