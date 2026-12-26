@@ -1,12 +1,12 @@
 import { expect } from '@playwright/test'
 
-import { gotoPlayground, playgroundTest } from '../support'
+import { gotoPlaygroundSection, playgroundTest } from '../support'
 
 playgroundTest.describe('GhostCombobox keyboard', () => {
   playgroundTest(
     'Enter and Space on the trigger toggle the list and focus the input @cross-browser',
     async ({ page, playgroundUrl }) => {
-      await gotoPlayground(page, playgroundUrl)
+      await gotoPlaygroundSection(page, playgroundUrl, 'Combobox')
       const input = page.getByTestId('combobox-departure-input')
       const trigger = page.getByTestId('combobox-departure-trigger')
       const content = page.getByTestId('combobox-departure-content')
@@ -41,7 +41,7 @@ playgroundTest.describe('GhostCombobox keyboard', () => {
   playgroundTest(
     'selecting an option renamed in place shows its current label @cross-browser',
     async ({ page, playgroundUrl }) => {
-      await gotoPlayground(page, playgroundUrl)
+      await gotoPlaygroundSection(page, playgroundUrl, 'Combobox')
       const input = page.getByTestId('combobox-relabel-input')
       const content = page.getByTestId('combobox-relabel-content')
       const form = page.getByTestId('combobox-relabel-form')
@@ -83,7 +83,7 @@ playgroundTest.describe('GhostCombobox keyboard', () => {
   playgroundTest(
     'Home and End with Control or Shift edit the text, not the highlight @cross-browser',
     async ({ page, playgroundUrl }) => {
-      await gotoPlayground(page, playgroundUrl)
+      await gotoPlaygroundSection(page, playgroundUrl, 'Combobox')
       const input = page.getByTestId('combobox-departure-input')
       const content = page.getByTestId('combobox-departure-content')
       const caret = () =>

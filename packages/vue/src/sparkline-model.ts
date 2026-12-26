@@ -1,5 +1,5 @@
+import { isValidDomain, linePath, seriesRuns } from '@ghostvue/core/chart-parts'
 import type { GhostSparklineSummary } from './ghost-sparkline'
-import { isValidDomain, linePath, seriesRuns } from './line-chart-model'
 
 /*
  * Framework-neutral model of GhostSparkline

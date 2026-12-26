@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import { AxeBuilder } from '../support'
+import { AxeBuilder, gotoPlaygroundSection } from '../support'
 
 const KEYBOARD_TEST_TITLE =
   'supports Tab/Shift+Tab order, Space toggling, Enter no-op, and focus after removal @cross-browser'
@@ -11,7 +11,7 @@ test.describe('GhostCheckboxGroup', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'CheckboxGroup')
 
       const selectAll = page.getByTestId('cg-select-all')
       const mentions = page.getByTestId('cg-opt-mentions')
@@ -82,7 +82,7 @@ test.describe('GhostCheckboxGroup', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'CheckboxGroup')
 
       const digest = page.getByTestId('cg-opt-digest')
       const submit = page.getByTestId('cg-submit')
@@ -116,7 +116,7 @@ test.describe('GhostCheckboxGroup', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'CheckboxGroup')
 
       const parent = page.getByTestId('cg-sa-reset-parent')
       await expect(parent).toHaveJSProperty('indeterminate', true)
@@ -152,7 +152,7 @@ test.describe('GhostCheckboxGroup', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'CheckboxGroup')
 
       // Two-form fixture: digest inside Form A had form="cg-form-b", which is stripped.
       const digestInput = page.getByTestId('cg-form-a-digest')
@@ -219,7 +219,7 @@ test.describe('GhostCheckboxGroup', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'CheckboxGroup')
       const playgroundResults = await new AxeBuilder({ page })
         .include('[data-testid="checkbox-group-section"]')
         .analyze()

@@ -14,7 +14,7 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue
 > the browser through its own entry, `@ghostvue/themes/define/browser`. See
 > [Amendment: browser generation and theme transitions](#browser-generation-amendment).
 >
-> **Approved amendment (2026-12-26), not implemented yet:** `startThemeTransition`
+> **Approved amendment (2026-12-26), implemented:** `startThemeTransition`
 > switches palette, mode and density together, as the
 > [revision for 0.9.0](#theme-transition-revision) says. [`null` mode](#null-mode-amendment)
 > was decided separately and ships.
@@ -468,9 +468,9 @@ generation are out of scope.
 > replaces "Node only" in decision 1 and section 6 for that export. See
 > [Implementation notes](#browser-generation-implementation).
 >
-> **Theme-aware `startThemeTransition`: approved 2026-12-26, not implemented yet.**
+> **Theme-aware `startThemeTransition`: approved 2026-12-26, implemented.**
 > @zprue743 approved the [revision for 0.9.0](#theme-transition-revision), which
-> answers Q4 and Q5. Section 3 describes what ships until then.
+> answers Q4 and Q5. Section 3 describes what shipped before.
 
 ### Evidence
 
@@ -686,11 +686,10 @@ for mode).
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
-> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
-> approval only. This revises the [recommendation](#theme-transition-recommendation)
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and implemented. This revises the [recommendation](#theme-transition-recommendation)
 > and answers Q4 and Q5. Where the two differ, the revision wins.
 
-The helper as it ships has two faults, which are fixed for every caller:
+The helper as it shipped before had two faults, which are fixed for every caller:
 
 1. A second call while the first is starting logs an unhandled `AbortError`,
    "Transition was skipped" (reproduced in Chromium with two calls in a row).
@@ -796,7 +795,9 @@ options first.
 
 ### Implementation notes {#browser-generation-implementation}
 
-Items 1 to 3 of the follow-up work are done; 4 and 5 are approved and not done yet.
+The follow-up work is done. The docs keep a local transition for the appearance and
+density controls: one changes through Vue state, the other must not write after the
+reader left the page.
 
 - **One generator.** `define-theme.js` and what it imports have no Node imports.
   `define-bundles.js` builds both entries from it. The browser build replaces two

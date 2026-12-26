@@ -16,6 +16,7 @@ const GhostAccordionContentComponent = defineComponent({
       default: 'div',
     },
     disableAnimation: { type: Boolean, default: false },
+    lazy: { type: Boolean, default: false },
   },
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostAccordionContentExposed | null>(null)
@@ -40,6 +41,7 @@ const GhostAccordionContentComponent = defineComponent({
           ref: inner,
           as: props.as,
           disableAnimation: props.disableAnimation,
+          lazy: props.lazy,
           'data-themed': '',
         },
         slots,

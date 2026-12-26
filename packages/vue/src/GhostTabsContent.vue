@@ -8,6 +8,7 @@ import {
   watch,
 } from 'vue'
 
+import { createOnce } from './create-once'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostTabsContextKey,
@@ -30,10 +31,16 @@ const props = withDefaults(
       as?: GhostTabsContentElement
       /** Panel value; must match a {@link GhostTabsTrigger} `value`. */
       value: string
+      /**
+       * Creates the panel's slot content when the panel is first selected, and
+       * then keeps it. The panel element itself is always rendered.
+       */
+      lazy?: boolean
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
     as: 'div',
+    lazy: false,
   },
 )
 
@@ -59,6 +66,10 @@ const triggerId = computed(() => {
   return context.getTriggerId(props.value)
 })
 const active = computed(() => context.isSelected(props.value))
+const hasContent = createOnce(
+  () => active.value,
+  () => props.lazy,
+)
 
 const owner = createRegistrationOwner(context.registerPanel)
 owner.claim(props.value)
@@ -127,6 +138,6 @@ defineExpose<GhostTabsContentExposed>({
 
 <template>
   <component :is="as" ref="host" v-bind="contentAttrs" :hidden="!active">
-    <slot />
+    <slot v-if="hasContent()" />
   </component>
 </template>

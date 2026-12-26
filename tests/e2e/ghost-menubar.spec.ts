@@ -6,6 +6,7 @@ import {
   playgroundTest,
   waitForAnimationsToSettle,
   waitForExamplePreview,
+  gotoPlaygroundSection,
 } from '../support'
 import { startStaticServer } from './static-server'
 
@@ -143,7 +144,7 @@ test.describe('GhostMenubar', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Menubar')
 
       const fileTrigger = page.getByTestId('menubar-file-trigger')
       const fileContent = page.getByTestId('menubar-file-content')

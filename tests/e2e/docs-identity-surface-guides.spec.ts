@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { exampleSourceBlock, openExampleSource } from './docs-example-source'
 import { startStaticServer } from './static-server'
-import { AxeBuilder } from '../support'
+import { AxeBuilder, waitForHydration } from '../support'
 
 /*
  * The Avatar, Badge, Card and Separator guides keep their themed leads and use
@@ -340,16 +340,6 @@ const guides: Guide[] = [
 function previewOf(page: Page, id: string): Locator {
   return page.locator(
     `[data-example-id="${id}"] [data-testid="ghost-example-preview"]`,
-  )
-}
-
-async function waitForHydration(page: Page) {
-  // Static pages hydrate after load; key presses before that are lost.
-  await page.waitForFunction(() =>
-    Boolean(
-      (document.querySelector('#app') as { __vue_app__?: unknown } | null)
-        ?.__vue_app__,
-    ),
   )
 }
 

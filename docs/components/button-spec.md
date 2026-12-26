@@ -48,7 +48,7 @@ unresolvedQuestions: []
 Rebased onto ADRs 0002–0005 as `GhostButton` / `useGhostButton`, with a themed
 wrapper in `@ghostvue/themes`.
 
-> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** a loading button hides
+> **Amendment (approved 2026-12-26 for `0.9.0`, implemented):** a loading button hides
 > everything but its loading mark. See
 > [Loading content and extra slots](#button-0-9-0-amendment).
 
@@ -305,9 +305,8 @@ GhostButton reference theme, and flagship `defineTheme` generation have landed
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
-> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
-> approval only. The text above describes what ships today. Where the two differ, this
-> section replaces it once it ships.
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and implemented. Where the
+> text above differs, this section replaces it.
 
 | Request                                 | Answer                                                     | Cost                                   |
 | --------------------------------------- | ---------------------------------------------------------- | -------------------------------------- |

@@ -26,6 +26,14 @@
       "required": false,
       "description": "Skips theme height animations even when motion is allowed.",
       "deprecated": false
+    },
+    {
+      "name": "lazy",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Creates the panel's slot content when the panel is first opened, and\nthen keeps it. The panel element itself is always rendered.",
+      "deprecated": false
     }
   ],
   "models": [],
