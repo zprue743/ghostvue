@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref, useTemplateRef } from 'vue'
 
 import {
   GhostButton,
@@ -8,6 +8,7 @@ import {
   GhostPromptComposerInput,
   GhostPromptComposerSubmit,
   type GhostPromptComposerDraft,
+  type GhostPromptComposerExposed,
 } from '@ghostvue/themes'
 
 interface Entry {
@@ -19,6 +20,7 @@ interface Entry {
 const draft = ref('Is the harbor open on Sunday?')
 const log = ref<Entry[]>([])
 const notice = ref('')
+const composer = useTemplateRef<GhostPromptComposerExposed>('composer')
 
 const timers = new Set<ReturnType<typeof setTimeout>>()
 let nextId = 1
@@ -56,7 +58,13 @@ function send({ text }: GhostPromptComposerDraft): void {
   })
 }
 
-function retry(id: number): void {
+function retry(id: number, event: MouseEvent): void {
+  const button = event.currentTarget
+  // The button goes away. A key press moves focus to the field first; a tap
+  // leaves it alone, so that no on-screen keyboard opens.
+  if (button instanceof HTMLElement && button.matches(':focus-visible')) {
+    composer.value?.focus()
+  }
   notice.value = ''
   request(id, () => {
     setStatus(id, 'sent')
@@ -82,7 +90,7 @@ const labels = { sending: 'Sending…', sent: 'Sent', failed: 'Not sent' }
           variant="outline"
           tone="neutral"
           :aria-label="`Retry: ${entry.text}`"
-          @click="retry(entry.id)"
+          @click="retry(entry.id, $event)"
         >
           Retry
         </GhostButton>
@@ -91,7 +99,7 @@ const labels = { sending: 'Sending…', sent: 'Sent', failed: 'Not sent' }
     <GhostInlineAlert v-if="notice" tone="danger" role="alert">
       <template #message>{{ notice }}</template>
     </GhostInlineAlert>
-    <GhostPromptComposer v-model="draft" @send="send">
+    <GhostPromptComposer ref="composer" v-model="draft" @send="send">
       <GhostPromptComposerInput
         aria-label="Message"
         placeholder="Write a message"

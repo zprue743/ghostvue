@@ -50,6 +50,19 @@ export async function copiedScreen(page: string): Promise<CopiedFiles> {
   return Object.fromEntries(files) as CopiedFiles
 }
 
+/** The same copy with one part changed; fails when the part is not there. */
+export function change(
+  files: CopiedFiles,
+  path: string,
+  from: string | RegExp,
+  to: string,
+): CopiedFiles {
+  const before = files[path] ?? ''
+  const after = before.replace(from, to)
+  if (after === before) throw new Error(`${path} has no ${String(from)}.`)
+  return { ...files, [path]: after }
+}
+
 /** Packages in `package.json`, or in the `// npm install` line of a `main.ts`. */
 export function installedPackages(files: CopiedFiles): string[] {
   if (files['package.json']) {

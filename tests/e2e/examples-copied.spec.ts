@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { ghostExamples, ghostExampleSourcePath } from '../../examples/registry'
 import { expectNoAxeViolations } from '../support/axe'
 import {
+  change,
   copiedExample,
   copiedScreen,
   serveCopiedApps,
@@ -28,19 +29,6 @@ const adaptingExamples = ghostExamples
   .map(({ id }) => id)
 
 const appName = (id: string) => id.replace('/', '-')
-
-/** The same copy with one part changed; fails when the part is not there. */
-function change(
-  files: CopiedFiles,
-  path: string,
-  from: string | RegExp,
-  to: string,
-): CopiedFiles {
-  const before = files[path] ?? ''
-  const after = before.replace(from, to)
-  if (after === before) throw new Error(`${path} has no ${String(from)}.`)
-  return { ...files, [path]: after }
-}
 
 // One worker for the file, so that the apps are built once.
 test.describe.configure({ mode: 'default' })
