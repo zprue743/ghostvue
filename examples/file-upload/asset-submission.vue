@@ -187,6 +187,7 @@ function onSubmit(event: SubmitEvent): void {
 
 <style scoped>
 .upload-form {
+  container: upload-form / inline-size;
   max-inline-size: 36rem;
 }
 
@@ -243,7 +244,7 @@ function onSubmit(event: SubmitEvent): void {
   inline-size: 100%;
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container upload-form (min-width: 30rem) {
   .upload-form__actions {
     align-items: center;
     display: flex;

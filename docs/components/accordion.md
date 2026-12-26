@@ -13,7 +13,7 @@ path below does. For unstyled use from `@ghostvue/vue`, see
 
 Multiple-expansion mode coordinates a controlled `string[]` of open section
 values alongside external expand/collapse actions. The header adapts to the
-preview width with `@container ghost-demo`.
+preview width with a container query.
 
 ## One answer at a time {#single-expansion}
 

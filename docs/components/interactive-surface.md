@@ -12,7 +12,7 @@ markup you style yourself, see
 <GhostExample id="interactive-surface/feature-tiles" />
 
 Two themed `GhostInteractiveSurface` tiles from `@ghostvue/themes` sit in a
-`@container ghost-demo` grid that becomes two columns when the preview is wide
+grid with a container query that becomes two columns when the preview is wide
 enough. Move the pointer across a tile and a soft glow follows it.
 
 The glow is decoration, so the surface itself never takes focus or handles

@@ -76,6 +76,7 @@ function runAction(name: string): void {
 
 <style scoped>
 .toolbar-showcase {
+  container: toolbar-showcase / inline-size;
   display: grid;
 }
 
@@ -97,7 +98,7 @@ function runAction(name: string): void {
   line-height: var(--ghost-type-line-normal);
 }
 
-@container ghost-demo (min-width: 28rem) {
+@container toolbar-showcase (min-width: 28rem) {
   .toolbar-showcase__header {
     align-items: baseline;
     grid-template-columns: auto minmax(0, 1fr);

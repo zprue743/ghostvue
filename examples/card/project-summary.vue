@@ -21,74 +21,81 @@ function deploy() {
 </script>
 
 <template>
-  <div class="card-showcase">
-    <GhostCard>
-      <template #header>
-        <div class="card-showcase__header">
-          <div class="card-showcase__identity">
-            <GhostAvatar name="Northwind Web" size="sm" />
-            <div class="card-showcase__titles">
-              <span class="card-showcase__title">Northwind Web</span>
-              <span class="card-showcase__subtitle">
-                Production · us-west-2
-              </span>
+  <div class="card-showcase-frame">
+    <div class="card-showcase">
+      <GhostCard>
+        <template #header>
+          <div class="card-showcase__header">
+            <div class="card-showcase__identity">
+              <GhostAvatar name="Northwind Web" size="sm" />
+              <div class="card-showcase__titles">
+                <span class="card-showcase__title">Northwind Web</span>
+                <span class="card-showcase__subtitle">
+                  Production · us-west-2
+                </span>
+              </div>
             </div>
+            <GhostBadge tone="success" variant="soft" size="sm">
+              Healthy
+            </GhostBadge>
           </div>
-          <GhostBadge tone="success" variant="soft" size="sm">
-            Healthy
-          </GhostBadge>
-        </div>
-      </template>
+        </template>
 
-      <span class="card-showcase__body">
-        Latest build passed all 48 integration checks. Edge cache warming is
-        active across 12 regions.
-      </span>
-      <!-- Stays mounted so the queued message is announced when it appears. -->
-      <span role="status" class="card-showcase__status">{{
-        deployStatus
-      }}</span>
+        <span class="card-showcase__body">
+          Latest build passed all 48 integration checks. Edge cache warming is
+          active across 12 regions.
+        </span>
+        <!-- Stays mounted so the queued message is announced when it appears. -->
+        <span role="status" class="card-showcase__status">{{
+          deployStatus
+        }}</span>
 
-      <template #footer>
-        <div class="card-showcase__footer">
-          <GhostLink
-            href="#northwind-web-logs"
-            appearance="button"
-            size="sm"
-            variant="outline"
-            tone="neutral"
-          >
-            View logs
-          </GhostLink>
-          <GhostButton size="sm" @click="deploy">Deploy</GhostButton>
-        </div>
-      </template>
-    </GhostCard>
+        <template #footer>
+          <div class="card-showcase__footer">
+            <GhostLink
+              href="#northwind-web-logs"
+              appearance="button"
+              size="sm"
+              variant="outline"
+              tone="neutral"
+            >
+              View logs
+            </GhostLink>
+            <GhostButton size="sm" @click="deploy">Deploy</GhostButton>
+          </div>
+        </template>
+      </GhostCard>
 
-    <!-- The whole card is one link, so it holds no buttons or nested links. -->
-    <GhostCard as="a" href="#deployment-guide" interactive="spotlight">
-      <template #header>
-        <div class="card-showcase__header">
-          <span class="card-showcase__title">Deployment runbook</span>
-          <GhostBadge tone="neutral" variant="outline" size="sm">
-            Guide
-          </GhostBadge>
-        </div>
-      </template>
+      <!-- The whole card is one link, so it holds no buttons or nested links. -->
+      <GhostCard as="a" href="#deployment-guide" interactive="spotlight">
+        <template #header>
+          <div class="card-showcase__header">
+            <span class="card-showcase__title">Deployment runbook</span>
+            <GhostBadge tone="neutral" variant="outline" size="sm">
+              Guide
+            </GhostBadge>
+          </div>
+        </template>
 
-      <span class="card-showcase__body">
-        Review rollback thresholds, canary weights, and regional drain steps
-        before promoting a release.
-      </span>
+        <span class="card-showcase__body">
+          Review rollback thresholds, canary weights, and regional drain steps
+          before promoting a release.
+        </span>
 
-      <template #footer>
-        <span class="card-showcase__link-hint">Read runbook →</span>
-      </template>
-    </GhostCard>
+        <template #footer>
+          <span class="card-showcase__link-hint">Read runbook →</span>
+        </template>
+      </GhostCard>
+    </div>
   </div>
 </template>
 
 <style scoped>
+/* The layout below follows the width of this box, not of the window. */
+.card-showcase-frame {
+  container: card-showcase-frame / inline-size;
+}
+
 .card-showcase {
   display: grid;
   gap: var(--ghost-space-stack-md);
@@ -160,7 +167,7 @@ function deploy() {
   line-height: var(--ghost-type-line-normal);
 }
 
-@container ghost-demo (min-width: 34rem) {
+@container card-showcase-frame (min-width: 34rem) {
   .card-showcase {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

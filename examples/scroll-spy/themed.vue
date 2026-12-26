@@ -63,63 +63,70 @@ const article = ref<HTMLElement | null>(null)
 </script>
 
 <template>
-  <div class="article-reader">
-    <!--
-      A pixel probe offset (values above 1) puts the reading line 64px below
-      the top of the panel, just under the heading a link jump lands on.
-      `vp-raw` keeps the VitePress router from handling the fragment links.
-    -->
-    <GhostScrollSpy
-      label="Article sections"
-      :container="article"
-      :probe-offset="64"
-      class="article-reader__rail vp-raw"
-    >
-      <GhostScrollSpyList>
-        <GhostScrollSpyItem v-for="section in sections" :key="section.id">
-          <GhostScrollSpyLink :target="section.id">
-            {{ section.title }}
-          </GhostScrollSpyLink>
-        </GhostScrollSpyItem>
-      </GhostScrollSpyList>
-    </GhostScrollSpy>
+  <div class="article-reader-frame">
+    <div class="article-reader">
+      <!--
+        A pixel probe offset (values above 1) puts the reading line 64px below
+        the top of the panel, just under the heading a link jump lands on.
+        `vp-raw` keeps the VitePress router from handling the fragment links.
+      -->
+      <GhostScrollSpy
+        label="Article sections"
+        :container="article"
+        :probe-offset="64"
+        class="article-reader__rail vp-raw"
+      >
+        <GhostScrollSpyList>
+          <GhostScrollSpyItem v-for="section in sections" :key="section.id">
+            <GhostScrollSpyLink :target="section.id">
+              {{ section.title }}
+            </GhostScrollSpyLink>
+          </GhostScrollSpyItem>
+        </GhostScrollSpyList>
+      </GhostScrollSpy>
 
-    <!--
-      A scrollable region needs a name and a Tab stop so keyboard users can
-      scroll it with the arrow keys.
-    -->
-    <div
-      ref="article"
-      class="article-reader__scroller"
-      role="region"
-      aria-label="Roll out a feature flag"
-      tabindex="0"
-    >
-      <article class="article-reader__article">
-        <h2 class="article-reader__title">Roll out a feature flag</h2>
-        <!-- tabindex="-1" lets link activation move focus into the section. -->
-        <section
-          v-for="section in sections"
-          :id="section.id"
-          :key="section.id"
-          tabindex="-1"
-          class="article-reader__section"
-        >
-          <h3 class="article-reader__heading">{{ section.title }}</h3>
-          <p
-            v-for="paragraph in section.paragraphs"
-            :key="paragraph"
-            class="article-reader__copy"
+      <!--
+        A scrollable region needs a name and a Tab stop so keyboard users can
+        scroll it with the arrow keys.
+      -->
+      <div
+        ref="article"
+        class="article-reader__scroller"
+        role="region"
+        aria-label="Roll out a feature flag"
+        tabindex="0"
+      >
+        <article class="article-reader__article">
+          <h2 class="article-reader__title">Roll out a feature flag</h2>
+          <!-- tabindex="-1" lets link activation move focus into the section. -->
+          <section
+            v-for="section in sections"
+            :id="section.id"
+            :key="section.id"
+            tabindex="-1"
+            class="article-reader__section"
           >
-            {{ paragraph }}
-          </p>
-        </section>
-      </article>
+            <h3 class="article-reader__heading">{{ section.title }}</h3>
+            <p
+              v-for="paragraph in section.paragraphs"
+              :key="paragraph"
+              class="article-reader__copy"
+            >
+              {{ paragraph }}
+            </p>
+          </section>
+        </article>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* The layout below follows the width of this box, not of the window. */
+.article-reader-frame {
+  container: article-reader-frame / inline-size;
+}
+
 /* Phones stack the rail above the article, so every link stays on screen. */
 .article-reader {
   --article-reader-panel-size: 20rem;
@@ -198,7 +205,7 @@ const article = ref<HTMLElement | null>(null)
 }
 
 /* Wider previews put the rail beside the article, sized to its longest link. */
-@container ghost-demo (min-width: 34rem) {
+@container article-reader-frame (min-width: 34rem) {
   .article-reader {
     --article-reader-panel-size: 22rem;
 

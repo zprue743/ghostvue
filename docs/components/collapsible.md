@@ -16,7 +16,7 @@ from `@ghostvue/vue`, see
 A controlled `v-model:open` disclosure toggles a verification checklist inside a
 `GhostCard`. The slot props expose `{ open }` so the trigger label reflects the
 current state, and the rows adapt to the preview width with
-`@container ghost-demo`.
+a container query.
 
 ## Show details in place {#in-flow-details}
 

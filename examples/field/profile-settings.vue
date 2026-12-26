@@ -164,6 +164,7 @@ function clearStatus(): void {
 
 <style scoped>
 .profile-form {
+  container: profile-form / inline-size;
   max-inline-size: 32rem;
 }
 
@@ -209,7 +210,7 @@ function clearStatus(): void {
   inline-size: 100%;
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container profile-form (min-width: 30rem) {
   .profile-form__actions {
     align-items: center;
     display: flex;
