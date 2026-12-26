@@ -267,10 +267,10 @@ describe('CI workflow', () => {
     expect(scaffold).toContain(
       'run: pnpm exec vitest run --reporter=default tests/integration/new-component.test.ts',
     )
-    // The test fails itself after 28 minutes with the stage log; the job
+    // The test fails itself after 42 minutes with the stage log; the job
     // timeout must leave room for that plus setup.
     const timeout = Number(/timeout-minutes: (\d+)/.exec(scaffold)?.[1])
-    expect(timeout).toBeGreaterThanOrEqual(32)
+    expect(timeout).toBeGreaterThanOrEqual(44)
 
     // verify-integration keeps the targeted scaffold check (and its coverage)
     // but never the full nested verify.

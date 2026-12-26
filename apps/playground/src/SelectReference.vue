@@ -49,12 +49,12 @@ const extMultiDefault = ['bug']
     class="select-section"
   >
     <h2 id="select-heading">GhostSelect</h2>
-    <GhostSelect v-model="pageSize">
+    <GhostSelect v-model="pageSize" placeholder="Rows per page">
       <GhostSelectTrigger
         data-testid="select-demo-trigger"
         aria-label="Rows per page"
       >
-        <GhostSelectValue placeholder="Rows per page" />
+        <GhostSelectValue />
       </GhostSelectTrigger>
       <GhostSelectContent data-testid="select-demo-content" :offset="6">
         <GhostSelectOption value="10">10 rows</GhostSelectOption>
@@ -105,12 +105,12 @@ const extMultiDefault = ['bug']
         Insert bilberry first, disable apple
       </button>
     </div>
-    <GhostSelect v-model="orderValue">
+    <GhostSelect v-model="orderValue" placeholder="Pick a fruit">
       <GhostSelectTrigger
         data-testid="select-order-trigger"
         aria-labelledby="select-order-heading"
       >
-        <GhostSelectValue placeholder="Pick a fruit" />
+        <GhostSelectValue />
       </GhostSelectTrigger>
       <GhostSelectContent data-testid="select-order-content" :offset="6">
         <GhostSelectOption

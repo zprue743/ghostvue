@@ -1,3 +1,5 @@
+/** @vitest-environment node */
+
 import { describe, expect, it } from 'vitest'
 
 import { resolvePinEdit, toPinValue, type PinInputRule } from './pin-input-edit'

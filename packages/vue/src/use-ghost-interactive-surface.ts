@@ -29,9 +29,10 @@ export interface GhostInteractiveSurfaceRootProps {
  * Samples are rAF-batched and written as CSS variables so Vue does not
  * re-render every move. Layout is cached on enter / resize / scroll-dirty,
  * never per `pointermove`. Reduced motion and coarse pointers leave the
- * host `off` with no pointer listeners. Offscreen and hidden-tab paths
- * cancel the frame loop. One tracking surface is a documented budget, not
- * a singleton.
+ * host `off` with no pointer listeners. Everything that watches the page
+ * (scroll, resize, visibility, observers) exists only while the pointer is
+ * over the host, so a page full of idle surfaces adds none of it. One
+ * tracking surface is a documented budget, not a singleton.
  */
 export function useGhostInteractiveSurface(
   target: MaybeRefOrGetter<HTMLElement | null | undefined>,
@@ -96,13 +97,12 @@ export function useGhostInteractiveSurface(
 
         let rect: DOMRect | null = null
         let rectDirty = true
-        let intersecting = true
-        let pageVisible = document.visibilityState === 'visible'
         let frame = 0
         let pendingX = 0
         let pendingY = 0
         let hasSample = false
         let pointerBound = false
+        let stopWatchingPage: (() => void) | null = null
 
         function measure(): DOMRect {
           if (!rectDirty && rect) return rect
@@ -111,7 +111,7 @@ export function useGhostInteractiveSurface(
           return rect
         }
 
-        function writeRest(): void {
+        function writeCenter(): void {
           const box = measure()
           host.style.setProperty(
             '--ghost-pointer-x',
@@ -121,6 +121,10 @@ export function useGhostInteractiveSurface(
             '--ghost-pointer-y',
             `${String(box.height / 2)}px`,
           )
+          writeNeutralOffset()
+        }
+
+        function writeNeutralOffset(): void {
           host.style.setProperty('--ghost-pointer-nx', '0')
           host.style.setProperty('--ghost-pointer-ny', '0')
         }
@@ -144,44 +148,102 @@ export function useGhostInteractiveSurface(
           }
         }
 
+        function scheduleSample(): void {
+          hasSample = true
+          if (frame === 0) frame = requestAnimationFrame(flush)
+        }
+
         function flush(): void {
           frame = 0
           if (!hasSample) return
           hasSample = false
-          if (state.value !== 'tracking' || !pageVisible) return
+          if (state.value !== 'tracking') return
           writeSample(pendingX, pendingY)
+        }
+
+        /** Listeners only a tracking surface needs. Undone by `settle`. */
+        function watchPage(): void {
+          if (stopWatchingPage) return
+          const markRectDirty = () => {
+            rectDirty = true
+          }
+          // The pointer can stay still while the page moves the host under it.
+          const onScroll = () => {
+            rectDirty = true
+            scheduleSample()
+          }
+          const onVisibility = () => {
+            if (document.visibilityState !== 'visible') settle()
+          }
+          window.addEventListener('scroll', onScroll, {
+            capture: true,
+            passive: true,
+          })
+          window.addEventListener('resize', markRectDirty)
+          document.addEventListener('visibilitychange', onVisibility)
+          const resize =
+            typeof ResizeObserver === 'function'
+              ? new ResizeObserver(markRectDirty)
+              : null
+          resize?.observe(host)
+          const intersection =
+            typeof IntersectionObserver === 'function'
+              ? new IntersectionObserver((entries) => {
+                  if (!entries.at(-1)?.isIntersecting) settle()
+                })
+              : null
+          intersection?.observe(host)
+
+          stopWatchingPage = () => {
+            window.removeEventListener('scroll', onScroll, true)
+            window.removeEventListener('resize', markRectDirty)
+            document.removeEventListener('visibilitychange', onVisibility)
+            resize?.disconnect()
+            intersection?.disconnect()
+          }
+        }
+
+        function stopTracking(): void {
+          cancelFrame()
+          hasSample = false
+          rectDirty = true
+          stopWatchingPage?.()
+          stopWatchingPage = null
+        }
+
+        /**
+         * Ends tracking where the pointer was. `--ghost-pointer-x` and `-y`
+         * keep their last values so the glow fades in place; the unitless
+         * offsets return to 0 so a tilt built on them settles flat.
+         */
+        function settle(): void {
+          stopTracking()
+          writeNeutralOffset()
+          if (state.value === 'tracking') state.value = 'idle'
+        }
+
+        function startTracking(event: PointerEvent): void {
+          rectDirty = true
+          pendingX = event.clientX
+          pendingY = event.clientY
+          writeSample(pendingX, pendingY)
+          state.value = 'tracking'
+          watchPage()
         }
 
         function onPointerMove(event: PointerEvent): void {
           if (!canTrack()) return
-          intersecting = true
           if (state.value !== 'tracking') {
-            rectDirty = true
-            writeSample(event.clientX, event.clientY)
-            state.value = 'tracking'
+            startTracking(event)
+            return
           }
           pendingX = event.clientX
           pendingY = event.clientY
-          hasSample = true
-          if (frame === 0 && pageVisible) {
-            frame = requestAnimationFrame(flush)
-          }
+          scheduleSample()
         }
 
         function onPointerEnter(event: PointerEvent): void {
-          if (!canTrack()) return
-          intersecting = true
-          rectDirty = true
-          writeSample(event.clientX, event.clientY)
-          state.value = 'tracking'
-        }
-
-        function onPointerLeave(): void {
-          cancelFrame()
-          hasSample = false
-          rectDirty = true
-          writeRest()
-          if (canTrack()) state.value = 'idle'
+          if (canTrack()) startTracking(event)
         }
 
         function bindPointer(): void {
@@ -190,7 +252,7 @@ export function useGhostInteractiveSurface(
           host.addEventListener('pointermove', onPointerMove, {
             passive: true,
           })
-          host.addEventListener('pointerleave', onPointerLeave)
+          host.addEventListener('pointerleave', settle)
           pointerBound = true
         }
 
@@ -198,83 +260,33 @@ export function useGhostInteractiveSurface(
           if (!pointerBound) return
           host.removeEventListener('pointerenter', onPointerEnter)
           host.removeEventListener('pointermove', onPointerMove)
-          host.removeEventListener('pointerleave', onPointerLeave)
+          host.removeEventListener('pointerleave', settle)
           pointerBound = false
         }
 
         function syncCapability(): void {
-          cancelFrame()
-          hasSample = false
-          rectDirty = true
+          stopTracking()
           if (!canTrack()) {
             unbindPointer()
-            writeRest()
+            writeCenter()
             state.value = 'off'
             return
           }
           bindPointer()
-          writeRest()
-          if (state.value === 'off') state.value = 'idle'
-        }
-
-        function onVisibility(): void {
-          pageVisible = document.visibilityState === 'visible'
-          if (!pageVisible) {
-            cancelFrame()
-            hasSample = false
-            if (state.value === 'tracking') {
-              writeRest()
-              state.value = 'idle'
-            }
-          }
-        }
-
-        function markRectDirty(): void {
-          rectDirty = true
+          writeCenter()
+          state.value = 'idle'
         }
 
         syncCapability()
 
         reducedMotion.addEventListener('change', syncCapability)
         coarsePointer.addEventListener('change', syncCapability)
-        document.addEventListener('visibilitychange', onVisibility)
-        window.addEventListener('resize', markRectDirty)
-        window.addEventListener('scroll', markRectDirty, true)
-
-        const intersection =
-          typeof IntersectionObserver === 'function'
-            ? new IntersectionObserver((entries) => {
-                intersecting = entries.some((entry) => entry.isIntersecting)
-                if (!intersecting) {
-                  cancelFrame()
-                  hasSample = false
-                  if (state.value === 'tracking') {
-                    writeRest()
-                    state.value = 'idle'
-                  }
-                }
-              })
-            : null
-        intersection?.observe(host)
-
-        const resize =
-          typeof ResizeObserver === 'function'
-            ? new ResizeObserver(() => {
-                rectDirty = true
-              })
-            : null
-        resize?.observe(host)
 
         onCleanup(() => {
-          cancelFrame()
+          stopTracking()
           unbindPointer()
           reducedMotion.removeEventListener('change', syncCapability)
           coarsePointer.removeEventListener('change', syncCapability)
-          document.removeEventListener('visibilitychange', onVisibility)
-          window.removeEventListener('resize', markRectDirty)
-          window.removeEventListener('scroll', markRectDirty, true)
-          intersection?.disconnect()
-          resize?.disconnect()
           state.value = 'off'
         })
       },
