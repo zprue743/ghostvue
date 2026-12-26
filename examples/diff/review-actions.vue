@@ -198,9 +198,11 @@ const lineEndingsDiffer = computed(
 )
 
 function submit(): void {
-  if (result.value === undefined) return
-  before.value = result.value
-  after.value = result.value
+  // Read once: the first assignment changes the texts that `result` reads.
+  const reviewed = result.value
+  if (reviewed === undefined) return
+  before.value = reviewed
+  after.value = reviewed
   status.value = 'Review submitted.'
 }
 

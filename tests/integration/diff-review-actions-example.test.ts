@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import {
+import { GhostDiff } from '@ghostvue/themes'
+
+import ReviewActions, {
   applyReview,
   type HunkDecision,
 } from '../../examples/diff/review-actions.vue'
@@ -98,4 +101,46 @@ describe('applyReview', () => {
       ).toEqual(kept(changed).filter((line) => line !== ''))
     }
   })
+})
+
+describe('diff/review-actions submission', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it.each([
+    [
+      'Accept',
+      'service: checkout-api\r\nregion: us-east\r\nreplicas: 4\nhealthCheck: /health\r\ntimeout: 30s\r\nrollback: automatic\nrollbackWindow: 15m\nowner: payments\r\n',
+    ],
+    [
+      'Reject',
+      'service: checkout-api\r\nregion: us-east\r\nreplicas: 2\r\nhealthCheck: /health\r\ntimeout: 30s\r\nrollback: manual\r\nowner: payments\r\nnotify: none\r\n',
+    ],
+  ])(
+    'ends without changes after "%s" on every change, with the old line endings',
+    async (choice, reviewed) => {
+      vi.useFakeTimers()
+      const wrapper = mount(ReviewActions, { attachTo: document.body })
+      await flushPromises()
+      const buttons = wrapper.findAll(`button[aria-label^="${choice} change"]`)
+      expect(buttons).toHaveLength(3)
+      for (const button of buttons) await button.trigger('click')
+      await vi.runAllTimersAsync()
+
+      const button = (name: string) =>
+        wrapper.findAll('button').find((entry) => entry.text() === name)
+      await button('Submit review')?.trigger('click')
+      await flushPromises()
+
+      expect(wrapper.get('[role="status"]').text()).toBe('Review submitted.')
+      // Offered only when both texts are the same.
+      expect(button('Start again')).toBeDefined()
+      expect(wrapper.getComponent(GhostDiff).props()).toMatchObject({
+        before: reviewed,
+        after: reviewed,
+      })
+      wrapper.unmount()
+    },
+  )
 })
