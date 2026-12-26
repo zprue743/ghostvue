@@ -60,7 +60,7 @@ unresolvedQuestions: []
 **Predecessor:** [ADR 0012: Modal overlays](../adr/0012-modal-overlays.md) and
 PR #66 (`useScrollLock`, `useInertOthers`, and `dismissable-layer-stack.ts`).
 
-> **Approved on 2026-12-26 for 0.9.0, not built yet:** a body that scrolls between the title
+> **Added in 0.9.0 (approved on 2026-12-26):** a body that scrolls between the title
 > and the footer. See [Additions for 0.9.0](#additions-0-9-0).
 
 ## Purpose and user problems
@@ -293,7 +293,8 @@ autoFocus: true, restoreFocus: true }`. Even when open at mount (`defaultOpen`
     focus was left on `<body>`.
   - `initialFocus` is resolved at activation, after mount. A missing,
     disconnected, unfocusable, or outside-the-content element keeps the default
-    order (`[data-autofocus]`, first tabbable, the content).
+    order (`[data-autofocus]`, first tabbable, the content). A target that is
+    out of view is [scrolled into view](#focus-scrolls-into-view).
   - `returnFocus` is resolved on each close that restores focus, after mount.
     A missing, disconnected, or unfocusable (for example disabled) element
     keeps the saved opener. It is not called while a controlled parent keeps
@@ -304,8 +305,8 @@ autoFocus: true, restoreFocus: true }`. Even when open at mount (`defaultOpen`
   - Resolvers are plain functions read at those moments, so a descendant can
     register its target (for example a Calendar grid cell) without timers or
     DOM queries into undocumented nesting.
-  - `GhostDrawerContent` shares this implementation but does not expose these
-    props; drawers keep the default behavior.
+  - `GhostDrawerContent` has the same three props; see its
+    [focus options](/specs/drawer#focus-options).
 - On modal close, `useInertOthers` releases `inert` from background elements
   before `useFocusScope` restores focus to the trigger/previous element.
 - Modal outside-pointer close happens on `pointerdown`, so the overlay is gone
@@ -415,11 +416,10 @@ autoFocus: true, restoreFocus: true }`. Even when open at mount (`defaultOpen`
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-26 for 0.9.0**, as written in
 > [PR #1214](https://github.com/zprue743/ghostvue/pull/1214)
-> and narrowed in [PR #1222](https://github.com/zprue743/ghostvue/pull/1222). **Not implemented yet**, apart from one bug fix:
-> [`Tab` that wraps](#focus-scrolls-into-view) already shows the control it moves
-> to. The section adds one theme style for `GhostDialogContent` and
-> `GhostDrawerContent` in `@ghostvue/themes`, and corrects how the focus scope in
-> `@ghostvue/vue` scrolls.
+> and narrowed in [PR #1222](https://github.com/zprue743/ghostvue/pull/1222). The section corrects how the focus scope in `@ghostvue/vue` scrolls
+> ([details](#focus-scrolls-into-view)), and adds one theme style for
+> `GhostDialogContent` and `GhostDrawerContent` in `@ghostvue/themes`
+> ([details](#scrolling-body)). Both are implemented.
 
 ### Problem {#scrolling-body-problem}
 
@@ -441,7 +441,7 @@ first field, which stayed above the visible part.
 the other end without `preventScroll`, so the browser shows it the way it does for
 every other `Tab`. This holds for every overlay with a focus trap, themed or not.
 
-**Not built yet: `initialFocus`.** When an overlay opens with an `initialFocus` target
+**Fixed: `initialFocus`.** When an overlay opens with an `initialFocus` target
 that its surface has scrolled out of view, the scope scrolls the surface, and any
 scrolling element inside it, by the least that shows the target. The page never
 scrolls. A target that is already visible scrolls nothing. Without `initialFocus`
@@ -518,7 +518,9 @@ Axe reports a body without it (`scrollable-region-focusable`).
 
 #### Acceptance cases {#scrolling-body-acceptance-cases}
 
-Browser cases, in a dialog, a side drawer and a bottom drawer.
+Browser cases, in a dialog, a side drawer and a bottom drawer
+(`tests/e2e/overlay-scrolling-body.spec.ts`; Billing is in
+`tests/e2e/docs-showcases.spec.ts`).
 
 | Invariant                                                                                                                                            | Violating example                                                   | Evidence                                                                   |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |

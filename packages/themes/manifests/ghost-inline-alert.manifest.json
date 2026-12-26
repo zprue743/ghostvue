@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostInlineAlert",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostInlineAlert. Adds variant and tone visual props plus data-themed scoping.",
   "summary": "Styled inline alert with variants and tones.",
   "relations": {

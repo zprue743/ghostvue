@@ -114,6 +114,28 @@ endpoint goes to that endpoint's field. An error about the whole range, such as
 a `validate-range` rejection, goes to the start field only, so it is announced
 once. See [Use with `GhostForm`](#use-with-ghostform).
 
+## Size and full width {#size}
+
+Set `size` to `sm`, `md` (the default) or `lg` on the themed `GhostDatePickerInput` to
+match a `GhostButton` or `GhostInput` of the same size. Give the `GhostDatePickerTrigger`
+beside it the same `size`, because the two parts do not read it from each other. The
+calendar looks the same at every size. On touch screens every size keeps a 44px target.
+
+```vue-html
+<GhostDatePickerInput size="sm" />
+<GhostDatePickerTrigger size="sm" />
+```
+
+An input is as wide as a date. With `block` it takes the width that is left in its
+container:
+
+<GhostExample id="date-picker/full-width" />
+
+Put the input and the button in a flex row. The button keeps its width, and the input
+never gets narrower than a date. For a range, put the two fields in a second flex row
+that wraps, with `flex: 1 1 0` on each field, as in the example. They then share a line
+only while both dates fit.
+
 ## Presets and a clear button {#presets}
 
 <GhostExample id="date-picker/presets" />
@@ -495,6 +517,19 @@ development, passing them logs [GHOST124](../warnings.md#ghost124).
 
 <!-- @generated docs-api:vue/ghost-date-picker-input end -->
 
+<!-- @generated docs-api:themes/ghost-date-picker-input begin -->
+
+<!-- Source: packages/themes/manifests/ghost-date-picker-input.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds these to the headless `GhostDatePickerInput` API, which it forwards:
+
+| Prop    | Type                   | Default | Description                                                                      |
+| ------- | ---------------------- | ------- | -------------------------------------------------------------------------------- |
+| `block` | `boolean`              | `false` | Take the width that is left in the container instead of the width of a date.     |
+| `size`  | `'sm' \| 'md' \| 'lg'` | `"md"`  | Control size. The default omits data-size so CSS can treat a missing hook as md. |
+
+<!-- @generated docs-api:themes/ghost-date-picker-input end -->
+
 ### `GhostDatePickerTrigger`
 
 <!-- @generated docs-api:vue/ghost-date-picker-trigger begin -->
@@ -506,6 +541,18 @@ development, passing them logs [GHOST124](../warnings.md#ghost124).
 | `default` | —          | Visible trigger content. Defaults to a decorative calendar icon. |
 
 <!-- @generated docs-api:vue/ghost-date-picker-trigger end -->
+
+<!-- @generated docs-api:themes/ghost-date-picker-trigger begin -->
+
+<!-- Source: packages/themes/manifests/ghost-date-picker-trigger.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds these to the headless `GhostDatePickerTrigger` API, which it forwards:
+
+| Prop   | Type                   | Default | Description                                                                      |
+| ------ | ---------------------- | ------- | -------------------------------------------------------------------------------- |
+| `size` | `'sm' \| 'md' \| 'lg'` | `"md"`  | Control size. The default omits data-size so CSS can treat a missing hook as md. |
+
+<!-- @generated docs-api:themes/ghost-date-picker-trigger end -->
 
 ### `GhostDatePickerContent` {#content-api}
 

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostSelectContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Floating listbox surface. Focus moves onto its options while it is open; the trigger names it.",
   "summary": "Popup list of options for the select.",
   "relations": {

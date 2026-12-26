@@ -35,7 +35,8 @@ Configure the module under the `ghostvue` key.
 | `components`  | `'headless'` | `'headless'`: tags resolve to `@ghostvue/vue`. `'themed'`: tags resolve to `@ghostvue/themes`. `false`: none.                                                                |
 | `composables` | `true`       | Auto-import the `useGhost*` composables from `@ghostvue/vue`.                                                                                                                |
 | `css`         | `[]`         | Theme stylesheets to inject: any of `'default'`, `'calm'`, `'vibrant'`, `'mono'`, `'tokens'` (`@ghostvue/themes/*.css`). `'auto'`: [only what the app uses](#nuxt-css-auto). |
-| `theme`       | none         | `{ palette, mode, density }`: [theme attributes](#nuxt-theme) in the server HTML.                                                                                            |
+| `links`       | `false`      | `true`: `GhostLink`s inside the app [use `NuxtLink`](#nuxt-links).                                                                                                           |
+| `theme`       | none         | `{ palette, mode, density, colorMode }`: [theme attributes](#nuxt-theme) in the server HTML. `colorMode: true`: [the visitor's choice](#nuxt-color-mode).                    |
 
 ### Themed components and CSS (opt-in)
 
@@ -93,7 +94,8 @@ not flash in other colors:
 | `mode`    | `data-ghost-mode`     | `'light'`, `'dark'`                          |
 | `density` | `data-ghost-density`  | `'compact'`, `'comfortable'`, `'spacious'`   |
 
-- Without `mode`, the page follows the visitor's system. Without `density`, it
+- Without `mode`, the page follows the visitor's system. For a choice your app
+  stores, see [color mode](#nuxt-color-mode). Without `density`, it
   has the palette's own.
 - Classes and attributes you set in `app.head.htmlAttrs` stay. If you set one of
   these attributes there, your value wins and the module logs a warning.
@@ -111,6 +113,52 @@ not flash in other colors:
   page background, text color and font, and the
   [opt-in recipes](./themes/default.md#recipe-imports), such as the data grid's,
   do nothing without it.
+
+#### Color mode {#nuxt-color-mode}
+
+The server does not know which mode a visitor picked last time. The
+[`@nuxtjs/color-mode`](https://color-mode.nuxtjs.org) module stores the choice and
+applies it before the first paint. `colorMode: true` makes it write
+`data-ghost-mode`:
+
+```bash
+pnpm add @nuxtjs/color-mode
+```
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['@ghostvue/nuxt', '@nuxtjs/color-mode'],
+  ghostvue: {
+    components: 'themed',
+    css: 'auto',
+    theme: { palette: 'calm', colorMode: true },
+  },
+})
+```
+
+```vue
+<script setup lang="ts">
+const colorMode = useColorMode()
+</script>
+
+<template>
+  <GhostSegmentedControl v-model="colorMode.preference" aria-label="Color mode">
+    <GhostSegmentedControlItem value="light">Light</GhostSegmentedControlItem>
+    <GhostSegmentedControlItem value="dark">Dark</GhostSegmentedControlItem>
+    <GhostSegmentedControlItem value="system">System</GhostSegmentedControlItem>
+  </GhostSegmentedControl>
+</template>
+```
+
+- Change the mode through `useColorMode().preference`, not on the element. The
+  module would not know about it and would write its own value again.
+- Version 4 of `@nuxtjs/color-mode` is required, in any order in `modules`. The
+  build stops when it is missing.
+- GhostVue only sets its `dataValue` option. The build stops when your app sets
+  another one. Storage, the default and a mode forced per page work as that module
+  documents.
+- Do not use it together with `theme.mode`, which is one fixed mode for everyone.
 
 #### Which component a tag is
 
@@ -135,6 +183,35 @@ Resolution is explicit and one layer per tag:
 - Opting in without `@ghostvue/themes` installed fails the build with an
   install hint, and unknown modes or stylesheet names fail with the accepted
   values.
+
+### Links {#nuxt-links}
+
+`GhostLink` renders a plain `<a>`, which reloads the page. With `links: true`,
+links inside your app use `NuxtLink`:
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['@ghostvue/nuxt'],
+  ghostvue: { links: true },
+})
+```
+
+```vue
+<GhostLink href="/settings">Settings</GhostLink>
+<GhostLink href="/files/plan.pdf" as="a">Plan</GhostLink>
+```
+
+- It applies to each `href` that starts with `/`, but not with `//`. Links with
+  `as`, `external`, `target`, `download` or `disabled` stay as they are.
+- A file or a server route also starts with `/`. Give such a link `as="a"`, or
+  Nuxt looks for a page with that address.
+- `NuxtLink` adds `app.baseURL`, so leave it out of `href`. A link with `as="a"`
+  needs the complete address.
+- A [config provider](./components/config-provider.md#links) with its own
+  `resolveLink` wins. If your app calls `provideGhostConfig` for the whole
+  application in a Nuxt plugin, that call replaces the one of `links: true`. Leave
+  the option off and set `resolveLink` there.
 
 ### Themed imports in headless mode
 

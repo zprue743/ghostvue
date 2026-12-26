@@ -601,6 +601,45 @@ test.describe('Billing & Invoices showcase', () => {
     await expectNoAxeViolations(page, { include: '.billing-inspector' })
   })
 
+  test('keeps the drawer and dialog actions in view in a low window', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const table = await openBilling(page, docsUrl)
+    await page
+      .getByRole('searchbox', { name: 'Search invoices' })
+      .fill('INV-1050')
+    await table.getByRole('button', { name: 'INV-1050', exact: true }).click()
+    await page.setViewportSize({ width: 1024, height: 500 })
+    const drawer = page.getByRole('dialog', { name: 'Invoice INV-1050' })
+    const close = drawer.getByRole('button', { name: 'Close', exact: true })
+    await expect(close).toBeFocused()
+
+    // The body before the footer holds only text and scrolls with the keys.
+    await page.keyboard.press('Shift+Tab')
+    const body = drawer.getByRole('region', { name: 'Invoice details' })
+    await expect(body).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(
+      drawer.getByRole('heading', { name: 'Activity' }),
+    ).toBeInViewport()
+    await expect(
+      drawer.getByRole('heading', { name: 'Invoice INV-1050' }),
+    ).toBeInViewport({ ratio: 1 })
+    const refund = drawer.getByRole('button', { name: 'Issue refund' })
+    await expect(refund).toBeInViewport({ ratio: 1 })
+
+    await refund.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Refund INV-1050?' })
+    await expect(
+      dialog.getByRole('form', { name: 'Refund details' }),
+    ).toBeVisible()
+    await expect(
+      dialog.getByRole('button', { name: 'Confirm refund' }),
+    ).toBeInViewport({ ratio: 1 })
+  })
+
   test('offers one footer action for each invoice status', async ({
     page,
     docsUrl,
@@ -622,7 +661,7 @@ test.describe('Billing & Invoices showcase', () => {
       await expect(drawer).toBeHidden()
     }
     const footer = (drawer: ReturnType<typeof page.getByRole>) =>
-      drawer.locator('.billing-inspector__footer').getByRole('button')
+      drawer.locator('[data-part="footer"]').getByRole('button')
 
     // Paid: refund.
     let drawer = await open('INV-1050')

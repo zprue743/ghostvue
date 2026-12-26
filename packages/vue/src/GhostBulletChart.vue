@@ -340,7 +340,9 @@ if (process.env.NODE_ENV !== 'production') {
           <tfoot v-if="foot.length > 0">
             <tr v-for="(row, index) in foot" :key="index" v-bind="row.attrs">
               <th scope="row">{{ row.name }}</th>
-              <td>{{ row.value }}</td>
+              <td>
+                <span dir="auto">{{ row.value }}</span>
+              </td>
             </tr>
           </tfoot>
         </table>

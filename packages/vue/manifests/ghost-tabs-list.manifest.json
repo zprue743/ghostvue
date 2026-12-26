@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTabsList",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Tab list part of GhostTabs. Renders `role=\"tablist\"` with `aria-orientation` and owns roving focus among its `GhostTabsTrigger` children. Name it with `aria-label` or `aria-labelledby`.",
   "summary": "Row of tabs that switch between panels.",
   "relations": {

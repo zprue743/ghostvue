@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTabs",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrappers around headless GhostTabs, GhostTabsList, GhostTabsTrigger, and GhostTabsContent. Importing from @ghostvue/themes loads the default tab strip and panel stylesheet.",
   "summary": "Styled tabs and panels.",
   "relations": {

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCommandPaletteList",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "In-flow listbox inside the content (no portal or floating positioning). Labelled by the input, aria-busy while loading, and drops the listbox role while empty and not loading. Pressing its chrome keeps focus on the input.",
   "summary": "List of commands that match the search.",
   "relations": {
@@ -27,7 +27,7 @@
       "name": "default",
       "receivesBindings": false,
       "props": [],
-      "description": "Primary content."
+      "description": "Commands, groups, and separators."
     }
   ],
   "exposed": [
@@ -35,19 +35,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "host": {

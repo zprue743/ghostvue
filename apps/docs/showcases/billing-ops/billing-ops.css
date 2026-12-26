@@ -80,8 +80,7 @@
     var(--ghost-border-default);
 }
 
-.billing-workspace__heading,
-.billing-refund__actions {
+.billing-workspace__heading {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -391,18 +390,15 @@
 /*
  * The theme's side panel is 42ch wide. The invoice view widens it so a line
  * description and its amount share a row, and phones still keep the inset
- * the theme leaves beside the panel. A flex column lets the footer sit at the
- * bottom edge when the invoice is short and stick there when it scrolls.
+ * the theme leaves beside the panel.
  */
 .billing-inspector {
-  display: flex;
-  flex-direction: column;
   inline-size: min(calc(100dvw - 2 * var(--ghost-space-inset-lg)), 34rem);
-  padding-block-end: 0;
 }
 
-.billing-inspector > * {
-  flex: none;
+.billing-inspector__body {
+  display: grid;
+  gap: var(--ghost-space-gap-md);
 }
 
 .billing-inspector p {
@@ -575,32 +571,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/*
- * The footer spans the panel's full width and sticks to its bottom edge, so
- * Close and the status action stay in reach on a long invoice.
- */
-.billing-inspector__footer {
-  position: sticky;
-  inset-block-end: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--ghost-space-gap-sm);
-  margin-block-start: auto;
-  margin-inline: calc(-1 * var(--ghost-space-inset-lg));
-  padding: var(--ghost-space-inset-md) var(--ghost-space-inset-lg);
-  border-block-start: var(--ghost-border-hairline-width) solid
-    var(--ghost-border-default);
-  background: var(--ghost-elevation-4-bg);
-}
-
 .billing-refund form {
   display: grid;
   gap: var(--ghost-space-gap-sm);
-}
-
-.billing-refund__actions {
-  justify-content: end;
 }
 
 /*
@@ -862,12 +835,5 @@
 
 .billing-email form {
   display: grid;
-  gap: var(--ghost-space-gap-sm);
-}
-
-.billing-email__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: end;
   gap: var(--ghost-space-gap-sm);
 }

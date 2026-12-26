@@ -24,6 +24,12 @@ See [choice cards](/components/choice-card) for when to use them, naming, and th
 
 `class`, `style`, and `data-visual-state` stay on the card root. Every other attribute and listener goes to the inner checkbox, with the same `name` and `form` rules as any member. Card content must be phrasing content with no links or buttons, because the card is a `<label>`. The card's accessible name is its default slot text, and the `description` slot is its accessible description. A consumer `aria-labelledby` replaces the generated name; a consumer `aria-describedby` is added after the description.
 
+## In a row {#row}
+
+<GhostExample id="checkbox-group/row" />
+
+A checkbox group has no arrow keys, so a direction is layout only. The theme's column has no specificity: a class with `flex-flow: row wrap` wins. The reading and Tab order stay the order in the page.
+
 ## Forms and native reset
 
 <GhostExample id="checkbox-group/form" />
@@ -37,6 +43,15 @@ An external `form` attribute on the group root or on a member checkbox is consum
 <GhostExample id="checkbox-group/field" />
 
 Set `invalid` on `GhostCheckboxGroup` (or spread `GhostFieldControl` slot props onto the root) to expose `aria-invalid="true"` and `data-state="invalid"` on the group root and link error copy with `aria-describedby`. Member checkboxes do not receive `aria-invalid` from the group unless you pass it to an individual option.
+
+## Choose at least one {#at-least-one}
+
+<GhostExample id="checkbox-group/at-least-one" />
+
+`required` on a checkbox means that this one box must be checked, and neither HTML nor ARIA has a word for a whole group. With a schema on [`GhostForm`](./form.md), check the length of the array and show the error on the group. Without one, let the first checkbox that isn't disabled carry the browser's own check, as above: `setCustomValidity` stops an empty submit, focuses that checkbox and shows your text.
+
+- Say in the legend that a choice is needed.
+- Clear the message in the cleanup. When another checkbox becomes the first, the old one would otherwise block a valid form.
 
 ## Array model and ordering
 

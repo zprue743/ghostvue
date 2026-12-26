@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostComboboxContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Floating listbox surface. Focus stays in the input while it is open; the input names it.",
   "summary": "Popup list of suggestions under the combobox input.",
   "relations": {

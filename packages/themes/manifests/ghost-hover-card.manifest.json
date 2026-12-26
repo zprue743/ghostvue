@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostHoverCard",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostHoverCard, GhostHoverCardTrigger, and GhostHoverCardContent.",
   "summary": "Styled hover preview card.",
   "relations": {

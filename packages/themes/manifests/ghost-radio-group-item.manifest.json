@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostRadioGroupItem",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostRadioGroupItem radio with the default ring and dot styles.",
   "summary": "Styled radio button.",
   "relations": {

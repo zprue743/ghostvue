@@ -1,4 +1,4 @@
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import {
   createSSRApp,
   defineComponent,
@@ -406,6 +406,88 @@ describe('GhostFileUpload intake', () => {
     expect(announcer.element.firstElementChild).not.toBe(firstChild)
     wrapper.unmount()
   })
+})
+
+describe('GhostFileUpload addFiles', () => {
+  const limits = { accept: '.txt', maxFileSize: 10, maxFiles: 2 }
+  const batch = () => [
+    file('a.txt'),
+    file('large.txt', 11),
+    file('b.txt'),
+    file('picture.png'),
+    file('c.txt'),
+  ]
+
+  it.each(['slot', 'template ref'])(
+    'adds files from the %s through every check in one step',
+    async (source) => {
+      let slot: GhostFileUploadSlotProps | undefined
+      const wrapper = mount(GhostFileUpload, {
+        props: limits,
+        attachTo: document.body,
+        slots: {
+          default: (props: GhostFileUploadSlotProps) => {
+            slot = props
+            return renderParts(props)
+          },
+        },
+      })
+      const target =
+        source === 'slot'
+          ? slot
+          : (wrapper.vm as unknown as GhostFileUploadExposed)
+
+      target?.addFiles(batch())
+      await flushPromises()
+
+      const updates = wrapper.emitted<[File[]]>('update:modelValue')
+      expect(updates).toHaveLength(1)
+      expect(updates?.[0]?.[0].map((added) => added.name)).toEqual([
+        'a.txt',
+        'b.txt',
+      ])
+      const rejects = wrapper.emitted<[{ reason: string }[]]>('reject')
+      expect(rejects).toHaveLength(1)
+      expect(rejects?.[0]?.[0].map(({ reason }) => reason)).toEqual([
+        'file-too-large',
+        'file-type',
+        'too-many-files',
+      ])
+      expect(wrapper.get('[role="status"]').text()).toMatch(/^2 files added\./)
+    },
+  )
+
+  it.each(['prop', 'fieldset'])(
+    'does nothing while disabled by a %s',
+    async (by) => {
+      const upload = ref<GhostFileUploadExposed | null>(null)
+      const onUpdate = vi.fn()
+      const onReject = vi.fn()
+      const wrapper = mount(
+        () =>
+          h('fieldset', { disabled: by === 'fieldset' }, [
+            h(
+              GhostFileUpload,
+              {
+                ref: upload,
+                ...limits,
+                disabled: by === 'prop',
+                'onUpdate:modelValue': onUpdate,
+                onReject,
+              },
+              { default: renderParts },
+            ),
+          ]),
+        { attachTo: document.body },
+      )
+
+      upload.value?.addFiles(batch())
+      await flushPromises()
+      expect(onUpdate).not.toHaveBeenCalled()
+      expect(onReject).not.toHaveBeenCalled()
+      expect(wrapper.get('[role="status"]').text()).toBe('')
+    },
+  )
 })
 
 describe('GhostFileUpload dropzone', () => {

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostHoverCardContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Positioned floating hover-card surface with role=\"dialog\". After logical close it stays mounted with data-state=\"closed\", inert, and pointer-events: none only while its own CSS exit transition or animation runs (useGhostPresence), then unmounts; focus, dismissal, release immediately.",
   "summary": "Preview card shown while hovering or focusing the trigger.",
   "relations": {

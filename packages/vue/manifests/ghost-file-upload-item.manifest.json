@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostFileUploadItem",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "One list entry (li) for a File. Provides the file to GhostFileUploadItemRemove and registers for the focus-after-removal rule. Item content is consumer-owned.",
   "summary": "One chosen file in the list.",
   "relations": {
@@ -34,7 +34,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     }
   ],
   "host": {

@@ -172,8 +172,8 @@
     "keyboard": {
       "Enter": "On the trigger, opens or closes. In the text field, commits the color and never submits an owning form.",
       "Space": "On the trigger, opens or closes. On a swatch, chooses it.",
-      "ArrowDown": "On the trigger, opens. On a swatch, chooses the next one.",
-      "ArrowUp": "On the trigger, opens. On a swatch, chooses the previous one.",
+      "ArrowDown": "On the trigger, opens. On a slider, takes one away. On a swatch, chooses the next one.",
+      "ArrowUp": "On the trigger, opens. On a slider, adds one. On a swatch, chooses the previous one.",
       "ArrowRight": "On a slider, adds one. Takes one away in RTL. On a swatch, chooses the next one.",
       "ArrowLeft": "On a slider, takes one away. Adds one in RTL. On a swatch, chooses the previous one.",
       "PageUp": "On a slider, adds a tenth of its length.",

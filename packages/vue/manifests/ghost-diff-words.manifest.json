@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostDiffWords",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Text of one GhostDiff line with the words that changed marked, for the line slot of GhostDiff. Compares the line with its counterpart in the other text. Marks nothing for a line without a counterpart, when too little of the line stayed, or for lines longer than 5,000 characters. Renders no root element, so attributes on it are not supported.",
+  "summary": "Marks the changed words inside a line of a diff.",
+  "relations": {
+    "family": "diff",
+    "root": "GhostDiff"
+  },
+  "props": [
+    {
+      "name": "line",
+      "type": "GhostDiffLine",
+      "required": true,
+      "description": "The `line` slot prop of `GhostDiff`.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "word",
+        "description": "<mark> around each changed part of the line. The themed diff gives it a stronger tint of the row's color and an underline."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "diff/changed-words"
+  ],
+  "spec": {
+    "path": "docs/components/diff-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only."
+  }
+}

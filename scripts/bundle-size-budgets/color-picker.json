@@ -5,7 +5,7 @@
     "@ghostvue/themes:GhostColorPickerTrigger": 2300,
     "@ghostvue/vue:GhostColorPicker": 5200,
     "@ghostvue/vue:GhostColorPickerContent": 14100,
-    "@ghostvue/vue:GhostColorPickerPanel": 8400,
+    "@ghostvue/vue:GhostColorPickerPanel": 9400,
     "@ghostvue/vue:GhostColorPickerTrigger": 2100
   }
 }

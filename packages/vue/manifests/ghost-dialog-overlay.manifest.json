@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDialogOverlay",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless modal backdrop overlay for GhostDialog. Renders only when the dialog is open and modal is true; marked aria-hidden=\"true\" and excluded from inert isolation. After logical close it stays mounted with data-state=\"closed\" and pointer-events: none only while its own CSS exit fade runs, then unmounts.",
   "summary": "Dimmed backdrop behind an open dialog.",
   "relations": {

@@ -213,6 +213,10 @@ test.describe('docs FileUpload guide', () => {
       expect(ids).toEqual([
         [LEAD_ID, 'themed'],
         ['file-upload/themed', 'themed'],
+        ['file-upload/paste', 'themed'],
+        ['file-upload/folder', 'themed'],
+        ['file-upload/camera', 'themed'],
+        ['file-upload/preview', 'themed'],
         ['file-upload/page-drop', 'themed'],
         ['file-upload/basic', 'headless'],
       ])

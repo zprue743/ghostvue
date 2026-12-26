@@ -49,6 +49,9 @@ adds an inset top highlight.
   </div>
 </div>
 
+Themed `GhostCard` takes these attributes too. See
+[Elevation and materials](../components/card.md#elevation).
+
 ## Hairline borders
 
 `border.hairline` is an alpha color. `border.hairline.width` is `1px` at 1x and

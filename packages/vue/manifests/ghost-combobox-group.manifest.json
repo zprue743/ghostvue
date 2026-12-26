@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostComboboxGroup",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Groups related options. A GhostComboboxLabel inside it names the group.",
   "summary": "Labelled group of related suggestions.",
   "relations": {

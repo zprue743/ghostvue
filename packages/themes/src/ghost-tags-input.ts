@@ -15,6 +15,12 @@ import {
 
 import type { GhostThemedComponent } from './themed-component'
 
+/**
+ * Height of one row, font size and tag height, read from `control.size.*`.
+ * Omitting it selects `md`, matching a `GhostInput` of the same size.
+ */
+export type GhostTagsInputSize = 'sm' | 'md' | 'lg'
+
 const GhostTagsInputComponent = defineComponent({
   name: 'GhostTagsInput',
   inheritAttrs: false,
@@ -40,6 +46,7 @@ const GhostTagsInputComponent = defineComponent({
       type: Object as PropType<Partial<GhostTagsInputMessages> | undefined>,
       default: undefined,
     },
+    size: { type: String as PropType<GhostTagsInputSize>, default: 'md' },
   },
   emits: {
     'update:modelValue': (value: string[]) => Array.isArray(value),
@@ -56,20 +63,24 @@ const GhostTagsInputComponent = defineComponent({
       },
     } satisfies GhostTagsInputExposed)
 
-    return () =>
-      h(
+    return () => {
+      const { size, ...forwarded } = props
+      return h(
         GhostUnstyledTagsInput,
         {
           ...attrs,
-          ...props,
+          ...forwarded,
           ref: 'inner',
           'data-themed': '',
+          // CSS treats a missing attribute as the default (md).
+          'data-size': size === 'md' ? undefined : size,
           'onUpdate:modelValue': (value: string[]) => {
             emit('update:modelValue', value)
           },
         },
         slots,
       )
+    }
   },
 })
 

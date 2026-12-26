@@ -144,6 +144,11 @@
       "bindingType": "GhostFileUploadSlotProps",
       "props": [
         {
+          "name": "addFiles",
+          "type": "(files: Iterable<File>) => void",
+          "description": "Adds files from any other source, such as a paste, through the same checks and announcement as the picker. Pass all files in one call. No-op when disabled."
+        },
+        {
           "name": "clear",
           "type": "() => void",
           "description": "Empties the list and `rejections`, and announces it."
@@ -188,6 +193,12 @@
     }
   ],
   "exposed": [
+    {
+      "name": "addFiles",
+      "kind": "method",
+      "type": "(files: Iterable<File>) => void",
+      "description": "Same as the slot `addFiles`."
+    },
     {
       "name": "blur",
       "kind": "method",

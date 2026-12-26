@@ -3,6 +3,25 @@ import type { VNode } from 'vue'
 
 export type { GhostDiffLine } from '@ghostvue/core/diff'
 
+/** One run of changed lines, without the unchanged lines around it. */
+export interface GhostDiffHunk {
+  /** Position among the hunks of this diff, from 0. */
+  index: number
+  /** First line it replaces in `before`, 1-based. */
+  beforeStart: number
+  /** Number of lines it removes. 0 for an insertion before `beforeStart`. */
+  beforeCount: number
+  /** First line it brings from `after`, 1-based. */
+  afterStart: number
+  /** Number of lines it adds. 0 for a deletion. */
+  afterCount: number
+}
+
+/** Props of {@link GhostDiffWords}. */
+export interface GhostDiffWordsProps {
+  /** The `line` slot prop of `GhostDiff`. */
+  line: GhostDiffLine
+}
 /** Text overrides for {@link GhostDiff}, merged over the defaults. */
 export interface GhostDiffMessages {
   /** Accessible name of the table and of the scrolling region. */
@@ -83,6 +102,20 @@ export interface GhostDiffSlots {
   line?: (props: {
     /** The line being rendered. */
     line: GhostDiffLine
+  }) => VNode[]
+  /**
+   * Content in a row of its own below a line, such as controls for one change
+   * or comments. Called once per shown line; a line where it renders nothing
+   * gets no row. A component counts as content, so put the `v-if` in the slot.
+   */
+  belowLine?: (props: {
+    /** The line above the row. */
+    line: GhostDiffLine
+    /**
+     * The run of changed lines that ends with this line; `undefined` for every
+     * other line.
+     */
+    hunk: GhostDiffHunk | undefined
   }) => VNode[]
 }
 

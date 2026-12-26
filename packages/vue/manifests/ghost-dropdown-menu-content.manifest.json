@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDropdownMenuContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Floating menu surface that moves focus among its items. Its trigger names it unless the content has its own label.",
   "summary": "The list of actions shown when the menu is open.",
   "relations": {

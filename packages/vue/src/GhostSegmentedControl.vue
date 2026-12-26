@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="Value extends string = string, Deselect extends boolean = false"
+>
 import {
   computed,
   onMounted,
@@ -15,6 +19,7 @@ import {
   resolveSegmentedControlHtmlElement,
   type GhostSegmentedControlElement,
   type GhostSegmentedControlExposed,
+  type GhostSegmentedControlModelValue,
   type GhostSegmentedControlValue,
 } from './ghost-segmented-control'
 import { applySegmentedControlSelectionTabStops } from './sync-toggle-group-selection-tab-stops'
@@ -26,11 +31,16 @@ defineOptions({
   inheritAttrs: false,
 })
 
+// `deselectable` has no default entry, because `false` is not assignable to
+// `Deselect`; Vue still casts an absent Boolean prop to `false`.
 const props = withDefaults(
   defineProps<
     {
       /** Controlled selection. */
-      modelValue?: GhostSegmentedControlValue
+      // The SFC compiler reads the runtime types of this prop and of
+      // `deselectable` from the plain halves of the intersections.
+      // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+      modelValue?: (Value & string) | undefined
       /** Initial selection when `modelValue` is omitted. */
       defaultValue?: GhostSegmentedControlValue
       /**
@@ -46,9 +56,11 @@ const props = withDefaults(
       disabled?: boolean
       /**
        * When false, pressing the active segment keeps it selected (default view
-       * switching).
+       * switching). When true, `update:modelValue` can emit `undefined`.
+       * Defaults to `false`.
        */
-      deselectable?: boolean
+      // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+      deselectable?: Deselect & boolean
     } & /* @vue-ignore */ GhostHostAttributes<'div', 'dir'>
   >(),
   {
@@ -58,16 +70,15 @@ const props = withDefaults(
     dir: undefined,
     as: 'div',
     disabled: false,
-    deselectable: false,
   },
 )
 
 const emit = defineEmits<{
-  'update:modelValue': [value: GhostSegmentedControlValue]
+  'update:modelValue': [value: GhostSegmentedControlModelValue<Value, Deselect>]
 }>()
 
 defineSlots<{
-  default(): unknown
+  default?(): unknown
 }>()
 
 const attrs = useAttrs()
@@ -82,9 +93,15 @@ const group = useGhostSegmentedControl({
   orientation: () => props.orientation,
   dir: () => props.dir,
   disabled: () => props.disabled,
-  deselectable: () => props.deselectable,
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs the cast; ESLint compares only the constraints
+  deselectable: () => props.deselectable as boolean,
   onValueChange: (next) => {
-    emit('update:modelValue', next)
+    // Sound: `next` is only `undefined` when `deselectable` allows it.
+    emit(
+      'update:modelValue',
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs the cast; ESLint compares only the constraints
+      next as GhostSegmentedControlModelValue<Value, Deselect>,
+    )
   },
 })
 

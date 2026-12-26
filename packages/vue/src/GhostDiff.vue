@@ -12,6 +12,8 @@ import {
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
+import { DIFF_VISIBLE_WIDTH, DiffBelowRow } from './diff-below-row'
+import { findDiffHunks } from './diff-hunks'
 import { useConfigMessages } from './ghost-config-provider'
 import type {
   GhostDiffExposed,
@@ -104,6 +106,7 @@ if (process.env.NODE_ENV !== 'production') {
 
 // Two computeds, so changing contextLines does not compare the texts again.
 const diff = computed(() => computeLineDiff(props.before, props.after))
+const hunks = computed(() => findDiffHunks(diff.value.lines))
 const rows = computed(() =>
   toLineDiffRows(
     diff.value.lines,
@@ -137,6 +140,12 @@ const TABLE_STYLE: CSSProperties = {
   '-webkit-user-select': 'none',
   userSelect: 'none',
 }
+// Content below a line may be wider than short code, so the table fills the
+// viewport for it. A diff without that slot keeps the width of its lines. Not a
+// computed: `slots` is not reactive, and the slot can come and go.
+const tableStyle = (): CSSProperties =>
+  slots.belowLine ? { ...TABLE_STYLE, minWidth: '100%' } : TABLE_STYLE
+
 // A blank line also holds a `<br>`: browsers leave a row with nothing to select
 // out of a copied selection, and the pasted text would miss that line.
 const textStyle = computed((): CSSProperties => ({
@@ -163,12 +172,14 @@ const table = useTemplateRef<HTMLElement>('table')
  */
 const overflow = shallowRef<'none' | 'horizontal'>('none')
 const tabStop = shallowRef(false)
+const visibleWidth = shallowRef<number>()
 let resizeObserver: ResizeObserver | undefined
 let mutationObserver: MutationObserver | undefined
 let frame = 0
 
 function measure(): void {
   const element = viewport.value
+  visibleWidth.value = element?.clientWidth
   overflow.value =
     element && measureScrollOverflow(element, 'horizontal') === 'horizontal'
       ? 'horizontal'
@@ -217,6 +228,14 @@ onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   mutationObserver?.disconnect()
 })
+
+const viewportStyle = (): CSSProperties =>
+  slots.belowLine && visibleWidth.value !== undefined
+    ? {
+        ...VIEWPORT_STYLE,
+        [DIFF_VISIBLE_WIDTH]: `${String(visibleWidth.value)}px`,
+      }
+    : VIEWPORT_STYLE
 
 const rootBindings = computed(() => ({
   ...attrs,
@@ -269,13 +288,13 @@ defineExpose<GhostDiffExposed>({
       v-if="hasChanges"
       ref="viewport"
       v-bind="viewportBindings"
-      :style="VIEWPORT_STYLE"
+      :style="viewportStyle()"
     >
       <table
         ref="table"
         data-part="table"
         :aria-label="label"
-        :style="TABLE_STYLE"
+        :style="tableStyle()"
       >
         <thead>
           <tr>
@@ -322,6 +341,13 @@ defineExpose<GhostDiffExposed>({
                 /></code>
               </td>
             </tr>
+            <DiffBelowRow v-if="row.kind === 'line' && slots.belowLine">
+              <slot
+                name="belowLine"
+                :line="row.line"
+                :hunk="hunks.get(row.line)"
+              />
+            </DiffBelowRow>
           </template>
         </tbody>
       </table>

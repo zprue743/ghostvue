@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostSelect",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostSelect trigger and listbox surfaces using semantic --ghost-* tokens.",
   "summary": "Styled select with trigger and option list.",
   "relations": {

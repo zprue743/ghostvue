@@ -4,11 +4,14 @@
   "name": "GhostDiff",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless diff of two texts. Compares them line by line without a dependency and renders a native table with old and new line numbers, a sign with a text equivalent for each added or removed line, a few unchanged lines around each change, and a marker for each skipped run. Lines that differ only in their line ending are reported in a note. The line slot takes markup from the consumer's highlighter; there is no v-html and no bundled highlighter.",
+  "description": "Headless diff of two texts. Compares them line by line without a dependency and renders a native table with old and new line numbers, a sign with a text equivalent for each added or removed line, a few unchanged lines around each change, and a marker for each skipped run. Lines that differ only in their line ending are reported in a note. The line slot takes markup from the consumer's highlighter; there is no v-html and no bundled highlighter. GhostDiffWords goes into it to mark the changed words. The belowLine slot places content between lines, such as controls for one change or comments.",
   "summary": "Added and removed lines between two texts, with context.",
   "relations": {
     "family": "diff",
-    "root": "GhostDiff"
+    "root": "GhostDiff",
+    "members": [
+      "GhostDiffWords"
+    ]
   },
   "props": [
     {
@@ -65,6 +68,23 @@
       "receivesBindings": false,
       "props": [],
       "description": "Controls for the whole diff, after the summary in the header."
+    },
+    {
+      "name": "belowLine",
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "hunk",
+          "type": "GhostDiffHunk | undefined",
+          "description": "The run of changed lines that ends with this line; `undefined` for every other line."
+        },
+        {
+          "name": "line",
+          "type": "GhostDiffLine",
+          "description": "The line above the row."
+        }
+      ],
+      "description": "Content in a row of its own below a line, such as controls for one change or comments. Called once per shown line; a line where it renders nothing gets no row. A component counts as content, so put the `v-if` in the slot."
     },
     {
       "name": "line",
@@ -175,7 +195,15 @@
       },
       {
         "name": "text",
-        "description": "<code> with translate=no that holds the line's text or the line slot. The only selectable content of the table."
+        "description": "<code> with translate=no that holds the line's text or the line slot. With the content of belowLine, the only selectable content of the table."
+      },
+      {
+        "name": "below-row",
+        "description": "Table row under a line, there only while the belowLine slot renders something."
+      },
+      {
+        "name": "below",
+        "description": "Cell across all columns with the belowLine slot. Its content stays at the start of the visible area while the lines scroll sideways."
       }
     ],
     "states": [],
@@ -209,7 +237,7 @@
     "role": "table",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
     "keyboard": {
-      "Tab": "Moves through header actions, then the viewport when it is a tab stop, or controls in the line slot.",
+      "Tab": "Moves through header actions, then the viewport when it is a tab stop, or controls in the line and belowLine slots.",
       "Shift+Tab": "Moves through the same stops in reverse.",
       "ArrowLeft": "Native scrolling of the focused viewport.",
       "ArrowRight": "Native scrolling of the focused viewport."

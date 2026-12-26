@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostComboboxOption",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "One selectable option. The input points at it with aria-activedescendant while it is highlighted.",
   "summary": "One suggestion people can choose.",
   "relations": {

@@ -551,8 +551,8 @@ the viewport.
 - Find in page cannot reveal matches on clipped lines until the sample is
   expanded.
 - How an embedded webview shows the fallback selection (handles, Copy menu)
-  varies; it is part of the manual checks recorded before the component
-  leaves `experimental`.
+  varies; it is part of the manual checks required before the component can
+  become `stable`.
 - No line numbers, line highlighting, diff markers, word wrap or file tabs.
   Compose `GhostTabs` around several blocks for tabs, as in
   [Switch between files](#files).

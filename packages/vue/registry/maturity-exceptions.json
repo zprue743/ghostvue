@@ -1,0 +1,40 @@
+{
+  "exceptions": [
+    {
+      "package": "@ghostvue/vue",
+      "component": "GhostCalendarCell",
+      "status": "experimental",
+      "reason": "GhostCalendarGrid renders the cells, and no example renders this part itself, so its own props and slot have no example evidence. Raise it when an example composes a cell."
+    },
+    {
+      "package": "@ghostvue/vue",
+      "component": "GhostContextMenuGroup",
+      "status": "experimental",
+      "reason": "No example renders a grouped context menu, so beta's example rule is not met. Raise it when one does."
+    },
+    {
+      "package": "@ghostvue/vue",
+      "component": "GhostMenubarGroup",
+      "status": "experimental",
+      "reason": "No example renders a grouped menubar menu, so beta's example rule is not met. Raise it when one does."
+    },
+    {
+      "package": "@ghostvue/vue",
+      "component": "GhostSegmentedControlIndicator",
+      "status": "experimental",
+      "reason": "GhostSegmentedControl renders the indicator, and no example renders this part itself, so its own use has no example evidence. Raise it when an example composes one."
+    },
+    {
+      "package": "@ghostvue/vue",
+      "component": "GhostSelectGroup",
+      "status": "experimental",
+      "reason": "No example renders grouped options, so beta's example rule is not met. Raise it together with GhostSelectLabel when one does."
+    },
+    {
+      "package": "@ghostvue/vue",
+      "component": "GhostSelectLabel",
+      "status": "experimental",
+      "reason": "No example renders grouped options, so beta's example rule is not met. Raise it together with GhostSelectGroup when one does."
+    }
+  ]
+}

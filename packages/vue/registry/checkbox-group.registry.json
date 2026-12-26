@@ -44,6 +44,18 @@
       "layer": "themed"
     },
     {
+      "id": "checkbox-group/at-least-one",
+      "title": "Choose at least one",
+      "description": "Delivery days where the browser stops an empty group, also when the first option is removed or disabled.",
+      "layer": "themed"
+    },
+    {
+      "id": "checkbox-group/row",
+      "title": "Options in a row",
+      "description": "Status filters in a row that wraps on a narrow screen.",
+      "layer": "themed"
+    },
+    {
       "id": "checkbox-group/field",
       "title": "Error state",
       "description": "Group-level invalid state and error text linked via aria-describedby.",

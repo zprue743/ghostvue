@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDatePickerCalendar",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Binds GhostCalendar to the picker: display-only committed value or pending range anchor, select-driven commits, and a default header and grid.",
   "summary": "Calendar inside the date picker for choosing dates.",
   "relations": {

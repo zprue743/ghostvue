@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDatePickerInput",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Native text input for one picker value (single, start, or end). Preserves draft text, commits on Enter or blur, and links the format hint and errors.",
   "summary": "Text field for typing a date.",
   "relations": {

@@ -260,6 +260,28 @@ describe('two axes', () => {
     }
   })
 
+  it('has two ticks at least on both axes of a plot too short for a step', () => {
+    const axis = (min: number, max: number, domain?: [number, number]) => ({
+      extent: { min, max, integers: true },
+      domain,
+    })
+    for (const [bars, lines] of [
+      [axis(0, 42), axis(-7, 9)],
+      [axis(-42, 0), axis(0, 9)],
+      [axis(-13, 170), axis(-3, 9)],
+      // Nothing to show on the second axis, which follows the first.
+      [axis(-9, 1, [-10, 2]), axis(0, 0)],
+      [axis(-1, 9, [-2, 10]), axis(0, 0)],
+    ] as const) {
+      for (const { ticks, domain } of comboScales([bars, lines], 100, 2)) {
+        expect(ticks).toContain(0)
+        expect(ticks.length).toBeGreaterThan(1)
+        expect(Math.min(...ticks)).toBeGreaterThanOrEqual(domain[0])
+        expect(Math.max(...ticks)).toBeLessThanOrEqual(domain[1])
+      }
+    }
+  })
+
   it('says when it extends a fixed domain, and only then', () => {
     const flags = (...args: Parameters<typeof scales>) =>
       scales(...args).map(({ extended }) => extended)

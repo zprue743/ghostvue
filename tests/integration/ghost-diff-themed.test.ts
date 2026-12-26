@@ -5,6 +5,7 @@ import { h } from 'vue'
 import {
   GhostDiff,
   type GhostDiffExposed,
+  type GhostDiffHunk,
   type GhostDiffLine,
 } from '../../packages/themes/src/ghost-diff'
 
@@ -34,6 +35,8 @@ describe('themed GhostDiff', () => {
       slots: {
         actions: () => h('button', 'Accept'),
         line: ({ line }: { line: GhostDiffLine }) => h('mark', line.text),
+        belowLine: ({ hunk }: { hunk: GhostDiffHunk | undefined }) =>
+          hunk ? h('p', `Change ${String(hunk.index)}`) : [],
       },
     })
     expect(wrapper.get('[data-part="title"]').text()).toBe('a.ts')
@@ -44,6 +47,7 @@ describe('themed GhostDiff', () => {
       'x',
     ])
     expect(wrapper.get('button').text()).toBe('Accept')
+    expect(wrapper.get('[data-part="below"]').text()).toBe('Change 0')
 
     const exposed = wrapper.vm as unknown as GhostDiffExposed
     expect(exposed.element).toBe(wrapper.get('.ghost-diff').element)

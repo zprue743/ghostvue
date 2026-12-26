@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostMenubarContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Floating menu surface for one top-level trigger. The trigger names it unless the content has its own label.",
   "summary": "The list of actions shown under a menubar menu.",
   "relations": {

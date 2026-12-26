@@ -55,7 +55,7 @@ defines a small stand-in so it runs on its own.
 
 To do this for every link of an application, set `resolveLink` on a
 [config provider](./config-provider.md#links). It applies to links that have no
-`as`.
+`as`. In a Nuxt app, [`links: true`](../auto-imports.md#nuxt-links) does it.
 
 `as` is a type parameter, so with `vueCompilerOptions.strictTemplates` the
 target's props are checked: `<GhostLink :as="RouterLink" to="/settings">`

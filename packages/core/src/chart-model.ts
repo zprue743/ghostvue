@@ -254,6 +254,9 @@ export interface ChartExtent {
  * tick must be above the previous one: near the limits of floating point (a
  * domain such as [1, 1 + EPSILON], or an index beyond the safe integers) a step
  * can stop moving the value, and an unbounded loop would hang render or SSR.
+ *
+ * A short plot has steps so large that a domain can hold one multiple or none.
+ * One tick gives no scale, so the end farthest from it is added, or both ends.
  */
 export function ticksBetween(low: number, high: number, step: number) {
   const ticks: number[] = []
@@ -264,7 +267,9 @@ export function ticksBetween(low: number, high: number, step: number) {
     if (tick > high + step * 1e-9 || tick <= (ticks[i - 1] ?? -Infinity)) break
     ticks.push(tick)
   }
-  return ticks
+  if (ticks.length > 1) return ticks
+  const [only = low] = ticks
+  return only - low > high - only ? [low, only] : [only, high]
 }
 
 /** Intervals between ticks that fit into `length` pixels. */
