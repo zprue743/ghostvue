@@ -18,7 +18,7 @@ type PublicProps<C> = C extends abstract new (...args: any) => {
 
 /**
  * Components that render no element of their own (providers and roots that
- * render only their slot, and portals). Vue has nowhere to put fallthrough
+ * render only their slot, portals, and the text of a line). Vue has nowhere to put fallthrough
  * attributes, so their public type does not admit them.
  */
 type Renderless =
@@ -34,6 +34,7 @@ type Renderless =
   | 'GhostDatePickerCalendar'
   | 'GhostDateTimePicker'
   | 'GhostDialog'
+  | 'GhostDiffWords'
   | 'GhostDrawer'
   | 'GhostDropdownMenu'
   | 'GhostFieldControl'

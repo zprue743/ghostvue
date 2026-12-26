@@ -11,6 +11,7 @@ import {
 } from 'vue'
 
 import * as themed from '../../packages/themes/src/index'
+import { DiffBelowRow } from '../../packages/vue/src/diff-below-row'
 import * as headless from '../../packages/vue/src/index'
 
 import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
@@ -96,17 +97,18 @@ for (const [name, value] of Object.entries(themed) as [string, unknown][]) {
 }
 
 /*
- * Internal SFCs (shared menu bases, overlay shells) render parts on behalf of
- * the exported component that uses them, so the creator chain walks through
- * them. Any other non-exported component is consumer code and ends the chain.
+ * Internal SFCs (shared menu bases, overlay shells) and the function component
+ * of the diff render parts on behalf of the exported component that uses them,
+ * so the creator chain walks through them. Any other non-exported component is consumer code and ends the chain.
  */
-const libraryTypes = new Set<unknown>(
-  Object.values(
+const libraryTypes = new Set<unknown>([
+  DiffBelowRow,
+  ...Object.values(
     import.meta.glob<{ default: Component }>('../../packages/vue/src/*.vue', {
       eager: true,
     }),
   ).map((module) => module.default),
-)
+])
 
 function namesOf(value: unknown): string[] {
   if (!Array.isArray(value)) return []

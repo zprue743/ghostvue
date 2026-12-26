@@ -1,10 +1,7 @@
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
-
 import type { Locator, Page } from '@playwright/test'
 
-import { defineTheme } from '../../packages/themes/scripts/lib/define-theme.js'
 import { paintedColor } from '../support/painted-color'
+import { palettes, paletteCss, themeName } from '../support/palettes'
 import { expect, playgroundTest as test } from '../support/playground'
 import { wcagContrastRatio } from '../support/wcag-contrast'
 
@@ -15,29 +12,8 @@ import { wcagContrastRatio } from '../support/wcag-contrast'
  * what the browser composes, on the shipped palettes and three brand colors
  * that pass every token pair but failed here.
  */
-const palettes = [
-  'default',
-  'calm',
-  'vibrant',
-  'mono',
-  '#0f766e',
-  '#767676',
-  '#e11d48',
-] as const
 const modes = ['light', 'dark'] as const
 const tones = ['accent', 'neutral', 'danger'] as const
-
-async function paletteCss(palette: (typeof palettes)[number]): Promise<string> {
-  if (palette.startsWith('#')) {
-    return defineTheme({ name: 'brand', primary: palette }).css
-  }
-  // The page already loads the default palette.
-  if (palette === 'default') return ''
-  return readFile(
-    resolve(process.cwd(), `packages/themes/src/generated/${palette}.css`),
-    'utf8',
-  )
-}
 
 /** Text contrast on the surface, the fill and the state layer together. */
 async function textContrast(control: Locator): Promise<number> {
@@ -95,7 +71,7 @@ test.describe('Rendered contrast of soft, outline and ghost treatments', () => {
             element.setAttribute('data-ghost-theme', theme)
             element.setAttribute('data-ghost-mode', value)
           },
-          [palette.startsWith('#') ? 'brand' : palette, mode] as const,
+          [themeName(palette), mode] as const,
         )
 
         for (const tone of tones) {

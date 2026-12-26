@@ -102,6 +102,8 @@ const text = toLineDiffRows(diff.lines).map((row) =>
 component. Pass another number, or `Infinity` for every line, as its second
 argument. [How lines are compared](../components/diff.md#comparison) applies here
 too: `lineEndingChanges` counts the lines that differ only in their line ending.
+The `counterpart` of a changed line is the text it replaces or is replaced by,
+or `null`.
 
 ## Check a board move {#board}
 
