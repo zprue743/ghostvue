@@ -556,7 +556,8 @@ applies even under an ancestor that pins a mode. A `data-ghost-mode` element
 changes only the tokens that differ between light and dark, so it keeps the
 density, touch sizing, and any token overrides it inherits. The order the theme
 stylesheets load in does not matter. The generated rules that reach below a
-host use CSS `@scope` (Chrome and Edge 118, Safari 17.4, Firefox 146).
+host use CSS `@scope` (Chrome and Edge 118, Safari 17.4, Firefox 146). For
+older browsers, see [nested modes without `@scope`](#without-scope).
 
 ```vue
 <div class="ghost-theme">Uses the operating-system preference.</div>
@@ -573,6 +574,28 @@ outline and ghost treatments therefore always have a supported surface.
 Themed instances inherit tokens from a `.ghost-theme` or `data-ghost-mode`
 ancestor. They do not set `color-scheme` themselves, so a dark playground
 region is not forced back to light.
+
+### Nested modes without `@scope` {#without-scope}
+
+An older browser ignores the rules that reach below a theme host. The page stays
+readable and no palette leaks into another, but an element that only sets a mode
+or a density keeps the look of its host:
+
+| Element                                                         | With `@scope`     | Without `@scope`     |
+| --------------------------------------------------------------- | ----------------- | -------------------- |
+| A host: `.ghost-theme` or `data-ghost-theme`, nested or not     | Its own look      | The same             |
+| `data-ghost-mode` or `data-ghost-density` alone, inside a host  | Its own look      | The look of the host |
+| `--ghost-roundness` or `--ghost-motion-intensity` inside a host | Scales the inside | No effect            |
+
+If a nested mode or density must also work there, make the element a host by
+naming its palette:
+
+```html
+<section data-ghost-theme="default" data-ghost-mode="dark">…</section>
+```
+
+A host starts from the palette's own values, so token overrides from outside do
+not reach into it.
 
 ## Customize tokens
 
