@@ -223,6 +223,26 @@ describe('updating budget files', () => {
     })
   })
 
+  it('leaves a failing shared total for a family update to repair', () => {
+    const files = budgetFiles()
+    const results = measured({ [VUE]: 115_000 })
+    const tightened = updateBudgetFiles({
+      files,
+      results,
+      exportFamilies,
+      tighten: true,
+    })
+    expect(tightened['shared']).toEqual(files.shared)
+
+    const repaired = updateBudgetFiles({
+      files: tightened,
+      results,
+      exportFamilies,
+      family: 'button',
+    })
+    expect(combineBudgets(repaired)[VUE]).toBe(125_000)
+  })
+
   it('writes only changed files and removes empty ones', async () => {
     const root = await writeRoot({})
     const files = budgetFiles()

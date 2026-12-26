@@ -292,16 +292,22 @@ export function updateBudgetFiles({
       continue
     }
     if (tighten) {
+      // Leave a failing total alone. Storing its size would hide the growth
+      // that a later update for one family has to record.
+      if (gzipBytes > limit) continue
       const shared = fileNamed(SHARED_BUDGETS)
-      // Never raises a limit; one that already fails keeps failing.
       shared.limits[id] = Math.min(limit, gzipBytes + sharedRoom(gzipBytes))
       shared.sizes = { ...shared.sizes, [id]: gzipBytes }
+      for (const file of Object.values(next)) {
+        file.sharedGrowth = Object.fromEntries(
+          Object.entries(file.sharedGrowth).filter(([key]) => key !== id),
+        )
+      }
     } else if (family && gzipBytes > size) {
       const { sharedGrowth } = fileNamed(family)
       sharedGrowth[id] = (sharedGrowth[id] ?? 0) + gzipBytes - size
     }
   }
-  if (tighten) for (const file of Object.values(next)) file.sharedGrowth = {}
   return next
 }
 
