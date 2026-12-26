@@ -166,10 +166,10 @@ switcher's single Tab stop and arrow keys.
 
 CI runs Chromium in three duration-balanced `browser-shard` jobs (see
 [browser shard balancing](../contributing/ci.md#browser-shard-balancing)) and
-Firefox and WebKit together
-in the single `browser-cross` job from the same pinned Playwright image, which
-already contains all three browsers and their system libraries (skipped on PRs
-whose diff cannot affect cross-browser component behavior). The `browser` check
+Firefox and WebKit in one `browser-cross` job each, all from the same pinned
+Playwright image, which already contains all three browsers and their system
+libraries (skipped on PRs whose diff cannot affect cross-browser component
+behavior). The `browser` check
 merges every report and fails if any leg fails. Locally, `pnpm test:e2e` runs
 all four projects; select one with `--project`, for example
 `pnpm exec playwright test --project=webkit-e2e`. On a host without Firefox or
