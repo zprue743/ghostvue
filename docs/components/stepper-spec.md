@@ -598,7 +598,8 @@ Themed recipe (`@ghostvue/themes`):
 - Triggers are native buttons; tap activates. No gestures.
 - Target size comes from `control.size` tokens (44px under coarse pointers).
 - The narrow-container rule above keeps a five-step horizontal stepper inside
-  a 390px viewport. Apps with long labels can switch to `vertical`.
+  a 320px viewport with 16px margins. Apps with long labels can switch to
+  `vertical`.
 - No virtual keyboard interaction; the stepper has no text input.
 
 ## Performance

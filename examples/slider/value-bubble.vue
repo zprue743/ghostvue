@@ -48,6 +48,7 @@ function position(hour: number): string {
 .hours {
   color: var(--ghost-text-default);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   font-size: var(--ghost-type-size-sm);
   line-height: 1.25rem;
   max-inline-size: 26rem;

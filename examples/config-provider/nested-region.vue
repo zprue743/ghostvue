@@ -80,6 +80,7 @@ const message = shallowRef('No change yet.')
 .storefronts {
   display: grid;
   gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
   inline-size: 100%;
   max-inline-size: 28rem;
 }

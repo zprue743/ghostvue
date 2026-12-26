@@ -114,6 +114,9 @@ size with density through `control.size.*.font` (medium weight `500` on
 | `1` (default)       | Designed radii. `radius.pill` is a capsule.  |
 | between             | Linear scale of each token’s designed value. |
 
+Radio buttons, switch thumbs, slider thumbs and avatars stay round at `0`, and a
+checkbox never gets round enough to look like a radio button.
+
 Set the knob on any subtree. Radius `calc()` is redeclared on descendants so
 a nested `--ghost-roundness` re-evaluates, matching `--ghost-motion-intensity`.
 To change one radius instead of all of them, set its token on a wrapper; see

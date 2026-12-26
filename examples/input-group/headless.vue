@@ -40,6 +40,7 @@ const weight = ref('12.5')
   color: CanvasText;
   display: grid;
   gap: 0.375rem;
+  grid-template-columns: minmax(0, 1fr);
   max-inline-size: 16rem;
 }
 

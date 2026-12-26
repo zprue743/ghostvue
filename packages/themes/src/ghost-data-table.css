@@ -57,6 +57,7 @@
       > :where(label) {
       display: grid;
       gap: var(--ghost-space-gap-xs);
+      grid-template-columns: minmax(0, 1fr);
       color: var(--ghost-surface-fg);
       font-size: var(--ghost-type-size-sm);
     }

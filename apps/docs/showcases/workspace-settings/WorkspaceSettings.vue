@@ -66,8 +66,8 @@ import {
   memberCount,
   regions,
   roles,
-  saveDelayMs,
   seatLimitMax,
+  sendSettings,
   settingsSchema,
   type SavedWorkspaceSettings,
   type WorkspaceSettings,
@@ -133,55 +133,61 @@ function onInvalid({
 }
 
 /*
- * The simulated save in flight, if any. Reset and leaving the page cancel
- * it, so a save the reader discarded can never land afterwards and
- * overwrite the restored values or announce "Settings saved".
+ * The save in flight, if any. Reset and leaving the page cancel it, so a save
+ * the reader discarded can never land afterwards and overwrite the restored
+ * values or announce "Settings saved".
  */
-let pendingSave: { timer: number; settle: () => void } | undefined
+let saving: AbortController | undefined
 
-function cancelPendingSave(): void {
-  if (!pendingSave) return
-  window.clearTimeout(pendingSave.timer)
-  // Settle the waitUntil promise so nothing is left hanging on it.
-  pendingSave.settle()
-  pendingSave = undefined
+function cancelSave(): void {
+  saving?.abort()
+  saving = undefined
+}
+
+type SettingsSubmit = GhostFormSubmitPayload<
+  SavedWorkspaceSettings,
+  WorkspaceSettings
+>
+
+/** Stores the validated `output`, not whatever is typed while the save runs. */
+async function save({ output, setFormErrors }: SettingsSubmit): Promise<void> {
+  const request = new AbortController()
+  saving = request
+  // The file list is replaced, never mutated, so keeping the array is enough.
+  const submittedLogo = logo.value
+  try {
+    await sendSettings(output, request.signal)
+  } catch {
+    if (request.signal.aborted) return
+    // The edits stay in the form, so Save settings tries again with them.
+    setFormErrors(['The settings were not saved. Your changes are still here.'])
+    void announce('Settings not saved. Your changes are still here.')
+    return
+  }
+  // Cancelled at the last moment, or by a request that ignores the signal.
+  if (request.signal.aborted) return
+  saved.value = cloneSettings(output)
+  savedLogo.value = submittedLogo
+  toast({
+    title: 'Settings saved',
+    description: `${output.name} is up to date.`,
+  })
 }
 
 /**
- * Simulated save: no network. `waitUntil` keeps the form submitting (and
- * the Save button in its loading state) until the timer settles, and blocks
- * a second submit meanwhile. It stores the validated `output` captured at
- * submit, not whatever is typed while the save runs.
+ * `waitUntil` keeps the form submitting (and the Save button in its loading
+ * state) until the save settles, and blocks a second submit meanwhile.
  */
-function onSubmit({
-  output,
-  waitUntil,
-}: GhostFormSubmitPayload<SavedWorkspaceSettings, WorkspaceSettings>): void {
+function onSubmit(submit: SettingsSubmit): void {
   showSummary.value = false
   announcement.value = ''
-  cancelPendingSave()
-  // The file list is replaced, never mutated, so keeping the array is enough.
-  const submittedLogo = logo.value
-  waitUntil(
-    new Promise<void>((resolve) => {
-      const timer = window.setTimeout(() => {
-        pendingSave = undefined
-        saved.value = cloneSettings(output)
-        savedLogo.value = submittedLogo
-        toast({
-          title: 'Settings saved',
-          description: `${output.name} is up to date.`,
-        })
-        resolve()
-      }, saveDelayMs)
-      pendingSave = { timer, settle: resolve }
-    }),
-  )
+  cancelSave()
+  submit.waitUntil(save(submit))
 }
 
 /** Runs after `reset()` clears the form's errors and tracking state. */
 function onReset(): void {
-  cancelPendingSave()
+  cancelSave()
   Object.assign(values, cloneSettings(saved.value))
   logo.value = savedLogo.value
   logoRejections.value = []
@@ -189,7 +195,7 @@ function onReset(): void {
   void announce('Changes discarded.')
 }
 
-onBeforeUnmount(cancelPendingSave)
+onBeforeUnmount(cancelSave)
 
 function onLogoChange(next: File[]): void {
   logo.value = next
@@ -229,7 +235,7 @@ function confirmDelete(): void {
     </header>
 
     <GhostForm
-      v-slot="{ fieldErrors, isSubmitting, reset }"
+      v-slot="{ fieldErrors, formErrors, isSubmitting, reset }"
       class="settings-form"
       :schema="settingsSchema"
       :values="values"
@@ -541,6 +547,15 @@ function confirmDelete(): void {
             </li>
           </ul>
         </template>
+      </GhostInlineAlert>
+
+      <!-- The status line below announces this one too. -->
+      <GhostInlineAlert
+        v-if="formErrors.length > 0"
+        class="settings-summary"
+        tone="danger"
+      >
+        <template #message>{{ formErrors.join(' ') }}</template>
       </GhostInlineAlert>
 
       <div class="settings-actions">

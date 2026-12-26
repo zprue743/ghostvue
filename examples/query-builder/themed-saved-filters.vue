@@ -497,6 +497,7 @@ function describeTicket({ workspace, labels }: Ticket): string {
 .qb-saved__header {
   display: grid;
   gap: var(--ghost-space-gap-sm);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* Native text picks up docs prose styles, so each element resets its own. */

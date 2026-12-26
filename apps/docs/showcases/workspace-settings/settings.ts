@@ -229,4 +229,21 @@ export const settingsSchema: StandardSchemaV1<
 }
 
 /** How long the simulated save takes, long enough to see its loading state. */
-export const saveDelayMs = 900
+const saveDelayMs = 900
+
+/**
+ * Stands in for the request that saves the settings, and always succeeds. Yours
+ * sends `settings`, passes `signal` to `fetch`, and throws when it fails.
+ */
+export function sendSettings(
+  _settings: SavedWorkspaceSettings,
+  signal: AbortSignal,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, saveDelayMs)
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer)
+      reject(new DOMException('The save was cancelled.', 'AbortError'))
+    })
+  })
+}

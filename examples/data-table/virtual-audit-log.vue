@@ -103,6 +103,8 @@ function retry(id: DataTableRowId): void {
 
 .viewport :deep(table) {
   inline-size: 100%;
+  /* Below this width the region scrolls, so no column is cut. */
+  min-inline-size: 36rem;
   table-layout: fixed;
   border-collapse: collapse;
 }

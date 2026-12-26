@@ -409,7 +409,11 @@ function onStatusChange(event: Event): void {
           setPageIndex,
         }"
       >
-        <GhostTable v-bind="tableRootProps">
+        <GhostTable
+          v-bind="tableRootProps"
+          contain-horizontal
+          scroll-label="Invoices"
+        >
           <GhostTableHead>
             <GhostTableRow>
               <GhostTableHeaderCell
@@ -489,6 +493,17 @@ function onStatusChange(event: Event): void {
 .server-invoices {
   display: grid;
   gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* On a small phone the table scrolls in its named region, not the page. */
+.server-invoices :deep([data-part='scroll-container']) {
+  overflow-x: auto;
+  position: relative;
+}
+
+.server-invoices :deep(table) {
+  inline-size: 100%;
 }
 
 .server-invoices__toolbar,

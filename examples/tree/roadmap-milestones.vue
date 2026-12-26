@@ -636,6 +636,7 @@ const laneIdPrefix = useId()
   border-radius: var(--ghost-radius-md);
   display: grid;
   gap: var(--ghost-space-stack-sm);
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
   padding: var(--ghost-space-inset-md);
 }

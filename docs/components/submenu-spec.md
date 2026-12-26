@@ -189,6 +189,8 @@ key bindings.
 
 Place the child at the trigger's inline end and align the block start.
 Use the existing floating positioner for viewport collision and flipping.
+When neither side has room, as on a phone, the child moves over its parent
+menu instead of leaving the screen.
 Expose `sub-trigger` and `sub-content` part hooks for the new surfaces
 and follow the existing class and style merge conventions. The trigger's
 visible indicator can be supplied in the default slot with decorative

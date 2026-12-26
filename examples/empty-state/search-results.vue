@@ -112,6 +112,7 @@ function clearSearch(): void {
 <style scoped>
 .empty-showcase {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .empty-showcase__toolbar {

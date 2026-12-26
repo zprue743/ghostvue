@@ -130,7 +130,7 @@ function nameOf(hunk: GhostDiffHunk): string {
     : `old line ${String(hunk.beforeStart)}`
 }
 
-/** Stands in for the request that stores one decision. */
+/** Stands in for the request that stores one decision. `false`: refused. */
 async function save(): Promise<boolean> {
   const refused = refuseNext.value
   refuseNext.value = false
@@ -142,7 +142,8 @@ async function decide(hunk: GhostDiffHunk, accepted: boolean): Promise<void> {
   if (pending.has(hunk.index)) return
   const decision = { hunk, accepted }
   pending.set(hunk.index, decision)
-  const saved = await save()
+  // Without an answer, the decision can be made again too.
+  const saved = await save().catch(() => false)
   // The review was submitted or the texts changed in the meantime.
   if (pending.get(hunk.index) !== decision) return
   pending.delete(hunk.index)

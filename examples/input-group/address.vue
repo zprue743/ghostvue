@@ -66,6 +66,7 @@ async function copy(): Promise<void> {
 .site-address {
   display: grid;
   gap: var(--ghost-space-stack-sm);
+  grid-template-columns: minmax(0, 1fr);
   max-inline-size: 24rem;
   min-inline-size: 0;
 }

@@ -22,7 +22,10 @@ export interface Boxed {
 export interface FocusChange {
   /** Pixels whose colour changed with a contrast ratio of at least 3:1. */
   area: number
-  /** Area of a 1 CSS px perimeter around the element's border box. */
+  /**
+   * Area of a 1 CSS px perimeter around the element's border box, or around
+   * `painted` where the box is larger than what people see.
+   */
   perimeter: number
   /** Share of each edge (0-1) that carries a qualifying change near it. */
   sides: { top: number; right: number; bottom: number; left: number }
@@ -31,6 +34,12 @@ export interface FocusChange {
 }
 
 export interface FocusChangeOptions {
+  /**
+   * Size of the visible control when a transparent click area makes the
+   * border box larger, as on a checkbox. The indicator surrounds what people
+   * see, so its area is held against that perimeter.
+   */
+  painted?: { width: number; height: number } | undefined
   /**
    * How far outside the border box to look, in CSS px. Outer rings need room
    * (ring width plus offset); inset rings inside list items do not.
@@ -65,7 +74,7 @@ const INSET_BAND = 8
 export async function measureFocusChange(
   page: Page,
   target: Boxed,
-  { inflate, baselines }: FocusChangeOptions,
+  { inflate, baselines, painted }: FocusChangeOptions,
 ): Promise<FocusChange> {
   const viewport = page.viewportSize()
   if (!viewport) throw new Error('focus measurement needs a fixed viewport')
@@ -254,5 +263,8 @@ export async function measureFocusChange(
     },
     { focused, unfocused, edges, inflate, band: INSET_BAND },
   )
-  return { ...measured, shifted }
+  const perimeter = painted
+    ? Math.round(2 * (painted.width + painted.height))
+    : measured.perimeter
+  return { ...measured, perimeter, shifted }
 }

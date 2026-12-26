@@ -43,6 +43,8 @@
     margin: 0;
     min-block-size: var(--_ghost-switch-hit);
     min-inline-size: var(--_ghost-switch-hit);
+    /* The ring is on the track, so the browser's own would be a second one. */
+    outline: none;
     padding: 0;
   }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 import {
   GhostBadge,
   GhostButton,
@@ -46,6 +46,23 @@ const actionLabels = {
   redeploy: 'Redeploy',
 } as const satisfies Record<DeploymentAction, string>
 
+const heading = useTemplateRef<HTMLElement>('heading')
+const actionRow = useTemplateRef<HTMLElement>('actionRow')
+
+/*
+ * An action that has started, here or by someone else, no longer applies, so
+ * its button goes away. Focus then moves to the name of the service instead of
+ * falling back to the page.
+ */
+watch(
+  () => props.actions,
+  async () => {
+    if (!actionRow.value?.contains(document.activeElement)) return
+    await nextTick()
+    if (document.activeElement === document.body) heading.value?.focus()
+  },
+)
+
 const settings = computed(() => projectSettings[props.deployment.project])
 
 /**
@@ -64,7 +81,7 @@ const serving = computed(
   <section class="deploy-detail" :aria-labelledby="headingId">
     <header class="deploy-detail__header">
       <div class="deploy-detail__title">
-        <h3 :id="headingId">
+        <h3 :id="headingId" ref="heading" tabindex="-1">
           {{ deployment.project }}
           <span class="deploy-detail__slot">{{ slotLabel(deployment) }}</span>
         </h3>
@@ -172,7 +189,11 @@ const serving = computed(
               <dd>{{ deployment.started }} by {{ deployment.author }}</dd>
             </div>
           </dl>
-          <div v-if="actions.length" class="deploy-detail__actions">
+          <div
+            v-if="actions.length"
+            ref="actionRow"
+            class="deploy-detail__actions"
+          >
             <GhostButton
               v-for="action in actions"
               :key="action"

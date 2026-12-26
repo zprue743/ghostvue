@@ -55,6 +55,7 @@ const emailError = computed(() =>
 .alerts {
   display: grid;
   gap: var(--ghost-space-stack-lg);
+  grid-template-columns: minmax(0, 1fr);
   max-inline-size: 24rem;
 }
 

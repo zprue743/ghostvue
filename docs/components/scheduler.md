@@ -259,6 +259,10 @@ The usual steps, as in the example:
    can be entered.
 4. Add the event to `events`, wait for `nextTick()` and call
    `focusEvent(id)`, so focus lands on the new event.
+5. When a server decides, pass your request to the form's
+   [`waitUntil`](./form.md#async-checks-and-server-errors), so a second press on
+   Save does not book twice. If it fails, show why with `setFormErrors` and
+   keep the form open.
 
 - **Starting.** Press and move 4 pixels up or down, or press and hold for half
   a second on touch. A click or tap does nothing and a swipe scrolls, so

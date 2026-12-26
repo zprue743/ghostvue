@@ -47,6 +47,7 @@ function decide({ decision }: GhostToolCallDecideEvent): void {
   border-inline-start: 0.25rem solid currentcolor;
   display: grid;
   gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
   max-inline-size: 32rem;
   padding-inline-start: 1rem;
 }

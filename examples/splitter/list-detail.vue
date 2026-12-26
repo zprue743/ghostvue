@@ -130,7 +130,8 @@ function apply(layout: (typeof layouts)[number]): void {
   border-block-end: 1px solid var(--ghost-border-default);
   display: flex;
   justify-content: space-between;
-  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  padding-block: 0.5rem;
+  padding-inline: 1rem 0.5rem;
 }
 
 .mail__splitter {

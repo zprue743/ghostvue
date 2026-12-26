@@ -64,6 +64,8 @@
     font-size: 1rem;
     inline-size: var(--_ghost-radio-hit, var(--ghost-control-size-md-min));
     margin: 0;
+    /* The ring is on ::before, as on the checkbox. */
+    outline: none;
     padding: 0;
     place-items: center;
     position: relative;
@@ -76,7 +78,8 @@
   )::before {
     background-color: var(--_ghost-radio-fill);
     border: var(--ghost-border-hairline-width) solid var(--_ghost-radio-ring);
-    border-radius: var(--ghost-radius-pill);
+    /* Round in every theme: without rounding it would look like a checkbox. */
+    border-radius: 50%;
     box-sizing: border-box;
     content: '';
     display: block;
@@ -113,7 +116,7 @@
   )::after {
     background-color: var(--ghost-action-primary-bg);
     block-size: var(--_ghost-radio-dot);
-    border-radius: var(--ghost-radius-pill);
+    border-radius: 50%;
     content: '';
     grid-area: 1 / 1;
     inline-size: var(--_ghost-radio-dot);
