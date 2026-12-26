@@ -67,6 +67,23 @@ test.describe('useGhostHotkeys', () => {
     )
   })
 
+  test('leaves arrow keys to a native slider and radio group', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await open(page, playgroundUrl)
+    const slider = page.getByRole('slider', { name: 'Volume' })
+    await slider.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(slider).toHaveValue('6')
+    await page.getByRole('radio', { name: 'Small' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByRole('radio', { name: 'Large' })).toBeChecked()
+    await page.getByRole('button', { name: 'Plain button' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(log(page)).toHaveText('page:right')
+  })
+
   test('leaves Escape to an open popover, whichever listener came first', async ({
     page,
     playgroundUrl,

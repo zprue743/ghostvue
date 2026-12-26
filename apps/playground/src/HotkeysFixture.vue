@@ -48,6 +48,7 @@ const Hotkeys = defineComponent({
       { keys: 'enter', handler: answer('enter') },
       { keys: 'space', handler: answer('space') },
       { keys: 'esc', handler: answer('esc') },
+      { keys: 'right', handler: answer('right') },
     ])
     return () => null
   },
@@ -95,6 +96,9 @@ const Plans = defineComponent(
     <GhostButton @click="log.push('button:click')">Plain button</GhostButton>
     <a href="#target" @click="log.push('link:click')">Link</a>
     <label><input type="checkbox" /> Checkbox</label>
+    <input aria-label="Volume" type="range" min="0" max="10" value="5" />
+    <label><input type="radio" name="size" checked /> Small</label>
+    <label><input type="radio" name="size" /> Large</label>
     <input aria-label="Input" />
     <textarea aria-label="Textarea"></textarea>
     <select aria-label="Native select">

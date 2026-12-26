@@ -100,6 +100,8 @@ teleports out of it, such as a menu, does not count.
 - A single character in a menu, listbox, tree, combobox or grid, where typing
   moves the selection or starts an edit. `allowInEditable` does not change this.
 - Enter and Space on a button, link, checkbox or similar control.
+- Arrow keys on a native radio button, and arrow keys, Home, End, Page Up and
+  Page Down on a native slider.
 - Escape while a dialog, popover or other layer is open. The layer closes.
 
 Existing listeners keep working next to it, so you can move one shortcut at a

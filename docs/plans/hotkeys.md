@@ -103,6 +103,9 @@ A press is ignored when any of these is true:
 - the shortcut is Enter or Space without a modifier and focus is on something that
   they activate: a button, link, `summary`, checkbox or an element with such a
   role;
+- the shortcut has no command modifier and the browser uses the key to move the
+  focused native input: arrow keys on a radio button, and arrow keys, Home, End,
+  Page Up and Page Down on a slider;
 - the key is Escape without a modifier and a dismissable layer is open. That layer
   closes, whichever listener was added first.
 
