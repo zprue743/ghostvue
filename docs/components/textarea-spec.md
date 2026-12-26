@@ -533,8 +533,9 @@ None blocking.
 
 ## Typing with an input method (proposed) {#textarea-amendment}
 
-> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
-> describes what ships today.
+> **Proposed on 2026-12-26 for `0.9.0`, not approved.** The fix itself ships in `0.9.0` as a bug
+> fix, because it applies the rule already approved for `GhostInput`. The decision to add no
+> props is still open.
 
 One fix and no new API.
 
