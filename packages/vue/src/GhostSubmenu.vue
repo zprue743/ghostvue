@@ -88,7 +88,9 @@ function closeSoon(): void {
   timer = setTimeout(() => {
     timer = undefined
     const travel = pointerTravel(parent.root)
-    if (travel?.owner === branch) travel.forget(branch)
+    // Today's rules are running: a trigger the pointer now rests on keeps its
+    // own delay, so stop listening without cancelling it.
+    if (travel?.owner === branch) travel.stop()
     if (!branchHasFocus(level)) close(false)
   }, HOVER_CLOSE_MS)
 }

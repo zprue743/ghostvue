@@ -253,7 +253,10 @@ interface PointerTravel {
   readonly hold: (branch: SubmenuBranch) => void
   /** A trigger under the pointer. It opens only off the way. */
   readonly enter: (branch: SubmenuBranch) => void
-  /** Drops a branch that was hovered away, closed or unmounted. */
+  /**
+   * Drops a branch that was hovered away, closed or unmounted. Dropping the
+   * owner ends the journey and cancels a crossed trigger's pending open.
+   */
   readonly forget: (branch: SubmenuBranch) => void
   readonly held: () => Iterable<SubmenuBranch>
   /** Removes the listeners and leaves every delay as it is. */
@@ -445,6 +448,10 @@ export function startPointerTravel(
     },
     forget(branch) {
       if (branch === owner) {
+        // The owner closed, was disabled or unmounted on its own account, so a
+        // crossed trigger must not open later because of this journey. When
+        // that trigger's own delay switched the menu, its timer already ran.
+        entered?.stopTimer()
         end(false)
         return
       }

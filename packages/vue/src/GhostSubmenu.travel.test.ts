@@ -26,6 +26,8 @@ interface Row {
   label: string
   disabled?: boolean
   defaultOpen?: boolean
+  /** Controlled open state; left out for an uncontrolled submenu. */
+  open?: boolean
   nested?: boolean
 }
 
@@ -61,6 +63,7 @@ function fixture(rows: Row[], events: string[]) {
                     {
                       key: row.label,
                       defaultOpen: row.defaultOpen ?? false,
+                      open: row.open,
                       'onUpdate:open': (open: boolean) =>
                         events.push(`${row.label}:${String(open)}`),
                     },
@@ -491,6 +494,51 @@ it('never opens a crossed trigger that is disabled or removed on the way', async
   expect(document.querySelector('[data-testid="Third"]')).toBeNull()
   expect(expanded('First')).toBe('false')
   expect(vi.getTimerCount()).toBe(0)
+})
+
+it.each([
+  ['closed by its owner', (row: Row) => (row.open = false)],
+  ['disabled', (row: Row) => (row.disabled = true)],
+  ['removed', undefined],
+])(
+  'never opens a crossed sibling after the open submenu is %s mid-journey',
+  async (_, change) => {
+    const { state, events } = await setup([
+      { label: 'First', defaultOpen: true, open: true },
+      { label: 'Second' },
+    ])
+    pointer('pointerleave', element('First'), 50, 21)
+    pointer('pointerenter', element('Second'), 50, 21)
+    // Off the path onto Second: its 90 ms delay starts.
+    move(40, 30)
+    await wait(50)
+    const first = state.rows[0]
+    if (!first) throw new Error('Missing First')
+    if (change) change(first)
+    else state.rows.splice(0, 1)
+    await nextTick()
+    await wait(1000)
+    await flushPromises()
+    expect(expanded('Second')).toBe('false')
+    expect(events.filter((event) => event.startsWith('Second'))).toEqual([])
+    expect(vi.getTimerCount()).toBe(0)
+  },
+)
+
+it('still switches to a sibling the pointer rests on after the grace close', async () => {
+  await setup([{ label: 'First', defaultOpen: true }, { label: 'Second' }])
+  pointer('pointerleave', element('First'), 100, 10)
+  // Stopped in the gap: off the way at 300 ms, so First closes at 520 ms.
+  // Second, entered at 500 ms, opens at 590 ms on its own delay.
+  await wait(500)
+  pointer('pointerenter', element('Second'), 50, 30)
+  await wait(30)
+  await flushPromises()
+  expect(expanded('First')).toBe('false')
+  expect(expanded('Second')).toBe('false')
+  await wait(60)
+  await flushPromises()
+  expect(expanded('Second')).toBe('true')
 })
 
 it('ends the journey when the open trigger is disabled or removed', async () => {
