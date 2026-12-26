@@ -877,6 +877,27 @@ export const ghostCodes = {
     relatedDocs: './components/data-grid.md#cell-controls',
   },
   // Reserved range GHOST170–GHOST179: Form and date components
+  GHOST170: {
+    level: 'warn',
+    title: 'GhostInputGroup without its control',
+    message:
+      'GhostInputGroup has no element with the control ID "{id}", so its text does not describe the input and pressing the group does not focus it. Add v-slot="control" to the group and v-bind="control" to the input inside it.',
+    relatedDocs: './components/input-group.md#basic-use',
+  },
+  GHOST171: {
+    level: 'warn',
+    title: 'GhostPinInput length out of range',
+    message:
+      'GhostPinInput got length {length} and uses {used}. Pass an integer from 1 to 12. Use GhostInput for a longer code.',
+    relatedDocs: './components/pin-input.md#api',
+  },
+  GHOST172: {
+    level: 'warn',
+    title: 'GhostFieldset without a name',
+    message:
+      'GhostFieldset "{id}" has no legend, so screen readers do not say what its fields belong to. Fill the legend slot, or pass aria-label or aria-labelledby.',
+    relatedDocs: './components/fieldset.md#name-the-group',
+  },
   // Reserved range GHOST180–GHOST189: AI chat components
   GHOST180: {
     level: 'warn',
@@ -899,27 +920,6 @@ export const ghostCodes = {
       'GhostPromptComposerInput has no accessible name. Pass aria-label or aria-labelledby, or give it an id and a label element. A placeholder does not count.',
     relatedDocs: './components/prompt-composer.md#name-the-input',
   },
-  GHOST170: {
-    level: 'warn',
-    title: 'GhostInputGroup without its control',
-    message:
-      'GhostInputGroup has no element with the control ID "{id}", so its text does not describe the input and pressing the group does not focus it. Add v-slot="control" to the group and v-bind="control" to the input inside it.',
-    relatedDocs: './components/input-group.md#basic-use',
-  },
-  GHOST171: {
-    level: 'warn',
-    title: 'GhostPinInput length out of range',
-    message:
-      'GhostPinInput got length {length} and uses {used}. Pass an integer from 1 to 12. Use GhostInput for a longer code.',
-    relatedDocs: './components/pin-input.md#api',
-  },
-  GHOST172: {
-    level: 'warn',
-    title: 'GhostFieldset without a name',
-    message:
-      'GhostFieldset "{id}" has no legend, so screen readers do not say what its fields belong to. Fill the legend slot, or pass aria-label or aria-labelledby.',
-    relatedDocs: './components/fieldset.md#name-the-group',
-  },
   // Reserved range GHOST190–GHOST209: Choice and editing components
   GHOST190: {
     level: 'warn',
@@ -928,19 +928,33 @@ export const ghostCodes = {
       'GhostTagGroup has no accessible name, so screen readers announce an unnamed list. Pass aria-label, or aria-labelledby with the id of a visible heading or label.',
     relatedDocs: './components/tag.md#keyboard-and-screen-readers',
   },
-  // Reserved range GHOST230–GHOST231: useGhostHotkeys
-  GHOST230: {
+  GHOST191: {
     level: 'warn',
-    title: 'Hotkey that can never answer',
-    message: 'useGhostHotkeys cannot read the keys {keys}. {hint}',
-    relatedDocs: './hotkeys.md#keys',
-  },
-  GHOST231: {
-    level: 'warn',
-    title: 'Two hotkeys with the same claim to a key press',
+    title: 'GhostColorSwatch color was not applied',
     message:
-      'Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.',
-    relatedDocs: './hotkeys.md#one-handler',
+      'GhostColorSwatch did not apply the color {color}. It accepts one CSS color or var(--name): ASCII letters, digits, spaces and # % . , / ( ) + - * _, with balanced parentheses and without url(), image() or image-set(). Check that the value is not empty and holds only the color.',
+    relatedDocs: './components/color-swatch.md#accepted-colors',
+  },
+  GHOST192: {
+    level: 'warn',
+    title: 'GhostRating max is not usable',
+    message:
+      'GhostRating received max="{max}" and uses 5. Pass a whole number from 1 to 10.',
+    relatedDocs: './components/rating.md#number-of-steps',
+  },
+  GHOST193: {
+    level: 'warn',
+    title: 'GhostRating value has no step',
+    message:
+      'GhostRating shows no score for the value {value}, because a person can only choose whole steps from 1 to {max}. To show an average such as 3.5, set readonly, and use a second GhostRating to collect a new score. Pass null when there is no score yet.',
+    relatedDocs: './components/rating.md#show-an-average',
+  },
+  GHOST194: {
+    level: 'warn',
+    title: 'Repeated GhostTransfer item value',
+    message:
+      'GhostTransfer received more than one item with the value "{value}" and shows only the first. Give every item its own value.',
+    relatedDocs: './components/transfer.md#items',
   },
   // Reserved range GHOST210–GHOST229: Layout and feedback components
   GHOST210: {
@@ -984,6 +998,20 @@ export const ghostCodes = {
     message:
       'The action of GhostAlertDialog threw or rejected, so the dialog shows messages.failed and stays open. This is reported in development only; to report it in production, catch it in the action and throw it again. The error: {error}',
     relatedDocs: './components/alert-dialog.md#failure',
+  },
+  // Reserved range GHOST230–GHOST231: useGhostHotkeys
+  GHOST230: {
+    level: 'warn',
+    title: 'Hotkey that can never answer',
+    message: 'useGhostHotkeys cannot read the keys {keys}. {hint}',
+    relatedDocs: './hotkeys.md#keys',
+  },
+  GHOST231: {
+    level: 'warn',
+    title: 'Two hotkeys with the same claim to a key press',
+    message:
+      'Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.',
+    relatedDocs: './hotkeys.md#one-handler',
   },
 } as const satisfies Record<string, GhostCodeEntry>
 

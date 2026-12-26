@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostColorSwatch",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "A small chip that shows one color: a CSS color or a custom property that follows the theme. It is hidden from assistive technology unless you name it with aria-label or aria-labelledby, which makes it an image. Not a control, and not a color picker.",
+  "summary": "Small chip that shows one color.",
+  "relations": {
+    "family": "color-swatch",
+    "root": "GhostColorSwatch"
+  },
+  "props": [
+    {
+      "name": "color",
+      "type": "string",
+      "required": true,
+      "description": "Any CSS color, `var(--name)`, or a bare custom property name (`--name`).",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "span"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST191"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The span. Empty and unstyled without a theme."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-color-swatch-color",
+        "description": "The accepted color, written inline by the component. Missing when the color was rejected."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "img",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "color-swatch/headless"
+  ],
+  "spec": {
+    "path": "docs/components/color-swatch-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

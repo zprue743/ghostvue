@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "color-swatch",
+  "docs": {
+    "title": "GhostColorSwatch",
+    "specStatus": "approved",
+    "link": "/components/color-swatch",
+    "specLink": "/specs/color-swatch",
+    "category": "utilities",
+    "sidebarLabel": "Color swatch"
+  },
+  "vueBarrel": [
+    "export { default as GhostColorSwatch } from './GhostColorSwatch.vue'",
+    "export type { GhostColorSwatchProps } from './ghost-color-swatch'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostColorSwatch,\n  type GhostColorSwatchProps,\n  type GhostColorSwatchSize,\n} from './ghost-color-swatch'"
+  ],
+  "examples": [
+    {
+      "id": "color-swatch/tokens",
+      "title": "Theme tokens",
+      "description": "Swatches that follow the active theme, each beside the text that names its color.",
+      "layer": "themed"
+    },
+    {
+      "id": "color-swatch/standalone",
+      "title": "Swatch without visible text",
+      "description": "A table column where each swatch is announced as a named image.",
+      "layer": "themed"
+    },
+    {
+      "id": "color-swatch/transparency",
+      "title": "Transparency and sizes",
+      "description": "A checkerboard shows how transparent a color is, in each size and in a custom one.",
+      "layer": "themed"
+    },
+    {
+      "id": "color-swatch/headless",
+      "title": "Headless swatch",
+      "description": "Your own CSS reads the color from a custom property.",
+      "layer": "headless"
+    }
+  ]
+}

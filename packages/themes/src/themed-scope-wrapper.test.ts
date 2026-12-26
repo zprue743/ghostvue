@@ -215,6 +215,9 @@ const mountContext: Record<
   GhostSwitch: { props: { 'aria-label': 'Wi-Fi' } },
   GhostTextarea: { props: { 'aria-label': 'Notes' } },
   GhostToolbar: { props: { 'aria-label': 'Format' } },
+  GhostTransfer: {
+    props: { items: [], sourceLabel: 'Available', targetLabel: 'Granted' },
+  },
 }
 
 /**

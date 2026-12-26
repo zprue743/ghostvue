@@ -81,16 +81,19 @@
     "diff",
     "navigation-shell",
     "icon",
+    "tag",
+    "input-group",
+    "password-input",
+    "pin-input",
+    "fieldset",
+    "color-swatch",
+    "rating",
+    "editable",
+    "transfer",
     "reasoning",
     "citation",
     "tool-call",
-    "prompt-composer",
-    "tag"
-    "input-group",
-    "tag",
-    "password-input",
-    "pin-input",
-    "fieldset"
+    "prompt-composer"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -436,16 +439,19 @@
     "ghost-diff.css",
     "ghost-navigation-shell.css",
     "ghost-icon.css",
+    "ghost-tag.css",
+    "ghost-input-group.css",
+    "ghost-password-input.css",
+    "ghost-pin-input.css",
+    "ghost-fieldset.css",
+    "ghost-color-swatch.css",
+    "ghost-rating.css",
+    "ghost-editable.css",
+    "ghost-transfer.css",
     "ghost-reasoning.css",
     "ghost-citation.css",
     "ghost-tool-call.css",
-    "ghost-prompt-composer.css",
-    "ghost-tag.css"
-    "ghost-input-group.css",
-    "ghost-tag.css",
-    "ghost-password-input.css",
-    "ghost-pin-input.css",
-    "ghost-fieldset.css"
+    "ghost-prompt-composer.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

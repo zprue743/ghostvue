@@ -1,0 +1,142 @@
+/*
+ * Themed GhostTransfer. The lists, filters and buttons use the GhostListbox,
+ * GhostInput and GhostButton recipes; this file only lays them out. The layout
+ * follows the component's own width, not the page's.
+ */
+@layer ghostvue-theme {
+  :where(.ghost-theme .ghost-transfer, .ghost-themed-scope .ghost-transfer) {
+    color: var(--ghost-text-default);
+    container: ghost-transfer / inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    font-family: var(--ghost-type-family-sans);
+    gap: var(--ghost-space-gap-md);
+    inline-size: 100%;
+    min-inline-size: 0;
+    position: relative;
+
+    & > :where([data-part='source'], [data-part='target']) {
+      align-content: start;
+      display: grid;
+      flex: 1 1 100%;
+      gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
+      grid-template-columns: 1fr auto;
+      min-inline-size: 0;
+    }
+
+    & :where([data-part='heading']) {
+      font-size: var(--ghost-type-size-sm);
+      font-weight: var(--ghost-type-weight-medium);
+    }
+
+    & :where([data-part='count'], [data-part='empty']) {
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-type-size-sm);
+    }
+
+    & :where([data-part='filter'], [data-part='list']) {
+      grid-column: 1 / -1;
+    }
+
+    & :where([data-part='list']) {
+      display: grid;
+    }
+
+    & :where([data-part='list']) > :where(.ghost-listbox) {
+      block-size: 16rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    & :where([data-part='list']) > :where(*) {
+      grid-area: 1 / 1;
+    }
+
+    /* Over the empty list, so its height does not change. */
+    & :where([data-part='empty']) {
+      align-self: center;
+      justify-self: center;
+      padding: var(--ghost-space-inset-sm);
+      pointer-events: none;
+      text-align: center;
+    }
+
+    & :where([data-part='item']) {
+      min-inline-size: 0;
+    }
+
+    & > :where([data-part='actions']) {
+      display: flex;
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-sm);
+    }
+
+    & > :where([data-part='actions']) > :where(*) {
+      flex: 1 0 auto;
+      font-variant-numeric: tabular-nums;
+    }
+
+    & > :where([data-part='actions']) > :where([aria-disabled='true']) {
+      cursor: not-allowed;
+      opacity: var(--ghost-action-disabled-opacity);
+    }
+
+    /* The arrow points at the list that receives the items. */
+    & > :where([data-part='actions']) > :where(*)::before {
+      background: currentColor;
+      block-size: 0.625rem;
+      clip-path: polygon(20% 0, 70% 50%, 20% 100%, 40% 100%, 90% 50%, 40% 0);
+      content: '';
+      flex: none;
+      inline-size: 0.625rem;
+      rotate: 90deg;
+    }
+
+    & > :where([data-part='actions']) > :where([data-part='remove'])::before {
+      rotate: -90deg;
+    }
+
+    @container ghost-transfer (min-width: 36rem) {
+      /* The lists line up when only one heading wraps. */
+      & > :where([data-part='source'], [data-part='target']) {
+        align-self: end;
+        flex: 1 1 0;
+      }
+
+      & > :where([data-part='actions']) {
+        flex: none;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        justify-content: center;
+      }
+
+      & > :where([data-part='actions']) > :where(*) {
+        flex: none;
+      }
+
+      & > :where([data-part='actions']) > :where(*)::before {
+        rotate: 0deg;
+      }
+
+      & > :where([data-part='actions']) > :where([data-part='add'])::before {
+        order: 1;
+      }
+
+      & > :where([data-part='actions']) > :where([data-part='remove'])::before {
+        rotate: 180deg;
+      }
+
+      & > :where([data-part='actions']) > :where(*):dir(rtl)::before {
+        scale: -1 1;
+      }
+    }
+
+    @media (forced-colors: active) {
+      & > :where([data-part='actions']) > :where(*)::before {
+        background: ButtonText;
+        forced-color-adjust: none;
+      }
+    }
+  }
+}
