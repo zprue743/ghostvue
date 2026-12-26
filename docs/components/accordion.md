@@ -187,7 +187,9 @@ trigger's `class` matches the button, from `@ghostvue/vue` and
 ### `GhostAccordionContent`
 
 Proxies `GhostCollapsibleContent` with the same `hidden` and `aria-labelledby`
-behavior.
+behavior. Set `lazy` to create the panel's content when it is first opened and
+keep it after that. Leave it off for text that search engines should read, such
+as an FAQ: closed content is then missing from the server's HTML.
 
 ## Specification
 
