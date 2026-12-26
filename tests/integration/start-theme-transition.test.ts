@@ -201,7 +201,7 @@ describe('startThemeTransition', () => {
       mockWindow({})
       const { attributes, element } = host(written)
 
-      await startThemeTransition(element, { density: null, theme: undefined })
+      await startThemeTransition(element, { density: null })
 
       expect(attributes).toEqual({
         'data-ghost-theme': 'calm',
