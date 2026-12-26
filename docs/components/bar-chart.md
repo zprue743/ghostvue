@@ -582,5 +582,6 @@ and so does the direction until the chart mounts.
 
 ## Not in this release {#not-yet}
 
-Side-by-side bars, 100% stacking, values printed on the bars, reference lines, and a themed `GhostBarChart` in `@ghostvue/themes`. See the
-specification's [non-goals](/specs/bar-chart#non-goals).
+Selecting a range by dragging in the plot, and a themed `GhostBarChart` in
+`@ghostvue/themes`. To zoom, pass fewer points, as
+[in the line chart](./line-chart.md#zoom). See the specification's [non-goals](/specs/bar-chart#non-goals).

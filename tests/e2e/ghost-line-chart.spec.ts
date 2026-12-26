@@ -636,6 +636,7 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
         'line-chart/bands-and-marks',
         'line-chart/show-and-hide',
         'line-chart/linked-charts',
+        'line-chart/zoom',
         'line-chart/themed',
       ] as const) {
         const preview = await waitForExamplePreview(page, playgroundUrl, id)
@@ -1582,6 +1583,105 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     await expect(headings).toHaveCount(0)
     await page.keyboard.press('ArrowRight')
     await expect(headings).toHaveText(['Week 3', 'Week 3'])
+  })
+
+  test('zoom keys: the slider and the buttons change the period and keep focus', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/zoom',
+    )
+    const grid = preview.getByRole('grid', { name: 'Orders by week' })
+    const online = grid
+      .getByRole('row', { name: 'Online' })
+      .getByRole('gridcell')
+    const first = preview.getByRole('slider', { name: 'First week' })
+    const last = preview.getByRole('slider', { name: 'Last week' })
+    const button = (name: string) => preview.getByRole('button', { name })
+    const status = preview
+      .getByRole('group', { name: 'Period' })
+      .getByRole('status')
+    const period = preview.locator('.chart-zoom__period')
+    const drawing = preview.locator('[data-part="drawing"]')
+    await expect(drawing).not.toHaveAttribute('viewBox', '0 0 640 320')
+    await expect(online).toHaveCount(52)
+
+    // The chart's Tab stop stays on its week while weeks around it leave.
+    await focusCell(page, grid, ['End', 'ArrowLeft'])
+    const week51 = cell(grid, 'Online, Dec 21: 412')
+    await expect(week51).toBeFocused()
+    const ticks = () =>
+      preview
+        .locator('[data-part="axis-y"] [data-part="tick"]')
+        .allTextContents()
+    const scale = await ticks()
+    expect(scale).toContain('600')
+
+    // From the chart: the button for the values, then the two handles.
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(first).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(first).toHaveAttribute('aria-valuetext', 'Jan 12')
+    await expect(online).toHaveCount(51)
+    // At least four weeks stay, however far the handle is sent.
+    await page.keyboard.press('End')
+    await expect(first).toHaveAttribute('aria-valuetext', 'Dec 7')
+    await expect(online).toHaveCount(4)
+    await expect(first).toBeFocused()
+    await expect(week51).toHaveAttribute('tabindex', '0')
+    await expect(period).toHaveText('Weeks of Dec 7 to Dec 28, 4 of 52 weeks')
+    expect(await ticks()).toEqual(scale)
+    // The handle reads out its week, so nothing is announced twice.
+    await expect(status).toHaveText('')
+    await page.keyboard.press('Tab')
+    await expect(last).toBeFocused()
+
+    // Whole periods, up to the ends of the year.
+    await expect(button('Later')).toHaveAttribute('aria-disabled', 'true')
+    await page.keyboard.press('Tab')
+    await expect(button('Earlier')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Weeks of Nov 9 to Nov 30, 4 of 52 weeks')
+    await expect(online).toHaveCount(4)
+    await expect(cell(grid, 'Online, Nov 9: 371')).toBeAttached()
+    for (let i = 0; i < 13; i += 1) await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Weeks of Jan 5 to Jan 26, 4 of 52 weeks')
+    await expect(button('Earlier')).toBeFocused()
+    await expect(button('Earlier')).toHaveAttribute('aria-disabled', 'true')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Space')
+    await expect(status).toHaveText('Weeks of Feb 2 to Feb 23, 4 of 52 weeks')
+
+    await page.keyboard.press('Tab')
+    await expect(button('Reset')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(online).toHaveCount(52)
+    await expect(button('Reset')).toBeFocused()
+    await expect(button('Reset')).toHaveAttribute('aria-disabled', 'true')
+
+    // The table holds the shown period only.
+    await last.press('Home')
+    await preview.getByRole('button', { name: 'Show exact values' }).click()
+    await expect(preview.getByRole('table').getByRole('row')).toHaveCount(5)
+  })
+
+  test('axe: zoom with the whole year and a short period, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'line-chart/zoom', { mode })
+      await page.getByRole('slider', { name: 'First week' }).press('End')
+      await expect(page.getByRole('button', { name: 'Later' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      )
+      await expectNoAxeViolations(page)
+    }
   })
 
   test('axe: legend buttons and linked charts, light and dark', async ({

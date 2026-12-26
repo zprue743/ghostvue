@@ -862,6 +862,7 @@
     "line-chart/weekly-closures",
     "line-chart/show-and-hide",
     "line-chart/linked-charts",
+    "line-chart/zoom",
     "line-chart/export",
     "line-chart/small",
     "line-chart/themed"

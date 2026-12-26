@@ -71,6 +71,12 @@
       "layer": "headless"
     },
     {
+      "id": "line-chart/zoom",
+      "title": "Zoom with a slider",
+      "description": "A year of orders by week. A slider with two handles picks the first and last week, Earlier and Later move by one whole period, and Reset shows the year again. The y range is fixed, so the lines keep their height, and the app only passes other points.",
+      "layer": "themed"
+    },
+    {
       "id": "line-chart/export",
       "title": "Save as an image or CSV",
       "description": "Two buttons save the chart as it looks now, as an SVG or a PNG file with a title and the legend. A third one writes the numbers as CSV from the same points and series, with an empty cell where a week has no value.",
