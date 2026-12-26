@@ -156,6 +156,7 @@
     --ghost-action-danger-border: var(--_ghost-light, #b91c1c)var(--_ghost-dark, #f87171);
     --ghost-action-danger-fg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #0f172a);
     --ghost-action-danger-gradient-from: var(--_ghost-light, #b91c1c)var(--_ghost-dark, #f87171);
+    --ghost-action-danger-spotlight: var(--_ghost-light, #000000)var(--_ghost-dark, #ffffff);
     --ghost-action-info-bg: var(--_ghost-light, #0369a1)var(--_ghost-dark, #38bdf8);
     --ghost-action-info-bg-active: var(--_ghost-light, #003454)var(--_ghost-dark, #99dbff);
     --ghost-action-info-bg-hover: var(--_ghost-light, #004e7a)var(--_ghost-dark, #65ccff);
@@ -213,6 +214,7 @@
       --ghost-action-danger-border: var(--_ghost-light, #b91c1c)var(--_ghost-dark, #f87171);
       --ghost-action-danger-fg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #0f172a);
       --ghost-action-danger-gradient-from: var(--_ghost-light, #b91c1c)var(--_ghost-dark, #f87171);
+      --ghost-action-danger-spotlight: var(--_ghost-light, #000000)var(--_ghost-dark, #ffffff);
       --ghost-action-info-bg: var(--_ghost-light, #0369a1)var(--_ghost-dark, #38bdf8);
       --ghost-action-info-bg-active: var(--_ghost-light, #003454)var(--_ghost-dark, #99dbff);
       --ghost-action-info-bg-hover: var(--_ghost-light, #004e7a)var(--_ghost-dark, #65ccff);

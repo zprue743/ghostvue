@@ -228,6 +228,7 @@
   "@ghostvue/vue:GhostTreeTrigger": 1200,
   "@ghostvue/vue:GhostVisuallyHidden": 700,
   "@ghostvue/vue:matchQueryExpression": 1200,
+  "@ghostvue/vue:resolveQueryPeriod": 800,
   "@ghostvue/themes": 252300,
   "@ghostvue/themes/components": 207700,
   "@ghostvue/themes/define": 33200,

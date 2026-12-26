@@ -69,12 +69,14 @@
     --ghost-action-neutral-border: var(--_ghost-light, #334155)var(--_ghost-dark, #cbd5e1);
     --ghost-action-neutral-gradient-from: var(--_ghost-light, #334155)var(--_ghost-dark, #cbd5e1);
     --ghost-action-neutral-gradient-to: var(--_ghost-light, #334155)var(--_ghost-dark, #cbd5e1);
+    --ghost-action-neutral-spotlight: var(--_ghost-light, #000000)var(--_ghost-dark, #ffffff);
     --ghost-action-primary-bg: var(--_ghost-light, #1d4ed8)var(--_ghost-dark, #60a5fa);
     --ghost-action-primary-bg-active: var(--_ghost-light, #05217d)var(--_ghost-dark, #a8ceff);
     --ghost-action-primary-bg-hover: var(--_ghost-light, #0d35ae)var(--_ghost-dark, #80b8ff);
     --ghost-action-primary-border: var(--_ghost-light, #1d4ed8)var(--_ghost-dark, #60a5fa);
     --ghost-action-primary-gradient-from: var(--_ghost-light, #1d4ed8)var(--_ghost-dark, #60a5fa);
     --ghost-action-primary-gradient-to: var(--_ghost-light, #1d4ed8)var(--_ghost-dark, #60a5fa);
+    --ghost-action-primary-spotlight: var(--_ghost-light, #000000)var(--_ghost-dark, #ffffff);
     --ghost-action-shadow: var(--_ghost-light, 0px 1px 2px 0px oklch(0.254 0.028 257.5 / 0.08), 0px 1px 3px 0px oklch(0.254 0.028 257.5 / 0.14))var(--_ghost-dark, 0px 1px 2px 0px oklch(0.08 0.02 258 / 0.28), 0px 1px 2px 0px oklch(0.08 0.02 258 / 0.16));
     --ghost-action-warning-bg: var(--_ghost-light, #873b00)var(--_ghost-dark, #fbbf24);
     --ghost-action-warning-bg-active: var(--_ghost-light, #381400)var(--_ghost-dark, #fed98e);
@@ -112,7 +114,6 @@
     --ghost-gradient-action-primary: var(--_ghost-light, linear-gradient(180deg in oklch, #1d4ed8 0%, #1d4ed8 100%))var(--_ghost-dark, linear-gradient(180deg in oklch, #60a5fa 0%, #60a5fa 100%));
     --ghost-gradient-aurora: var(--_ghost-light, radial-gradient(in oklch at 14% 18%, #d6e3ff 0%, transparent 52%), radial-gradient(in oklch at 86% 12%, #cfe7fc 0%, transparent 48%), radial-gradient(in oklch at 62% 92%, #e8f6ea 0%, transparent 55%))var(--_ghost-dark, radial-gradient(in oklch at 14% 18%, #235187 0%, transparent 52%), radial-gradient(in oklch at 86% 12%, #005d80 0%, transparent 48%), radial-gradient(in oklch at 62% 92%, #045227 0%, transparent 55%));
     --ghost-gradient-border: var(--_ghost-light, linear-gradient(135deg in oklch, #356af3 0%, #579dd1 100%))var(--_ghost-dark, linear-gradient(135deg in oklch, #60a5fa 0%, #38bdf8 100%));
-    --ghost-interactive-spotlight-color: var(--_ghost-light, #1d4ed8)var(--_ghost-dark, #60a5fa);
     --ghost-material-glass-border: var(--_ghost-light, oklch(0.254 0.028 257.5 / 0.18))var(--_ghost-dark, oklch(0.96 0.005 250 / 0.16));
     --ghost-material-glass-fallback-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #23282f);
     --ghost-material-grain-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #0d1219);
@@ -139,12 +140,14 @@
       --ghost-action-neutral-border: var(--_ghost-light, #334155)var(--_ghost-dark, #cbd5e1);
       --ghost-action-neutral-gradient-from: var(--_ghost-light, #334155)var(--_ghost-dark, #cbd5e1);
       --ghost-action-neutral-gradient-to: var(--_ghost-light, #334155)var(--_ghost-dark, #cbd5e1);
+      --ghost-action-neutral-spotlight: var(--_ghost-light, #000000)var(--_ghost-dark, #ffffff);
       --ghost-action-primary-bg: var(--_ghost-light, #1d4ed8)var(--_ghost-dark, #60a5fa);
       --ghost-action-primary-bg-active: var(--_ghost-light, #05217d)var(--_ghost-dark, #a8ceff);
       --ghost-action-primary-bg-hover: var(--_ghost-light, #0d35ae)var(--_ghost-dark, #80b8ff);
       --ghost-action-primary-border: var(--_ghost-light, #1d4ed8)var(--_ghost-dark, #60a5fa);
       --ghost-action-primary-gradient-from: var(--_ghost-light, #1d4ed8)var(--_ghost-dark, #60a5fa);
       --ghost-action-primary-gradient-to: var(--_ghost-light, #1d4ed8)var(--_ghost-dark, #60a5fa);
+      --ghost-action-primary-spotlight: var(--_ghost-light, #000000)var(--_ghost-dark, #ffffff);
       --ghost-action-shadow: var(--_ghost-light, 0px 1px 2px 0px oklch(0.254 0.028 257.5 / 0.08), 0px 1px 3px 0px oklch(0.254 0.028 257.5 / 0.14))var(--_ghost-dark, 0px 1px 2px 0px oklch(0.08 0.02 258 / 0.28), 0px 1px 2px 0px oklch(0.08 0.02 258 / 0.16));
       --ghost-action-warning-bg: var(--_ghost-light, #873b00)var(--_ghost-dark, #fbbf24);
       --ghost-action-warning-bg-active: var(--_ghost-light, #381400)var(--_ghost-dark, #fed98e);
@@ -182,7 +185,6 @@
       --ghost-gradient-action-primary: var(--_ghost-light, linear-gradient(180deg in oklch, #1d4ed8 0%, #1d4ed8 100%))var(--_ghost-dark, linear-gradient(180deg in oklch, #60a5fa 0%, #60a5fa 100%));
       --ghost-gradient-aurora: var(--_ghost-light, radial-gradient(in oklch at 14% 18%, #d6e3ff 0%, transparent 52%), radial-gradient(in oklch at 86% 12%, #cfe7fc 0%, transparent 48%), radial-gradient(in oklch at 62% 92%, #e8f6ea 0%, transparent 55%))var(--_ghost-dark, radial-gradient(in oklch at 14% 18%, #235187 0%, transparent 52%), radial-gradient(in oklch at 86% 12%, #005d80 0%, transparent 48%), radial-gradient(in oklch at 62% 92%, #045227 0%, transparent 55%));
       --ghost-gradient-border: var(--_ghost-light, linear-gradient(135deg in oklch, #356af3 0%, #579dd1 100%))var(--_ghost-dark, linear-gradient(135deg in oklch, #60a5fa 0%, #38bdf8 100%));
-      --ghost-interactive-spotlight-color: var(--_ghost-light, #1d4ed8)var(--_ghost-dark, #60a5fa);
       --ghost-material-glass-border: var(--_ghost-light, oklch(0.254 0.028 257.5 / 0.18))var(--_ghost-dark, oklch(0.96 0.005 250 / 0.16));
       --ghost-material-glass-fallback-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #23282f);
       --ghost-material-grain-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #0d1219);
@@ -502,7 +504,6 @@
       --ghost-elevation-4-border: CanvasText;
       --ghost-elevation-5-bg: Canvas;
       --ghost-elevation-5-border: CanvasText;
-      --ghost-interactive-spotlight-color: CanvasText;
       --ghost-material-glass-border: CanvasText;
       --ghost-material-glass-fallback-bg: Canvas;
       --ghost-material-grain-bg: Canvas;
@@ -549,7 +550,6 @@
         --ghost-elevation-4-border: CanvasText;
         --ghost-elevation-5-bg: Canvas;
         --ghost-elevation-5-border: CanvasText;
-        --ghost-interactive-spotlight-color: CanvasText;
         --ghost-material-glass-border: CanvasText;
         --ghost-material-glass-fallback-bg: Canvas;
         --ghost-material-grain-bg: Canvas;

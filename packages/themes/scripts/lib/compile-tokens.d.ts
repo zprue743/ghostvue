@@ -18,6 +18,8 @@ export interface CompiledToken {
   description: string
   value: { light: string; dark: string }
   cssVar?: string
+  /** `false` when the stylesheets do not declare `cssVar`; an app may set it. */
+  cssDeclared?: false
   highDpr?: string
   reducedMotion?: string
   touchMin?: string
