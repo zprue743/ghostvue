@@ -10,6 +10,7 @@ import {
   watch,
 } from 'vue'
 
+import { countFieldPart } from './field-part-count'
 import {
   ghostFieldContextKey,
   resolveFieldHtmlElement,
@@ -49,6 +50,8 @@ if (!injectedFieldContext) {
   throw new Error('GhostFieldError must be used inside GhostField')
 }
 const fieldContext: GhostFieldContext = injectedFieldContext
+
+if (process.env.NODE_ENV !== 'production') countFieldPart(fieldContext, 'error')
 
 const attrs = useAttrs()
 const slots = useSlots()

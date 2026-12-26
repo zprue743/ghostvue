@@ -87,6 +87,14 @@
       "deprecated": false
     },
     {
+      "name": "outOfRange",
+      "type": "GhostNumberInputOutOfRange",
+      "default": "clamp",
+      "required": false,
+      "description": "What blur and Enter do with a typed number beyond `min` or `max`: `clamp` commits the nearest bound, `keep` commits the number as typed, for a schema or `invalid` to explain.",
+      "deprecated": false
+    },
+    {
       "name": "readonly",
       "type": "boolean",
       "default": false,
@@ -120,7 +128,20 @@
     }
   ],
   "events": [],
-  "slots": [],
+  "slots": [
+    {
+      "name": "decrement",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Icon in the decrement button, in place of `−`. The button keeps its `decrementLabel`."
+    },
+    {
+      "name": "increment",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Icon in the increment button, in place of `+`. The button keeps its `incrementLabel`."
+    }
+  ],
   "exposed": [
     {
       "name": "blur",

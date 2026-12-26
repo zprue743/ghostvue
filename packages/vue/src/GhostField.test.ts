@@ -9,7 +9,9 @@ import GhostFieldControl from './GhostFieldControl.vue'
 import GhostFieldDescription from './GhostFieldDescription.vue'
 import GhostFieldError from './GhostFieldError.vue'
 import GhostFieldLabel from './GhostFieldLabel.vue'
+import GhostForm from './GhostForm.vue'
 import GhostInput from './GhostInput.vue'
+import type { GhostFieldSlotProps } from './ghost-field'
 
 function mountWithNoVueWarnings(
   component: ReturnType<typeof defineComponent>,
@@ -762,97 +764,313 @@ describe('GhostField replaced parts', () => {
   )
 })
 
-describe('GhostField label attribute (GHOST125)', () => {
+describe('GhostField short form', () => {
   afterEach(() => {
+    document.body.replaceChildren()
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
   })
 
-  function ghost125Warnings(warn: { mock: { calls: unknown[][] } }): string[] {
-    return warn.mock.calls
-      .map(([message]) => String(message))
-      .filter((message) => message.includes('[ghostvue GHOST125]'))
-  }
+  const input = (field: Record<string, unknown>) => h(GhostInput, field)
+  const boundInput = ({ control }: GhostFieldSlotProps) => input({ ...control })
 
   function mountField(
-    rootAttrs: () => Record<string, unknown>,
-    withLabel = false,
+    getProps: () => Record<string, unknown>,
+    slot: (props: GhostFieldSlotProps) => unknown = boundInput,
   ): VueWrapper {
     return mount(
-      defineComponent(
-        () => () =>
-          h(GhostField, rootAttrs(), () => [
-            withLabel ? h(GhostFieldLabel, null, () => 'Item') : null,
-            h(GhostFieldControl, null, {
-              default: (field: Record<string, unknown>) => h(GhostInput, field),
-            }),
-          ]),
-      ),
+      defineComponent(() => () => h(GhostField, getProps(), { default: slot })),
+      { attachTo: document.body },
     )
   }
 
-  it('warns once, naming GhostFieldLabel, when label is passed to GhostField', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const text = ref('Item')
-    const wrapper = mountField(() => ({ label: text.value }))
-    // A re-render with a changed label must not repeat the warning.
-    text.value = 'Quantity'
-    await nextTick()
+  /** Generated IDs differ between two fields; everything else must not. */
+  function markupOf(wrapper: VueWrapper): string {
+    return wrapper
+      .html()
+      .replace(/<!--.*?-->/g, '')
+      .replace(/(ghost-field-[a-z]+)-[\w-]+/g, '$1')
+      .replace(/\s*(<[^>]+>)\s*/g, '$1')
+  }
 
-    expect(ghost125Warnings(warn)).toEqual([
-      '[ghostvue GHOST125] GhostField received a label attribute, but label is not a GhostField prop, so it lands on the root element and does not name the control. Put the label text in a GhostFieldLabel inside the GhostField instead. See https://github.com/zprue743/ghostvue/blob/master/docs/warnings.md#ghost125',
-    ])
-    // The warning explains the fallthrough; it does not change rendering.
-    expect(wrapper.get('[data-ghost-field]').attributes('label')).toBe(
-      'Quantity',
+  it.each([
+    { name: 'valid', state: {} },
+    { name: 'invalid', state: { invalid: true } },
+    { name: 'required', state: { required: true } },
+    { name: 'disabled', state: { disabled: true } },
+  ])('renders what the parts render when $name', async ({ state }) => {
+    const short = mountField(() => ({
+      label: 'Email',
+      description: 'For receipts.',
+      ...state,
+    }))
+    const parts = mountField(
+      () => state,
+      () => [
+        h(GhostFieldLabel, null, () => 'Email'),
+        h(GhostFieldDescription, null, () => 'For receipts.'),
+        h(GhostFieldControl, null, { default: input }),
+        h(GhostFieldError),
+      ],
     )
-    expect(wrapper.find('label').exists()).toBe(false)
+    await flushPromises()
+
+    expect(markupOf(short)).toBe(markupOf(parts))
+    expect(short.get('label').attributes('for')).toBe(
+      short.get('input').attributes('id'),
+    )
+    short.unmount()
+    parts.unmount()
+  })
+
+  it('links each message once and only while it exists', async () => {
+    const state = ref<Record<string, unknown>>({ label: 'Email' })
+    const wrapper = mountField(() => state.value)
+    const field = wrapper.get('input')
+    async function describedTexts(
+      next: Record<string, unknown>,
+    ): Promise<(string | undefined)[]> {
+      state.value = { label: 'Email', ...next }
+      await flushPromises()
+      const ids = field.attributes('aria-describedby')?.split(' ') ?? []
+      expect(new Set(ids).size).toBe(ids.length)
+      return ids.map((id) => document.getElementById(id)?.textContent)
+    }
+
+    expect(await describedTexts({})).toEqual([])
+    expect(await describedTexts({ description: 'Hint' })).toEqual(['Hint'])
+    expect(
+      await describedTexts({ description: 'New hint', error: 'Taken' }),
+    ).toEqual(['New hint', 'Taken'])
+    expect(wrapper.get('[role="alert"]').text()).toBe('Taken')
+    expect(field.attributes('aria-invalid')).toBe('true')
+
+    expect(await describedTexts({ error: 'Too short' })).toEqual(['Too short'])
+    expect(await describedTexts({ description: '', error: '' })).toEqual([])
+    expect(wrapper.find('[data-part="description"]').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(field.attributes('aria-invalid')).toBeUndefined()
     wrapper.unmount()
   })
 
-  it('warns when label is added after mount', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const extra = ref<Record<string, unknown>>({})
-    const wrapper = mountField(() => extra.value, true)
-    expect(ghost125Warnings(warn)).toEqual([])
+  it('puts error before the messages of the form, and leaves the form alone', async () => {
+    const error = ref<string | undefined>('From the app')
+    let isFormInvalid: boolean | undefined
+    const slot = ({ control, errors }: GhostFieldSlotProps) => [
+      input({ ...control }),
+      h('output', errors.join('|')),
+    ]
+    const wrapper = mount(
+      defineComponent(
+        () => () =>
+          h(
+            GhostForm,
+            {
+              values: { email: '' },
+              schema: {
+                '~standard': {
+                  version: 1 as const,
+                  vendor: 'test',
+                  validate: (value: unknown) => ({
+                    value: value as { email: string },
+                  }),
+                },
+              },
+              initialIssues: [{ message: 'From the form', path: ['email'] }],
+            },
+            {
+              default: ({ isInvalid }: { isInvalid: boolean }) => {
+                isFormInvalid = isInvalid
+                return [
+                  h(
+                    GhostField,
+                    { name: 'email', label: 'Email', error: error.value },
+                    { default: slot },
+                  ),
+                  h(
+                    GhostField,
+                    { name: 'other', error: error.value },
+                    { default: slot },
+                  ),
+                ]
+              },
+            },
+          ),
+      ),
+    )
+    await flushPromises()
+    const outputs = () => wrapper.findAll('output').map((node) => node.text())
+    expect(outputs()).toEqual(['From the app|From the form', 'From the app'])
+    expect(wrapper.get('[role="alert"]').text()).toBe('From the app')
 
-    extra.value = { label: 'Item' }
-    await nextTick()
-
-    expect(ghost125Warnings(warn)).toHaveLength(1)
+    error.value = undefined
+    await flushPromises()
+    expect(outputs()).toEqual(['From the form', ''])
+    expect(isFormInvalid).toBe(true)
     wrapper.unmount()
   })
 
-  it('warns during server rendering', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const app = createSSRApp({
-      render: () =>
-        h(GhostField, { label: 'Item' }, () =>
-          h(GhostFieldControl, null, {
-            default: (field: Record<string, unknown>) => h(GhostInput, field),
-          }),
-        ),
-    })
-    await renderToString(app)
-    expect(ghost125Warnings(warn)).toHaveLength(1)
+  it('hides every message with :invalid="false"', async () => {
+    const wrapper = mountField(() => ({
+      label: 'Email',
+      error: 'Taken',
+      invalid: false,
+    }))
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.get('input').attributes('aria-invalid')).toBeUndefined()
+    expect(wrapper.get('input').attributes('aria-describedby')).toBeUndefined()
+    wrapper.unmount()
   })
 
-  it('does not warn for a field labelled with GhostFieldLabel', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  it('names a group by its label ID', () => {
     const wrapper = mountField(
-      () => ({ class: 'crew__field', 'data-x': '1' }),
-      true,
+      () => ({ label: 'Channel' }),
+      ({ control, labelId }) =>
+        h('div', { id: control.id, role: 'group', 'aria-labelledby': labelId }),
     )
-    expect(ghost125Warnings(warn)).toEqual([])
-    expect(wrapper.get('label').text()).toBe('Item')
+    const group = wrapper.get('[role="group"]')
+    expect(
+      document.getElementById(group.attributes('aria-labelledby') ?? '')
+        ?.textContent,
+    ).toBe('Channel')
     wrapper.unmount()
   })
 
-  it('logs nothing in production', () => {
-    vi.stubEnv('NODE_ENV', 'production')
+  it('links label and description on the server and hydrates without a mismatch', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const wrapper = mountField(() => ({ label: 'Item' }))
-    expect(ghost125Warnings(warn)).toEqual([])
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const Host = defineComponent(
+      () => () =>
+        h('div', [
+          h(
+            GhostField,
+            { label: 'Email', description: 'For receipts.' },
+            { default: boundInput },
+          ),
+          h(
+            GhostField,
+            { label: 'Name', error: 'Enter a name.' },
+            { default: boundInput },
+          ),
+        ]),
+    )
+    const html = await renderToString(createSSRApp(Host))
+    const root = document.createElement('div')
+    root.innerHTML = html
+    document.body.append(root)
+    const [email, name] = root.querySelectorAll('input')
+    expect(email?.labels?.[0]?.textContent).toContain('Email')
+    expect(name?.labels?.[0]?.textContent).toContain('Name')
+    expect(
+      document.getElementById(email?.getAttribute('aria-describedby') ?? '')
+        ?.textContent,
+    ).toBe('For receipts.')
+
+    const app = createSSRApp(Host)
+    app.mount(root)
+    await flushPromises()
+    expect(root.querySelectorAll('input')[1]).toBe(name)
+    expect(
+      document.getElementById(name?.getAttribute('aria-describedby') ?? '')
+        ?.textContent,
+    ).toBe('Enter a name.')
+    expect(warn).not.toHaveBeenCalled()
+    expect(error).not.toHaveBeenCalled()
+    app.unmount()
+    root.remove()
+  })
+
+  it('does not render again for a new message when the slot does not use control', async () => {
+    const error = ref('')
+    let renders = 0
+    const wrapper = mountField(
+      () => ({}),
+      () => {
+        renders += 1
+        return [
+          h(GhostFieldControl, null, { default: input }),
+          h(GhostFieldDescription, null, () => 'Hint'),
+          h(
+            defineComponent(
+              () => () => h(GhostFieldError, null, () => error.value),
+            ),
+          ),
+        ]
+      },
+    )
+    await flushPromises()
+    error.value = 'Taken'
+    await flushPromises()
+    expect(wrapper.get('input').attributes('aria-describedby')).toContain(' ')
+    expect(renders).toBe(1)
     wrapper.unmount()
+  })
+
+  describe('development warnings', () => {
+    function spyOnCodes(): () => string[] {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      return () =>
+        warn.mock.calls.map(([message]) =>
+          String(message).replace(/ See https.*/, ''),
+        )
+    }
+
+    it('warns once for each part that repeats a prop', async () => {
+      const codes = spyOnCodes()
+      const label = ref('Email')
+      const wrapper = mountField(
+        () => ({ label: label.value, description: 'Hint' }),
+        (slotProps) => [
+          h(GhostFieldLabel, null, () => 'Email'),
+          h(GhostFieldDescription, null, () => 'Hint'),
+          boundInput(slotProps),
+          h(GhostFieldError),
+        ],
+      )
+      label.value = 'Work email'
+      await flushPromises()
+      expect(codes()).toEqual(
+        [
+          ['GhostFieldLabel', 'label'],
+          ['GhostFieldDescription', 'description'],
+          ['GhostFieldError', 'label'],
+        ].map(
+          ([part, prop]) =>
+            `[ghostvue GHOST126] GhostField already renders a ${String(part)} because of its ${String(prop)} prop, so the ${String(part)} inside it repeats the text. Remove one of the two.`,
+        ),
+      )
+      wrapper.unmount()
+    })
+
+    it('accepts a label prop with a description part', async () => {
+      const codes = spyOnCodes()
+      const wrapper = mountField(
+        () => ({ label: 'Email' }),
+        (slotProps) => [
+          boundInput(slotProps),
+          h(GhostFieldDescription, null, () => 'Hint'),
+        ],
+      )
+      await flushPromises()
+      expect(codes()).toEqual([])
+      wrapper.unmount()
+    })
+
+    it.each([
+      ['development', 1],
+      ['production', 0],
+    ])('reports a forgotten control in %s: %i', async (mode, count) => {
+      vi.stubEnv('NODE_ENV', mode)
+      const codes = spyOnCodes()
+      const wrapper = mountField(
+        () => ({ label: 'Email' }),
+        () => h(GhostInput),
+      )
+      await flushPromises()
+      expect(codes()).toHaveLength(count)
+      expect(codes().join('')).toContain(count ? '[ghostvue GHOST127]' : '')
+      wrapper.unmount()
+    })
   })
 })

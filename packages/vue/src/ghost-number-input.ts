@@ -10,6 +10,9 @@ import type { InputHTMLAttributes, MaybeRefOrGetter } from 'vue'
  */
 export type GhostNumberInputFormatOptions = Intl.NumberFormatOptions
 
+/** What a commit does with a typed number beyond `min` or `max`. */
+export type GhostNumberInputOutOfRange = 'clamp' | 'keep'
+
 /**
  * Unstyled {@link GhostNumberInput} props. Native attributes fall through to the
  * spinbutton. `name` and `form` route to a hidden submit control; id and aria
@@ -42,6 +45,14 @@ export interface GhostNumberInputProps extends /* @vue-ignore */ Omit<
    * @default 1
    */
   step?: number
+
+  /**
+   * What leaving the field or Enter does with a typed number beyond `min` or
+   * `max`. `clamp` commits the nearest bound. `keep` commits the number as
+   * typed, so that a schema or `invalid` can explain it.
+   * @default 'clamp'
+   */
+  outOfRange?: GhostNumberInputOutOfRange
 
   /**
    * `Intl.NumberFormat` locale. When not set, the nearest `GhostConfigProvider`
@@ -83,6 +94,7 @@ export interface UseGhostNumberInputOptions {
   min?: MaybeRefOrGetter<number | undefined>
   max?: MaybeRefOrGetter<number | undefined>
   step?: MaybeRefOrGetter<number | undefined>
+  outOfRange?: MaybeRefOrGetter<GhostNumberInputOutOfRange | undefined>
   locale?: MaybeRefOrGetter<string | undefined>
   formatOptions?: MaybeRefOrGetter<GhostNumberInputFormatOptions | undefined>
   disabled?: MaybeRefOrGetter<boolean | undefined>

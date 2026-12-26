@@ -238,8 +238,9 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST123'
       // Reserved range GHOST124–GHOST124: Renderless compound roots
       | 'GHOST124'
-      // Reserved range GHOST125–GHOST125: GhostField
-      | 'GHOST125'
+      // Reserved range GHOST125–GHOST127: GhostField
+      | 'GHOST126'
+      | 'GHOST127'
       // Reserved range GHOST136–GHOST136: GhostDiff
       | 'GHOST136'
       // Reserved range GHOST140–GHOST140: GhostNavigationShell
