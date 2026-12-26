@@ -13,6 +13,9 @@
     "export { default as GhostComboChart } from './GhostComboChart.vue'",
     "export type {\n  GhostComboChartActivation,\n  GhostComboChartAxis,\n  GhostComboChartEmits,\n  GhostComboChartExposed,\n  GhostComboChartKind,\n  GhostComboChartMeasuredObservation,\n  GhostComboChartMessages,\n  GhostComboChartObservation,\n  GhostComboChartProps,\n  GhostComboChartReadoutRow,\n  GhostComboChartReadoutSlotProps,\n  GhostComboChartSlots,\n} from './ghost-combo-chart'"
   ],
+  "themes": {
+    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/combo-chart#styling)."
+  },
   "examples": [
     {
       "id": "combo-chart/two-charts",

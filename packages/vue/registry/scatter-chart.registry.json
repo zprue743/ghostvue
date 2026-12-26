@@ -13,6 +13,9 @@
     "export { default as GhostScatterChart } from './GhostScatterChart.vue'",
     "export type {\n  GhostScatterChartActivation,\n  GhostScatterChartEmits,\n  GhostScatterChartExposed,\n  GhostScatterChartMeasure,\n  GhostScatterChartMessages,\n  GhostScatterChartObservation,\n  GhostScatterChartPoint,\n  GhostScatterChartProps,\n  GhostScatterChartReadoutSlotProps,\n  GhostScatterChartRef,\n  GhostScatterChartSeries,\n  GhostScatterChartSlots,\n} from './ghost-scatter-chart'"
   ],
+  "themes": {
+    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/scatter-chart#styling)."
+  },
   "examples": [
     {
       "id": "scatter-chart/two-groups",

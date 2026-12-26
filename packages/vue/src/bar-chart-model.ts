@@ -1,4 +1,5 @@
 import {
+  cellMessages,
   at,
   computeScale,
   extendSharedMessages,
@@ -6,7 +7,6 @@ import {
   pathData,
   readLengths,
   shareValues,
-  sharedChartMessages,
   slotKey,
   summaryText,
   type ChartIndex,
@@ -861,7 +861,7 @@ export const defaultBarChartMessages: BarChartMessages =
     >
   >({
     cellName: (observation, valueText, total) => {
-      const name = sharedChartMessages.cellName(observation, valueText)
+      const name = cellMessages.cellName(observation, valueText)
       // A point with nothing measured already says "No data".
       return total?.value === undefined ? name : `${name}, total ${total.text}`
     },

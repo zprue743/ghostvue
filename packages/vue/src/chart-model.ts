@@ -559,28 +559,25 @@ export function shareText(
 export const listText = (kind: string, entries: readonly string[]) =>
   `${kind}${entries.length > 1 ? 's' : ''}: ${entries.join(', ')}.`
 
-/** English defaults that read the same in the charts. */
-export const sharedChartMessages: Readonly<
-  Omit<
-    LineChartMessages,
-    'summary' | 'referencePointSummary' | 'notOpenable' | 'hiddenSummary'
-  > & {
-    // These two read labels only, so a chart with other records can use them.
-    notOpenable: (observation: {
-      readonly series: { readonly label: string }
-      readonly point: { readonly label: string }
-    }) => string
-    hiddenSummary: (hidden: readonly { readonly label: string }[]) => string
-  }
-> = {
+/** English defaults about one value, the same in every chart. */
+export const cellMessages = {
   noData: 'No data',
   cellName: (observation, valueText) =>
     `${observation.series.label}, ${pointText(observation.point)}: ${valueText}`,
   activateHint: 'Press Enter to open a value.',
   noDataToOpen: (observation) =>
     `No data for ${observation.series.label}, ${observation.point.label}. There is nothing to open.`,
-  notOpenable: (observation) =>
+  // Reads labels only, so a chart with other records can use it.
+  notOpenable: (observation: {
+    readonly series: { readonly label: string }
+    readonly point: { readonly label: string }
+  }) =>
     `${observation.series.label}, ${observation.point.label} cannot be opened.`,
+  empty: 'No data to chart',
+} satisfies Partial<LineChartMessages>
+
+/** The other English defaults of the charts with a values table. */
+const tableMessages = {
   showTable: 'Show exact values',
   hideTable: 'Hide exact values',
   tableCaption: (label) => `${label}, exact values`,
@@ -601,11 +598,11 @@ export const sharedChartMessages: Readonly<
   tableButtonContext: (observation) =>
     `, ${observation.series.label}, ${observation.point.label}`,
   legendLabel: 'Series',
-  empty: 'No data to chart',
-  hiddenSummary: (hidden) =>
+  // Reads labels only, as `notOpenable`.
+  hiddenSummary: (hidden: readonly { readonly label: string }[]) =>
     `Hidden: ${hidden.map(({ label }) => label).join(', ')}.`,
   allHidden: 'No series shown',
-}
+} satisfies Partial<LineChartMessages>
 
 /**
  * One chart's defaults over the shared ones. Annotate module-level calls as
@@ -614,6 +611,6 @@ export const sharedChartMessages: Readonly<
  */
 export function extendSharedMessages<Own extends object>(
   own: Own,
-): Omit<typeof sharedChartMessages, keyof Own> & Own {
-  return { ...sharedChartMessages, ...own }
+): Omit<typeof cellMessages & typeof tableMessages, keyof Own> & Own {
+  return { ...cellMessages, ...tableMessages, ...own }
 }

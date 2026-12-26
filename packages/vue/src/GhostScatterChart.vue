@@ -9,6 +9,7 @@ import {
   isValidDomain,
   percent,
   px,
+  refKey,
   slotKey,
   type ChartSlot,
 } from './chart-model'
@@ -247,11 +248,7 @@ const summaryText = computed(() => {
     .join(' ')
 })
 
-const openedKey = computed(
-  () =>
-    props.openedPoint &&
-    slotKey(props.openedPoint.seriesKey, props.openedPoint.pointKey),
-)
+const openedKey = computed(() => refKey(props.openedPoint))
 
 // ---- Size and layout -------------------------------------------------------------------
 
@@ -527,9 +524,6 @@ const {
   },
   move,
   repair: repairScatterStop,
-  // No other chart has the same points.
-  linkedPoint: () => undefined,
-  onInspect: () => undefined,
   // The readout band sits directly above the grid, so a pointer can move onto it.
   keepsInspection: (target) =>
     (gridRef.value?.contains(target) ?? false) ||

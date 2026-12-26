@@ -52,14 +52,14 @@ import { useControllableState } from './use-controllable-state'
 import { useEscapeDismissableLayer } from './use-dismissable-layer'
 
 /*
- * Interaction shared by GhostLineChart, GhostBarChart and GhostScatterChart:
- * measurement, the roving Tab stop, keys, pointer and touch presses, the readout's lifetime,
+ * Interaction shared by the charts that have a grid: measurement, the roving
+ * Tab stop, keys, pointer and touch presses, the readout's lifetime,
  * announcements and focus return. Each chart keeps its own layout, drawing
  * and hit testing, and passes the last in as `inspectAt` and `resolvePress`.
  *
  * Internal to the package. The line chart's behavior is specified in
- * docs/components/line-chart-spec.md and the differences of the others in
- * docs/components/bar-chart-spec.md and docs/components/scatter-chart-spec.md.
+ * docs/components/line-chart-spec.md and the differences of the others in their
+ * own specs, such as docs/components/bar-chart-spec.md.
  */
 
 type ElementRef = Readonly<ShallowRef<HTMLElement | null>>
@@ -183,10 +183,14 @@ export interface UseChartInteractionOptions<
     readonly readout: ElementRef
     /** What replaces the grid without data, or with every series hidden. */
     readonly empty: ElementRef
-    readonly tableToggle: ElementRef
+    /** Omit without a values table. */
+    readonly tableToggle?: ElementRef
   }
-  /** Size of the layout that `inspectAt` and `resolvePress` coordinates use. */
-  readonly layoutSize: () => LineChartSize
+  /**
+   * Size of the layout that `inspectAt` and `resolvePress` coordinates use.
+   * Omit when they are pixels of the plot.
+   */
+  readonly layoutSize?: () => LineChartSize
   /** `undefined` when nothing is near enough to inspect. */
   readonly inspectAt: (x: number, y: number) => ChartSlot | undefined
   readonly resolvePress: (
@@ -230,10 +234,10 @@ export interface UseChartInteractionOptions<
     /** The data that the stop's positions are from. */
     previous: ChartIndex<TSeries, TPoint>,
   ) => ChartTabStop | undefined
-  /** The point inspected in another chart. */
-  readonly linkedPoint: () => LineChartPointKey | undefined
+  /** The point inspected in another chart. Omit when charts are not linked. */
+  readonly linkedPoint?: () => LineChartPointKey | undefined
   /** The user inspected another observation in this chart, or stopped. */
-  readonly onInspect: (ref: LineChartPointRef | undefined) => void
+  readonly onInspect?: (ref: LineChartPointRef | undefined) => void
 }
 
 /** Rows are series and columns points, the same ones for every series. */
@@ -397,7 +401,7 @@ export function useChartInteraction<
       }
     } else if (elements.empty.value?.contains(active)) {
       focusBefore = { button: false }
-    } else if (active && active === elements.tableToggle.value) {
+    } else if (active && active === elements.tableToggle?.value) {
       focusBefore = { button: false, toggle: true }
     }
   })
@@ -550,9 +554,9 @@ export function useChartInteraction<
 
   function toFrame(clientX: number, clientY: number): { x: number; y: number } {
     const plot = elements.plot.value
-    const { width, height } = options.layoutSize()
     if (!plot) return { x: 0, y: 0 }
     const rect = plot.getBoundingClientRect()
+    const { width, height } = options.layoutSize?.() ?? rect
     const scaleX = rect.width > 0 ? width / rect.width : 1
     const scaleY = rect.height > 0 ? height / rect.height : 1
     return {
@@ -769,12 +773,12 @@ export function useChartInteraction<
    * Linked charts: `linkedPoint` and the user's own inspection both choose the
    * point that is shown, and the latest change wins.
    */
-  const showsLink = shallowRef(options.linkedPoint() !== undefined)
+  const showsLink = shallowRef(options.linkedPoint?.() !== undefined)
 
   /* The point that is shown, with the series a custom readout can mark. */
   const inspected = computed<ChartSlot | undefined>(() => {
     if (!showsLink.value) return ownSlot.value
-    const linked = options.linkedPoint()
+    const linked = options.linkedPoint?.()
     const pointIndex =
       linked === undefined ? undefined : index.value.pointPosition.get(linked)
     return pointIndex === undefined || isEmpty()
@@ -788,7 +792,7 @@ export function useChartInteraction<
     const key = refKey(ref)
     if (key === reported) return
     reported = key
-    options.onInspect(ref)
+    options.onInspect?.(ref)
   }
   /**
    * Reports a stop during the event that caused it. The chart that focus or the
@@ -810,25 +814,28 @@ export function useChartInteraction<
     inspectOwn()
   })
 
-  watch(options.linkedPoint, (linked) => {
-    if (linked === undefined) {
-      // Hidden everywhere, also where the user still inspects a value.
-      showsLink.value = false
-      readoutDismissed.value = true
+  watch(
+    () => options.linkedPoint?.(),
+    (linked) => {
+      if (linked === undefined) {
+        // Hidden everywhere, also where the user still inspects a value.
+        showsLink.value = false
+        readoutDismissed.value = true
+        reported = undefined
+        return
+      }
+      // This chart's own report, handed back by the application.
+      if (
+        !showsLink.value &&
+        !readoutDismissed.value &&
+        ownRef.value?.pointKey === linked
+      )
+        return
+      showsLink.value = true
+      readoutDismissed.value = false
       reported = undefined
-      return
-    }
-    // This chart's own report, handed back by the application.
-    if (
-      !showsLink.value &&
-      !readoutDismissed.value &&
-      ownRef.value?.pointKey === linked
-    )
-      return
-    showsLink.value = true
-    readoutDismissed.value = false
-    reported = undefined
-  })
+    },
+  )
 
   const readoutVisible = computed(
     () => inspected.value !== undefined && !readoutDismissed.value,
@@ -983,7 +990,8 @@ export interface ChartWarningCodes {
   readonly duplicateKey: GhostCode
   readonly duplicateValue: GhostCode
   readonly droppedValue: GhostCode
-  readonly outsideDomain: GhostCode
+  /** With `isOutside`. */
+  readonly outsideDomain?: GhostCode
   readonly invalidDomain: GhostCode
 }
 
@@ -997,15 +1005,16 @@ export function warnAboutChartData(options: {
   readonly index: ComputedRef<ChartIndex>
   /** The fixed domain prop, used or not. */
   readonly domain: () => readonly [number, number] | undefined
-  readonly isUsableDomain: (domain: readonly [number, number]) => boolean
+  readonly isUsableDomain?: (domain: readonly [number, number]) => boolean
   /** Whether the value at a slot is drawn cut off by a usable domain. */
-  readonly isOutside: (
+  readonly isOutside?: (
     slot: ChartSlot,
     value: number,
     domain: readonly [number, number],
   ) => boolean
 }): void {
-  const { codes, index } = options
+  const { codes, index, isUsableDomain = isValidDomain, isOutside } = options
+  const { outsideDomain } = codes
   watch(
     () => index.value.issues,
     (issues) => {
@@ -1046,7 +1055,7 @@ export function warnAboutChartData(options: {
   watch(
     options.domain,
     (domain) => {
-      if (domain === undefined || options.isUsableDomain(domain)) return
+      if (domain === undefined || isUsableDomain(domain)) return
       logGhostCode(codes.invalidDomain, {
         low: String(domain[0]),
         high: String(domain[1]),
@@ -1054,19 +1063,20 @@ export function warnAboutChartData(options: {
     },
     { immediate: true },
   )
+  if (!outsideDomain || !isOutside) return
   watch(
     () => [index.value, options.domain()] as const,
     ([idx, domain]) => {
-      if (domain === undefined || !options.isUsableDomain(domain)) return
+      if (domain === undefined || !isUsableDomain(domain)) return
       for (const [seriesIndex, row] of idx.values.entries()) {
         for (const [pointIndex, value] of row.entries()) {
           if (
             value === undefined ||
-            !options.isOutside({ seriesIndex, pointIndex }, value, domain)
+            !isOutside({ seriesIndex, pointIndex }, value, domain)
           ) {
             continue
           }
-          logGhostCode(codes.outsideDomain, {
+          logGhostCode(outsideDomain, {
             series: idx.series[seriesIndex]?.key ?? '',
             point: idx.points[pointIndex]?.key ?? '',
             value: String(value),
