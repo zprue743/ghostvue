@@ -38,8 +38,8 @@ describe('themed GhostIcon', () => {
 })
 
 describe('icon libraries', () => {
-  it('come from the app: neither published package depends on one', () => {
-    const dependencies = ['vue', 'themes'].flatMap((name) => {
+  it('come from the app: no published package depends on one', () => {
+    const dependencies = ['core', 'vue', 'themes'].flatMap((name) => {
       const manifest = JSON.parse(
         readFileSync(
           resolve(process.cwd(), `packages/${name}/package.json`),
@@ -52,9 +52,11 @@ describe('icon libraries', () => {
         'optionalDependencies',
       ].flatMap((field) => Object.keys(manifest[field] ?? {}))
     })
-    expect([...new Set(dependencies)].sort()).toEqual([
+    const outside = dependencies.filter(
+      (name) => !name.startsWith('@ghostvue/'),
+    )
+    expect([...new Set(outside)].sort()).toEqual([
       '@floating-ui/dom',
-      '@ghostvue/vue',
       '@internationalized/date',
       'unplugin-vue-components',
       'vue',
