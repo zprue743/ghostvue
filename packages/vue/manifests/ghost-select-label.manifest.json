@@ -44,7 +44,12 @@
   },
   "warnings": [],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "label",
+        "description": "Visible name of a group of options."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },
