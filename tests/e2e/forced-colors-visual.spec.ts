@@ -136,4 +136,74 @@ test.describe('forced-colors checked indicators', () => {
       await playground.close()
     }
   })
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`checkbox marks use system colors in ${scheme}`, async ({ page }) => {
+      const playground = await startStaticServer('apps/playground/dist')
+
+      try {
+        await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme })
+        await waitForExamplePreview(page, playground.url, 'checkbox/themed', {
+          theme: 'default',
+          mode: scheme,
+        })
+        const system = (color: string) =>
+          page.evaluate((value) => {
+            const probe = document.createElement('div')
+            probe.style.color = value
+            probe.style.forcedColorAdjust = 'none'
+            document.body.append(probe)
+            const computed = getComputedStyle(probe).color
+            probe.remove()
+            return computed
+          }, color)
+        const box = (name: string) =>
+          page
+            .getByRole('checkbox', { name, exact: true })
+            .evaluate((element) => {
+              const style = getComputedStyle(element, '::before')
+              return {
+                check: style.color,
+                dash: style.backgroundImage,
+                fill: style.backgroundColor,
+              }
+            })
+
+        const on = {
+          mark: await system('HighlightText'),
+          fill: await system('Highlight'),
+        }
+        const off = {
+          mark: await system('GrayText'),
+          fill: await system('ButtonFace'),
+        }
+        const dash = (mark: string) => `linear-gradient(${mark}, ${mark})`
+
+        expect(await box('Checked')).toMatchObject({
+          check: on.mark,
+          fill: on.fill,
+        })
+        expect(await box('Mixed')).toMatchObject({
+          dash: dash(on.mark),
+          fill: on.fill,
+        })
+        expect(await box('Disabled, checked')).toMatchObject({
+          check: off.mark,
+          fill: off.fill,
+        })
+        // The example has no disabled mixed box, so put one in that state.
+        await page
+          .getByRole('checkbox', { name: 'Disabled', exact: true })
+          .evaluate((element) => {
+            element.dataset.state = 'indeterminate'
+          })
+        expect(await box('Disabled')).toMatchObject({
+          dash: dash(off.mark),
+          fill: off.fill,
+        })
+      } finally {
+        await playground.close()
+      }
+    })
+  }
 })
