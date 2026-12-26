@@ -276,7 +276,8 @@ export const intervalsIn = (length: number, tickPixels: number) =>
  * at or above the largest value, so zero is always on the scale; no values, or
  * only zeros, give `[0, 1]`. Ticks use steps of 1, 2 or 5 times a power of
  * ten, about one per `tickPixels` of `length`, and are never fractional when
- * every value and the domain are integers. `include` replaces the zero; one of
+ * every value and the domain are integers. When fewer than two of them fit a
+ * fixed domain, its own ends are the ticks. `include` replaces the zero; one of
  * the values makes the scale fit them.
  */
 export function computeScale(
@@ -314,7 +315,10 @@ export function computeScale(
     // Rounding can still collapse a domain at the floating-point limit.
     if (high <= low) high = low + Math.max(step, Math.abs(low) * 1e-9, 1e-300)
   }
-  return { domain: [low, high], ticks: ticksBetween(low, high, step), fixed }
+  const domain = [low, high] as const
+  const ticks = ticksBetween(low, high, step)
+  // A short plot has steps so large that a fixed domain can lie between two.
+  return { domain, ticks: ticks.length > 1 ? ticks : domain, fixed }
 }
 
 /**

@@ -232,6 +232,15 @@ describe('computeYScale', () => {
     expect(scale.ticks).toEqual([0, 0.2, 0.4, 0.6, 0.8])
   })
 
+  it('uses the ends of a fixed domain when a short plot has room for no step', () => {
+    // One step of 50 between them, and no multiple of it in the second domain.
+    expect(computeYScale([[20]], [-20, 30], 60, [], 1).ticks).toEqual([-20, 30])
+    expect(computeYScale([[20]], [12, 48], 60, [], 1).ticks).toEqual([12, 48])
+    expect(computeYScale([[20]], [-20, 30], 200, [], 1).ticks).toEqual([
+      -20, -10, 0, 10, 20, 30,
+    ])
+  })
+
   it('places about one tick per 40 pixels', () => {
     const tall = computeYScale([[100]], undefined, 400, [], 1)
     const short = computeYScale([[100]], undefined, 80, [], 1)
@@ -456,6 +465,31 @@ describe('points at irregular positions', () => {
     )
   })
 
+  it('keeps the column of a missing first or last value inside an even plot', () => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+      for (const pointCount of [1, 2, 3, 12]) {
+        const frame = createLineChartFrame({
+          width: 375,
+          height: 320,
+          geometry: LINE_CHART_GEOMETRY,
+          dir,
+          directLabels: false,
+          pointCount,
+          domain: [0, 1],
+        })
+        const { left, width } = frame.region
+        for (const index of [0, pointCount - 1]) {
+          const column = frame.column(index)
+          expect(column.width).toBeGreaterThanOrEqual(24)
+          expect(column.left).toBeGreaterThanOrEqual(left - 1e-9)
+          expect(column.left + column.width).toBeLessThanOrEqual(
+            left + width + 1e-9,
+          )
+        }
+      }
+    }
+  })
+
   it('skips labels that are too close to the last one drawn', () => {
     expect(xTickIndices(irregular('ltr'), days.length, 56)).toEqual([0, 2, 4])
     expect(xTickIndices(irregular('rtl'), days.length, 56)).toEqual([0, 2, 4])
@@ -649,8 +683,12 @@ describe('reference lines', () => {
       ])
     })
 
-    it('stays on the end side when the label fits on neither', () => {
-      expect(place([1], [900])).toEqual([[148, 152, 48, 'start']])
+    it('moves over its line into the region when the label fits on neither side', () => {
+      // 300 pixels are too many between 248 and 544, and between 40 and 240.
+      expect(place([2], [300])).toEqual([[244, 244, 48, 'start']])
+      expect(place([2], [300], 'rtl')).toEqual([[396, 396, 48, 'end']])
+      // Wider than the region: from its left edge.
+      expect(place([1], [900])).toEqual([[148, 40, 48, 'start']])
     })
 
     it('moves a label down for each earlier one it would touch', () => {

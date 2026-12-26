@@ -146,9 +146,12 @@ export function comboScales(
       (domain[1] - domain[0]) / intervalsIn(length, tickPixels),
       scale.integers,
     )
+    const ticks = ticksBetween(domain[0], domain[1], step)
     return {
       domain,
-      ticks: ticksBetween(domain[0], domain[1], step),
+      // Lining up the zeros can leave a short plot with only the 0. The ticks
+      // of the axis alone all lie on it still, and there are two at least.
+      ticks: ticks.length > 1 ? ticks : scale.ticks,
       fixed: scale.fixed,
       extended: scale.fixed && !(keepsLow && keepsHigh),
     }

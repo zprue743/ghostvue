@@ -267,6 +267,44 @@ test.describe('GhostHeatmap @component:GhostHeatmap', () => {
     }
   })
 
+  test('a range in the legend reads from its lower end in RTL @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'heatmap/weekdays-by-hours',
+    )
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+    })
+    const range = part(page, 'legend-item').filter({ hasText: / to / }).first()
+    await expect(range).toBeVisible()
+    // The words as they stand on the screen, from left to right.
+    const shown = await range.evaluate((element) => {
+      const words: { readonly text: string; readonly left: number }[] = []
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()) {
+        const node = walker.currentNode
+        for (const match of (node.textContent ?? '').matchAll(/\S+/g)) {
+          const place = document.createRange()
+          place.setStart(node, match.index)
+          place.setEnd(node, match.index + match[0].length)
+          words.push({
+            text: match[0],
+            left: place.getBoundingClientRect().left,
+          })
+        }
+      }
+      return words
+        .sort((a, b) => a.left - b.left)
+        .map(({ text }) => text)
+        .join(' ')
+    })
+    expect(shown).toBe((await range.innerText()).trim())
+  })
+
   test('small cells are at least 24 pixels in both directions', async ({
     page,
     playgroundUrl,

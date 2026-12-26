@@ -231,22 +231,20 @@ export function createLineChartFrame(
   }
 
   const span = Math.max(0, regionWidth - 2 * DATA_INSET)
-  const step = pointCount > 1 ? span / (pointCount - 1) : 0
   const logicalX = (index: number) =>
     logicalLeft +
     DATA_INSET +
-    (pointCount > 1
-      ? ratios
-        ? at(ratios, index) * span
-        : index * step
-      : span / 2)
+    span *
+      (pointCount > 1
+        ? ratios
+          ? at(ratios, index)
+          : index / (pointCount - 1)
+        : 1 / 2)
   /* Half the way from a point to the next one. Past the ends there is no way. */
   const halfGap = (index: number) =>
-    ratios
-      ? index < 0 || index > pointCount - 2
-        ? 0
-        : (logicalX(index + 1) - logicalX(index)) / 2
-      : step / 2
+    index < 0 || index > pointCount - 2
+      ? 0
+      : (logicalX(index + 1) - logicalX(index)) / 2
   const toPhysical = (x: number) => (dir === 'rtl' ? width - x : x)
 
   const dataTop = top + DATA_INSET
@@ -602,9 +600,10 @@ export interface LineChartMarkLayout {
 /**
  * Lays out the marked points, in array order. A label starts at the top of the
  * region on the side of its line toward the end, and changes side when it
- * would leave the region there and not on the other side. When it would touch
- * the label of an earlier mark it moves down, one line at a time. Labels
- * without a width yet stay on the end side in the first line.
+ * would leave the region there and not on the other side. When neither side has
+ * the room, it moves over its line until it is inside. When it would touch the
+ * label of an earlier mark it moves down, one line at a time. Labels without a
+ * width yet stay on the end side in the first line.
  */
 export function layoutReferencePoints(
   marks: readonly { readonly label: string; readonly pointIndex: number }[],
@@ -616,16 +615,15 @@ export function layoutReferencePoints(
   return marks.map(({ label, pointIndex }, index) => {
     const center = px(x(pointIndex))
     const width = widths[index] ?? 0
-    const span = (onRight: boolean) => {
-      const left =
-        center + (onRight ? REFERENCE_LABEL_GAP : -REFERENCE_LABEL_GAP - width)
-      return { left, right: left + width }
-    }
-    const fits = (box: { left: number; right: number }) =>
-      box.left >= region.left && box.right <= region.left + region.width
+    const last = region.left + region.width - width
+    const start = (onRight: boolean) =>
+      center + (onRight ? REFERENCE_LABEL_GAP : -REFERENCE_LABEL_GAP - width)
+    const inside = (left: number) => Math.max(region.left, Math.min(left, last))
+    const fits = (left: number) => left === inside(left)
     let onRight = dir !== 'rtl'
-    if (!fits(span(onRight)) && fits(span(!onRight))) onRight = !onRight
-    const { left, right } = span(onRight)
+    if (!fits(start(onRight)) && fits(start(!onRight))) onRight = !onRight
+    const left = inside(start(onRight))
+    const right = left + width
     let line = 0
     const touches = (other: (typeof placed)[number]) =>
       other.line === line && left <= other.right && right >= other.left

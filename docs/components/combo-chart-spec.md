@@ -202,7 +202,8 @@ As the [bar chart](/specs/bar-chart#state-model).
 
   The room this leaves empty is the price of not showing a positive rate below the
   bars' baseline. Ticks are then chosen for the extended range, at multiples of
-  their step, so 0 always has one.
+  their step, so 0 always has one. In a plot so short that only the 0 would be left,
+  an axis keeps the ticks it would have alone.
 
 - A `domain` without 0 is ignored with a development warning, as in the bar chart. A
   fixed `domain` is extended too when the zeros cannot line up otherwise, with a

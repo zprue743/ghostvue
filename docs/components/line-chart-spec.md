@@ -780,7 +780,8 @@ have no listeners.
   layout; the legend is always rendered.
 - **Ticks.** Y ticks use steps of 1, 2 or 5 times a power of ten, about one per
   40 pixels of height (times the [text size](#line-chart-text-size) factor),
-  never fractional when every value and the domain are integers. X ticks label
+  never fractional when every value and the domain are integers. When fewer than
+  two of them fit a fixed `yDomain`, its two ends are the ticks. X ticks label
   every _k_-th point so labels are at least the minimum spacing apart, always
   including the first point.
 - **Geometry variables**, read once per measurement from the root's computed
@@ -2157,7 +2158,8 @@ chart of irregular check-ins reads the same in the grid and the table.
   come, add a point without a value.
 - Points can be closer than 24 pixels, as they already can on a phone. The same
   press, touch and table routes apply. The column of a missing value reaches
-  halfway to its neighbors and is at least 24 pixels wide.
+  halfway to its neighbors and is at least 24 pixels wide. With any spacing, it ends
+  at the edge of the plotting region where there is no neighbor.
 
 It is a function and not a field on `points`, because an application record may
 already have a field of that name.
@@ -2195,10 +2197,11 @@ The order of these texts is lines, bands, marked points, hidden series.
   placed as the label of a reference line at the band's upper end.
 - **Marked points** are lines from top to bottom at the point's x position, with
   `stroke-dasharray="2 4"`. The label starts at the top of the region, on the side
-  toward the end, and changes side when it would leave the region. A label that
-  would touch an earlier one moves down one line. Both need the label's measured
-  width, so server markup and the first render put every label on the end side in
-  the first line.
+  toward the end, and changes side when it would leave the region. When neither
+  side has the room, it moves over its line until it is inside the region. A label
+  that would touch an earlier one moves down one line. All three need the label's
+  measured width, so server markup and the first render put every label on the end
+  side in the first line.
 - An entry with an empty label, a band with unusable ends and a mark with an
   unknown point key are dropped, with a development warning.
 
