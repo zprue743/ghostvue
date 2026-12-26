@@ -11,7 +11,7 @@ The automated record is `tests/e2e/ghost-dropdown-menu-keyboard.spec.ts`.
 This is a script, not a record. Nothing below has been tested by a person.
 :::
 
-`GhostSubmenu` is still `experimental` and its root manifest declares no keys.
+The `GhostSubmenu` root manifest declares no keys.
 Its keys live on the trigger and content parts, so this script covers them
 here. Record submenu results in the same review, under their own scenario
 numbers.

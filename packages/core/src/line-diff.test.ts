@@ -97,10 +97,29 @@ describe('computeLineDiff', () => {
   })
 
   it('numbers lines from both texts', () => {
-    expect(computeLineDiff('a\nb\n', 'x\na\nb\n').lines).toEqual([
+    expect(computeLineDiff('a\nb\n', 'x\na\nb\n').lines).toMatchObject([
       { change: 'added', text: 'x', beforeLine: null, afterLine: 1 },
       { change: 'unchanged', text: 'a', beforeLine: 1, afterLine: 2 },
       { change: 'unchanged', text: 'b', beforeLine: 2, afterLine: 3 },
+    ])
+  })
+
+  it('pairs removed and added lines by position within one change', () => {
+    const { lines } = computeLineDiff('a\n1\n2\nz\n', 'a\n3\n4\n5\nz\n6\n')
+    expect(lines.map((line) => [line.text, line.counterpart])).toEqual([
+      ['a', null],
+      ['1', '3'],
+      ['2', '4'],
+      ['3', '1'],
+      ['4', '2'],
+      ['5', null],
+      ['z', null],
+      ['6', null],
+    ])
+    // A blank line is a partner too.
+    expect(computeLineDiff('\n', 'x\n').lines).toMatchObject([
+      { counterpart: 'x' },
+      { counterpart: '' },
     ])
   })
 

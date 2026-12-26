@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostMenubarTrigger",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Top-level item in the bar that opens its menu.",
   "summary": "Button in the menubar that opens its menu.",
   "relations": {

@@ -49,6 +49,18 @@ const GhostDrawerContentComponent = defineComponent({
       type: [String, Object, null] as PropType<GhostPortalTarget | undefined>,
       default: undefined,
     },
+    focusReady: {
+      type: Boolean,
+      default: true,
+    },
+    initialFocus: {
+      type: Function as PropType<(() => HTMLElement | null) | undefined>,
+      default: undefined,
+    },
+    returnFocus: {
+      type: Function as PropType<(() => HTMLElement | null) | undefined>,
+      default: undefined,
+    },
   },
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostDrawerContentExposed | null>(null)
@@ -79,6 +91,9 @@ const GhostDrawerContentComponent = defineComponent({
           closeOnOutsideClick: props.closeOnOutsideClick,
           portal: props.portal,
           portalTo: props.portalTo,
+          focusReady: props.focusReady,
+          initialFocus: props.initialFocus,
+          returnFocus: props.returnFocus,
           'data-themed': '',
         },
         slots,

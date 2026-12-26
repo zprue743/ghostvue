@@ -3,7 +3,7 @@
     "@ghostvue/themes/recipes/command-palette.css": 1500,
     "@ghostvue/themes:GhostCommandPalette": 5300,
     "@ghostvue/vue:GhostCommandPalette": 5000,
-    "@ghostvue/vue:GhostCommandPaletteContent": 8800,
+    "@ghostvue/vue:GhostCommandPaletteContent": 9200,
     "@ghostvue/vue:GhostCommandPaletteEmpty": 800,
     "@ghostvue/vue:GhostCommandPaletteGroup": 800,
     "@ghostvue/vue:GhostCommandPaletteInput": 1600,

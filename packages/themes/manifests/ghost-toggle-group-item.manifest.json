@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostToggleGroupItem",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed toggle item with segmented pressed styles.",
   "summary": "Styled toggle button in a toggle group.",
   "relations": {

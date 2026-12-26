@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostFileUploadItemRemove",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Native button (type=button) that removes its item's file. Named by messages.removeLabel (Remove {name}) unless the consumer sets aria-label or aria-labelledby. After removal, focus moves to the next item's remove button, then the previous one, then the trigger.",
   "summary": "Button that removes one file from the list.",
   "relations": {
@@ -26,19 +26,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "host": {

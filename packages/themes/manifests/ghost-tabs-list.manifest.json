@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTabsList",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostTabsList: the tab strip. Its size sets the height, label size, and padding of every GhostTabsTrigger in it.",
   "summary": "Styled tab strip with a size option.",
   "relations": {

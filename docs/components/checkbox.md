@@ -141,6 +141,20 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- @generated docs-api:styling/ghost-checkbox end -->
 
+### Draw your own mark {#custom-mark}
+
+<GhostExample id="checkbox/custom-mark" />
+
+The component is one native `<input>`, which can't have children, so a different
+mark is a matter of CSS. Hide the browser's own box with `appearance: none` and
+draw the mark in `::before`, by `data-state`. The example also covers focus,
+disabled and forced colors.
+
+Inside `.ghost-theme` the theme draws its own mark in the same `::before`, also
+for the `GhostCheckbox` from `@ghostvue/vue`. Its rules have no class
+specificity, so a class wins, but reset what the theme sets, as the example
+does.
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-checkbox begin -->

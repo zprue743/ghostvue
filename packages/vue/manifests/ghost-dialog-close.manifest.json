@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDialogClose",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless close control rendered inside GhostDialogContent. Closes the nearest enclosing GhostDialog on click or keyboard activation.",
   "summary": "Button that closes the dialog.",
   "relations": {

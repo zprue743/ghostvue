@@ -181,7 +181,19 @@ function revealFocusedControl(event: FocusEvent): void {
     return
   }
 
-  // The modal focus scope suppresses scrolling to keep the page stationary.
+  const isClipped = () => {
+    const top = panel.getBoundingClientRect().top + panel.clientTop
+    const rect = target.getBoundingClientRect()
+    return rect.top < top || rect.bottom > top + panel.clientHeight
+  }
+  // On entry the focus scope scrolls the least that shows the control, right
+  // after this event. That leaves it at the edge, where a panel that is still
+  // being sized can clip it again.
+  const { relatedTarget } = event
+  const enteredClipped =
+    !(relatedTarget instanceof Node && panel.contains(relatedTarget)) &&
+    isClipped()
+
   // Wait for focus entry and panel sizing, then scroll only this surface.
   requestAnimationFrame(() => {
     if (
@@ -190,10 +202,10 @@ function revealFocusedControl(event: FocusEvent): void {
     ) {
       return
     }
-    const top = panel.getBoundingClientRect().top + panel.clientTop
-    const rect = target.getBoundingClientRect()
-    if (rect.top < top || rect.bottom > top + panel.clientHeight) {
-      // Center a clipped control so its focus ring has room at the edge.
+    if (enteredClipped || isClipped()) {
+      // Centered, so its focus ring has room at the edge.
+      const top = panel.getBoundingClientRect().top + panel.clientTop
+      const rect = target.getBoundingClientRect()
       const inset = Math.max(0, (panel.clientHeight - rect.height) / 2)
       panel.scrollTop += rect.top - top - inset
     }

@@ -1,19 +1,25 @@
 <script setup lang="ts">
 // Narrowed `v-model` payloads under strict templates (the typing amendments of
-// the slider, select, combobox, tree, calendar and date picker specs). Each
+// the slider, select, combobox, tree, calendar, date picker, toggle group,
+// segmented control and accordion specs). Each
 // accepted row binds the ref type its payload narrows to. Each
 // `@vue-expect-error` row binds a ref the payload cannot fit, so it must keep
 // failing.
 import { ref, shallowRef } from 'vue'
 
 import {
+  GhostAccordion as GhostHeadlessAccordion,
   GhostCalendar as GhostHeadlessCalendar,
   GhostCombobox as GhostHeadlessCombobox,
   GhostDatePicker as GhostHeadlessDatePicker,
+  GhostSegmentedControl as GhostHeadlessSegmentedControl,
   GhostSelect as GhostHeadlessSelect,
   GhostSlider as GhostHeadlessSlider,
+  GhostToggleGroup as GhostHeadlessToggleGroup,
   GhostTree as GhostHeadlessTree,
   type CalendarDate,
+  type GhostAccordionType,
+  type GhostAccordionValue,
   type GhostCalendarSelectionMode,
   type GhostCalendarValue,
   type GhostComboboxValue,
@@ -21,16 +27,21 @@ import {
   type GhostDatePickerValue,
   type GhostSelectModelValue,
   type GhostSliderValue,
+  type GhostToggleGroupType,
+  type GhostToggleGroupValue,
   type GhostTreeSelectionMode,
   type GhostTreeValue,
 } from '@ghostvue/vue'
 
 import {
+  GhostAccordion,
   GhostCalendar,
   GhostCombobox,
   GhostDatePicker,
+  GhostSegmentedControl,
   GhostSelect,
   GhostSlider,
+  GhostToggleGroup,
   GhostTree,
 } from '../src/components'
 
@@ -102,6 +113,31 @@ function onLabels(value: string[]): void {
 function onAnyChoice(value: GhostComboboxValue): void {
   anyChoice.value = value
 }
+
+type Side = 'left' | 'right'
+const side = ref<Side>('left')
+const maybeSide = ref<Side | undefined>()
+const sides = ref<Side[]>([])
+const readonlyLabels = ref<readonly string[]>([])
+const anyToggle = ref<GhostToggleGroupValue>()
+const toggleType = ref<GhostToggleGroupType>('single')
+const count = ref<number>(1)
+const openLeft = ref(false)
+const themedToggleGroup = ref<InstanceType<typeof GhostToggleGroup> | null>(
+  null,
+)
+themedToggleGroup.value?.focus()
+const themedSegments = ref<InstanceType<typeof GhostSegmentedControl> | null>(
+  null,
+)
+themedSegments.value?.focus()
+
+const openPanel = ref<string>()
+const openPanels = ref<string[]>([])
+const anyPanel = ref<GhostAccordionValue>()
+const accordionType = ref<GhostAccordionType>('single')
+const themedAccordion = ref<InstanceType<typeof GhostAccordion> | null>(null)
+themedAccordion.value?.focus()
 </script>
 
 <template>
@@ -124,6 +160,16 @@ function onAnyChoice(value: GhostComboboxValue): void {
   <GhostSlider v-model="anyShape" range />
   <GhostHeadlessSlider :range="isRange" @update:model-value="onAnyShape" />
   <GhostSlider :range="isRange" @update:model-value="onAnyShape" />
+
+  <!-- Slider: `commit` has the payload of the mode. -->
+  <GhostHeadlessSlider @commit="onVolume" />
+  <GhostSlider @commit="onVolume" />
+  <GhostHeadlessSlider range @commit="onBounds" />
+  <GhostSlider range @commit="onBounds" />
+  <!-- @vue-expect-error A range slider commits a tuple, not a number. -->
+  <GhostHeadlessSlider range @commit="onVolume" />
+  <!-- @vue-expect-error A range slider commits a tuple, not a number. -->
+  <GhostSlider range @commit="onVolume" />
 
   <!-- Slider: themed props, native attributes and listeners still apply. -->
   <GhostSlider
@@ -375,4 +421,177 @@ function onAnyChoice(value: GhostComboboxValue): void {
   <GhostHeadlessCombobox v-model="labels" :multiple="isMultiple" />
   <!-- @vue-expect-error A bound `boolean` keeps the union. -->
   <GhostCombobox v-model="labels" :multiple="isMultiple" />
+
+  <!-- Toggle group: the payload follows `type` and the bound model. -->
+  <GhostHeadlessToggleGroup v-model="maybeRegion" />
+  <GhostToggleGroup v-model="maybeRegion" />
+  <GhostHeadlessToggleGroup v-model="maybeSide" />
+  <GhostToggleGroup v-model="maybeSide" />
+  <GhostHeadlessToggleGroup v-model="labels" type="multiple" />
+  <GhostToggleGroup v-model="labels" type="multiple" />
+  <GhostHeadlessToggleGroup v-model="sides" type="multiple" />
+  <GhostToggleGroup v-model="sides" type="multiple" />
+
+  <!-- Toggle group: `default-value` alone does not narrow the payload. -->
+  <GhostHeadlessToggleGroup
+    default-value="left"
+    @update:model-value="openLeft = $event !== 'right'"
+  />
+  <GhostToggleGroup
+    default-value="left"
+    @update:model-value="openLeft = $event !== 'right'"
+  />
+
+  <!-- Toggle group: the wide ref keeps compiling in every mode, and readonly arrays are accepted. -->
+  <GhostHeadlessToggleGroup v-model="anyToggle" />
+  <GhostToggleGroup v-model="anyToggle" />
+  <GhostHeadlessToggleGroup v-model="anyToggle" type="multiple" />
+  <GhostToggleGroup v-model="anyToggle" type="multiple" />
+  <GhostHeadlessToggleGroup v-model="anyToggle" :type="toggleType" />
+  <GhostToggleGroup v-model="anyToggle" :type="toggleType" />
+  <GhostHeadlessToggleGroup :model-value="readonlyLabels" type="multiple" />
+  <GhostToggleGroup :model-value="readonlyLabels" type="multiple" />
+
+  <!-- Toggle group: themed props, native attributes and the exposed handle still apply. -->
+  <GhostToggleGroup
+    ref="themedToggleGroup"
+    v-model="maybeSide"
+    size="sm"
+    class="side"
+    aria-label="Side"
+    @focusin="side = 'left'"
+  />
+
+  <!-- @vue-expect-error Pressing the pressed item clears it. -->
+  <GhostHeadlessToggleGroup v-model="side" />
+  <!-- @vue-expect-error Pressing the pressed item clears it. -->
+  <GhostToggleGroup v-model="side" />
+  <!-- @vue-expect-error Multiple mode emits an array. -->
+  <GhostHeadlessToggleGroup v-model="maybeRegion" type="multiple" />
+  <!-- @vue-expect-error Multiple mode emits an array. -->
+  <GhostToggleGroup v-model="maybeRegion" type="multiple" />
+  <!-- @vue-expect-error Single mode emits one string. -->
+  <GhostHeadlessToggleGroup v-model="labels" />
+  <!-- @vue-expect-error Single mode emits one string. -->
+  <GhostToggleGroup v-model="labels" />
+  <!-- @vue-expect-error A type known at runtime keeps the union. -->
+  <GhostHeadlessToggleGroup v-model="labels" :type="toggleType" />
+  <!-- @vue-expect-error A type known at runtime keeps the union. -->
+  <GhostToggleGroup v-model="labels" :type="toggleType" />
+  <!-- @vue-expect-error Values are strings. -->
+  <GhostHeadlessToggleGroup v-model="count" />
+  <!-- @vue-expect-error Values are strings. -->
+  <GhostToggleGroup v-model="count" />
+  <!-- @vue-expect-error Values are strings. -->
+  <GhostHeadlessToggleGroup v-model="count" type="multiple" />
+  <!-- @vue-expect-error Values are strings. -->
+  <GhostToggleGroup v-model="count" type="multiple" />
+  <!-- @vue-expect-error Values are strings. -->
+  <GhostHeadlessToggleGroup v-model="count" :type="toggleType" />
+  <!-- @vue-expect-error Values are strings. -->
+  <GhostToggleGroup v-model="count" :type="toggleType" />
+
+  <!-- Segmented control: the payload follows the bound model and `deselectable`. -->
+  <GhostHeadlessSegmentedControl v-model="region" />
+  <GhostSegmentedControl v-model="region" />
+  <GhostHeadlessSegmentedControl v-model="side" />
+  <GhostSegmentedControl v-model="side" />
+  <GhostHeadlessSegmentedControl v-model="maybeRegion" />
+  <GhostSegmentedControl v-model="maybeRegion" />
+  <GhostHeadlessSegmentedControl v-model="maybeSide" />
+  <GhostSegmentedControl v-model="maybeSide" />
+  <GhostHeadlessSegmentedControl v-model="maybeRegion" deselectable />
+  <GhostSegmentedControl v-model="maybeRegion" deselectable />
+  <GhostHeadlessSegmentedControl v-model="maybeSide" deselectable />
+  <GhostSegmentedControl v-model="maybeSide" deselectable />
+  <GhostHeadlessSegmentedControl
+    v-model="maybeSide"
+    :deselectable="isMultiple"
+  />
+  <GhostSegmentedControl v-model="maybeSide" :deselectable="isMultiple" />
+  <GhostHeadlessSegmentedControl
+    default-value="day"
+    @update:model-value="onRegion"
+  />
+  <GhostSegmentedControl default-value="day" @update:model-value="onRegion" />
+  <GhostHeadlessSegmentedControl
+    default-value="day"
+    @update:model-value="openLeft = $event !== 'week'"
+  />
+  <GhostSegmentedControl
+    default-value="day"
+    @update:model-value="openLeft = $event !== 'week'"
+  />
+
+  <!-- Segmented control: themed props, native attributes and the exposed handle still apply. -->
+  <GhostSegmentedControl
+    ref="themedSegments"
+    v-model="side"
+    size="sm"
+    class="side"
+    aria-label="Side"
+    @focusin="side = 'left'"
+  />
+
+  <!-- @vue-expect-error Deselecting emits `undefined`. -->
+  <GhostHeadlessSegmentedControl v-model="region" deselectable />
+  <!-- @vue-expect-error Deselecting emits `undefined`. -->
+  <GhostSegmentedControl v-model="region" deselectable />
+  <!-- @vue-expect-error Deselecting emits `undefined`. -->
+  <GhostHeadlessSegmentedControl v-model="side" deselectable />
+  <!-- @vue-expect-error Deselecting emits `undefined`. -->
+  <GhostSegmentedControl v-model="side" deselectable />
+  <!-- @vue-expect-error A bound `boolean` can deselect. -->
+  <GhostHeadlessSegmentedControl v-model="side" :deselectable="isMultiple" />
+  <!-- @vue-expect-error A bound `boolean` can deselect. -->
+  <GhostSegmentedControl v-model="side" :deselectable="isMultiple" />
+  <!-- @vue-expect-error Values are strings. -->
+  <GhostHeadlessSegmentedControl v-model="count" />
+  <!-- @vue-expect-error Values are strings. -->
+  <GhostSegmentedControl v-model="count" />
+  <!-- @vue-expect-error Values are strings. -->
+  <GhostHeadlessSegmentedControl v-model="count" deselectable />
+  <!-- @vue-expect-error Values are strings. -->
+  <GhostSegmentedControl v-model="count" deselectable />
+
+  <!-- Accordion: the payload follows `type`. -->
+  <GhostHeadlessAccordion v-model="openPanel" />
+  <GhostAccordion v-model="openPanel" />
+  <GhostHeadlessAccordion v-model="openPanel" type="single" collapsible />
+  <GhostAccordion v-model="openPanel" type="single" collapsible />
+  <GhostHeadlessAccordion v-model="openPanels" type="multiple" />
+  <GhostAccordion v-model="openPanels" type="multiple" />
+  <GhostHeadlessAccordion v-model="anyPanel" :type="accordionType" />
+  <GhostAccordion v-model="anyPanel" :type="accordionType" />
+
+  <!-- Accordion: the wide ref keeps compiling in every mode. -->
+  <GhostHeadlessAccordion v-model="anyPanel" />
+  <GhostAccordion v-model="anyPanel" />
+  <GhostHeadlessAccordion v-model="anyPanel" type="multiple" />
+  <GhostAccordion v-model="anyPanel" type="multiple" />
+
+  <!-- Accordion: native attributes and the exposed handle still apply. -->
+  <GhostAccordion
+    ref="themedAccordion"
+    v-model="openPanel"
+    class="faq"
+    @focusin="openPanel = undefined"
+  />
+
+  <!-- @vue-expect-error With `collapsible` it can emit `undefined`. -->
+  <GhostHeadlessAccordion v-model="region" />
+  <!-- @vue-expect-error With `collapsible` it can emit `undefined`. -->
+  <GhostAccordion v-model="region" />
+  <!-- @vue-expect-error A single accordion emits one string. -->
+  <GhostHeadlessAccordion v-model="openPanels" />
+  <!-- @vue-expect-error A single accordion emits one string. -->
+  <GhostAccordion v-model="openPanels" />
+  <!-- @vue-expect-error A multiple accordion emits an array. -->
+  <GhostHeadlessAccordion v-model="openPanel" type="multiple" />
+  <!-- @vue-expect-error A multiple accordion emits an array. -->
+  <GhostAccordion v-model="openPanel" type="multiple" />
+  <!-- @vue-expect-error A type known at runtime keeps the union. -->
+  <GhostHeadlessAccordion v-model="openPanels" :type="accordionType" />
+  <!-- @vue-expect-error A type known at runtime keeps the union. -->
+  <GhostAccordion v-model="openPanels" :type="accordionType" />
 </template>

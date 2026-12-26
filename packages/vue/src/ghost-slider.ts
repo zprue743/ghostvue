@@ -5,7 +5,7 @@ export type GhostSliderOrientation = 'horizontal' | 'vertical'
 export type GhostSliderValue = number | readonly [number, number]
 
 /**
- * Value emitted by `update:modelValue` for a {@link GhostSlider}.
+ * Value emitted by `update:modelValue` and `commit` for a {@link GhostSlider}.
  *
  * The emitted shape depends on `range` alone: a single slider emits a number
  * and a range slider an ordered tuple, whatever shape the bound value had. The
@@ -89,6 +89,13 @@ export interface GhostSliderProps extends /* @vue-ignore */ HTMLAttributes {
   /** Optional `aria-valuetext` for the sole thumb in single mode. */
   valueText?: string
 
+  /**
+   * Text for one value, such as `'$80'`. Each thumb gets the result for its own
+   * value as `aria-valuetext`. An empty result sets no attribute. With one
+   * thumb, `valueText` wins.
+   */
+  formatValue?: (value: number) => string
+
   /** Overridable range-thumb naming strings and formatters. */
   messages?: GhostSliderMessages
 }
@@ -106,6 +113,8 @@ export interface UseGhostSliderOptions {
   nameMax?: MaybeRefOrGetter<string | undefined>
   form?: MaybeRefOrGetter<string | undefined>
   valueText?: MaybeRefOrGetter<string | undefined>
+  /** Text for one value. A plain function, which may read reactive state. */
+  formatValue?: (value: number) => string
   /** Accessible name of each thumb. */
   label?: MaybeRefOrGetter<string | undefined>
   /** Copied from root `aria-labelledby` for thumb sliders. */
@@ -121,6 +130,8 @@ export interface UseGhostSliderOptions {
   messages?: MaybeRefOrGetter<GhostSliderMessages | undefined>
   /** Called with the new value. */
   onChange?: (value: GhostSliderValue) => void
+  /** Called once when a person has finished a change of the value. */
+  onCommit?: (value: GhostSliderValue) => void
   /** Root element. Its size and text direction place the thumbs. */
   root?: MaybeRefOrGetter<HTMLElement | null | undefined>
 }

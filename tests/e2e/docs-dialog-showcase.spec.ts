@@ -167,7 +167,7 @@ test.describe('docs Dialog edit profile showcase', () => {
     }
   })
 
-  test('scrolls a tall form inside the viewport on a short phone screen', async ({
+  test('scrolls a tall form between the title and the actions on a short phone screen', async ({
     page,
   }) => {
     const docs = await startStaticServer('apps/docs/.vitepress/dist')
@@ -177,6 +177,12 @@ test.describe('docs Dialog edit profile showcase', () => {
       const { trigger, dialog, save } = partsOf(page, frame)
       await openEditor(trigger, dialog)
 
+      const form = dialog.getByRole('form', { name: 'Profile details' })
+      expect(
+        await form.evaluate(
+          (element) => element.scrollHeight > element.clientHeight,
+        ),
+      ).toBe(true)
       const metrics = await dialog.evaluate((element) => {
         const box = element.getBoundingClientRect()
         return {
@@ -187,7 +193,7 @@ test.describe('docs Dialog edit profile showcase', () => {
           right: box.right,
         }
       })
-      expect(metrics.scrolls).toBe(true)
+      expect(metrics.scrolls).toBe(false)
       expect(metrics.top).toBeGreaterThanOrEqual(0)
       expect(metrics.bottom).toBeLessThanOrEqual(480)
       expect(metrics.left).toBeGreaterThanOrEqual(0)
@@ -198,12 +204,13 @@ test.describe('docs Dialog edit profile showcase', () => {
         ),
       ).toBeLessThanOrEqual(0)
 
-      // The actions are reachable by scrolling the dialog, not the page.
-      await save.scrollIntoViewIfNeeded()
-      await expect(save).toBeInViewport()
+      // Only the form scrolls, so the actions are in view from the start.
+      await expect(save).toBeInViewport({ ratio: 1 })
+      await dialog.getByRole('textbox', { name: 'Bio' }).focus()
       expect(
-        await dialog.evaluate((element) => element.scrollTop),
+        await form.evaluate((element) => element.scrollTop),
       ).toBeGreaterThan(0)
+      await expect(save).toBeInViewport({ ratio: 1 })
     } finally {
       await docs.close()
     }

@@ -51,6 +51,12 @@ const props = withDefaults(
        * `GhostConfigProvider` decides, then `'body'`.
        */
       portalTo?: GhostPortalTarget | undefined
+      /** Gates the first focus-scope activation of each opening; once active, the scope stays active until close. */
+      focusReady?: boolean
+      /** Resolves the preferred initial focus target; invalid or `null` keeps the default autofocus fallback. */
+      initialFocus?: (() => HTMLElement | null) | undefined
+      /** Resolves the preferred close focus target; invalid or `null` keeps the saved opener. */
+      returnFocus?: (() => HTMLElement | null) | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div', 'dir' | 'role'>
   >(),
   {
@@ -62,6 +68,9 @@ const props = withDefaults(
     closeOnOutsideClick: undefined,
     portal: true,
     portalTo: undefined,
+    focusReady: true,
+    initialFocus: undefined,
+    returnFocus: undefined,
   },
 )
 

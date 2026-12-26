@@ -11,9 +11,10 @@ contracts in four forms:
 | [Component manifests](#component-manifests) | One JSON contract per component, validated against a published JSON Schema     | Installed GhostVue   |
 | [ESLint plugin](#eslint-plugin)             | Errors for props, slots, and `v-model` names that a component does not declare | ESLint 9 or 10       |
 
-This page shows how to wire each one into a consumer app and gives an
-[instruction block](#instructions-for-your-repository) to paste into your
-repository's `AGENTS.md`.
+This page shows how to wire each one into a consumer app. To teach an agent when
+to use them, copy the [skill](#skill) or paste the
+[instruction block](#instructions-for-your-repository) into your repository's
+`AGENTS.md`.
 
 The snippets pin the current release. If your app has another version of
 `@ghostvue/vue` installed, use that version instead (`npm ls @ghostvue/vue`
@@ -396,6 +397,35 @@ The rules only report what they can prove from a static import of
 template does not show, and a missing error is not proof that a usage is
 correct. Pair the plugin with `vue-tsc`. Details and limits:
 [ESLint plugin](./eslint-plugin.md).
+
+## Skill for agents {#skill}
+
+A skill is a file of instructions that an agent loads only for a task that fits
+it. `@ghostvue/mcp` ships one for apps, from version 0.9.0: how to set up the
+theme, which lookup to run, a tested form to start from, and what to check at the
+end. It takes about 1,300 tokens, and its lookups run as
+[commands](#without-an-mcp-host), so it works with and without an MCP host.
+
+It is opt-in. Install `@ghostvue/mcp` as a dev dependency, then copy the file
+into the skills folder of your agent. For Claude Code:
+
+```bash
+node -e "fs.cpSync('node_modules/@ghostvue/mcp/dist/SKILL.md', '.claude/skills/ghostvue/SKILL.md', { force: false, errorOnExist: true })"
+```
+
+For agents that read `.agents/skills`, such as Codex:
+
+```bash
+node -e "fs.cpSync('node_modules/@ghostvue/mcp/dist/SKILL.md', '.agents/skills/ghostvue/SKILL.md', { force: false, errorOnExist: true })"
+```
+
+The command stops with an error when the file is already there, so it never
+replaces your changes. After an upgrade, delete your copy and run it again to get
+the new text. Commit the file to share it with your team.
+
+Prefer the [instruction block](#instructions-for-your-repository) below when every
+task in the repository should follow the rules, or when your agent has no
+skills.
 
 ## Instructions for your repository
 

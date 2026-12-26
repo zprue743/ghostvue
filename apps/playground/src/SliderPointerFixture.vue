@@ -20,6 +20,14 @@ const bandUpdates = ref<(readonly [number, number])[]>([])
 
 const stackedUpdates = ref<(readonly [number, number])[]>([])
 
+/* Every `commit` payload, in order, by slider. */
+const amountCommits = ref<number[]>([])
+const stackedCommits = ref<(readonly [number, number])[]>([])
+const declinedCommits = ref<number[]>([])
+
+const MARKS = [0, 25, 100] as const
+const level = ref(25)
+
 /** Never applied: this parent declines every update. */
 const declinedUpdates = ref<number[]>([])
 
@@ -40,7 +48,11 @@ const pointUpdates = ref<number[]>([])
       aria-label="Amount"
       data-testid="slider-controlled-single"
       @update:model-value="amountUpdates.push($event)"
+      @commit="amountCommits.push($event)"
     />
+    <output data-testid="commits-controlled-single">{{
+      JSON.stringify(amountCommits)
+    }}</output>
     <output data-testid="updates-controlled-single">{{
       JSON.stringify(amountUpdates)
     }}</output>
@@ -61,7 +73,11 @@ const pointUpdates = ref<number[]>([])
       :model-value="5"
       data-testid="slider-declined"
       @update:model-value="declinedUpdates.push($event)"
+      @commit="declinedCommits.push($event)"
     />
+    <output data-testid="commits-declined">{{
+      JSON.stringify(declinedCommits)
+    }}</output>
     <output data-testid="updates-declined">{{
       JSON.stringify(declinedUpdates)
     }}</output>
@@ -72,7 +88,11 @@ const pointUpdates = ref<number[]>([])
       :default-value="[50, 50]"
       data-testid="slider-stacked"
       @update:model-value="stackedUpdates.push($event)"
+      @commit="stackedCommits.push($event)"
     />
+    <output data-testid="commits-stacked">{{
+      JSON.stringify(stackedCommits)
+    }}</output>
     <output data-testid="updates-stacked">{{
       JSON.stringify(stackedUpdates)
     }}</output>
@@ -139,10 +159,34 @@ const pointUpdates = ref<number[]>([])
       :default-value="[25, 75]"
       data-testid="slider-themed-range"
     />
+    <!-- The slot shares the rail's positioning context on the block axis too. -->
+    <ThemedSlider
+      v-model="level"
+      aria-label="Level"
+      orientation="vertical"
+      data-testid="slider-vertical-marks"
+    >
+      <span
+        v-for="mark in MARKS"
+        :key="mark"
+        class="vertical-mark"
+        aria-hidden="true"
+        :data-mark="mark"
+        :style="{ insetBlockEnd: `${mark}%` }"
+      />
+    </ThemedSlider>
   </section>
 </template>
 
 <style>
+.vertical-mark {
+  block-size: 0;
+  inline-size: 0.5rem;
+  inset-inline-start: calc(50% + 0.75rem);
+  pointer-events: none;
+  position: absolute;
+}
+
 .pointer-slider {
   block-size: 1.5rem;
   inline-size: 20rem;

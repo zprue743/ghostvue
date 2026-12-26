@@ -4,7 +4,13 @@ import { join, resolve } from 'node:path'
 
 import { loadNuxt } from '@nuxt/kit'
 import type * as NuxtKit from '@nuxt/kit'
-import type { Component, Nuxt, NuxtConfig, NuxtImport } from '@nuxt/schema'
+import type {
+  Component,
+  Nuxt,
+  NuxtConfig,
+  NuxtImport,
+  NuxtModule,
+} from '@nuxt/schema'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import ghostVueNuxtModule, { type GhostVueNuxtOptions } from './index'
@@ -14,6 +20,7 @@ import ghostVueNuxtModule, { type GhostVueNuxtOptions } from './index'
 const kitMocks = vi.hoisted(() => ({
   warn: vi.fn(),
   themesInstalled: true,
+  colorModeInstalled: true,
 }))
 vi.mock('@nuxt/kit', async (importOriginal) => {
   const kit = await importOriginal<typeof NuxtKit>()
@@ -31,6 +38,9 @@ vi.mock('@nuxt/kit', async (importOriginal) => {
     // build, and unit tests must not depend on build output. The Nuxt fixture
     // build (pnpm test:nuxt) covers real resolution of the installed package.
     tryResolveModule: (id: string, url: URL | URL[]) => {
+      if (id === '@nuxtjs/color-mode' && !kitMocks.colorModeInstalled) {
+        return Promise.resolve(undefined)
+      }
       if (id !== '@ghostvue/themes') return kit.tryResolveModule(id, url)
       return Promise.resolve(
         kitMocks.themesInstalled
@@ -48,6 +58,7 @@ afterEach(async () => {
   while (cleanup.length > 0) await cleanup.pop()?.()
   kitMocks.warn.mockReset()
   kitMocks.themesInstalled = true
+  kitMocks.colorModeInstalled = true
 })
 
 /** Components this module registered (Nuxt adds its own built-ins too). */
@@ -63,6 +74,7 @@ function ghostComponents(components: Component[]): Component[] {
 async function bootNuxt(
   options: GhostVueNuxtOptions | undefined,
   htmlAttrs?: Record<string, string>,
+  config: NuxtConfig = {},
 ): Promise<Nuxt> {
   const parent = join(packageRoot, '.cache')
   await mkdir(parent, { recursive: true })
@@ -73,6 +85,7 @@ async function bootNuxt(
     telemetry: false,
     ...(options ? { ghostvue: options } : {}),
     ...(htmlAttrs ? { app: { head: { htmlAttrs } } } : {}),
+    ...config,
   }
   cleanup.push(() => rm(rootDir, { recursive: true, force: true }))
   const nuxt = await loadNuxt({ cwd: rootDir, dev: false, overrides })
@@ -234,6 +247,119 @@ describe('@ghostvue/nuxt module', () => {
   it('leaves <html> alone without a theme', async () => {
     const nuxt = await bootNuxt({ components: 'themed', css: ['calm'] })
     expect(nuxt.options.app.head.htmlAttrs ?? {}).toEqual({})
+  })
+
+  describe('theme.colorMode', () => {
+    const options: GhostVueNuxtOptions = { theme: { colorMode: true } }
+    const COLOR_MODE = '@nuxtjs/color-mode'
+    const boot = (config: NuxtConfig, htmlAttrs?: Record<string, string>) =>
+      bootNuxt(options, htmlAttrs, config)
+    const colorModeOf = (nuxt: Nuxt) =>
+      (nuxt.options as { colorMode?: unknown }).colorMode
+
+    it.each([
+      ['before', [COLOR_MODE, ghostVueNuxtModule]],
+      ['after', [ghostVueNuxtModule, COLOR_MODE]],
+    ])(
+      'configures the color mode module listed %s this one',
+      async (_, modules) => {
+        const nuxt = await boot({ modules })
+        expect(colorModeOf(nuxt)).toMatchObject({ dataValue: 'ghost-mode' })
+        const template = nuxt.options.build.templates.find(
+          ({ filename }) => filename === 'color-mode-options.mjs',
+        )
+        // What its script and plugins really read.
+        expect(await template?.getContents?.({} as never)).toContain(
+          'export const dataValue = "ghost-mode"',
+        )
+        expect(nuxt.options.app.head.htmlAttrs).toEqual({
+          class: 'ghost-theme',
+          'data-ghost-theme': 'default',
+        })
+        expect(kitMocks.warn).not.toHaveBeenCalled()
+      },
+    )
+
+    it('reads options that stand next to an imported module', async () => {
+      const nuxt = await bootNuxt(undefined, undefined, {
+        modules: [[ghostVueNuxtModule, options], COLOR_MODE],
+      })
+      expect(colorModeOf(nuxt)).toMatchObject({ dataValue: 'ghost-mode' })
+
+      const colorMode = (await import('@nuxtjs/color-mode')) as unknown as {
+        default: NuxtModule
+      }
+      await expect(
+        boot({
+          modules: [
+            ghostVueNuxtModule,
+            [colorMode.default, { dataValue: 'theme' }],
+          ],
+        }),
+      ).rejects.toThrow(/but it is "theme"/)
+    })
+
+    it('leaves the color mode module alone when it is off', async () => {
+      const nuxt = await bootNuxt({ theme: { mode: 'dark' } }, undefined, {
+        modules: [ghostVueNuxtModule, COLOR_MODE],
+      })
+      expect(colorModeOf(nuxt)).not.toMatchObject({ dataValue: 'ghost-mode' })
+    })
+
+    it('stops when the color mode module is not listed or not installed', async () => {
+      await expect(boot({})).rejects.toThrow(
+        /installed but not active\. Add '@nuxtjs\/color-mode' to modules/,
+      )
+      await expect(
+        boot({
+          modules: [ghostVueNuxtModule, COLOR_MODE],
+          colorMode: false,
+        } as NuxtConfig),
+      ).rejects.toThrow(/installed but not active/)
+      kitMocks.colorModeInstalled = false
+      await expect(boot({})).rejects.toThrow(
+        /Install it and add '@nuxtjs\/color-mode' to modules/,
+      )
+    })
+
+    it('stops when the app has another dataValue', async () => {
+      const message =
+        /needs dataValue 'ghost-mode' in @nuxtjs\/color-mode, but it is "theme"/
+      await expect(
+        boot({
+          modules: [ghostVueNuxtModule, COLOR_MODE],
+          colorMode: { dataValue: 'theme' },
+        } as NuxtConfig),
+      ).rejects.toThrow(message)
+      await expect(
+        boot({
+          modules: [ghostVueNuxtModule, [COLOR_MODE, { dataValue: 'theme' }]],
+        }),
+      ).rejects.toThrow(message)
+    })
+
+    it('warns about a fixed mode in the head of the app', async () => {
+      await boot(
+        { modules: [ghostVueNuxtModule, COLOR_MODE] },
+        { 'data-ghost-mode': 'dark' },
+      )
+      expect(kitMocks.warn).toHaveBeenCalledTimes(1)
+      expect(kitMocks.warn).toHaveBeenCalledWith(
+        expect.stringContaining('sets data-ghost-mode, which @nuxtjs'),
+      )
+    })
+  })
+
+  it('adds the link plugin only with links: true', async () => {
+    const pluginsOf = (nuxt: Nuxt) =>
+      nuxt.options.plugins
+        .map((plugin) => (typeof plugin === 'string' ? plugin : plugin.src))
+        .filter((src) => src.includes('/.nuxt/ghostvue/'))
+    expect(pluginsOf(await bootNuxt(undefined))).toEqual([])
+    const nuxt = await bootNuxt({ links: true })
+    expect(pluginsOf(nuxt)).toEqual([
+      join(nuxt.options.buildDir, 'ghostvue/links.mjs'),
+    ])
   })
 
   it('can turn auto-imports off entirely', async () => {

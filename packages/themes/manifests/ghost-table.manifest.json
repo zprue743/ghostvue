@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTable",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper for GhostTable. Loads default table CSS and scopes recipes under ghost-themed-scope.",
   "summary": "Styled table.",
   "relations": {

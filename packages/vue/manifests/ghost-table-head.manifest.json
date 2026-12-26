@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTableHead",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Native thead section that holds the column header rows.",
   "summary": "Header section that holds column headings.",
   "relations": {

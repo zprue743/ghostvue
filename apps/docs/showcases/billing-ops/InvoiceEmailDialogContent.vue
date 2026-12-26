@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import {
   GhostButton,
   GhostDialogClose,
@@ -29,6 +29,7 @@ const props = defineProps<{
   returnFocus: () => HTMLElement | null
 }>()
 const emit = defineEmits<{ save: [] }>()
+const formId = useId()
 const email = defineModel<string>('email', { required: true })
 
 /** Rebuilds the alert for each failure, so the same words are read again. */
@@ -49,7 +50,12 @@ const saveLabel = computed(() => (props.problem ? 'Try again' : 'Save email'))
     <GhostDialogDescription>
       Reminders for {{ invoice.customer }} go to this address.
     </GhostDialogDescription>
-    <form @submit.prevent="emit('save')">
+    <form
+      :id="formId"
+      data-part="body"
+      aria-label="Billing email"
+      @submit.prevent="emit('save')"
+    >
       <GhostField>
         <GhostFieldLabel>Billing email</GhostFieldLabel>
         <GhostFieldControl v-slot="field">
@@ -74,15 +80,15 @@ const saveLabel = computed(() => (props.problem ? 'Try again' : 'Save email'))
         <template #title>{{ problem.title }}</template>
         <template #message>{{ problem.message }}</template>
       </GhostInlineAlert>
-      <div class="billing-email__actions">
-        <GhostDialogClose :as="GhostButton" variant="ghost"
-          >Cancel</GhostDialogClose
-        >
-        <!-- One button for every try, so focus stays where it was pressed. -->
-        <GhostButton type="submit" :loading="saving">{{
-          saveLabel
-        }}</GhostButton>
-      </div>
     </form>
+    <div data-part="footer">
+      <GhostDialogClose :as="GhostButton" variant="ghost"
+        >Cancel</GhostDialogClose
+      >
+      <!-- One button for every try, so focus stays where it was pressed. -->
+      <GhostButton type="submit" :form="formId" :loading="saving">{{
+        saveLabel
+      }}</GhostButton>
+    </div>
   </GhostDialogContent>
 </template>

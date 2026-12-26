@@ -81,6 +81,7 @@
   :where([data-material='grain'])::before {
     background-repeat: repeat;
     background-size: 8rem 8rem;
+    border-radius: inherit;
     content: '';
     inset: 0;
     pointer-events: none;

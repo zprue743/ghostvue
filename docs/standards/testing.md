@@ -485,7 +485,8 @@ than `package.json`, the README, and the license), installs it with
 `pnpm install --prod` into a scratch project, and fails when that production
 `node_modules`, excluding `dist/assets/`, is over 18 MiB. It then starts the
 installed `ghostvue-mcp` over stdio, lists the six tools, and calls each one
-offline. See the [MCP server guide](../tooling/mcp-server.md#release-checks).
+offline, and runs the commands in the packed `dist/SKILL.md`. See the
+[MCP server guide](../tooling/mcp-server.md#release-checks).
 
 `pnpm consumer:packed` (`scripts/consumer-packed-smoke.mjs`) follows. It installs
 the packed publishable tarballs with npm into Vite + Vue, Nuxt, and ESLint
@@ -493,6 +494,7 @@ consumer projects from `tests/fixtures/consumer-packed/`, checks that a
 production Vite build of the documented themed setup keeps the base stylesheet
 imported by the `@ghostvue/themes` entry, mounts themed Field,
 Input, Select, Dialog, Drawer, and Toast from the production bundle in jsdom,
+type-checks and builds the app that the skill for agents shows and uses its form,
 builds and server-renders the Nuxt auto-imports, and lints a valid and an
 invalid SFC. See [releases](../contributing/releases.md#release-dry-run).
 

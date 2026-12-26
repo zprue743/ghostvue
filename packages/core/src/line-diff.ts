@@ -8,6 +8,12 @@ export interface GhostDiffLine {
   beforeLine: number | null
   /** 1-based line number in `after`; `null` for a removed line. */
   afterLine: number | null
+  /**
+   * Text of the line this one is compared with: in one run of changed lines,
+   * the first removed line goes with the first added one, and so on. `null` for
+   * an unchanged line and for a line without a partner.
+   */
+  counterpart: string | null
 }
 
 /** Result of {@link computeLineDiff}. */
@@ -66,7 +72,10 @@ function splitLines(text: string): SplitText {
 }
 
 /** Replaces each distinct line by a number, so comparing lines is cheap. */
-function internLines(texts: readonly string[], ids: Map<string, number>) {
+function internLines(
+  texts: readonly string[],
+  ids: Map<string, number>,
+): Int32Array {
   return Int32Array.from(texts, (text) => {
     const known = ids.get(text)
     if (known !== undefined) return known
@@ -242,35 +251,44 @@ export function computeLineDiffWithin(
   let x = 0
   let y = 0
   while (x < a.length || y < b.length) {
-    if (removed[x]) {
+    const beforeStart = x
+    const afterStart = y
+    while (removed[x]) x += 1
+    while (added[y]) y += 1
+    const oldTexts = old.texts.slice(beforeStart, x)
+    const nextTexts = next.texts.slice(afterStart, y)
+    oldTexts.forEach((text, index) => {
       lines.push({
         change: 'removed',
-        text: old.texts[x] ?? '',
-        beforeLine: x + 1,
+        text,
+        beforeLine: beforeStart + index + 1,
         afterLine: null,
+        counterpart: nextTexts[index] ?? null,
       })
-      result.removed += 1
-      x += 1
-    } else if (added[y]) {
+    })
+    nextTexts.forEach((text, index) => {
       lines.push({
         change: 'added',
-        text: next.texts[y] ?? '',
+        text,
         beforeLine: null,
-        afterLine: y + 1,
+        afterLine: afterStart + index + 1,
+        counterpart: oldTexts[index] ?? null,
       })
-      result.added += 1
-      y += 1
-    } else {
-      lines.push({
-        change: 'unchanged',
-        text: old.texts[x] ?? '',
-        beforeLine: x + 1,
-        afterLine: y + 1,
-      })
-      if (old.endings[x] !== next.endings[y]) result.lineEndingChanges += 1
-      x += 1
-      y += 1
-    }
+    })
+    result.removed += oldTexts.length
+    result.added += nextTexts.length
+    if (oldTexts.length + nextTexts.length > 0) continue
+
+    lines.push({
+      change: 'unchanged',
+      text: old.texts[x] ?? '',
+      beforeLine: x + 1,
+      afterLine: y + 1,
+      counterpart: null,
+    })
+    if (old.endings[x] !== next.endings[y]) result.lineEndingChanges += 1
+    x += 1
+    y += 1
   }
   return { lines, ...result }
 }

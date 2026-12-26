@@ -2,6 +2,6 @@
   "limits": {
     "@ghostvue/themes/recipes/alert-dialog.css": 600,
     "@ghostvue/themes:GhostAlertDialog": 11600,
-    "@ghostvue/vue:GhostAlertDialog": 11300
+    "@ghostvue/vue:GhostAlertDialog": 11500
   }
 }

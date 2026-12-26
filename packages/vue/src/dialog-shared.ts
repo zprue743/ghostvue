@@ -673,8 +673,8 @@ export interface DialogContentPartProps {
   portal: boolean
   portalTo?: GhostPortalTarget | undefined
   /**
-   * Focus-entry hooks exposed by `GhostDialogContent` (GHO-209). Optional so
-   * `GhostDrawerContent`, which does not expose them, keeps the defaults.
+   * Focus-entry hooks that `GhostDialogContent` and `GhostDrawerContent`
+   * expose (GHO-209).
    */
   focusReady?: boolean
   initialFocus?: (() => HTMLElement | null) | undefined

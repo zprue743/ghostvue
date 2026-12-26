@@ -62,6 +62,19 @@ Options are the tool's inputs in kebab case; `ghostvue-mcp <command> --help`
 lists them. Errors go to stderr with a non-zero exit code. Use the commands
 rather than the files in `dist/assets/`, whose layout is internal.
 
+## Skill for agents
+
+The package ships `dist/SKILL.md`, short instructions that teach an agent to set
+up a theme, look components up and check the result. Copy it into your agent's
+skills folder; for Claude Code:
+
+```bash
+node -e "fs.cpSync('node_modules/@ghostvue/mcp/dist/SKILL.md', '.claude/skills/ghostvue/SKILL.md', { force: false, errorOnExist: true })"
+```
+
+Other folders and upgrades are in the
+[AI agents guide](https://ghostvue.dev/tooling/ai-agents#skill).
+
 ## Documentation
 
 [MCP server guide](https://ghostvue.dev/tooling/mcp-server): VS Code setup,
@@ -81,6 +94,8 @@ README, and the license):
 - `dist/bin.js`: the `ghostvue-mcp` executable, and `dist/index.js` with its
   type declarations.
 - `dist/assets/`: the offline asset bundle described below.
+- `dist/SKILL.md`: the [skill for agents](#skill-for-agents), a copy of
+  `SKILL.md` in this folder.
 - `CHANGELOG.md`: what changed in each version, with migration notes.
 
 No file in the tarball points back into the monorepo, so the server works

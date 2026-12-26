@@ -13,8 +13,18 @@ export type GhostToggleGroupType = 'single' | 'multiple'
 
 export type GhostToggleGroupOrientation = 'horizontal' | 'vertical'
 
-/** Controlled values emitted by {@link GhostToggleGroup}. */
+/** Controlled values accepted by {@link GhostToggleGroup}. */
 export type GhostToggleGroupValue = string | string[] | undefined
+
+/**
+ * Value emitted by `update:modelValue` for a {@link GhostToggleGroup}. Single
+ * mode emits `undefined` when the pressed item is pressed again. The conditional
+ * distributes, so a `type` that is only known at runtime gives the union.
+ */
+export type GhostToggleGroupModelValue<
+  Type extends GhostToggleGroupType = 'single',
+  Value extends string = string,
+> = Type extends 'multiple' ? Value[] : Value | undefined
 
 /** Valid `as` targets for {@link GhostToggleGroup}. */
 export type GhostToggleGroupElement = string | Component
@@ -34,12 +44,12 @@ export interface GhostToggleGroupProps {
    * Controlled selection. Omit for uncontrolled mode. Shape must match `type`.
    * @default undefined
    */
-  modelValue?: GhostToggleGroupValue
+  modelValue?: GhostToggleGroupValue | readonly string[]
   /**
    * Initial selection when `modelValue` is omitted. Multiple defaults to `[]`.
    * @default undefined
    */
-  defaultValue?: GhostToggleGroupValue
+  defaultValue?: GhostToggleGroupValue | readonly string[]
   /**
    * Arrow-key roving layout, rendered as `data-orientation` on the root for
    * styling. No `aria-orientation` is rendered: ARIA does not allow it on

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostToggleGroupItem",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "One toggle of GhostToggleGroup: a toggle button (native `<button type=\"button\">` by default) with `aria-pressed`. Roving focus is handled by the root.",
   "summary": "One toggle button in a toggle group.",
   "relations": {

@@ -7,7 +7,9 @@
  *
  * Run after `pnpm registries:write`, `pnpm manifests`, and the themes build;
  * the docs corpus is generated here from the shared `generateLlmsDocuments`.
+ * Also copies the skill for app builders, SKILL.md, into `dist/`.
  */
+import { copyFile, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -26,6 +28,8 @@ import {
 const packageRoot = fileURLToPath(new URL('..', import.meta.url))
 const repositoryRoot = resolve(packageRoot, '../..')
 const assetsDir = join(packageRoot, 'dist/assets')
+const skillSource = join(packageRoot, 'SKILL.md')
+const skillCopy = join(packageRoot, 'dist/SKILL.md')
 const checkMode = process.argv.includes('--check')
 
 const files = await collectAssetBundle({
@@ -37,6 +41,14 @@ const files = await collectAssetBundle({
 })
 
 if (checkMode) {
+  const [skill, copied] = await Promise.all([
+    readFile(skillSource, 'utf8'),
+    readFile(skillCopy, 'utf8').catch(() => undefined),
+  ])
+  if (copied !== skill) {
+    console.error('dist/SKILL.md is stale. Rebuild with `pnpm build`.')
+    process.exitCode = 1
+  }
   const result = await checkAssetBundle(files, assetsDir)
   if (!result.fresh) {
     console.error(
@@ -59,6 +71,7 @@ if (checkMode) {
   }
 } else {
   const metadata = await writeAssetBundle(assetsDir, files)
+  await copyFile(skillSource, skillCopy)
   console.log(
     `Wrote @ghostvue/mcp asset bundle ${metadata.assetBundleId} (${metadata.fileCount} files).`,
   )

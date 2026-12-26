@@ -20,6 +20,8 @@ manifests:
   - packages/vue/manifests/ghost-date-picker-content.manifest.json
   - packages/vue/manifests/ghost-date-picker-calendar.manifest.json
   - packages/themes/manifests/ghost-date-picker.manifest.json
+  - packages/themes/manifests/ghost-date-picker-input.manifest.json
+  - packages/themes/manifests/ghost-date-picker-trigger.manifest.json
 sections:
   purpose:
     applicable: true

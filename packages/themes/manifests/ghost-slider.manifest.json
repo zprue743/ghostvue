@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostSlider",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostSlider. Same behavioral props plus tone and size. Importing it loads the default stylesheet and scopes track, range, and thumb recipes to this instance.",
   "summary": "Styled slider with tones and sizes.",
   "relations": {
@@ -125,7 +125,9 @@
     "slider/audio-mixer",
     "slider/price-filter",
     "slider/vertical",
-    "slider/input-level-meter"
+    "slider/input-level-meter",
+    "slider/marks",
+    "slider/value-bubble"
   ],
   "spec": {
     "path": "docs/components/slider-spec.md",

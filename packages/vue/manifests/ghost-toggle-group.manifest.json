@@ -13,6 +13,18 @@
       "GhostToggleGroupItem"
     ]
   },
+  "typeParameters": [
+    {
+      "name": "Type",
+      "constraint": "GhostToggleGroupType",
+      "description": "Inferred from `type`."
+    },
+    {
+      "name": "Value",
+      "constraint": "string",
+      "description": "Inferred from `modelValue`, `onUpdate:modelValue`."
+    }
+  ],
   "props": [
     {
       "name": "as",
@@ -24,7 +36,7 @@
     },
     {
       "name": "defaultValue",
-      "type": "GhostToggleGroupValue",
+      "type": "readonly string[] | string",
       "required": false,
       "description": "Initial selection when `modelValue` is omitted.",
       "deprecated": false
@@ -46,7 +58,7 @@
     },
     {
       "name": "modelValue",
-      "type": "GhostToggleGroupValue",
+      "type": "readonly Value[] | Value",
       "required": false,
       "description": "Controlled selection; shape follows `type`.",
       "deprecated": false
@@ -61,10 +73,10 @@
     },
     {
       "name": "type",
-      "type": "'multiple' | 'single'",
+      "type": "GhostToggleGroupType",
       "default": "single",
       "required": false,
-      "description": "Single vs multiple pressed items.",
+      "description": "`single` presses at most one item, `multiple` any number. Sets the `update:modelValue` payload.",
       "deprecated": false
     }
   ],
@@ -72,8 +84,8 @@
     {
       "prop": "modelValue",
       "event": "update:modelValue",
-      "type": "GhostToggleGroupValue",
-      "description": "Two-way binding for the pressed items (`v-model`): a `string` or `undefined` when `type` is `single`, a `string[]` when `type` is `multiple` (already pressed values keep their order and a newly pressed value is appended). Omit it for uncontrolled mode."
+      "type": "readonly Value[] | Value",
+      "description": "Two-way binding for the pressed items (`v-model`), typed as the values in use. With `type=\"single\"` it holds one value, or `undefined` when none is pressed. With `type=\"multiple\"` it holds an array: already pressed values keep their order and a newly pressed value is appended. Omit it for uncontrolled mode."
     }
   ],
   "events": [],

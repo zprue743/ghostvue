@@ -260,6 +260,76 @@
   }
 
   /*
+   * Words that GhostDiffWords marks: a stronger mix of the row's own two colors
+   * and a line under them, so the mark does not depend on color.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line']
+      > [data-part='content']
+      > [data-part='text']
+      > [data-part='word']
+  ) {
+    background-color: color-mix(
+      in oklab,
+      var(--_ghost-diff-edge) 25%,
+      transparent
+    );
+    color: inherit;
+    text-decoration: underline 2px var(--_ghost-diff-edge);
+    text-decoration-skip-ink: none;
+    text-underline-offset: 0.2em;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='below-row']
+      > [data-part='below']
+  ) {
+    padding: 0;
+    background-color: var(--ghost-surface-bg);
+    border-block: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-default);
+    font-family: var(--ghost-type-family-sans);
+    line-height: var(--ghost-type-line-snug);
+  }
+
+  /* The frame already closes the last row. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='below-row']:last-child
+      > [data-part='below']
+  ) {
+    border-block-end: 0;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='below-row']
+      > [data-part='below']
+      > div
+  ) {
+    padding-block: var(--ghost-space-inset-xs);
+    padding-inline: var(--ghost-space-inset-md);
+  }
+
+  /*
    * Row tints are gone here. Changed rows keep a solid edge beside their sign,
    * and unchanged rows must not gain one: a transparent border would be drawn.
    */

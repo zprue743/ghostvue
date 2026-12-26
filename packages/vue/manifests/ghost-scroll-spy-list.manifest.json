@@ -3,8 +3,8 @@
   "source": "generated",
   "name": "GhostScrollSpyList",
   "package": "@ghostvue/vue",
-  "status": "experimental",
-  "description": "Public GhostScrollSpyList component.",
+  "status": "beta",
+  "description": "List (`ol` by default) of section links in reading order.",
   "summary": "List of links to the page's sections.",
   "relations": {
     "family": "scroll-spy",
@@ -16,7 +16,7 @@
       "type": "GhostScrollSpyListElement",
       "default": "ol",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "List element to render. Defaults to `ol`.",
       "deprecated": false
     }
   ],
@@ -27,7 +27,7 @@
       "name": "default",
       "receivesBindings": false,
       "props": [],
-      "description": "Primary content."
+      "description": "One item per section."
     }
   ],
   "exposed": [
@@ -35,7 +35,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     }
   ],
   "host": {

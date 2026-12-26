@@ -1,16 +1,21 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+import { CalendarDate, parseZonedDateTime } from '@internationalized/date'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import {
   type Component,
   type ComponentInternalInstance,
   type VNode,
+  defineComponent,
+  h,
   isVNode,
+  shallowRef,
 } from 'vue'
 
 import * as themed from '../../packages/themes/src/index'
+import { DiffBelowRow } from '../../packages/vue/src/diff-below-row'
 import * as headless from '../../packages/vue/src/index'
 
 import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
@@ -56,12 +61,8 @@ import { stubObjectUrls } from '../support/object-urls'
  */
 const pendingStylingHooks = new Set([
   'GhostBadge',
-  'GhostBarChart',
   'GhostButton',
-  'GhostDataGrid',
   'GhostFileUpload',
-  'GhostGantt',
-  'GhostScheduler',
 ])
 
 interface Observation {
@@ -97,17 +98,18 @@ for (const [name, value] of Object.entries(themed) as [string, unknown][]) {
 }
 
 /*
- * Internal SFCs (shared menu bases, overlay shells) render parts on behalf of
- * the exported component that uses them, so the creator chain walks through
- * them. Any other non-exported component is consumer code and ends the chain.
+ * Internal SFCs (shared menu bases, overlay shells) and the function component
+ * of the diff render parts on behalf of the exported component that uses them,
+ * so the creator chain walks through them. Any other non-exported component is consumer code and ends the chain.
  */
-const libraryTypes = new Set<unknown>(
-  Object.values(
+const libraryTypes = new Set<unknown>([
+  DiffBelowRow,
+  ...Object.values(
     import.meta.glob<{ default: Component }>('../../packages/vue/src/*.vue', {
       eager: true,
     }),
   ).map((module) => module.default),
-)
+])
 
 function namesOf(value: unknown): string[] {
   if (!Array.isArray(value)) return []
@@ -586,7 +588,199 @@ function toggle(text: string): ExampleStep {
   }
 }
 
+/** Focuses the first match and presses `key` in it. */
+function press(selector: string, key: string): ExampleStep {
+  return () => {
+    const element = find(selector)
+    element.focus()
+    element.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+    )
+  }
+}
+
+/** Types `value` into the first match and leaves it, which commits it. */
+function commit(selector: string, value: string): ExampleStep {
+  return async () => {
+    await write(selector, value)()
+    find(selector).blur()
+  }
+}
+
+/*
+ * jsdom has no layout. A bar chart writes value labels only when it knows the
+ * plot's size and each label's, so both are given to it, and changing the
+ * orientation makes it measure again.
+ */
+const giveTheChartASize: readonly ExampleStep[] = [
+  () => {
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(640)
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(320)
+    Object.defineProperty(SVGElement.prototype, 'getBBox', {
+      configurable: true,
+      value: () => new DOMRect(0, 0, 16, 12),
+    })
+  },
+  pick('horizontal'),
+  () => {
+    vi.restoreAllMocks()
+    Reflect.deleteProperty(SVGElement.prototype, 'getBBox')
+  },
+]
+
+/*
+ * Draws a span on an empty timeline and leaves the pointer down, when the
+ * draft shows. jsdom has no layout, so an hour is given a height.
+ */
+const drawASpan: readonly ExampleStep[] = [
+  async () => {
+    Object.defineProperty(find('[data-part="timeline"]'), 'clientHeight', {
+      value: 4000,
+    })
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const probe = this.style.cssText.includes('--ghost-scheduler-hour-size')
+        return new DOMRect(0, 100, 0, probe ? 48 : 0)
+      },
+    )
+    const pointer = (type: string, clientY: number, target: EventTarget) => {
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          isPrimary: true,
+          button: 0,
+          buttons: 1,
+          pointerType: 'mouse',
+          pointerId: 1,
+          clientX: 100,
+          clientY,
+        }),
+      )
+    }
+    pointer('pointerdown', 196, find('[data-part="axis"]'))
+    pointer('pointermove', 292, window)
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve)
+    })
+  },
+  () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    vi.restoreAllMocks()
+  },
+]
+
+/*
+ * Hooks no registered example can reach: an empty chart, a Gantt whose dates
+ * change while its editor is open, a Scheduler agenda with selection and a
+ * request still outstanding. Each fixture is consumer code, mounted and walked
+ * like an example, so adding one changes no docs page or screenshot.
+ */
+const day = (time: string) => parseZonedDateTime(`2027-06-${time}[UTC]`)
+
+const ganttRange = {
+  start: new CalendarDate(2027, 6, 1),
+  finish: new CalendarDate(2027, 6, 30),
+}
+
+const fixtures: Readonly<Record<string, Component>> = {
+  'fixture/bar-chart-empty': () =>
+    h(headless.GhostBarChart, { label: 'Nothing', points: [], series: [] }),
+  'fixture/gantt-empty': () =>
+    h(headless.GhostGantt, {
+      'aria-label': 'Nothing planned',
+      tasks: [],
+      range: ganttRange,
+    }),
+  'fixture/gantt-changed-while-editing': defineComponent(() => {
+    const finish = shallowRef(10)
+    return () => [
+      h(
+        'button',
+        { id: 'move-outside', type: 'button', onClick: () => finish.value++ },
+        'Move',
+      ),
+      h(headless.GhostGantt, {
+        'aria-label': 'Plan',
+        range: ganttRange,
+        tasks: [
+          {
+            id: 'build',
+            title: 'Build',
+            editable: true,
+            schedule: {
+              kind: 'span',
+              start: new CalendarDate(2027, 6, 7),
+              finish: new CalendarDate(2027, 6, finish.value),
+            },
+          },
+        ],
+        taskErrors: [{ taskId: 'build', message: 'Not saved.' }],
+      }),
+    ]
+  }),
+  // A second day with no events, and a reschedule that never answers.
+  'fixture/scheduler-agenda': () =>
+    h(headless.GhostScheduler, {
+      'aria-label': 'Week',
+      view: 'agenda',
+      timeZone: 'UTC',
+      range: { start: day('07T00:00'), end: day('09T00:00') },
+      now: day('07T08:00'),
+      defaultSelectedEvents: [],
+      events: [
+        {
+          id: 'review',
+          title: 'Review',
+          start: day('07T09:00'),
+          end: day('07T10:00'),
+          editable: true,
+        },
+      ],
+      requestReschedule: () => new Promise<never>(() => undefined),
+    }),
+  'fixture/scheduler-empty': () =>
+    h(headless.GhostScheduler, {
+      'aria-label': 'Nothing booked',
+      timeZone: 'UTC',
+      range: { start: day('07T00:00'), end: day('08T00:00') },
+      now: day('07T08:00'),
+      events: [],
+    }),
+}
+
 const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
+  'fixture/gantt-changed-while-editing': [
+    click('[data-part="edit-button"]'),
+    click('#move-outside'),
+  ],
+  'fixture/scheduler-agenda': [
+    click('[data-part="reschedule-button"]'),
+    commit('[data-scheduler-part="time-field"] input', '11:00 AM'),
+    click('[data-scheduler-part="save"]'),
+  ],
+  // Value labels, then every series hidden.
+  'bar-chart/targets': giveTheChartASize,
+  'bar-chart/show-and-hide': [
+    clickUntilGone('[data-part="legend-item"]:not([data-hidden])'),
+  ],
+  'data-grid/estimate-editor': [
+    press('[data-part="cell"]:not([data-readonly])', 'F2'),
+  ],
+  // Deleting every task leaves the empty grid.
+  'data-grid/cell-controls': [clickUntilGone('[aria-label^="Delete "]')],
+  /* The editor opens from a row; saving a cleared date shows its error. */
+  'gantt/edit-dates': [
+    click('[data-part="edit-button"]'),
+    commit('[data-gantt-field] input:not([type="hidden"])', ''),
+    click('[data-part="save"]'),
+  ],
+  /* A typed time that happens twice asks which one is meant. */
+  'scheduler/clock-change-week': [
+    press('[data-part="row"][data-event-id="backup"]', 'Enter'),
+    commit('[data-scheduler-part="time-field"] input', '1:15 AM'),
+  ],
+  'scheduler/new-appointment': drawASpan,
   /* Sending a prompt starts a reply, which shows Stop. */
   'prompt-composer/headless': [
     type('.composer-plain textarea', 'Hello'),
@@ -780,7 +974,7 @@ function drift(name: string): string[] {
 }
 
 describe('manifest styling hooks match rendered hooks', () => {
-  const ids = exampleIdsFromModules()
+  const ids = [...exampleIdsFromModules(), ...Object.keys(fixtures)]
   const components = [...stylingBlocks.keys()].sort()
 
   afterAll(() => {
@@ -796,8 +990,9 @@ describe('manifest styling hooks match rendered hooks', () => {
 
   it.each(ids)('observe %s', async (id) => {
     const loader = exampleLoader(id)
-    if (!loader) throw new Error(`No example ${id}`)
-    const example: Component = (await loader()).default
+    const example: Component | undefined =
+      fixtures[id] ?? (await loader?.())?.default
+    if (!example) throw new Error(`No example ${id}`)
     // Examples log expected development warnings (for instance missing
     // optional labels in deliberately minimal samples); they are not under
     // test here.

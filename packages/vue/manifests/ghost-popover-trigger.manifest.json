@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostPopoverTrigger",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless anchor and toggle button for GhostPopover. Sets aria-haspopup=\"dialog\", aria-expanded, aria-controls, and data-state.",
   "summary": "Button that opens and closes the popover.",
   "relations": {

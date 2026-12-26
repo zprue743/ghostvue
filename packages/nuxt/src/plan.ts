@@ -66,6 +66,14 @@ export interface GhostVueNuxtTheme {
   mode?: 'light' | 'dark'
   /** Written as `data-ghost-density`. Leave it out for the palette's own. */
   density?: 'compact' | 'comfortable' | 'spacious'
+  /**
+   * Leaves `data-ghost-mode` to the `@nuxtjs/color-mode` module, which sets the
+   * visitor's stored choice before the first paint. List that module in
+   * `modules`. Not together with `mode`.
+   *
+   * @defaultValue `false`
+   */
+  colorMode?: boolean
 }
 
 /** Options for the `ghostvue` key in `nuxt.config`. */
@@ -100,6 +108,13 @@ export interface GhostVueNuxtOptions {
    * `app.head.htmlAttrs` win.
    */
   theme?: GhostVueNuxtTheme
+  /**
+   * Renders each `GhostLink` with an `href` inside the application as a
+   * `NuxtLink`. A link with its own `as` keeps it.
+   *
+   * @defaultValue `false`
+   */
+  links?: boolean
 }
 
 /** One name the module registers, with the package it imports from. */
@@ -125,6 +140,8 @@ export interface GhostVueNuxtPlan {
   readonly css: readonly string[]
   /** Attributes for `<html>`, without the `ghost-theme` class. */
   readonly htmlAttrs?: Readonly<Record<string, string>>
+  /** True when `@nuxtjs/color-mode` owns `data-ghost-mode`. */
+  readonly colorMode: boolean
   /** True when the plan imports anything from `@ghostvue/themes`. */
   readonly requiresThemes: boolean
 }
@@ -133,6 +150,7 @@ const THEME_VALUES = {
   palette: ['default', 'calm', 'vibrant', 'mono'],
   mode: ['light', 'dark'],
   density: ['compact', 'comfortable', 'spacious'],
+  colorMode: [true, false],
 } as const
 
 const THEME_ATTRIBUTES = {
@@ -141,8 +159,10 @@ const THEME_ATTRIBUTES = {
   density: 'data-ghost-density',
 } as const
 
-const quoted = (values: readonly string[]) =>
-  values.map((value) => `'${value}'`).join(', ')
+const quoted = (values: readonly unknown[]) =>
+  values
+    .map((value) => (typeof value === 'string' ? `'${value}'` : String(value)))
+    .join(', ')
 
 /**
  * Fills in the palette and rejects what the module does not know: an ignored
@@ -168,9 +188,14 @@ function resolveTheme(
       THEME_VALUES[key as keyof typeof THEME_VALUES]
     if (value !== undefined && !values.includes(value)) {
       throw new TypeError(
-        `[@ghostvue/nuxt] Unknown theme.${key} ${JSON.stringify(value)}. Use one of: ${quoted(values as string[])}.`,
+        `[@ghostvue/nuxt] Unknown theme.${key} ${JSON.stringify(value)}. Use one of: ${quoted(values)}.`,
       )
     }
+  }
+  if (theme.colorMode && theme.mode) {
+    throw new TypeError(
+      `[@ghostvue/nuxt] theme.mode and theme.colorMode both set data-ghost-mode. Keep mode: '${theme.mode}' for one fixed mode, or colorMode: true for the visitor's choice.`,
+    )
   }
   return { ...theme, palette: theme.palette ?? 'default' }
 }
@@ -291,6 +316,7 @@ export function planGhostVueNuxt(
           ),
         }
       : {}),
+    colorMode: theme?.colorMode === true,
     requiresThemes:
       css.length > 0 ||
       components.some(({ from }) => from !== HEADLESS_PACKAGE),

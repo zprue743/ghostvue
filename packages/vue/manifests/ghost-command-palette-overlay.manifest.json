@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCommandPaletteOverlay",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Modal backdrop rendered only while the palette is open and modal. Pressing it dismisses the palette. After logical close it stays mounted with data-state=\"closed\" and pointer-events: none only while its own CSS exit fade runs, then unmounts.",
   "summary": "Dimmed backdrop behind the open command palette.",
   "relations": {
@@ -42,7 +42,7 @@
       "name": "default",
       "receivesBindings": false,
       "props": [],
-      "description": "Primary content."
+      "description": "Optional content drawn on the backdrop."
     }
   ],
   "exposed": [
@@ -50,7 +50,7 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
@@ -62,7 +62,7 @@
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "host": {

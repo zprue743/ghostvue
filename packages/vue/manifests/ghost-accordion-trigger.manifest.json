@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostAccordionTrigger",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Heading-wrapped disclosure trigger for one accordion item. Renders an `h1`–`h6` (from the root `headingLevel`) around a `GhostCollapsibleTrigger`. In non-collapsible `single` mode the open trigger carries `aria-disabled=\"true\"`.",
   "summary": "Button that opens and closes an accordion section.",
   "relations": {
