@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostMenubarItem",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed menubar item. The danger tone is for an item that deletes or cannot be undone.",
   "summary": "Styled action in a menubar.",
   "relations": {
