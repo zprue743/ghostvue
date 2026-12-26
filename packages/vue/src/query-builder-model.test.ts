@@ -735,6 +735,30 @@ describe('field schema checks', () => {
     ).toEqual([])
   })
 
+  it('needs an option unless partialOptions is exactly true', () => {
+    for (const partialOptions of [undefined, false, 'yes']) {
+      const field = {
+        id: 'f',
+        label: 'F',
+        type: 'choice',
+        options: [],
+        partialOptions,
+      }
+      expect(codeFor([field], 'f')).toBe('field-misconfigured')
+    }
+  })
+
+  it('still needs valid options with partialOptions', () => {
+    const field = {
+      id: 'f',
+      label: 'F',
+      type: 'choice',
+      partialOptions: true,
+      options: [{ value: '', label: 'None' }],
+    }
+    expect(codeFor([field], 'f')).toBe('field-misconfigured')
+  })
+
   it('reports field-duplicate for every rule that uses a repeated field id', () => {
     const schema = [
       { id: 'f', label: 'First', type: 'text' },
@@ -776,5 +800,240 @@ describe('field schema checks', () => {
       'at index 1',
     ])
     expect(schema).toEqual(before)
+  })
+})
+
+describe('partialOptions', () => {
+  const schema = (
+    options: { value: string; label: string; retired?: true }[],
+  ) =>
+    defineQueryFields([
+      {
+        id: 'assignee',
+        label: 'Assignee',
+        type: 'choice',
+        partialOptions: true,
+        options,
+      },
+    ])
+  const person = (operator: string, value: unknown) =>
+    expression(rule('r', 'assignee', operator, value))
+
+  it('accepts any non-empty string while no option is loaded', () => {
+    const fields = schema([])
+    expect(analyzeQueryFields(fields).warnings).toEqual([])
+    for (const input of [
+      person('is', 'u-1'),
+      person('isNot', 'u-1'),
+      person('isAnyOf', ['u-1', 'u-2']),
+      person('isNoneOf', ['u-1']),
+      expression(rule('r', 'assignee', 'isMissing')),
+    ]) {
+      const result = validateQueryExpression(input, fields)
+      expect(result.status).toBe('valid')
+      if (result.status !== 'valid') continue
+      expect(result.expression).toEqual(input)
+    }
+  })
+
+  it('accepts unlisted values beside listed ones and still de-duplicates', () => {
+    const result = validateQueryExpression(
+      person('isAnyOf', ['u-9', 'u-1', 'u-9']),
+      schema([{ value: 'u-1', label: 'Ana' }]),
+    )
+    expect(result).toMatchObject({
+      status: 'valid',
+      expression: { root: { children: [{ value: ['u-9', 'u-1'] }] } },
+    })
+  })
+
+  it('still reports a retired option, an empty value and a wrong shape', () => {
+    const fields = schema([{ value: 'u-1', label: 'Ana', retired: true }])
+    const codes = (input: unknown) =>
+      issuesOf(input, fields).map(({ code }) => code)
+    expect(codes(person('is', 'u-1'))).toEqual(['option-retired'])
+    expect(codes(person('isAnyOf', ['u-2', 'u-1']))).toEqual(['option-retired'])
+    expect(codes(person('is', ''))).toEqual(['value-invalid'])
+    expect(codes(person('isAnyOf', ['u-2', '']))).toEqual(['value-invalid'])
+    expect(codes(person('isAnyOf', []))).toEqual(['value-required'])
+    expect(codes(person('is', ['u-2']))).toEqual(['value-invalid'])
+    expect(codes(person('is', 7))).toEqual(['value-invalid'])
+  })
+})
+
+describe('during and periods', () => {
+  const dates = (extra: Record<string, unknown> = {}) =>
+    [
+      {
+        id: 'due',
+        label: 'Due',
+        type: 'date',
+        min: '2030-01-01',
+        operators: ['on', 'during'],
+        ...extra,
+      },
+    ] as unknown as readonly GhostQueryField[]
+  const due = (operator: string, ...value: [unknown?]) =>
+    expression(rule('r', 'due', operator, ...value))
+  const codes = (input: unknown, schema = dates()) =>
+    issuesOf(input, schema).map(({ code }) => code)
+
+  it('exists only on a field that lists it', () => {
+    expect(codes(due('during', 'today'))).toEqual([])
+    expect(
+      codes(due('during', 'today'), dates({ operators: undefined })),
+    ).toEqual(['operator-incompatible'])
+    const text = [
+      {
+        id: 'due',
+        label: 'Due',
+        type: 'text',
+        operators: ['equals', 'during'],
+      },
+    ] as unknown as readonly GhostQueryField[]
+    expect(analyzeQueryFields(text).byId.get('due')?.operators).toEqual([
+      'equals',
+    ])
+  })
+
+  it('keeps the period id, whatever the min and max of the field', () => {
+    const input = due('during', 'lastWeek')
+    const result = validateQueryExpression(input, dates())
+    expect(result.status === 'valid' && result.expression).toEqual(input)
+  })
+
+  it('requires a known period, and keeps periods and dates apart', () => {
+    expect(codes(due('during'))).toEqual(['value-required'])
+    for (const value of [
+      'lastFortnight',
+      'toString',
+      '',
+      '2030-01-01',
+      ['today'],
+      { start: '2030-01-01', end: '2030-01-02' },
+    ]) {
+      expect(codes(due('during', value))).toEqual(['value-invalid'])
+    }
+    expect(codes(due('on', 'today'))).toEqual(['value-invalid'])
+  })
+
+  it('still accepts a known period that the field does not offer', () => {
+    expect(
+      codes(due('during', 'lastYear'), dates({ periods: ['today'] })),
+    ).toEqual([])
+  })
+
+  it('offers every period in order, or the listed ones', () => {
+    const periods = (extra?: Record<string, unknown>) =>
+      analyzeQueryFields(dates(extra)).byId.get('due')?.periods
+    expect(periods()).toEqual([
+      'today',
+      'yesterday',
+      'tomorrow',
+      'last7Days',
+      'last30Days',
+      'next7Days',
+      'next30Days',
+      'lastWeek',
+      'thisWeek',
+      'nextWeek',
+      'lastMonth',
+      'thisMonth',
+      'nextMonth',
+      'lastQuarter',
+      'thisQuarter',
+      'lastYear',
+      'thisYear',
+    ])
+    expect(periods({ periods: ['thisMonth', 'today'] })).toEqual([
+      'thisMonth',
+      'today',
+    ])
+  })
+
+  it('drops unknown and repeated periods with a warning', () => {
+    const schema = analyzeQueryFields(
+      dates({ periods: ['today', 'someday', 'today', 7] }),
+    )
+    expect(schema.byId.get('due')).toMatchObject({
+      status: 'usable',
+      periods: ['today'],
+    })
+    expect(schema.warnings.map(({ problem }) => problem)).toEqual([
+      'period "someday" is unknown or repeated',
+      'period "today" is unknown or repeated',
+      'period 7 is unknown or repeated',
+    ])
+  })
+
+  it('makes a field without a valid period misconfigured', () => {
+    for (const periods of [[], ['someday'], 'today']) {
+      expect(codes(due('during', 'today'), dates({ periods }))).toEqual([
+        'field-misconfigured',
+      ])
+    }
+  })
+})
+
+describe('list operators', () => {
+  const labels = (extra: Record<string, unknown> = {}) =>
+    [
+      {
+        id: 'labels',
+        label: 'Labels',
+        type: 'choice',
+        options: [
+          { value: 'bug', label: 'Bug' },
+          { value: 'ui', label: 'UI' },
+          { value: 'old', label: 'Old', retired: true },
+        ],
+        operators: ['includesAny', 'includesAll', 'includesNone'],
+        ...extra,
+      },
+    ] as unknown as readonly GhostQueryField[]
+  const input = (operator: string, ...value: [unknown?]) =>
+    expression(rule('r', 'labels', operator, ...value))
+  const codes = (operator: string, value: unknown, schema = labels()) =>
+    issuesOf(input(operator, value), schema).map(({ code }) => code)
+  const operators = ['includesAny', 'includesAll', 'includesNone']
+
+  it('exist only on a choice field that lists them', () => {
+    for (const operator of operators) {
+      expect(codes(operator, ['bug'])).toEqual([])
+      expect(
+        codes(operator, ['bug'], labels({ operators: undefined })),
+      ).toEqual(['operator-incompatible'])
+    }
+    const text = [
+      {
+        id: 'labels',
+        label: 'Labels',
+        type: 'text',
+        operators: ['contains', 'includesAny'],
+      },
+    ] as unknown as readonly GhostQueryField[]
+    expect(analyzeQueryFields(text).byId.get('labels')?.operators).toEqual([
+      'contains',
+    ])
+  })
+
+  it('take a non-empty list of options, without repeats', () => {
+    for (const operator of operators) {
+      expect(codes(operator, [])).toEqual(['value-required'])
+      expect(codes(operator, 'bug')).toEqual(['value-invalid'])
+      expect(codes(operator, ['bug', 'nope'])).toEqual(['value-invalid'])
+      expect(codes(operator, ['bug', 'old'])).toEqual(['option-retired'])
+      expect(
+        validateQueryExpression(input(operator, ['ui', 'bug', 'ui']), labels()),
+      ).toMatchObject({
+        status: 'valid',
+        expression: { root: { children: [{ value: ['ui', 'bug'] }] } },
+      })
+    }
+  })
+
+  it('take unlisted values on a field with partialOptions', () => {
+    const schema = labels({ options: [], partialOptions: true })
+    expect(codes('includesAny', ['l-1', 'l-2'], schema)).toEqual([])
   })
 })

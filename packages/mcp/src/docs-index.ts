@@ -375,13 +375,13 @@ export interface DocsSearchOptions {
   readonly query: string
   /** Maximum hits returned. */
   readonly limit: number
-  /** Only pages in this top-level section; `undefined` searches all. */
-  readonly section?: string | undefined
+  /** Pages to search. Default: all. */
+  readonly includes?: (page: DocsPage) => boolean
 }
 
 /**
  * Plan §5.4 steps 2–5. Pages are scored against whole-corpus statistics, so a
- * `section` filter narrows the results without changing any page's score.
+ * filter narrows the results without changing any page's score.
  * Ties sort by sidebar section order, then link path (code-unit order), then
  * corpus order, so equal inputs always give the same list.
  */
@@ -393,10 +393,7 @@ export function searchDocsIndex(
   if (words.length === 0) return []
   const names = namedComponents(index, options.query)
   return index.pages
-    .filter(
-      (page) =>
-        options.section === undefined || page.page.section === options.section,
-    )
+    .filter(({ page }) => options.includes?.(page) ?? true)
     .map((page) => ({
       page,
       score: scorePage(index, page, termsFor(index, page, words, names)),

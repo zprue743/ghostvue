@@ -22,10 +22,11 @@ Rows stack on narrow previews and align on one line from `24rem`, using
 
 ## Initials
 
-Provide `name` to derive fallback initials, up to two characters ("Alan Turing"
-becomes "AT"). Words with no letter, number, or emoji, such as a standalone `&`,
-are skipped, so "Lumen & Daughter" becomes "LD". With no `src`, the fallback is shown immediately and the root has
-no `data-state`.
+Provide `name` to derive fallback initials: the first letter, number, or emoji of
+each of the first two words ("Alan Turing" becomes "AT"), or the first two of a
+single word. Punctuation is skipped, so "(John) Smith" becomes "JS" and "Lumen &
+Daughter" becomes "LD". An accent, a flag, or a joined emoji stays whole. With no
+`src`, the fallback is shown immediately and the root has no `data-state`.
 
 ## Loaded image
 

@@ -1087,14 +1087,59 @@ describe('messages and cues', () => {
     ).toEqual({ marker: 'ring', dash: 'dash-dot' })
   })
 
-  it('reads geometry variables in pixels and keeps defaults otherwise', () => {
+  it('reads geometry variables in px, plain numbers and rem, and keeps defaults otherwise', () => {
     const values: Record<string, string> = {
       '--ghost-line-chart-readout-band-height': ' 64px',
       '--ghost-line-chart-y-axis-width': '3rem',
+      '--ghost-line-chart-x-axis-height': '.5rem',
+      '--ghost-line-chart-direct-label-width': '80',
+      '--ghost-line-chart-tick-spacing': '10em',
     }
-    expect(readGeometry((name) => values[name] ?? '')).toEqual({
+    expect(readGeometry((name) => values[name] ?? '', 1, 20)).toEqual({
       ...DEFAULT_GEOMETRY,
       readoutBandHeight: 64,
+      yAxisWidth: 60,
+      xAxisHeight: 10,
+      directLabelWidth: 80,
     })
+  })
+
+  it('scales the defaults with the label size, but not a variable that is set', () => {
+    const read = (name: string) =>
+      name === '--ghost-line-chart-y-axis-width' ? '50px' : ''
+    expect(readGeometry(read, 2, 16)).toEqual({
+      yAxisWidth: 50,
+      xAxisHeight: 56,
+      directLabelWidth: 192,
+      tickSpacing: 112,
+      readoutBandHeight: 80,
+      textScale: 2,
+    })
+  })
+
+  it('spaces y ticks and reference labels by the label size', () => {
+    const [small, large] = [1, 2].map(
+      (scale) => computeYScale([[100]], undefined, 400, [], scale).ticks.length,
+    )
+    expect(large).toBeLessThan(small ?? 0)
+
+    const scale = computeYScale([[0, 10]], [0, 10], 252)
+    const frame = createFrame({
+      width: 640,
+      height: 320,
+      geometry: DEFAULT_GEOMETRY,
+      dir: 'ltr',
+      directLabels: true,
+      pointCount: 6,
+      domain: scale.domain,
+    })
+    const limits = [
+      { value: 5, label: 'Limit' },
+      { value: 5, label: 'Goal' },
+    ]
+    const [first, second] = layoutReferenceLines(limits, scale, frame, [], 32)
+    // The 4-pixel gap to the line does not grow; half a label is 16 pixels.
+    expect((first?.y ?? 0) - (first?.labelY ?? 0)).toBe(20)
+    expect((second?.labelY ?? 0) - (second?.y ?? 0)).toBe(20)
   })
 })

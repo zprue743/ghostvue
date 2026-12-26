@@ -329,9 +329,8 @@ test.describe('docs Table and Pagination guides', () => {
       await page.goto(`${docs.url}/components/table.html`)
       await openExampleSource(page, OVERFLOW_ID)
       const overflowSource = exampleSourceBlock(page, OVERFLOW_ID)
-      await expect(overflowSource).toContainText(
-        "import { GhostTable } from '@ghostvue/themes'",
-      )
+      await expect(overflowSource).toContainText("} from '@ghostvue/themes'")
+      await expect(overflowSource).not.toContainText("from '@ghostvue/vue'")
       await expect(overflowSource).toContainText('contain-horizontal')
       await expect(overflowSource).toContainText(
         '<GhostTableCaption>Recent deployments</GhostTableCaption>',

@@ -1,4 +1,5 @@
 import { parseIsoDate } from './date-picker-value'
+import { isQueryPeriod, QUERY_PERIODS } from './query-builder-period'
 import type {
   GhostQueryDeepReadonly,
   GhostQueryDraft,
@@ -13,6 +14,8 @@ import type {
   GhostQueryIssueCode,
   GhostQueryMalformedReason,
   GhostQueryOperatorsByType,
+  GhostQueryPeriodOperator,
+  GhostQueryTagOperator,
   GhostQueryValidationResult,
   GhostQueryValue,
 } from './ghost-query-builder'
@@ -67,7 +70,7 @@ interface FrozenExpression {
   readonly root: FrozenExpressionGroup
 }
 
-/** Operators of each type, in the order of the spec's operator table. */
+/** Default operators of each type, in the order of the spec's operator table. */
 const OPERATORS_BY_TYPE: {
   readonly [
     Type in GhostQueryFieldType
@@ -100,6 +103,23 @@ const OPERATORS_BY_TYPE: {
   ],
 }
 
+/**
+ * Operators that a field has only when its `operators` list names them, so an
+ * upgrade never adds one to an existing schema (spec §New operators are never
+ * on by default).
+ */
+const LISTED_OPERATORS: Readonly<
+  Partial<
+    Record<
+      GhostQueryFieldType,
+      readonly (GhostQueryPeriodOperator | GhostQueryTagOperator)[]
+    >
+  >
+> = {
+  choice: ['includesAny', 'includesAll', 'includesNone'],
+  date: ['during'],
+}
+
 // Pure annotation: without it a consumer bundle that never uses the query
 // builder still keeps this module-level call and the operator table.
 const FIELD_TYPES: ReadonlySet<string> = /* @__PURE__ */ new Set(
@@ -117,6 +137,20 @@ const VALUELESS_OPERATORS: ReadonlySet<string> = new Set([
 /** `true` for operators whose rules never carry a `value` key. */
 export function isValuelessQueryOperator(operator: string): boolean {
   return VALUELESS_OPERATORS.has(operator)
+}
+
+/** `true` for the choice operators whose value is a list of options. */
+export function isQueryListOperator(operator: string | null): boolean {
+  switch (operator) {
+    case 'isAnyOf':
+    case 'isNoneOf':
+    case 'includesAny':
+    case 'includesAll':
+    case 'includesNone':
+      return true
+    default:
+      return false
+  }
 }
 
 /** Fixed id of the bootstrap root group, so server and client agree without `createId`. */
@@ -146,6 +180,10 @@ export interface QueryFieldInfo {
   readonly operators: readonly string[]
   /** Choice option value → option, for choice fields. */
   readonly options: ReadonlyMap<string, { label: string; retired: boolean }>
+  /** `options` may lack valid values: the app adds them as it loads them. */
+  readonly partialOptions: boolean
+  /** Periods that `during` offers, for date fields. */
+  readonly periods: readonly string[]
   readonly min: number | string | undefined
   readonly max: number | string | undefined
   readonly validate: GhostQueryField['validate']
@@ -266,9 +304,11 @@ function readField(
       ? (value: unknown, operator: string): unknown =>
           Reflect.apply(rawValidate, entry, [value, operator]) as unknown
       : undefined
+  const partialOptions = read(entry, 'partialOptions') === true
   const problems: string[] = []
   const options = new Map<string, { label: string; retired: boolean }>()
   let operators: readonly string[] = []
+  let periods: readonly string[] = []
   let min: number | string | undefined
   let max: number | string | undefined
 
@@ -276,7 +316,9 @@ function readField(
     problems.push('type must be choice, boolean, date, text or number')
   } else {
     operators = readOperators(entry, type, id, warnings, problems)
-    if (type === 'choice') readOptions(entry, retired, options, problems)
+    if (type === 'choice') {
+      readOptions(entry, retired || partialOptions, options, problems)
+    }
     if (type === 'number') {
       const step = read(entry, 'step')
       if (
@@ -297,6 +339,7 @@ function readField(
           : undefined
     }
     if (type === 'date') {
+      periods = readPeriods(entry, id, warnings, problems)
       const rawMin = read(entry, 'min')
       const rawMax = read(entry, 'max')
       if (rawMin !== undefined && !isIsoDate(rawMin)) {
@@ -334,6 +377,8 @@ function readField(
     type,
     operators,
     options,
+    partialOptions,
+    periods,
     min,
     max,
     validate:
@@ -373,29 +418,66 @@ function readOperators(
     problems.push('operators must be a non-empty list')
     return []
   }
+  const known = [...all, ...(LISTED_OPERATORS[type] ?? [])]
+  const kept = keepKnown(listed, known, (operator) => {
+    warnings.push({
+      field: `"${id}"`,
+      problem: `operator ${describe(operator)} is unknown for a ${type} field or repeated`,
+      consequence: 'It is dropped.',
+    })
+  })
+  if (kept.length === 0) problems.push('operators has no valid operator')
+  return kept
+}
+
+function readPeriods(
+  entry: object,
+  id: string,
+  warnings: QueryFieldWarning[],
+  problems: string[],
+): readonly string[] {
+  const all = Object.keys(QUERY_PERIODS)
+  const listed = read(entry, 'periods')
+  if (listed === undefined) return all
+  if (!Array.isArray(listed)) {
+    problems.push('periods must be a non-empty list')
+    return []
+  }
+  const kept = keepKnown(listed, all, (period) => {
+    warnings.push({
+      field: `"${id}"`,
+      problem: `period ${describe(period)} is unknown or repeated`,
+      consequence: 'It is dropped.',
+    })
+  })
+  if (kept.length === 0) problems.push('periods has no valid period')
+  return kept
+}
+
+/** The entries of an untrusted list that are in `known`, each once, in order. */
+function keepKnown(
+  listed: readonly unknown[],
+  known: readonly string[],
+  onDropped: (entry: unknown) => void,
+): readonly string[] {
   const kept: string[] = []
-  for (const operator of listed as readonly unknown[]) {
+  for (const entry of listed) {
     if (
-      typeof operator === 'string' &&
-      all.includes(operator) &&
-      !kept.includes(operator)
+      typeof entry === 'string' &&
+      known.includes(entry) &&
+      !kept.includes(entry)
     ) {
-      kept.push(operator)
+      kept.push(entry)
     } else {
-      warnings.push({
-        field: `"${id}"`,
-        problem: `operator ${describe(operator)} is unknown for a ${type} field or repeated`,
-        consequence: 'It is dropped.',
-      })
+      onDropped(entry)
     }
   }
-  if (kept.length === 0) problems.push('operators has no valid operator')
   return kept
 }
 
 function readOptions(
   entry: object,
-  retired: boolean,
+  mayBeEmpty: boolean,
   options: Map<string, { label: string; retired: boolean }>,
   problems: string[],
 ): void {
@@ -420,7 +502,7 @@ function readOptions(
       retired: isRecord(option) && read(option, 'retired') === true,
     })
   }
-  if (options.size === 0 && !retired && problems.length === 0) {
+  if (options.size === 0 && !mayBeEmpty && problems.length === 0) {
     problems.push(
       'a choice field that is not retired needs at least one option',
     )
@@ -735,8 +817,12 @@ const OPERATOR_TEXT: Readonly<Record<string, string>> = {
   isNot: 'is not',
   isAnyOf: 'is any of',
   isNoneOf: 'is none of',
+  includesAny: 'includes any of',
+  includesAll: 'includes all of',
+  includesNone: 'includes none of',
   isMissing: 'is missing',
   isPresent: 'is present',
+  during: 'is within',
   on: 'is on',
   before: 'is before',
   after: 'is after',
@@ -992,7 +1078,7 @@ function checkValue(
   if (isStored(value)) return invalid(type)
   switch (type) {
     case 'choice': {
-      const many = operator === 'isAnyOf' || operator === 'isNoneOf'
+      const many = isQueryListOperator(operator)
       if (many ? !isStringList(value) : typeof value !== 'string')
         return invalid(type)
       const selected =
@@ -1002,7 +1088,10 @@ function checkValue(
       const unique = [...new Set(selected)]
       for (const choice of unique) {
         const option = info.options.get(choice)
-        if (!option) return invalid(type)
+        if (!option) {
+          if (info.partialOptions && choice !== '') continue
+          return invalid(type)
+        }
         if (option.retired) {
           return {
             code: 'option-retired',
@@ -1019,6 +1108,12 @@ function checkValue(
       // `""` is never an `equals` value: "is empty text" matches it.
       return value === '' ? REQUIRED : { value }
     case 'date': {
+      // `min` and `max` limit the dates a user types, not the periods.
+      if (operator === 'during') {
+        return isQueryPeriod(value)
+          ? { value }
+          : { code: 'value-invalid', message: 'Choose a period from the list.' }
+      }
       const min = typeof info.min === 'string' ? info.min : undefined
       const max = typeof info.max === 'string' ? info.max : undefined
       if (operator !== 'between') {
@@ -1412,7 +1507,8 @@ export function withQueryRule(
  * Whether a value can stay on a rule after its field changes to `info` with
  * `operator` (spec §Retired field and repair: the value `critical` is not a
  * priority option, so it is cleared). The value must have the operator's
- * shape, and choice values must be active options of the new field.
+ * shape, and choice values must be active options of the new field, also with
+ * `partialOptions`: a priority `high` is not a person called `high`.
  * Incomplete shapes (a half-entered range, an empty list) carry over.
  */
 export function queryValueFitsField(
@@ -1425,7 +1521,7 @@ export function queryValueFitsField(
     info.options.get(choice)?.retired === false
   switch (info.type) {
     case 'choice':
-      if (operator === 'isAnyOf' || operator === 'isNoneOf') {
+      if (isQueryListOperator(operator)) {
         return isStringList(value) && value.every(isActiveOption)
       }
       return typeof value === 'string' && isActiveOption(value)
@@ -1434,6 +1530,7 @@ export function queryValueFitsField(
     case 'text':
       return typeof value === 'string'
     case 'date':
+      if (operator === 'during') return isQueryPeriod(value)
       return operator === 'between'
         ? isDateRange(value)
         : typeof value === 'string'

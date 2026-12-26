@@ -21,6 +21,14 @@
   "themesBarrel": [
     "export {\n  GhostField,\n  GhostFieldControl,\n  GhostFieldDescription,\n  GhostFieldError,\n  GhostFieldLabel,\n  type GhostFieldControlSlotProps,\n  type GhostFieldErrorSlotProps,\n  type GhostFieldExposed,\n  type GhostFieldLabelAssociate,\n  type GhostFieldSlotProps,\n} from './ghost-field'"
   ],
+  "themes": {
+    "shared": [
+      "GhostFieldLabel",
+      "GhostFieldDescription",
+      "GhostFieldError",
+      "GhostFieldControl"
+    ]
+  },
   "examples": [
     {
       "id": "field/billing-address",

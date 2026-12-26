@@ -13,6 +13,9 @@
     "export { default as GhostBarChart } from './GhostBarChart.vue'",
     "export type {\n  BarChartActivation,\n  BarChartDirection,\n  BarChartExposed,\n  BarChartFocusOptions,\n  BarChartMeasuredObservation,\n  BarChartMessages,\n  BarChartObservation,\n  BarChartOrientation,\n  BarChartPattern,\n  BarChartPoint,\n  BarChartPointKey,\n  BarChartPointRef,\n  BarChartReadoutRow,\n  BarChartReadoutSlotProps,\n  BarChartSeries,\n  BarChartSeriesKey,\n  BarChartSize,\n  BarChartTotal,\n  BarChartValue,\n  GhostBarChartEmits,\n  GhostBarChartProps,\n  GhostBarChartSlots,\n} from './ghost-bar-chart'"
   ],
+  "themes": {
+    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/bar-chart#styling)."
+  },
   "examples": [
     {
       "id": "bar-chart/findings-by-status",

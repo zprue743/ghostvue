@@ -49,13 +49,9 @@ unresolvedQuestions:
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment** ([approved
-> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
-> implemented yet): initials skip punctuation, keep whole characters, and no
-> longer depend on the locale. See
-> [`deriveGhostAvatarInitials`](#deriveghostavatarinitials). Until it ships, an
-> initial is the first code point of a word, punctuation included, flags are
-> skipped, and the runtime's locale decides the uppercase form.
+> **Amendment (approved 2026-12-25, implemented):** initials skip punctuation,
+> keep whole characters, and no longer depend on the locale. See
+> [`deriveGhostAvatarInitials`](#deriveghostavatarinitials).
 
 ## Purpose and user problems
 

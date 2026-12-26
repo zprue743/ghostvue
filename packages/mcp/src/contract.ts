@@ -1,13 +1,32 @@
 import * as z from 'zod'
 
 /**
- * Version of the GhostVue MCP tool output contract (GHO-17 plan §3.1 and §5).
+ * Version of the GhostVue MCP tool output contract (GHO-17 plan §3.1 and §5,
+ * docs/plans/mcp-compact-protocol.md §3).
  *
  * Every successful `structuredContent` payload carries it as top-level
- * `schemaVersion`. It versions the tool I/O shapes, not the component manifest
- * schema (manifests carry their own `schemaVersion`).
+ * `schemaVersion`, whatever its `detail`. It versions the tool I/O shapes, not
+ * the component manifest schema (manifests carry their own `schemaVersion`).
  */
-export const toolContractSchemaVersion = '1.0.0'
+export const toolContractSchemaVersion = '2.0.0'
+
+/**
+ * How much a tool answers. `compact` holds what a consumer types, and `full`
+ * is the `1.0.0` answer for programs written against it.
+ */
+export const detailLevels = ['compact', 'full'] as const
+
+/** One of {@link detailLevels}. */
+export type DetailLevel = (typeof detailLevels)[number]
+
+/** The `detail` input of a tool that has both levels. */
+export const detailInputSchema = z
+  .enum(detailLevels)
+  .default('compact')
+  .describe('"full" returns the complete 1.0.0 answer.')
+
+/** Every result repeats `detail`, so a stored answer says what it left out. */
+export const detailOutputSchema = z.enum(detailLevels)
 
 /**
  * Identity of the running server and the asset bundle it serves

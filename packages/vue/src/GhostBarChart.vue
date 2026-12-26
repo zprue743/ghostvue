@@ -192,11 +192,13 @@ watch(() => props.orientation, measure, { flush: 'post' })
 const TITLE_SIZE = 16
 
 const layout = computed(() => {
+  const { textScale } = geometry.value
+  const titleSize = TITLE_SIZE * textScale
   const options: BarChartFrameOptions = {
     ...size.value,
     geometry: geometry.value,
-    pointTitleSize: props.pointLabel ? TITLE_SIZE : 0,
-    valueTitleSize: props.valueLabel ? TITLE_SIZE : 0,
+    pointTitleSize: props.pointLabel ? titleSize : 0,
+    valueTitleSize: props.valueLabel ? titleSize : 0,
     dir: dir.value,
     orientation: props.orientation,
     pointCount: index.value.points.length,
@@ -208,6 +210,7 @@ const layout = computed(() => {
     props.valueDomain,
     vertical.value ? region.height : region.width,
     props.orientation,
+    textScale,
   )
   const frame = createFrame(options, region, scale.domain)
   return { frame, scale, segments: layoutSegments(frame, stacks.value) }
@@ -402,7 +405,9 @@ const drawing = computed(() => {
    * One axis runs beside the region, with labels ending at its start edge and
    * a turned title; the other runs below it, with everything centered.
    */
-  const titleX = rtl ? frame.width - 10 : 10
+  const { textScale } = geometry.value
+  const titleInset = 10 * textScale
+  const titleX = rtl ? frame.width - titleInset : titleInset
   const middleY = px(region.top + region.height / 2)
   const beside = {
     label: {
@@ -418,10 +423,10 @@ const drawing = computed(() => {
     },
   }
   const below = {
-    label: { y: px(bottom + 16), 'text-anchor': 'middle' },
+    label: { y: px(bottom + 16 * textScale), 'text-anchor': 'middle' },
     title: {
       x: px(region.left + region.width / 2),
-      y: px(bottom + 16 + TITLE_SIZE),
+      y: px(bottom + (16 + TITLE_SIZE) * textScale),
     },
   }
 
@@ -446,7 +451,7 @@ const drawing = computed(() => {
       ticks: tickIndices(
         frame.pointCount,
         space,
-        isVertical ? geometry.value.tickSpacing : ROW_LABEL_SPACING,
+        isVertical ? geometry.value.tickSpacing : ROW_LABEL_SPACING * textScale,
       ).flatMap((pointIndex) => {
         const point = index.value.points[pointIndex]
         if (!point) return []
