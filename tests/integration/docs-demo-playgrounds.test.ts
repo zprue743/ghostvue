@@ -142,6 +142,26 @@ describe.each(demoPlaygroundIds())('%s playground adapter', (id) => {
   )
 })
 
+describe('switch/form while the playground disables it', () => {
+  afterEach(() => {
+    localStorage.clear()
+  })
+
+  // A disabled switch is left out of the form data, like an unchecked one.
+  it('keeps the saved preference on submit', async () => {
+    const key = 'ghostvue-example:daily-digest'
+    localStorage.setItem(key, 'on')
+    const wrapper = mount(await loadExample('switch/form'), {
+      props: { disabled: true },
+      attachTo: document.body,
+    })
+    await wrapper.get('form').trigger('submit')
+
+    expect(localStorage.getItem(key)).toBe('on')
+    wrapper.unmount()
+  })
+})
+
 describe('GhostExample props playground', () => {
   afterEach(() => {
     removeClipboard()

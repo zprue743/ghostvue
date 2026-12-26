@@ -46,6 +46,8 @@ onMounted(() => {
 function save(event: SubmitEvent): void {
   const form = event.currentTarget
   if (!(form instanceof HTMLFormElement)) return
+  // A disabled switch is not submitted, so its missing entry does not mean Off.
+  if (disabled) return
 
   // An unchecked switch contributes no entry to the native form.
   const next = new FormData(form).get('digest') === 'daily'
