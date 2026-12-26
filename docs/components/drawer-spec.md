@@ -69,8 +69,8 @@ Direction (Option A) approved by @zprue743 in chat on the same date.
 > spring](#rendering-and-customization), which slows into place without
 > overshooting.
 
-> **Approved on 2026-12-26 for 0.9.0:** the dialog's focus options (implemented), and a body
-> that scrolls between the title and the footer (not built yet). See
+> **Added in 0.9.0 (approved on 2026-12-26):** the dialog's focus options, and a body
+> that scrolls between the title and the footer. See
 > [Additions for 0.9.0](#additions-0-9-0).
 
 ## Purpose and user problems
@@ -441,8 +441,7 @@ generated reference pages from manifests; roadmap row 41; playground fixtures.
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-26 for 0.9.0**, as written in
 > [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). It covers `GhostDrawerContent` in
-> `@ghostvue/vue` and `@ghostvue/themes`. The focus options are implemented, the
-> scrolling body is **not implemented yet**.
+> `@ghostvue/vue` and `@ghostvue/themes`. Both parts are implemented.
 
 ### Focus options {#focus-options}
 

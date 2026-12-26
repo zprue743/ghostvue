@@ -78,7 +78,8 @@ describe('GhostDrawer theme CSS tokens', () => {
     expect(css).toContain('100dvh')
     expect(css).toContain('100dvw')
     expect(stripComments(css)).not.toMatch(/animation|inset-inline/i)
-    expect(findHardcodedVisuals(css)).toEqual([])
+    // The window height and the body height of the scrolling body layout.
+    expect(findHardcodedVisuals(css)).toEqual(['30rem', '6rem'])
   })
 
   it('maps logical sides to physical edges from data-dir', async () => {

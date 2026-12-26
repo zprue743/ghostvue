@@ -60,7 +60,7 @@ unresolvedQuestions: []
 **Predecessor:** [ADR 0012: Modal overlays](../adr/0012-modal-overlays.md) and
 PR #66 (`useScrollLock`, `useInertOthers`, and `dismissable-layer-stack.ts`).
 
-> **Approved on 2026-12-26 for 0.9.0, not built yet:** a body that scrolls between the title
+> **Added in 0.9.0 (approved on 2026-12-26):** a body that scrolls between the title
 > and the footer. See [Additions for 0.9.0](#additions-0-9-0).
 
 ## Purpose and user problems
@@ -417,9 +417,9 @@ autoFocus: true, restoreFocus: true }`. Even when open at mount (`defaultOpen`
 > **Approved by @zprue743 on 2026-12-26 for 0.9.0**, as written in
 > [PR #1214](https://github.com/zprue743/ghostvue/pull/1214)
 > and narrowed in [PR #1222](https://github.com/zprue743/ghostvue/pull/1222). The section corrects how the focus scope in `@ghostvue/vue` scrolls
-> ([implemented](#focus-scrolls-into-view)), and adds one theme style for
+> ([details](#focus-scrolls-into-view)), and adds one theme style for
 > `GhostDialogContent` and `GhostDrawerContent` in `@ghostvue/themes`
-> ([**not implemented yet**](#scrolling-body)).
+> ([details](#scrolling-body)). Both are implemented.
 
 ### Problem {#scrolling-body-problem}
 
@@ -518,7 +518,9 @@ Axe reports a body without it (`scrollable-region-focusable`).
 
 #### Acceptance cases {#scrolling-body-acceptance-cases}
 
-Browser cases, in a dialog, a side drawer and a bottom drawer.
+Browser cases, in a dialog, a side drawer and a bottom drawer
+(`tests/e2e/overlay-scrolling-body.spec.ts`; Billing is in
+`tests/e2e/docs-showcases.spec.ts`).
 
 | Invariant                                                                                                                                            | Violating example                                                   | Evidence                                                                   |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
