@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostFloatingActionBar",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed floating action bar: the headless GhostFloatingActionBar on a raised surface, centered and sticky at the bottom of its scroll container. Importing it loads the default stylesheet.",
   "summary": "Styled bar of actions for a selection, sticky at the bottom.",
+  "relations": {
+    "family": "floating-action-bar",
+    "root": "GhostFloatingActionBar",
+    "wraps": {
+      "name": "GhostFloatingActionBar",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "label",
@@ -42,11 +50,13 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "The controls, inside the toolbar."
     },
     {
       "name": "summary",
+      "receivesBindings": false,
       "props": [],
       "description": "Text before the toolbar, such as the count. Describes the toolbar."
     }

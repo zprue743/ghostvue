@@ -7,6 +7,7 @@ import type {
   GhostFloatingActionBarProps,
   GhostFloatingActionBarSlots,
 } from './ghost-floating-action-bar'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useFocusRecovery } from './use-focus-recovery'
 import { useGhostPresence } from './use-ghost-presence'
@@ -63,13 +64,19 @@ useFocusRecovery({
   returnFocus: () => props.returnFocus?.(),
 })
 
+const configMessages = useConfigMessages(
+  'floatingActionBar',
+  () => props.messages,
+)
+
 // Not on load, and once per opening: a new label or count is not a new bar.
 const announcement = shallowRef('')
 watch(
   () => props.open,
   (open) => {
     announcement.value = open
-      ? (props.messages.opened?.(props.label) ?? `${props.label} available`)
+      ? (configMessages.value?.opened?.(props.label) ??
+        `${props.label} available`)
       : ''
   },
 )

@@ -16,6 +16,7 @@ import type { GhostAlertDialogMessages } from './ghost-alert-dialog'
 import type { GhostAvatarGroupMessages } from './ghost-avatar-group'
 import type { BarChartMessages } from './ghost-bar-chart'
 import type { BoardMessages } from './ghost-board'
+import type { GhostCarouselMessages } from './ghost-carousel'
 import type { GhostCitationMessages } from './ghost-citation'
 import type { GhostCodeBlockMessages } from './ghost-code-block'
 import type { GhostComboboxMessages } from './ghost-combobox'
@@ -23,6 +24,7 @@ import type { GhostCopyButtonMessages } from './ghost-copy-button'
 import type { GhostDiffMessages } from './ghost-diff'
 import type { GhostEditableMessages } from './ghost-editable'
 import type { GhostFileUploadMessages } from './ghost-file-upload'
+import type { GhostFloatingActionBarMessages } from './ghost-floating-action-bar'
 import type { GanttMessages } from './ghost-gantt'
 import type { LineChartMessages } from './ghost-line-chart'
 import type { GhostLinkElement } from './ghost-link'
@@ -61,6 +63,7 @@ export interface GhostConfigMessages {
   avatarGroup?: Partial<GhostAvatarGroupMessages> | undefined
   barChart?: Partial<BarChartMessages> | undefined
   board?: Partial<BoardMessages> | undefined
+  carousel?: Partial<GhostCarouselMessages> | undefined
   citation?: Partial<GhostCitationMessages> | undefined
   codeBlock?: Partial<GhostCodeBlockMessages> | undefined
   combobox?: Partial<GhostComboboxMessages> | undefined
@@ -69,6 +72,7 @@ export interface GhostConfigMessages {
   diff?: Partial<GhostDiffMessages> | undefined
   editable?: Partial<GhostEditableMessages> | undefined
   fileUpload?: Partial<GhostFileUploadMessages> | undefined
+  floatingActionBar?: Partial<GhostFloatingActionBarMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined
   passwordInput?: Partial<GhostPasswordInputMessages> | undefined

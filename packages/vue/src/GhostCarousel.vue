@@ -18,6 +18,7 @@ import type {
   GhostCarouselSlide,
   GhostCarouselSlots,
 } from './ghost-carousel'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import { isInSlide, useCarouselAutoplay } from './use-carousel-autoplay'
 import { useCarouselScroll } from './use-carousel-scroll'
@@ -53,6 +54,8 @@ const viewport = useTemplateRef<HTMLElement>('viewport')
 const playButton = useTemplateRef<HTMLElement>('playButton')
 const nextButton = useTemplateRef<HTMLElement>('nextButton')
 
+const configMessages = useConfigMessages('carousel', () => props.messages)
+
 const texts = computed((): GhostCarouselMessages => ({
   previous: 'Previous slide',
   next: 'Next slide',
@@ -62,13 +65,12 @@ const texts = computed((): GhostCarouselMessages => ({
     `${String(index)} of ${String(count)}: ${label}`,
   carousel: 'carousel',
   slide: 'slide',
-  ...props.messages,
+  ...configMessages.value,
 }))
 
 const model = useControllableState<string | undefined>({
   prop: () => props.modelValue,
   defaultValue: () => props.defaultValue,
-  allowControlledAdoption: true,
   onChange: (value) => {
     if (value !== undefined) emit('update:modelValue', value)
   },

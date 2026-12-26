@@ -1,17 +1,26 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostSplitterHandle",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed splitter handle: a one pixel line with a pointer area of at least 24 CSS pixels, 44 for touch, that lies on top of the panels. It shows hover, focus and dragging.",
   "summary": "Styled line between the panels of a splitter.",
+  "relations": {
+    "family": "splitter",
+    "root": "GhostSplitter",
+    "wraps": {
+      "name": "GhostSplitterHandle",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Decoration, such as a grip. It must hold no controls."
     }

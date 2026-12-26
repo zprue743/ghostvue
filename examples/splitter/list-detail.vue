@@ -70,7 +70,7 @@ function apply(layout: (typeof layouts)[number]): void {
         <GhostDropdownMenuTrigger :as="GhostButton" size="sm" variant="outline">
           Layout
         </GhostDropdownMenuTrigger>
-        <GhostDropdownMenuContent align="end">
+        <GhostDropdownMenuContent placement="bottom-end">
           <GhostDropdownMenuItem
             v-for="layout in layouts"
             :key="layout.label"
@@ -197,7 +197,7 @@ function apply(layout: (typeof layouts)[number]): void {
 }
 
 .mail__message .mail__from {
-  color: var(--ghost-surface-muted-fg);
+  color: var(--ghost-text-muted);
   margin-block-start: 0.25rem;
 }
 </style>

@@ -1,17 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostSplitterHandle",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Focusable separator of GhostSplitter. It resizes with the arrow keys, Home and End, collapses with Enter, and drags with a mouse, pen or finger. Its value is the drawn size of the primary panel in percent.",
   "summary": "The handle between the panels of a splitter.",
+  "relations": {
+    "family": "splitter",
+    "root": "GhostSplitter"
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Decoration, such as a grip. It must hold no controls."
     }
@@ -23,6 +28,28 @@
       "type": "HTMLElement | null",
       "description": "The element after mount; null before mount."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostSplitter"
+        ],
+        "required": true,
+        "description": "Sizes, limits and orientation."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST218"
   ],
   "styling": {
     "parts": [

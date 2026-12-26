@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostFloatingActionBar",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless bar of actions for a selection, around a toolbar. It announces itself once when it opens and never moves focus then. When it closes with focus inside, or in a dialog or menu opened from it, focus goes to returnFocus, to the element that had it before, or to the nearest one before the bar. While open it reserves its height as bottom scroll padding, so it never covers the element that has focus. The app positions it; the themed one is sticky.",
   "summary": "Actions for a selection, in view while the collection scrolls.",
+  "relations": {
+    "family": "floating-action-bar",
+    "root": "GhostFloatingActionBar"
+  },
   "props": [
     {
       "name": "label",
@@ -42,11 +46,13 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "The controls, inside the toolbar."
     },
     {
       "name": "summary",
+      "receivesBindings": false,
       "props": [],
       "description": "Text before the toolbar, such as the count. Describes the toolbar."
     }
@@ -65,6 +71,18 @@
       "description": "Focuses the toolbar's current stop. Does nothing while the bar is closed."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostSplitter",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed splitter: the headless GhostSplitter with a one pixel line between the panels. Importing it loads the default stylesheet.",
   "summary": "Styled splitter for two panels with a line to drag.",
+  "relations": {
+    "family": "splitter",
+    "root": "GhostSplitter",
+    "wraps": {
+      "name": "GhostSplitter",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "collapsed",
@@ -118,6 +126,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "A start panel, a handle and an end panel, in this order."
     }

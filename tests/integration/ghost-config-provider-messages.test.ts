@@ -8,6 +8,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  onMounted,
   ref,
   shallowRef,
   type Component,
@@ -73,6 +74,21 @@ interface Row {
 const chicago = (local: string) =>
   parseZonedDateTime(`2027-06-08T${local}-05:00[America/Chicago]`)
 
+const OpenedOnMount = defineComponent({
+  inheritAttrs: false,
+  props: { bar: { type: Object, required: true } },
+  setup(props, { attrs }) {
+    const open = ref(false)
+    onMounted(() => {
+      open.value = true
+    })
+    return () =>
+      h(props.bar, { label: 'Actions', open: open.value, ...attrs }, () =>
+        h('button', 'Delete'),
+      )
+  },
+})
+
 const rows: Record<Family, Row> = {
   alertDialog: {
     render: (part, props) =>
@@ -122,6 +138,19 @@ const rows: Record<Family, Row> = {
     member: 'emptyColumn',
     fallback: 'No cards',
     headlessOnly: true,
+  },
+  carousel: {
+    render: (part, props) =>
+      h(part('GhostCarousel'), {
+        'aria-label': 'Photos',
+        slides: [
+          { value: 'a', label: 'Harbor' },
+          { value: 'b', label: 'Bridge' },
+        ],
+        ...props,
+      }),
+    member: 'next',
+    fallback: 'Next slide',
   },
   citation: {
     render: (part, props) =>
@@ -204,6 +233,18 @@ const rows: Record<Family, Row> = {
     member: 'removeLabel',
     callable: true,
     fallback: 'Remove a.txt',
+  },
+  floatingActionBar: {
+    // The string is announced on opening, so each render opens a new bar.
+    render: (part, props) =>
+      h(OpenedOnMount, {
+        bar: part('GhostFloatingActionBar'),
+        key: Symbol(),
+        ...props,
+      }),
+    member: 'opened',
+    callable: true,
+    fallback: 'Actions available',
   },
   gantt: {
     render: (part, props) =>

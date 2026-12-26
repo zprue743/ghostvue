@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostCarousel",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed carousel: the headless GhostCarousel with round previous, next and pause buttons above the slides. Importing it loads the default stylesheet.",
+  "description": "Themed carousel: the headless GhostCarousel with round controls above the slides. Importing it loads the default stylesheet.",
   "summary": "Styled carousel with round buttons above the slides.",
+  "relations": {
+    "family": "carousel",
+    "root": "GhostCarousel",
+    "wraps": {
+      "name": "GhostCarousel",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "autoplay",
@@ -65,6 +73,8 @@
   "slots": [
     {
       "name": "controls",
+      "receivesBindings": true,
+      "bindingType": "GhostCarouselControls",
       "props": [
         {
           "name": "canNext",
@@ -79,7 +89,7 @@
         {
           "name": "count",
           "type": "number",
-          "description": "Slot prop `count`."
+          "description": "Number of slides."
         },
         {
           "name": "index",
@@ -106,7 +116,25 @@
     },
     {
       "name": "slide",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostCarouselSlideSlotProps<T>",
+      "props": [
+        {
+          "name": "current",
+          "type": "boolean",
+          "description": "Slot prop `current`."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "description": "Starts at 0."
+        },
+        {
+          "name": "slide",
+          "type": "T",
+          "description": "Slot prop `slide`."
+        }
+      ],
       "description": "One slide's content."
     }
   ],
