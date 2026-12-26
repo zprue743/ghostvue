@@ -49,6 +49,7 @@ export interface PackedApp {
  */
 export async function createPackedApp({
   nuxt = false,
+  colorMode = false,
 } = {}): Promise<PackedApp> {
   const directory = await mkdtemp(join(tmpdir(), 'ghostvue-resolver-'))
   const modules = join(directory, 'node_modules')
@@ -72,6 +73,11 @@ export async function createPackedApp({
   for (const [name, path] of Object.entries({
     ...dependencies,
     ...(nuxt ? nuxtDependencies : {}),
+    ...(colorMode
+      ? {
+          '@nuxtjs/color-mode': 'packages/nuxt/node_modules/@nuxtjs/color-mode',
+        }
+      : {}),
   })) {
     await mkdir(dirname(join(modules, name)), { recursive: true })
     await symlink(resolve(root, path), join(modules, name))

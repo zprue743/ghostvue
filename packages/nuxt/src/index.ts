@@ -15,6 +15,7 @@ import { pathToFileURL } from 'node:url'
 import {
   addComponent,
   addImports,
+  addPluginTemplate,
   addTemplate,
   defineNuxtModule,
   tryResolveModule,
@@ -23,6 +24,7 @@ import {
 import type { Nuxt, NuxtModule } from '@nuxt/schema'
 
 import {
+  HEADLESS_PACKAGE,
   planGhostVueNuxt,
   THEMES_PACKAGE,
   type GhostVueNuxtOptions,
@@ -39,6 +41,12 @@ export {
 
 /** `nuxt.config` key that holds {@link GhostVueNuxtOptions}. */
 const CONFIG_KEY = 'ghostvue'
+const MODULE_NAME = '@ghostvue/nuxt'
+
+/** Optional module that owns the color mode of the page. */
+const COLOR_MODE_MODULE = '@nuxtjs/color-mode'
+/** Makes that module write `data-ghost-mode`. */
+const COLOR_MODE_DATA_VALUE = 'ghost-mode'
 
 /**
  * Nuxt module. Add `'@ghostvue/nuxt'` to `modules` and configure it under the
@@ -48,7 +56,7 @@ const CONFIG_KEY = 'ghostvue'
 const ghostVueNuxtModule: NuxtModule<GhostVueNuxtOptions> =
   defineNuxtModule<GhostVueNuxtOptions>({
     meta: {
-      name: '@ghostvue/nuxt',
+      name: MODULE_NAME,
       configKey: CONFIG_KEY,
       compatibility: { nuxt: '>=4.6.0' },
     },
@@ -57,18 +65,28 @@ const ghostVueNuxtModule: NuxtModule<GhostVueNuxtOptions> =
       composables: true,
       css: [],
     },
+    // Applied before any module runs, so the order in `modules` is free. Only a
+    // default: a value of the app stays, and `checkColorMode` reports it. It
+    // would turn a module on again that the app turned off with `false`.
+    moduleDependencies: async (nuxt) =>
+      (await wantsColorMode(nuxt)) &&
+      (nuxt.options as { colorMode?: unknown }).colorMode !== false
+        ? {
+            [COLOR_MODE_MODULE]: {
+              version: '^4.0.0',
+              optional: true,
+              defaults: { dataValue: COLOR_MODE_DATA_VALUE },
+            },
+          }
+        : {},
     async setup(options, nuxt) {
-      const logger = useLogger('@ghostvue/nuxt')
+      const logger = useLogger(MODULE_NAME)
       const plan = planGhostVueNuxt(options)
 
       if (plan.requiresThemes) {
         // Fail at build time with the fix instead of emitting imports that only
         // break once Vite tries to resolve them.
-        const searchFrom = [
-          nuxt.options.rootDir,
-          ...nuxt.options.modulesDir,
-        ].map((directory) => pathToFileURL(`${directory}/`))
-        if (!(await tryResolveModule(THEMES_PACKAGE, searchFrom))) {
+        if (!(await isInstalled(nuxt, THEMES_PACKAGE))) {
           throw new Error(
             `[@ghostvue/nuxt] ghostvue.components: 'themed' and ghostvue.css need ${THEMES_PACKAGE}. Install it, or keep the headless default.`,
           )
@@ -95,6 +113,18 @@ const ghostVueNuxtModule: NuxtModule<GhostVueNuxtOptions> =
           )
         }
       }
+
+      if (plan.colorMode) {
+        if (nuxt.options.app.head.htmlAttrs?.['data-ghost-mode'] != null) {
+          logger.warn(
+            `app.head.htmlAttrs sets data-ghost-mode, which ${COLOR_MODE_MODULE} replaces. Remove it, or turn ghostvue.theme.colorMode off.`,
+          )
+        }
+        // The other modules may still run after this one.
+        nuxt.hook('modules:done', () => checkColorMode(nuxt))
+      }
+
+      if (options.links) addLinkResolver()
 
       const ours = new Map<string, { from: string; filePath: string }>()
       for (const { name, from, css } of plan.components) {
@@ -141,6 +171,108 @@ const ghostVueNuxtModule: NuxtModule<GhostVueNuxtOptions> =
       }
     },
   })
+
+async function isInstalled(nuxt: Nuxt, name: string): Promise<boolean> {
+  const from = [nuxt.options.rootDir, ...nuxt.options.modulesDir]
+  return Boolean(
+    await tryResolveModule(
+      name,
+      from.map((directory) => pathToFileURL(`${directory}/`)),
+    ),
+  )
+}
+
+/**
+ * Options given next to a module in `modules`, also in a layer. The entry is
+ * the name of the module or the imported module itself.
+ */
+async function inlineOptions(
+  nuxt: Nuxt,
+  name: string,
+): Promise<Record<string, unknown>[]> {
+  const found: Record<string, unknown>[] = []
+  const lists: unknown[] = [nuxt.options.modules]
+  for (const { config } of nuxt.options._layers) lists.push(config.modules)
+  for (const modules of lists) {
+    // Not checked yet, so it can hold anything that the app wrote.
+    for (const entry of Array.isArray(modules) ? (modules as unknown[]) : []) {
+      if (!Array.isArray(entry) || !entry[1]) continue
+      const [module, options] = entry as [unknown, Record<string, unknown>]
+      const entryName =
+        typeof module === 'function'
+          ? (await (module as Partial<NuxtModule>).getMeta?.())?.name
+          : module
+      if (entryName === name) found.push(options)
+    }
+  }
+  return found
+}
+
+/** Reads the option before `setup`, where Nuxt has not merged it yet. */
+async function wantsColorMode(nuxt: Nuxt): Promise<boolean> {
+  const inline = await inlineOptions(nuxt, MODULE_NAME)
+  return [nuxt.options.ghostvue, ...inline].some(
+    (options) =>
+      (options as GhostVueNuxtOptions | undefined)?.theme?.colorMode === true,
+  )
+}
+
+/**
+ * Stops the build when nothing would write `data-ghost-mode`: the page would
+ * follow the system and ignore the visitor's choice without a message.
+ */
+async function checkColorMode(nuxt: Nuxt): Promise<void> {
+  const needs = '[@ghostvue/nuxt] ghostvue.theme.colorMode needs'
+  const active = nuxt.options._installedModules.some(
+    ({ meta }) => meta.name === COLOR_MODE_MODULE && !meta.disabled,
+  )
+  if (!active) {
+    throw new Error(
+      (await isInstalled(nuxt, COLOR_MODE_MODULE))
+        ? `${needs} ${COLOR_MODE_MODULE}, which is installed but not active. Add '${COLOR_MODE_MODULE}' to modules in nuxt.config.`
+        : `${needs} ${COLOR_MODE_MODULE}. Install it and add '${COLOR_MODE_MODULE}' to modules in nuxt.config.`,
+    )
+  }
+  // Options next to the module's name win over the `colorMode` key.
+  const { colorMode } = nuxt.options as { colorMode?: { dataValue?: unknown } }
+  const dataValue = [
+    ...(await inlineOptions(nuxt, COLOR_MODE_MODULE)),
+    { ...colorMode },
+  ]
+    .map(({ dataValue: value }) => value)
+    .find((value) => value !== undefined && value !== null)
+  if (dataValue !== COLOR_MODE_DATA_VALUE) {
+    throw new Error(
+      `${needs} dataValue '${COLOR_MODE_DATA_VALUE}' in ${COLOR_MODE_MODULE}, but it is ${JSON.stringify(dataValue)}. Remove your own dataValue, or turn ghostvue.theme.colorMode off.`,
+    )
+  }
+}
+
+/**
+ * States `NuxtLink` for every `GhostLink` of the application. Generated instead
+ * of shipped: `#app` only exists inside a Nuxt build.
+ */
+function addLinkResolver(): void {
+  addPluginTemplate({
+    filename: 'ghostvue/links.mjs',
+    getContents: () => `import { provideGhostConfig } from '${HEADLESS_PACKAGE}'
+import { defineNuxtPlugin } from '#app'
+import NuxtLink from '#app/components/nuxt-link'
+
+const resolveLink = (href) =>
+  href.startsWith('/') && !href.startsWith('//')
+    ? { as: NuxtLink, to: href }
+    : undefined
+
+export default defineNuxtPlugin({
+  name: 'ghostvue:links',
+  setup({ vueApp }) {
+    provideGhostConfig({ resolveLink }, vueApp)
+  },
+})
+`,
+  })
+}
 
 /** Nuxt's head accepts a class as a string, an array or an object. */
 function withThemeClass(own: unknown): unknown {

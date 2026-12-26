@@ -69,7 +69,9 @@ activates and once when it deactivates, both after mount, never during setup
 or SSR. Pass a getter so a target registered later by a descendant (for
 example a calendar grid cell) is read at activation time. An omitted, `null`,
 or invalid target keeps the default order above, so a disabled or removed
-preferred target never drops focus to `<body>`.
+preferred target never drops focus to `<body>`. A valid `initialFocus` target that
+is out of view is scrolled into view inside the container; the page does not
+scroll.
 
 When nothing can take focus back (the opener was removed or disabled, or focus
 was on `<body>`), a trapped scope that is still active around the closing one

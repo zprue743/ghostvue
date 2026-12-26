@@ -1,9 +1,21 @@
 import { computeLineDiff, toLineDiffRows } from '@ghostvue/core/diff'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, reactive, ref } from 'vue'
+import {
+  createCommentVNode,
+  defineComponent,
+  h,
+  nextTick,
+  reactive,
+  ref,
+  shallowRef,
+} from 'vue'
 
-import type { GhostDiffExposed, GhostDiffLine } from './ghost-diff'
+import type {
+  GhostDiffExposed,
+  GhostDiffHunk,
+  GhostDiffLine,
+} from './ghost-diff'
 import GhostDiff from './GhostDiff.vue'
 
 const before = '1\n2\n3\n4\n5\n6\n7\n8\n9\n'
@@ -177,8 +189,20 @@ describe('GhostDiff', () => {
     expect(wrapper.get('[data-part="title"] > h2').text()).toBe('auth.ts')
     expect(wrapper.get('[data-part="header"] > button').text()).toBe('Accept')
     expect(seen).toEqual([
-      { change: 'removed', text: '5', beforeLine: 5, afterLine: null },
-      { change: 'added', text: 'five', beforeLine: null, afterLine: 5 },
+      {
+        change: 'removed',
+        text: '5',
+        beforeLine: 5,
+        afterLine: null,
+        counterpart: 'five',
+      },
+      {
+        change: 'added',
+        text: 'five',
+        beforeLine: null,
+        afterLine: 5,
+        counterpart: '5',
+      },
     ])
     expect(wrapper.findAll('code > mark')).toHaveLength(2)
   })
@@ -284,6 +308,124 @@ describe('GhostDiff', () => {
       )
     },
   )
+
+  describe('rows below a line', () => {
+    interface BelowProps {
+      line: GhostDiffLine
+      hunk: GhostDiffHunk | undefined
+    }
+
+    it('calls the slot once per shown line, with the hunk on the last line of a change', () => {
+      const seen: BelowProps[] = []
+      const wrapper = mountDiff(
+        { contextLines: 1 },
+        {
+          slots: {
+            belowLine: (props: BelowProps) => {
+              seen.push(props)
+              return props.hunk ? h('button', 'Accept') : []
+            },
+          },
+        },
+      )
+      expect(seen.map(({ line, hunk }) => [line.text, hunk])).toEqual([
+        ['4', undefined],
+        ['5', undefined],
+        [
+          'five',
+          {
+            index: 0,
+            beforeStart: 5,
+            beforeCount: 1,
+            afterStart: 5,
+            afterCount: 1,
+          },
+        ],
+        ['6', undefined],
+      ])
+      expect(
+        wrapper.findAll('tbody > tr').map((row) => row.attributes('data-part')),
+      ).toEqual(['gap', 'line', 'line', 'line', 'below-row', 'line', 'gap'])
+      const cell = wrapper.get('[data-part="below-row"] > td')
+      expect(cell.attributes()).toMatchObject({
+        'data-part': 'below',
+        colspan: '4',
+      })
+      expect((cell.element as HTMLElement).style.userSelect).toBe('text')
+      expect(cell.get('button').text()).toBe('Accept')
+    })
+
+    const Empty = defineComponent({ render: () => null })
+
+    it.each([
+      ['nothing', () => [], 0],
+      ['a comment', () => [createCommentVNode('v-if')], 0],
+      ['white space', () => [' \n'], 0],
+      ['text', () => ['Looks good'], 4],
+      ['an empty component', () => [h(Empty)], 4],
+    ])('adds a row for %s only when it is content', (_name, slot, count) => {
+      const wrapper = mountDiff(
+        { contextLines: 1 },
+        { slots: { belowLine: slot } },
+      )
+      expect(wrapper.findAll('[data-part="below-row"]')).toHaveLength(count)
+    })
+
+    it('adds and drops a row with the state its slot reads, and keeps the others', async () => {
+      const open = ref(new Set([5]))
+      const wrapper = mountDiff(
+        {},
+        {
+          slots: {
+            belowLine: ({ line }: BelowProps) =>
+              line.afterLine !== null && open.value.has(line.afterLine)
+                ? h('p', `Thread ${String(line.afterLine)}`)
+                : [],
+          },
+        },
+      )
+      const threads = () => wrapper.findAll('[data-part="below"] p')
+      const [first] = threads()
+      expect(threads().map((thread) => thread.text())).toEqual(['Thread 5'])
+      open.value = new Set([5, 6])
+      await nextTick()
+      expect(threads().map((thread) => thread.text())).toEqual([
+        'Thread 5',
+        'Thread 6',
+      ])
+      // More context puts lines before it; the thread stays the same element.
+      await wrapper.setProps({ contextLines: Infinity })
+      expect(threads()[0]?.element).toBe(first?.element)
+      open.value = new Set()
+      await nextTick()
+      expect(threads()).toEqual([])
+    })
+
+    it('follows a slot that comes and goes', async () => {
+      const review = shallowRef(false)
+      const Host = defineComponent({
+        setup: () => () =>
+          h(
+            GhostDiff,
+            { before, after },
+            {
+              ...(review.value ? { belowLine: () => 'Comment' } : {}),
+            },
+          ),
+      })
+      const wrapper = mount(Host)
+      const table = () => wrapper.get('table').element as HTMLElement
+      expect(table().style.minWidth).toBe('')
+      review.value = true
+      await nextTick()
+      expect(wrapper.findAll('[data-part="below-row"]')).toHaveLength(8)
+      expect(table().style.minWidth).toBe('100%')
+      review.value = false
+      await nextTick()
+      expect(wrapper.findAll('[data-part="below-row"]')).toHaveLength(0)
+      expect(table().style.minWidth).toBe('')
+    })
+  })
 
   describe('viewport tab stop', () => {
     // jsdom has no layout, so the scroll metrics are the fixture.

@@ -324,6 +324,10 @@ test.describe('docs Popover sharing settings showcase', () => {
         })
         await openPanel(trigger, panel)
         await expect(panel).toHaveAttribute('data-placement', /^top/)
+        // The opening spring makes the panel a little larger for a moment.
+        await panel.evaluate((element) =>
+          Promise.all(element.getAnimations().map((entry) => entry.finished)),
+        )
         const triggerBox = await trigger.boundingBox()
         const panelBox = await panel.boundingBox()
         if (!triggerBox || !panelBox) throw new Error('unmeasured panel')

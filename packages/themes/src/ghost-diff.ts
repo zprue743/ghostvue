@@ -3,6 +3,7 @@ import { defineComponent, shallowRef, type PropType, type SlotsType } from 'vue'
 import {
   GhostDiff as GhostUnstyledDiff,
   type GhostDiffExposed,
+  type GhostDiffHunk,
   type GhostDiffLine,
   type GhostDiffMessages,
   type GhostDiffProps,
@@ -19,6 +20,7 @@ interface ThemedDiffSlots {
   title: Record<string, never>
   actions: Record<string, never>
   line: { line: GhostDiffLine }
+  belowLine: { line: GhostDiffLine; hunk: GhostDiffHunk | undefined }
 }
 
 const GhostDiffComponent = defineComponent({
@@ -71,7 +73,8 @@ const GhostDiffComponent = defineComponent({
 
 /**
  * Themed diff: frame, header, row tints with a solid edge, muted line numbers
- * and skipped-line markers on top of the headless `GhostDiff`. Same props,
+ * and skipped-line markers on top of the headless `GhostDiff`. It also styles
+ * the words that `GhostDiffWords` marks. Same props,
  * slots and exposed members; behavior and accessibility stay on the headless
  * component.
  *
@@ -83,4 +86,9 @@ export const GhostDiff = GhostDiffComponent as GhostThemedComponent<
   typeof GhostUnstyledDiff
 >
 
-export type { GhostDiffExposed, GhostDiffLine, GhostDiffMessages }
+export type {
+  GhostDiffExposed,
+  GhostDiffHunk,
+  GhostDiffLine,
+  GhostDiffMessages,
+}

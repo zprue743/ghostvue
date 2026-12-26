@@ -193,6 +193,17 @@ describe('value scale', () => {
       .ticks
     expect(horizontal.length).toBeLessThan(vertical.length)
   })
+
+  it.each(['vertical', 'horizontal'] as const)(
+    'has the ticks of a plot of half the length when the text is twice as large, %s',
+    (orientation) => {
+      const ticks = (length: number, textScale: number) =>
+        computeValueScale([], [[1]], [0, 100], length, orientation, textScale)
+          .ticks
+      expect(ticks(800, 2)).toEqual(ticks(400, 1))
+      expect(ticks(800, 2).length).toBeLessThan(ticks(800, 1).length)
+    },
+  )
 })
 
 describe('frame', () => {

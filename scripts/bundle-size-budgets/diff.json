@@ -1,7 +1,15 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/diff.css": 1100,
-    "@ghostvue/themes:GhostDiff": 5100,
-    "@ghostvue/vue:GhostDiff": 4600
+    "@ghostvue/themes/recipes/diff.css": 1140,
+    "@ghostvue/themes:GhostDiff": 5650,
+    "@ghostvue/vue:GhostDiff": 5100,
+    "@ghostvue/vue:GhostDiffWords": 1750
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes": 1142,
+    "@ghostvue/themes/components": 1142,
+    "@ghostvue/themes/default.css": 130,
+    "@ghostvue/vue": 1034,
+    "@ghostvue/vue/resolver": 7
   }
 }

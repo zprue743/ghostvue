@@ -145,6 +145,18 @@ describe('planGhostVueNuxt', () => {
     }
   })
 
+  it('leaves the mode out of the HTML with color mode', () => {
+    const plan = planGhostVueNuxt({ theme: { colorMode: true } })
+    expect(plan.colorMode).toBe(true)
+    expect(plan.htmlAttrs).toEqual({ 'data-ghost-theme': 'default' })
+    expect(
+      planGhostVueNuxt({ theme: { colorMode: false, mode: 'dark' } }),
+    ).toMatchObject({
+      colorMode: false,
+      htmlAttrs: { 'data-ghost-mode': 'dark' },
+    })
+  })
+
   it('writes theme attributes only when asked', () => {
     expect(planGhostVueNuxt({ css: ['calm'] })).not.toHaveProperty('htmlAttrs')
     expect(
@@ -171,6 +183,11 @@ describe('planGhostVueNuxt', () => {
     [{ palette: 'sunset' }, /'default', 'calm', 'vibrant', 'mono'/],
     [{ mode: 'system' }, /Unknown theme.mode "system"/],
     [{ density: true }, /Unknown theme.density true/],
+    [
+      { colorMode: 'dark' },
+      /Unknown theme.colorMode "dark". Use one of: true, false/,
+    ],
+    [{ mode: 'dark', colorMode: true }, /both set data-ghost-mode/],
     ['calm', /needs an object/],
     [null, /needs an object/],
   ])('rejects the theme %j', (theme, message) => {

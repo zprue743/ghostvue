@@ -83,6 +83,60 @@
     margin: 0;
   }
 
+  /*
+   * Optional layout: a body that scrolls while the rest stays in view, and a
+   * footer for the buttons. In a window too low for both, the surface scrolls as
+   * a whole. GhostAlertDialog lays out parts of the same names itself.
+   */
+  :where(.ghost-dialog-content[data-themed]:not(.ghost-alert-dialog-content)) {
+    & > :where([data-part='footer']) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-sm);
+      justify-content: flex-end;
+    }
+
+    @media (min-height: 30rem) {
+      &:where(:has(> [data-part='body'])) {
+        display: flex;
+        flex-direction: column;
+      }
+
+      & > :where(*) {
+        flex: none;
+      }
+
+      /*
+       * The padding holds the focus rings of the controls, which the scroll
+       * container would cut off; the margins take it back. Positioned, so that
+       * visually hidden inputs scroll along with their labels.
+       */
+      & > :where([data-part='body']) {
+        --_ghost-body-ring: calc(
+          var(--ghost-focus-ring-width) + var(--ghost-focus-ring-offset)
+        );
+
+        align-content: start;
+        flex: 1 1 auto;
+        margin: calc(-1 * var(--_ghost-body-ring))
+          calc(-1 * var(--ghost-space-inset-lg));
+        min-block-size: 6rem;
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: var(--_ghost-body-ring) var(--ghost-space-inset-lg);
+        position: relative;
+        scroll-padding-block: var(--_ghost-body-ring);
+      }
+
+      /* A body that holds only text is a Tab stop itself. */
+      & > :where([data-part='body']:focus-visible) {
+        outline: var(--ghost-focus-ring-width) solid
+          var(--ghost-focus-ring-color);
+        outline-offset: calc(-1 * var(--ghost-focus-ring-width));
+      }
+    }
+  }
+
   :where(
     .ghost-theme .ghost-dialog-content:focus-visible,
     .ghost-themed-scope .ghost-dialog-content:focus-visible,

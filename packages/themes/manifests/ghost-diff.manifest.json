@@ -4,7 +4,7 @@
   "name": "GhostDiff",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed diff around @ghostvue/vue GhostDiff: the code block's frame, header and mono type, success and danger tints with a solid edge on added and removed rows, muted line numbers, and muted skipped-line markers. Same props, slots and exposed members as the headless component; behavior and accessibility come from it.",
+  "description": "Themed diff around @ghostvue/vue GhostDiff: the code block's frame, header and mono type, success and danger tints with a solid edge on added and removed rows, muted line numbers, and muted skipped-line markers. Words marked by GhostDiffWords get a stronger tint and an underline. Same props, slots and exposed members as the headless component; behavior and accessibility come from it.",
   "summary": "Styled diff of two texts with tinted added and removed lines.",
   "relations": {
     "family": "diff",
@@ -41,6 +41,23 @@
         }
       ],
       "description": "Forwarded line slot with the line being rendered."
+    },
+    {
+      "name": "belowLine",
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "hunk",
+          "type": "GhostDiffHunk | undefined",
+          "description": "The run of changed lines that ends with this line; undefined for every other line."
+        },
+        {
+          "name": "line",
+          "type": "GhostDiffLine",
+          "description": "The line above the row."
+        }
+      ],
+      "description": "Forwarded belowLine slot, for content in a row of its own below a line."
     }
   ],
   "exposed": [
@@ -82,7 +99,7 @@
       },
       {
         "name": "--ghost-status-success-fg",
-        "description": "Sign and edge of added rows."
+        "description": "Sign and edge of added rows, and the tint and underline of their marked words."
       },
       {
         "name": "--ghost-status-danger-bg",
@@ -90,11 +107,15 @@
       },
       {
         "name": "--ghost-status-danger-fg",
-        "description": "Sign and edge of removed rows."
+        "description": "Sign and edge of removed rows, and the tint and underline of their marked words."
       },
       {
         "name": "--ghost-surface-muted-bg",
         "description": "Background of skipped-line markers."
+      },
+      {
+        "name": "--ghost-surface-bg",
+        "description": "Background of the rows below a line."
       }
     ]
   },
@@ -107,6 +128,9 @@
   "examples": [
     "diff/file-change",
     "diff/highlighted",
+    "diff/changed-words",
+    "diff/review-actions",
+    "diff/comments",
     "diff/line-endings",
     "diff/prose"
   ],

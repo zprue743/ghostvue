@@ -2,9 +2,7 @@
 
 **Status:** Approved by @zprue743 on 2026-12-25 as merged in
 [PR #1098](https://github.com/zprue743/ghostvue/pull/1098).
-`css: 'auto'` and the `theme` attributes are built as `@ghostvue/nuxt`
-([guide](../auto-imports.md#nuxt-css-auto)). `colorMode` and `links` are not built
-yet. The contract extends the shipped module; it does not replace any option.
+Built as `@ghostvue/nuxt` ([guide](../auto-imports.md#nuxt)). The contract extends the shipped module; it does not replace any option.
 
 ## Problem
 

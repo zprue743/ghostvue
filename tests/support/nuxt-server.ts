@@ -20,9 +20,13 @@ async function freePort(): Promise<number> {
   })
 }
 
-/** Starts one built Nitro server owned by a single test. */
+/**
+ * Starts one built Nitro server owned by a single test. `base` is the
+ * application's `app.baseURL`.
+ */
 export async function startNuxtServer(
   entry: string,
+  base = '/',
 ): Promise<{ url: string; close: () => Promise<void> }> {
   if (!existsSync(entry)) throw new Error(`Missing ${entry}.`)
   const port = await freePort()
@@ -30,7 +34,7 @@ export async function startNuxtServer(
     env: { ...process.env, HOST: '127.0.0.1', PORT: String(port) },
     stdio: 'ignore',
   })
-  const url = `http://127.0.0.1:${String(port)}/`
+  const url = `http://127.0.0.1:${String(port)}${base}`
 
   const deadline = Date.now() + 15_000
   for (;;) {

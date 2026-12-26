@@ -48,4 +48,86 @@ for (const overlay of ['dialog', 'drawer'] as const) {
       expect(await pageScroll()).toBe(120)
     },
   )
+
+  playgroundTest(
+    `a long ${overlay} that starts at a far field shows it without scrolling the page @cross-browser`,
+    async ({ page, playgroundUrl }) => {
+      await page.setViewportSize({ width: 800, height: 500 })
+      await page.goto(`${playgroundUrl}/long-overlay-focus.html?start=30`)
+      const trigger = page.getByRole('button', { name: `Open long ${overlay}` })
+      await trigger.scrollIntoViewIfNeeded()
+      await page.evaluate(() => {
+        window.scrollTo(0, 120)
+      })
+
+      await trigger.focus()
+      await page.keyboard.press('Enter')
+      const surface = page.getByRole('dialog', { name: `Long ${overlay}` })
+      const field = surface.getByRole('textbox', { name: 'Field 30' })
+      await expect(field).toBeFocused()
+      await expect(field).toBeInViewport({ ratio: 1 })
+      expect(await page.evaluate(() => window.scrollY)).toBe(120)
+    },
+  )
+
+  playgroundTest(
+    `a long ${overlay} that starts at a visible field stays at its start`,
+    async ({ page, playgroundUrl }) => {
+      await page.setViewportSize({ width: 800, height: 500 })
+      await page.goto(`${playgroundUrl}/long-overlay-focus.html?start=2`)
+      await page.getByRole('button', { name: `Open long ${overlay}` }).focus()
+      await page.keyboard.press('Enter')
+      const surface = page.getByRole('dialog', { name: `Long ${overlay}` })
+      await expect(
+        surface.getByRole('textbox', { name: 'Field 2', exact: true }),
+      ).toBeFocused()
+      expect(await surface.evaluate((element) => element.scrollTop)).toBe(0)
+    },
+  )
 }
+
+playgroundTest(
+  'a drawer that deletes the row it was opened from returns focus to the list heading @cross-browser',
+  async ({ page, playgroundUrl }) => {
+    await page.goto(`${playgroundUrl}/long-overlay-focus.html`)
+    const row = page.getByRole('button', { name: 'Order 1' })
+    const drawer = page.getByRole('dialog', { name: 'Order 1' })
+
+    // While the row is there, focus goes back to it.
+    await row.focus()
+    await page.keyboard.press('Enter')
+    await expect(drawer.getByRole('button', { name: 'Close' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(row).toBeFocused()
+
+    await page.keyboard.press('Enter')
+    await drawer.getByRole('button', { name: 'Delete order' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(row).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('heading', { name: 'Orders' })).toBeFocused()
+  },
+)
+
+playgroundTest(
+  'a drawer whose content loads late takes focus when it is ready @cross-browser',
+  async ({ page, playgroundUrl }) => {
+    await page.goto(`${playgroundUrl}/long-overlay-focus.html`)
+    await page.getByRole('button', { name: 'Open late drawer' }).focus()
+    await page.keyboard.press('Enter')
+    const drawer = page.getByRole('dialog', { name: 'Late drawer' })
+    const skeleton = drawer.getByRole('button', { name: 'Skeleton' })
+    await expect(skeleton).toBeVisible()
+    await expect(skeleton).not.toBeFocused()
+    await expect(page.locator('#app')).toHaveAttribute('inert', '')
+
+    // Loading finishes without the user touching the drawer. Playwright's
+    // `dispatchEvent` crashes Firefox when the element goes away in its handler.
+    await skeleton.evaluate((element) => {
+      ;(element as HTMLElement).click()
+    })
+    await expect(drawer.getByRole('button', { name: 'Edit' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(drawer.getByRole('button', { name: 'Close' })).toBeFocused()
+  },
+)

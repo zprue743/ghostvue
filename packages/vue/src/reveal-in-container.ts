@@ -10,8 +10,11 @@ function scrollOffset(
   const rect = item.getBoundingClientRect()
   // Rects are painted sizes and `scrollTop` is a layout length. They differ
   // while an enter transition scales the surface, by enough to miss the item
-  // in a long list.
-  const scale = outer.height / scroller.offsetHeight || 1
+  // in a long list. `offsetHeight` is rounded, so less than a pixel between
+  // them is no scale.
+  const { offsetHeight } = scroller
+  const scale =
+    Math.abs(outer.height - offsetHeight) < 1 ? 1 : outer.height / offsetHeight
   // `scroll-padding` keeps an outline drawn outside the item clear of the edge.
   const inset =
     parseFloat(getComputedStyle(scroller).scrollPaddingBlockStart) || 0

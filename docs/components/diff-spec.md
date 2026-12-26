@@ -3,6 +3,7 @@ schemaVersion: 1.0.0
 component: GhostDiff
 components:
   - GhostDiff
+  - GhostDiffWords
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
@@ -11,6 +12,7 @@ approval:
   evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-diff.manifest.json
+  - packages/vue/manifests/ghost-diff-words.manifest.json
   - packages/themes/manifests/ghost-diff.manifest.json
 sections:
   purpose:
@@ -49,7 +51,7 @@ unresolvedQuestions: []
 > [Approval](#approval)). The design decisions D1–D12 are listed under
 > [Design decisions](#design-decisions) and folded into the sections below.
 
-> **Amendment (approved 2026-12-26, not implemented yet):** changed words as an optional
+> **Amendment (approved 2026-12-26, implemented):** changed words as an optional
 > import, and a slot for a row below a line. See the
 > [amendment](#diff-0-9-0-amendment), which also says what waits.
 
@@ -74,17 +76,14 @@ change, and a marker where unchanged lines are skipped.
 
 Texts are compared line by line. In prose, where a paragraph is often one long
 line, a one-word edit therefore shows the whole paragraph as removed and added.
-That is readable for short paragraphs, but it does not replace a view that
-marks the changed words.
+That is readable for short paragraphs, and `GhostDiffWords` can
+[mark the changed words](#diff-words).
 
 ## Non-goals
 
 Each of these can be added later without breaking this contract.
 
 - **Side-by-side layout.** One column of lines works at every width.
-- **Marking the changed words inside a line.** A changed line shows as one
-  removed line and one added line. This is the first candidate for a later
-  release, because short prose texts benefit most from it.
 - **Expanding skipped lines in place.** The marker is text, not a button. An app
   that wants to show every line of a file that has changes binds `contextLines`
   to `Infinity` from its own control.
@@ -92,7 +91,8 @@ Each of these can be added later without breaking this contract.
 - **Ignoring whitespace or case.** A consumer who wants that normalizes both
   texts first.
 - **Comments, line selection, and accepting or rejecting a change.** Those
-  belong to the app. The `actions` slot holds controls for the whole diff.
+  belong to the app. The `actions` slot holds controls for the whole diff, and
+  the [`belowLine` slot](#diff-below-line) gives content below a line a place.
 - **Copying.** There is no Copy button, because "copy" could mean the old text,
   the new text, or a patch. An app adds the one it needs in `actions` with
   [`useGhostClipboard`](/specs/code-block#clipboard-helper).
@@ -107,13 +107,14 @@ Each of these can be added later without breaking this contract.
 
 From `@ghostvue/vue`:
 
-- `GhostDiff` (headless component)
+- `GhostDiff` and `GhostDiffWords` (headless components)
 - Types: `GhostDiffProps`, `GhostDiffSlots`, `GhostDiffExposed`,
-  `GhostDiffMessages`, `GhostDiffLine`
+  `GhostDiffMessages`, `GhostDiffLine`, `GhostDiffHunk`, `GhostDiffWordsProps`
 
 From `@ghostvue/themes`:
 
 - `GhostDiff` (themed wrapper with the same props, slots, and exposed member)
+- `GhostDiffWords` (the same component, styled inside the themed `GhostDiff`)
 - `recipes/diff.css` (also in `default.css`)
 
 ### Props and configuration
@@ -232,8 +233,13 @@ interface GhostDiffLine {
   beforeLine: number | null
   /** 1-based line number in `after`; `null` for a removed line. */
   afterLine: number | null
+  /** Text of the line this one is compared with, see "Changed words". */
+  counterpart: string | null
 }
 ```
+
+A fourth slot, `belowLine`, is described under
+[Rows below a line](#diff-below-line).
 
 A highlighter needs the whole file to tokenize correctly, so a consumer
 highlights `before` and `after` once each and picks the line by number:
@@ -601,22 +607,22 @@ a release inclusion decision.
 ## Changed words and review rows amendment {#diff-0-9-0-amendment}
 
 > [!IMPORTANT] **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
-> [PR #1213](https://github.com/zprue743/ghostvue/pull/1213), and not
-> implemented yet. Design approval only. Everything above this section describes
-> what ships today. Where the two differ, this section replaces it once it ships.
+> [PR #1213](https://github.com/zprue743/ghostvue/pull/1213), and implemented.
+> Design approval only. The slot was approved as `below-line` and is named
+> `belowLine`, because public slot names are camelCase.
 
 ### What changes
 
-| Need                                                   | Answer                                                               | Cost, gzipped                          |
-| ------------------------------------------------------ | -------------------------------------------------------------------- | -------------------------------------- |
-| See which words changed inside a line                  | [Addition](#diff-words): `GhostDiffWords`, imported only where used  | About 0.7 kB where used (prototype)    |
-| Accept or reject one change, show comments below lines | [Addition](#diff-below-line): one slot, `below-line`                 | About 0.3 kB in `GhostDiff` (estimate) |
-| Syntax colors                                          | [Recipe](/specs/code-block#code-highlighter) shared with code blocks | Documentation                          |
-| Side by side, patch input, ignoring whitespace         | [Not now](#diff-not-now)                                             | None                                   |
-| Expanding skipped lines, very long diffs               | [Not now](#diff-not-now)                                             | None                                   |
+| Need                                                   | Answer                                                               | Cost, gzipped                   |
+| ------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------- |
+| See which words changed inside a line                  | [Addition](#diff-words): `GhostDiffWords`, imported only where used  | About 0.5 kB beside `GhostDiff` |
+| Accept or reject one change, show comments below lines | [Addition](#diff-below-line): one slot, `belowLine`                  | About 0.4 kB in `GhostDiff`     |
+| Syntax colors                                          | [Recipe](/specs/code-block#code-highlighter) shared with code blocks | Documentation                   |
+| Side by side, patch input, ignoring whitespace         | [Not now](#diff-not-now)                                             | None                            |
+| Expanding skipped lines, very long diffs               | [Not now](#diff-not-now)                                             | None                            |
 
-The styles add about 0.2 kB to the diff recipe (estimate). A diff that uses
-neither addition renders as it does today.
+The styles add about 0.2 kB to the diff recipe. A diff that uses neither addition
+renders as it does without them.
 
 ### Changed words {#diff-words}
 
@@ -686,9 +692,9 @@ A review needs buttons for one change and comments at one line. Both are content
 that the application owns, in a row between two lines. So there is one slot and
 no list of review features.
 
-| Slot         | Slot props                                                  | Renders inside           | Contract                                                                                                                                                                                                                                                           |
-| ------------ | ----------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `below-line` | `{ line: GhostDiffLine, hunk: GhostDiffHunk \| undefined }` | `<td data-part="below">` | Called once per shown line. A row follows the line only when the slot renders something; nothing, comments and white space add no row. A component counts as content even when it renders nothing, so the `v-if` belongs in the slot. Any flow content is allowed. |
+| Slot        | Slot props                                                  | Renders inside           | Contract                                                                                                                                                                                                                                                           |
+| ----------- | ----------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `belowLine` | `{ line: GhostDiffLine, hunk: GhostDiffHunk \| undefined }` | `<td data-part="below">` | Called once per shown line. A row follows the line only when the slot renders something; nothing, comments and white space add no row. A component counts as content even when it renders nothing, so the `v-if` belongs in the slot. Any flow content is allowed. |
 
 ```ts
 /** One run of changed lines, without the unchanged lines around it. */
@@ -717,8 +723,9 @@ as `before` and `after` do.
 - **Placement.** While the code scrolls sideways, the content stays at the start
   of the visible area and is as wide as that area. The width is measured with
   the viewport after mount and kept up to date by the observer that is already
-  there; until then the content is as wide as the table. Container units are not
-  used, because they make a diff collapse in a parent that sizes to its content.
+  there; until then the content is as wide as the table. It is a maximum, so a
+  parent that sizes to its content can shrink again. Container units are not
+  used, because they make a diff collapse in such a parent.
   It starts at the left like the table; an application on a right-to-left page
   sets `dir` on its own element.
 - **Selection.** Text in the row can be selected, so a comment can be quoted. A
@@ -751,8 +758,9 @@ as `before` and `after` do.
 - **A difference only in line endings belongs to no hunk.** A converted file can
   have no hunk at all. When the diff shows its [line-ending note](#comparison),
   the example therefore offers one more choice for the whole file: keep the old
-  line endings or take the new ones. With every hunk accepted and the new
-  endings taken, the result is exactly `after`.
+  line endings or take the new ones. It appears once every change has a
+  decision, which is also when the review can be submitted. With every hunk
+  accepted and the new endings taken, the result is exactly `after`.
 
 **Comments** are the example `diff/comments`:
 

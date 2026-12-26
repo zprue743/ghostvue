@@ -37,6 +37,7 @@ import {
   readThemeStylesheets,
   type RecipeSource,
 } from '../../scripts/lib/theme-stylesheets.js'
+import { stubObjectUrls } from '../support/object-urls'
 import { observeStyles, readRecipeFiles } from '../support/recipe-styles'
 
 const root = process.cwd()
@@ -440,6 +441,7 @@ describe('recorded requirements', () => {
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     }))
+    stubObjectUrls()
     HTMLElement.prototype.scrollIntoView = vi.fn()
     observed = await observeStyles(await readRecipeFiles(root), mounts)
   }, 120_000)

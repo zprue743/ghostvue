@@ -120,6 +120,22 @@ describe('single-component imports tree-shake against built packages', () => {
     expect(hidden.js).toContain('inset(50%)')
   }, 60_000)
 
+  it('importing { GhostDiff } leaves out the comparison of words', async () => {
+    const diff = await bundleFixture({
+      source: `export { GhostDiff } from '@ghostvue/vue'\n`,
+      aliases: { '@ghostvue/vue': builtVueEntry },
+    })
+    expect([...componentMarkers(diff.js)]).toEqual(['GhostDiff'])
+    expect(diff.js).not.toContain('Script=Han')
+
+    const words = await bundleFixture({
+      source: `export { GhostDiffWords } from '@ghostvue/vue'\n`,
+      aliases: { '@ghostvue/vue': builtVueEntry },
+    })
+    expect([...componentMarkers(words.js)]).toEqual(['GhostDiffWords'])
+    expect(words.js).toContain('Script=Han')
+  }, 60_000)
+
   it('importing { matchQueryExpression } ships no component, no Vue import and no date library', async () => {
     const result = await bundleFixture({
       source: `export { matchQueryExpression } from '@ghostvue/vue'\n`,
