@@ -91,6 +91,12 @@ const changes: Record<string, (form: Locator, page: Page) => Promise<void>> = {
     await form.getByRole('spinbutton').fill('7')
     await form.getByRole('spinbutton').press('Tab')
   },
+  async GhostPasswordInput(form) {
+    await form.locator('input').fill('c')
+  },
+  async GhostPinInput(form) {
+    await form.getByRole('textbox').fill('33')
+  },
   async GhostSelect(form, page) {
     await form.getByRole('combobox').click()
     await page.getByRole('option', { name: 'b' }).click()

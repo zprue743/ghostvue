@@ -1,0 +1,237 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostPinInput",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed wrapper around headless GhostPinInput. Draws a box for each character at the control size, with the focus ring and a caret on the active one. Adds size.",
+  "summary": "One input for a short code, shown as cells.",
+  "relations": {
+    "family": "pin-input",
+    "root": "GhostPinInput",
+    "wraps": {
+      "name": "GhostPinInput",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "characters",
+      "type": "GhostPinInputCharacters",
+      "default": "numeric",
+      "required": false,
+      "description": "Allowed characters: numeric is 0-9, alphanumeric is A-Z, a-z and 0-9. Case is kept.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "default": "",
+      "required": false,
+      "description": "Initial uncontrolled value and form-reset seed. Later changes are ignored.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Prevents editing and focus, and omits the field from form submit.",
+      "deprecated": false
+    },
+    {
+      "name": "invalid",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Consumer-owned validity. Sets aria-invalid on the input and data-state=invalid on the root.",
+      "deprecated": false
+    },
+    {
+      "name": "length",
+      "type": "number",
+      "default": 6,
+      "required": false,
+      "description": "Number of characters, an integer from 1 to 12. Any other value logs a development warning and is clamped.",
+      "deprecated": false
+    },
+    {
+      "name": "mask",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Hides the characters. For a PIN the person knows, not for a code sent to them.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "string",
+      "required": false,
+      "description": "Controlled value. Omit for uncontrolled mode. An empty string is a real controlled value, not unset. Shown without characters the code cannot hold.",
+      "deprecated": false
+    },
+    {
+      "name": "readonly",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Prevents editing. The input stays focusable and is submitted.",
+      "deprecated": false
+    },
+    {
+      "name": "required",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Applies the native required constraint.",
+      "deprecated": false
+    },
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Control size. The default omits data-size so CSS can treat a missing hook as md.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "string",
+      "description": "The code, without separators."
+    }
+  ],
+  "events": [
+    {
+      "name": "complete",
+      "payloadType": "string",
+      "description": "Fires once when an edit by the person, a paste or autofill makes the code full, right after update:modelValue. Never for a value set by the app."
+    }
+  ],
+  "slots": [
+    {
+      "name": "cell",
+      "receivesBindings": true,
+      "bindingType": "GhostPinInputCell",
+      "props": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "description": "Whether the next character goes here. Only while the input is focused."
+        },
+        {
+          "name": "character",
+          "type": "string",
+          "description": "The character, a bullet with mask, or an empty string."
+        },
+        {
+          "name": "filled",
+          "type": "boolean",
+          "description": "Whether the cell has a character."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "description": "Position of the cell, from 0."
+        }
+      ],
+      "description": "Replaces what is drawn in one cell."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the input."
+    },
+    {
+      "name": "clear",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Empties the value, emits, and focuses the input."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLInputElement | null",
+      "description": "The native input after mount; null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the input, with the first empty cell active."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The span around the input and the cells. Always left to right."
+      },
+      {
+        "name": "input",
+        "description": "The native input. It covers the cells and draws nothing."
+      },
+      {
+        "name": "cell",
+        "description": "One character of the code, hidden from assistive technology."
+      }
+    ],
+    "states": [
+      {
+        "name": "invalid",
+        "description": "The invalid prop is set. Wins over disabled and readonly."
+      },
+      {
+        "name": "disabled",
+        "description": "The disabled prop is set. Omitted while invalid."
+      },
+      {
+        "name": "readonly",
+        "description": "The readonly prop is set. Omitted while invalid or disabled."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-active",
+        "values": [],
+        "description": "Present on the cell where the next character goes, while the input is focused."
+      },
+      {
+        "name": "data-filled",
+        "values": [],
+        "description": "Present on a cell that has a character."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "textbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
+    "keyboard": {
+      "Digits, letters": "Put the character in the active cell and move to the next. Ignored after a full code.",
+      "Backspace": "Removes the character in the active cell, or the one before an empty active cell.",
+      "Delete": "Removes the character in the active cell.",
+      "ArrowLeft, ArrowRight": "Move the active cell by one, up to the first empty cell. With Shift, select characters.",
+      "Home, End": "Move to the first cell, or to the first empty or last cell. With Shift, select characters.",
+      "Enter": "Submits the form.",
+      "Tab": "Leaves the field in one step."
+    },
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "pin-input/sign-in-code",
+    "pin-input/wrong-code",
+    "pin-input/masked",
+    "pin-input/states"
+  ],
+  "spec": {
+    "path": "docs/components/pin-input-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation."
+  }
+}

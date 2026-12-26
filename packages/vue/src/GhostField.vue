@@ -3,7 +3,6 @@ import {
   computed,
   inject,
   nextTick,
-  onBeforeUnmount,
   onMounted,
   onUpdated,
   provide,
@@ -36,6 +35,7 @@ import type { GhostHostAttributes } from './ghost-host-attributes'
 import GhostFieldDescription from './GhostFieldDescription.vue'
 import GhostFieldError from './GhostFieldError.vue'
 import GhostFieldLabel from './GhostFieldLabel.vue'
+import { useFocusLeave } from './use-focus-leave'
 import {
   useFieldControlProps,
   useGhostField,
@@ -347,104 +347,13 @@ if (process.env.NODE_ENV !== 'production') {
   })
 }
 
-let activePopup: HTMLElement | null = null
-let activePopupListener: ((event: FocusEvent) => void) | null = null
-let isUnmounted = false
-
-function cleanupPopupListener(): void {
-  if (activePopup && activePopupListener) {
-    activePopup.removeEventListener('focusout', activePopupListener)
-  }
-  activePopup = null
-  activePopupListener = null
-}
-
-onBeforeUnmount(() => {
-  isUnmounted = true
-  cleanupPopupListener()
-})
-
-function findControlledPopupTarget(
-  root: HTMLElement,
-  related: EventTarget | null,
-): HTMLElement | null {
-  if (!(related instanceof Element) || typeof document === 'undefined') {
-    return null
-  }
-  const hosts: Element[] = []
-  if (root.hasAttribute('aria-controls')) {
-    hosts.push(root)
-  }
-  hosts.push(...root.querySelectorAll('[aria-controls]'))
-  for (const host of hosts) {
-    const raw = host.getAttribute('aria-controls')
-    if (!raw) continue
-    for (const id of raw.trim().split(/\s+/)) {
-      if (!id) continue
-      const candidate = document.getElementById(id)
-      if (candidate?.contains(related)) {
-        return candidate
-      }
-    }
-  }
-  return null
-}
-
-function handleFocusOut(event: FocusEvent): void {
-  if (!formContext || !fieldName.value) {
-    return
-  }
-  const root = rootRef.value
-  if (!root) {
-    return
-  }
-  const related = event.relatedTarget
-  if (related instanceof Node && root.contains(related)) {
-    return
-  }
-
-  const popup = findControlledPopupTarget(root, related)
-  if (popup) {
-    cleanupPopupListener()
-    const capturedName = fieldName.value
-    const onPopupFocusOut = (popupEvent: FocusEvent): void => {
-      const next = popupEvent.relatedTarget
-      if (next instanceof Node) {
-        if (popup.contains(next)) {
-          return
-        }
-        cleanupPopupListener()
-        if (root.contains(next)) {
-          return
-        }
-        if (fieldName.value === capturedName) {
-          formContext.blurField(capturedName)
-        }
-        return
-      }
-      cleanupPopupListener()
-      void nextTick(() => {
-        if (isUnmounted) {
-          return
-        }
-        const active = document.activeElement
-        if (active && (root.contains(active) || popup.contains(active))) {
-          return
-        }
-        if (fieldName.value === capturedName) {
-          formContext.blurField(capturedName)
-        }
-      })
-    }
-    activePopup = popup
-    activePopupListener = onPopupFocusOut
-    popup.addEventListener('focusout', onPopupFocusOut)
-    return
-  }
-
-  cleanupPopupListener()
-  formContext.blurField(fieldName.value)
-}
+const handleFocusOut = useFocusLeave(
+  () => rootRef.value,
+  () => (formContext ? fieldName.value : undefined),
+  (name) => {
+    formContext?.blurField(name)
+  },
+)
 
 const rootBindings = computed(() => {
   const rest: Record<string, unknown> = {}

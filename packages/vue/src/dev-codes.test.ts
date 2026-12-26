@@ -264,6 +264,9 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST180'
       | 'GHOST181'
       | 'GHOST182'
+      | 'GHOST170'
+      | 'GHOST171'
+      | 'GHOST172'
       // Reserved range GHOST190–GHOST209: Choice and editing components
       | 'GHOST190'
       // Reserved range GHOST230–GHOST231: useGhostHotkeys

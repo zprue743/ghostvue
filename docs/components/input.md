@@ -67,6 +67,18 @@ Required uses native `required`. Invalid is a consumer flag for custom or async
 errors; native constraint validation still runs on submit for `required` /
 `pattern` / `maxlength`.
 
+## Password
+
+For a password, use [`GhostPasswordInput`](./password-input.md). It adds a button
+that shows and hides the text. `type="password"` still works when you don't want
+the button.
+
+## Codes and PINs
+
+For a short code of a known length, such as a sign-in code, use
+[`GhostPinInput`](./pin-input.md). It shows a cell for each character and takes a
+pasted code with separators.
+
 ## Search
 
 `type="search"` keeps native search behavior for DataTable-style filters. This
@@ -74,12 +86,23 @@ sample filters a local list of reports and announces the match count:
 
 <GhostExample id="input/search" />
 
-## Add a unit, icon, or clear button
+## Add a prefix, unit, or button {#add-a-unit-icon-or-clear-button}
 
-`GhostInput` has no slots. To put content beside it, wrap the themed input from
-`@ghostvue/themes` in a grid of your own, next to `GhostField` and
-`GhostButton`. The input keeps its label, value, validation attributes, ref,
-and form behavior. Nothing new is imported.
+`GhostInput` has no slots. To put a prefix, a unit or a button in the same frame,
+wrap it in [`GhostInputGroup`](./input-group.md):
+
+<GhostExample id="input-group/address" />
+
+The group reads the prefix or unit with the value, focuses the input when the
+text is pressed, and keeps the label, value and validation on the input. Only the
+input's own value is submitted. See the [input group guide](./input-group.md) for
+units, icons, sizes and states.
+
+### Separate parts
+
+When the parts should keep their own borders, or for a clear button, lay them out
+in a grid of your own, next to `GhostField` and `GhostButton`. The input keeps its
+label, value, validation attributes, ref, and form behavior.
 
 <GhostExample id="input/unit-suffix" />
 
