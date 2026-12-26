@@ -1,7 +1,7 @@
 {
   "@ghostvue/shared": 100,
   "@ghostvue/core": 100,
-  "@ghostvue/vue": 319500,
+  "@ghostvue/vue": 325500,
   "@ghostvue/vue/resolver": 1400,
   "@ghostvue/vue:GhostAccordion": 1800,
   "@ghostvue/vue:GhostAccordionContent": 1900,
@@ -485,5 +485,5 @@
   "@ghostvue/vue:GhostPieChart": 3450,
   "@ghostvue/vue:GhostScatterChart": 14350,
   "@ghostvue/vue:GhostComboChart": 17600,
-  "@ghostvue/vue:GhostHeatmap": 8000
+  "@ghostvue/vue:GhostHeatmap": 8100
 }

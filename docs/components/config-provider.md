@@ -119,15 +119,15 @@ Each field is resolved on its own, in this order:
 `undefined` always means "not set". `portal-to` accepts `null` as a value: it
 renders overlays inline.
 
-| Field         | Read by                                                                                                                                                       | Default without a provider                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `locale`      | Bar chart, Bullet chart, Calendar, Combo chart, Date picker, Date-time picker, Gantt, Line chart, Pie chart, Scatter chart, Scheduler, Sparkline, Time picker | `'en-US'`                                                   |
-| `locale`      | Number input                                                                                                                                                  | The runtime's locale                                        |
-| `dir`         | Bar chart, Line chart, Slider, Sparkline and Tree, until they mount                                                                                           | `'ltr'`                                                     |
-| `dir`         | Every overlay below, on the surface it teleports                                                                                                              | No attribute: the surface takes the direction of its target |
-| `portalTo`    | `GhostPortal`, and every menu, dialog, drawer, popover, hover card, tooltip, list and toast viewport it moves                                                 | `'body'`                                                    |
-| `messages`    | Every component with a `messages` prop, except the tag                                                                                                        | English strings                                             |
-| `resolveLink` | `GhostLink` without `as`                                                                                                                                      | A native anchor                                             |
+| Field         | Read by                                                                                                                                                                | Default without a provider                                  |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `locale`      | Bar chart, Bullet chart, Calendar, Combo chart, Date picker, Date-time picker, Gantt, Heatmap, Line chart, Pie chart, Scatter chart, Scheduler, Sparkline, Time picker | `'en-US'`                                                   |
+| `locale`      | Number input                                                                                                                                                           | The runtime's locale                                        |
+| `dir`         | Bar chart, Line chart, Slider, Sparkline and Tree, until they mount                                                                                                    | `'ltr'`                                                     |
+| `dir`         | Every overlay below, on the surface it teleports                                                                                                                       | No attribute: the surface takes the direction of its target |
+| `portalTo`    | `GhostPortal`, and every menu, dialog, drawer, popover, hover card, tooltip, list and toast viewport it moves                                                          | `'body'`                                                    |
+| `messages`    | Every component with a `messages` prop, except the tag                                                                                                                 | English strings                                             |
+| `resolveLink` | `GhostLink` without `as`                                                                                                                                               | A native anchor                                             |
 
 An overlay belongs to the provider around the component, not to the one around
 the place it mounts.

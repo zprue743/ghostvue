@@ -228,7 +228,8 @@ test.describe('chart image export @component:GhostLineChart @component:GhostBarC
     expect(title.length).toBeGreaterThan(1)
     expect(title.map(({ text }) => text).join(' ')).toBe(drawn.name)
     for (const line of drawn.texts) {
-      expect(line.left).toBeGreaterThanOrEqual(0)
+      // A letter can reach a pixel past its line's start or end.
+      expect(line.left).toBeGreaterThanOrEqual(-1)
       expect(line.right).toBeLessThanOrEqual(Math.ceil(drawn.width) + 1)
     }
     // The first series is the rightmost one, and its row is under the title.
