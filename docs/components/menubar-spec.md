@@ -32,6 +32,7 @@ manifests:
   - packages/vue/manifests/ghost-menubar-radio-group.manifest.json
   - packages/vue/manifests/ghost-menubar-radio-item.manifest.json
   - packages/themes/manifests/ghost-menubar.manifest.json
+  - packages/themes/manifests/ghost-menubar-item.manifest.json
 sections:
   purpose:
     applicable: true

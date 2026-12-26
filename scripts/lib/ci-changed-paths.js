@@ -110,6 +110,64 @@ export function isHeavySkipEligible(file, options = {}) {
   return false
 }
 
+/**
+ * Files that only Vitest reads. Nothing in the packages, the docs or the
+ * browser specs imports them (ci-changed-paths.test.ts checks that), so they
+ * can't change what a browser test sees. Helpers next to them stay out: browser
+ * specs share some.
+ */
+const VITEST_FILE_PATTERNS = [
+  /^tests\/integration\/(?:.*\/)?[^/]+\.test\.ts$/u,
+  /^packages\/[^/]+\/src\/(?:.*\/)?[^/]+\.test\.ts$/u,
+]
+
+const MANIFEST_PATTERN =
+  /^packages\/(?:vue|themes)\/manifests\/[^/]+\.manifest\.json$/u
+
+/**
+ * A manifest without the approval record it copies from its spec page.
+ *
+ * @param {string | null | undefined} source
+ * @returns {string | null} `null` when the source is not a manifest.
+ */
+function manifestWithoutApproval(source) {
+  if (!source) return null
+  try {
+    const manifest = JSON.parse(source)
+    if (!manifest?.spec) return null
+    delete manifest.spec.status
+    delete manifest.spec.evidence
+    return JSON.stringify(manifest)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * True when the change to `file` can't change what a browser test sees: a test
+ * that only Vitest runs, a prose page, or the approval record in a manifest.
+ *
+ * @param {string} file
+ * @param {{
+ *   readAtBase?: (file: string) => string | null
+ *   readAtHead?: (file: string) => string | null
+ * }} options
+ * @returns {boolean}
+ */
+function isBrowserSkipEligible(file, options) {
+  if (isHeavySkipEligible(file, options)) return true
+  const head = options.readAtHead?.(file) ?? null
+  // A deleted file takes the full path, because a move is a deletion too.
+  if (head === null) return false
+  if (matchesAny([file], VITEST_FILE_PATTERNS)) return true
+  if (!MANIFEST_PATTERN.test(file)) return false
+  const rest = manifestWithoutApproval(head)
+  return (
+    rest !== null &&
+    rest === manifestWithoutApproval(options.readAtBase?.(file))
+  )
+}
+
 const NUXT_TRIGGER_PATTERNS = [
   /^packages\/(?:nuxt|vue|themes|core|shared)\//u,
   /^apps\/nuxt-fixture\//u,
@@ -176,6 +234,7 @@ function matchesAny(files, patterns) {
  * @returns {{
  *   skipHeavy: boolean
  *   runNuxt: boolean
+ *   runBrowser: boolean
  *   runCrossBrowser: boolean
  *   runNode24: boolean
  *   runFullScaffold: boolean
@@ -202,9 +261,17 @@ export function classifyChangedPaths({
     files.length > 0 &&
     files.every((file) => isHeavySkipEligible(file, { readAtBase, readAtHead }))
 
+  const runBrowser =
+    !isPullRequest ||
+    files.length === 0 ||
+    !files.every((file) =>
+      isBrowserSkipEligible(file, { readAtBase, readAtHead }),
+    )
+
   const runNuxt = isFullRunEvent || matchesAny(files, NUXT_TRIGGER_PATTERNS)
   const runCrossBrowser =
-    isFullRunEvent || matchesAny(files, CROSS_BROWSER_TRIGGER_PATTERNS)
+    runBrowser &&
+    (isFullRunEvent || matchesAny(files, CROSS_BROWSER_TRIGGER_PATTERNS))
   const runNode24 = isFullRunEvent || matchesAny(files, NODE24_TRIGGER_PATTERNS)
   const runFullScaffold =
     isScheduled || matchesAny(files, FULL_SCAFFOLD_TRIGGER_PATTERNS)
@@ -220,6 +287,7 @@ export function classifyChangedPaths({
   return {
     skipHeavy,
     runNuxt,
+    runBrowser,
     runCrossBrowser,
     runNode24,
     runFullScaffold,

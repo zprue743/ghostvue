@@ -9,7 +9,7 @@ contracts in four forms:
 | [MCP server](#mcp-server)                   | Component manifests, example source, docs search, and design tokens, on demand | An MCP-capable agent |
 | [Text files](#llms-txt-and-llms-full-txt)   | Signatures of every component, and the docs as plain text, on the docs site    | Nothing; plain text  |
 | [Component manifests](#component-manifests) | One JSON contract per component, validated against a published JSON Schema     | Installed GhostVue   |
-| [ESLint plugin](#eslint-plugin)             | Errors for props, slots, and `v-model` names that a component does not declare | ESLint 9 or 10       |
+| [ESLint plugin](#eslint-plugin)             | Errors for props, slots, events and values that a component does not accept    | ESLint 9 or 10       |
 
 This page shows how to wire each one into a consumer app. To teach an agent when
 to use them, copy the [skill](#skill) or paste the
@@ -462,7 +462,7 @@ wrappers (with `variant`, `tone`, and `size` props) from `@ghostvue/themes`.
   (`data-part`, `data-state`, and `--ghost-*` custom properties), not internal
   markup or class names.
 - Follow each component's accessibility section. Give icon-only controls an
-  accessible name; the lint rules do not check this.
+  accessible name; the lint rules find only the clear cases.
 - After editing `.vue` files, run `pnpm exec eslint .` and
   `pnpm exec vue-tsc --noEmit`. Fix `ghostvue/*` errors instead of disabling
   them.

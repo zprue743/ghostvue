@@ -83,7 +83,7 @@ const summary = classification.skipHeavy
     ? 'Scheduled run; running full CI including full scaffold verify.'
     : files.length === 0
       ? 'No changed files in diff; running full CI.'
-      : `Running CI (${files.length} changed file(s); e2e_scope=${classification.e2eScope}, nuxt=${classification.runNuxt}, cross_browser=${classification.runCrossBrowser}, node24=${classification.runNode24}, full_scaffold=${classification.runFullScaffold}).`
+      : `Running CI (${files.length} changed file(s); e2e_scope=${classification.e2eScope}, nuxt=${classification.runNuxt}, browser=${classification.runBrowser}, cross_browser=${classification.runCrossBrowser}, node24=${classification.runNode24}, full_scaffold=${classification.runFullScaffold}).`
 
 const outputPath = process.env.GITHUB_OUTPUT
 if (!outputPath) {
@@ -94,6 +94,7 @@ appendFileSync(
   [
     `skip_heavy=${classification.skipHeavy}`,
     `run_nuxt=${classification.runNuxt}`,
+    `run_browser=${classification.runBrowser}`,
     `run_cross_browser=${classification.runCrossBrowser}`,
     `run_node24=${classification.runNode24}`,
     `run_full_scaffold=${classification.runFullScaffold}`,

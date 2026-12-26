@@ -43,6 +43,8 @@ interface Fixture {
   readonly families?: Readonly<Record<string, readonly string[]>>
   /** Names `@ghostvue/themes` does not export. */
   readonly headlessOnly?: readonly string[]
+  /** Names with a manifest that no package exports. */
+  readonly internal?: readonly string[]
   readonly recipes?: readonly object[]
   /** Extra manifest fields by component. */
   readonly fields?: Readonly<Record<string, object>>
@@ -55,6 +57,7 @@ async function component({
     select: ['GhostSelect', 'GhostSelectOption'],
   },
   headlessOnly = [],
+  internal = [],
   recipes = [],
   fields = {},
 }: Fixture = {}) {
@@ -67,7 +70,9 @@ async function component({
   for (const pkg of ['vue', 'themes'])
     await mkdir(join(directory, 'manifests', pkg), { recursive: true })
 
-  const names = Object.values(families).flat()
+  const names = Object.values(families)
+    .flat()
+    .filter((name) => !internal.includes(name))
   for (const [family, [root = '', ...members]] of Object.entries(families)) {
     for (const name of [root, ...members]) {
       const slug = name.replace(/(?<=[a-z])(?=[A-Z])/gu, '-').toLowerCase()
@@ -498,6 +503,17 @@ describe('get_component batches', () => {
       data: { suggestions: ['GhostDialogTitle', 'GhostDialog'] },
     })
   })
+
+  it.each([vue, themes])(
+    'never sends a client of %s to a part that no package exports',
+    async (pkg) => {
+      const { fail } = await component({ internal: ['GhostSelectOption'] })
+
+      const error = await fail({ name: 'GhostSelectOption', package: pkg })
+      expect(error.message).toBe(`No manifest for GhostSelectOption in ${pkg}.`)
+      expect(error.data.suggestions).toEqual(['GhostSelect'])
+    },
+  )
 
   it('keeps an error short whatever was asked', async () => {
     const { fail } = await component()

@@ -30,7 +30,7 @@
     "export {\n  GhostMenubarMenu,\n  type GhostMenubarMenuSlotProps,\n} from './ghost-menubar-menu'",
     "export {\n  GhostMenubarTrigger,\n  type GhostMenubarTriggerElement,\n  type GhostMenubarTriggerExposed,\n} from './ghost-menubar-trigger'",
     "export {\n  GhostMenubarContent,\n  type GhostMenubarContentElement,\n  type GhostMenubarContentExposed,\n  type GhostMenubarFlipOptions,\n  type GhostMenubarOffsetOptions,\n  type GhostMenubarPlacement,\n  type GhostMenubarShiftOptions,\n  type GhostMenubarStrategy,\n} from './ghost-menubar-content'",
-    "export {\n  GhostMenubarItem,\n  type GhostMenubarItemElement,\n  type GhostMenubarItemExposed,\n} from './ghost-menubar-item'",
+    "export {\n  GhostMenubarItem,\n  type GhostMenubarItemElement,\n  type GhostMenubarItemExposed,\n  type GhostMenubarItemTone,\n} from './ghost-menubar-item'",
     "export {\n  GhostMenubarCheckboxItem,\n  type GhostMenubarCheckboxItemElement,\n  type GhostMenubarCheckboxItemExposed,\n} from './ghost-menubar-checkbox-item'",
     "export {\n  GhostMenubarRadioItem,\n  type GhostMenubarRadioItemElement,\n  type GhostMenubarRadioItemExposed,\n} from './ghost-menubar-radio-item'",
     "export {\n  GhostMenubarRadioGroup,\n  type GhostMenubarRadioGroupElement,\n} from './ghost-menubar-radio-group'",

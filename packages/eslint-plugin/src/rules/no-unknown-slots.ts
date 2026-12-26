@@ -2,6 +2,7 @@ import type { Rule } from 'eslint'
 import type { AST } from 'vue-eslint-parser'
 
 import { componentDocsUrl } from '../component-index.js'
+import { closestName, didYouMean, renameSuggestion } from '../corrections.js'
 import {
   createGhostTemplateVisitor,
   formatNames,
@@ -43,10 +44,12 @@ export const noUnknownSlots: Rule.RuleModule = {
       recommended: true,
       url: ruleDocsUrl('no-unknown-slots'),
     },
+    hasSuggestions: true,
     schema: [],
     messages: {
       unknownSlot:
-        "{{component}} from {{packageName}} has no '{{slot}}' slot. Declared slots: {{slots}}. See {{docs}}",
+        "{{component}} from {{packageName}} has no '{{slot}}' slot.{{hint}} Declared slots: {{slots}}. See {{docs}}",
+      rename: "Replace '{{written}}' with '{{name}}'.",
     },
   },
   create(context) {
@@ -55,11 +58,30 @@ export const noUnknownSlots: Rule.RuleModule = {
       // Data-driven slot names (one per column id) are left to vue-tsc.
       if (declared === null) return
       const slots = new Set(declared)
-      const report = (loc: AST.LocationRange, slot: string) => {
+      const ownDirective = slotDirective(element)
+      const filled = new Set<string>()
+      for (const child of ownDirective ? [] : element.children) {
+        if (isImplicitDefaultContent(child)) filled.add('default')
+        else if (child.type === 'VElement') {
+          const directive = slotDirective(child)
+          if (directive) filled.add(staticArgument(directive) ?? 'default')
+        }
+      }
+      const report = (
+        loc: AST.LocationRange,
+        slot: string,
+        nameRange?: AST.OffsetRange,
+      ) => {
+        // Content without a slot name has no name to correct.
+        const closest = nameRange && closestName(slot, declared)
+        const meant =
+          closest === undefined || filled.has(closest) ? undefined : closest
         context.report({
           loc,
           messageId: 'unknownSlot',
+          suggest: renameSuggestion(nameRange, slot, meant),
           data: {
+            hint: didYouMean(meant),
             component: component.name,
             packageName: component.packageName,
             slot,
@@ -72,10 +94,11 @@ export const noUnknownSlots: Rule.RuleModule = {
         const argument = staticArgument(directive)
         if (argument === undefined) return
         const slot = argument ?? 'default'
-        if (!slots.has(slot)) report(directive.key.loc, slot)
+        if (!slots.has(slot)) {
+          report(directive.key.loc, slot, directive.key.argument?.range)
+        }
       }
 
-      const ownDirective = slotDirective(element)
       if (ownDirective) {
         // `<Comp #name>`: the children are that slot's content.
         check(ownDirective)

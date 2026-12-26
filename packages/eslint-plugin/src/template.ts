@@ -9,12 +9,29 @@ import {
 } from './component-index.js'
 import { camelize } from './native-attributes.js'
 
+type ProgramStatement = Rule.RuleContext['sourceCode']['ast']['body'][number]
+type ImportDeclaration = Extract<
+  ProgramStatement,
+  { type: 'ImportDeclaration' }
+>
+
+/** Where the script imports a component by name. */
+export interface ImportedComponent {
+  readonly declaration: ImportDeclaration
+  readonly specifier: Extract<
+    ImportDeclaration['specifiers'][number],
+    { type: 'ImportSpecifier' }
+  >
+}
+
 /** A template element whose tag statically resolves to a GhostVue export. */
 export interface ResolvedGhostComponent {
   /** Exported component name, independent of the local alias. */
   readonly name: string
   readonly packageName: GhostComponentPackage
   readonly contract: GhostComponentContract
+  /** Missing for a member of a namespace, such as `<Ghost.GhostButton>`. */
+  readonly imported: ImportedComponent | undefined
 }
 
 type ElementHandler = (
@@ -49,6 +66,7 @@ function isVueParserServices(services: unknown): services is VueParserServices {
 interface ImportedBinding {
   readonly packageName: GhostComponentPackage
   readonly exportName: string
+  readonly imported?: ImportedComponent
 }
 
 interface TemplateBindings {
@@ -107,7 +125,11 @@ function collectBindings(
           specifier.imported.type === 'Identifier'
             ? specifier.imported.name
             : String(specifier.imported.value)
-        named.set(specifier.local.name, { packageName, exportName })
+        named.set(specifier.local.name, {
+          packageName,
+          exportName,
+          imported: { declaration: statement, specifier },
+        })
       }
     }
   }
@@ -200,6 +222,7 @@ export function createGhostTemplateVisitor(
           name: binding.exportName,
           packageName: binding.packageName,
           contract,
+          imported: binding.imported,
         }
       : undefined
   }
@@ -227,6 +250,21 @@ export function staticAttributeName(
   )
     ? undefined
     : argument.rawName
+}
+
+/**
+ * Prop that a plain attribute, `v-bind:name` or `v-model` sets, in camel case.
+ * `undefined` for everything else.
+ */
+export function boundPropName(
+  attribute: AST.VAttribute | AST.VDirective,
+): string | undefined {
+  if (!attribute.directive || attribute.key.name.name !== 'model') {
+    const name = staticAttributeName(attribute)
+    return name === undefined ? undefined : camelize(name)
+  }
+  const argument = staticArgument(attribute)
+  return argument === null ? 'modelValue' : argument && camelize(argument)
 }
 
 /** A value written in the template; `undefined` when it is computed. */

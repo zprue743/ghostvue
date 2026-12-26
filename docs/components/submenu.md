@@ -62,6 +62,9 @@ The [context menu](/components/context-menu#nested-commands) and
 [menubar](/components/menubar#nested-commands) pages show a nested menu in each
 of the other hosts.
 
+The themed trigger shows a chevron that points to its inline end. To draw your own, put it in a direct child with `data-part="expand-indicator"` and
+`aria-hidden="true"`. See [marks](/components/dropdown-menu#marks).
+
 ## Open state {#open-state}
 
 Leave `open` out and the child manages itself. `default-open` shows it the
