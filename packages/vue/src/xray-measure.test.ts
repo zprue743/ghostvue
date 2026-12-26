@@ -7,7 +7,7 @@ import {
   partLabel,
   partScope,
   placeLabels,
-} from '../../apps/docs/.vitepress/theme/demo-xray'
+} from './xray-measure'
 
 function element(html: string): Element {
   const host = document.createElement('div')

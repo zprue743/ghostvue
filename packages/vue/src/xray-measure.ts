@@ -1,21 +1,19 @@
+import type { ComponentInternalInstance } from 'vue'
+
 /**
- * Pure helpers behind the docs X-ray toggle (`DemoXrayLayer.vue`). X-ray
- * fades a demo's themed skin and draws every `[data-part]` element as a
- * dashed outline labelled with its part name, which makes the headless
- * structure under a recipe visible.
+ * Finds, names and measures the `[data-part]` elements that an X-ray view
+ * outlines: Ghost X-Ray (`xray.ts`) in an application and the X-ray toggle of
+ * the documentation (`DemoXrayLayer.vue`).
  *
- * The outlines live in a separate overlay instead of CSS on the parts
- * themselves for three reasons:
- * - The demo is faded with `opacity` on its container, and opacity applies
- *   to every descendant, so outlines drawn on the parts would fade too.
+ * Both draw in a separate overlay and not with CSS on the parts, for three
+ * reasons:
+ * - The documentation fades the demo with `opacity` on its container, which
+ *   applies to every descendant, so outlines on the parts would fade too.
  * - Labels from `::before { content: attr(data-part) }` are generated
  *   content, which screen readers read, and they need a positioned ancestor
- *   that would change the demo's layout. Void elements such as `<input>`
- *   cannot have them at all.
- * - An overlay cannot change the demo's layout or restyle a part.
- *
- * Everything here is a function of measured rectangles so the placement
- * rules are unit-testable without a browser.
+ *   that would change the layout. Void elements such as `<input>` cannot have
+ *   them at all.
+ * - An overlay cannot change the layout or restyle a part.
  */
 
 /** Selector for the structure X-ray reveals; the headless styling contract. */
@@ -28,7 +26,7 @@ export const XRAY_PART_SELECTOR = '[data-part]'
  */
 export const XRAY_LABEL_CHAR_PX = 6.4
 
-/** Label height plus horizontal padding, in CSS pixels, matching `demo-xray.css`. */
+/** Label height plus horizontal padding, in CSS pixels, as both stylesheets set it. */
 export const XRAY_LABEL_HEIGHT_PX = 14
 export const XRAY_LABEL_PADDING_PX = 8
 
@@ -58,20 +56,23 @@ const GHOST_PREFIX = 'ghost-'
 const MARKER_PREFIX = 'data-ghost-'
 /** A recipe class (`ghost-date-picker-trigger`), not a BEM element (`__list`). */
 const RECIPE_CLASS = /^ghost-[a-z0-9]+(?:-[a-z0-9]+)*$/
+const COMPONENT_NAME = /^Ghost[A-Z]/
 /** Shared scope classes that name no component. */
 const NON_COMPONENT_CLASSES = new Set(['ghost-themed-scope'])
 
 /**
  * Component prefix for a part. Part names alone repeat across components
  * (`root`, `trigger`, `content`), so the prefix says which component a part
- * belongs to. Two sources, most specific first:
+ * belongs to. Three sources, most specific first:
  *
  * 1. The empty marker attribute some components put beside `data-part`
  *    (`data-ghost-tabs=""`). Valued `data-ghost-*` attributes
  *    (`data-ghost-tabs-value="a"`) carry state, not identity, and are skipped.
  * 2. The themed recipe class (`ghost-button`, `ghost-date-picker-trigger`),
- *    with a trailing `-<part>` removed. Headless demos have no recipe class,
- *    so their parts show the bare part name.
+ *    with a trailing `-<part>` removed.
+ * 3. The name of the GhostVue component that owns the element, which Vue
+ *    records in development. In a production page, such as the documentation, a
+ *    headless part shows its bare name.
  */
 export function partScope(element: Element): string | undefined {
   for (const attribute of element.attributes) {
@@ -86,13 +87,47 @@ export function partScope(element: Element): string | undefined {
   const part = element.getAttribute('data-part') ?? ''
   for (const name of element.classList) {
     if (!RECIPE_CLASS.test(name) || NON_COMPONENT_CLASSES.has(name)) continue
-    const scope = name.slice(GHOST_PREFIX.length)
-    const suffix = `-${part}`
-    return part && scope.endsWith(suffix) && scope !== suffix.slice(1)
-      ? scope.slice(0, -suffix.length)
-      : scope
+    return withoutPart(name.slice(GHOST_PREFIX.length), part)
+  }
+  for (const { type } of partComponents(element)) {
+    const name = type.__name ?? type.name
+    if (!name || !COMPONENT_NAME.test(name)) continue
+    const kebab = name.replace(/([a-z\d])(?=[A-Z])/g, '$1-').toLowerCase()
+    return withoutPart(kebab.slice(GHOST_PREFIX.length), part)
   }
   return undefined
+}
+
+/** `select-trigger` without the part `trigger` is `select`. */
+function withoutPart(scope: string, part: string): string {
+  const suffix = `-${part}`
+  return part && scope.endsWith(suffix) ? scope.slice(0, -suffix.length) : scope
+}
+
+/** What Vue writes on an element in development. */
+interface VueElement extends Element {
+  __vnode?: { ctx?: ComponentInternalInstance | null }
+  __vueParentComponent?: ComponentInternalInstance | null
+}
+
+/**
+ * The components that own `element`: the one whose template contains it, and
+ * each one around whose only element it is. The component that rendered it is
+ * not always one of them, because an element in a slot belongs to the template
+ * that filled the slot. Vue records this only in development.
+ */
+export function partComponents(
+  element: Element,
+): Set<ComponentInternalInstance> {
+  const { __vnode, __vueParentComponent } = element as VueElement
+  const owners = new Set<ComponentInternalInstance>()
+  if (__vnode?.ctx) owners.add(__vnode.ctx)
+  let around = __vueParentComponent
+  while (around?.subTree.el === element) {
+    owners.add(around)
+    around = around.parent
+  }
+  return owners
 }
 
 /** Visible label for a part: `scope · part`, or the bare part name. */
@@ -144,18 +179,44 @@ function clipsOverflow(value: string): boolean {
   return value !== 'visible'
 }
 
+/** The element around `element` on the page, also out of a shadow root. */
+export function composedParent(element: Element): Element | null {
+  if (element.assignedSlot) return element.assignedSlot
+  if (element.parentElement) return element.parentElement
+  const root = element.getRootNode()
+  return root instanceof ShadowRoot ? root.host : null
+}
+
+/** The innermost part around `element`, itself included. */
+export function closestPart(element: Element | null): Element | null {
+  for (let node = element; node; node = composedParent(node)) {
+    if (node.matches(XRAY_PART_SELECTOR)) return node
+  }
+  return null
+}
+
+/** The focused element, also inside open shadow roots. */
+export function deepActiveElement(): Element | null {
+  let active = document.activeElement
+  while (active?.shadowRoot?.activeElement) {
+    active = active.shadowRoot.activeElement
+  }
+  return active
+}
+
 /**
  * The part of `rect` its scroll containers leave visible, or `undefined` when
- * none is. The overlay sits outside every scroll box in the demo (a feed, a
+ * none is. The overlay sits outside every scroll box on the page (a feed, a
  * wide table), so it has to apply their clipping itself; otherwise outlines
- * of rows scrolled out of view would float over the demo's header.
+ * of rows scrolled out of view would float over the content around it.
  *
  * Walks from the part up to `stopAt` (inclusive), intersecting with the
  * padding box of each ancestor whose `overflow` clips, per axis. An
  * absolutely positioned box escapes the overflow of ancestors below its
  * containing block (an inline popover over a scrolling stage), and a fixed
  * one escapes them all, so those ancestors are skipped. Transforms that
- * create a containing block are not modelled; no demo relies on one.
+ * create a containing block are not modelled. `<html>` and `<body>` hand their
+ * `overflow` to the window, so they never clip here.
  */
 export function clipToAncestors(
   element: Element,
@@ -169,9 +230,9 @@ export function clipToAncestors(
   let bottom = rect.y + rect.height
   let escape = styleOf(element).position
   for (
-    let ancestor = element.parentElement;
-    ancestor && escape !== 'fixed';
-    ancestor = ancestor.parentElement
+    let ancestor = composedParent(element);
+    ancestor && ancestor !== document.body && escape !== 'fixed';
+    ancestor = composedParent(ancestor)
   ) {
     const style = styleOf(ancestor)
     const positioned = style.position !== 'static'
@@ -199,23 +260,10 @@ export function clipToAncestors(
   return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
-/**
- * Measure every part under `target`, relative to `origin` (the overlay).
- * Parts with no box (`display: none`, collapsed panels, closed content kept
- * in the DOM) or scrolled out of view are skipped, and partly scrolled parts
- * are cut to their visible area, so the overlay draws only what the reader
- * sees.
- * The focused part is the innermost part containing `document.activeElement`.
- */
-export function measureParts(target: Element, origin: Element): XrayBox[] {
-  const originRect = origin.getBoundingClientRect()
-  const active = typeof document === 'undefined' ? null : document.activeElement
-  const focusedPart =
-    active && target.contains(active)
-      ? active.closest(XRAY_PART_SELECTOR)
-      : null
+/** Reads each computed style once. Make a new one for each measurement. */
+export function createStyleReader(): (element: Element) => CSSStyleDeclaration {
   const styles = new Map<Element, CSSStyleDeclaration>()
-  const styleOf = (element: Element): CSSStyleDeclaration => {
+  return (element) => {
     let style = styles.get(element)
     if (!style) {
       style = getComputedStyle(element)
@@ -223,25 +271,51 @@ export function measureParts(target: Element, origin: Element): XrayBox[] {
     }
     return style
   }
-  const parts: (XrayRect & { label: string; focused: boolean })[] = []
-  for (const element of target.querySelectorAll(XRAY_PART_SELECTOR)) {
-    const rect = element.getBoundingClientRect()
-    /*
-     * Skips parts with no box and visually hidden text (a 1px clipped box
-     * whose outline would be an unreadable dot). A 1px separator is wider
-     * or taller than that in its other dimension, so it is kept.
-     */
-    if (rect.width <= 1 && rect.height <= 1) continue
-    const visible = clipToAncestors(element, rect, target, styleOf)
+}
+
+/** The visible area of `element` in the window, or `undefined` without one. */
+export function visibleRect(
+  element: Element,
+  stopAt: Element,
+  styleOf: (element: Element) => CSSStyleDeclaration,
+): XrayRect | undefined {
+  const rect = element.getBoundingClientRect()
+  /*
+   * Skips parts with no box and visually hidden text (a 1px clipped box
+   * whose outline would be an unreadable dot). A 1px separator is wider
+   * or taller than that in its other dimension, so it is kept.
+   */
+  if (rect.width <= 1 && rect.height <= 1) return undefined
+  if (styleOf(element).visibility === 'hidden') return undefined
+  return clipToAncestors(element, rect, stopAt, styleOf)
+}
+
+/**
+ * Measure the given parts under `target`, relative to `origin` (the corner of
+ * the overlay). Parts with no box (`display: none`, collapsed panels, closed
+ * content kept in the DOM) or scrolled out of view are skipped, and partly
+ * scrolled parts are cut to their visible area, so the overlay draws only what
+ * the reader sees.
+ */
+export function measureParts(
+  target: Element,
+  origin: { readonly left: number; readonly top: number },
+  parts: Iterable<Element> = target.querySelectorAll(XRAY_PART_SELECTOR),
+  styleOf = createStyleReader(),
+): XrayBox[] {
+  const focusedPart = closestPart(deepActiveElement())
+  const measured: (XrayRect & { label: string; focused: boolean })[] = []
+  for (const element of parts) {
+    const visible = visibleRect(element, target, styleOf)
     if (!visible) continue
-    parts.push({
-      x: visible.x - originRect.left,
-      y: visible.y - originRect.top,
+    measured.push({
+      x: visible.x - origin.left,
+      y: visible.y - origin.top,
       width: visible.width,
       height: visible.height,
       label: partLabel(element),
       focused: element === focusedPart,
     })
   }
-  return placeLabels(parts)
+  return placeLabels(measured)
 }
