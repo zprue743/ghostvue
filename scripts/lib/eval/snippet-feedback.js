@@ -690,13 +690,11 @@ export async function runSnippetFeedbackEval(options = {}) {
   let ownedToolEnv
   const toolEnv =
     options.toolEnv ??
-    (ownedToolEnv =
+    (ownedToolEnv = await (
       condition === 'docs+mcp'
-        ? await createMcpToolEnvironment({
-            repositoryRoot,
-            ensureBuilt: options.ensureMcpBuilt ?? true,
-          })
-        : await createDocsOnlyToolEnvironment(repositoryRoot))
+        ? createMcpToolEnvironment
+        : createDocsOnlyToolEnvironment
+    )({ repositoryRoot, ensureBuilt: options.ensureMcpBuilt ?? true }))
 
   try {
     const environment = await collectEnvironmentMetadata(

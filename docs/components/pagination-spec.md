@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-pagination.manifest.json
   - packages/themes/manifests/ghost-pagination.manifest.json
@@ -46,7 +46,7 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the disclosure and navigation family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment (proposed 2026-12-26, not approved):** icon slots and opt-in page links are proposed in the
+> **Amendment (approved 2026-12-26, not implemented yet):** icon slots and opt-in page links are specified in the
 > [Icons and page links amendment](#icons-and-links-amendment).
 
 ## Purpose and user problems
@@ -318,11 +318,10 @@ No open design question. Whether themed pagination should share `GhostButton`
 visuals is deferred; the wrapper uses pagination-local CSS hooks aligned with
 button tokens.
 
-## Icons and page links amendment (proposed) {#icons-and-links-amendment}
+## Icons and page links amendment {#icons-and-links-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** Four slots, one opt-in prop and one
-> guide recipe. Nothing here is built.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only, not implemented yet. Four slots, one opt-in prop and one guide recipe.
 
 ### Icon slots {#pagination-icons}
 

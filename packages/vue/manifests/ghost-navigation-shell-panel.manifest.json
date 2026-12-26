@@ -143,6 +143,6 @@
   "spec": {
     "path": "docs/components/navigation-shell-spec.md",
     "status": "approved",
-    "evidence": "zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied. The specification was merged in PR #967: https://github.com/zprue743/ghostvue/pull/967. Design approval only; not merge approval of any implementation or release inclusion."
+    "evidence": "zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied. The specification was merged in PR #967: https://github.com/zprue743/ghostvue/pull/967. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only."
   }
 }

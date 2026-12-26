@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-tabs.manifest.json
   - packages/vue/manifests/ghost-tabs-list.manifest.json
@@ -70,8 +70,8 @@ amendments below were approved separately.
 > `undefined` no longer reports GHOST001 on the first selection. See the [shared
 > rule](../architecture/component-state.md#empty-v-model).
 
-> **Amendment (proposed 2026-12-26, not approved):** an opt-in `lazy` prop on `GhostTabsContent`, and recipes for
-> closable tabs and tabs in the address, are proposed in the
+> **Amendment (approved 2026-12-26, not implemented yet):** an opt-in `lazy` prop on `GhostTabsContent`, and recipes for
+> closable tabs and tabs in the address, are specified in the
 > [Panel loading amendment](#panel-loading-amendment).
 
 ## Purpose and user problems
@@ -568,11 +568,10 @@ Additive. The default stays `framed`, so existing panels render as before. A
 and has no effect; after the change it is a typed prop. Minor Changeset for
 `@ghostvue/themes`.
 
-## Panel loading amendment (proposed) {#panel-loading-amendment}
+## Panel loading amendment {#panel-loading-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** One opt-in prop and two guide
-> recipes. Nothing here is built.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only, not implemented yet. One opt-in prop and two guide recipes.
 
 ### Why {#panel-loading-why}
 
@@ -671,7 +670,7 @@ const tab = computed({
 | An overflow menu                          | Tabs moved into a menu stop being tabs for a screen reader. A strip that scrolls keeps them all.                                                                                                                                                                                                                         |
 | Focus when a panel's button switches tabs | Hiding a panel that holds focus drops the focus. The app knows whether the new tab, a heading or a field should get it, so it moves focus. The guide says so.                                                                                                                                                            |
 
-On approval the [non-goal](#non-goals) about lazy loading is narrowed: loading data and showing
+When it ships, the [non-goal](#non-goals) about lazy loading is narrowed: loading data and showing
 its pending state stay with the app.
 
 ### Tests {#panel-loading-tests}

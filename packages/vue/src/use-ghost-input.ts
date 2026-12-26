@@ -1,13 +1,12 @@
 import {
   computed,
-  nextTick,
-  shallowRef,
   toValue,
   type ComputedRef,
   type WritableComputedRef,
 } from 'vue'
 
 import type { GhostInputType, UseGhostInputOptions } from './ghost-input'
+import { useComposedText } from './use-composed-text'
 import { useControllableState } from './use-controllable-state'
 
 export interface GhostInputRootProps {
@@ -64,15 +63,21 @@ export function useGhostInput(options: UseGhostInputOptions = {}): {
   const isInvalid = computed(() => Boolean(toValue(options.invalid)))
   const isRequired = computed(() => Boolean(toValue(options.required)))
 
-  // Text in the field while an input method composes, otherwise null. Writing
-  // to the field in that time breaks the composition, so it renders this
-  // instead of the model.
-  const composedText = shallowRef<string | null>(null)
-  let isComposing = false
+  const composition = useComposedText<HTMLInputElement>({
+    isField: (target) => target instanceof HTMLInputElement,
+    model: () => value.value,
+    onText(field) {
+      // Native disabled/readonly already block typing; skip so scripted events
+      // cannot bypass those states through the model.
+      if (isDisabled.value || isReadonly.value) return false
+      value.value = field.value
+      return true
+    },
+    skipDetached: true,
+  })
 
   function applyFormReset(): void {
-    isComposing = false
-    composedText.value = null
+    composition.cancel()
     value.value = seed
     const el = toValue(options.element)
     if (!el) return
@@ -85,68 +90,13 @@ export function useGhostInput(options: UseGhostInputOptions = {}): {
       return
     }
 
-    reconcileAfterFlush(el)
-  }
-
-  /**
-   * Shows the model again if the parent changed or ignored a write.
-   *
-   * Controlled writes do not update local state, so the prop is still stale
-   * here, and restoring it at once would jump the caret to the end. After the
-   * flush: parent followed → values match, skip; parent ignored → restore the
-   * prop and keep the selection.
-   */
-  function reconcileAfterFlush(target: HTMLInputElement): void {
-    void nextTick(() => {
-      if (isComposing) return
-      if (target.isConnected && target.value !== value.value) {
-        const { selectionStart, selectionEnd } = target
-        target.value = value.value
-        if (selectionStart != null && selectionEnd != null) {
-          const max = target.value.length
-          target.setSelectionRange(
-            Math.min(selectionStart, max),
-            Math.min(selectionEnd, max),
-          )
-        }
-      }
-      // Last, so the render that follows finds the model in the field already.
-      composedText.value = null
-    })
-  }
-
-  function handleInput(event: Event): void {
-    const target = event.target
-    if (!(target instanceof HTMLInputElement)) return
-    if (composedText.value !== null) composedText.value = target.value
-    // Native disabled/readonly already block typing; skip so scripted events
-    // cannot bypass those states through the model.
-    if (isDisabled.value || isReadonly.value) return
-    value.value = target.value
-    reconcileAfterFlush(target)
-  }
-
-  function handleCompositionStart(event: Event): void {
-    if (!(event.target instanceof HTMLInputElement)) return
-    isComposing = true
-    composedText.value = event.target.value
-  }
-
-  /** Also runs on blur, in case the browser has not reported the end. */
-  function handleCompositionEnd(event: Event): void {
-    const target = event.target
-    if (!isComposing || !(target instanceof HTMLInputElement)) return
-    isComposing = false
-    // Some browsers send the last `input` only after this event. Without the
-    // final text in the model, the field would go back to the text before it.
-    if (target.value !== composedText.value) handleInput(event)
-    reconcileAfterFlush(target)
+    composition.reconcileAfterFlush(el)
   }
 
   const rootProps = computed((): GhostInputRootProps => ({
     class: 'ghost-input',
     type: toValue(options.type) ?? 'text',
-    value: composedText.value ?? value.value,
+    value: composition.composedText.value ?? value.value,
     defaultValue: seed,
     disabled: isDisabled.value || undefined,
     readonly: isReadonly.value || undefined,
@@ -162,10 +112,10 @@ export function useGhostInput(options: UseGhostInputOptions = {}): {
         : isReadonly.value
           ? 'readonly'
           : undefined,
-    onInput: handleInput,
-    onCompositionstart: handleCompositionStart,
-    onCompositionend: handleCompositionEnd,
-    onBlur: handleCompositionEnd,
+    onInput: composition.onInput,
+    onCompositionstart: composition.onCompositionstart,
+    onCompositionend: composition.onCompositionend,
+    onBlur: composition.onCompositionend,
   }))
 
   return {

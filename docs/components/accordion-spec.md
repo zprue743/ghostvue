@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-accordion.manifest.json
   - packages/vue/manifests/ghost-accordion-item.manifest.json
@@ -54,8 +54,8 @@ unresolvedQuestions: []
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the disclosure and navigation family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890). The [default disclosure mark amendment](#default-disclosure-mark-amendment)
 was approved separately.
 
-> **Amendment (proposed 2026-12-26, not approved):** value types that follow `type`, focus that
-> survives closing, and an opt-in `lazy` prop are proposed in the
+> **Amendment (approved 2026-12-26, not implemented yet):** value types that follow `type`, focus that
+> survives closing, and an opt-in `lazy` prop are specified in the
 > [Panels and value types amendment](#panels-and-types-amendment).
 
 ## Purpose and user problems
@@ -478,11 +478,10 @@ does not need a new slot or prop.
   change. The themed `GhostCollapsibleTrigger` outside an accordion is not in
   this amendment and stays unmarked.
 
-## Panels and value types amendment (proposed) {#panels-and-types-amendment}
+## Panels and value types amendment {#panels-and-types-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** Two fixes and one opt-in prop.
-> Nothing here is built.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only, not implemented yet. Two fixes and one opt-in prop.
 
 ### Fix: value types follow `type` {#accordion-value-types}
 

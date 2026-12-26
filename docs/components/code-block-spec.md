@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-01 on condition that every change recommended by an independent review was applied; all were applied, recorded in PR #705: https://github.com/zprue743/ghostvue/pull/705. Design approval only; not merge approval of any implementation or release inclusion.'
+  evidence: 'zprue743 approved this specification on 2026-12-01 on condition that every change recommended by an independent review was applied; all were applied, recorded in PR #705: https://github.com/zprue743/ghostvue/pull/705. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-code-block.manifest.json
   - packages/themes/manifests/ghost-code-block.manifest.json
@@ -62,7 +62,7 @@ unresolvedQuestions: []
 > The design decisions D1–D12 are listed under
 > [Design decisions](#design-decisions) and folded into the sections below.
 
-> **Amendment (proposed 2026-12-26, not implemented):** keyboard access to a block
+> **Amendment (approved 2026-12-26, not implemented yet):** keyboard access to a block
 > with a limited height, line numbers and highlighted lines as an optional part, and
 > `wrap`. See the [amendment](#code-block-0-9-0-amendment), which also says what
 > stays a recipe and what waits.
@@ -1228,11 +1228,12 @@ or a release inclusion decision.
 
 ## Lines, wrapping and height amendment {#code-block-0-9-0-amendment}
 
-> [!IMPORTANT] **Proposed 2026-12-26, not approved and not implemented.**
-> Everything above this section describes what ships today. No code for this
-> section lands before a maintainer approves it.
+> [!IMPORTANT] **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
+> [PR #1213](https://github.com/zprue743/ghostvue/pull/1213), and not
+> implemented yet. Design approval only. Everything above this section describes
+> what ships today. Where the two differ, this section replaces it once it ships.
 
-### What is proposed
+### What changes
 
 | Need                                     | Answer                                                              | Cost, gzipped                       |
 | ---------------------------------------- | ------------------------------------------------------------------- | ----------------------------------- |
@@ -1260,7 +1261,7 @@ the width. With short lines `data-overflow` stays `none`, so the viewport gets
 no tab stop, role or name, and in browsers that do not focus scroll containers
 by themselves a keyboard user cannot reach the last line.
 
-**Proposed.** The viewport is measured in both directions.
+**Contract.** The viewport is measured in both directions.
 
 - `data-overflow` can also be `vertical` or `both`, the values
   [`GhostScrollArea`](/specs/scroll-area) already has.
@@ -1427,10 +1428,10 @@ a published adapter would tie releases of GhostVue to those of Shiki, and
   for own markup stays in the documentation for other highlighters.
 - The build measures `GhostCodeBlock`, `GhostCodeLines` and the shared totals,
   and raises only the limits it needs.
-- If this is approved, the non-goal "Line numbers, line highlighting, diff
+- With this amendment, the non-goal "Line numbers, line highlighting, diff
   markers, and word wrap" keeps only diff markers.
 
-### Choices this approval settles
+### Approved choices
 
 1. Lines are a separate part and not props of the block.
 2. A limited height is one CSS rule, and the component makes it accessible.

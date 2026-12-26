@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-collapsible.manifest.json
   - packages/vue/manifests/ghost-collapsible-trigger.manifest.json
@@ -59,8 +59,8 @@ unresolvedQuestions:
 > [Content variant amendment](#content-variant-amendment). The maintainer
 > @zprue743 approved it in PR review on 2026-12-03.
 
-> **Amendment (proposed 2026-12-26, not approved):** focus that survives closing and an opt-in `lazy`
-> prop are proposed in the [Panel content and focus amendment](#panel-content-amendment).
+> **Amendment (approved 2026-12-26, not implemented yet):** focus that survives closing and an opt-in `lazy`
+> prop are specified in the [Panel content and focus amendment](#panel-content-amendment).
 
 ## Purpose and user problems
 
@@ -405,12 +405,10 @@ Additive. The default stays `framed`, so existing panels render as before. A
 and has no effect; after the change it is a typed prop. Minor Changeset for
 `@ghostvue/themes`.
 
-## Panel content and focus amendment (proposed) {#panel-content-amendment}
+## Panel content and focus amendment {#panel-content-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** One fix and one opt-in prop, both
-> on `GhostCollapsibleContent`. `GhostAccordion` gets them through the same part. Nothing
-> here is built.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only, not implemented yet. One fix and one opt-in prop, both on `GhostCollapsibleContent`. `GhostAccordion` gets them through the same part.
 
 ### Fix: closing keeps focus {#collapsible-close-focus}
 
@@ -432,8 +430,8 @@ starts again from the top. This was reproduced in Chromium, Firefox and WebKit w
 - **Two approved parts are built on this panel.** `GhostReasoning` still never closes over focus
   by itself, and `GhostToolCall` never moves focus for a new state. When the app closes one of
   them from code while focus is in its content, focus now moves to its button instead of being
-  lost. On approval, ["the component never moves focus"](/specs/reasoning#focus-behavior) and
-  [T8, "nothing else moves focus"](/specs/tool-call#focus-behavior) get this exception.
+  lost. ["The component never moves focus"](/specs/reasoning#focus-behavior) and
+  [T8, "nothing else moves focus"](/specs/tool-call#focus-behavior) have this exception.
 - Where focus is counts from before the update, so a panel whose content is under `v-if` and
   disappears with the close is covered too.
 - A focused element in a portal, such as a menu opened from the panel, is not inside the

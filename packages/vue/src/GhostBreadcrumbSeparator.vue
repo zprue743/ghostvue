@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, useTemplateRef } from 'vue'
+import { computed, inject, mergeProps, useTemplateRef } from 'vue'
 
 import {
   ghostBreadcrumbContextKey,
@@ -47,7 +47,7 @@ defineExpose<GhostBreadcrumbSeparatorExposed>({
 </script>
 
 <template>
-  <component :is="as" ref="host" v-bind="{ ...separatorAttrs, ...$attrs }">
+  <component :is="as" ref="host" v-bind="mergeProps(separatorAttrs, $attrs)">
     <slot>/</slot>
   </component>
 </template>
