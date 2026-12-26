@@ -28,6 +28,13 @@ const dependencies = {
     'packages/vue/node_modules/@internationalized/date',
 }
 
+/** What `@ghostvue/nuxt` needs, and what an application with Nuxt installs. */
+const nuxtDependencies = {
+  '@nuxt/kit': 'packages/nuxt/node_modules/@nuxt/kit',
+  '@nuxt/schema': 'packages/nuxt/node_modules/@nuxt/schema',
+  nuxt: 'packages/nuxt/node_modules/nuxt',
+}
+
 export interface PackedApp {
   directory: string
   /** The resolver of the packed `@ghostvue/themes`. */
@@ -40,10 +47,12 @@ export interface PackedApp {
  * An empty application outside the workspace with the packed packages in its
  * `node_modules`. A workspace link would hide a file that the package misses.
  */
-export async function createPackedApp(): Promise<PackedApp> {
+export async function createPackedApp({
+  nuxt = false,
+} = {}): Promise<PackedApp> {
   const directory = await mkdtemp(join(tmpdir(), 'ghostvue-resolver-'))
   const modules = join(directory, 'node_modules')
-  for (const name of ['core', 'vue', 'themes']) {
+  for (const name of ['core', 'vue', 'themes', ...(nuxt ? ['nuxt'] : [])]) {
     const target = join(modules, '@ghostvue', name)
     await mkdir(target, { recursive: true })
     const archives = join(directory, 'archives', name)
@@ -60,7 +69,10 @@ export async function createPackedApp(): Promise<PackedApp> {
       '--strip-components=1',
     ])
   }
-  for (const [name, path] of Object.entries(dependencies)) {
+  for (const [name, path] of Object.entries({
+    ...dependencies,
+    ...(nuxt ? nuxtDependencies : {}),
+  })) {
     await mkdir(dirname(join(modules, name)), { recursive: true })
     await symlink(resolve(root, path), join(modules, name))
   }
