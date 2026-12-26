@@ -268,3 +268,18 @@ test.describe('fixture', () => {
     )
   })
 })
+
+test('turning the alarm of the headless example off moves focus to its field', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'time-picker/headless',
+  )
+  await preview.getByRole('button', { name: 'Turn the alarm off' }).click()
+  const field = preview.getByRole('combobox', { name: 'Wake me at' })
+  await expect(field).toHaveValue('')
+  await expect(field).toBeFocused()
+})

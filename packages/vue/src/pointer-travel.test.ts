@@ -36,6 +36,8 @@ describe('createPointerTravel', () => {
     expect(travel([50, 48, 0], [90, 48, 20]).isToward(panel)).toBe(false)
     expect(travel([50, 20, 0], [60, 10, 20]).isToward(panel)).toBe(false)
     expect(travel([700, 20, 0], [760, 30, 20]).isToward(panel)).toBe(false)
+    // This one comes closer, but goes on past the panel.
+    expect(travel([700, 20, 0], [640, 20, 20]).isToward(panel)).toBe(false)
   })
 
   it('reads a slow diagonal from single steps', () => {

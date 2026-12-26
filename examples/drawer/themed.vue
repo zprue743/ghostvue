@@ -142,6 +142,7 @@ function issueRefund(): void {
   border-block-end: var(--ghost-border-hairline-width) solid
     var(--ghost-border-muted);
   display: flex;
+  flex-wrap: wrap;
   gap: var(--ghost-space-gap-md);
   justify-content: space-between;
   padding-block: var(--ghost-space-inset-xs);

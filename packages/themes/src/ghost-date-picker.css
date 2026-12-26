@@ -405,13 +405,32 @@
       > .ghost-themed-scope
       > .ghost-calendar-header
   ) {
+    /*
+     * With large text on a narrow screen, the month buttons go below the title
+     * instead of over the close button.
+     */
+    flex-wrap: wrap;
     grid-column: 1;
     grid-row: var(--_ghost-date-picker-header-row);
+    justify-content: end;
     /* The surface's row gap already separates the header from the grid. */
     margin-block-end: 0;
     margin-inline-end: calc(
       var(--ghost-control-size-sm-min) + var(--ghost-space-gap-sm)
     );
+
+    /* The previous button holds room for the next one, so both wrap together. */
+    & > :where(.ghost-calendar-prev:has(+ .ghost-calendar-heading)) {
+      margin-inline-end: calc(
+        var(--ghost-control-size-sm-min) + var(--ghost-space-gap-xs)
+      );
+    }
+
+    & > :where(.ghost-calendar-heading + .ghost-calendar-next) {
+      margin-inline-start: calc(
+        -1 * (var(--ghost-control-size-sm-min) + var(--ghost-space-gap-xs))
+      );
+    }
   }
 
   /*
@@ -456,6 +475,8 @@
       > .ghost-calendar-header
       > .ghost-calendar-heading
   ) {
+    /* Its own width decides whether both buttons still fit beside it. */
+    flex-basis: auto;
     order: -1;
     padding-inline-start: var(--ghost-space-inset-xs);
     text-align: start;

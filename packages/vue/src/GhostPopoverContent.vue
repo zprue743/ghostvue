@@ -27,6 +27,10 @@ import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import { usePortalDirection } from './ghost-config-provider'
 import GhostPortal from './GhostPortal.vue'
+import {
+  hasFocusableAncestor,
+  keepFocusAfterPress,
+} from './outside-press-focus'
 import { useContentPartId } from './registration-owner'
 import { useBranchDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
@@ -129,26 +133,6 @@ watch(
   { immediate: true },
 )
 
-function hasFocusableAncestor(target: EventTarget | null): boolean {
-  let current: Element | null =
-    target instanceof Element
-      ? target
-      : target instanceof Node
-        ? target.parentElement
-        : null
-  while (
-    current &&
-    current !== document.body &&
-    current !== document.documentElement
-  ) {
-    if (current instanceof HTMLElement && isFocusable(current)) {
-      return true
-    }
-    current = current.parentElement
-  }
-  return false
-}
-
 /**
  * The content takes the place right after its trigger in the Tab order,
  * portaled or inline. Inline, that is the browser's own order; portaled, the
@@ -207,6 +191,9 @@ useBranchDismissableLayer(contentElement, {
       reason === 'outside-pointer' && hasFocusableAncestor(event.target)
     shouldRestoreFocus.value = !skipRestore
     context.close()
+    if (reason === 'outside-pointer' && !skipRestore) {
+      keepFocusAfterPress(() => context.isOpen.value)
+    }
     if (skipRestore) {
       // Scope the suppression to this dismissal only so a controlled parent
       // that ignores `update:open` still restores focus on a later close.

@@ -260,6 +260,13 @@ test.describe('GhostDrawer', () => {
       await expect(content).toHaveCount(0)
       await expect(outside).toBeFocused()
       await expect(outside).toContainText('(1)')
+
+      // The page's edge takes no focus, so it returns to the trigger.
+      await trigger.click()
+      await expect(content).toBeVisible()
+      await page.mouse.click(2, 2)
+      await expect(content).toHaveCount(0)
+      await expect(trigger).toBeFocused()
     } finally {
       await playground.close()
     }

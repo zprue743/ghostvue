@@ -2,6 +2,10 @@ import { nextTick, provide, shallowRef, watch, type Ref } from 'vue'
 
 import { isFocusable } from './get-tabbable-elements'
 import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
+import {
+  hasFocusableAncestor,
+  keepFocusAfterPress,
+} from './outside-press-focus'
 import { useBranchDismissableLayer } from './use-dismissable-layer'
 import { resolveTextDirection } from './text-direction'
 import {
@@ -130,41 +134,6 @@ export function useGhostMenuRoot(
     else host.triggerElement.value?.focus({ preventScroll: true })
   }
 
-  /**
-   * Pressing a non-focusable target moves focus to `<body>` on `mousedown`,
-   * after the dismissal already restored it. Touch dispatches `mousedown` only
-   * when the tap ends, so wait for the event rather than a fixed delay.
-   */
-  function restoreAfterPress(event: Event): void {
-    const target = event.target
-    if (!(target instanceof Node)) return
-    const owner = target.ownerDocument
-    if (!owner) return
-    const press = new AbortController()
-    const options = { capture: true, signal: press.signal }
-    const cancel = () => {
-      press.abort()
-    }
-    owner.addEventListener(
-      'mousedown',
-      () => {
-        cancel()
-        setTimeout(() => {
-          const lost =
-            owner.activeElement === null || owner.activeElement === owner.body
-          if (!host.isOpen.value && lost) restoreFocus()
-        }, 0)
-      },
-      options,
-    )
-    owner.addEventListener('pointercancel', cancel, options)
-    // A press that never produced a mousedown must not affect the next one.
-    setTimeout(() => {
-      if (!press.signal.aborted)
-        owner.addEventListener('pointerdown', cancel, options)
-    }, 0)
-  }
-
   useBranchDismissableLayer(surface, {
     ignore: () =>
       host.dismissIgnore ? host.dismissIgnore() : host.triggerElement.value,
@@ -184,7 +153,9 @@ export function useGhostMenuRoot(
         reason !== 'outside-pointer' || !hasFocusableAncestor(event.target)
       shouldRestoreFocus.value = restore
       host.close()
-      if (restore && reason === 'outside-pointer') restoreAfterPress(event)
+      if (restore && reason === 'outside-pointer') {
+        keepFocusAfterPress(() => host.isOpen.value)
+      }
       void nextTick(() => {
         if (host.isOpen.value) shouldRestoreFocus.value = true
         else if (restore) restoreFocus()
@@ -201,22 +172,4 @@ export function useGhostMenuRoot(
     onTab: closeOnTab,
   })
   return { level, shouldRestoreFocus }
-}
-
-function hasFocusableAncestor(target: EventTarget | null): boolean {
-  let element =
-    target instanceof Node
-      ? target instanceof Element
-        ? target
-        : target.parentElement
-      : null
-  while (
-    element &&
-    element !== element.ownerDocument.body &&
-    element !== element.ownerDocument.documentElement
-  ) {
-    if (element instanceof HTMLElement && isFocusable(element)) return true
-    element = element.parentElement
-  }
-  return false
 }

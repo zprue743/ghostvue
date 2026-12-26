@@ -854,8 +854,9 @@ not re-activated.
 - Clicking an enabled option toggles it, keeps the list open, and moves focus
   to that option so keyboard use continues from there.
 - Clicking the trigger while open closes the list and keeps focus on the
-  trigger. An outside pointer closes without restoring focus, as in single
-  mode. Neither changes the selection.
+  trigger. An outside pointer closes and restores focus as in single mode:
+  to the trigger, unless another control was pressed. Neither changes the
+  selection.
 - Controlled `open` stays parent-owned; toggling never emits `update:open`.
 
 #### Assistive technology expectations

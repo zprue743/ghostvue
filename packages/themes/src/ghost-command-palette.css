@@ -64,7 +64,8 @@
       var(--ghost-elevation-4-shadow), var(--ghost-elevation-4-highlight);
     box-sizing: border-box;
     color: var(--ghost-surface-fg);
-    display: grid;
+    display: flex;
+    flex-direction: column;
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
     gap: var(--ghost-space-gap-sm);
@@ -75,7 +76,10 @@
      * translate (same RTL reasoning as the themed dialog).
      */
     left: 50%;
-    max-block-size: calc(100dvh - 2 * var(--ghost-space-inset-lg));
+    /* What is left below `top`, so large text shrinks the list instead. */
+    max-block-size: calc(
+      100dvh - min(12dvh, 8rem) - var(--ghost-space-inset-lg)
+    );
     overflow: hidden;
     overflow-wrap: anywhere;
     padding: var(--ghost-space-inset-sm);

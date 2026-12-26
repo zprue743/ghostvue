@@ -37,7 +37,6 @@ import { watchClickCancellation } from './click-cancellation'
 import { disabledClickGuard } from './disabled-click-guard'
 import { logGhostCode } from './dev-codes'
 import { useConfigField, usePortalDirection } from './ghost-config-provider'
-import { isFocusable } from './get-tabbable-elements'
 import type { GhostDialogContentRole, GhostDialogContext } from './ghost-dialog'
 import {
   ghostPortalRaiseKey,
@@ -45,6 +44,10 @@ import {
   type GhostPortalTarget,
 } from './ghost-portal'
 import { invokeAttrHandler } from './invoke-attr-handler'
+import {
+  hasFocusableAncestor,
+  keepFocusAfterPress,
+} from './outside-press-focus'
 import { createRegistrationOwner, useContentPartId } from './registration-owner'
 import { useControllableState } from './use-controllable-state'
 import { useDismissableLayer } from './use-dismissable-layer'
@@ -688,26 +691,6 @@ export interface DialogContentPartProps {
   returnFocus?: (() => HTMLElement | null) | undefined
 }
 
-function hasFocusableAncestor(target: EventTarget | null): boolean {
-  let current: Element | null =
-    target instanceof Element
-      ? target
-      : target instanceof Node
-        ? target.parentElement
-        : null
-  while (
-    current &&
-    current !== document.body &&
-    current !== document.documentElement
-  ) {
-    if (current instanceof HTMLElement && isFocusable(current)) {
-      return true
-    }
-    current = current.parentElement
-  }
-  return false
-}
-
 /**
  * Content part: the dialog surface. Composes scroll lock, background inert,
  * dismissable layer, and focus scope, links Title/Description, and emits
@@ -922,6 +905,8 @@ export function useDialogContentPart(
             restored.focus({ preventScroll: true })
           }
         }, 0)
+      } else if (reason === 'outside-pointer' && !skipRestore) {
+        keepFocusAfterPress(() => context.isOpen.value)
       }
       context.close()
       if (skipRestore) {
