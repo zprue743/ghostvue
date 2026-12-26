@@ -3,14 +3,14 @@ import { onBeforeUnmount, ref } from 'vue'
 
 import { GhostButton } from '@ghostvue/themes'
 
-const saving = ref(false)
+const syncing = ref(false)
 let resetTimer: ReturnType<typeof setTimeout> | undefined
 
-function save(): void {
-  saving.value = true
+function sync(): void {
+  syncing.value = true
   resetTimer = setTimeout(() => {
-    saving.value = false
-  }, 1200)
+    syncing.value = false
+  }, 2000)
 }
 
 onBeforeUnmount(() => {
@@ -19,38 +19,70 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <GhostButton class="marked-save" :loading="saving" @click="save">
-    <svg
-      data-part="icon"
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      width="16"
-      height="16"
-    >
+  <!--
+    The slot is a row: an icon before the text leads, one after it trails.
+    While loading, the theme hides all of it except the loading indicator.
+  -->
+  <GhostButton
+    class="sync"
+    variant="outline"
+    tone="neutral"
+    :loading="syncing"
+    @click="sync"
+  >
+    <svg data-part="icon" aria-hidden="true" viewBox="0 0 16 16">
+      <rect x="2" y="3" width="12" height="11" rx="2" fill="#0f9d74" />
       <path
-        d="M3 13.5V6.2L8 2.5l5 3.7v7.3H3zm2-1h6V7.1L8 4.2 5 7.1v5.4z"
-        fill="currentColor"
+        d="M2 6.5h12M5 1.5v3M11 1.5v3"
+        stroke="#0b5f47"
+        stroke-width="1.5"
       />
     </svg>
-    <span>Save changes</span>
-    <span v-if="saving" data-part="loading-indicator" aria-hidden="true">
-      …
+    Sync calendar
+    <svg data-part="icon" aria-hidden="true" viewBox="0 0 16 16">
+      <path
+        d="M6 3.5 10.5 8 6 12.5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+      />
+    </svg>
+    <span v-if="syncing" data-part="loading-indicator" aria-hidden="true">
+      <svg class="dots" viewBox="0 0 16 16" fill="currentColor">
+        <circle cx="2.5" cy="8" r="1.75" />
+        <circle cx="8" cy="8" r="1.75" />
+        <circle cx="13.5" cy="8" r="1.75" />
+      </svg>
     </span>
   </GhostButton>
 </template>
 
 <style scoped>
-/*
- * data-part marks slot structure the themed wrapper understands.
- * Consumer CSS targets parts without coupling to the library DOM.
- */
-.marked-save :deep([data-part='icon']) {
-  display: inline-flex;
+.dots {
+  display: block;
 }
 
-.marked-save :deep([data-part='loading-indicator']) {
-  font-size: 0.875em;
-  letter-spacing: 0.12em;
-  opacity: 0.85;
+.dots circle {
+  animation: dot 1.2s ease-in-out infinite;
+}
+
+.dots circle:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.dots circle:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dot {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots circle {
+    animation: none;
+  }
 }
 </style>
