@@ -13,6 +13,9 @@
     "export { default as GhostHeatmap } from './GhostHeatmap.vue'",
     "export type {\n  GhostHeatmapActivation,\n  GhostHeatmapEmits,\n  GhostHeatmapExposed,\n  GhostHeatmapLevel,\n  GhostHeatmapMessages,\n  GhostHeatmapProps,\n  GhostHeatmapReadoutSlotProps,\n  GhostHeatmapSlots,\n} from './ghost-heatmap'"
   ],
+  "themes": {
+    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/heatmap#styling)."
+  },
   "examples": [
     {
       "id": "heatmap/weekdays-by-hours",
