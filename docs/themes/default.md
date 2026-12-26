@@ -139,10 +139,13 @@ loads until you import them.
   | `breadcrumb.css`       | `popover.css` for `GhostBreadcrumbEllipsis`                                                                                                     |
   | `checkbox-card.css`    | `checkbox.css`                                                                                                                                  |
   | `citation.css`         | `hover-card.css`                                                                                                                                |
+  | `color-picker.css`     | `popover.css`, `select.css`, `color-swatch.css`, `input.css`, `slider.css`                                                                      |
   | `copy-button.css`      | `button.css`                                                                                                                                    |
   | `data-table.css`       | `table.css`, and for `GhostDataTablePreset` also `checkbox.css`, `input.css`, `empty-state.css`                                                 |
   | `date-picker.css`      | `dialog.css`, `calendar.css`                                                                                                                    |
+  | `date-time-picker.css` | `radio-group.css` for `GhostDateTimePickerOccurrence`                                                                                           |
   | `link.css`             | `button.css` for `appearance="button"`                                                                                                          |
+  | `mention.css`          | `textarea.css` for `GhostMentionInput`                                                                                                          |
   | `navigation-shell.css` | `drawer.css`                                                                                                                                    |
   | `prompt-composer.css`  | `button.css`, `textarea.css`                                                                                                                    |
   | `radio-card.css`       | `radio-group.css`                                                                                                                               |
@@ -150,6 +153,7 @@ loads until you import them.
   | `scroll-spy.css`       | `link.css`                                                                                                                                      |
   | `tool-call.css`        | `badge.css`, `button.css`, `code-block.css`, `collapsible.css`                                                                                  |
   | `transfer.css`         | `button.css`, `listbox.css`, and `input.css` for `filterable`                                                                                   |
+  | `tree-select.css`      | `select.css`, `input.css`, `tree.css`                                                                                                           |
   | `board.css`            | `button.css`, `dialog.css`, `inline-alert.css`, `field.css`, `select.css`                                                                       |
   | `data-grid.css`        | `table.css`                                                                                                                                     |
   | `gantt.css`            | `button.css`, `dialog.css`, `calendar.css`, `date-picker.css`                                                                                   |
@@ -158,7 +162,9 @@ loads until you import them.
 
   Parts that you put into another component need their own recipe as well. For
   example, attachments in a `GhostPromptComposer` are parts of `GhostFileUpload`,
-  so import `file-upload.css` before `prompt-composer.css`.
+  so import `file-upload.css` before `prompt-composer.css`. In the same way, the
+  date and time fields of a `GhostDateTimePicker` need `date-picker.css` and
+  `time-picker.css`.
 
   Tools can read the same list from `recipes` in
   `@ghostvue/themes/manifest.json`. See

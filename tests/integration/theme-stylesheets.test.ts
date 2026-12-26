@@ -22,6 +22,9 @@ import {
   defineQueryFields,
   GhostBoard,
   GhostCitation,
+  GhostMention,
+  GhostMentionContent,
+  GhostMentionInput,
   GhostQueryBuilder,
   GhostScheduler,
   parseZonedDateTime,
@@ -344,6 +347,19 @@ const mounts: Record<string, Component> = {
     }),
   'hover card content': () =>
     h(GhostHoverCard, { defaultOpen: true }, () => h(GhostHoverCardContent)),
+  'mention list': () =>
+    h(
+      GhostMention,
+      {
+        onVnodeMounted: () => {
+          const field = document.querySelector('textarea')
+          field?.focus()
+          field?.setRangeText('@', 0, 0, 'end')
+          field?.dispatchEvent(new InputEvent('input', { bubbles: true }))
+        },
+      },
+      () => [h(GhostMentionInput), h(GhostMentionContent)],
+    ),
   'query for a date and a number': () =>
     h(GhostQueryBuilder, {
       'aria-label': 'Query',
@@ -386,10 +402,15 @@ const mounts: Record<string, Component> = {
 }
 
 /**
- * The menus style their separators themselves. The separator's recipe reaches
- * them too, but adds nothing they need.
+ * The menus style their separators themselves, and the action bar its toolbar.
+ * The recipe named here reaches them too, but adds nothing they need.
  */
-const ownSeparator = new Set(['context-menu', 'dropdown-menu', 'menubar'])
+const ownStyles: Readonly<Record<string, string>> = {
+  'context-menu': 'separator',
+  'dropdown-menu': 'separator',
+  'floating-action-bar': 'toolbar',
+  menubar: 'separator',
+}
 
 describe('recorded requirements', () => {
   let observed: Awaited<ReturnType<typeof observeStyles>>
@@ -431,7 +452,7 @@ describe('recorded requirements', () => {
         const family = families.get(key.slice(key.indexOf(':') + 1))
         // A part without a recipe of its own is styled by the family around it.
         if (family === undefined || !recorded.has(family)) continue
-        if (slug === 'separator' && ownSeparator.has(family)) continue
+        if (ownStyles[family] === slug) continue
         add(measured, family, slug)
       }
     }

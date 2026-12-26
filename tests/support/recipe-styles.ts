@@ -99,6 +99,9 @@ const marks = {
 /** Vue links an element to its vnode while developing. */
 type RenderedElement = Element & { __vnode?: VNode }
 
+const passes = ({ props }: VNode, type: VNode['type']) =>
+  typeof type === 'object' && Object.values(props ?? {}).includes(type)
+
 /** The component a consumer wrote that led to this vnode. */
 function writtenComponent(vnode: VNode): string | undefined {
   let written: string | undefined
@@ -108,12 +111,19 @@ function writtenComponent(vnode: VNode): string | undefined {
       current as VNode & { ctx: ComponentInternalInstance | null }
     ).ctx
     if (!creator) return written
-    // A component passed as a prop, such as `as`, is the consumer's choice.
-    if (
-      typeof current.type === 'object' &&
-      Object.values(creator.vnode.props ?? {}).includes(current.type)
-    )
-      return written
+    // A component passed as a prop, such as `as`, is the consumer's choice,
+    // unless a wrapper chose it: a mention input renders a textarea.
+    if (passes(creator.vnode, current.type)) {
+      const { ctx: owner } = creator.vnode as VNode & {
+        ctx: ComponentInternalInstance | null
+      }
+      if (
+        !owner ||
+        !componentKeys.has(owner.type) ||
+        passes(owner.vnode, current.type)
+      )
+        return written
+    }
     // The cells of a data grid come from render functions of the app.
     const key = componentKeys.get(creator.type)
     if (written !== undefined && key === '@ghostvue/vue:GhostDataGrid')
