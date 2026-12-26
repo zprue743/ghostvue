@@ -74,7 +74,7 @@ The approved [nested-menu contract](/specs/submenu) covers child menus opened fr
 > **Amendment (approved 2026-12-24):** menus longer than the room beside
 > their trigger are specified in the [Long menus amendment](#long-menus-amendment).
 
-> **Approved on 2026-12-26 for 0.9.0, not built yet:** marks for checked items and submenus,
+> **Approved on 2026-12-26 for 0.9.0, implemented:** marks for checked items and submenus,
 > and danger items, in all three menus. See
 > [Additions for 0.9.0](#additions-0-9-0).
 
@@ -523,7 +523,7 @@ Browser cases use 50 items (`tests/e2e/menu-overflow.spec.ts`).
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-26 for 0.9.0**, as written in
-> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). **Not implemented yet.** It covers `GhostDropdownMenu`, `GhostContextMenu`, `GhostMenubar` and
+> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). **Implemented.** It covers `GhostDropdownMenu`, `GhostContextMenu`, `GhostMenubar` and
 > the [submenus](/specs/submenu) inside them. Default marks are a contract
 > change under [ADR 0013](../adr/0013-icon-strategy.md) rule 6, and they replace
 > "Decorative menu icons" in the [non-goals](#non-goals) for these three marks

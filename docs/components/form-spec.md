@@ -1521,8 +1521,8 @@ decisions for `#420`:
 ## Errors, steps and forms without a schema (approved) {#form-behavior-amendment}
 
 > **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
-> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109). Design approval only. Where a part differs from the text above, it
-> replaces it once it ships. [Server errors stay](#form-app-errors),
+> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109). Where a part differs
+> from the text above, it replaces it. [Server errors stay](#form-app-errors),
 > [Errors follow their row](#form-row-state), [Check a step](#form-validate-fields)
 > and [Forms without a schema](#form-without-schema) are implemented.
 

@@ -60,7 +60,7 @@ amendment below was approved separately.
 > `undefined` no longer reports GHOST001 on the first selection. See the [shared
 > rule](../architecture/component-state.md#empty-v-model).
 
-> **Amendment (approved 2026-12-26, not implemented yet):** the type of `v-model` follows `type` and
+> **Amendment (approved 2026-12-26, implemented):** the type of `v-model` follows `type` and
 > the values in use. See [Model types](#toggle-group-model-types).
 
 ## Purpose and user problems
@@ -516,8 +516,8 @@ question lists the chosen option first and the rejected alternative after it.
 ## Model types (approved) {#toggle-group-model-types}
 
 > **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
-> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
-> approval only. Everything above describes what ships today.
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and implemented. Where the
+> text above differs, this section replaces it.
 
 Types only. Nothing changes at runtime.
 

@@ -51,7 +51,7 @@ unresolvedQuestions: []
 > clear answer when the app changes or shortens an entry, and pasted lists with one tag per line. See
 > [Loading, answers and lists](#tags-input-amendment), which wins where it differs.
 
-> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** a themed `size`, and a field
+> **Amendment (approved 2026-12-26 for `0.9.0`, implemented):** a themed `size`, and a field
 > as tall as the inputs beside it. See
 > [Size and height](#tags-input-0-9-0-amendment).
 
@@ -552,9 +552,8 @@ A patch Changeset for `@ghostvue/vue`. No names or types change. Estimated size:
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
-> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
-> approval only. The text above describes what ships today. Where the two differ, this
-> section replaces it once it ships.
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and implemented. Where the
+> text above differs, this section replaces it.
 > [Themed sizes and tones](../plans/themed-sizes-and-tones.md) explains which
 > controls get a size and which do not.
 

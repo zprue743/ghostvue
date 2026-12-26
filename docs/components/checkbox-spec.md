@@ -52,7 +52,7 @@ unresolvedQuestions: []
 > back](#rendering-and-customization) as the check lands, and the mixed bar
 > grows from its center.
 
-> **Amendment (approved 2026-12-26, not implemented yet):** an indicator slot was reviewed and is not
+> **Amendment (approved 2026-12-26, guide example added):** an indicator slot was reviewed and is not
 > added. See [Custom marks](#checkbox-custom-marks).
 
 ## Purpose and user problems
@@ -496,8 +496,7 @@ None blocking.
 ## Custom marks (approved) {#checkbox-custom-marks}
 
 > **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
-> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
-> approval only. Everything above describes what ships today.
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and the guide example is added.
 
 This records a decision against new API. The request was a slot for the mark, with the checked
 and mixed state.

@@ -66,7 +66,7 @@ unresolvedQuestions:
 > direction](#events-callbacks-slots-and-exposed-methods), and a slider in a
 > disabled `<fieldset>` [shows and announces it](#state-model).
 
-> **Amendment (approved 2026-12-26, not implemented yet):** both pairs of arrow keys work, thumbs can
+> **Amendment (approved 2026-12-26, implemented):** both pairs of arrow keys work, thumbs can
 > say "$80" instead of "80", and an event tells when a change is finished. See [Keys, value text and
 > finished changes](#slider-amendment), which wins where it differs.
 
@@ -748,8 +748,8 @@ share this problem and is unchanged.
 ## Keys, value text and finished changes (approved) {#slider-amendment}
 
 > **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
-> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
-> approval only. Everything above describes what ships today.
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and implemented. Where the
+> text above differs, this section replaces it.
 
 One fix and two additions. Marks, scale labels and a value bubble need no new API.
 

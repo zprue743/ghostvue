@@ -54,7 +54,7 @@ unresolvedQuestions: []
 > may share one tooltip, which moves to the active one. See the
 > [Shared tooltip amendment](#shared-tooltip-amendment).
 
-> **Approved on 2026-12-26 for 0.9.0, not built yet:** a root `disabled` that turns off only
+> **Approved on 2026-12-26 for 0.9.0, implemented:** a root `disabled` that turns off only
 > the tooltip. See [Additions for 0.9.0](#additions-0-9-0).
 
 ## Purpose and user problems
@@ -417,7 +417,7 @@ tooltip. The guide gets a section with one example of chart columns.
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-26 for 0.9.0**, as written in
-> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). **Not implemented yet.** It adds one prop to the `GhostTooltip` and `GhostHoverCard` roots in
+> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). **Implemented.** It adds one prop to the `GhostTooltip` and `GhostHoverCard` roots in
 > `@ghostvue/vue` and `@ghostvue/themes`.
 
 ### Turning off only the tooltip {#root-disabled}

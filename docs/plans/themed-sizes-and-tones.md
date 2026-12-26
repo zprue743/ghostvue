@@ -1,8 +1,7 @@
 # Themed sizes, full width and tones (specification)
 
 **Status:** approved by @zprue743 on 2026-12-26, as written in
-[PR #1210](https://github.com/zprue743/ghostvue/pull/1210); target 0.9.0. Not
-implemented yet. Design approval only.
+[PR #1210](https://github.com/zprue743/ghostvue/pull/1210); target 0.9.0. Implemented.
 
 **Related:** the shared rules for
 [size and block](../standards/public-api.md#convention-size-block) and

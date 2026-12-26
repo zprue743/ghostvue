@@ -62,7 +62,7 @@ This specification records the shared interaction contract for
 > **Amendment (approved 2026-12-25):** submenus have the exit motion specified in
 > [Exits for menus and lists](/specs/presence#menu-list-exits).
 
-> **Approved on 2026-12-26 for 0.9.0, not built yet:** themed submenu triggers show a chevron,
+> **Approved on 2026-12-26 for 0.9.0, implemented:** themed submenu triggers show a chevron,
 > and checked items inside a submenu show their mark.
 > See [Additions for 0.9.0](/specs/dropdown-menu#additions-0-9-0) in the
 > dropdown menu specification.

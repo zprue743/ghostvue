@@ -484,9 +484,9 @@ exported types it touches.
 ## Multiple selection proposal
 
 > [!NOTE]
-> Proposal for [#415](https://github.com/zprue743/ghostvue/issues/415). Nothing
-> in this section is implemented. Each maintainer decision is tagged with its
-> ID (S1–S7, signed off as proposed; see
+> Proposal for [#415](https://github.com/zprue743/ghostvue/issues/415). It is
+> implemented. Each maintainer decision is tagged with its ID (S1–S7, signed off
+> as proposed; see
 > [Resolved decisions](#resolved-decisions)). Where a rule is not tagged, this
 > spec proposes it as the natural extension of the published single-value
 > contract or of `GhostCombobox` `multiple`.
