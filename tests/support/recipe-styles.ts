@@ -96,6 +96,33 @@ const marks = {
   ],
 }
 
+/**
+ * The classes of a selector when each of its alternatives names one, so that
+ * an element without any of them, on it or around it, cannot match.
+ */
+function requiredClasses(selector: string): string[] | undefined {
+  const named = (alternatives: string) =>
+    alternatives
+      .split(',')
+      .every((alternative) =>
+        marks.ofSelector(alternative).some((mark) => !mark.includes('=')),
+      )
+  let rest = selector
+  let before: string
+  // From the innermost brackets outwards.
+  do {
+    before = rest
+    rest = rest.replaceAll(
+      /:([a-z-]+)\(([^()]*)\)/gu,
+      (_, name: string, inner: string) =>
+        /^(?:is|where)$/u.test(name) && named(inner) ? '.named' : '',
+    )
+  } while (rest !== before)
+  return named(rest)
+    ? marks.ofSelector(selector).filter((mark) => !mark.includes('='))
+    : undefined
+}
+
 /** Vue links an element to its vnode while developing. */
 type RenderedElement = Element & { __vnode?: VNode }
 
@@ -169,13 +196,17 @@ export async function observeStyles(
 ): Promise<Map<string, Map<string, string>>> {
   const observed = new Map<string, Map<string, string>>()
   /** Selectors by mark. Matching every selector is slow. */
-  const byMark = new Map<string, { sheet: string; selector: string }[]>()
+  const byMark = new Map<
+    string,
+    { sheet: string; selector: string; classes: string[] | undefined }[]
+  >()
   for (const [sheet, css] of Object.entries(stylesheets)) {
     observed.set(sheet, new Map())
     for (const selector of readSelectors(css)) {
+      const classes = requiredClasses(selector)
       for (const mark of new Set(marks.ofSelector(selector))) {
         const known = byMark.get(mark) ?? []
-        byMark.set(mark, [...known, { sheet, selector }])
+        byMark.set(mark, [...known, { sheet, selector, classes }])
       }
     }
   }
@@ -199,12 +230,18 @@ export async function observeStyles(
         ].join(' ')
         if (checked.has(key)) continue
         checked.add(key)
+        const copy = isolated(element, component)
+        const present = new Set<string>()
+        for (let at: Element | null = copy; at; at = at.parentElement)
+          for (const name of at.classList) present.add(name)
         for (const mark of marks.ofElement(element)) {
-          for (const { sheet, selector } of byMark.get(mark) ?? []) {
+          for (const { sheet, selector, classes } of byMark.get(mark) ?? []) {
             const components = observed.get(sheet)
             if (
               !components?.has(component) &&
-              isolated(element, component).matches(selector)
+              // Many components have a part named `cell` or `item`.
+              (classes?.some((name) => present.has(name)) ?? true) &&
+              copy.matches(selector)
             )
               components?.set(component, `${source} ${selector}`)
           }

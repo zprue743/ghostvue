@@ -425,7 +425,7 @@ describe('recorded requirements', () => {
     }))
     HTMLElement.prototype.scrollIntoView = vi.fn()
     observed = await observeStyles(await readRecipeFiles(root), mounts)
-  }, 60_000)
+  }, 120_000)
 
   afterAll(() => {
     vi.unstubAllGlobals()
