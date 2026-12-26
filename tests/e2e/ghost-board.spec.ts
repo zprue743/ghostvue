@@ -606,6 +606,231 @@ test.describe('GhostBoard @component:GhostBoard', () => {
   })
 })
 
+/*
+ * Collapsed columns: each row of the spec's table "Cards that are supplied
+ * but not rendered". The reference starts with Shipped (`done`) collapsed.
+ * `dispatchEvent('click')` runs an app control without moving focus, as a
+ * change from outside the page would.
+ */
+test.describe('GhostBoard collapsed columns @component:GhostBoard', () => {
+  const appControl = (section: Locator, action: string) =>
+    section.locator(`[data-board-action="${action}"]`).dispatchEvent('click')
+  // By part: the page's default-open popover is a dialog too.
+  const boardDialog = (page: Page) => page.locator('[data-board-part="dialog"]')
+  const toggle = (region: Locator, title: string) =>
+    region.getByRole('button', { name: `Cards in ${title}`, exact: true })
+
+  async function openCollapsing(
+    page: Page,
+    playgroundUrl: string,
+    mode: 'controlled' | 'uncontrolled',
+  ) {
+    const section = await openReference(page, playgroundUrl)
+    await section.locator('[data-board-collapsing]').selectOption(mode)
+    const region = section.getByRole('region', { name: 'Reference board' })
+    await expect(toggle(region, 'Shipped')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    return { section, region }
+  }
+
+  for (const mode of ['controlled', 'uncontrolled'] as const) {
+    test(`${mode}: Enter and Space on the toggle hide and show the cards, and focus stays @cross-browser`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { region } = await openCollapsing(page, playgroundUrl, mode)
+      const todo = toggle(region, 'To do')
+      await expect(todo).toHaveAttribute('aria-expanded', 'true')
+      await todo.focus()
+      await page.keyboard.press('Enter')
+      await expect(todo).toHaveAttribute('aria-expanded', 'false')
+      await expect(todo).toBeFocused()
+      await expect(column(region, 'To do')).toHaveAttribute(
+        'data-collapsed',
+        '',
+      )
+      await expect(column(region, 'To do').getByRole('list')).toHaveCount(0)
+      // The cards leave the Tab order: the next stop is the next column.
+      await page.keyboard.press('Tab')
+      await expect(toggle(region, 'In progress')).toBeFocused()
+      await page.keyboard.press('Shift+Tab')
+      await expect(todo).toBeFocused()
+      await expectNoAxeViolations(page, { include: '#board-reference' })
+
+      await page.keyboard.press('Space')
+      await expect(todo).toHaveAttribute('aria-expanded', 'true')
+      await expect(todo).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(
+        region.getByRole('link', { name: 'Open Fix login' }),
+      ).toBeFocused()
+      await expectNoAxeViolations(page, { include: '#board-reference' })
+      // Nothing was announced: aria-expanded changed under focus.
+      await expect(boardStatus(region)).toHaveText('')
+    })
+
+    test(`${mode}: an accepted move into a collapsed column focuses its toggle`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { section, region } = await openCollapsing(
+        page,
+        playgroundUrl,
+        mode,
+      )
+      await moveTo(region, 'Upgrade Vue').focus()
+      await page.keyboard.press('Enter')
+      await pickWithKeys(page, columnField(page), 'Shipped')
+      await moveButton(page).focus()
+      await page.keyboard.press('Enter')
+      await section.locator('[data-board-accept]').dispatchEvent('click')
+      await expect(boardDialog(page)).toHaveCount(0)
+      const shipped = toggle(region, 'Shipped')
+      await expect(shipped).toBeFocused()
+      await expect(shipped).toHaveAttribute('aria-expanded', 'false')
+      await expect(boardStatus(region)).toHaveText(
+        'Upgrade Vue moved to Shipped, 1 of 1.',
+      )
+      await expect(
+        column(region, 'Shipped').getByRole('heading', {
+          name: 'Shipped 1 card',
+        }),
+      ).toBeVisible()
+
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Tab')
+      await expect(moveTo(region, 'Upgrade Vue')).toBeFocused()
+    })
+
+    test(`${mode}: a focused card that enters a collapsed column hands focus to the toggle`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { section, region } = await openCollapsing(
+        page,
+        playgroundUrl,
+        mode,
+      )
+      // A teammate's change.
+      await moveTo(region, 'Update docs').focus()
+      await appControl(section, 'docs')
+      await expect(toggle(region, 'Shipped')).toBeFocused()
+      await expect(boardStatus(region)).toHaveText('')
+
+      // An optimistic change, dropped on the collapsed column by mouse.
+      await section.locator('[data-board-optimistic]').check()
+      const from = await moveTo(region, 'Refactor auth').boundingBox()
+      const to = await column(region, 'Shipped').boundingBox()
+      if (!from || !to) throw new Error('The board has no boxes.')
+      await page.mouse.move(from.x - 4, from.y - 4)
+      await page.mouse.down()
+      await page.mouse.move(to.x + to.width / 2, to.y + 12, { steps: 6 })
+      await expect(column(region, 'Shipped')).toHaveAttribute(
+        'data-drop-end',
+        '',
+      )
+      await page.mouse.up()
+      await expect(section.locator('[data-board-request-text]')).toHaveText(
+        'auth: todo → done, end',
+      )
+      await expect(toggle(region, 'Shipped')).toBeFocused()
+      await section.locator('[data-board-accept]').dispatchEvent('click')
+      await expect(boardStatus(region)).toHaveText(
+        'Refactor auth moved to Shipped, 2 of 2.',
+      )
+      await expect(toggle(region, 'Shipped')).toBeFocused()
+      await expect(toggle(region, 'Shipped')).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      )
+    })
+
+    test(`${mode}: a rejection after its column collapsed is announced and shown once expanded`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { section, region } = await openCollapsing(
+        page,
+        playgroundUrl,
+        mode,
+      )
+      await moveTo(region, 'Upgrade Vue').focus()
+      await page.keyboard.press('Enter')
+      await pickWithKeys(page, columnField(page), 'To do')
+      await moveButton(page).focus()
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+      await expect(boardDialog(page)).toHaveCount(0)
+      const doing = toggle(region, 'In progress')
+      await doing.focus()
+      await page.keyboard.press('Enter')
+      await section.locator('[data-board-reject]').dispatchEvent('click')
+      await expect(boardStatus(region)).toContainText('vue could not be moved.')
+      await expect(doing).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(
+        column(region, 'In progress').locator('[data-part="card"]'),
+      ).toContainText('vue could not be moved.')
+    })
+  }
+
+  test('an app that collapses the column with focus, or of the open dialog, leaves focus on the toggle', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { section, region } = await openCollapsing(
+      page,
+      playgroundUrl,
+      'controlled',
+    )
+    await moveTo(region, 'Update docs').focus()
+    await appControl(section, 'collapse-todo')
+    await expect(toggle(region, 'To do')).toBeFocused()
+
+    await moveTo(region, 'Crash on save').focus()
+    await page.keyboard.press('Enter')
+    await appControl(section, 'collapse-triage')
+    await expect(column(region, 'Triage')).toHaveAttribute('data-collapsed', '')
+    await expect(boardDialog(page)).toBeVisible()
+    await pickWithKeys(page, columnField(page), 'In progress')
+    await page.keyboard.press('Escape')
+    await expect(boardDialog(page)).toHaveCount(0)
+    await expect(toggle(region, 'Triage')).toBeFocused()
+  })
+
+  test('collapsing the column of the dragged card cancels the drag silently', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { section, region } = await openCollapsing(
+      page,
+      playgroundUrl,
+      'controlled',
+    )
+    const from = await moveTo(region, 'Crash on save').boundingBox()
+    const to = await column(region, 'In progress').boundingBox()
+    if (!from || !to) throw new Error('The board has no boxes.')
+    await page.mouse.move(from.x - 4, from.y - 4)
+    await page.mouse.down()
+    await page.mouse.move(to.x + 20, to.y + 20, { steps: 6 })
+    await expect(column(region, 'In progress')).toHaveAttribute(
+      'data-drop-target',
+      '',
+    )
+    await appControl(section, 'collapse-triage')
+    await expect(toggle(region, 'Triage')).toBeFocused()
+    await expect(column(region, 'In progress')).not.toHaveAttribute(
+      'data-drop-target',
+      '',
+    )
+    await page.mouse.up()
+    await expect(section.locator('[data-board-request]')).toHaveCount(0)
+    await expect(boardStatus(region)).toHaveText('')
+  })
+})
+
 test.describe('GhostBoard touch @component:GhostBoard', () => {
   test.use({ hasTouch: true, viewport: { width: 414, height: 860 } })
 

@@ -199,6 +199,9 @@ function columnCards(columnId: string): string[] {
   ].map((el) => el.dataset['cardId'] ?? '')
 }
 
+const toggle = (columnId: string) =>
+  $button(`[data-column-id="${columnId}"] > [data-part="column-toggle"]`)
+
 const dialog = () => $('[data-board-part="dialog"]')
 const rootStatus = () => $('[data-ghost-board] > [data-part="status"]')
 const dialogStatus = () => $('[data-board-part="dialog"] [data-part="status"]')
@@ -2367,6 +2370,64 @@ describe('GhostBoard pointer drag', () => {
       vi.useRealTimers()
     }
   })
+
+  it('drops on a collapsed column at its end and expands nothing', async () => {
+    const onUpdate = vi.fn()
+    const harness = mountForDrag({
+      attrs: {
+        defaultCollapsedColumns: ['todo', 'done'],
+        'onUpdate:collapsedColumns': onUpdate,
+      },
+    })
+    // Over the top of a column with three cards, and over an empty one.
+    let pointerId = await startDrag('vue', 340, 110)
+    expect(indicators()).toEqual({
+      dragging: ['root', 'vue'],
+      target: ['todo'],
+      before: [],
+      end: ['todo'],
+    })
+    await moveTo(pointerId, 740, 110)
+    expect(indicators().end).toEqual(['done'])
+    await drop(pointerId, 740, 110)
+    // Trace 3 of the additions.
+    expect(harness.requestMove).toHaveBeenCalledWith({
+      cardId: 'vue',
+      fromColumnId: 'doing',
+      toColumnId: 'done',
+      placement: { kind: 'end' },
+    })
+    harness.cards.value = applyMove(
+      harness.cards.value,
+      at(harness.deferred, 0).request,
+    )
+    await settle()
+    expect(document.activeElement).toBe(toggle('done'))
+    expect(rootStatus()?.textContent).toBe('')
+    at(harness.deferred, 0).resolve({ status: 'accepted' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe('Upgrade Vue moved to Done, 1 of 1.')
+    expect(document.activeElement).toBe(toggle('done'))
+
+    pointerId = await startDrag('csv', 340, 110)
+    pointer('pointercancel', window, { pointerId })
+    await settle()
+    expect(onUpdate).not.toHaveBeenCalled()
+  })
+
+  it("cancels the drag silently when the dragged card's column collapses", async () => {
+    const attrs = reactive({ collapsedColumns: [] as string[] })
+    const harness = mountForDrag({ attrs })
+    const pointerId = await startDrag('login', 540, 300)
+    expect(indicators().dragging).toEqual(['root', 'login'])
+    attrs.collapsedColumns = ['todo']
+    await settle()
+    expect(indicators()).toEqual(NONE)
+    expect(document.activeElement).toBe(toggle('todo'))
+    expect(rootStatus()?.textContent).toBe('')
+    await drop(pointerId, 540, 300)
+    expect(harness.requestMove).not.toHaveBeenCalled()
+  })
 })
 
 describe('GhostBoard column footer', () => {
@@ -2640,6 +2701,278 @@ describe('GhostBoard column footer', () => {
     expect(columnCards('todo')).toEqual(['login', 'docs', 'auth'])
     cancelButton()?.click()
     await settle()
+    expect(document.activeElement).toBe(moveButton('login'))
+  })
+})
+
+describe('GhostBoard collapsed columns', () => {
+  const partsOf = (columnId: string) =>
+    [...($(`[data-column-id="${columnId}"]`)?.children ?? [])].map((el) =>
+      el.getAttribute('data-part'),
+    )
+  const collapsed = () =>
+    $$('[data-part="column"][data-collapsed]').map(
+      (el) => el.dataset['columnId'],
+    )
+
+  /** A parent that applies every update. */
+  function mountBound(initial: string[], options: HarnessOptions = {}) {
+    const attrs = reactive({
+      collapsedColumns: initial,
+      'onUpdate:collapsedColumns': (value: string[]) => {
+        updates.push(value)
+        attrs.collapsedColumns = value
+      },
+    })
+    const updates: string[][] = []
+    const harness = mountBoard({ ...options, attrs })
+    return { harness, attrs, updates }
+  }
+
+  it('has no toggle, state or list ID without the props', () => {
+    mountBoard()
+    expect($$('[data-part="column-toggle"]')).toEqual([])
+    expect(collapsed()).toEqual([])
+    expect($$('[data-part="cards"][id]')).toEqual([])
+  })
+
+  it('names each toggle by its column and tells its state', async () => {
+    mountBoard({
+      attrs: { defaultCollapsedColumns: [] },
+      slots: { columnFooter: () => h('button', 'Add') },
+    })
+    expect(COLUMNS.map(({ id }) => toggle(id)?.textContent.trim())).toEqual([
+      'Cards in Triage',
+      'Cards in To do',
+      'Cards in In progress',
+      'Cards in Done',
+    ])
+    const button = toggle('todo')
+    expect(button?.getAttribute('aria-expanded')).toBe('true')
+    expect(
+      document.getElementById(button?.getAttribute('aria-controls') ?? ''),
+    ).toBe($('[data-column-id="todo"] [data-part="cards"]'))
+    // Done has no list to point to.
+    expect(toggle('done')?.hasAttribute('aria-controls')).toBe(false)
+    expect(partsOf('todo')).toEqual([
+      'column-heading',
+      'column-toggle',
+      'cards',
+      'column-footer',
+    ])
+
+    button?.focus()
+    button?.click()
+    await settle()
+    expect(collapsed()).toEqual(['todo'])
+    expect(partsOf('todo')).toEqual(['column-heading', 'column-toggle'])
+    expect(button?.getAttribute('aria-expanded')).toBe('false')
+    expect(button?.hasAttribute('aria-controls')).toBe(false)
+    expect(button?.textContent.trim()).toBe('Cards in To do')
+    expect(
+      $('[data-column-id="todo"] [data-part="column-count"]')?.textContent,
+    ).toBe('3 cards')
+    expect(document.activeElement).toBe(button)
+    expect(rootStatus()?.textContent).toBe('')
+
+    // An empty column hides its empty content too.
+    toggle('done')?.click()
+    await settle()
+    expect(partsOf('done')).toEqual(['column-heading', 'column-toggle'])
+    button?.click()
+    await settle()
+    expect(columnCards('todo')).toEqual(['login', 'docs', 'auth'])
+    expect(collapsed()).toEqual(['done'])
+  })
+
+  it('emits a new array with one change and keeps IDs of columns it does not show', async () => {
+    const initial = Object.freeze(['later', 'done']) as unknown as string[]
+    const { harness, updates } = mountBound(initial)
+    expect(collapsed()).toEqual(['done'])
+    toggle('todo')?.click()
+    await settle()
+    toggle('done')?.click()
+    await settle()
+    expect(updates).toEqual([
+      ['later', 'done', 'todo'],
+      ['later', 'todo'],
+    ])
+    harness.columns.value = [...COLUMNS, { id: 'later', title: 'Later' }]
+    await settle()
+    expect(collapsed()).toEqual(['todo', 'later'])
+  })
+
+  it('leaves the column as it is when the parent ignores the update', async () => {
+    const onUpdate = vi.fn()
+    mountBoard({
+      attrs: {
+        collapsedColumns: ['done'],
+        'onUpdate:collapsedColumns': onUpdate,
+      },
+    })
+    toggle('todo')?.click()
+    toggle('done')?.click()
+    await settle()
+    expect(onUpdate.mock.calls).toEqual([[['done', 'todo']], [[]]])
+    expect(collapsed()).toEqual(['done'])
+    expect(columnCards('todo')).toEqual(['login', 'docs', 'auth'])
+  })
+
+  it('moves a card into a collapsed column and puts focus on its toggle (trace 2)', async () => {
+    const { harness, updates } = mountBound(['done'])
+    await open('login')
+    await choose('column', 'Done')
+    expect(optionLabels('position')).toEqual(['End of column'])
+    await submit()
+    const { request, resolve } = at(harness.deferred, 0)
+    harness.cards.value = applyMove(harness.cards.value, request)
+    resolve({ status: 'accepted' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe('Fix login moved to Done, 1 of 1.')
+    expect(
+      $('[data-column-id="done"] [data-part="column-count"]')?.textContent,
+    ).toBe('1 card')
+    expect(document.activeElement).toBe(toggle('done'))
+    expect(collapsed()).toEqual(['done'])
+    expect(updates).toEqual([])
+
+    toggle('done')?.click()
+    await settle()
+    expect(columnCards('done')).toEqual(['login'])
+  })
+
+  it('follows a focused card into a collapsed column before the outcome, and keeps a late reason on it', async () => {
+    const { harness, attrs } = mountBound(['done'], {
+      slots: {
+        card: ({ card }: { card: Issue }) =>
+          h('a', { href: '#', 'data-link': card.id }, card.title),
+      },
+    })
+    await open('login')
+    await choose('column', 'Done')
+    await submit()
+    cancelButton()?.click()
+    await settle()
+    const { request, resolve } = at(harness.deferred, 0)
+
+    // Optimistic, with focus on the application's link in the card.
+    $('[data-link="login"]')?.focus()
+    harness.cards.value = applyMove(harness.cards.value, request)
+    await settle()
+    expect(document.activeElement).toBe(toggle('done'))
+    expect(rootStatus()?.textContent).toBe('')
+
+    resolve({ status: 'rejected', message: 'Done is frozen.' })
+    await settle()
+    expect(rootStatus()?.textContent).toBe('Done is frozen.')
+    expect(document.activeElement).toBe(toggle('done'))
+    attrs.collapsedColumns = []
+    await settle()
+    expect(
+      cardEl('login')?.querySelector('[data-part="move-status"]')?.textContent,
+    ).toBe('Done is frozen.')
+  })
+
+  it('never reports a supplied card in a collapsed column as gone', async () => {
+    const { harness } = mountBound(['done'])
+    moveButton('login')?.focus()
+    harness.cards.value = harness.cards.value.map((card) =>
+      card.id === 'login' ? { ...card, columnId: 'done' } : card,
+    )
+    await settle()
+    expect(document.activeElement).toBe(toggle('done'))
+    expect(rootStatus()?.textContent).toBe('')
+  })
+
+  it("keeps the dialog of a card whose column collapses, and closes to the column's toggle", async () => {
+    const { harness, attrs } = mountBound([])
+    await open('docs')
+    attrs.collapsedColumns = ['todo']
+    await settle()
+    expect(dialog()).not.toBeNull()
+    expect(dialogStatus()?.textContent).toBe('')
+    await choose('column', 'Done')
+    await submit()
+    at(harness.deferred, 0).resolve({ status: 'rejected', message: 'No.' })
+    await settle()
+    expect(dialogStatus()?.textContent).toBe('No.')
+    cancelButton()?.click()
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(toggle('todo'))
+  })
+
+  it('moves focus from a column that the app collapses to its toggle, and leaves a heading control alone (trace 4)', async () => {
+    const { attrs } = mountBound([], {
+      slots: {
+        columnHeading: ({ column }: { column: BoardColumn }) =>
+          h('button', { 'data-heading': column.id }, column.title),
+        columnEmpty: () => h('button', { 'data-empty-action': '' }, 'Add'),
+        columnFooter: ({ column }: { column: BoardColumn }) =>
+          h('button', { 'data-footer': column.id }, 'More'),
+      },
+    })
+    const cases = [
+      ['todo', '[data-card-id="docs"] [data-part="move-button"]'],
+      ['todo', '[data-card-id="docs"]'],
+      ['todo', '[data-footer="todo"]'],
+      ['done', '[data-empty-action]'],
+    ] as const
+    for (const [columnId, selector] of cases) {
+      $(selector)?.focus()
+      expect(document.activeElement).toBe($(selector))
+      attrs.collapsedColumns = [columnId]
+      await settle()
+      expect(document.activeElement, selector).toBe(toggle(columnId))
+      attrs.collapsedColumns = []
+      await settle()
+      expect(document.activeElement, selector).toBe(toggle(columnId))
+    }
+
+    const heading = $('[data-heading="todo"]')
+    heading?.focus()
+    attrs.collapsedColumns = ['todo']
+    await settle()
+    expect(document.activeElement).toBe(heading)
+
+    // Another column does not take focus from where the user is.
+    moveButton('crash')?.focus()
+    attrs.collapsedColumns = ['done']
+    await settle()
+    expect(document.activeElement).toBe(moveButton('crash'))
+  })
+
+  it('recovers focus from a toggle that goes away', async () => {
+    const attrs = reactive<{ defaultCollapsedColumns: string[] | undefined }>({
+      defaultCollapsedColumns: ['todo'],
+    })
+    const harness = mountBoard({ attrs })
+    toggle('todo')?.focus()
+    attrs.defaultCollapsedColumns = undefined
+    await settle()
+    expect(document.activeElement).toBe($('[data-column-id="todo"]'))
+
+    attrs.defaultCollapsedColumns = ['todo']
+    await settle()
+    toggle('todo')?.focus()
+    harness.columns.value = COLUMNS.filter(({ id }) => id !== 'todo')
+    await settle()
+    expect(document.activeElement).toBe($('[data-part="region"]'))
+  })
+
+  it('refuses focusCard and openMove for a hidden card until the app expands its column', async () => {
+    const { harness, attrs, updates } = mountBound(['todo'])
+    toggle('triage')?.focus()
+    expect(harness.board().focusCard('login')).toBe(false)
+    expect(harness.board().openMove('login')).toBe(false)
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(toggle('triage'))
+    expect(updates).toEqual([])
+
+    attrs.collapsedColumns = []
+    await nextTick()
+    expect(harness.board().focusCard('login')).toBe(true)
     expect(document.activeElement).toBe(moveButton('login'))
   })
 })

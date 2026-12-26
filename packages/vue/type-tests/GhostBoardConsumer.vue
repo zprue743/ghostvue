@@ -6,6 +6,7 @@ import {
   type BoardCard,
   type BoardCardSlotProps,
   type BoardColumn,
+  type BoardColumnId,
   type BoardExposed,
   type BoardMoveInitial,
   type BoardMoveNotice,
@@ -27,6 +28,7 @@ const cards = shallowRef<Issue[]>([
   { id: 'login', columnId: 'todo', title: 'Fix login', estimate: 3 },
 ])
 const board = ref<BoardExposed | null>(null)
+const collapsed = shallowRef<readonly BoardColumnId[]>([])
 
 /* BoardPlacement narrows by kind. */
 function describePlacement(placement: BoardPlacement): string {
@@ -119,6 +121,32 @@ markUsed(
     :columns="columns"
     :cards="cards"
     :request-move="asyncMove"
+  />
+
+  <GhostBoard
+    v-model:collapsed-columns="collapsed"
+    aria-label="Triage board"
+    :columns="columns"
+    :cards="cards"
+    :messages="{
+      columnToggle: 'Issues',
+      columnToggleContext: (column) => `of ${column.title}`,
+    }"
+  />
+
+  <GhostBoard
+    aria-label="Triage board"
+    :columns="columns"
+    :cards="cards"
+    :default-collapsed-columns="['todo']"
+  />
+
+  <!-- @vue-expect-error Column IDs are strings. -->
+  <GhostBoard
+    aria-label="Triage board"
+    :columns="columns"
+    :cards="cards"
+    :collapsed-columns="[1]"
   />
 
   <!-- @vue-expect-error cards is required. -->
