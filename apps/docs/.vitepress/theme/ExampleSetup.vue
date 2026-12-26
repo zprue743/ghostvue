@@ -32,9 +32,16 @@ const {
   },
 })
 
+/*
+ * An older write that fails after a newer one must not replace the reader's
+ * selection; the clipboard state does not say which write failed.
+ */
+let copyRequest = 0
+
 function copySetup(): void {
+  const request = ++copyRequest
   void copy(props.setup).then((copied) => {
-    if (copied || !code.value) return
+    if (copied || request !== copyRequest || !code.value) return
     window.getSelection()?.selectAllChildren(code.value)
   })
 }
