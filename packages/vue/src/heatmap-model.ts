@@ -1,4 +1,5 @@
-import { at, type cellMessages, isValidDomain, niceStep } from './chart-model'
+import { at, isValidDomain, niceStep } from '@ghostvue/core/chart-parts'
+import { type cellMessages } from './chart-model'
 import type { GhostHeatmapLevel, GhostHeatmapMessages } from './ghost-heatmap'
 
 /*

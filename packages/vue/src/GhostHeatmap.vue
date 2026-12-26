@@ -6,17 +6,16 @@
     TPoint extends LineChartPoint = LineChartPoint
   "
 >
-import { computed, shallowRef, useTemplateRef, watch } from 'vue'
-
 import {
   asMeasured,
-  cellMessages,
   indexChart,
   observationAt,
-  refKey,
   slotKey,
   type ChartSlot,
-} from './chart-model'
+} from '@ghostvue/core/chart-parts'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
+
+import { cellMessages, refKey } from './chart-model'
 import { logGhostCode } from './dev-codes'
 import { useConfigMessages } from './ghost-config-provider'
 import type {
@@ -292,6 +291,7 @@ const CELL_STYLE = { minWidth: '24px', height: '24px' }
 
 if (process.env.NODE_ENV !== 'production') {
   warnAboutChartData({
+    input: () => [props.series, props.points],
     codes: {
       duplicateKey: 'GHOST250',
       duplicateValue: 'GHOST251',

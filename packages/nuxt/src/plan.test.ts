@@ -69,8 +69,111 @@ describe('planGhostVueNuxt', () => {
         components: 'styled' as unknown as 'themed',
       }),
     ).toThrow(/Unknown components mode "styled"/)
+    const css = ['dark'] as unknown as ['calm']
+    expect(() => planGhostVueNuxt({ css })).toThrow(/Unknown stylesheet "dark"/)
+  })
+
+  it('loads the palette, the base and the recipes of each component with css: auto', () => {
+    const plan = planGhostVueNuxt({
+      components: 'themed',
+      css: 'auto',
+      theme: { palette: 'calm', density: 'compact' },
+    })
+    expect(plan.css).toEqual([
+      '@ghostvue/themes/base.css',
+      '@ghostvue/themes/calm.css',
+    ])
+    expect(plan.htmlAttrs).toEqual({
+      'data-ghost-theme': 'calm',
+      'data-ghost-density': 'compact',
+    })
+    const component = (name: string) =>
+      plan.components.find((entry) => entry.name === name)
+    // What a component needs comes before its own recipe.
+    expect(component('GhostDatePicker')).toMatchObject({
+      from: '@ghostvue/themes/components',
+      css: expect.arrayContaining([
+        '@ghostvue/themes/recipes/calendar.css',
+      ]) as string[],
+    })
+    expect(component('GhostDatePicker')?.css?.at(0)).toBe(
+      '@ghostvue/themes/base.css',
+    )
+    expect(component('GhostDatePicker')?.css?.at(-1)).toBe(
+      '@ghostvue/themes/recipes/date-picker.css',
+    )
+    // An opt-in recipe styles the headless component.
+    expect(component('GhostBoard')?.from).toBe('@ghostvue/vue')
+    expect(component('GhostBoard')?.css?.at(-1)).toBe(
+      '@ghostvue/themes/recipes/board.css',
+    )
+    expect(component('GhostPortal')).toEqual({
+      name: 'GhostPortal',
+      from: '@ghostvue/vue',
+    })
+    // Same tags as the plain themed mode.
+    expect(plan.components.map(({ name }) => name)).toEqual(
+      planGhostVueNuxt({ components: 'themed' }).components.map(
+        ({ name }) => name,
+      ),
+    )
+    // Nothing brings the stylesheet with every recipe.
+    expect(
+      plan.components.some(
+        ({ from }) => (from as string) === '@ghostvue/themes',
+      ),
+    ).toBe(false)
+  })
+
+  it('uses the default palette with css: auto and no theme', () => {
+    const plan = planGhostVueNuxt({ components: 'themed', css: 'auto' })
+    expect(plan.css).toEqual([
+      '@ghostvue/themes/base.css',
+      '@ghostvue/themes/tokens.css',
+    ])
+    expect(plan.htmlAttrs).toEqual({ 'data-ghost-theme': 'default' })
+  })
+
+  it('needs themed components for css: auto', () => {
+    for (const components of ['headless', false, undefined] as const) {
+      expect(() =>
+        planGhostVueNuxt({
+          css: 'auto',
+          ...(components === undefined ? {} : { components }),
+        }),
+      ).toThrow(/Set components: 'themed'/)
+    }
+  })
+
+  it('writes theme attributes only when asked', () => {
+    expect(planGhostVueNuxt({ css: ['calm'] })).not.toHaveProperty('htmlAttrs')
+    expect(
+      planGhostVueNuxt({ theme: { mode: 'dark' }, css: ['default'] }).htmlAttrs,
+    ).toEqual({ 'data-ghost-theme': 'default', 'data-ghost-mode': 'dark' })
+    expect(planGhostVueNuxt({ theme: {}, css: ['tokens'] }).htmlAttrs).toEqual({
+      'data-ghost-theme': 'default',
+    })
+  })
+
+  it('stops when no stylesheet loads the palette', () => {
     expect(() =>
-      planGhostVueNuxt({ css: ['dark' as unknown as 'calm'] }),
-    ).toThrow(/Unknown stylesheet "dark"/)
+      planGhostVueNuxt({ theme: { palette: 'calm' }, css: ['default'] }),
+    ).toThrow(/theme.palette is 'calm', but ghostvue.css does not load it/)
+    // The app loads its own file.
+    expect(planGhostVueNuxt({ theme: { palette: 'calm' } })).toMatchObject({
+      css: [],
+      requiresThemes: false,
+    })
+  })
+
+  it.each([
+    [{ pallete: 'calm' }, /"pallete". Use one of: palette, mode, density/],
+    [{ palette: 'sunset' }, /'default', 'calm', 'vibrant', 'mono'/],
+    [{ mode: 'system' }, /Unknown theme.mode "system"/],
+    [{ density: true }, /Unknown theme.density true/],
+    ['calm', /needs an object/],
+    [null, /needs an object/],
+  ])('rejects the theme %j', (theme, message) => {
+    expect(() => planGhostVueNuxt({ theme: theme as object })).toThrow(message)
   })
 })

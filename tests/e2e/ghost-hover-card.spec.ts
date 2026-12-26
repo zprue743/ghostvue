@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import { AxeBuilder } from '../support'
+import { AxeBuilder, gotoPlaygroundSection } from '../support'
 
 test.describe('GhostHoverCard', () => {
   test('shows on hover/focus after delay, hides with grace, and dismisses on Escape', async ({
@@ -10,7 +10,7 @@ test.describe('GhostHoverCard', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'HoverCard')
 
       const trigger = page.getByTestId('hover-card-delay-trigger')
       const content = page.getByTestId('hover-card-delay-content')
@@ -52,7 +52,7 @@ test.describe('GhostHoverCard', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'HoverCard')
 
       const trigger = page.getByTestId('hover-card-delay-trigger')
       const content = page.getByTestId('hover-card-delay-content')
@@ -80,7 +80,7 @@ test.describe('GhostHoverCard', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'HoverCard')
 
       const trigger = page.getByTestId('hover-card-disabled-trigger')
       const content = page.getByTestId('hover-card-disabled-content')
@@ -99,7 +99,7 @@ test.describe('GhostHoverCard', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'HoverCard')
 
       const parent = page.getByTestId('hover-card-inline-parent')
       const trigger = page.getByTestId('hover-card-inline-trigger')
@@ -119,7 +119,7 @@ test.describe('GhostHoverCard', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'HoverCard')
 
       const trigger = page.getByTestId('hover-card-delay-trigger')
       const content = page.getByTestId('hover-card-delay-content')

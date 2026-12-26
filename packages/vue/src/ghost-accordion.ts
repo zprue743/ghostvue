@@ -90,6 +90,12 @@ export interface GhostAccordionContentProps {
    * @default false
    */
   disableAnimation?: boolean
+  /**
+   * Creates the panel's slot content when the panel is first opened, and
+   * then keeps it. The panel element itself is always rendered.
+   * @default false
+   */
+  lazy?: boolean
 }
 
 export type GhostAccordionTriggerExposed = GhostCollapsibleTriggerExposed

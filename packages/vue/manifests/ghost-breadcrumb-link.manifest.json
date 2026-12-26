@@ -21,9 +21,8 @@
     {
       "name": "as",
       "type": "GhostBreadcrumbLinkElement | TTarget",
-      "default": "a",
       "required": false,
-      "description": "Tag name or component rendered for the ancestor segment. The type parameter `TTarget` types a component target's props.",
+      "description": "Tag name or component rendered for the ancestor segment. When not set, `resolveLink` of the nearest `GhostConfigProvider` decides, then `'a'`. The type parameter `TTarget` types a component target's props.",
       "deprecated": false
     }
   ],

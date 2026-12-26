@@ -62,6 +62,7 @@ function ghostComponents(components: Component[]): Component[] {
  */
 async function bootNuxt(
   options: GhostVueNuxtOptions | undefined,
+  htmlAttrs?: Record<string, string>,
 ): Promise<Nuxt> {
   const parent = join(packageRoot, '.cache')
   await mkdir(parent, { recursive: true })
@@ -71,6 +72,7 @@ async function bootNuxt(
     devtools: { enabled: false },
     telemetry: false,
     ...(options ? { ghostvue: options } : {}),
+    ...(htmlAttrs ? { app: { head: { htmlAttrs } } } : {}),
   }
   cleanup.push(() => rm(rootDir, { recursive: true, force: true }))
   const nuxt = await loadNuxt({ cwd: rootDir, dev: false, overrides })
@@ -131,6 +133,107 @@ describe('@ghostvue/nuxt module', () => {
       nuxt.options.css.filter((entry) => entry === '@ghostvue/themes/calm.css'),
     ).toHaveLength(1)
     expect(nuxt.options.build.transpile).toContain('@ghostvue/themes')
+  })
+
+  it('registers one file with the stylesheets for each component with css: auto', async () => {
+    const nuxt = await bootNuxt({
+      components: 'themed',
+      css: 'auto',
+      theme: { palette: 'calm' },
+    })
+    const components = ghostComponents(await extendComponents(nuxt))
+    const button = components.find(
+      ({ pascalName }) => pascalName === 'GhostButton',
+    )
+    expect(button).toMatchObject({
+      export: 'GhostButton',
+      declarationPath: '@ghostvue/themes/components',
+    })
+    expect(button?.filePath).toBe(
+      join(nuxt.options.buildDir, 'ghostvue/GhostButton.mjs'),
+    )
+    const template = nuxt.options.build.templates.find(
+      ({ filename }) => filename === 'ghostvue/GhostButton.mjs',
+    )
+    expect(template?.write).toBe(true)
+    expect(
+      await template?.getContents?.({
+        nuxt,
+        app: nuxt.apps['default'] as never,
+        options: {},
+      }),
+    ).toBe(
+      [
+        "import '@ghostvue/themes/base.css'",
+        "import '@ghostvue/themes/recipes/button.css'",
+        "export { GhostButton } from '@ghostvue/themes/components'",
+        '',
+      ].join('\n'),
+    )
+    expect(nuxt.options.css).toEqual(
+      expect.arrayContaining([
+        '@ghostvue/themes/base.css',
+        '@ghostvue/themes/calm.css',
+      ]),
+    )
+    expect(kitMocks.warn).not.toHaveBeenCalled()
+
+    // The name of an own component still gets its warning.
+    await extendComponents(nuxt, [
+      {
+        pascalName: 'GhostButton',
+        kebabName: 'ghost-button',
+        export: 'default',
+        filePath: '/app/components/GhostButton.vue',
+        shortPath: 'components/GhostButton.vue',
+        chunkName: 'components/ghost-button',
+        prefetch: false,
+        preload: false,
+        priority: 1,
+        mode: 'all',
+      },
+    ])
+    expect(kitMocks.warn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '<GhostButton> resolves to /app/components/GhostButton.vue',
+      ),
+    )
+  })
+
+  it('writes the theme on <html> and keeps what the app sets', async () => {
+    const theme = { palette: 'calm', density: 'compact' } as const
+    const plain = await bootNuxt({ css: ['calm'], theme })
+    expect(plain.options.app.head.htmlAttrs).toEqual({
+      class: 'ghost-theme',
+      'data-ghost-theme': 'calm',
+      'data-ghost-density': 'compact',
+    })
+    expect(kitMocks.warn).not.toHaveBeenCalled()
+
+    const own = await bootNuxt(
+      { css: ['calm'], theme },
+      {
+        lang: 'en',
+        class: 'app ghost-theme',
+        'data-ghost-theme': 'calm',
+        'data-ghost-density': 'spacious',
+      },
+    )
+    expect(own.options.app.head.htmlAttrs).toEqual({
+      lang: 'en',
+      class: 'app ghost-theme',
+      'data-ghost-theme': 'calm',
+      'data-ghost-density': 'spacious',
+    })
+    expect(kitMocks.warn).toHaveBeenCalledTimes(1)
+    expect(kitMocks.warn).toHaveBeenCalledWith(
+      expect.stringContaining('already sets data-ghost-density, so'),
+    )
+  })
+
+  it('leaves <html> alone without a theme', async () => {
+    const nuxt = await bootNuxt({ components: 'themed', css: ['calm'] })
+    expect(nuxt.options.app.head.htmlAttrs ?? {}).toEqual({})
   })
 
   it('can turn auto-imports off entirely', async () => {

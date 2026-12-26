@@ -1,13 +1,15 @@
+import { startThemeTransition } from '@ghostvue/themes'
+
 import { DOCS_THEME_STORAGE_KEY, type DocsThemeName } from './restore-theme'
 
 /*
  * Animated theme and appearance changes for the docs chrome.
  *
- * `startThemeTransition` in `@ghostvue/themes` crossfades `data-ghost-mode`
- * only (ADR 0008 keeps it mode-only and tells callers to wrap the same View
- * Transitions pattern for anything else). The docs also switch the flagship
- * theme, and VitePress owns the appearance class, so the docs wrap the
- * pattern here instead of widening the public helper.
+ * The theme switch uses `startThemeTransition` from `@ghostvue/themes`. The
+ * other two controls need more than an attribute write: VitePress owns the
+ * appearance class and changes it through Vue state, and an example page must
+ * not write its density after the reader left it. They wrap the same pattern
+ * here.
  *
  * A view transition is a crossfade of two snapshots of the page. That covers
  * what per-property transitions cannot tween (gradients, shadows, a change of
@@ -38,8 +40,8 @@ function prefersReducedMotion(): boolean {
 }
 
 /*
- * The docs view transition that has started and not yet finished, shared by
- * every docs control (theme, appearance, density).
+ * The view transition of the appearance or density control that has started and
+ * not yet finished.
  *
  * A change requested while one is in flight is written straight to the DOM
  * instead of starting a second transition, which would cut the first one
@@ -133,15 +135,6 @@ export function createDocsTransitionSetter<T>(
   }
 }
 
-/*
- * The theme the reader asked for most recently. A transition's update runs a
- * frame after it is requested, and a skipped transition still runs its
- * update. Every update therefore writes this value instead of the theme it
- * was created for, so two quick switches can never apply the older theme
- * last or flash it in between.
- */
-let requestedTheme: DocsThemeName | undefined
-
 /**
  * Switches the docs flagship theme: crossfades to it where the browser can,
  * and persists the choice for the next visit. Used by both the nav switcher
@@ -151,14 +144,10 @@ let requestedTheme: DocsThemeName | undefined
  * `restoreDocsThemeScript`), so loading a page never animates.
  */
 export function switchDocsTheme(next: DocsThemeName): void {
-  requestedTheme = next
   try {
     localStorage.setItem(DOCS_THEME_STORAGE_KEY, next)
   } catch {
     // Storage can be unavailable (private mode); the theme still applies.
   }
-  runDocsViewTransition(() => {
-    if (!requestedTheme) return
-    document.documentElement.setAttribute('data-ghost-theme', requestedTheme)
-  })
+  void startThemeTransition(document.documentElement, { theme: next })
 }

@@ -292,7 +292,7 @@
     {
       "name": "focusPoint",
       "kind": "method",
-      "type": "(ref: import('./ghost-line-chart').LineChartPointRef, options?: import('./ghost-line-chart').LineChartFocusOptions) => boolean",
+      "type": "(ref: LineChartPointRef, options?: import('./ghost-line-chart').LineChartFocusOptions) => boolean",
       "description": "Focuses the observation and makes it the plot's Tab stop. Missing\nobservations can be focused. Resolves against the data the chart has\nrendered: after changing props, call it after `nextTick()`. Works before\nthe first size measurement. `false`, with focus unchanged, when the\nseries or the point is not rendered."
     }
   ],

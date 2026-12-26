@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expectNoAxeViolations } from '../support/axe'
 import {
   expect,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundTest as test,
 } from '../support/playground'
 
@@ -95,7 +95,7 @@ async function gotoPagingFixtures(
 }
 
 async function openReference(page: Page, playgroundUrl: string) {
-  await gotoPlayground(page, playgroundUrl)
+  await gotoPlaygroundSection(page, playgroundUrl, 'DataGrid')
   const grid = page.getByRole('grid', { name: 'Reference tasks' })
   await grid.scrollIntoViewIfNeeded()
   await expect(grid).toBeVisible()
@@ -1238,7 +1238,7 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'DataGrid')
     const trigger = page.getByTestId('data-grid-dialog-trigger')
     await trigger.click()
     const dialog = page.getByRole('dialog', { name: 'Dialog estimates' })

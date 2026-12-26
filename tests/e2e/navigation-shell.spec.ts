@@ -33,6 +33,12 @@ async function openPage(page: Page, url: string, query = ''): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
 }
 
+/** The drawer hides the page behind it, so this does not wait for the heading. */
+async function openPageUnderDrawer(page: Page, url: string): Promise<void> {
+  await page.goto(`${url}/navigation-shell.html?default-open`)
+  await expect(page.locator('[data-shell-layout]').first()).toBeAttached()
+}
+
 test.describe('GhostNavigationShell keyboard', () => {
   test('opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape, Close and a link, and restores focus @cross-browser', async ({
     page,
@@ -222,6 +228,97 @@ test.describe('GhostNavigationShell in a page', () => {
     await expect(trigger).toBeVisible()
     await expect(fromPage).toBeFocused()
   })
+
+  test('defaultOpen opens a narrow page, and nothing after a wide start @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize(NARROW)
+    await openPageUnderDrawer(page, playgroundUrl)
+    const { close, drawer, trigger } = parts(page)
+    await expect(drawer).toBeVisible()
+    await expect(close).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(drawer).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+
+    await page.setViewportSize(WIDE)
+    await openPageUnderDrawer(page, playgroundUrl)
+    await expect(drawer).toHaveCount(0)
+    await page.setViewportSize(NARROW)
+    await expect(trigger).toBeVisible()
+    await expect(drawer).toHaveCount(0)
+    await expectPageReleased(page)
+  })
+
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`keeps every name in the icon rail and in the drawer, ${dir}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const names = ['Projects', 'API traffic', 'Billing']
+      await page.setViewportSize(WIDE)
+      await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'navigation-shell/icon-rail',
+      )
+      await page.evaluate((value) => {
+        document.documentElement.dir = value
+      }, dir)
+      const rail = page.getByRole('navigation', { name: 'Console' })
+      const toggle = rail.getByRole('button', { name: 'Collapse navigation' })
+      const links = rail.getByRole('link')
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      const wideBox = await rail.boundingBox()
+
+      await toggle.press('Enter')
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+      await expect(toggle).toBeFocused()
+      expect((await rail.boundingBox())?.width).toBeCloseTo(64, 0)
+      expect(wideBox?.width).toBeCloseTo(256, 0)
+      await expect(links).toHaveCount(names.length)
+      for (const [index, name] of names.entries()) {
+        const link = links.nth(index)
+        await page.keyboard.press('Tab')
+        await expect(link).toBeFocused()
+        await expect(link).toHaveAccessibleName(name)
+        const box = await link.boundingBox()
+        expect(box?.width).toBeLessThan(64)
+
+        // The tip shows the name to the eye; the link already says it.
+        const tip = page.locator('[data-part="content"][data-state="open"]', {
+          hasText: name,
+        })
+        await expect(tip).toBeVisible()
+        await expect(link).toHaveAccessibleDescription('')
+        // Beside the link, on whichever side has room, and never over it.
+        const tipBox = await tip.boundingBox()
+        const gap = Math.max(
+          (tipBox?.x ?? 0) - ((box?.x ?? 0) + (box?.width ?? 0)),
+          (box?.x ?? 0) - ((tipBox?.x ?? 0) + (tipBox?.width ?? 0)),
+        )
+        expect(gap).toBeGreaterThan(0)
+      }
+      await expectNoAxeViolations(page)
+      await page.keyboard.press('Enter')
+      await expect(links.nth(2)).toHaveAttribute('aria-current', 'page')
+
+      // The drawer shows full text, whatever the rail does.
+      await page.setViewportSize(NARROW)
+      await page.getByRole('button', { name: 'Menu' }).click()
+      const drawer = page.getByRole('dialog', { name: 'Console' })
+      await expect(
+        drawer.getByRole('button', { name: 'Collapse navigation' }),
+      ).toHaveCount(0)
+      for (const name of names) {
+        const link = drawer.getByRole('link', { name, exact: true })
+        expect((await link.boundingBox())?.width).toBeGreaterThan(100)
+        await expect(link.getByText(name)).toBeInViewport()
+      }
+      await expectNoAxeViolations(page)
+    })
+  }
 
   test('opens from the right in RTL, for the page and for a subtree without a trigger', async ({
     page,

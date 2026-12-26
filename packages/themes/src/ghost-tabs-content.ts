@@ -28,6 +28,10 @@ const GhostTabsContentComponent = defineComponent({
       type: String,
       required: true,
     },
+    lazy: {
+      type: Boolean,
+      default: false,
+    },
     variant: {
       type: String as PropType<GhostTabsContentVariant>,
       default: 'framed',
@@ -56,6 +60,7 @@ const GhostTabsContentComponent = defineComponent({
           ref: inner,
           as: props.as,
           value: props.value,
+          lazy: props.lazy,
           'data-themed': '',
           'data-variant':
             props.variant === 'framed' ? undefined : props.variant,

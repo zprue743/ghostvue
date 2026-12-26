@@ -5,6 +5,8 @@ import {
   classicScrollbarLaunchOptions,
   expectMeasuredScrollbar,
   expectScrollbarCompensation,
+  gotoPlayground,
+  gotoPlaygroundSection,
 } from '../support'
 import { startStaticServer } from './static-server'
 
@@ -24,7 +26,7 @@ test.describe('modal primitives', { tag: [tag, '@cross-browser'] }, () => {
       const playground = await startStaticServer('apps/playground/dist')
 
       try {
-        await page.goto(playground.url)
+        await gotoPlaygroundSection(page, playground.url, 'ModalPrimitives')
 
         const openTrigger = page.getByTestId('modal-fixture-open')
         await openTrigger.scrollIntoViewIfNeeded()
@@ -89,7 +91,7 @@ test.describe('modal primitives', { tag: [tag, '@cross-browser'] }, () => {
 
     try {
       await page.setViewportSize({ width: 1024, height: 600 })
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'ModalPrimitives')
 
       const before = await page.evaluate(() => {
         window.scrollTo(0, 120)
@@ -163,7 +165,7 @@ test.describe('modal primitives', { tag: [tag, '@cross-browser'] }, () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlayground(page, playground.url)
 
       const openTrigger = page.getByTestId('modal-fixture-open')
       await openTrigger.scrollIntoViewIfNeeded()

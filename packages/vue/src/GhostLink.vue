@@ -1,11 +1,12 @@
 <script setup lang="ts" generic="TTarget extends GhostLinkElement = 'a'">
-import { computed, mergeProps, useAttrs, useTemplateRef } from 'vue'
+import { computed, useAttrs, useTemplateRef } from 'vue'
 
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { useConfigField } from './ghost-config-provider'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import type { GhostLinkElement, GhostLinkExposed } from './ghost-link'
 import { resolveGhostLinkHtmlElement } from './ghost-link'
+import { linkText, mergeResolvedLink, resolvePlainLink } from './plain-link'
 import { useGhostLink } from './use-ghost-link'
 
 defineOptions({
@@ -77,30 +78,13 @@ const relAttr = computed(() => {
 
 const resolveLink = useConfigField('resolveLink')
 
-// Only a plain same-tab link to somewhere is the router's business. Anything
-// that asks the browser for more keeps its native anchor.
-const resolved = computed(() => {
-  const download = attrs['download']
-  if (
-    as !== undefined ||
-    disabled ||
-    external ||
-    hrefAttr.value === undefined ||
-    (download !== undefined && download !== null && download !== false) ||
-    (targetAttr.value !== undefined &&
-      targetAttr.value !== '' &&
-      targetAttr.value.toLowerCase() !== '_self')
-  ) {
-    return undefined
-  }
-  return resolveLink.value?.(hrefAttr.value)
-})
+const resolved = computed(() =>
+  as !== undefined || disabled || external
+    ? undefined
+    : resolvePlainLink(attrs, resolveLink.value),
+)
 
 const hostElement = computed(() => as ?? resolved.value?.as ?? 'a')
-
-function text(value: unknown): string | undefined {
-  return typeof value === 'string' && value.length > 0 ? value : undefined
-}
 
 const newTabHintText = computed(() => ` (${newTabLabel})`)
 
@@ -114,26 +98,13 @@ const {
   as: hostElement,
   disabled: () => disabled,
   external: () => external,
-  href: () => text(resolved.value?.['href']) ?? hrefAttr.value,
-  target: () => targetAttr.value ?? text(resolved.value?.['target']),
-  rel: () => relAttr.value ?? text(resolved.value?.['rel']),
+  href: () => linkText(resolved.value?.['href']) ?? hrefAttr.value,
+  target: () => targetAttr.value ?? linkText(resolved.value?.['target']),
+  rel: () => relAttr.value ?? linkText(resolved.value?.['rel']),
 })
 
 const hostAttrs = computed(() => {
-  let rest: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(attrs)) {
-    // An unset attribute must not hide a value the resolver returned.
-    if (key === 'href' || key === 'rel' || value === undefined) {
-      continue
-    }
-    rest[key] = value
-  }
-  if (resolved.value) {
-    const returned: Record<string, unknown> = { ...resolved.value }
-    delete returned['as']
-    rest = mergeProps(returned, rest)
-  }
-
+  const rest = mergeResolvedLink(resolved.value, attrs)
   const merged: Record<string, unknown> = {
     ...rest,
     ...rootProps.value,

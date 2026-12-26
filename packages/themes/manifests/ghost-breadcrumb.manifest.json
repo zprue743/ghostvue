@@ -57,7 +57,8 @@
   "examples": [
     "breadcrumb/workspace-trail",
     "breadcrumb/basic",
-    "breadcrumb/collapsed"
+    "breadcrumb/collapsed",
+    "breadcrumb/narrow-trail"
   ],
   "spec": {
     "path": "docs/components/breadcrumb-spec.md",
