@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/copy-button.css": 500,
+    "@ghostvue/themes:GhostCopyButton": 5900,
+    "@ghostvue/vue:GhostCopyButton": 2050
+  }
+}

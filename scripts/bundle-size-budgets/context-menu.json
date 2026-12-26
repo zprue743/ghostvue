@@ -1,0 +1,16 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/context-menu.css": 1200,
+    "@ghostvue/themes:GhostContextMenu": 1300,
+    "@ghostvue/vue:GhostContextMenu": 1200,
+    "@ghostvue/vue:GhostContextMenuCheckboxItem": 1400,
+    "@ghostvue/vue:GhostContextMenuContent": 17000,
+    "@ghostvue/vue:GhostContextMenuGroup": 500,
+    "@ghostvue/vue:GhostContextMenuItem": 1000,
+    "@ghostvue/vue:GhostContextMenuLabel": 600,
+    "@ghostvue/vue:GhostContextMenuRadioGroup": 900,
+    "@ghostvue/vue:GhostContextMenuRadioItem": 1100,
+    "@ghostvue/vue:GhostContextMenuSeparator": 600,
+    "@ghostvue/vue:GhostContextMenuTrigger": 2200
+  }
+}

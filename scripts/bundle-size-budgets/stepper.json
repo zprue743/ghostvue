@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/stepper.css": 1700,
+    "@ghostvue/themes:GhostStepper": 3800,
+    "@ghostvue/vue:GhostStepper": 3000
+  }
+}

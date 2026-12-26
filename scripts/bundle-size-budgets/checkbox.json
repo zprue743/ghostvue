@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/checkbox.css": 1300,
+    "@ghostvue/themes:GhostCheckbox": 2700,
+    "@ghostvue/vue:GhostCheckbox": 2000
+  }
+}

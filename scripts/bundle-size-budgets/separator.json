@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/separator.css": 400,
+    "@ghostvue/themes:GhostSeparator": 1200,
+    "@ghostvue/vue:GhostSeparator": 600
+  }
+}

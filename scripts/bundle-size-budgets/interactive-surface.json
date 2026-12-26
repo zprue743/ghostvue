@@ -1,0 +1,6 @@
+{
+  "limits": {
+    "@ghostvue/themes:GhostInteractiveSurface": 2200,
+    "@ghostvue/vue:GhostInteractiveSurface": 1700
+  }
+}

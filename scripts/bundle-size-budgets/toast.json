@@ -1,0 +1,13 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/toast.css": 1700,
+    "@ghostvue/themes:GhostToast": 1200,
+    "@ghostvue/vue:GhostToast": 1000,
+    "@ghostvue/vue:GhostToastAction": 600,
+    "@ghostvue/vue:GhostToastClose": 600,
+    "@ghostvue/vue:GhostToastDescription": 500,
+    "@ghostvue/vue:GhostToastProvider": 2400,
+    "@ghostvue/vue:GhostToastTitle": 500,
+    "@ghostvue/vue:GhostToastViewport": 3400
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/command-palette.css": 1500,
+    "@ghostvue/themes:GhostCommandPalette": 5400,
+    "@ghostvue/vue:GhostCommandPalette": 5000,
+    "@ghostvue/vue:GhostCommandPaletteContent": 8800,
+    "@ghostvue/vue:GhostCommandPaletteEmpty": 800,
+    "@ghostvue/vue:GhostCommandPaletteGroup": 800,
+    "@ghostvue/vue:GhostCommandPaletteInput": 1600,
+    "@ghostvue/vue:GhostCommandPaletteItem": 1300,
+    "@ghostvue/vue:GhostCommandPaletteLabel": 900,
+    "@ghostvue/vue:GhostCommandPaletteList": 1500,
+    "@ghostvue/vue:GhostCommandPaletteOverlay": 3600,
+    "@ghostvue/vue:GhostCommandPaletteSeparator": 900,
+    "@ghostvue/vue:GhostCommandPaletteTitle": 1000,
+    "@ghostvue/vue:GhostCommandPaletteTrigger": 1700
+  }
+}

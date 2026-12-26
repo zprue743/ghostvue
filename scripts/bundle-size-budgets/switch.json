@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/switch.css": 1400,
+    "@ghostvue/themes:GhostSwitch": 2600,
+    "@ghostvue/vue:GhostSwitch": 1900
+  }
+}

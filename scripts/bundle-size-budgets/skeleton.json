@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/skeleton.css": 800,
+    "@ghostvue/themes:GhostSkeleton": 600,
+    "@ghostvue/vue:GhostSkeleton": 500
+  }
+}

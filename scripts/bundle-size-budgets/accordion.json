@@ -1,0 +1,10 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/accordion.css": 600,
+    "@ghostvue/themes:GhostAccordion": 1900,
+    "@ghostvue/vue:GhostAccordion": 1800,
+    "@ghostvue/vue:GhostAccordionContent": 1900,
+    "@ghostvue/vue:GhostAccordionItem": 1300,
+    "@ghostvue/vue:GhostAccordionTrigger": 2000
+  }
+}

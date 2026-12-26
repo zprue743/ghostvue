@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/button.css": 2100,
+    "@ghostvue/themes:GhostButton": 2700,
+    "@ghostvue/vue:GhostButton": 700
+  }
+}

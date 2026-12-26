@@ -1,0 +1,10 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/scroll-spy.css": 600,
+    "@ghostvue/themes:GhostScrollSpy": 4700,
+    "@ghostvue/vue:GhostScrollSpy": 4500,
+    "@ghostvue/vue:GhostScrollSpyItem": 800,
+    "@ghostvue/vue:GhostScrollSpyLink": 1800,
+    "@ghostvue/vue:GhostScrollSpyList": 700
+  }
+}

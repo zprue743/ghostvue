@@ -1,0 +1,10 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/checkbox-card.css": 1200,
+    "@ghostvue/themes/recipes/checkbox-group.css": 300,
+    "@ghostvue/themes:GhostCheckboxCard": 2900,
+    "@ghostvue/themes:GhostCheckboxGroup": 3400,
+    "@ghostvue/vue:GhostCheckboxCard": 2800,
+    "@ghostvue/vue:GhostCheckboxGroup": 2800
+  }
+}

@@ -478,23 +478,14 @@ async function scaffoldDefaultProbe(root: string) {
       .split('\n')
       .find((line) => line.startsWith('| `display: contents` span')),
   ).toContain('`GhostScaffoldProbe`')
-  expect(result.updated).toContain('scripts/bundle-size-budgets.json')
-  const budgets: unknown = JSON.parse(
-    await readFile(join(root, 'scripts/bundle-size-budgets.json'), 'utf8'),
-  )
-  if (
-    !budgets ||
-    typeof budgets !== 'object' ||
-    !('@ghostvue/themes/default.css' in budgets) ||
-    typeof budgets['@ghostvue/themes/default.css'] !== 'number'
-  ) {
-    throw new Error('Expected a default theme stylesheet budget')
-  }
-  expect(budgets).toMatchObject({
-    '@ghostvue/vue:GhostScaffoldProbe': 2000,
-    '@ghostvue/themes:GhostScaffoldProbe':
-      budgets['@ghostvue/themes/default.css'] + 2000,
-    '@ghostvue/themes/recipes/scaffold-probe.css': 300,
+  const budgetsPath = 'scripts/bundle-size-budgets/scaffold-probe.json'
+  expect(result.created).toContain(budgetsPath)
+  expect(JSON.parse(await readFile(join(root, budgetsPath), 'utf8'))).toEqual({
+    limits: {
+      '@ghostvue/vue:GhostScaffoldProbe': 2000,
+      '@ghostvue/themes:GhostScaffoldProbe': 2000,
+      '@ghostvue/themes/recipes/scaffold-probe.css': 300,
+    },
   })
   return { result, examplePath, example }
 }
@@ -521,9 +512,6 @@ async function scaffoldHeadlessOnlyProbe(root: string) {
   await writeFile(join(root, specPath), spec)
   // Snapshots taken here, after any other scaffold in the workspace, so the
   // checks below see only this scaffold's changes.
-  const budgetsBefore = JSON.parse(
-    await readFile(join(root, 'scripts/bundle-size-budgets.json'), 'utf8'),
-  ) as Record<string, number>
   const primitivesPath = join(
     root,
     'packages/vue/registry/primitives.registry.json',
@@ -599,13 +587,14 @@ async function scaffoldHeadlessOnlyProbe(root: string) {
     ],
   })
 
-  const budgets = JSON.parse(
-    await readFile(join(root, 'scripts/bundle-size-budgets.json'), 'utf8'),
-  ) as Record<string, number>
-  expect(budgets).toEqual({
-    ...budgetsBefore,
-    '@ghostvue/vue:GhostHeadlessProbe': 2000,
-  })
+  expect(
+    JSON.parse(
+      await readFile(
+        join(root, 'scripts/bundle-size-budgets/headless-probe.json'),
+        'utf8',
+      ),
+    ),
+  ).toEqual({ limits: { '@ghostvue/vue:GhostHeadlessProbe': 2000 } })
   return result
 }
 

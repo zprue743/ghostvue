@@ -1,0 +1,5 @@
+{
+  "limits": {
+    "@ghostvue/vue:GhostForm": 7800
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/spinner.css": 600,
+    "@ghostvue/themes:GhostSpinner": 1500,
+    "@ghostvue/vue:GhostSpinner": 900
+  }
+}

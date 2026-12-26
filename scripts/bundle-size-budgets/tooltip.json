@@ -1,0 +1,9 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/tooltip.css": 500,
+    "@ghostvue/themes:GhostTooltip": 4900,
+    "@ghostvue/vue:GhostTooltip": 2800,
+    "@ghostvue/vue:GhostTooltipContent": 9800,
+    "@ghostvue/vue:GhostTooltipTrigger": 1800
+  }
+}

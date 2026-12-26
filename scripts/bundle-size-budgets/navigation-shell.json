@@ -1,0 +1,10 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/navigation-shell.css": 1000,
+    "@ghostvue/themes:GhostNavigationShell": 3900,
+    "@ghostvue/vue:GhostNavigationShell": 2300,
+    "@ghostvue/vue:GhostNavigationShellContent": 700,
+    "@ghostvue/vue:GhostNavigationShellPanel": 10400,
+    "@ghostvue/vue:GhostNavigationShellTrigger": 1800
+  }
+}

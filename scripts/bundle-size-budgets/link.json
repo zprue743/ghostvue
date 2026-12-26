@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/link.css": 900,
+    "@ghostvue/themes:GhostLink": 2700,
+    "@ghostvue/vue:GhostLink": 2200
+  }
+}

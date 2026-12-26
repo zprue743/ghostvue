@@ -8,34 +8,72 @@
  * leaves a non-Vue import external.
  *
  *   pnpm size          check budgets
- *   pnpm size:write    re-baseline budgets (measured gzip + 10%, next 100 B)
+ *   pnpm size:write --for <family>
+ *                      update the limits a change to one component needs
+ *   pnpm size:write    fix only entries that fail; shared totals need --for
+ *   pnpm size:write --tighten
+ *                      lower every loose limit (edits many files)
+ *
+ * Limits live in scripts/bundle-size-budgets/, one file per component family.
+ * scripts/lib/bundle-size-budgets.js explains the layout and the rules.
  *
  * Set BUNDLE_SIZE_REPORT=<file> (or pass --report <file>) to also write the
  * Markdown report used for the CI step summary and PR comment.
  */
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  SHARED_STYLESHEET,
   bundleFixture,
+  chargedSize,
   collectFixtures,
   evaluateBudgets,
   findExternalViolations,
   formatBytes,
-  proposeBudgets,
   renderMarkdownReport,
 } from './lib/bundle-size.js'
+import {
+  SHARED_BUDGETS,
+  SHARED_TOTALS,
+  combineBudgets,
+  readBudgetFiles,
+  readExportFamilies,
+  sharedRoom,
+  updateBudgetFiles,
+  writeBudgetFiles,
+} from './lib/bundle-size-budgets.js'
 
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url))
-const budgetsPath = resolve(repositoryRoot, 'scripts/bundle-size-budgets.json')
 
 const args = process.argv.slice(2)
 const write = args.includes('--write')
 const reportFlag = args.indexOf('--report')
 const reportPath =
   reportFlag >= 0 ? args[reportFlag + 1] : process.env.BUNDLE_SIZE_REPORT
+const tighten = args.includes('--tighten')
+const familyFlag = args.indexOf('--for')
+const family = familyFlag >= 0 ? args[familyFlag + 1] : undefined
+
+if ((tighten || familyFlag >= 0) && !write) {
+  console.error('--for and --tighten only apply to `pnpm size:write`.')
+  process.exit(1)
+}
+const exportFamilies = await readExportFamilies(repositoryRoot)
+// A typo would otherwise create a file no component owns.
+const knownFamilies = new Set([
+  ...exportFamilies.values(),
+  ...Object.keys(await readBudgetFiles(repositoryRoot)),
+])
+knownFamilies.delete(SHARED_BUDGETS)
+if (familyFlag >= 0 && !knownFamilies.has(family ?? '')) {
+  console.error(
+    `Unknown component family "${family ?? ''}". Use a slug from packages/vue/registry, such as "button".`,
+  )
+  process.exit(1)
+}
 
 const { aliases, fixtures } = await collectFixtures(repositoryRoot)
 
@@ -48,6 +86,11 @@ if (missingBuilds.length > 0) {
   )
   process.exit(1)
 }
+
+const stylesheet = fixtures.find(({ id }) => id === SHARED_STYLESHEET)
+const sharedCss = stylesheet
+  ? (await bundleFixture({ source: stylesheet.source, aliases })).css
+  : undefined
 
 const results = []
 for (const fixture of fixtures) {
@@ -70,8 +113,7 @@ for (const fixture of fixtures) {
   results.push({
     id: fixture.id,
     group: fixture.group,
-    minifiedBytes: measurement.minifiedBytes,
-    gzipBytes: measurement.gzipBytes,
+    ...chargedSize(fixture.id, measurement, sharedCss),
     problems: findExternalViolations(measurement),
   })
 }
@@ -85,16 +127,24 @@ if (write) {
     console.error('Refusing to write budgets for invalid fixtures.')
     process.exit(1)
   }
-  await writeFile(
-    budgetsPath,
-    `${JSON.stringify(proposeBudgets(results), null, 2)}\n`,
+  const changed = await writeBudgetFiles(
+    repositoryRoot,
+    updateBudgetFiles({
+      files: await readBudgetFiles(repositoryRoot),
+      results,
+      exportFamilies,
+      family,
+      tighten,
+    }),
   )
   console.log(
-    `Wrote ${results.length} budgets to scripts/bundle-size-budgets.json.`,
+    changed.length > 0
+      ? `Updated ${changed.join(', ')}.`
+      : 'Every limit already follows the rules; nothing to write.',
   )
 }
 
-const budgets = JSON.parse(await readFile(budgetsPath, 'utf8'))
+const budgets = combineBudgets(await readBudgetFiles(repositoryRoot))
 const evaluation = evaluateBudgets(results, budgets)
 
 for (const row of evaluation.rows) {
@@ -108,6 +158,18 @@ for (const id of evaluation.stale) {
   console.error(`stale   ${id}  budget has no fixture`)
 }
 
+const crowded = evaluation.rows.filter(
+  (row) =>
+    SHARED_TOTALS.includes(row.id) &&
+    row.budget !== undefined &&
+    row.budget - row.gzipBytes < sharedRoom(row.gzipBytes),
+)
+if (crowded.length > 0) {
+  console.warn(
+    `\nLittle room left in ${crowded.map((row) => row.id).join(', ')}. If this change adds to them, run \`pnpm size:write --for <family>\` so it still fits after other pull requests merge.`,
+  )
+}
+
 if (reportPath) {
   const target = resolve(process.cwd(), reportPath)
   await mkdir(dirname(target), { recursive: true })
@@ -116,7 +178,7 @@ if (reportPath) {
 
 if (evaluation.failed) {
   console.error(
-    '\nBundle size check failed. Fix the regression, or run `pnpm size:write` and justify the budget change in review.',
+    '\nBundle size check failed. Fix the regression, or run `pnpm size:write --for <family>` and justify the budget change in review.',
   )
   process.exit(1)
 }

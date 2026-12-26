@@ -1820,7 +1820,7 @@ unless noted. Page-count and PDF assertions are Chromium only.
   prints its dark background, because fills always print.
 - `@ghostvue/vue`: no change to the API, markup, manifest or types.
 - `recipes/gantt.css` grows, so its bundle budget entry
-  (`scripts/bundle-size-budgets.json`, 3200 B gzip today) is re-baselined
+  (`scripts/bundle-size-budgets/`, 3200 B gzip today) is re-baselined
   with `pnpm size:write` in the implementation.
 - Docs: a "Print a timeline" section in the [guide](/components/gantt), a
   `print-preview` executable example listed in the Gantt manifest, the two
