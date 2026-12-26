@@ -60,6 +60,9 @@ unresolvedQuestions: []
 > stays blocked until this approved spec is merged into `master` and the #467
 > implementation criteria are reconciled with it.
 
+> **Amendment (proposed 2026-12-26, not approved):** `required` and `orientation` were
+> reviewed again and are not added. See [Choose at least one](#checkbox-group-at-least-one).
+
 ## Purpose and user problems
 
 Settings screens often show every choice at once: notification channels, data
@@ -1219,3 +1222,52 @@ not change any other approved decision. They are not a new approval.
   [choice cards spec](/specs/choice-card), is a card-shaped member that wraps a
   group-member `GhostCheckbox`. This is a cross-reference only. No approved
   decision changes, and it is not a new approval.
+
+## Choose at least one, and rows (proposed) {#checkbox-group-at-least-one}
+
+> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
+> describes what ships today.
+
+This confirms the approved [decision](#props-and-configuration) against `required` and
+`orientation`, and adds two examples to the guide.
+
+**At least one.** `required` on a checkbox means that this box must be checked. For a group,
+neither HTML nor ARIA has a word. With a schema, the form checks the length of the array and
+shows the error on the group, as it does today. Without a schema, which `GhostForm` allows
+since `0.9.0`, the browser's own check works on the first checkbox:
+
+```ts
+// `first` holds the first GhostCheckbox that is not disabled.
+watchEffect(
+  (onCleanup) => {
+    const box = first.value?.element
+    box?.setCustomValidity(
+      days.value.length > 0 ? '' : 'Choose at least one day.',
+    )
+    onCleanup(() => box?.setCustomValidity(''))
+  },
+  { flush: 'post' },
+)
+```
+
+Checked in Chromium: submitting an empty group is stopped, the first checkbox gets the focus
+and the browser shows the message. With any day checked the form submits. The browser skips
+a disabled checkbox, so the example uses the first enabled one. The cleanup matters: when
+another checkbox becomes the first, the old one must not keep the error and block a valid
+form.
+
+The app writes the message, and the legend says that a choice is needed. A `required` prop
+would hide this rule, but would still need the message, its translation and the choice of
+the checkbox.
+
+**In a row.** A checkbox group has no arrow keys, so a direction would be layout only. The
+theme's column has no specificity, so a class with `flex-direction: row` and `flex-wrap:
+wrap` wins. The reading and Tab order stay the order in the page.
+
+| Must hold                                                 | Broken if                                               | Evidence                                                                                                    |
+| --------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| An empty group stops a native submit with the app's text  | The form submits, or the text says "check this box"     | Browser, on the example: empty, one checked, unchecked again, and after a reset                             |
+| The rule follows checkboxes that come, go or get disabled | The form cannot be submitted, although a day is checked | Browser, on the example: the first checkbox disabled, enabled again and removed, and one inserted before it |
+| Rows wrap at phone width                                  | A label leaves the page                                 | Browser at 320px                                                                                            |
+
+No Changeset and no size. Proposed decision: no new props, two guide examples.
