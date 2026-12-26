@@ -195,7 +195,7 @@ test.describe('forced-colors checked indicators', () => {
         await page
           .getByRole('checkbox', { name: 'Disabled', exact: true })
           .evaluate((element) => {
-            element.dataset.state = 'indeterminate'
+            element.setAttribute('data-state', 'indeterminate')
           })
         expect(await box('Disabled')).toMatchObject({
           dash: dash(off.mark),
