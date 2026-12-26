@@ -131,11 +131,13 @@
   "slots": [
     {
       "name": "decrement",
+      "receivesBindings": false,
       "props": [],
       "description": "Icon in the decrement button, in place of `−`. The button keeps its `decrementLabel`."
     },
     {
       "name": "increment",
+      "receivesBindings": false,
       "props": [],
       "description": "Icon in the increment button, in place of `+`. The button keeps its `incrementLabel`."
     }

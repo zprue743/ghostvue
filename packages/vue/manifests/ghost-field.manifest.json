@@ -151,7 +151,8 @@
     "portal": "never"
   },
   "warnings": [
-    "GHOST125"
+    "GHOST126",
+    "GHOST127"
   ],
   "styling": {
     "parts": [
