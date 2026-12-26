@@ -36,47 +36,23 @@ export function isDirectAccordionTrigger(
   return true
 }
 
-function isNativeDisabled(trigger: HTMLElement): boolean {
-  return trigger instanceof HTMLButtonElement && trigger.disabled
-}
-
 /**
- * A disabled trigger rendered as a non-button element (`as="div"`) carries
- * `aria-disabled="true"` and loses its `tabindex`, so `focus()` on it is a
- * no-op. Leaving it in the sequence would stop arrow keys in front of it.
- * The check is on focusability, not on `aria-disabled` alone: the locked open
- * trigger in non-collapsible `single` mode also carries `aria-disabled`, but
- * stays focusable (a `<button>`, or `tabindex="0"`) and must stay reachable.
+ * Focuses the first trigger that takes focus. The browser decides: it ignores
+ * `focus()` on a disabled or hidden trigger, and takes it on the locked open
+ * trigger of non-collapsible `single` mode, which only has `aria-disabled`.
  */
-function cannotTakeFocus(trigger: HTMLElement): boolean {
-  return (
-    trigger.getAttribute('aria-disabled') === 'true' &&
-    !trigger.hasAttribute('tabindex') &&
-    trigger.tabIndex < 0
-  )
-}
-
-/**
- * Headers that participate in accordion arrow-key navigation and root
- * `focus()`: natively disabled triggers and disabled triggers that cannot
- * take focus are skipped.
- */
-export function isAccordionHeaderNavigable(trigger: HTMLElement): boolean {
-  return !isNativeDisabled(trigger) && !cannotTakeFocus(trigger)
+function focusFirst(triggers: HTMLElement[], options?: FocusOptions): boolean {
+  return triggers.some((trigger) => {
+    trigger.focus(options)
+    return trigger.matches(':focus')
+  })
 }
 
 export function focusFirstEnabledAccordionTrigger(
   root: HTMLElement,
   options?: FocusOptions,
 ): boolean {
-  const first = getDirectAccordionTriggers(root).find(
-    isAccordionHeaderNavigable,
-  )
-  if (!first) {
-    return false
-  }
-  first.focus(options)
-  return true
+  return focusFirst(getDirectAccordionTriggers(root), options)
 }
 
 /**
@@ -104,34 +80,15 @@ export function handleAccordionHeaderKeydown(
     return
   }
 
-  const triggers = getDirectAccordionTriggers(root).filter(
-    isAccordionHeaderNavigable,
-  )
-  if (triggers.length === 0) {
-    return
-  }
-
-  const active = event.target
-  let index = triggers.indexOf(active)
-  if (index === -1) {
-    return
-  }
-
   event.preventDefault()
 
-  if (key === 'Home') {
-    triggers[0]?.focus()
-    return
+  const triggers = getDirectAccordionTriggers(root)
+  if (key === 'ArrowUp' || key === 'End') {
+    triggers.reverse()
   }
-  if (key === 'End') {
-    triggers[triggers.length - 1]?.focus()
-    return
+  if (key === 'ArrowDown' || key === 'ArrowUp') {
+    // Start behind the current header and wrap around to it.
+    triggers.push(...triggers.splice(0, triggers.indexOf(event.target) + 1))
   }
-
-  if (key === 'ArrowDown') {
-    index = (index + 1) % triggers.length
-  } else {
-    index = (index - 1 + triggers.length) % triggers.length
-  }
-  triggers[index]?.focus()
+  focusFirst(triggers)
 }

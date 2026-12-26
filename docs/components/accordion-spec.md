@@ -222,8 +222,9 @@ Follows
 - **ArrowDown / ArrowUp:** move focus to the next / previous direct item
   trigger, wrapping at either end (no `tabindex` mutation; triggers of nested
   accordions are excluded). Triggers that cannot take focus are skipped:
-  natively disabled buttons, and disabled triggers rendered as a non-button
-  element, which carry `aria-disabled="true"` and no `tabindex`. The locked
+  triggers of hidden items, natively disabled buttons, and disabled triggers
+  rendered as a non-button element, which carry `aria-disabled="true"` and no
+  `tabindex`. The locked
   open trigger in non-collapsible `single` mode also carries `aria-disabled`
   but stays focusable, so it stays in the sequence.
 - **Home / End:** focus the first / last direct trigger, with the same
