@@ -66,7 +66,10 @@ import { codeToHtml } from 'shiki'
 
 const highlighted = await codeToHtml(code, {
   lang: 'ts',
-  themes: { light: 'github-light', dark: 'github-dark' },
+  themes: {
+    light: 'github-light-high-contrast',
+    dark: 'github-dark-high-contrast',
+  },
   defaultColor: false,
   structure: 'inline',
 })
@@ -77,23 +80,24 @@ With `defaultColor: false`, Shiki writes both colors as `--shiki-light` and
 GhostVue already follows:
 
 ```css
-.ghost-code-block [data-part='code'] span {
+[style*='--shiki-'] {
   color: var(--shiki-light);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-ghost-mode='light'])
-    .ghost-code-block
-    [data-part='code']
-    span {
+  :root:not([data-ghost-mode='light']) [style*='--shiki-'] {
     color: var(--shiki-dark);
   }
 }
 
-[data-ghost-mode='dark'] .ghost-code-block [data-part='code'] span {
+[data-ghost-mode='dark'] [style*='--shiki-'] {
   color: var(--shiki-dark);
 }
 ```
+
+The high contrast themes keep every token readable on the code and
+[diff](./diff.md) backgrounds of the built-in palettes. In `github-light` and
+`github-dark`, comments and some other tokens stay below a contrast of 4.5:1.
 
 This is one way to set it up, not a contract: token colors are your
 highlighter's. The themed recipe paints only the surface, border, header and
@@ -135,35 +139,99 @@ Added and removed lines are [`GhostDiff`](./diff.md)'s job.
 
 The `line` slot replaces the text of one line and leaves its number and highlight
 alone. It gets `line` with its `number`, its `index` from 0 and its `text`.
-Shiki's `codeToTokens` returns one array of tokens per line, so use the index:
+Copy this composable into `use-shiki-lines.ts` to get the tokens of each line from
+Shiki:
 
 ```ts
-import { codeToTokens } from 'shiki'
+import { codeToTokens, type BundledLanguage, type ThemedToken } from 'shiki'
+import {
+  computed,
+  onMounted,
+  shallowRef,
+  toValue,
+  watch,
+  type MaybeRefOrGetter,
+} from 'vue'
 
-const { tokens } = await codeToTokens(code, {
-  lang: 'ts',
-  themes: { light: 'github-light', dark: 'github-dark' },
-  defaultColor: false,
-})
+/**
+ * Shiki tokens for each line of `code`. `undefined` while Shiki loads and while
+ * the tokens belong to an earlier text, so render the plain line then. The
+ * server sends plain lines, and the colors come after the page is mounted.
+ */
+export function useShikiLines(
+  code: MaybeRefOrGetter<string>,
+  lang: MaybeRefOrGetter<BundledLanguage>,
+) {
+  const result = shallowRef<{ key: string; lines: ThemedToken[][] }>()
+  const key = computed(() => `${toValue(lang)}\n${toValue(code)}`)
+
+  async function highlight() {
+    const current = key.value
+    const { tokens: lines } = await codeToTokens(toValue(code), {
+      lang: toValue(lang),
+      themes: {
+        light: 'github-light-high-contrast',
+        dark: 'github-dark-high-contrast',
+      },
+      defaultColor: false,
+    })
+    // Shiki counts the end of a final line break as one more, empty line.
+    if (lines.at(-1)?.length === 0) lines.pop()
+    // An earlier text can take longer than the one after it.
+    if (current === key.value) result.value = { key: current, lines }
+  }
+  onMounted(() => watch(key, highlight, { immediate: true }))
+
+  return computed(() =>
+    result.value?.key === key.value ? result.value.lines : undefined,
+  )
+}
 ```
+
+Pick the tokens by index, and render `line.text` until they are there:
 
 ```vue
-<GhostCodeLines :start-line="40">
-  <template #line="{ line }"
-    ><span
-      v-for="(token, position) in tokens[line.index]"
-      :key="position"
-      :style="token.htmlStyle"
-      >{{ token.content }}</span
-    ></template
-  >
-</GhostCodeLines>
+<script setup lang="ts">
+import { GhostCodeBlock, GhostCodeLines } from '@ghostvue/themes'
+
+import { useShikiLines } from './use-shiki-lines'
+
+const props = defineProps<{ code: string }>()
+
+const lines = useShikiLines(() => props.code, 'ts')
+</script>
+
+<template>
+  <GhostCodeBlock :code="code" language="ts">
+    <GhostCodeLines :start-line="40">
+      <template #line="{ line }"
+        ><template v-if="lines"
+          ><span
+            v-for="(token, position) in lines[line.index]"
+            :key="position"
+            :style="token.htmlStyle"
+            >{{ token.content }}</span
+          ></template
+        ><template v-else>{{ line.text }}</template></template
+      >
+    </GhostCodeLines>
+  </GhostCodeBlock>
+</template>
 ```
 
-Render the same characters as `line.text`, without a line break, and keep
-whitespace out from between the tags: the slot sits inside `<pre>`, where every
-space shows. The `htmlStyle` custom properties work with the
-[color-mode CSS](#highlighters) above.
+- Colors never sit on the wrong text. After an edit, the lines are plain until
+  the tokens for the new text are ready.
+- The server sends plain lines, and so do pages where Shiki can't load. Copy
+  always writes `code`.
+- Tokens are text in Vue nodes, so code such as `<script>` stays escaped and
+  nothing needs `v-html`.
+- The [color-mode CSS](#highlighters) above colors them. A
+  [diff](./diff.md#highlight) uses the same composable and the same CSS.
+
+`shiki` is a dependency of your app: GhostVue does not install it. With another
+highlighter, render the same characters as `line.text`, without a line break.
+Keep whitespace out from between the tags: the slot sits inside `<pre>`, where
+every space shows.
 
 ### Lines from your own markup {#own-lines}
 
