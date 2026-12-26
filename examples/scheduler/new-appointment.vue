@@ -2,8 +2,8 @@
 import {
   computed,
   nextTick,
-  reactive,
   ref,
+  shallowReactive,
   shallowRef,
   useTemplateRef,
 } from 'vue'
@@ -28,16 +28,24 @@ import {
   GhostSelectOption,
   GhostSelectTrigger,
   GhostSelectValue,
+  GhostTimePicker,
+  GhostTimePickerContent,
+  GhostTimePickerInput,
+  GhostTimePickerTrigger,
+  Time,
 } from '@ghostvue/themes'
 import {
+  GhostForm,
   GhostScheduler,
   parseZonedDateTime,
+  type GhostFormSubmitPayload,
   type SchedulerEvent,
   type SchedulerExposed,
   type SchedulerInterval,
   type SchedulerOutcome,
   type SchedulerRequest,
   type SchedulerView,
+  type StandardSchemaV1,
   type ZonedDateTime,
 } from '@ghostvue/vue'
 import '@ghostvue/themes/recipes/scheduler.css'
@@ -130,28 +138,78 @@ const scheduler = useTemplateRef<SchedulerExposed>('scheduler')
 const portalHost = useTemplateRef<HTMLElement>('portalHost')
 
 const open = ref(false)
-const form = reactive({ title: '', day: '', time: '', minutes: '' })
-const titleError = ref('')
-const timeError = ref('')
 
-/* The form's times, or `undefined` while they cannot be read. */
-const draft = computed<SchedulerInterval | undefined>(() => {
-  const minutes = Number(form.minutes)
-  if (!form.time || !Number.isInteger(minutes) || minutes < 1) return undefined
-  const start = at(`${form.day}T${form.time}`)
-  return { start, end: start.add({ minutes }) }
+interface Draft {
+  title: string
+  day: string
+  time: Time | null
+  minutes: string
+}
+
+interface Appointment extends SchedulerInterval {
+  title: string
+}
+
+// Shallow, because `Time` has private fields.
+const values = shallowReactive<Draft>({
+  title: '',
+  day: days[0].value,
+  time: null,
+  minutes: '',
 })
+
+/* The form's times, or `undefined` without a start or a usable length. */
+function intervalOf(form: Draft): SchedulerInterval | undefined {
+  if (!form.time || !/^[1-9]\d{0,3}$/.test(form.minutes)) return undefined
+  const start = at(`${form.day}T${form.time.toString()}`)
+  return { start, end: start.add({ minutes: Number(form.minutes) }) }
+}
+
+const draft = computed(() => intervalOf(values))
+
+// The time picker reports text it cannot read and blocks the submit itself.
+const schema: StandardSchemaV1<Draft, Appointment> = {
+  '~standard': {
+    version: 1,
+    vendor: 'example',
+    validate(input) {
+      const form = input as Draft
+      const title = form.title.trim()
+      const interval = intervalOf(form)
+      const issues: { message: string; path: string[] }[] = []
+      if (!title) {
+        issues.push({
+          message: 'Enter what the appointment is for.',
+          path: ['title'],
+        })
+      }
+      if (!form.time) {
+        issues.push({ message: 'Enter a start time.', path: ['time'] })
+      } else if (!interval) {
+        issues.push({
+          message: 'Enter a whole number of minutes, such as 45.',
+          path: ['minutes'],
+        })
+      } else {
+        // Checked on Save, so a time taken since the drawing is refused too.
+        const message = refusal(interval)
+        if (message) issues.push({ message, path: ['time'] })
+      }
+      return interval && issues.length === 0
+        ? { value: { title, ...interval } }
+        : { issues }
+    },
+  },
+}
 
 const two = (value: number) => String(value).padStart(2, '0')
 
 /* `startCreate`: the drawn span fills the form. */
 function openForm({ start, end }: SchedulerInterval): void {
-  form.title = ''
-  form.day = `${String(start.year)}-${two(start.month)}-${two(start.day)}`
-  form.time = `${two(start.hour)}:${two(start.minute)}`
-  form.minutes = String(end.compare(start) / 60_000)
-  titleError.value = ''
-  timeError.value = ''
+  values.title = ''
+  values.day = `${String(start.year)}-${two(start.month)}-${two(start.day)}`
+  values.time = new Time(start.hour, start.minute)
+  values.minutes = String(end.compare(start) / 60_000)
   open.value = true
 }
 
@@ -161,26 +219,15 @@ function openEmptyForm(): void {
 
 let created = 0
 
-async function save(event: Event): Promise<void> {
-  const title = form.title.trim()
-  titleError.value = title ? '' : 'Enter what the appointment is for.'
-  timeError.value = draft.value
-    ? (refusal(draft.value) ?? '')
-    : 'Enter a start time and a length of at least 1 minute.'
-  if (titleError.value || timeError.value || !draft.value) {
-    // The form stays open with everything typed; nothing was added.
-    const element = event.currentTarget
-    await nextTick()
-    if (element instanceof HTMLFormElement) {
-      element.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
-    }
-    return
-  }
+/* Runs only when the schema passes. Until then the form keeps its text. */
+async function save({
+  output,
+}: GhostFormSubmitPayload<Appointment, Draft>): Promise<void> {
   created += 1
   const id = `new-${String(created)}`
   appointments.value = [
     ...appointments.value,
-    { id, title, ...draft.value, editable: true },
+    { id, ...output, editable: true },
   ]
   open.value = false
   await nextTick()
@@ -228,19 +275,22 @@ async function save(event: Event): Promise<void> {
         <GhostDialogDescription>
           Times are in Central Time (America/Chicago).
         </GhostDialogDescription>
-        <form class="new-appointment__form" novalidate @submit.prevent="save">
-          <GhostField required :invalid="titleError !== ''">
+        <GhostForm
+          class="new-appointment__form"
+          :schema="schema"
+          :values="values"
+          @submit="save"
+        >
+          <GhostField name="title">
             <GhostFieldLabel required>Work</GhostFieldLabel>
             <GhostFieldControl v-slot="field">
-              <GhostInput v-bind="field" v-model="form.title" block />
+              <GhostInput v-bind="field" v-model="values.title" block />
             </GhostFieldControl>
-            <GhostFieldError v-if="titleError">{{
-              titleError
-            }}</GhostFieldError>
+            <GhostFieldError />
           </GhostField>
-          <GhostField>
+          <GhostField name="day">
             <GhostFieldLabel>Date</GhostFieldLabel>
-            <GhostSelect v-model="form.day">
+            <GhostSelect v-model="values.day">
               <GhostFieldControl v-slot="field">
                 <GhostSelectTrigger v-bind="field">
                   <GhostSelectValue />
@@ -257,30 +307,30 @@ async function save(event: Event): Promise<void> {
             </GhostSelect>
           </GhostField>
           <div class="new-appointment__times">
-            <GhostField required :invalid="timeError !== ''">
-              <GhostFieldLabel required>Start</GhostFieldLabel>
-              <GhostFieldControl v-slot="field">
-                <GhostInput
-                  v-bind="field"
-                  v-model="form.time"
-                  type="time"
-                  block
-                />
-              </GhostFieldControl>
-              <GhostFieldError v-if="timeError">{{
-                timeError
-              }}</GhostFieldError>
-            </GhostField>
-            <GhostField required>
+            <GhostTimePicker v-model="values.time" name="time">
+              <GhostField name="time">
+                <GhostFieldLabel required>Start</GhostFieldLabel>
+                <GhostFieldControl v-slot="field">
+                  <div class="new-appointment__time">
+                    <GhostTimePickerInput v-bind="field" block />
+                    <GhostTimePickerTrigger aria-label="Show start times" />
+                  </div>
+                  <GhostTimePickerContent :portal-to="portalHost ?? 'body'" />
+                </GhostFieldControl>
+                <GhostFieldError />
+              </GhostField>
+            </GhostTimePicker>
+            <GhostField name="minutes">
               <GhostFieldLabel required>Length in minutes</GhostFieldLabel>
               <GhostFieldControl v-slot="field">
                 <GhostInput
                   v-bind="field"
-                  v-model="form.minutes"
+                  v-model="values.minutes"
                   inputmode="numeric"
                   block
                 />
               </GhostFieldControl>
+              <GhostFieldError />
             </GhostField>
           </div>
           <div class="new-appointment__actions">
@@ -289,7 +339,7 @@ async function save(event: Event): Promise<void> {
             >
             <GhostButton type="submit">Add appointment</GhostButton>
           </div>
-        </form>
+        </GhostForm>
       </GhostDialogContent>
     </GhostDialog>
     <div ref="portalHost" class="ghost-themed-scope" />
@@ -328,6 +378,11 @@ async function save(event: Event): Promise<void> {
   display: grid;
   gap: var(--ghost-space-gap-md, 1rem);
   grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+}
+
+.new-appointment__time {
+  display: flex;
+  gap: var(--ghost-space-gap-sm, 0.5rem);
 }
 
 .new-appointment__actions {
