@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/badge.css": 1100,
+    "@ghostvue/themes:GhostBadge": 1100,
+    "@ghostvue/vue:GhostBadge": 400
+  }
+}

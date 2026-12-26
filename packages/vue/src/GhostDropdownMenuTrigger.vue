@@ -12,6 +12,7 @@ import {
   watch,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import {
   ghostDropdownMenuContextKey,
   resolveDropdownMenuHtmlElement,
@@ -121,6 +122,7 @@ const triggerAttrs = computed(() => {
 
   const base: Record<string, unknown> = {
     ...rest,
+    ...disabledClickGuard(disabled),
     id: triggerId.value,
     'aria-haspopup': 'menu',
     'aria-expanded': String(context.isOpen.value),

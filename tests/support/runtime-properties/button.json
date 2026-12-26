@@ -1,0 +1,7 @@
+{
+  "--ghost-button-background": "Input of the button recipe, read with a fallback and never declared there. Other recipes set it on the buttons they contain, so import order does not matter.",
+  "--ghost-button-border-color": "Input of the button recipe, read with a fallback and never declared there. Other recipes set it on the buttons they contain, so import order does not matter.",
+  "--ghost-button-fill": "Input of the button recipe, read with a fallback and never declared there. Other recipes set it on the buttons they contain, so import order does not matter.",
+  "--ghost-button-foreground": "Input of the button recipe, read with a fallback and never declared there. Other recipes set it on the buttons they contain, so import order does not matter.",
+  "--ghost-button-shadow": "Input of the button recipe, read with a fallback and never declared there. Other recipes set it on the buttons they contain, so import order does not matter."
+}

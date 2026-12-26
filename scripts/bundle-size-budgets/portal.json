@@ -1,0 +1,5 @@
+{
+  "limits": {
+    "@ghostvue/vue:GhostPortal": 900
+  }
+}

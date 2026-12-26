@@ -33,6 +33,7 @@ import {
   type ShallowRef,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import { logGhostCode } from './dev-codes'
 import { useConfigField, usePortalDirection } from './ghost-config-provider'
 import { isFocusable } from './get-tabbable-elements'
@@ -335,7 +336,9 @@ function useButtonPart(
     const customType = attrs['type']
     const customRole = attrs['role']
     const customTabindex = attrs['tabindex']
-    const base: Record<string, unknown> = {}
+    const base: Record<string, unknown> = {
+      ...disabledClickGuard(props.disabled),
+    }
 
     if (isNativeButtonTag.value) {
       base['type'] = customType ?? 'button'

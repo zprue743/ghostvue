@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Design sign-off on the recommended CG1–CG7 decisions at commit 28ae0b6 (28ae0b6efc75f3ad698c84f07fdb3b1180939aa4), recorded by repo admin zprue743 on behalf of Zac on 2026-11-28 in PR #504: https://github.com/zprue743/ghostvue/pull/504#issuecomment-7240055885. Design approval only; not merge approval or release inclusion.'
+  evidence: 'Design sign-off on the recommended CG1–CG7 decisions at commit 28ae0b6 (28ae0b6efc75f3ad698c84f07fdb3b1180939aa4), recorded by repo admin @zprue743 on 2026-11-28 in PR #504: https://github.com/zprue743/ghostvue/pull/504#issuecomment-7240055885. Design approval only; not merge approval or release inclusion.'
 manifests:
   - packages/vue/manifests/ghost-checkbox-group.manifest.json
   - packages/themes/manifests/ghost-checkbox-group.manifest.json
@@ -46,9 +46,9 @@ unresolvedQuestions: []
 
 > [!IMPORTANT]
 > **Status:** Design approved for
-> [#463](https://github.com/zprue743/ghostvue/issues/463). Zac signed off on the
-> recommended [CG1–CG7 decisions](#resolved-decisions) at commit `28ae0b6`. The
-> repo admin `zprue743` recorded the sign-off on his behalf on 2026-11-28 in
+> [#463](https://github.com/zprue743/ghostvue/issues/463). @zprue743 signed off on the
+> recommended [CG1–CG7 decisions](#resolved-decisions) at commit `28ae0b6`,
+> recorded on 2026-11-28 in
 > [PR #504](https://github.com/zprue743/ghostvue/pull/504#issuecomment-7240055885).
 > This is design approval only, not merge approval or release inclusion.
 > Later review findings (group-level invalid state, external form owner,
@@ -1122,9 +1122,9 @@ Themed first, following the component-guide publishing standard:
 
 ## Resolved decisions
 
-Zac signed off on the recommended choice for each of CG1–CG7 at commit
-`28ae0b6` (`28ae0b6efc75f3ad698c84f07fdb3b1180939aa4`). The repo admin
-`zprue743` recorded the sign-off on his behalf on 2026-11-28 in
+@zprue743 signed off on the recommended choice for each of CG1–CG7 at commit
+`28ae0b6` (`28ae0b6efc75f3ad698c84f07fdb3b1180939aa4`),
+recorded on 2026-11-28 in
 [PR #504](https://github.com/zprue743/ghostvue/pull/504#issuecomment-7240055885).
 This is design sign-off only. It is not merge approval or release inclusion.
 Implementation (#467) stays blocked until this approved spec is merged into
@@ -1136,7 +1136,7 @@ Implementation (#467) stays blocked until this approved spec is merged into
    **Accepted cost:** `value` is not compile-time linked to `TValue`.
    **Rejected:** a new `GhostCheckboxGroupItem` (plus a themed twin) with a
    required `value: string`, which would add a second checkbox component and a
-   duplicated themed recipe. _Approved by Zac, 2026-11-28._
+   duplicated themed recipe. _Approved by @zprue743, 2026-11-28._
 2. **CG2: order.** The model keeps stable consumer order: check appends, uncheck
    filters, and untouched entries keep their position. This follows Vue's
    native array `v-model`, `GhostCombobox` `multiple`, and `GhostDataTable` row
@@ -1145,22 +1145,22 @@ Implementation (#467) stays blocked until this approved spec is merged into
    the real checkboxes. The model and `getAll` can therefore differ in order
    (transition rows 4, 7, and 13). **Rejected:** re-sorting the emitted array
    into mounted DOM order, which would make the model depend on mount state.
-   _Approved by Zac, 2026-11-28._
+   _Approved by @zprue743, 2026-11-28._
 3. **CG3: unknown and unmounted values.** Retain them and never emit on
    unregister (as in `GhostCombobox`). **Rejected:** pruning on unregister like
    `GhostRadioGroup`, which risks erasing saved preferences when options are
-   filtered or load late. _Approved by Zac, 2026-11-28._
+   filtered or load late. _Approved by @zprue743, 2026-11-28._
 4. **CG4: select-all.** A documented consumer recipe only. The group adds no
    slot props, so the first release has the smallest surface and the consumer
    keeps owning the enabled option list. **Deferred:** default-slot props
    `{ allSelected, someSelected, setAll(checked) }` are additive and can follow
-   later. _Approved by Zac, 2026-11-28._
+   later. _Approved by @zprue743, 2026-11-28._
 5. **CG5: focus after a focused option unmounts.** Move focus to the next
    enabled member in DOM order, else the previous enabled member. This happens
    only while the group stays mounted and focus is still on `body` after the
    flush (see [Focus behavior](#focus-behavior)). **Rejected:** native behavior
    (focus falls to `body`) plus a documented `focus()` recipe. _Approved by
-   Zac, 2026-11-28._
+   @zprue743, 2026-11-28._
 6. **CG6: naming, invalid, and required mapping.** Name the group with a
    `legend` or `aria-labelledby`, not a `GhostFieldLabel` `for`. `invalid` sets
    root `data-state="invalid"` and root `aria-invalid="true"` (amended after
@@ -1169,13 +1169,13 @@ Implementation (#467) stays blocked until this approved spec is merged into
    There is no group `required`. Descriptions and errors use root
    `aria-describedby`. **Rejected here:** teaching `GhostField` to emit
    `aria-labelledby` for group controls. That belongs to the Field and Fieldset
-   specs (shared with `GhostRadioGroup` and #464). _Approved by Zac,
+   specs (shared with `GhostRadioGroup` and #464). _Approved by @zprue743,
    2026-11-28._
 7. **CG7: package surface.** Ship headless `GhostCheckboxGroup` and
    `useGhostCheckboxGroup` in `@ghostvue/vue`, and a thin themed
    `GhostCheckboxGroup` in `@ghostvue/themes` (stack gap and fieldset reset
    only). **Rejected:** headless-only, with themed layout left to consumer CSS.
-   _Approved by Zac, 2026-11-28._
+   _Approved by @zprue743, 2026-11-28._
 
 ### Post-approval amendments
 

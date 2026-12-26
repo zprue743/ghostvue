@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   collectEmittedTokens,
+  collectSetGhostProperties,
   RUNTIME_GHOST_VARS,
 } from '../support/ghost-tokens'
 
@@ -28,9 +29,6 @@ const packagesDir = resolve(root, 'packages')
 const PENDING_EXAMPLE_DIRS = new Set<string>()
 
 const sourceExtensions = /\.(css|ts|vue)$/
-const declarationPattern = /(--ghost-[a-z0-9-]+)\s*:/g
-// Quoted names cover `setProperty('--ghost-x', …)` and inline style objects.
-const quotedNamePattern = /['"`](--ghost-[a-z0-9-]+)['"`]/g
 const readPattern = /var\(\s*(--ghost-[a-z0-9-]+)/g
 
 function listSourceFiles(dir: string, skipTests: boolean): string[] {
@@ -48,17 +46,6 @@ function listSourceFiles(dir: string, skipTests: boolean): string[] {
     }
   }
   return files
-}
-
-/** Properties a source file declares in CSS or sets by name from script. */
-function collectSetGhostProperties(source: string): Set<string> {
-  const names = new Set<string>()
-  for (const pattern of [declarationPattern, quotedNamePattern]) {
-    for (const match of source.matchAll(pattern)) {
-      if (match[1]) names.add(match[1])
-    }
-  }
-  return names
 }
 
 /**

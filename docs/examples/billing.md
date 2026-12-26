@@ -11,10 +11,15 @@ import {
   GhostToastViewport,
 } from '@ghostvue/themes'
 import BillingWorkspace from '../../apps/docs/showcases/billing-ops/BillingWorkspace.vue'
+import BillingRecovery from '../../apps/docs/showcases/billing-ops/BillingRecovery.vue'
 import { billingLayers, billingScreen } from '../../apps/docs/showcases/catalog'
 
-// Shared with the examples index card (`apps/docs/showcases/catalog.ts`).
-const builtWith = billingScreen.builtWith
+// Shared with the examples index card (`apps/docs/showcases/catalog.ts`). The
+// alert is only in the recovery section, which the headless page leaves out.
+const builtWith = [
+  ...billingScreen.builtWith,
+  { name: 'GhostInlineAlert', slug: 'inline-alert' },
+]
 // Links this page and its headless rebuild from the example toolbar.
 const layers = {
   themed: billingLayers.themed.link,
@@ -31,6 +36,7 @@ const layers = {
   <ExamplePage :built-with="builtWith" :layers="layers">
     <GhostToastProvider>
       <BillingWorkspace />
+      <BillingRecovery />
       <GhostToastViewport />
     </GhostToastProvider>
     <template v-slot:walkthrough>
@@ -48,11 +54,21 @@ const layers = {
 
 <<< @/../apps/docs/showcases/billing-ops/InvoiceInspector.vue [InvoiceInspector.vue]
 
+<<< @/../apps/docs/showcases/billing-ops/InvoiceRefundDialogContent.vue [InvoiceRefundDialogContent.vue]
+
 <<< @/../apps/docs/showcases/billing-ops/invoice-actions.ts [invoice-actions.ts]
 
 <<< @/../apps/docs/showcases/billing-ops/InvoiceCommands.vue [InvoiceCommands.vue]
 
 <<< @/../apps/docs/showcases/billing-ops/invoices.ts [invoices.ts]
+
+<<< @/../apps/docs/showcases/billing-ops/BillingRecovery.vue [BillingRecovery.vue]
+
+<<< @/../apps/docs/showcases/billing-ops/InvoiceEmailDialogContent.vue [InvoiceEmailDialogContent.vue]
+
+<<< @/../apps/docs/showcases/billing-ops/billing-server.ts [billing-server.ts]
+
+<<< @/../apps/docs/showcases/billing-ops/change-problem.ts [change-problem.ts]
 
 <<< @/../apps/docs/showcases/billing-ops/billing-ops.css [billing-ops.css]
 

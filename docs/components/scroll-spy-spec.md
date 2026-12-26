@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved by Zac (admin) on 2026-11-26 for issue #339 / PR #361 open questions (Tab-per-link, optional container, SSR first item, lazy tabindex, vertical RTL logical CSS).'
+  evidence: 'Approved by @zprue743 (admin) on 2026-11-26 for issue #339 / PR #361 open questions (Tab-per-link, optional container, SSR first item, lazy tabindex, vertical RTL logical CSS).'
 manifests:
   - packages/vue/manifests/ghost-scroll-spy.manifest.json
   - packages/vue/manifests/ghost-scroll-spy-list.manifest.json
@@ -490,7 +490,7 @@ After spec approval and implementation:
 
 ## Open architectural questions
 
-Decisions below require **Zac's sign-off** before writing production markup or
+Decisions below require **@zprue743's sign-off** before writing production markup or
 exports:
 
 1. **Tab-per-link vs roving focus (`useRovingFocus`).**

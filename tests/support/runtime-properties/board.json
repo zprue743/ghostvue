@@ -1,0 +1,3 @@
+{
+  "--ghost-board-column-min-width": "Set by the app: minimum column width. The recipe reads it with a fallback and never declares it."
+}
