@@ -417,7 +417,11 @@ function handleReset(): void {
   lastSavedSeats.value = null
 }
 </script>
+```
 
+Its template:
+
+```vue
 <template>
   <GhostForm
     v-slot="{ formErrors, isSubmitting }"
