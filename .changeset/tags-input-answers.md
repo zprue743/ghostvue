@@ -1,6 +1,5 @@
 ---
 '@ghostvue/vue': patch
-'@ghostvue/mcp': patch
 ---
 
 Three fixes in `GhostTagsInput`:

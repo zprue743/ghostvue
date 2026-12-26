@@ -1,6 +1,6 @@
 ---
-'@ghostvue/vue': patch
-'@ghostvue/themes': patch
+'@ghostvue/vue': minor
+'@ghostvue/themes': minor
 ---
 
 Improve `GhostNumberInput`:

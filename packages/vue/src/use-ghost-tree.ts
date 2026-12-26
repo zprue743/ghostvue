@@ -193,35 +193,53 @@ export function useGhostTree(
    * selected ones, then the rest. Uses registration order and logical
    * visibility only, so the server and the hydration render agree: setup (and
    * therefore registration) runs in document order in both.
+   *
+   * Lazy, because the stop is read again for every item that mounts: a caller
+   * that takes the first candidate must not check all the others.
    */
-  function tabStopCandidates(): string[] {
-    const eligible = [...registeredValues.values()].filter(isEligible)
+  function* tabStopCandidates(): Generator<string> {
     const focused = focusedValue.value
-    const selected = eligible.filter((value) => selectedSet.value.has(value))
+    if (focused !== undefined && isEligible(focused)) {
+      yield focused
+    }
+    let hasSelected = false
+    if (selectedValues.value.some((value) => nodes.has(value))) {
+      for (const value of registeredValues.values()) {
+        if (selectedSet.value.has(value) && isEligible(value)) {
+          hasSelected = true
+          yield value
+        }
+      }
+    }
     // Before mount a selected item may simply not have rendered yet (items
     // render one by one during SSR). Withhold the stop rather than giving it
     // to an earlier item that the selected one would later contradict.
     if (
       !mounted.value &&
-      selected.length === 0 &&
+      !hasSelected &&
       selectedValues.value.some((value) => !nodes.has(value))
     ) {
-      return []
+      return
     }
-    return [focused ?? [], selected, eligible].flat().filter(isEligible)
+    for (const value of registeredValues.values()) {
+      if (isEligible(value)) {
+        yield value
+      }
+    }
   }
 
   const tabStopValue = computed<string | undefined>(() => {
     trackReactiveReads(registryVersion)
-    const hidden = hiddenValues.value
-    const focused = focusedValue.value
-    if (focused !== undefined && isEligible(focused) && !hidden.has(focused)) {
-      return focused
+    let first: string | undefined
+    for (const value of tabStopCandidates()) {
+      if (!hiddenValues.value.has(value)) {
+        return value
+      }
+      first ??= value
     }
-    const candidates = tabStopCandidates()
     // With every item hidden, the tree itself is (a closed panel): keep the
     // stop it needs when it is shown again.
-    return candidates.find((value) => !hidden.has(value)) ?? candidates[0]
+    return first
   })
 
   function getElement(value: string | undefined): HTMLElement | null {

@@ -68,7 +68,7 @@ new RuleTester({
             component: 'GhostDialog',
             packageName: '@ghostvue/vue',
             note: 'Use `visible` instead.',
-            docs: 'https://github.com/zprue743/ghostvue/blob/master/docs/components/dialog.md',
+            docs: 'https://ghostvue.dev/components/dialog',
           },
         },
       ],

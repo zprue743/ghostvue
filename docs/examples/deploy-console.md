@@ -22,8 +22,8 @@ const builtWith = deployConsoleScreen.builtWith
     <DeployApp />
     <template v-slot:walkthrough>
       <li>Press <GhostKbd size="sm" keys="tab" /> until the Commands button has focus, then press <GhostKbd size="sm" :keys="['mod', 'k']" /> to open the command palette. The shortcut works anywhere inside the console; outside it, <GhostKbd size="sm" :keys="['mod', 'k']" /> still opens the docs search.</li>
-      <li>Type <code>promote checkout</code> and press <GhostKbd size="sm" keys="enter" />. The rollout bar fills, and a status message says when the release is live.</li>
-      <li>Press <GhostKbd size="sm" :keys="['mod', 'k']" /> again, type <code>edge-gateway staging</code> and press <GhostKbd size="sm" keys="enter" /> to jump to that service. Focus lands on its row in the service tree.</li>
+      <li>Type <code>promote checkout</code>, then press <GhostKbd size="sm" keys="down" /> and <GhostKbd size="sm" keys="enter" />. The rollout bar fills, and a status message says when the release is live.</li>
+      <li>Press <GhostKbd size="sm" :keys="['mod', 'k']" /> again, type <code>edge-gateway staging</code> and press <GhostKbd size="sm" keys="down" /> and <GhostKbd size="sm" keys="enter" /> to jump to that service. Focus lands on its row in the service tree.</li>
       <li>Press <GhostKbd size="sm" :keys="['shift', 'F10']" /> to open the row’s context menu, move with <GhostKbd size="sm" keys="down" />, and press <GhostKbd size="sm" keys="esc" /> to close it. Focus returns to the row.</li>
       <li>Press <GhostKbd size="sm" :keys="['shift', 'tab']" /> to reach the menubar, then use <GhostKbd size="sm" keys="right" /> and <GhostKbd size="sm" keys="down" /> to open the View menu and choose Logs.</li>
     </template>
