@@ -206,7 +206,9 @@ the result of choosing `b`, then `a`.
 - **Disabled** controls submit nothing and never block a submit.
 - **Search text** in a combobox is never submitted. Only a chosen option is.
 - **Reset** restores each control's `default-value`, also under `v-model`.
-  Without one, the control returns to the "Nothing chosen" column.
+  Without one, the control returns to the "Nothing chosen" column. In a `GhostForm` you
+  can also write the starting values in `@reset`: it runs after the controls, so your
+  values stay.
 - `GhostListbox`, `GhostSegmentedControl` and `GhostToggleGroup` have no `name`
   and submit nothing.
 

@@ -960,8 +960,13 @@ where `isResetting` is `activeResetHolds.size > 0`):
      - Otherwise, `apply` synchronously acquires a native hold
        (`const nativeHold = acquireResetSuppression()`), registers settlement
        release via `afterNativeFormResetSettled(event, () => void nextTick(() => releaseResetSuppression(nativeHold)))`,
-       bumps `validationEpoch` and `submitEpoch`, clears pending flags, errors,
-       and tracking sets, and invokes `onReset?.(event)` / emits `reset(event)`.
+       bumps `validationEpoch` and `submitEpoch`, and clears pending flags, errors,
+       and tracking sets.
+     - The same settlement, just before that release, invokes `onReset?.(event)` / emits
+       `reset(event)`. Every child control is back at its own default by then, so the
+       baseline that a consumer writes in `@reset` stays. Until `0.9.0` the event came
+       first, and a control bound with `v-model` but without a `default-value` then
+       replaced that baseline with its empty value.
      - If a consumer calls imperative `form.reset()` from inside `onReset(event)`
        / `@reset` (or before `event` settles), `imperativeHold` releases at the
        microtask `nextTick()` of `GhostForm`'s macrotask while `nativeHold`

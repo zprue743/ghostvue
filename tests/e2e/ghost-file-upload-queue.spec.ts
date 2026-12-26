@@ -89,3 +89,31 @@ playgroundTest(
     )
   },
 )
+
+playgroundTest(
+  'file-upload/upload-queue puts the buttons below the name when there is no room',
+  async ({ page, playgroundUrl }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'file-upload/upload-queue',
+    )
+    const name = preview.getByText('report.pdf', { exact: true })
+    const remove = preview.getByRole('button', { name: 'Remove report.pdf' })
+    const below = async () =>
+      ((await remove.boundingBox())?.y ?? 0) >
+      ((await name.boundingBox())?.y ?? 0) + 40
+    expect(await below()).toBe(false)
+
+    await page.addStyleTag({ content: 'html { font-size: 200% }' })
+    await expect.poll(below).toBe(true)
+    // One line of text, not one letter below the other.
+    expect((await name.boundingBox())?.height).toBeLessThan(50)
+    const card = await preview.getByRole('listitem').nth(1).boundingBox()
+    const button = await remove.boundingBox()
+    expect((button?.x ?? 0) + (button?.width ?? 0)).toBeLessThanOrEqual(
+      (card?.x ?? 0) + (card?.width ?? 0),
+    )
+  },
+)

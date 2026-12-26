@@ -15,6 +15,7 @@ import GhostFieldError from './GhostFieldError.vue'
 import GhostFieldLabel from './GhostFieldLabel.vue'
 import GhostForm from './GhostForm.vue'
 import GhostInput from './GhostInput.vue'
+import GhostNumberInput from './GhostNumberInput.vue'
 import GhostRadioGroup from './GhostRadioGroup.vue'
 import GhostRadioGroupItem from './GhostRadioGroupItem.vue'
 import GhostSelect from './GhostSelect.vue'
@@ -469,6 +470,54 @@ describe('GhostForm', () => {
     expect(document.activeElement).toBe(
       wrapper.get('[data-test="radio-pro"]').element,
     )
+    wrapper.unmount()
+  })
+
+  it('keeps the values that a reset handler writes, after every control went back to its default', async () => {
+    const validate = vi.fn((raw: unknown) => ({ value: raw as object }))
+    const schema: StandardSchemaV1 = {
+      '~standard': { version: 1, vendor: 'test', validate },
+    }
+    const saved = () => ({ name: 'Ada', seats: 25 as number | null })
+    const values = reactive(saved())
+    const seen: string[] = []
+    const wrapper = mount(
+      defineComponent({
+        components: { GhostForm, GhostInput, GhostNumberInput },
+        setup: () => ({
+          schema,
+          values,
+          onReset: () => {
+            seen.push(JSON.stringify(values))
+            Object.assign(values, saved())
+          },
+        }),
+        template: `
+          <GhostForm v-slot="{ isDirty }" :schema="schema" :values="values" validate-on="change" @reset="onReset">
+            <GhostInput v-model="values.name" data-test="name" />
+            <GhostNumberInput v-model="values.seats" aria-label="Seats" />
+            <span data-test="dirty">{{ isDirty }}</span>
+          </GhostForm>
+        `,
+      }),
+      { attachTo: document.body },
+    )
+    await wrapper.get('[data-test="name"]').setValue('Bob')
+    await flushPromises()
+    validate.mockClear()
+
+    ;(wrapper.get('form').element as HTMLFormElement).reset()
+    await waitForFormResetDeferral()
+    await flushPromises()
+
+    // Neither control has a default value, so both were empty first.
+    expect(seen).toEqual(['{"name":"","seats":null}'])
+    expect(values).toEqual(saved())
+    expect(
+      wrapper.get<HTMLInputElement>('[data-test="name"]').element.value,
+    ).toBe('Ada')
+    expect(wrapper.get('[data-test="dirty"]').text()).toBe('false')
+    expect(validate).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 

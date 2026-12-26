@@ -166,6 +166,7 @@ function statusText(file: File): string {
         v-for="{ id, file } in entries"
         :key="id"
         :file="file"
+        class="upload-queue__item"
       >
         <div class="upload-queue__file">
           <span>{{ file.name }}</span>
@@ -209,9 +210,14 @@ function statusText(file: File): string {
   margin: 0;
 }
 
+/* Without room for both, the buttons go below the name. */
+.upload-queue__item {
+  flex-wrap: wrap;
+}
+
 .upload-queue__file {
   display: grid;
-  flex: 1 1 auto;
+  flex: 1 1 6rem;
   gap: var(--ghost-space-gap-xs);
   min-inline-size: 0;
   overflow-wrap: anywhere;
