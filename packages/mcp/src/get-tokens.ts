@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import * as z from 'zod'
 
 import { detailInputSchema, detailOutputSchema } from './contract.js'
-import { GhostvueToolError } from './errors.js'
+import { GhostvueToolError, shorten } from './errors.js'
 import { packageStampSources } from './identity.js'
 import { closestNames } from './names.js'
 import { defineTool, type GhostvueTool } from './tool.js'
@@ -215,10 +215,22 @@ export function createGetTokensTool(
         tokenCount: catalog.tokens.length,
       }
 
+      const inTier = catalog.tokens.filter(
+        (entry) => tier === undefined || entry.tier === tier,
+      )
       if (name !== undefined) {
         const token = catalog.tokens.find((entry) => entry.name === name)
         if (token === undefined) {
-          throw new GhostvueToolError('NOT_FOUND', `No token named ${name}.`)
+          throw new GhostvueToolError(
+            'NOT_FOUND',
+            `No token named ${shorten(name)}.`,
+            {
+              suggestions: closestNames(
+                name,
+                inTier.map((entry) => entry.name),
+              ),
+            },
+          )
         }
         // A tier filter on an exact name is an assertion about that token, so
         // a mismatch is reported like an unknown name rather than as an empty
@@ -238,9 +250,6 @@ export function createGetTokensTool(
         }
       }
 
-      const inTier = catalog.tokens.filter(
-        (entry) => tier === undefined || entry.tier === tier,
-      )
       if (prefix !== undefined) {
         const start = `${prefix}.`
         const matches = inTier.filter((entry) => entry.name.startsWith(start))
