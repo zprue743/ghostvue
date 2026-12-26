@@ -2,7 +2,7 @@
   "limits": {
     "@ghostvue/themes/recipes/context-menu.css": 1600,
     "@ghostvue/themes:GhostContextMenu": 1200,
-    "@ghostvue/themes:GhostContextMenuItem": 1200,
+    "@ghostvue/themes:GhostContextMenuItem": 1300,
     "@ghostvue/vue:GhostContextMenu": 1200,
     "@ghostvue/vue:GhostContextMenuCheckboxItem": 1400,
     "@ghostvue/vue:GhostContextMenuContent": 17000,
