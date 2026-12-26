@@ -29,6 +29,12 @@ importers:
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
+      '@formkit/core':
+        specifier: 2.10.0
+        version: 2.10.0
+      '@formkit/vue':
+        specifier: 2.10.0
+        version: 2.10.0(vue@3.5.45(typescript@6.0.3))
       '@internationalized/date':
         specifier: 3.12.4
         version: 3.12.4
@@ -86,6 +92,9 @@ importers:
       unplugin-vue-components:
         specifier: 32.1.0
         version: 32.1.0(@nuxt/kit@4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.5.1)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.68.5)(vite@8.4.0(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))))(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.68.5)(vite@8.4.0(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))(vue@3.5.45(typescript@6.0.3))
+      vee-validate:
+        specifier: 4.15.1
+        version: 4.15.1(vue@3.5.45(typescript@6.0.3))
       vite:
         specifier: 8.4.0
         version: 8.4.0(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0)
@@ -966,6 +975,38 @@ packages:
 
   '@fontsource/ibm-plex-mono@5.3.0':
     resolution: {integrity: sha512-eTgnZjZEGk1QtD3ZstF+Vclo2HLAni8YMy34/DxllwZvyz1lR/1RF/xTiAquOBO7MvqBx8D2Ig2WCPMVfdZu7Q==}
+
+  '@formkit/core@2.10.0':
+    resolution: {integrity: sha512-84/mhXdC/iSf4prRsTDfG/bMU7NOkEZdLX+HBliIDrTnNwMzh5ePMWxa/aL05VfSkCXN+2f9o6FkMja7c3vPzw==}
+
+  '@formkit/dev@2.10.0':
+    resolution: {integrity: sha512-JXxDtlDsXOvF55NGj4p3PMAFv7GqWxgMxOx55wivPS/UCb7c+r1z3DEoKu68+MRSd4jD47FTO86Vp/u5MA5GIA==}
+
+  '@formkit/i18n@2.10.0':
+    resolution: {integrity: sha512-cR3lgCV4coh2XqHawZ2JJUod37NzWO8kQRu7V9wcqKKpWkqRlfqM3Olkvude/2n8Fmt7MloCkiU/YT2MNfT7QQ==}
+
+  '@formkit/inputs@2.10.0':
+    resolution: {integrity: sha512-13vPsNd2RuLIBfN1+kZk+jGzaQeQQGU3rFjT6fuWDcH7gFtp8avmTtGcLkf8N91qvJcxjv8E8N5JljZlgu3VnQ==}
+
+  '@formkit/observer@2.10.0':
+    resolution: {integrity: sha512-U4zREJ3VvodaqMrmfpBvCM92pYEb5JVeiOZtDtx+Iz+tBrWldOKuU7mS4wXFM1jvvpRawsRNEy0j131Apf0NZA==}
+
+  '@formkit/rules@2.10.0':
+    resolution: {integrity: sha512-+n+ARmLN9YBpXHLzxS6hA9btc0BNHcOMwiISOmyDXKQCxUhWjM12bvLo6imN+feYFXNt9VGhR6Q9YDobevlj+w==}
+
+  '@formkit/themes@2.10.0':
+    resolution: {integrity: sha512-io3FIBJUDvo1IiVM7mfSq3DFZ/EU07Eng3lmNFkBBhVaiaoIv0i615JQrtAVH7x39LSzRl4a6zvZRDwyz9skzQ==}
+
+  '@formkit/utils@2.10.0':
+    resolution: {integrity: sha512-F5jw8juwNZjk2UuHBJ0yn602jFwRFPqu1NyazITX674e64tPRQpsegsf5iT9qWV7wb/yzAJUdEm1Q2wn/08Xig==}
+
+  '@formkit/validation@2.10.0':
+    resolution: {integrity: sha512-y2VLBIdI1zCjeW0KZxMHoAlwSd4OuVWEv5RbqQkE/Z2qu4t3P7Cq7ljxqNj578PAE9y08VALlhHP2MNtj5qTNw==}
+
+  '@formkit/vue@2.10.0':
+    resolution: {integrity: sha512-BIL6lCS1MfvQ5SmQUdQwcN1jV96iLVpkhbQ2bBG9NmrZUSTXo02fnvEqG4JKHIK7vcKQC2O82qjZT0hAddSf8g==}
+    peerDependencies:
+      vue: ^3.4.0
 
   '@hono/node-server@2.1.11':
     resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
@@ -4632,6 +4673,10 @@ packages:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
     engines: {node: '>= 0.8.0'}
 
+  type-fest@4.41.0:
+    resolution: {integrity: sha512-TeTSQ6H5YHvpqVwBRcnLDCBnDOHWYu7IvGbHT6N8AOymcr9PJGjc1GTtiWZTYg0NCgYwvnYWEkVChQAr9bjfwA==}
+    engines: {node: '>=16'}
+
   type-fest@5.10.0:
     resolution: {integrity: sha512-NoSdpq/WEiAg5sjmBkmV/hfxv6HJH4NqPNrqjtSO5CwRmpsDfaf4begxW34KdJykH/l1yHtwBWQkCRdoXO8mPA==}
     engines: {node: '>=20'}
@@ -4921,6 +4966,11 @@ packages:
   vary@1.1.2:
     resolution: {integrity: sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==}
     engines: {node: '>= 0.8'}
+
+  vee-validate@4.15.1:
+    resolution: {integrity: sha512-DkFsiTwEKau8VIxyZBGdO6tOudD+QoUBPuHj3e6QFqmbfCRj1ArmYWue9lEp6jLSWBIw4XPlDLjFIZNLdRAMSg==}
+    peerDependencies:
+      vue: ^3.4.26
 
   verkit@0.5.0:
     resolution: {integrity: sha512-u4J1hr6Y+C/hit34GwL3eIcUf3wngT8TlYUjK7tk0jxydKLAq3sYvifjdTDA6U3KCKRcQCQDGf/srjxfZF3l7g==}
@@ -6063,6 +6113,62 @@ snapshots:
   '@fontsource-variable/schibsted-grotesk@5.3.0': {}
 
   '@fontsource/ibm-plex-mono@5.3.0': {}
+
+  '@formkit/core@2.10.0':
+    dependencies:
+      '@formkit/utils': 2.10.0
+
+  '@formkit/dev@2.10.0':
+    dependencies:
+      '@formkit/core': 2.10.0
+      '@formkit/utils': 2.10.0
+
+  '@formkit/i18n@2.10.0':
+    dependencies:
+      '@formkit/core': 2.10.0
+      '@formkit/utils': 2.10.0
+      '@formkit/validation': 2.10.0
+
+  '@formkit/inputs@2.10.0':
+    dependencies:
+      '@formkit/core': 2.10.0
+      '@formkit/utils': 2.10.0
+
+  '@formkit/observer@2.10.0':
+    dependencies:
+      '@formkit/core': 2.10.0
+      '@formkit/utils': 2.10.0
+
+  '@formkit/rules@2.10.0':
+    dependencies:
+      '@formkit/core': 2.10.0
+      '@formkit/utils': 2.10.0
+      '@formkit/validation': 2.10.0
+
+  '@formkit/themes@2.10.0':
+    dependencies:
+      '@formkit/core': 2.10.0
+
+  '@formkit/utils@2.10.0': {}
+
+  '@formkit/validation@2.10.0':
+    dependencies:
+      '@formkit/core': 2.10.0
+      '@formkit/observer': 2.10.0
+      '@formkit/utils': 2.10.0
+
+  '@formkit/vue@2.10.0(vue@3.5.45(typescript@6.0.3))':
+    dependencies:
+      '@formkit/core': 2.10.0
+      '@formkit/dev': 2.10.0
+      '@formkit/i18n': 2.10.0
+      '@formkit/inputs': 2.10.0
+      '@formkit/observer': 2.10.0
+      '@formkit/rules': 2.10.0
+      '@formkit/themes': 2.10.0
+      '@formkit/utils': 2.10.0
+      '@formkit/validation': 2.10.0
+      vue: 3.5.45(typescript@6.0.3)
 
   '@hono/node-server@2.1.11(hono@4.13.20)':
     dependencies:
@@ -10169,6 +10275,8 @@ snapshots:
     dependencies:
       prelude-ls: 1.2.1
 
+  type-fest@4.41.0: {}
+
   type-fest@5.10.0:
     dependencies:
       tagged-tag: 1.0.0
@@ -10458,6 +10566,12 @@ snapshots:
   validate-npm-package-name@5.0.1: {}
 
   vary@1.1.2: {}
+
+  vee-validate@4.15.1(vue@3.5.45(typescript@6.0.3)):
+    dependencies:
+      '@vue/devtools-api': 7.7.10
+      type-fest: 4.41.0
+      vue: 3.5.45(typescript@6.0.3)
 
   verkit@0.5.0: {}
 
