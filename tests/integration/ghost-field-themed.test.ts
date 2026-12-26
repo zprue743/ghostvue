@@ -43,13 +43,14 @@ describe('themed GhostField', () => {
     async function markupOf(render: () => VNode): Promise<string> {
       const wrapper = mount({ render })
       await flushPromises()
-      const html = wrapper
-        .html()
-        .replace(/<!--.*?-->/g, '')
-        .replace(/(ghost-field-[a-z]+)-[\w-]+/g, '$1')
-        .replace(/\s*(<[^>]+>)\s*/g, '$1')
+      const root = (wrapper.element as Element).cloneNode(true) as Element
       wrapper.unmount()
-      return html
+      const comments = document.createNodeIterator(
+        root,
+        NodeFilter.SHOW_COMMENT,
+      )
+      while (comments.nextNode()) (comments.referenceNode as Comment).remove()
+      return root.outerHTML.replace(/(ghost-field-[a-z]+)-[\w-]+/g, '$1')
     }
 
     const short = await markupOf(() =>
