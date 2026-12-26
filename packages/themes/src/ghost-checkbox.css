@@ -22,9 +22,10 @@
     cursor: pointer;
     display: inline-grid;
     flex: none;
-    /* The size browsers give a form control, in rem: the box is measured in em
-       and has to grow with the text size of the page. */
-    font-size: 0.83333rem;
+    /* The box is measured in em, and browsers give a form control a fixed
+       13.33px. This is the same size from a token, so the box grows with the
+       text size of the page. */
+    font-size: calc(var(--ghost-type-size-md) * 20 / 21);
     /* The box size is in em, so the track sets it here. On ::before it would
        follow the check mark's smaller font size and shrink. */
     grid-template: var(--_ghost-checkbox-box) / var(--_ghost-checkbox-box);
