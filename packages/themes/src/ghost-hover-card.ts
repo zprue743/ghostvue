@@ -31,6 +31,10 @@ const GhostHoverCardComponent = defineComponent({
       type: Boolean,
       default: true,
     },
+    disabled: {
+      type: Boolean,
+      default: false,
+    },
   },
   emits: {
     'update:open': (open: boolean) => typeof open === 'boolean',
@@ -50,6 +54,7 @@ const GhostHoverCardComponent = defineComponent({
           openDelay: props.openDelay,
           closeDelay: props.closeDelay,
           closeOnEscape: props.closeOnEscape,
+          disabled: props.disabled,
           'onUpdate:open': (next: boolean) => {
             emit('update:open', next)
           },
