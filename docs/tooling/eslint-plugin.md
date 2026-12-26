@@ -6,14 +6,18 @@ compares each usage against the component manifests that also drive the
 [component docs](../components/index.md), so people and coding agents get the
 same contract in the editor that the docs describe.
 
-The first release has three rules. They report only what the manifest proves
-wrong, and they skip anything they cannot resolve statically.
+The rules report only what the manifest proves wrong, and they skip anything
+they cannot resolve statically.
 
-| Rule                                                       | Reports                                                                                       |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| [`ghostvue/no-unknown-props`](#no-unknown-props)           | An attribute that is not a declared prop, an attribute of the rendered element, ARIA, or data |
-| [`ghostvue/no-unknown-slots`](#no-unknown-slots)           | Slot content for a slot the component does not declare                                        |
-| [`ghostvue/no-undeclared-v-model`](#no-undeclared-v-model) | `v-model` or `v-model:name` that the component does not declare                               |
+| Rule                                                           | Reports                                                                                       |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [`ghostvue/no-unknown-props`](#no-unknown-props)               | An attribute that is not a declared prop, an attribute of the rendered element, ARIA, or data |
+| [`ghostvue/no-unknown-slots`](#no-unknown-slots)               | Slot content for a slot the component does not declare                                        |
+| [`ghostvue/no-undeclared-v-model`](#no-undeclared-v-model)     | `v-model` or `v-model:name` that the component does not declare                               |
+| [`ghostvue/no-unknown-events`](#no-unknown-events)             | A listener for an event that the component does not emit and no browser sends                 |
+| [`ghostvue/no-invalid-literals`](#no-invalid-literals)         | A literal value that the type of the prop excludes                                            |
+| [`ghostvue/no-deprecated`](#no-deprecated)                     | A deprecated component or prop                                                                |
+| [`ghostvue/require-accessible-name`](#require-accessible-name) | A button without text or label, and a component that needs a label and has none               |
 
 ## Setup
 
@@ -37,7 +41,8 @@ export default [
 ```
 
 `configs.recommended` registers the plugin under the `ghostvue` namespace and
-enables all three rules as errors for `**/*.vue`.
+enables every rule for `**/*.vue`. All are errors except `no-deprecated`, which
+warns, because deprecated API still works.
 
 ### Contract checks only
 
@@ -205,7 +210,8 @@ component may accept those attributes as props.
 A prop that only the themed component has gets its own message, which names
 `@ghostvue/themes` as the package to import from.
 
-The rule does not check value types; use `vue-tsc` for that.
+The rule does not check values. [`no-invalid-literals`](#no-invalid-literals)
+checks literal ones; use `vue-tsc` for the rest.
 
 ## no-unknown-slots
 
@@ -257,21 +263,133 @@ import { GhostDialog } from '@ghostvue/themes'
 Dynamic arguments (`v-model:[name]`) are skipped. Modifiers and value types
 are not checked.
 
+## no-unknown-events
+
+Reports `@name` when the component does not emit that event and no browser
+sends it. A listener for an event that a component does not declare goes to the
+element it renders, so native events such as `@click` are always accepted.
+
+```vue
+<script setup lang="ts">
+import { GhostButton, GhostDialog } from '@ghostvue/themes'
+</script>
+
+<template>
+  <!-- Error: GhostDialog emits update:open. -->
+  <GhostDialog @open-change="save" />
+
+  <!-- Error: native event names are lowercase, so this never fires. -->
+  <GhostButton @keyDown="save">Save</GhostButton>
+
+  <!-- OK -->
+  <GhostDialog @update:open="save" />
+  <GhostButton @click="save" @keydown.enter="save">Save</GhostButton>
+</template>
+```
+
+Camel case and kebab case are the same event, as in Vue. Skipped:
+`v-on="object"`, dynamic names (`@[name]`), `@vue:mounted` and the other vnode
+hooks, and an element with a bound `:as` or an `as` that names a component. If
+you listen for a custom DOM event that bubbles up from your own content, put
+the listener on that content or disable the rule for the line.
+
+## no-invalid-literals
+
+Reports a value written in the template that the type of the prop excludes.
+
+```vue
+<script setup lang="ts">
+import { GhostButton, GhostProgress } from '@ghostvue/themes'
+</script>
+
+<template>
+  <!-- Error: accepted are 'solid', 'soft', 'outline' and 'ghost'. -->
+  <GhostButton variant="primary">Save</GhostButton>
+
+  <!-- Error: this passes the string "false", which disables the button. -->
+  <GhostButton disabled="false">Save</GhostButton>
+
+  <!-- Error: this passes the string "50". Write :max="50". -->
+  <GhostProgress max="50" aria-label="Upload" />
+
+  <!-- OK -->
+  <GhostButton variant="soft" :disabled="false">Save</GhostButton>
+</template>
+```
+
+It checks props whose type consists of literals, `boolean` and `number`, also
+through a named type such as `GhostButtonType`. The value has to be in the
+template itself: `size="lg"`, `:size="'lg'"` or `:loading="true"`. Variables,
+conditions, template strings with expressions, `null`, `undefined` and spreads
+are left to `vue-tsc`.
+
+## no-deprecated
+
+Reports a component whose manifest status is `deprecated`, and a deprecated
+prop set as an attribute, with `v-bind:name` or with `v-model:name`. The
+message quotes the description from the manifest, which names the replacement.
+See the [deprecation process](../standards/component-stability.md#deprecation).
+
+This version of GhostVue deprecates nothing, so the rule reports nothing until
+a release does.
+
+## require-accessible-name
+
+Reports a button that a screen reader can announce only as "button", and a
+component that needs a label and has none.
+
+```vue
+<script setup lang="ts">
+import { GhostButton, GhostMeter } from '@ghostvue/themes'
+</script>
+
+<template>
+  <!-- Error: nothing names this button. -->
+  <GhostButton icon-only><svg viewBox="0 0 16 16" /></GhostButton>
+
+  <!-- Error: "94%" of what? -->
+  <GhostMeter :value="94" />
+
+  <!-- OK -->
+  <GhostButton icon-only aria-label="Save">
+    <svg viewBox="0 0 16 16" />
+  </GhostButton>
+  <GhostMeter :value="94" aria-label="Disk space used" />
+</template>
+```
+
+- **Buttons:** `GhostButton`, and `GhostCopyButton` with `icon-only`. Text,
+  `aria-label`, `aria-labelledby`, `title`, the `alt` of an image and a
+  `<label>` around the button count as a name. Content with
+  `aria-hidden="true"` does not.
+- **Components that need `aria-label` or `aria-labelledby`:**
+  `GhostAvatarGroup`, `GhostBoard`, `GhostCarousel`, `GhostDataGrid`,
+  `GhostGantt`, `GhostListbox`, `GhostMeter`, `GhostQueryBuilder`,
+  `GhostScheduler`, `GhostSplitterHandle` and `GhostTagGroup`. They also log a
+  [development warning](../warnings.md) at runtime.
+
+The rule stays silent when something it cannot read may supply the name: a
+`v-bind` spread, a dynamic argument, an expression, a `<slot>`, `v-html`, a
+button with an `id` that a `<label for>` can point to, or a component in the
+button other than `GhostIcon`. `<GhostButton icon-only><SaveIcon /></GhostButton>`
+is therefore not reported, because `SaveIcon` may render its own text. The
+development warning [`GHOST161`](../warnings.md#ghost161) covers that case.
+
 ## Limitations
 
 - **Static evidence only.** The rules never report a name they cannot
   resolve. A missing report is not proof that a usage is correct.
-- **No type checking.** Prop value types, slot props, and model types belong to
-  `vue-tsc`.
-- **No accessible-name checks.** Rules do not infer whether, for example, an
-  icon-only button has an accessible name. Follow each component's
-  accessibility section in the [component docs](../components/index.md).
-- **No deprecation or event checks.** Deprecated APIs, emitted events, and
-  broader dynamic analysis are out of scope for this release.
+- **No type checking.** Apart from literals in the template, prop values, slot
+  props, model types and event payloads belong to `vue-tsc`.
+- **Not an accessibility check.** `require-accessible-name` finds names that are
+  missing in the template. It does not judge whether a name is good, and it
+  does not check other requirements. Follow each component's accessibility
+  section in the [component docs](../components/index.md).
 - **Contract source.** Contracts are compiled from the manifests at build time,
   so a plugin version describes the components released with it. Keep
   `@ghostvue/eslint-plugin` on the same version as `@ghostvue/vue` and
   `@ghostvue/themes`.
 
 Each diagnostic names the component, the package it was imported from, the
-declared props, slots, or models, and links to that component's docs page.
+accepted props, slots, models, events or values where there are any, and links
+to that component's docs page.

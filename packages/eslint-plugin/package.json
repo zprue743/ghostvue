@@ -2,7 +2,7 @@
   "name": "@ghostvue/eslint-plugin",
   "version": "0.8.0",
   "private": true,
-  "description": "ESLint rules that check GhostVue component props, slots, and v-model bindings in Vue templates against the component manifests.",
+  "description": "ESLint rules that check GhostVue component props, slots, events, v-model bindings and accessible names in Vue templates against the component manifests.",
   "license": "MIT",
   "repository": {
     "type": "git",

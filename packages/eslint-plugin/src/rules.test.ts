@@ -684,3 +684,284 @@ new RuleTester().run('parser requirement', rules['no-unknown-props'], {
     },
   ],
 })
+
+ruleTester.run('no-unknown-events', rules['no-unknown-events'], {
+  valid: [
+    // Declared events and model updates, in camel and kebab case.
+    {
+      filename,
+      code: sfc(
+        "import { GhostListbox, GhostDialog, GhostSplitter } from '@ghostvue/themes'",
+        '<GhostListbox @update:modelValue="a" @update:model-value="b" /><GhostDialog @update:open="c" /><GhostSplitter @resize-end="d" @resizeEnd="e" />',
+      ),
+    },
+    // Native events reach the element, and Vue calls its own vnode hooks.
+    {
+      filename,
+      code: sfc(
+        headlessButton,
+        '<GhostButton @click="a" @keydown.enter.prevent="b" @pointerdown.capture="c" @focusin="d" @vue:mounted="e" />',
+      ),
+    },
+    // The field that a mention input renders emits these.
+    {
+      filename,
+      code: sfc(
+        "import { GhostMentionInput } from '@ghostvue/vue'",
+        '<GhostMentionInput @update:model-value="a" @submit="b" />',
+      ),
+    },
+    // No static name, or a component from `as` that may emit anything.
+    {
+      filename,
+      code: sfc(
+        "import { GhostLink } from '@ghostvue/vue'",
+        '<GhostLink v-on="listeners" @[name]="a" /><GhostLink as="RouterLink" @navigate="b" /><GhostLink :as="Custom" @navigate="c" />',
+      ),
+    },
+    {
+      filename,
+      code: sfc(
+        "import { Other } from './other'",
+        '<Other @value-change="a" />',
+      ),
+    },
+  ],
+  invalid: [
+    {
+      filename,
+      code: sfc(
+        "import { GhostDialog } from '@ghostvue/themes'",
+        '<GhostDialog @open-change="a" />',
+      ),
+      errors: [
+        {
+          messageId: 'unknownEvent',
+          data: {
+            name: 'open-change',
+            component: 'GhostDialog',
+            packageName: '@ghostvue/themes',
+            events: 'update:open',
+            docs: 'https://github.com/zprue743/ghostvue/blob/master/docs/components/dialog.md',
+          },
+        },
+      ],
+    },
+    // Vue listens for `key-down`, which no browser sends.
+    {
+      filename,
+      code: sfc(headlessButton, '<GhostButton @keyDown="a">Go</GhostButton>'),
+      errors: [
+        {
+          messageId: 'nativeEventCase',
+          data: { name: 'keyDown', native: 'keydown' },
+        },
+      ],
+    },
+    {
+      filename,
+      code: sfc(
+        "import { GhostListbox } from '@ghostvue/vue'",
+        '<GhostListbox @update:value="a" />',
+      ),
+      errors: [{ messageId: 'unknownEvent' }],
+    },
+  ],
+})
+
+ruleTester.run('no-invalid-literals', rules['no-invalid-literals'], {
+  valid: [
+    {
+      filename,
+      code: sfc(
+        themedButton,
+        '<GhostButton variant="soft" :size="\'lg\'" type="submit" :loading="true" />',
+      ),
+    },
+    // Vue turns these three spellings into `true`.
+    {
+      filename,
+      code: sfc(
+        themedButton,
+        '<GhostButton disabled /><GhostButton disabled="" /><GhostButton icon-only="icon-only" />',
+      ),
+    },
+    // No literal to check, and types that hold more than literals.
+    {
+      filename,
+      code: sfc(
+        "import { GhostButton, GhostInput, GhostSelect } from '@ghostvue/themes'",
+        '<GhostButton :variant="kind" :size="wide ? \'xl\' : \'lg\'" :tone="`${tone}`" v-bind="attrs" :[name]="\'x\'" /><GhostInput model-value="any text" /><GhostSelect :model-value="4" />',
+      ),
+    },
+    {
+      filename,
+      code: sfc(
+        themedButton,
+        '<GhostButton :type="undefined" :variant="null" :size.attr="\'xl\'" />',
+      ),
+    },
+  ],
+  invalid: [
+    {
+      filename,
+      code: sfc(themedButton, '<GhostButton variant="primary" />'),
+      errors: [
+        {
+          messageId: 'invalidLiteral',
+          data: {
+            value: "'primary'",
+            name: 'variant',
+            component: 'GhostButton',
+            packageName: '@ghostvue/themes',
+            values: "'solid' | 'soft' | 'outline' | 'ghost'",
+            docs: BUTTON_DOCS,
+          },
+        },
+      ],
+    },
+    // A named type such as GhostButtonType, bound and as a template string.
+    {
+      filename,
+      code: sfc(
+        headlessButton,
+        '<GhostButton :type="\'link\'" /><GhostButton :type="`link`" />',
+      ),
+      errors: [
+        { messageId: 'invalidLiteral' },
+        { messageId: 'invalidLiteral' },
+      ],
+    },
+    // The string "false" is truthy, so this button is disabled.
+    {
+      filename,
+      code: sfc(headlessButton, '<GhostButton disabled="false" />'),
+      errors: [
+        {
+          messageId: 'stringLiteral',
+          data: {
+            value: 'false',
+            name: 'disabled',
+            component: 'GhostButton',
+            packageName: '@ghostvue/vue',
+            values: 'boolean',
+            docs: BUTTON_DOCS,
+          },
+        },
+      ],
+    },
+    {
+      filename,
+      code: sfc(
+        "import { GhostProgress } from '@ghostvue/vue'",
+        '<GhostProgress max="50" />',
+      ),
+      errors: [{ messageId: 'stringLiteral' }],
+    },
+    // An attribute without a value is an empty string.
+    {
+      filename,
+      code: sfc(themedButton, '<GhostButton size />'),
+      errors: [{ messageId: 'invalidLiteral' }],
+    },
+  ],
+})
+
+ruleTester.run('require-accessible-name', rules['require-accessible-name'], {
+  valid: [
+    // Every way to name an icon-only button.
+    ...[
+      '<GhostButton icon-only aria-label="Save"><svg /></GhostButton>',
+      '<GhostButton icon-only :aria-label="label"><svg /></GhostButton>',
+      '<GhostButton icon-only aria-labelledby="save"><svg /></GhostButton>',
+      '<GhostButton icon-only title="Save"><svg /></GhostButton>',
+      '<GhostButton icon-only><svg aria-label="Save" /></GhostButton>',
+      '<GhostButton icon-only><svg><title>Save</title></svg></GhostButton>',
+      '<GhostButton icon-only><img src="a.svg" alt="Save"></GhostButton>',
+      '<GhostButton icon-only><svg /><GhostVisuallyHidden>Save</GhostVisuallyHidden></GhostButton>',
+      '<label>Save <GhostButton icon-only><svg /></GhostButton></label>',
+      '<label for="save">Save</label><GhostButton id="save" icon-only><svg /></GhostButton>',
+      '<GhostButton>Save</GhostButton>',
+      '<GhostButton>{{ label }}</GhostButton>',
+    ].map((template) => ({
+      filename,
+      code: sfc(
+        "import { GhostButton, GhostVisuallyHidden } from '@ghostvue/themes'",
+        template,
+      ),
+    })),
+    // Names that may come from a spread, a slot, a directive or another
+    // component, and a button that assistive technology never reaches.
+    ...[
+      '<GhostButton icon-only v-bind="attrs"><svg /></GhostButton>',
+      '<GhostButton icon-only :[name]="value"><svg /></GhostButton>',
+      '<GhostButton icon-only><slot /></GhostButton>',
+      '<GhostButton icon-only><template #default><slot name="icon" /></template></GhostButton>',
+      '<GhostButton icon-only><SaveIcon /></GhostButton>',
+      '<GhostButton icon-only><component :is="icon" /></GhostButton>',
+      '<GhostButton icon-only><svg v-html="icon" /></GhostButton>',
+      '<GhostButton icon-only><span v-bind="attrs" /></GhostButton>',
+      '<GhostButton icon-only aria-hidden="true"><svg /></GhostButton>',
+      '<div aria-hidden="true"><GhostButton icon-only><svg /></GhostButton></div>',
+    ].map((template) => ({ filename, code: sfc(themedButton, template) })),
+    {
+      filename,
+      code: sfc(
+        "import { GhostCopyButton, GhostMeter, GhostSplitterHandle } from '@ghostvue/themes'",
+        '<GhostCopyButton text="a" /><GhostCopyButton text="a" :icon-only="small" /><GhostCopyButton text="a" icon-only>Copy</GhostCopyButton><GhostMeter :value="4" aria-labelledby="usage" /><GhostMeter v-bind="attrs" /><GhostSplitterHandle title="Sidebar width" />',
+      ),
+    },
+  ],
+  invalid: [
+    ...[
+      '<GhostButton icon-only><svg /></GhostButton>',
+      '<GhostButton icon-only><svg aria-hidden="true"><title>Save</title></svg></GhostButton>',
+      '<GhostButton icon-only aria-label=" "><img src="a.svg" alt=""></GhostButton>',
+      '<GhostButton :icon-only="true"><GhostIcon path="M0 0" /></GhostButton>',
+      '<GhostButton icon-only><i class="save" /></GhostButton>',
+      '<GhostButton icon-only><template #default><svg /></template></GhostButton>',
+      '<GhostButton />',
+    ].map((template) => ({
+      filename,
+      code: sfc(
+        "import { GhostButton, GhostIcon } from '@ghostvue/themes'",
+        template,
+      ),
+      errors: [
+        {
+          messageId: 'unnamedButton',
+          data: {
+            component: 'GhostButton',
+            packageName: '@ghostvue/themes',
+            docs: BUTTON_DOCS,
+          },
+        },
+      ],
+    })),
+    {
+      filename,
+      code: sfc(
+        "import { GhostCopyButton } from '@ghostvue/themes'",
+        '<GhostCopyButton text="a" icon-only />',
+      ),
+      errors: [{ messageId: 'unnamedButton' }],
+    },
+    {
+      filename,
+      code: sfc(
+        "import { GhostMeter } from '@ghostvue/vue'",
+        '<GhostMeter :value="4" />',
+      ),
+      errors: [
+        {
+          messageId: 'unnamedComponent',
+          data: {
+            component: 'GhostMeter',
+            packageName: '@ghostvue/vue',
+            docs: 'https://github.com/zprue743/ghostvue/blob/master/docs/components/meter.md',
+          },
+        },
+      ],
+    },
+  ],
+})

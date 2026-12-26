@@ -120,8 +120,8 @@ tarballs with npm into consumer projects outside the monorepo, copied from
 - `@ghostvue/nuxt`: a Nuxt app that uses only module auto-imports. The headless
   default is built and server-rendered; the themed opt-in must resolve tags to
   `@ghostvue/themes`.
-- `@ghostvue/eslint-plugin`: ESLint flags an invalid `Ghost*` usage with all
-  three rules and passes a valid one.
+- `@ghostvue/eslint-plugin`: ESLint flags an invalid `Ghost*` usage with the
+  prop, slot and `v-model` rules and passes a valid one.
 
 Third-party consumer dependencies are pinned to the workspace's own versions,
 so the check needs the npm registry but no credentials.
