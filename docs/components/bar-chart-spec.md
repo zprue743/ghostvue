@@ -52,12 +52,12 @@ unresolvedQuestions: []
 > positions follow the label font size, and the geometry variables also take
 > `rem`. See [Text size](#bar-chart-text-size).
 
-> **Additions (approved 2026-12-25, not implemented):** grouped and percent
-> layouts, value labels, reference lines and bands, a legend that hides series,
-> linked charts and image export. See
+> **Additions (approved 2026-12-25, implemented except for image export):**
+> grouped and percent layouts, value labels, reference lines and bands, a legend
+> that hides series, linked charts and image export. See
 > [0.9.0 additions](#bar-chart-additions).
 
-> **Amendment (approved 2026-12-25, not implemented):** an opt-in stylesheet,
+> **Amendment (approved 2026-12-25, implemented):** an opt-in stylesheet,
 > `recipes/bar-chart.css`, makes a chart match its theme without
 > copied example CSS. See the
 > [themed recipe amendment](#bar-chart-themed-recipe-amendment).
@@ -753,10 +753,10 @@ of any implementation.
 ## Themed recipe amendment (approved) {#bar-chart-themed-recipe-amendment}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25, not built yet.** This is design approval only
+> **Approved by @zprue743 on 2026-12-25, implemented.** This is design approval only
 > and not merge approval of any implementation.
 
-`recipes/bar-chart.css`, which will ship in `@ghostvue/themes`, is an opt-in stylesheet
+`recipes/bar-chart.css` in `@ghostvue/themes` is an opt-in stylesheet
 with the contract of the line chart's
 [themed recipe amendment](/specs/line-chart#line-chart-themed-recipe-amendment), which
 also names the parts that are specific to bars: the scope `[data-ghost-bar-chart]`, the
@@ -766,7 +766,8 @@ plot height in `--ghost-bar-chart-plot-height`, and the number of rows in
 ## 0.9.0 additions (approved) {#bar-chart-additions}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25, not built yet.** The text merged in
+> **Approved by @zprue743 on 2026-12-25, implemented except for
+> image export.** The text merged in
 > [PR #1099](https://github.com/zprue743/ghostvue/pull/1099), after an independent review, is accepted as
 > written, with decisions B10 to B14. Where it differs from the [non-goals](#non-goals)
 > and decisions above, this section applies. This is design approval only and not
