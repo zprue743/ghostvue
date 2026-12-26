@@ -311,7 +311,15 @@
             color: SelectedItemText;
             border-block-end-color: CanvasText;
 
-            & :where(button, input, select, textarea, a[href], [tabindex]) {
+            /* The checkbox and the radio paint their marks in system colors, and
+               `auto` would put a plate of the canvas color behind them. */
+            &
+              :where(
+                :is(button, input, select, textarea, a[href], [tabindex]):not(
+                  .ghost-checkbox,
+                  .ghost-radio-group-item
+                )
+              ) {
               forced-color-adjust: auto;
             }
 
