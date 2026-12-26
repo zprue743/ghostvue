@@ -285,6 +285,53 @@ starts without one.
 login while you are on the board; focus still returns to Fix login, at its new
 position.
 
+## Show one set of issues in several views {#several-views}
+
+The example below goes one step further: the same issues in a chart, on a board
+and in a schedule, with Back and Forward between them. GhostVue has no
+component or composable for this. The page is about 100 lines of its own, and
+the rules in them are what matters.
+
+<GhostExample id="board/one-issue-several-views" />
+
+Focus a bar of the chart and press `Enter`, then press **Show in schedule** on
+the card. Press **Back** twice to return the same way.
+
+1. **The address holds the view, the filter and the issue's ID.** The selection
+   and the scroll position go into the history entry instead: they are for the
+   way back, and not for a person who gets the link.
+2. **Issues are found by ID.** Two issues here are called Fix login, and
+   **Rename and move the issue** changes the title and the place of the open
+   one. Back still returns to it.
+3. **Restore in this order:** the filter, the issues, the view, the selection,
+   then focus, after one `nextTick()`. `focusPoint`, `focusCard` and
+   `focusTask` each take the ID, scroll to it, and return `false` when it is
+   not there.
+4. **Ignore late answers.** All issues take longer to load here than your own.
+   Choose **All issues** and then **My issues** at once: the first answer comes
+   last, and the page drops it.
+5. **Focus always has a place to go:** the issue; the button that shows it, when
+   the filter hides it; or the heading of the view, when the issue is gone. The
+   heading refers to the message with `aria-describedby`, so that the two are
+   read together.
+6. **Name the filter that hides an issue,** and offer to show it. Do not change
+   the filter on your own.
+7. **Say the same for a removed and a restricted issue.** A different message
+   would tell that the restricted one exists.
+8. **An open issue comes before the old scroll position.** The position is only
+   restored when focus goes to the heading.
+
+### Use the browser's history {#browser-history}
+
+The example keeps a history in memory, so that it does not change the address of
+this page. Its `history` prop takes another one. This one uses the browser's:
+
+<<< @/../apps/playground/src/issue-history.ts
+
+A router such as Vue Router changes the address itself, and only after the call
+has returned. Load the issues in a watcher of its route there. The rules stay
+the same.
+
 ## Open Move to… from an app menu {#open-move}
 
 `openMove(id, initial?)` on the template ref opens Move to… as the card's

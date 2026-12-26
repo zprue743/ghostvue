@@ -76,6 +76,12 @@ export interface GhostHoverCardProps {
    * @default true
    */
   closeOnEscape?: boolean
+  /**
+   * Keeps pointer and focus from opening the card, and closes an open one
+   * without waiting for `closeDelay`. The triggers themselves keep working.
+   * @default false
+   */
+  disabled?: boolean
 }
 
 /** Props passed to the {@link GhostHoverCard} default slot. */

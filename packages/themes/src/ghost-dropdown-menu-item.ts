@@ -8,6 +8,9 @@ import {
 
 import type { GhostThemedPolymorphicComponent } from './themed-component'
 
+/** Color of the text. `danger` is for an item that deletes or cannot be undone. Omitting it selects `neutral`. */
+export type GhostDropdownMenuItemTone = 'neutral' | 'danger'
+
 const GhostDropdownMenuItemComponent = defineComponent({
   name: 'GhostDropdownMenuItem',
   inheritAttrs: false,
@@ -23,6 +26,10 @@ const GhostDropdownMenuItemComponent = defineComponent({
     disabled: {
       type: Boolean,
       default: false,
+    },
+    tone: {
+      type: String as PropType<GhostDropdownMenuItemTone>,
+      default: 'neutral',
     },
   },
   emits: {
@@ -51,6 +58,9 @@ const GhostDropdownMenuItemComponent = defineComponent({
           ref: inner,
           as: props.as,
           disabled: props.disabled,
+          // Always a key: Vue does not see the first attribute that is added to
+          // an item without any, so a later change of `tone` would be lost.
+          'data-tone': props.tone === 'danger' ? 'danger' : attrs['data-tone'],
           onSelect: (event: Event) => {
             emit('select', event)
           },

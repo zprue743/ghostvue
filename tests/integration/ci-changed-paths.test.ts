@@ -1,6 +1,6 @@
 /** @vitest-environment node */
 
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import {
   mkdirSync,
   mkdtempSync,
@@ -350,6 +350,166 @@ describe('ci-changed-paths classifier', () => {
       })
     })
 
+    describe('pull requests that only edit Vitest files', () => {
+      const edited = 'tests/integration/component-styling-hooks.test.ts'
+
+      function classifyEdit(
+        files: string[],
+        {
+          eventName = 'pull_request',
+          deleted = [],
+        }: { eventName?: string; deleted?: string[] } = {},
+      ) {
+        return classifyChangedPaths({
+          eventName,
+          files,
+          readAtBase: () => 'before',
+          readAtHead: (file) => (deleted.includes(file) ? null : 'after'),
+        })
+      }
+
+      it('skips the browser jobs and nothing else', () => {
+        const result = classifyEdit([
+          edited,
+          'packages/vue/src/GhostButton.test.ts',
+        ])
+        expect(result.runBrowser).toBe(false)
+        expect(result.runCrossBrowser).toBe(false)
+        expect(result.skipHeavy).toBe(false)
+        expect(result.runNuxt).toBe(true)
+      })
+
+      it.each([
+        ['component code', 'packages/vue/src/GhostButton.vue'],
+        ['a shared helper', 'tests/support/shared-source-files.ts'],
+        ['a helper next to the tests', 'tests/integration/workflow-text.ts'],
+        ['the runner configuration', 'vitest.config.ts'],
+        ['a browser spec', 'tests/e2e/button.spec.ts'],
+        ['a Vitest file among the browser specs', 'tests/e2e/button.test.ts'],
+        ['a Nuxt browser file', 'tests/nuxt/fixture.test.ts'],
+        ['a fixture', 'tests/fixtures/example.test.ts'],
+        ['a changeset', '.changeset/some-change.md'],
+        ['an unknown path', 'somewhere/new.test.ts'],
+      ])('runs the browser jobs when %s changes too', (_, file) => {
+        expect(classifyEdit([edited, file]).runBrowser).toBe(true)
+        expect(classifyEdit([file]).runBrowser).toBe(true)
+      })
+
+      it('runs the browser jobs when a file was deleted or moved', () => {
+        expect(classifyEdit([edited], { deleted: [edited] }).runBrowser).toBe(
+          true,
+        )
+      })
+
+      it('runs the browser jobs when the files cannot be read', () => {
+        const result = classifyChangedPaths({
+          eventName: 'pull_request',
+          files: [edited],
+        })
+        expect(result.runBrowser).toBe(true)
+      })
+
+      it.each(['push', 'merge_group', 'schedule'])(
+        'runs the browser jobs on %s',
+        (eventName) => {
+          expect(classifyEdit([edited], { eventName }).runBrowser).toBe(true)
+        },
+      )
+
+      it('runs the browser jobs for an empty diff', () => {
+        expect(classifyEdit([]).runBrowser).toBe(true)
+      })
+
+      it('skips them when a prose page changes too', () => {
+        const result = classifyEdit([edited, 'docs/philosophy.md'])
+        expect(result.runBrowser).toBe(false)
+        expect(result.skipHeavy).toBe(false)
+      })
+
+      it('holds because nothing outside Vitest reads a test file', () => {
+        const { stdout } = spawnSync(
+          'git',
+          [
+            'grep',
+            '-lE',
+            `(from|import|require)\\b.*['"][^'"]*\\.test(\\.[jt]s)?['"]`,
+            '--',
+            '*.ts',
+            '*.js',
+            '*.mjs',
+            '*.vue',
+            '*.md',
+            ':!*.test.ts',
+            ':!*.test.mjs',
+          ],
+          { cwd: repositoryRoot, encoding: 'utf8' },
+        )
+        expect(stdout).toBe('')
+      })
+    })
+
+    describe('pull requests that record a spec approval', () => {
+      const spec = 'docs/components/tabs-spec.md'
+      const manifest = 'packages/vue/manifests/ghost-tabs.manifest.json'
+      const before = {
+        name: 'GhostTabs',
+        props: [],
+        spec: { path: spec, status: 'proposed', evidence: 'Proposed.' },
+      }
+
+      function classifyManifest(
+        after: string | null,
+        {
+          file = manifest,
+          base = JSON.stringify(before),
+        }: { file?: string; base?: string | null } = {},
+      ) {
+        return classifyChangedPaths({
+          eventName: 'pull_request',
+          files: [spec, file],
+          readAtBase: (path) => (path === file ? base : '# Tabs\n'),
+          readAtHead: (path) => (path === file ? after : '# Tabs\n'),
+        })
+      }
+      const approved = JSON.stringify({
+        ...before,
+        spec: { path: spec, status: 'approved', evidence: 'Approved.' },
+      })
+
+      it('skips the browser jobs and keeps every other check', () => {
+        const result = classifyManifest(approved)
+        expect(result.runBrowser).toBe(false)
+        expect(result.runCrossBrowser).toBe(false)
+        expect(result.skipHeavy).toBe(false)
+      })
+
+      it.each([
+        ['another field changes', JSON.stringify({ ...before, props: ['a'] })],
+        [
+          'the spec path changes',
+          JSON.stringify({ ...before, spec: { ...before.spec, path: 'x' } }),
+        ],
+        [
+          'the spec gains a field',
+          JSON.stringify({ ...before, spec: { ...before.spec, extra: 1 } }),
+        ],
+        ['the manifest is deleted', null],
+        ['the manifest is not JSON', '{'],
+        ['the manifest holds no object', 'null'],
+      ])('runs the browser jobs when %s', (_, after) => {
+        expect(classifyManifest(after).runBrowser).toBe(true)
+      })
+
+      it('runs the browser jobs for a new manifest and for other JSON', () => {
+        expect(classifyManifest(approved, { base: null }).runBrowser).toBe(true)
+        expect(
+          classifyManifest(approved, {
+            file: 'packages/vue/registry/tabs.registry.json',
+          }).runBrowser,
+        ).toBe(true)
+      })
+    })
+
     it('enables full scaffold verification only on scaffold changes or schedule', () => {
       expect(
         classifyChangedPaths({
@@ -494,9 +654,17 @@ describe('ci-changed-paths classifier', () => {
       expect(liveOutput).toContain('skip_heavy=false')
       expect(liveOutput).toContain('e2e_scope=docs')
       expect(liveOutput).toContain('run_nuxt=false')
+      expect(liveOutput).toContain('run_browser=true')
       expect(liveOutput).toContain('run_cross_browser=false')
       expect(liveOutput).toContain('run_node24=false')
       expect(liveOutput).toContain('run_full_scaffold=false')
+
+      const testFile = 'tests/integration/one.test.ts'
+      const testBaseSha = commitFile(repoDir, testFile, '// before\n')
+      commitFile(repoDir, testFile, '// after\n')
+      expect(runClassifierCli(repoDir, testBaseSha)).toContain(
+        'run_browser=false',
+      )
 
       const scheduleOutput = runClassifierCli(repoDir, execBaseSha, 'schedule')
       expect(scheduleOutput).toContain('skip_heavy=false')

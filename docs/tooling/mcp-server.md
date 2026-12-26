@@ -638,8 +638,8 @@ content block is the JSON error envelope from
 }
 ```
 
-`data.suggestions` lists up to five close values to send instead. `get_doc`
-fills it, and it is absent when nothing is close.
+`data.suggestions` lists up to five close values to send instead: component
+names, example ids, token names or docs links. It is absent when nothing is close.
 
 `code` is one of `INVALID_INPUT`, `NOT_FOUND`, `VERSION_MISMATCH`,
 `MANIFEST_INVALID`, or `INTERNAL`. Error results carry no `structuredContent`,
@@ -653,9 +653,8 @@ not have is a JSON-RPC invalid-params error, not a tool result.
 Direct runtime pins (approved Nov 22, 2026): `@modelcontextprotocol/sdk@1.32.2`,
 `zod@4.6.7`, `ajv@8.20.0`, with production `node_modules` ≤ 18 MiB. Adoption and
 measurements are recorded in [dependencies.md](../standards/dependencies.md)
-§ `@ghostvue/mcp`. The package joins the monorepo release train at `0.1.0` but
-stays `"private": true` until [GHO-57](https://github.com/zprue743/ghostvue/issues?q=is%3Aissue+GHO-57+in%3Atitle)
-publish authorization.
+§ `@ghostvue/mcp`. The package is released together with the other GhostVue
+packages, with the same version.
 
 ## Release checks
 

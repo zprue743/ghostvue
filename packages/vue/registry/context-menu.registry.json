@@ -27,7 +27,7 @@
     "export {\n  GhostContextMenu,\n  type GhostContextMenuSlotProps,\n} from './ghost-context-menu'",
     "export {\n  GhostContextMenuTrigger,\n  type GhostContextMenuFocusTarget,\n  type GhostContextMenuTriggerElement,\n  type GhostContextMenuTriggerExposed,\n} from './ghost-context-menu-trigger'",
     "export {\n  GhostContextMenuContent,\n  type GhostContextMenuContentElement,\n  type GhostContextMenuContentExposed,\n  type GhostContextMenuFlipOptions,\n  type GhostContextMenuOffsetOptions,\n  type GhostContextMenuPlacement,\n  type GhostContextMenuShiftOptions,\n  type GhostContextMenuStrategy,\n} from './ghost-context-menu-content'",
-    "export {\n  GhostContextMenuItem,\n  type GhostContextMenuItemElement,\n  type GhostContextMenuItemExposed,\n} from './ghost-context-menu-item'",
+    "export {\n  GhostContextMenuItem,\n  type GhostContextMenuItemElement,\n  type GhostContextMenuItemExposed,\n  type GhostContextMenuItemTone,\n} from './ghost-context-menu-item'",
     "export {\n  GhostContextMenuCheckboxItem,\n  type GhostContextMenuCheckboxItemElement,\n  type GhostContextMenuCheckboxItemExposed,\n} from './ghost-context-menu-checkbox-item'",
     "export {\n  GhostContextMenuRadioItem,\n  type GhostContextMenuRadioItemElement,\n  type GhostContextMenuRadioItemExposed,\n} from './ghost-context-menu-radio-item'",
     "export {\n  GhostContextMenuRadioGroup,\n  type GhostContextMenuRadioGroupElement,\n} from './ghost-context-menu-radio-group'",

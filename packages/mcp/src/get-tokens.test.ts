@@ -5,6 +5,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { type CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { jsonBytes } from './compact.js'
 import { type GhostvueStamp } from './contract.js'
 import { type ToolErrorEnvelope } from './errors.js'
 import { createGetTokensTool } from './get-tokens.js'
@@ -170,6 +171,32 @@ describe('get_tokens', () => {
       message: 'No token named action.primary.',
       data: { tool: 'get_tokens', ghostvueVersion: '0.1.0' },
     })
+  })
+
+  it.each([
+    [
+      { name: 'action.primary' },
+      [
+        'action.primary.bg',
+        'action.primary.bg.hover',
+        'action.primary-strong.bg',
+      ],
+    ],
+    [{ name: 'color.bleu.400' }, ['color.blue.400', 'color.blue.700']],
+    [{ name: 'color.bleu.400', tier: 'semantic' }, undefined],
+    [{ name: 'nothing.like.it' }, undefined],
+  ])('suggests the names close to %j', async (args, suggestions) => {
+    const { data } = envelopeOf(await callTool(args))
+
+    expect(data).toHaveProperty('tool', 'get_tokens')
+    expect(data.suggestions).toEqual(suggestions)
+  })
+
+  it('keeps the error for a very long name short', async () => {
+    const result = await callTool({ name: 'x'.repeat(5000) })
+
+    expect(envelopeOf(result).code).toBe('NOT_FOUND')
+    expect(jsonBytes(envelopeOf(result))).toBeLessThanOrEqual(1024)
   })
 
   it('reports a known name outside the requested tier as NOT_FOUND', async () => {
