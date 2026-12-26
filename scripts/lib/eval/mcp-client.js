@@ -1,25 +1,65 @@
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, sep } from 'node:path'
 import { createInterface } from 'node:readline'
+import { pathToFileURL } from 'node:url'
 
-import { generateDocsCorpusPages } from '../mcp-asset-sources.js'
 import { execPackageManagerSync } from '../package-manager.js'
 import { ensureWorkspaceBuilt } from '../workspace-build-lock.js'
 
 const PROTOCOL_VERSION = '2025-06-18'
 
 /**
- * Loads the GhostVue docs corpus from the built `@ghostvue/mcp` asset bundle
- * when available, or generates it in-process from `docs/` + `apps/docs/` via
- * `generateDocsCorpusPages`.
+ * Builds `@ghostvue/mcp` when its server or asset bundle is missing. Both
+ * conditions read their docs from that build.
  *
  * @param {string} repositoryRoot
- * @returns {Promise<readonly import('./mcp-client.d.ts').DocsCorpusPage[]>}
+ * @param {boolean} ensureBuilt Throw instead of building when false.
  */
-export async function loadDocsCorpus(repositoryRoot) {
-  const bundledPagesPath = join(
+function requireMcpBuild(repositoryRoot, ensureBuilt) {
+  const dist = join(repositoryRoot, 'packages', 'mcp', 'dist')
+  const isBuilt = () =>
+    existsSync(join(dist, 'bin.js')) &&
+    existsSync(join(dist, 'assets', 'bundle.json'))
+
+  if (isBuilt()) return
+  if (!ensureBuilt) {
+    throw new Error(
+      '@ghostvue/mcp is not built (missing packages/mcp/dist/bin.js or bundle.json). Run `pnpm build` first.',
+    )
+  }
+  ensureWorkspaceBuilt({
+    root: repositoryRoot,
+    isBuilt,
+    build: () => {
+      // The MCP bundle reads tokens emitted by the themes build.
+      for (const filter of ['@ghostvue/themes...', '@ghostvue/mcp']) {
+        execPackageManagerSync('pnpm', ['--filter', filter, 'build'], {
+          cwd: repositoryRoot,
+          stdio: 'pipe',
+        })
+      }
+    },
+  })
+}
+
+/**
+ * Docs pages of the built `@ghostvue/mcp` asset bundle.
+ *
+ * @param {string} repositoryRoot
+ * @returns {string}
+ */
+function bundledPagesPath(repositoryRoot) {
+  return join(
     repositoryRoot,
     'packages',
     'mcp',
@@ -28,25 +68,19 @@ export async function loadDocsCorpus(repositoryRoot) {
     'docs',
     'pages.json',
   )
-  if (existsSync(bundledPagesPath)) {
-    const raw = JSON.parse(await readFile(bundledPagesPath, 'utf8'))
-    if (Array.isArray(raw)) {
-      return raw
-    }
-    if (raw && Array.isArray(raw.pages)) {
-      return raw.pages
-    }
-  }
-  const pages = await generateDocsCorpusPages(repositoryRoot)
-  return pages.map((page) => ({
-    title: page.title,
-    link: page.link,
-    section: page.section,
-    ...(page.description !== undefined
-      ? { description: page.description }
-      : {}),
-    body: page.body,
-  }))
+}
+
+/**
+ * Loads the docs corpus that `@ghostvue/mcp` serves.
+ *
+ * @param {string} repositoryRoot
+ * @returns {Promise<readonly import('./mcp-client.d.ts').DocsCorpusPage[]>}
+ */
+export async function loadDocsCorpus(repositoryRoot) {
+  const { pages } = JSON.parse(
+    await readFile(bundledPagesPath(repositoryRoot), 'utf8'),
+  )
+  return pages
 }
 
 /**
@@ -103,16 +137,91 @@ function searchDocsCorpus(pages, query, limit) {
 }
 
 /**
+ * `docs_read` is the server's own `get_doc` over the docs alone, so a page is
+ * split, continued and searched for sections the same way in both conditions.
+ *
+ * `get_doc` names an example the bundle ships instead of repeating it. This
+ * condition has no `get_examples`, so the copy it reads lists no examples and
+ * the pages keep their full source.
+ *
+ * @param {string} repositoryRoot
+ * @returns {Promise<(args: Record<string, unknown>) => ReturnType<import('./mcp-client.d.ts').EvalToolEnvironment['callTool']>>}
+ */
+async function createDocsReader(repositoryRoot) {
+  const dist = join(repositoryRoot, 'packages', 'mcp', 'dist')
+  const [{ createGetDocTool }, { loadGhostvueStamp, packageStampSources }] =
+    await Promise.all(
+      ['get-doc.js', 'identity.js'].map(
+        (file) => import(pathToFileURL(join(dist, file)).href),
+      ),
+    )
+  const stamp = await loadGhostvueStamp(packageStampSources())
+  const assets = await mkdtemp(join(tmpdir(), 'ghostvue-eval-docs-'))
+  const { call } = createGetDocTool({
+    assetsDirectory: pathToFileURL(`${assets}${sep}`),
+  })
+
+  /** @param {Record<string, unknown>} args */
+  const read = async (args) => {
+    const result = await call(args, { stamp }, (/** @type {string} */ line) => {
+      console.error(line)
+    })
+    if (result.isError === true) {
+      const { code, message, data } = JSON.parse(result.content[0].text)
+      const error = message.replaceAll('get_doc', 'docs_read')
+      return {
+        ok: false,
+        content: JSON.stringify({
+          code,
+          message: error,
+          ...(data.suggestions ? { suggestions: data.suggestions } : {}),
+        }),
+        error,
+      }
+    }
+    const answer = { ...result.structuredContent }
+    // They identify an MCP server, which this condition does not have.
+    delete answer.schemaVersion
+    delete answer.ghostvue
+    return { ok: true, content: JSON.stringify(answer) }
+  }
+
+  try {
+    await Promise.all([
+      mkdir(join(assets, 'docs')),
+      mkdir(join(assets, 'examples')),
+    ])
+    await Promise.all([
+      copyFile(
+        bundledPagesPath(repositoryRoot),
+        join(assets, 'docs', 'pages.json'),
+      ),
+      writeFile(join(assets, 'examples', 'catalog.json'), '{"examples":[]}'),
+    ])
+    // The tool keeps the pages in memory after its first call.
+    const probe = await read({ link: '/getting-started' })
+    if (!probe.ok) {
+      throw new Error(`docs_read cannot read the docs: ${probe.error}`)
+    }
+  } finally {
+    await rm(assets, { recursive: true, force: true })
+  }
+  return read
+}
+
+/**
  * Docs-only baseline environment: exposes `docs_search` and `docs_read` over
  * GhostVue's published Markdown/llms corpus, with NO MCP manifest, example, or
  * token tools.
  *
- * @param {string} repositoryRoot
+ * @param {{ repositoryRoot: string, ensureBuilt?: boolean }} options
  * @returns {Promise<import('./mcp-client.d.ts').EvalToolEnvironment>}
  */
-export async function createDocsOnlyToolEnvironment(repositoryRoot) {
+export async function createDocsOnlyToolEnvironment(options) {
+  const { repositoryRoot, ensureBuilt = true } = options
+  requireMcpBuild(repositoryRoot, ensureBuilt)
   const pages = await loadDocsCorpus(repositoryRoot)
-  const byLink = new Map(pages.map((page) => [page.link, page]))
+  const readDoc = await createDocsReader(repositoryRoot)
 
   /** @type {readonly import('./mcp-client.d.ts').EvalToolDefinition[]} */
   const tools = [
@@ -135,13 +244,18 @@ export async function createDocsOnlyToolEnvironment(repositoryRoot) {
     {
       name: 'docs_read',
       description:
-        'Read one GhostVue documentation page by its link path (e.g. /components/button).',
+        'Read one GhostVue documentation page or section as Markdown, by the link docs_search returned (e.g. /components/button). Add an #anchor from `headings` to read only that section.',
       inputSchema: {
         type: 'object',
         properties: {
           link: {
             type: 'string',
-            description: 'Docs page link returned by docs_search.',
+            description:
+              'Docs link, e.g. /components/select or /themes/tokens#usage.',
+          },
+          cursor: {
+            type: 'string',
+            description: 'nextCursor of the previous part.',
           },
         },
         required: ['link'],
@@ -175,29 +289,7 @@ export async function createDocsOnlyToolEnvironment(repositoryRoot) {
         }
       }
 
-      if (name === 'docs_read') {
-        const link = typeof args.link === 'string' ? args.link : ''
-        const page = byLink.get(link)
-        if (!page) {
-          return {
-            ok: false,
-            content: JSON.stringify({
-              code: 'NOT_FOUND',
-              message: `Unknown docs link: ${link}`,
-            }),
-            error: `Unknown docs link: ${link}`,
-          }
-        }
-        return {
-          ok: true,
-          content: JSON.stringify({
-            title: page.title,
-            link: page.link,
-            section: page.section,
-            body: page.body.slice(0, 12_000),
-          }),
-        }
-      }
+      if (name === 'docs_read') return readDoc(args)
 
       return {
         ok: false,
@@ -230,36 +322,8 @@ export async function createDocsOnlyToolEnvironment(repositoryRoot) {
  */
 export async function createMcpToolEnvironment(options) {
   const { repositoryRoot, ensureBuilt = true, timeoutMs, onResponse } = options
-  const mcpDir = join(repositoryRoot, 'packages', 'mcp')
-  const binPath = join(mcpDir, 'dist', 'bin.js')
-  const bundlePath = join(mcpDir, 'dist', 'assets', 'bundle.json')
-
-  if (!existsSync(binPath) || !existsSync(bundlePath)) {
-    if (!ensureBuilt) {
-      throw new Error(
-        '@ghostvue/mcp is not built (missing packages/mcp/dist/bin.js or bundle.json). Run `pnpm build` first.',
-      )
-    }
-    ensureWorkspaceBuilt({
-      root: repositoryRoot,
-      isBuilt: () => existsSync(binPath) && existsSync(bundlePath),
-      build: () => {
-        // The MCP bundle reads tokens emitted by the themes build.
-        execPackageManagerSync(
-          'pnpm',
-          ['--filter', '@ghostvue/themes...', 'build'],
-          {
-            cwd: repositoryRoot,
-            stdio: 'pipe',
-          },
-        )
-        execPackageManagerSync('pnpm', ['--filter', '@ghostvue/mcp', 'build'], {
-          cwd: repositoryRoot,
-          stdio: 'pipe',
-        })
-      },
-    })
-  }
+  requireMcpBuild(repositoryRoot, ensureBuilt)
+  const binPath = join(repositoryRoot, 'packages', 'mcp', 'dist', 'bin.js')
 
   const pages = await loadDocsCorpus(repositoryRoot)
   const child = spawn(process.execPath, [binPath], {

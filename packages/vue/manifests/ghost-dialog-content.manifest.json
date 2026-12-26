@@ -169,6 +169,6 @@
   "spec": {
     "path": "docs/components/dialog-spec.md",
     "status": "approved",
-    "evidence": "Approved for minimal `GhostDialog` (GHO-28 PR 2 of 2)."
+    "evidence": "Approved for minimal `GhostDialog` (GHO-28 PR 2 of 2). zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214, with the initial focus part narrowed in PR #1222: https://github.com/zprue743/ghostvue/pull/1222. Design approval only."
   }
 }

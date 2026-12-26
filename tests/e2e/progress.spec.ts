@@ -3,6 +3,94 @@ import { expect, playgroundTest as test } from '../support/playground'
 import { startStaticServer } from './static-server'
 import { AxeBuilder } from '../support'
 
+/** Reduced-motion pulse of the band over a fill, active or indeterminate. */
+const PULSE = 'ghost-progress-active-pulse'
+
+/**
+ * Reads each tone's fill and the band over it halfway through the pulse, as
+ * composited on the page. Runs in the browser.
+ */
+function sampleBand(root: Element) {
+  const indicator = root.querySelector('[data-part="indicator"]')
+  if (!(indicator instanceof HTMLElement))
+    throw new Error('Expected a progress indicator')
+  // Isolates paint: a width change would move the sampled points.
+  indicator.style.transition = 'none'
+  const context = document.createElement('canvas').getContext('2d')
+  if (!context) throw new Error('Canvas is required to resolve CSS colors')
+  const luminance = (channels: number[]) => {
+    const [r = 0, g = 0, b = 0] = channels.map((channel) => {
+      const value = channel / 255
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrast = (a: number[], b: number[]) => {
+    const [low = 0, high = 0] = [luminance(a), luminance(b)].sort(
+      (x, y) => x - y,
+    )
+    return (high + 0.05) / (low + 0.05)
+  }
+  const rgba = (color: string) => {
+    context.clearRect(0, 0, 1, 1)
+    context.fillStyle = color
+    context.fillRect(0, 0, 1, 1)
+    const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(0, 0, 1, 1).data
+    return { rgb: [r, g, b], alpha: a / 255 }
+  }
+
+  return ['accent', 'neutral', 'danger', 'success', 'warning'].map((tone) => {
+    root.setAttribute('data-tone', tone)
+    const pulse = indicator
+      .getAnimations({ subtree: true })
+      .find(
+        (animation) =>
+          animation instanceof CSSAnimation &&
+          animation.animationName === 'ghost-progress-active-pulse',
+      )
+    if (!pulse) throw new Error('Expected the active pulse')
+    pulse.pause()
+    const band = getComputedStyle(indicator, '::after')
+    pulse.currentTime = 0
+    const start = Number(band.opacity)
+    pulse.currentTime = Number(pulse.effect?.getComputedTiming().duration) / 2
+
+    const opacity = Number(band.opacity)
+    const stops = (
+      band.backgroundImage.match(/(?:rgba?|color)\([^)]*\)/g) ?? []
+    ).map(rgba)
+    const track = rgba(getComputedStyle(root).backgroundColor).rgb
+    const resting = rgba(getComputedStyle(indicator).backgroundColor).rgb
+    // Composite the gradient over the fill as the page does. CSS
+    // interpolates premultiplied colors; a canvas gradient does not.
+    const points = stops.slice(1).flatMap((to, index) => {
+      const from = stops[index] ?? to
+      return Array.from({ length: 21 }, (_, step) => {
+        const t = step / 20
+        const alpha = from.alpha * (1 - t) + to.alpha * t
+        return resting.map(
+          (channel, c) =>
+            channel * (1 - alpha * opacity) +
+            opacity *
+              ((from.rgb[c] ?? 0) * from.alpha * (1 - t) +
+                (to.rgb[c] ?? 0) * to.alpha * t),
+        )
+      })
+    })
+    return {
+      tone,
+      stops: stops.length,
+      fill: Number(getComputedStyle(indicator).opacity),
+      start,
+      opacity,
+      transform: band.transform,
+      resting: contrast(resting, track),
+      lowest: Math.min(...points.map((point) => contrast(point, track))),
+      shown: Math.max(...points.map((point) => contrast(point, resting))),
+    }
+  })
+}
+
 test.describe('GhostProgress', () => {
   test('keeps the upload queue at the same pace across bundled themes', async ({
     page,
@@ -43,17 +131,21 @@ test.describe('GhostProgress', () => {
       await expect(upload).toHaveAttribute('aria-valuenow', '65')
 
       await page.emulateMedia({ reducedMotion: 'reduce' })
-      await expect(verifying).toHaveCSS(
-        'animation-name',
-        'ghost-progress-pulse',
-      )
-      await expect(verifying).toHaveCSS('animation-duration', '0.7s')
+      await expect(verifying).toHaveCSS('animation-name', 'none')
+      await expect(verifying).toHaveCSS('animation-name', PULSE, {
+        pseudo: 'after',
+      })
+      await expect(verifying).toHaveCSS('animation-duration', '0.7s', {
+        pseudo: 'after',
+      })
       await expect(fill).toHaveCSS('transition-duration', '0.08s')
 
       await queue.evaluate((element) => {
         element.style.setProperty('--ghost-motion-intensity', '0')
       })
-      await expect(verifying).toHaveCSS('animation-duration', '0s')
+      await expect(verifying).toHaveCSS('animation-duration', '0s', {
+        pseudo: 'after',
+      })
       await expect(fill).toHaveCSS('transition-duration', '0s')
     }
   })
@@ -173,9 +265,9 @@ test.describe('GhostProgress', () => {
         await themedIndeterminate.evaluate((element) => {
           const indicator = element.querySelector('[data-part="indicator"]')
           if (!(indicator instanceof HTMLElement)) return 'missing'
-          return getComputedStyle(indicator).animationName
+          return getComputedStyle(indicator, '::after').animationName
         }),
-      ).toBe('ghost-progress-pulse')
+      ).toBe(PULSE)
 
       const results = await new AxeBuilder({ page })
         .include('[aria-labelledby="progress-heading"]')
@@ -225,22 +317,6 @@ test.describe('GhostProgress', () => {
             const indicator = root.querySelector('[data-part="indicator"]')
             if (!(indicator instanceof HTMLElement))
               throw new Error('Expected a progress indicator')
-            // Freeze the reduced-motion pulse at its trough (50% of the
-            // cycle) so the sample cannot be taken at the full-opacity peak.
-            const pulse = indicator
-              .getAnimations()
-              .find(
-                (animation) =>
-                  animation instanceof CSSAnimation &&
-                  animation.animationName === 'ghost-progress-pulse',
-              )
-            if (pulse) {
-              pulse.pause()
-              const duration = Number(
-                pulse.effect?.getComputedTiming().duration,
-              )
-              pulse.currentTime = duration / 2
-            }
             const fill = rgba(getComputedStyle(indicator).backgroundColor)
             const track = rgba(getComputedStyle(root).backgroundColor)
             const opacity = Number(getComputedStyle(indicator).opacity)
@@ -256,7 +332,6 @@ test.describe('GhostProgress', () => {
             return {
               tone: root.getAttribute('data-tone') ?? 'accent',
               state: root.getAttribute('data-state') ?? 'determinate',
-              paused: Boolean(pulse),
               opacity,
               trackAlpha: track[3],
               ratio:
@@ -281,10 +356,8 @@ test.describe('GhostProgress', () => {
             description: JSON.stringify(sample),
           })
           expect.soft(sample.trackAlpha, `${description} track`).toBe(255)
-          if (sample.state === 'indeterminate') {
-            expect.soft(sample.paused, `${description} pulse`).toBe(true)
-            expect.soft(sample.opacity, `${description} trough`).toBeLessThan(1)
-          }
+          // The unknown-value pulse must not fade the fill itself.
+          expect.soft(sample.opacity, `${description} opacity`).toBe(1)
           expect
             .soft(sample.ratio, `${description} fill`)
             .toBeGreaterThanOrEqual(3)
@@ -481,118 +554,39 @@ test.describe('GhostProgress', () => {
     expect(results.violations).toEqual([])
   })
 
+  const pulsing = [
+    { state: 'active', exampleId: 'progress/active', name: 'Release 2.4.0' },
+    {
+      state: 'indeterminate',
+      exampleId: 'progress/upload-queue',
+      name: 'Verifying manifest-signatures.json',
+    },
+  ] as const
+
   for (const theme of ['default', 'calm', 'vibrant', 'mono'] as const) {
-    test(`keeps every fill at 3:1 against the track, at rest and while the active band pulses, in ${theme}`, async ({
+    test(`keeps every fill at 3:1 against the track, at rest and while the band pulses, in ${theme}`, async ({
       page,
       playgroundUrl,
     }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' })
-      for (const mode of ['light', 'dark'] as const) {
+      for (const [{ state, exampleId, name }, mode] of pulsing.flatMap((bar) =>
+        (['light', 'dark'] as const).map((value) => [bar, value] as const),
+      )) {
         const run = await waitForExamplePreview(
           page,
           playgroundUrl,
-          'progress/active',
+          exampleId,
           { theme, mode },
         )
         const samples = await run
-          .getByRole('progressbar', { name: 'Release 2.4.0' })
-          .evaluate((root) => {
-            const indicator = root.querySelector('[data-part="indicator"]')
-            if (!(indicator instanceof HTMLElement))
-              throw new Error('Expected a progress indicator')
-            // Isolates paint: a width change would move the sampled points.
-            indicator.style.transition = 'none'
-            const context = document.createElement('canvas').getContext('2d')
-            if (!context)
-              throw new Error('Canvas is required to resolve CSS colors')
-            const luminance = (channels: number[]) => {
-              const [r = 0, g = 0, b = 0] = channels.map((channel) => {
-                const value = channel / 255
-                return value <= 0.04045
-                  ? value / 12.92
-                  : ((value + 0.055) / 1.055) ** 2.4
-              })
-              return 0.2126 * r + 0.7152 * g + 0.0722 * b
-            }
-            const contrast = (a: number[], b: number[]) => {
-              const [low = 0, high = 0] = [luminance(a), luminance(b)].sort(
-                (x, y) => x - y,
-              )
-              return (high + 0.05) / (low + 0.05)
-            }
-            const rgba = (color: string) => {
-              context.clearRect(0, 0, 1, 1)
-              context.fillStyle = color
-              context.fillRect(0, 0, 1, 1)
-              const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(
-                0,
-                0,
-                1,
-                1,
-              ).data
-              return { rgb: [r, g, b], alpha: a / 255 }
-            }
-
-            return ['accent', 'neutral', 'danger', 'success', 'warning'].map(
-              (tone) => {
-                root.setAttribute('data-tone', tone)
-                const pulse = indicator
-                  .getAnimations({ subtree: true })
-                  .find(
-                    (animation) =>
-                      animation instanceof CSSAnimation &&
-                      animation.animationName === 'ghost-progress-active-pulse',
-                  )
-                if (!pulse) throw new Error('Expected the active pulse')
-                pulse.pause()
-                pulse.currentTime =
-                  Number(pulse.effect?.getComputedTiming().duration) / 2
-
-                const band = getComputedStyle(indicator, '::after')
-                const opacity = Number(band.opacity)
-                const stops = (
-                  band.backgroundImage.match(/(?:rgba?|color)\([^)]*\)/g) ?? []
-                ).map(rgba)
-                const track = rgba(getComputedStyle(root).backgroundColor).rgb
-                const resting = rgba(
-                  getComputedStyle(indicator).backgroundColor,
-                ).rgb
-                // Composite the gradient over the fill as the page does. CSS
-                // interpolates premultiplied colors; a canvas gradient does not.
-                const points = stops.slice(1).flatMap((to, index) => {
-                  const from = stops[index] ?? to
-                  return Array.from({ length: 21 }, (_, step) => {
-                    const t = step / 20
-                    const alpha = from.alpha * (1 - t) + to.alpha * t
-                    return resting.map(
-                      (channel, c) =>
-                        channel * (1 - alpha * opacity) +
-                        opacity *
-                          ((from.rgb[c] ?? 0) * from.alpha * (1 - t) +
-                            (to.rgb[c] ?? 0) * to.alpha * t),
-                    )
-                  })
-                })
-                return {
-                  tone,
-                  stops: stops.length,
-                  opacity,
-                  transform: band.transform,
-                  resting: contrast(resting, track),
-                  lowest: Math.min(
-                    ...points.map((point) => contrast(point, track)),
-                  ),
-                  shown: Math.max(
-                    ...points.map((point) => contrast(point, resting)),
-                  ),
-                }
-              },
-            )
-          })
+          .getByRole('progressbar', { name })
+          .evaluate(sampleBand)
 
         for (const sample of samples) {
-          const description = `${theme} ${mode} ${sample.tone} ${JSON.stringify(sample)}`
+          const description = `${theme} ${mode} ${state} ${sample.tone} ${JSON.stringify(sample)}`
           expect.soft(sample.stops, description).toBe(5)
+          expect.soft(sample.fill, description).toBe(1)
+          expect.soft(sample.start, description).toBe(0)
           expect.soft(sample.transform, description).toBe('none')
           expect.soft(sample.opacity, description).toBeCloseTo(0.5)
           expect.soft(sample.resting, description).toBeGreaterThanOrEqual(3)

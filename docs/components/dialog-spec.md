@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved for minimal `GhostDialog` (GHO-28 PR 2 of 2).'
+  evidence: 'Approved for minimal `GhostDialog` (GHO-28 PR 2 of 2). zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214, with the initial focus part narrowed in PR #1222: https://github.com/zprue743/ghostvue/pull/1222. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-dialog.manifest.json
   - packages/vue/manifests/ghost-dialog-trigger.manifest.json
@@ -60,7 +60,7 @@ unresolvedQuestions: []
 **Predecessor:** [ADR 0012: Modal overlays](../adr/0012-modal-overlays.md) and
 PR #66 (`useScrollLock`, `useInertOthers`, and `dismissable-layer-stack.ts`).
 
-> **Proposed for 0.9.0, not approved:** a body that scrolls between the title
+> **Approved on 2026-12-26 for 0.9.0, not built yet:** a body that scrolls between the title
 > and the footer. See [Additions for 0.9.0](#additions-0-9-0).
 
 ## Purpose and user problems
@@ -410,10 +410,12 @@ autoFocus: true, restoreFocus: true }`. Even when open at mount (`defaultOpen`
 - PR 1 review fix in `dismissable-layer-stack.ts` ensures non-portaled child
   layers inside a trapped root do not bypass the dialog's Tab trap.
 
-## Additions for 0.9.0 (proposed) {#additions-0-9-0}
+## Additions for 0.9.0 {#additions-0-9-0}
 
 > [!IMPORTANT]
-> **Proposed, not approved and not implemented**, apart from one bug fix:
+> **Approved by @zprue743 on 2026-12-26 for 0.9.0**, as written in
+> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214)
+> and narrowed in [PR #1222](https://github.com/zprue743/ghostvue/pull/1222). **Not implemented yet**, apart from one bug fix:
 > [`Tab` that wraps](#focus-scrolls-into-view) already shows the control it moves
 > to. The section adds one theme style for `GhostDialogContent` and
 > `GhostDrawerContent` in `@ghostvue/themes`, and corrects how the focus scope in
@@ -439,7 +441,7 @@ first field, which stayed above the visible part.
 the other end without `preventScroll`, so the browser shows it the way it does for
 every other `Tab`. This holds for every overlay with a focus trap, themed or not.
 
-**Proposed: `initialFocus`.** When an overlay opens with an `initialFocus` target
+**Not built yet: `initialFocus`.** When an overlay opens with an `initialFocus` target
 that its surface has scrolled out of view, the scope scrolls the surface, and any
 scrolling element inside it, by the least that shows the target. The page never
 scrolls. A target that is already visible scrolls nothing. Without `initialFocus`

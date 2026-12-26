@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-segmented-control.manifest.json
   - packages/vue/manifests/ghost-segmented-control-item.manifest.json
@@ -62,7 +62,7 @@ amendment below was approved separately.
 > `undefined` no longer reports GHOST001 on the first selection. See the [shared
 > rule](../architecture/component-state.md#empty-v-model).
 
-> **Amendment (proposed 2026-12-26, not approved):** the type of `v-model` follows the values
+> **Amendment (approved 2026-12-26, not implemented yet):** the type of `v-model` follows the values
 > in use, and the highlight slides on a spring. See [Model types and
 > motion](#segmented-control-amendment), which wins where it differs.
 
@@ -518,10 +518,11 @@ question lists the chosen option first and the rejected alternative after it.
    one change per component, in the order segmented control, toggle group,
    select trigger, tabs.
 
-## Model types and motion (proposed) {#segmented-control-amendment}
+## Model types and motion (approved) {#segmented-control-amendment}
 
-> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
-> describes what ships today.
+> **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
+> approval only. Everything above describes what ships today.
 
 ### Model types {#segmented-control-model-types}
 
@@ -600,7 +601,7 @@ work](../themes/motion.md).
 GhostSegmentedControl>` stops resolving for the headless export, as it did for
   `GhostSlider`. `GhostSegmentedControlExposed` replaces it. The Changeset says so.
 
-### Proposed decisions {#segmented-control-amendment-decisions}
+### Approved decisions {#segmented-control-amendment-decisions}
 
 1. Narrow the emitted type by the bound model and `deselectable`.
 2. Move the highlight on the gentle spring.

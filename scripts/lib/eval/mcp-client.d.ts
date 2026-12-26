@@ -37,9 +37,10 @@ export function loadDocsCorpus(
   repositoryRoot: string,
 ): Promise<readonly DocsCorpusPage[]>
 
-export function createDocsOnlyToolEnvironment(
-  repositoryRoot: string,
-): Promise<EvalToolEnvironment>
+export function createDocsOnlyToolEnvironment(options: {
+  repositoryRoot: string
+  ensureBuilt?: boolean
+}): Promise<EvalToolEnvironment>
 
 export function createMcpToolEnvironment(options: {
   repositoryRoot: string

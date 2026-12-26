@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { afterAll, afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import {
   BudgetLedger,
@@ -19,6 +19,11 @@ import {
   evaluateTaskConstraints,
   gradeTrialOutput,
 } from '../../scripts/lib/eval/grader.js'
+import {
+  createDocsOnlyToolEnvironment,
+  createMcpToolEnvironment,
+  type EvalToolEnvironment,
+} from '../../scripts/lib/eval/mcp-client.js'
 import { runAgentTrial } from '../../scripts/lib/eval/providers.js'
 import { getReferenceSolutionSfc } from '../../scripts/lib/eval/reference-solutions.js'
 import { parseEvalCliArgs, runEval } from '../../scripts/lib/eval/runner.js'
@@ -41,6 +46,9 @@ async function makeTempDir(prefix: string): Promise<string> {
   tempDirs.push(dir)
   return dir
 }
+
+/** Longest page an earlier `docs_read` returned; it cut the rest unmarked. */
+const EARLIER_PAGE_LIMIT = 12_000
 
 afterEach(async () => {
   for (const dir of tempDirs.splice(0)) {
@@ -396,6 +404,162 @@ async function referenceProblems(
   return problems
 }
 
+describe('documentation access in the comparison arms', () => {
+  // Its last API sections start about 80,000 characters into the page.
+  const link = '/components/calendar'
+  const lateSection = `${link}#ghostcalendargrid`
+
+  interface DocsAnswer {
+    readonly headings?: readonly string[]
+    readonly content: string
+    readonly nextCursor?: string
+  }
+
+  const arms = [
+    {
+      condition: 'docs-only',
+      readTool: 'docs_read',
+      connect: () => createDocsOnlyToolEnvironment({ repositoryRoot }),
+    },
+    {
+      condition: 'docs+mcp',
+      readTool: 'get_doc',
+      connect: () => createMcpToolEnvironment({ repositoryRoot }),
+    },
+  ] as const
+
+  describe.each(arms)('$condition', ({ connect, readTool }) => {
+    let environment: EvalToolEnvironment
+
+    beforeAll(async () => {
+      environment = await connect()
+    }, TYPECHECKING_TEST_TIMEOUT_MS)
+
+    afterAll(async () => {
+      await environment.close()
+    })
+
+    async function read(args: Record<string, unknown>): Promise<DocsAnswer> {
+      const result = await environment.callTool(readTool, args)
+      expect(result.error).toBeUndefined()
+      return JSON.parse(result.content) as DocsAnswer
+    }
+
+    it('lists and reads a section past the earlier cutoff', async () => {
+      const page = await read({ link })
+      expect(page.headings?.join('\n')).toContain('{#ghostcalendargrid}')
+
+      const section = await read({ link: lateSection })
+      expect(section.content).toMatch(/^### GhostCalendarGrid\n/u)
+      expect(section.content).not.toContain('### GhostCalendarCell')
+    })
+
+    it('says when a page goes on and serves all of it', async () => {
+      const first = await read({ link })
+      expect(first.nextCursor).toBeTypeOf('string')
+
+      const parts = [first.content]
+      let cursor = first.nextCursor
+      while (cursor !== undefined) {
+        const next = await read({ link, cursor })
+        parts.push(next.content)
+        cursor = next.nextCursor
+      }
+      const page = parts.join('\n\n')
+      expect(page.length).toBeGreaterThan(EARLIER_PAGE_LIMIT)
+      expect(page.indexOf('### GhostCalendarGrid')).toBeGreaterThan(
+        EARLIER_PAGE_LIMIT,
+      )
+      expect(page).toContain('## Accessibility')
+    })
+
+    it('rejects an unknown section and a cursor of another page', async () => {
+      const { nextCursor } = await read({ link })
+      const results = await Promise.all([
+        environment.callTool(readTool, { link: `${link}#no-such-section` }),
+        environment.callTool(readTool, {
+          link: '/components/select',
+          cursor: nextCursor,
+        }),
+      ])
+      expect(results.map(({ ok }) => ok)).toEqual([false, false])
+      expect(results[0].content).toContain('NOT_FOUND')
+      expect(results[1].content).toContain('INVALID_INPUT')
+    })
+  })
+})
+
+describe('mock and live evidence', () => {
+  /** One trial that ends without a component, so nothing has to be graded. */
+  async function runOneTrial(options: Parameters<typeof runEval>[0]) {
+    const run = await runEval({
+      repositoryRoot,
+      tasks: ['login-form'],
+      conditions: ['docs-only'],
+      outDir: await makeTempDir('ghostvue-eval-evidence-'),
+      skipTypecheck: true,
+      skipBrowser: true,
+      ...options,
+    })
+    return { ...run, summary: await readFile(run.summaryPath, 'utf8') }
+  }
+
+  it('keeps a mock run out of the live summary, whatever usage it reports', async () => {
+    const { report, summary } = await runOneTrial({
+      mockSolver: () =>
+        Promise.resolve({
+          sfcSource: '',
+          inputTokens: 4321,
+          outputTokens: 1234,
+        }),
+    })
+
+    expect(report.evidence).toBe('offline-mock')
+    expect(report.trials.map(({ evidence }) => evidence)).toEqual([
+      'offline-mock',
+    ])
+    expect(report.comparisonSummary).toEqual([])
+    expect(report.mockSummary).toMatchObject([
+      { condition: 'docs-only', trialCount: 1 },
+    ])
+    expect(report.mockSummary?.[0]).not.toHaveProperty('usage')
+
+    expect(summary).toMatch(/^# .*\(OFFLINE MOCK\)$/mu)
+    expect(summary).toContain(report.evidenceNotice)
+    expect(summary).toContain('No model was called')
+    expect(summary).not.toMatch(/spend|5555/iu)
+  })
+
+  it('summarizes tokens and grading of a live run', async () => {
+    const { report, summary } = await runOneTrial({
+      provider: 'openai',
+      model: 'gpt-4.1-mini',
+      allowPaid: true,
+      env: { OPENAI_API_KEY: 'test-stub-key' },
+      fetchImpl: () =>
+        Promise.resolve(
+          Response.json({
+            usage: { prompt_tokens: 1000, completion_tokens: 100 },
+            choices: [{ message: { role: 'assistant', content: 'No code.' } }],
+          }),
+        ),
+    })
+
+    expect(report.evidence).toBe('live')
+    expect(report.trials.map(({ evidence }) => evidence)).toEqual(['live'])
+    expect(report.mockSummary).toBeUndefined()
+    expect(report.comparisonSummary).toMatchObject([
+      {
+        condition: 'docs-only',
+        trialCount: 1,
+        usage: { inputTokens: 1000, outputTokens: 100, totalTokens: 1100 },
+      },
+    ])
+    expect(summary).toMatch(/^# .*\(LIVE\)$/mu)
+    expect(summary).toContain('1100 tokens across 1 call(s)')
+  })
+})
+
 describe('full offline eval run (docs-only vs docs+mcp with live ghostvue-mcp stdio)', () => {
   let runsDir: string | undefined
   let offlineRun: ReturnType<typeof runEval> | undefined
@@ -501,10 +665,12 @@ describe('full offline eval run (docs-only vs docs+mcp with live ghostvue-mcp st
       expect(report.environment.mcp?.assetBundleId).toMatch(/^sha256:/)
       expect(report.trials).toHaveLength(10)
 
-      const docsOnlySummary = report.comparisonSummary.find(
+      expect(report.evidence).toBe('offline-mock')
+      expect(report.comparisonSummary).toEqual([])
+      const docsOnlySummary = report.mockSummary?.find(
         (s) => s.condition === 'docs-only',
       )
-      const docsMcpSummary = report.comparisonSummary.find(
+      const docsMcpSummary = report.mockSummary?.find(
         (s) => s.condition === 'docs+mcp',
       )
       expect(docsMcpSummary?.typecheckPassed).toBe(5)
@@ -527,9 +693,7 @@ describe('full offline eval run (docs-only vs docs+mcp with live ghostvue-mcp st
       expect(mcpTrial?.toolTrace.every((step) => step.ok)).toBe(true)
 
       const summaryMarkdown = await readFile(summaryPath, 'utf8')
-      expect(summaryMarkdown).toContain(
-        'Comparison summary (separate dimensions)',
-      )
+      expect(summaryMarkdown).toContain('Harness check (separate dimensions)')
       expect(summaryMarkdown).toContain('unreviewed')
     },
     TYPECHECKING_TEST_TIMEOUT_MS,
