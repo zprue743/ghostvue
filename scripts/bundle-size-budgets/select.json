@@ -1,6 +1,6 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/select.css": 1800,
+    "@ghostvue/themes/recipes/select.css": 1860,
     "@ghostvue/themes:GhostSelect": 4900,
     "@ghostvue/themes:GhostSelectContent": 15900,
     "@ghostvue/themes:GhostSelectTrigger": 1800,

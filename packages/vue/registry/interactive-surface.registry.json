@@ -48,5 +48,8 @@
       "description": "Your own CSS on the pointer variables of a themed card: a slight tilt and a glow along its edge.",
       "layer": "themed"
     }
-  ]
+  ],
+  "themes": {
+    "noRecipeReason": "Its glow is part of base.css."
+  }
 }

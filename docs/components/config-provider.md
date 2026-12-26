@@ -102,6 +102,9 @@ const resolveLink: GhostLinkResolver = (href) =>
 "Settings" now navigates without a page load. Return `undefined` for an address
 your router does not own; GhostVue does not inspect it.
 
+[Breadcrumb links](./breadcrumb.md#router-links) and the
+[page links](./pagination.md#page-links) of a pagination use it too.
+
 A link keeps its plain anchor, and the function is not called, when the link
 has its own `as`, `external`, `disabled`, `download`, or a `target` other than
 `_self`. Use `as="a"` to opt one link out. See the
@@ -127,7 +130,7 @@ renders overlays inline.
 | `dir`         | Every overlay below, on the surface it teleports                                                                                                                       | No attribute: the surface takes the direction of its target |
 | `portalTo`    | `GhostPortal`, and every menu, dialog, drawer, popover, hover card, tooltip, list and toast viewport it moves                                                          | `'body'`                                                    |
 | `messages`    | Every component with a `messages` prop, except the tag                                                                                                                 | English strings                                             |
-| `resolveLink` | `GhostLink` without `as`                                                                                                                                               | A native anchor                                             |
+| `resolveLink` | `GhostLink` and `GhostBreadcrumbLink` without `as`, and the page links of `GhostPagination`                                                                            | A native anchor                                             |
 
 An overlay belongs to the provider around the component, not to the one around
 the place it mounts.
@@ -214,7 +217,7 @@ is `null` there and overlays render inline until mount.
 | `locale`      | `string`              | —       | BCP 47 tag for formatting and parsing dates and numbers.                                                                                                                                                                |
 | `messages`    | `GhostConfigMessages` | —       | Built-in strings by family. Nested providers merge member by member.                                                                                                                                                    |
 | `portalTo`    | `GhostPortalTarget`   | —       | Where overlays teleport: a CSS selector, an element, or `null` to render them inline.                                                                                                                                   |
-| `resolveLink` | `GhostLinkResolver`   | —       | Renders plain `GhostLink`s through the application's router. A link with its own `as` keeps it.                                                                                                                         |
+| `resolveLink` | `GhostLinkResolver`   | —       | Renders plain `GhostLink`s, breadcrumb links and the page links of a pagination through the application's router. A link with its own `as` keeps it.                                                                    |
 
 | Slot      | Slot props | Description                                              |
 | --------- | ---------- | -------------------------------------------------------- |

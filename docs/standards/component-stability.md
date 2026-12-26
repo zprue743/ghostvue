@@ -176,7 +176,7 @@ For a `stable` API (a component, prop, event, slot, styling hook, or behavior):
 2. **Warn.** Report use of the deprecated API in development with
    `warnGhostDeprecation()` from `packages/vue/src/dev-codes.ts`. It emits
    [`GHOST005`](../warnings.md#ghost005) once per API, wrapped in
-   `process.env.NODE_ENV !== 'production'` like every other `GHOST0xx`
+   `process.env.NODE_ENV !== 'production'` like every other `GHOSTnnn`
    diagnostic. Do not add ad-hoc `console.warn` deprecation messages.
 3. **Wait.** Keep the deprecated API working for **at least one minor release
    and at least 30 days** after the release that deprecated it. Both

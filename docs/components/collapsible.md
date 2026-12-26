@@ -16,7 +16,7 @@ from `@ghostvue/vue`, see
 A controlled `v-model:open` disclosure toggles a verification checklist inside a
 `GhostCard`. The slot props expose `{ open }` so the trigger label reflects the
 current state, and the rows adapt to the preview width with
-`@container ghost-demo`.
+a container query.
 
 ## Show details in place {#in-flow-details}
 
@@ -60,6 +60,8 @@ tokens. Optional height transitions respect `prefers-reduced-motion`; set
 ## Accessibility
 
 - Disclosure semantics: no `aria-haspopup`, no focus move on toggle.
+- A control inside the panel, such as "Show less", can close it: focus then moves
+  to the trigger instead of being lost. Focus elsewhere is never moved.
 - Collapsed content is hidden with the native `hidden` attribute.
 - Root and trigger `disabled` prevent activation.
 
@@ -156,6 +158,12 @@ grid or toolbar moves focus itself.
 Keeps the panel in the DOM with `hidden` when collapsed. Sets `data-part="content"`,
 `data-state`, and `aria-labelledby` (pointing to the trigger unless
 `aria-label` or `aria-labelledby` is provided). Exposes `{ element, focus, blur }`.
+
+Set `lazy` to create the slot content when the panel is first opened and keep it
+after that, for example in a long list of rows with heavy details. Leave it off
+for text that search engines should read, such as an FAQ: closed content is then
+missing from the server's HTML. To destroy content on close, put `v-if="open"` on
+it with the root's slot prop.
 
 The themed panel adds `variant`. `plain` renders `data-variant="plain"`;
 the default `framed` renders no `data-variant`.

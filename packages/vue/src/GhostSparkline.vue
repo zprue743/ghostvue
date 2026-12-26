@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isValidDomain } from '@ghostvue/core/chart-parts'
 import { computed, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 
 import { logGhostCode } from './dev-codes'
@@ -9,7 +10,6 @@ import {
 } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostSparklineProps } from './ghost-sparkline'
-import { isValidDomain } from './line-chart-model'
 import {
   SPARKLINE_HEIGHT,
   SPARKLINE_WIDTH,

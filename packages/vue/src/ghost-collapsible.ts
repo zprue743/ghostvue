@@ -63,6 +63,12 @@ export interface GhostCollapsibleContentProps {
    * @default false
    */
   disableAnimation?: boolean
+  /**
+   * Creates the panel's slot content when the panel is first opened, and
+   * then keeps it. The panel element itself is always rendered.
+   * @default false
+   */
+  lazy?: boolean
 }
 
 /** Methods and state exposed by a template ref to {@link GhostCollapsibleTrigger}. */

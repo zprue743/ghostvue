@@ -341,6 +341,68 @@ describe('GhostNavigationShell open state', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['narrow', NARROW],
+    ['wide', WIDE],
+  ])(
+    'starts like an open drawer with defaultOpen, %s',
+    async (_name, width) => {
+      const runs = []
+      for (const initial of ['open', 'defaultOpen'] as const) {
+        media = installMatchMedia(width)
+        const events: boolean[] = []
+        const shell = reactive<Record<string, unknown>>({
+          [initial]: true,
+          'onUpdate:open': (next: boolean) => {
+            events.push(next)
+            if (initial === 'open') shell['open'] = next
+          },
+        })
+        const { wrapper, rootSlot } = mountShell({ shell })
+        await flush()
+        const state = () => ({
+          open: dialog() !== null,
+          focus: document.activeElement?.className,
+          slot: rootSlot.mock.lastCall?.[0] as unknown,
+          events: [...events],
+        })
+        const steps = [state()]
+        await media.resize(WIDE)
+        steps.push(state())
+        await media.resize(NARROW)
+        steps.push(state())
+        shell['open'] = true
+        await flush()
+        steps.push(state())
+        runs.push(
+          steps.map(({ slot, ...step }) => ({
+            ...step,
+            slot: { ...(slot as object), close: undefined },
+          })),
+        )
+        wrapper.unmount()
+      }
+      expect(runs[1]).toEqual(runs[0])
+      expect(runs[1]?.map((step) => step.open)).toEqual([
+        width === NARROW,
+        false,
+        false,
+        true,
+      ])
+      expect(runs[1]?.at(-1)?.events).toEqual([false])
+    },
+  )
+
+  it('reads defaultOpen once', async () => {
+    const shell = reactive({ defaultOpen: false })
+    const { wrapper } = mountShell({ shell })
+    await flush()
+    shell.defaultOpen = true
+    await flush()
+    expect(dialog()).toBeNull()
+    wrapper.unmount()
+  })
+
   it('stays under the control of a parent that ignores update:open', async () => {
     const onUpdate = vi.fn()
     const { wrapper } = mountShell({
@@ -644,8 +706,9 @@ describe('GhostNavigationShell composition', () => {
 
 describe('GhostNavigationShell on the server', () => {
   const App = defineComponent({
-    setup: () => () =>
-      h(GhostNavigationShell, { open: true }, () => [
+    props: { initial: { type: Object, required: true } },
+    setup: (props) => () =>
+      h(GhostNavigationShell, props.initial, () => [
         h(GhostNavigationShellPanel, { class: 'mine' }, () => 'Links'),
         h(GhostNavigationShellContent, null, () =>
           h(GhostNavigationShellTrigger),
@@ -653,11 +716,16 @@ describe('GhostNavigationShell on the server', () => {
       ]),
   })
 
-  it.each([NARROW, WIDE])(
-    'renders the rail and the trigger, and hydrates cleanly at %i',
-    async (width) => {
+  it.each([
+    [NARROW, { open: true }],
+    [NARROW, { defaultOpen: true }],
+    [WIDE, { open: true }],
+    [WIDE, { defaultOpen: true }],
+  ])(
+    'renders the rail and the trigger, and hydrates cleanly at %i with %o',
+    async (width, initial) => {
       media = installMatchMedia(width)
-      const html = await renderToString(createSSRApp(App))
+      const html = await renderToString(createSSRApp(App, { initial }))
       expect(html).toContain('data-breakpoint="md"')
       expect(html).toContain('<nav')
       expect(html).toContain('ghost-navigation-shell-trigger')
@@ -671,7 +739,7 @@ describe('GhostNavigationShell on the server', () => {
         .spyOn(console, 'error')
         .mockImplementation(() => undefined)
       document.body.innerHTML = `<div id="app">${html}</div>`
-      const app = createSSRApp(App)
+      const app = createSSRApp(App, { initial })
       app.mount('#app')
       await flush()
       expect(warn).not.toHaveBeenCalled()

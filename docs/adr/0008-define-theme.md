@@ -12,11 +12,12 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue
 
 > **Approved amendment (2026-12-25), implemented:** `defineTheme` also runs in
 > the browser through its own entry, `@ghostvue/themes/define/browser`. See
-> [Amendment: browser generation (approved) and theme transitions (proposed)](#browser-generation-amendment).
-> The theme-aware `startThemeTransition` in the same amendment still awaits a
-> maintainer decision, apart from
-> [`null` mode](#null-mode-amendment), which is decided separately. Its current
-> text is the [revision for 0.9.0](#theme-transition-revision).
+> [Amendment: browser generation and theme transitions](#browser-generation-amendment).
+>
+> **Approved amendment (2026-12-26), not implemented yet:** `startThemeTransition`
+> switches palette, mode and density together, as the
+> [revision for 0.9.0](#theme-transition-revision) says. [`null` mode](#null-mode-amendment)
+> was decided separately and ships.
 >
 > **Approved amendment (2026-12-04), implemented:** a shared palette
 > sheet with small per-palette difference sheets, as an additive opt-in, is
@@ -457,7 +458,7 @@ Details settled with the build:
 Component tokens, the `default` theme, the flagship palettes and browser
 generation are out of scope.
 
-## Amendment: browser generation (approved) and theme transitions (proposed) (2026-12-03) {#browser-generation-amendment}
+## Amendment: browser generation and theme transitions (2026-12-03) {#browser-generation-amendment}
 
 > [!IMPORTANT]
 > **Browser generation: approved 2026-12-25, implemented.** @zprue743 approved
@@ -467,9 +468,9 @@ generation are out of scope.
 > replaces "Node only" in decision 1 and section 6 for that export. See
 > [Implementation notes](#browser-generation-implementation).
 >
-> **Theme-aware `startThemeTransition`: proposed, not approved.** Q4, and Q5
-> beyond `mode`, need a maintainer decision before any implementation. Until
-> then section 3 stays authoritative.
+> **Theme-aware `startThemeTransition`: approved 2026-12-26, not implemented yet.**
+> @zprue743 approved the [revision for 0.9.0](#theme-transition-revision), which
+> answers Q4 and Q5. Section 3 describes what ships until then.
 
 ### Evidence
 
@@ -681,12 +682,13 @@ callers (nothing new to maintain, but every app rebuilds the race handling the
 docs needed), or add a separate `startThemeSwitch` (two helpers that overlap
 for mode).
 
-### Revision for 0.9.0 (proposed) {#theme-transition-revision}
+### Revision for 0.9.0 {#theme-transition-revision}
 
 > [!IMPORTANT]
-> **Proposed, not approved.** This revises the
-> [recommendation](#theme-transition-recommendation) and is what Q4 and Q5 ask
-> about. Where the two differ, the revision wins. Nothing here ships yet.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
+> approval only. This revises the [recommendation](#theme-transition-recommendation)
+> and answers Q4 and Q5. Where the two differ, the revision wins.
 
 The helper as it ships has two faults, which are fixed for every caller:
 
@@ -748,8 +750,9 @@ replace it.
 
 ### Decision requested {#browser-generation-decision}
 
-**Q1 to Q3 resolved 2026-12-25** with the recommended options. Q4 and the rest of
-Q5 are open. Recommended options first.
+**Q1 to Q3 resolved 2026-12-25** with the recommended options. **Q4 and Q5 resolved
+2026-12-26** by the [revision for 0.9.0](#theme-transition-revision). Recommended
+options first.
 
 1. **Q1 — Browser generation.** Recommended: opt-in
    `@ghostvue/themes/define/browser`, with maintainer approval for culori
@@ -793,7 +796,7 @@ Q5 are open. Recommended options first.
 
 ### Implementation notes {#browser-generation-implementation}
 
-Items 1 to 3 of the follow-up work are done; 4 and 5 wait for Q4.
+Items 1 to 3 of the follow-up work are done; 4 and 5 are approved and not done yet.
 
 - **One generator.** `define-theme.js` and what it imports have no Node imports.
   `define-bundles.js` builds both entries from it. The browser build replaces two

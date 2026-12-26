@@ -17,7 +17,7 @@ Use the controls to change the size of every action or to preview the pending
 publish. While pending, the button keeps its width and focus, and the status
 line under the title is a polite live region that reports the result.
 
-The row adapts to the preview width with `@container ghost-demo`. Narrow
+The row adapts to its own width with a container query. Narrow
 previews stack the summary above the actions and put the destructive action on
 its own row.
 

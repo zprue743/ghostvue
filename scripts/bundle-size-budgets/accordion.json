@@ -3,7 +3,7 @@
     "@ghostvue/themes/recipes/accordion.css": 600,
     "@ghostvue/themes:GhostAccordion": 2000,
     "@ghostvue/vue:GhostAccordion": 1800,
-    "@ghostvue/vue:GhostAccordionContent": 1900,
+    "@ghostvue/vue:GhostAccordionContent": 2100,
     "@ghostvue/vue:GhostAccordionItem": 1300,
     "@ghostvue/vue:GhostAccordionTrigger": 2000
   }

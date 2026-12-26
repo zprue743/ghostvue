@@ -449,6 +449,25 @@ describe.each(charts)('%s legend that hides series', (_name, component) => {
     ])
   })
 
+  it('keeps its layout while the linked point moves', async () => {
+    // Only the axis formats a value without an observation.
+    const formatValue = vi.fn(
+      (...call: [value: number, observation?: unknown]) => String(call[0]),
+    )
+    const axisTexts = () =>
+      formatValue.mock.calls.filter((call) => call[1] === undefined).length
+    const wrapper = mount(asComponent(component), {
+      props: { label: 'Closures', points, series: teams, formatValue },
+    })
+    mounted.push(wrapper)
+    await nextTick()
+    const before = axisTexts()
+    expect(before).toBeGreaterThan(0)
+    await wrapper.setProps({ linkedPoint: 'w2' })
+    expect(wrapper.get('[data-part="readout-heading"]').text()).toBe('Week 2')
+    expect(axisTexts()).toBe(before)
+  })
+
   it('hydrates with hidden series, a toolbar and a link', async () => {
     const app = () =>
       createSSRApp({

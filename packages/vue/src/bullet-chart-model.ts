@@ -1,5 +1,4 @@
-import { roundSum } from './bar-chart-model'
-import { niceStep } from './chart-model'
+import { roundSum, niceStep } from '@ghostvue/core/chart-parts'
 import {
   measuredTotal,
   partIssues,

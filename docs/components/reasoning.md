@@ -79,7 +79,8 @@ Change the default texts with `messages`:
 - **A disclosure button.** A native button with `aria-expanded` and
   `aria-controls`, named by the visible label. `Enter` and `Space` toggle it.
 - **Focus stays.** The button is the same element while streaming and after. The
-  content does not close while focus is inside it.
+  content does not close by itself while focus is inside it. If your app closes
+  it then, focus moves to the button.
 - **Nothing is announced.** The component has no live region, so streamed lines
   do not interrupt. Announce once that a reply has started and once that it is
   complete, from the one status region of your chat. See

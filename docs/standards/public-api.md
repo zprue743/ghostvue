@@ -175,8 +175,8 @@ const time = shallowRef<Time | undefined>()
 
 - **Exceptions.** `GhostPagination` keeps `defaultPage` and the menu checkbox
   items keep `checked` with `defaultChecked`. These are gaps to close, not
-  exceptions: `GhostNavigationShell` has no `defaultOpen`, `GhostScheduler` no
-  default for `selectedEvents`, and the charts none for `valuesTableOpen`.
+  exceptions: `GhostScheduler` has
+  no default for `selectedEvents`, and the charts none for `valuesTableOpen`.
   `GhostRadioGroup` and `GhostTabs` cannot be cleared by their parent, and
   `GhostCalendar` emits `undefined` for an empty date although it accepts `null`.
 - **Checked by.** The component's controlled and uncontrolled Vue tests, and

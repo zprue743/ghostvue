@@ -13,7 +13,7 @@ path below does. For unstyled use from `@ghostvue/vue`, see
 
 Multiple-expansion mode coordinates a controlled `string[]` of open section
 values alongside external expand/collapse actions. The header adapts to the
-preview width with `@container ghost-demo`.
+preview width with a container query.
 
 ## One answer at a time {#single-expansion}
 
@@ -85,6 +85,8 @@ accordions on the same page.
 - Arrow keys, Home, and End optionally move focus among direct triggers (no roving
   `tabindex`).
 - Non-collapsible single mode sets `aria-disabled="true"` on the open trigger.
+- When an item closes while focus is inside its panel, focus moves to that item's
+  trigger, also when your app opened another item from code.
 - The themed chevron is decorative. `aria-expanded` carries the state; the
   chevron only mirrors it.
 - Root and item `disabled` prevent toggling.
@@ -185,7 +187,9 @@ trigger's `class` matches the button, from `@ghostvue/vue` and
 ### `GhostAccordionContent`
 
 Proxies `GhostCollapsibleContent` with the same `hidden` and `aria-labelledby`
-behavior.
+behavior. Set `lazy` to create the panel's content when it is first opened and
+keep it after that. Leave it off for text that search engines should read, such
+as an FAQ: closed content is then missing from the server's HTML.
 
 ## Specification
 

@@ -280,6 +280,7 @@ const guides: Guide[] = [
     order: [
       [TRAIL_ID, 'themed'],
       ['breadcrumb/collapsed', 'themed'],
+      ['breadcrumb/narrow-trail', 'themed'],
       ['breadcrumb/basic', 'headless'],
     ],
     headless: ['breadcrumb/basic'],
@@ -287,6 +288,8 @@ const guides: Guide[] = [
       'workspace-breadcrumb-trail',
       'basic-trail',
       'collapsed-middle-segments',
+      'narrow-trail',
+      'router-links',
       'custom-separators',
       'api',
       'accessibility',

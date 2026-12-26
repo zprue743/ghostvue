@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-card.manifest.json
   - packages/themes/manifests/ghost-card.manifest.json
@@ -46,7 +46,7 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment (proposed for `0.9.0`, not approved):** the themed card follows the
+> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** the themed card follows the
 > theme's elevation and material attributes. See
 > [Elevation, material and padding](#card-0-9-0-amendment).
 
@@ -270,10 +270,13 @@ to existing public APIs.
 
 None blocking v1. GHO-38 may later standardize additional `data-ghost-*` hooks.
 
-## Elevation, material and padding (proposed) {#card-0-9-0-amendment}
+## Elevation, material and padding {#card-0-9-0-amendment}
 
 > [!IMPORTANT]
-> **Proposed for `0.9.0`, not approved.** Nothing in this section ships yet, and the text above it stays in force until a maintainer approves this section.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
+> approval only. The text above describes what ships today. Where the two differ, this
+> section replaces it once it ships.
 
 | Request                  | Answer                                                           | Cost                                   |
 | ------------------------ | ---------------------------------------------------------------- | -------------------------------------- |
