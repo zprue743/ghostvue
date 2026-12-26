@@ -280,8 +280,8 @@ export function useQueryRuleEditor(): {
 /**
  * Seed for a primitive used uncontrolled. GhostSelect (single) and
  * GhostRadioGroup treat an `undefined` model as uncontrolled and warn
- * (GHOST001) when it later becomes defined, but an empty yes/no or choice
- * rule has no value yet. Their editors therefore pass the draft value as
+ * (GHOST001) when a value they did not emit defines it later, but an empty
+ * yes/no or choice rule has no value yet. Their editors therefore pass the draft value as
  * `defaultValue` and remount (through `key`) only when the draft changes
  * to something the editor did not propose itself, such as normalization.
  */

@@ -58,7 +58,9 @@ function isValidFoldLines(value: number | undefined): value is number {
 
 // The viewport must scroll on its own even without a theme, or a long line
 // would widen the page.
-const VIEWPORT_STYLE: CSSProperties = Object.freeze({ overflowX: 'auto' })
+const VIEWPORT_STYLE: CSSProperties = /* @__PURE__ */ Object.freeze({
+  overflowX: 'auto',
+})
 
 /**
  * Behavior behind {@link GhostCodeBlock}: line count and fold, the copy

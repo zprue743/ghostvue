@@ -380,6 +380,34 @@ describe('GhostBarChart rendering', () => {
     )
   })
 
+  it('follows a direction change of the page, and back, without a `dir` prop', async () => {
+    const first = 'Medium, Scan 1, Dec 1: 9, total 14'
+    const second = 'Medium, Scan 2, Dec 2: 11, total 18'
+    const { wrapper } = setup()
+    const order = () =>
+      [first, second].map((name) => parseFloat(cell(wrapper, name).style.left))
+    const expectDirection = async (dir: 'ltr' | 'rtl') => {
+      await vi.waitFor(() => {
+        expect(wrapper.attributes('data-dir')).toBe(dir)
+      })
+      const [from = 0, to = 0] = order()
+      expect(from < to).toBe(dir === 'ltr')
+      expect(
+        wrapper
+          .get('[data-part="axis-value"] [data-part="tick"]')
+          .attributes('text-anchor'),
+      ).toBe(dir === 'ltr' ? 'end' : 'start')
+      cell(wrapper, first).focus()
+      await press(dir === 'ltr' ? 'ArrowRight' : 'ArrowLeft')
+      expect(focusedName()).toBe(second)
+    }
+    await expectDirection('ltr')
+    document.body.setAttribute('dir', 'rtl')
+    await expectDirection('rtl')
+    document.body.removeAttribute('dir')
+    await expectDirection('ltr')
+  })
+
   it('marks the opened value in the plot and the table', async () => {
     const { wrapper } = setup({
       openedPoint: { seriesKey: 'high', pointKey: 'scan-2' },

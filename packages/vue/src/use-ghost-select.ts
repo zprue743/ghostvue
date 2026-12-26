@@ -99,8 +99,11 @@ export interface UseGhostSelectBaseReturn {
   isOptionDisabled: (value: string) => boolean
   /** Text of the option with this value. */
   getOptionText: (value: string) => string | undefined
-  /** Moves to the option whose text starts with the typed letters. */
-  handleTypeahead: (event: KeyboardEvent) => void
+  /**
+   * Moves to the option whose text starts with the typed letters. Returns
+   * whether the key belongs to the query, and prevents its default if so.
+   */
+  handleTypeahead: (event: KeyboardEvent) => boolean
   /** Moves focus to the option with this value. */
   focusOptionByValue: (value: string) => void
   /** Moves focus to the first enabled option, or to the last one with `fromEnd`. */
@@ -386,6 +389,7 @@ export function useGhostSelect(
     if (isOptionDisabled(value)) {
       return
     }
+    endTypeahead()
     if (multipleState) {
       const current = selectedValues.value
       multipleState.value = current.includes(value)
@@ -417,7 +421,32 @@ export function useGhostSelect(
     return optionRegistry.get(value)?.textValue ?? removedLabels.get(value)
   }
 
-  function handleTypeahead(event: KeyboardEvent): void {
+  function endTypeahead(): void {
+    typeaheadQuery = ''
+    globalThis.clearTimeout(typeaheadTimer)
+  }
+
+  // An unmounted list may not report the blur below.
+  watch(isOpen, endTypeahead)
+
+  /** The focused option when its text continues with the query, or the next one. */
+  function findSpaceMatch(
+    enabled: GhostSelectOptionRecord[],
+    query: string,
+    active: GhostSelectOptionRecord | undefined,
+  ): GhostSelectOptionRecord | undefined {
+    const from = active ? enabled.indexOf(active) : 0
+    const prefix = query.toLowerCase()
+    return [...enabled.slice(from), ...enabled.slice(0, from)].find((entry) =>
+      entry.textValue.trim().toLowerCase().startsWith(prefix),
+    )
+  }
+
+  /**
+   * Returns whether the key belongs to the query. `Space` does only when an
+   * option's text goes on with a space there; otherwise it is left to select.
+   */
+  function handleTypeahead(event: KeyboardEvent): boolean {
     // Composed characters are not typeahead input until the IME commits them;
     // guarded here as well so custom content that calls `handleTypeahead`
     // directly gets the same behavior as `GhostSelectContent`.
@@ -428,34 +457,36 @@ export function useGhostSelect(
       event.metaKey ||
       isImeComposing(event)
     ) {
-      return
+      return false
     }
-    if (event.key.length !== 1) {
-      return
+    const isSpace = event.key === ' '
+    if (event.key.length !== 1 || (isSpace && typeaheadQuery === '')) {
+      return false
     }
 
     const query = typeaheadQuery + event.key
     const enabled = enabledOptionsInOrder()
-    const match = findTypeaheadMatch(
-      enabled,
-      query,
-      enabled.find((entry) =>
-        entry.getElement()?.contains(document.activeElement),
-      ),
-      (entry) => entry.textValue,
+    const active = enabled.find((entry) =>
+      entry.getElement()?.contains(document.activeElement),
     )
+    const match = isSpace
+      ? findSpaceMatch(enabled, query, active)
+      : findTypeaheadMatch(enabled, query, active, (entry) => entry.textValue)
     // A key that matches nothing is dropped, so the next one can still match.
     if (!match) {
-      return
+      return false
     }
 
     event.preventDefault()
-    typeaheadQuery = query
-    globalThis.clearTimeout(typeaheadTimer)
-    typeaheadTimer = globalThis.setTimeout(() => {
-      typeaheadQuery = ''
-    }, TYPEAHEAD_MS)
+    // Focus leaving the match for any other reason ends the query: an arrow
+    // key, `Home`, `End`, a pointer or closing the list. So it is stored after
+    // this move, which can end the query of the match before it.
     focusOptionByValue(match.value)
+    match.getElement()?.addEventListener('blur', endTypeahead, { once: true })
+    endTypeahead()
+    typeaheadQuery = query
+    typeaheadTimer = globalThis.setTimeout(endTypeahead, TYPEAHEAD_MS)
+    return true
   }
 
   function baseFormInput(
