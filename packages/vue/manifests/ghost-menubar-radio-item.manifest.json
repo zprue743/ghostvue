@@ -10,10 +10,17 @@
     "family": "menubar",
     "root": "GhostMenubar"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostMenubarRadioItemElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostMenubarRadioItemElement",
+      "type": "GhostMenubarRadioItemElement | TTarget",
       "default": "div",
       "required": false,
       "description": "Element or component to render.",

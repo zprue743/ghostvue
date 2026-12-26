@@ -65,6 +65,7 @@ import {
   repeatedOccurrence,
 } from './scheduler-model'
 import {
+  DRAG_STYLE,
   useSchedulerController,
   type SchedulerEditorField,
 } from './use-scheduler-controller'
@@ -81,7 +82,9 @@ import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
  * can also be dragged with a pointer or touch; a drop makes the same request
  * as the editor. With `resizable`, an allowed event also gets an end edge to
  * drag and a Duration field in the editor, which change its length through
- * the same request. The scheduler never writes `events`.
+ * the same request. With `startCreate`, a span can be drawn on the empty
+ * timeline and is handed to the application. The scheduler never writes
+ * `events`.
  *
  * `class` and `style` go to the root; every other fallthrough attribute,
  * including the required `aria-label` or `aria-labelledby`, goes to the
@@ -118,6 +121,7 @@ const props = withDefaults(
     selectionMode: 'single',
     selectedInterval: undefined,
     shadedIntervals: () => [],
+    startCreate: undefined,
     snapMinutes: 15,
     now: undefined,
     locale: undefined,
@@ -177,6 +181,7 @@ const scheduler = useSchedulerController<TEvent>({
         },
   requestReschedule: () => props.requestReschedule,
   resizable: () => props.resizable,
+  startCreate: () => props.startCreate,
   selectedEvents: () => props.selectedEvents,
   defaultSelectedEvents: () => props.defaultSelectedEvents,
   selectionMode: () => props.selectionMode,
@@ -382,6 +387,24 @@ function dragListeners(entry: SchedulerEntry<TEvent>): Record<string, unknown> {
     contextmenu: scheduler.onRowContextMenu,
   }
 }
+
+/* The same for the empty timeline while spans can be drawn on it. */
+const drawListeners = computed(() =>
+  scheduler.drawable.value
+    ? {
+        pointerdown: scheduler.onSurfacePointerDown,
+        touchmove: scheduler.onRowTouchMove,
+        contextmenu: scheduler.onSurfaceContextMenu,
+      }
+    : {},
+)
+
+/* The span being drawn (spec "Drawing a new event"). */
+const draftBand = computed(() => {
+  const interval = scheduler.drawnInterval.value
+  const band = interval && clipToRange(layout.value, interval)
+  return band && { ...band, text: format.value.interval(interval) }
+})
 
 function rowDescribedBy(entry: SchedulerEntry<TEvent>): string {
   const ids = [idFor(entry, 'overlaps')]
@@ -809,7 +832,9 @@ defineExpose<SchedulerExposed>({
       "
       :style="{
         '--ghost-scheduler-range-minutes': String(layout.rangeMinutes),
+        ...(scheduler.drawable.value ? DRAG_STYLE : {}),
       }"
+      v-on="drawListeners"
     >
       <div
         role="row"
@@ -858,6 +883,12 @@ defineExpose<SchedulerExposed>({
           data-part="selected-interval"
           :style="position(selectedBand.offset, selectedBand.length)"
         />
+        <span
+          v-if="draftBand"
+          data-part="draft-interval"
+          :style="position(draftBand.offset, draftBand.length)"
+          >{{ draftBand.text }}</span
+        >
         <span
           v-if="nowOffset !== undefined"
           data-part="now"

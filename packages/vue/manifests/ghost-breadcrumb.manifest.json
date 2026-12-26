@@ -22,9 +22,8 @@
     {
       "name": "ariaLabel",
       "type": "string",
-      "default": "Breadcrumb",
       "required": false,
-      "description": "Accessible name for the breadcrumb navigation.",
+      "description": "Accessible name for the breadcrumb navigation. Wins over `messages.label`. Falls back to 'Breadcrumb'.",
       "deprecated": false
     },
     {
@@ -33,6 +32,13 @@
       "default": "nav",
       "required": false,
       "description": "Tag name or component rendered for the navigation landmark.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostBreadcrumbMessages>",
+      "required": false,
+      "description": "Built-in names of the breadcrumb and its parts. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults.",
       "deprecated": false
     }
   ],

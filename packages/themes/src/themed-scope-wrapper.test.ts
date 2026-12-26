@@ -63,6 +63,8 @@ const bypassAllowlist: Record<string, string> = {
     'The headless root renders no element, so there is no inner root for `class` or the scope id.',
   './ghost-time-picker.ts':
     'The headless root renders no element, so there is no inner root for `class` or the scope id.',
+  './ghost-tour.ts':
+    'The scope node is the dialog surface itself, so `attrs` and the scope id already land on it.',
 }
 
 interface ScannedWrapper {

@@ -301,12 +301,12 @@ slots, exposed members, and styling hooks.
 
 <!-- Source: packages/vue/manifests/ghost-listbox-option.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop        | Type      | Default  | Description                                                          |
-| ----------- | --------- | -------- | -------------------------------------------------------------------- |
-| `as`        | `string`  | `"div"`  | Host element. Use `li` inside a `ul` / `ol` root.                    |
-| `disabled`  | `boolean` | `false`  | The option cannot be focused or selected.                            |
-| `textValue` | `string`  | —        | Text used for typeahead; defaults to the trimmed text content.       |
-| `value`     | `string`  | Required | Identity of the option. Unique within the root; `''` is unsupported. |
+| Prop        | Type                | Default  | Description                                                          |
+| ----------- | ------------------- | -------- | -------------------------------------------------------------------- |
+| `as`        | `string \| TTarget` | `"div"`  | Host element. Use `li` inside a `ul` / `ol` root.                    |
+| `disabled`  | `boolean`           | `false`  | The option cannot be focused or selected.                            |
+| `textValue` | `string`            | —        | Text used for typeahead; defaults to the trimmed text content.       |
+| `value`     | `string`            | Required | Identity of the option. Unique within the root; `''` is unsupported. |
 
 | Slot      | Slot props                                                                      | Description                                                               |
 | --------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |

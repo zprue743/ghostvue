@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "navigation-menu",
+  "docs": {
+    "title": "GhostNavigationMenu",
+    "specStatus": "approved",
+    "link": "/components/navigation-menu",
+    "specLink": "/specs/navigation-menu",
+    "category": "navigation-disclosure",
+    "sidebarLabel": "Navigation menu"
+  },
+  "vueBarrel": [
+    "export { default as GhostNavigationMenu } from './GhostNavigationMenu.vue'",
+    "export { default as GhostNavigationMenuContent } from './GhostNavigationMenuContent.vue'",
+    "export { default as GhostNavigationMenuItem } from './GhostNavigationMenuItem.vue'",
+    "export { default as GhostNavigationMenuList } from './GhostNavigationMenuList.vue'",
+    "export { default as GhostNavigationMenuTrigger } from './GhostNavigationMenuTrigger.vue'",
+    "export type { GhostNavigationMenuContentProps, GhostNavigationMenuEmits, GhostNavigationMenuExposed, GhostNavigationMenuItemProps, GhostNavigationMenuListProps, GhostNavigationMenuOrientation, GhostNavigationMenuProps, GhostNavigationMenuTriggerProps, GhostNavigationMenuTriggerSlotProps } from './ghost-navigation-menu'"
+  ],
+  "themesBarrel": [
+    "export { GhostNavigationMenu, type GhostNavigationMenuExposed } from './ghost-navigation-menu'",
+    "export { GhostNavigationMenuContent } from './ghost-navigation-menu-content'",
+    "export { GhostNavigationMenuItem } from './ghost-navigation-menu-item'",
+    "export { GhostNavigationMenuList } from './ghost-navigation-menu-list'",
+    "export { GhostNavigationMenuTrigger } from './ghost-navigation-menu-trigger'"
+  ],
+  "examples": [
+    {
+      "id": "navigation-menu/site-header",
+      "title": "Site header",
+      "description": "Two sections with a panel of links, and two plain links, one of them for the current page.",
+      "layer": "themed"
+    },
+    {
+      "id": "navigation-menu/full-width",
+      "title": "Full-width panel",
+      "description": "A panel across the whole menu with grouped links and a featured one.",
+      "layer": "themed"
+    },
+    {
+      "id": "navigation-menu/narrow-screen",
+      "title": "Narrow screen",
+      "description": "The same links in a drawer, where panels open in place.",
+      "layer": "themed"
+    },
+    {
+      "id": "navigation-menu/headless",
+      "title": "Headless",
+      "description": "The unstyled parts with your own position and look.",
+      "layer": "headless"
+    }
+  ]
+}

@@ -265,6 +265,12 @@ Keeps `visibility: hidden` until `useFloating().isPositioned` resolves. Sets
 - `GhostDropdownMenuLabel`, `GhostDropdownMenuSeparator`, `GhostDropdownMenuGroup`
   — structural parts with `data-part` hooks only (no roving focus).
 
+For an item that opens a page, render a link and give it the link's own props:
+`<GhostDropdownMenuItem :as="RouterLink" to="/billing">`, or `as="a"` with
+`href`. With `vueCompilerOptions.strictTemplates` a missing or wrong prop of the
+target is a compile-time error. The checkbox and radio items, and the items of
+the context menu and menubar, work the same way.
+
 ## Accessibility
 
 - **Menu semantics:** Trigger advertises `aria-haspopup="menu"`; content uses

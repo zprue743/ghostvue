@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, useAttrs, useTemplateRef } from 'vue'
 
-import { useConfigField } from './ghost-config-provider'
+import { useConfigField, useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostNumberInputExposed,
+  GhostNumberInputMessages,
   GhostNumberInputOutOfRange,
 } from './ghost-number-input'
 import { useNativeFormReset } from './form-reset'
@@ -31,8 +32,10 @@ const props = withDefaults(
       readonly?: boolean
       invalid?: boolean
       required?: boolean
-      decrementLabel?: string
-      incrementLabel?: string
+      /** Built-in names. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults. */
+      messages?: Partial<GhostNumberInputMessages> | undefined
+      decrementLabel?: string | undefined
+      incrementLabel?: string | undefined
     } & /* @vue-ignore */ GhostHostAttributes<
       'input',
       'disabled' | 'max' | 'min' | 'readonly' | 'required' | 'step'
@@ -51,8 +54,9 @@ const props = withDefaults(
     readonly: false,
     invalid: false,
     required: false,
-    decrementLabel: 'Decrease',
-    incrementLabel: 'Increase',
+    messages: undefined,
+    decrementLabel: undefined,
+    incrementLabel: undefined,
   },
 )
 
@@ -81,6 +85,8 @@ const resolvedForm = computed(() => {
   return typeof form === 'string' ? form : undefined
 })
 
+const messages = useConfigMessages('numberInput', () => props.messages)
+
 const {
   rootProps,
   inputProps,
@@ -103,8 +109,8 @@ const {
   readonly: () => props.readonly,
   invalid: () => props.invalid,
   required: () => props.required,
-  decrementLabel: () => props.decrementLabel,
-  incrementLabel: () => props.incrementLabel,
+  decrementLabel: () => props.decrementLabel ?? messages.value?.decrement,
+  incrementLabel: () => props.incrementLabel ?? messages.value?.increment,
   name: () => resolvedName.value,
   form: () => resolvedForm.value,
   element,

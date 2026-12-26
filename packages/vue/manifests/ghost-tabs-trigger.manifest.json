@@ -10,10 +10,17 @@
     "family": "tabs",
     "root": "GhostTabs"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostTabsTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostTabsTriggerElement",
+      "type": "GhostTabsTriggerElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Tag name or component rendered for the tab control.",

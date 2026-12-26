@@ -69,6 +69,10 @@ Direction (Option A) approved by Zac in chat on the same date.
 > spring](#rendering-and-customization), which slows into place without
 > overshooting.
 
+> **Proposed for 0.9.0, not approved:** the dialog's focus options, and a body
+> that scrolls between the title and the footer. See
+> [Additions for 0.9.0](#additions-0-9-0).
+
 ## Purpose and user problems
 
 `GhostDrawer` (also called a Sheet) is an edge-anchored modal or non-modal
@@ -424,6 +428,70 @@ generated reference pages from manifests; roadmap row 41; playground fixtures.
 - `GhostDialog*` parts now delegate to `dialog-shared.ts`; their public API,
   markup, and tests are unchanged. `GHOST002` / `GHOST003` messages now name
   both dialog families.
+
+## Additions for 0.9.0 (proposed) {#additions-0-9-0}
+
+> [!IMPORTANT]
+> **Proposed, not approved and not implemented.** Nothing in this section ships
+> today. It covers `GhostDrawerContent` in `@ghostvue/vue` and
+> `@ghostvue/themes`.
+
+### Focus options {#focus-options}
+
+`GhostDialogContent` lets an app choose where focus starts and where it returns.
+A drawer has the same focus code but not the props, so the same form cannot do
+this in a drawer. `GhostDrawerContent` gets the dialog's three props:
+
+| Prop           | Type                                       | Default     |
+| -------------- | ------------------------------------------ | ----------- |
+| `focusReady`   | `boolean`                                  | `true`      |
+| `initialFocus` | `(() => HTMLElement \| null) \| undefined` | `undefined` |
+| `returnFocus`  | `(() => HTMLElement \| null) \| undefined` | `undefined` |
+
+Names, defaults, timing and fallbacks are those of the dialog's
+[focus behavior](/specs/dialog#accessibility-contract). Two things follow from
+rules a drawer already has:
+
+- **Non-modal drawers.** One that is open on the first render does not take focus,
+  so `initialFocus` is not used then. `returnFocus` is used only when a close
+  restores focus. A press on something focusable outside does not, because the
+  user chose another place.
+- **Exit motion.** Focus returns when the drawer closes, not when its slide ends.
+
+An app that sets none of them sees no change. A far `initialFocus` target is
+[scrolled into view](/specs/dialog#focus-scrolls-into-view). The sentence in the
+dialog specification that drawers lack these props goes when this ships.
+
+| Invariant                                                                            | Violating example                                                | Evidence                                                     |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------ |
+| With `initialFocus`, that element has focus once the drawer is open                  | The first tabbable element, a close button, takes focus          | Unit test, and one browser test with a real key press        |
+| A `null`, detached, disabled or outside target falls back to the default order       | Focus lands on `<body>`                                          | Unit test per case                                           |
+| While `focusReady` is `false` focus does not move in; the page behind is still inert | The scope focuses a skeleton, and focus is lost when it unmounts | Unit test, and one browser test with content that loads late |
+| With `returnFocus` and an opener that is gone, focus lands on the returned element   | Focus falls to `<body>` after the row that opened it was deleted | Browser test: delete the row from its drawer, then close     |
+| Without the props, all existing drawer tests pass unchanged                          | A default differs from today's                                   | Existing suites                                              |
+
+About 0.1 kB for `GhostDrawerContent`, whose size limit has about that much left
+and may go up. Minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
+
+### Scrolling body and footer {#scrolling-body}
+
+`data-part="body"` and `data-part="footer"` on direct children keep the title
+and the actions in view while the content scrolls. The contract, its
+accessibility rules and its acceptance cases are in the
+[dialog specification](/specs/dialog#scrolling-body) and cover all four sides.
+
+### Not added in 0.9.0 {#not-added-0-9-0}
+
+- **Swipe and snap points.** They stay a [non-goal](#non-goals). They need
+  gesture code that shares touch with scrolling content, for every drawer. The
+  close button, `Escape` and the backdrop already work on touch.
+- **Resizing by the user.** An app sets the width with one CSS rule. A panel
+  that people resize stays open beside the page, and that is
+  [GhostSplitter](/specs/splitter).
+- **Pushing or scaling the page.** The drawer would have to own the app's root
+  element. An app can style its own layout from `v-model:open`.
+- **A function that opens a drawer.** See the
+  [dialog's reasons](/specs/dialog#not-added-0-9-0).
 
 ## Open architectural questions
 

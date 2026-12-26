@@ -56,6 +56,12 @@
       "title": "Business hours and time zones",
       "description": "A support desk's closed hours are shaded and listed as text in the week the clocks go forward. Choosing another display time zone rewrites the text, while the shading, the calls and the scroll position stay at the same instants. Two buttons scroll to a morning.",
       "layer": "themed"
+    },
+    {
+      "id": "scheduler/new-appointment",
+      "title": "Create an appointment",
+      "description": "Draw a span on the empty timeline and the page's own form opens with those times. The New appointment button opens the same form, so it works without a pointer and in the agenda. The page refuses a time that is taken or closed and keeps the form open.",
+      "layer": "themed"
     }
   ]
 }

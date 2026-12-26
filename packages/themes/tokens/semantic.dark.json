@@ -363,6 +363,48 @@
         "$type": "color",
         "$value": "#2e79f5"
       }
+    },
+    "scale": {
+      "0": {
+        "$type": "color",
+        "$value": "#12283e",
+        "text": {
+          "$type": "color",
+          "$value": "#f8fafc"
+        }
+      },
+      "1": {
+        "$type": "color",
+        "$value": "#204f7b",
+        "text": {
+          "$type": "color",
+          "$value": "#f8fafc"
+        }
+      },
+      "2": {
+        "$type": "color",
+        "$value": "#1e74bf",
+        "text": {
+          "$type": "color",
+          "$value": "#f8fafc"
+        }
+      },
+      "3": {
+        "$type": "color",
+        "$value": "#5d9fe2",
+        "text": {
+          "$type": "color",
+          "$value": "#0f172a"
+        }
+      },
+      "4": {
+        "$type": "color",
+        "$value": "#aad1f9",
+        "text": {
+          "$type": "color",
+          "$value": "#0f172a"
+        }
+      }
     }
   },
   "action": {

@@ -245,6 +245,27 @@ describe('frame', () => {
     expect(region).toEqual({ left: 192, top: 80, width: 424, height: 210 })
   })
 
+  it.each([
+    ['horizontal', 90],
+    // Point labels stand below a column chart, where the width is no limit.
+    ['vertical', 40],
+  ] as const)(
+    'leaves half of a narrow chart for the bars: %s',
+    (orientation, left) => {
+      const region = createRegion({
+        width: 180,
+        height: 320,
+        geometry: readBarChartGeometry(() => '', 1, 16),
+        pointTitleSize: 0,
+        valueTitleSize: 0,
+        dir: 'ltr',
+        orientation,
+        pointCount: 4,
+      })
+      expect(region.left).toBe(left)
+    },
+  )
+
   it('reads geometry properties over the orientation defaults', () => {
     const geometry = readBarChartGeometry(
       (property) =>

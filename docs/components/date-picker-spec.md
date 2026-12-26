@@ -68,6 +68,9 @@ unresolvedQuestions: []
 > follow the mode. See the [amendment](#date-picker-0-9-0-amendment), which also
 > says what stays a recipe and what waits.
 
+> **Amendment (proposed for `0.9.0`, not approved):** themed `size` and `block`.
+> See [Size and width](#date-picker-size-amendment).
+
 > **Anchored-modal interpretation:** GHO-103's "built on Popover" requirement is satisfied by reusing `GhostPopover`'s floating positioning and overlay infrastructure (`useFloating`, portal, dismissable layer) on `GhostDialog`/`GhostDialogContent`, while preserving `GhostPopover`'s existing non-modal public contract.
 
 ## Purpose and user problems
@@ -164,33 +167,34 @@ interface GhostDatePickerError {
 
 #### `GhostDatePicker` (root)
 
-| Prop                  | Type                                           | Default        | Contract                                                                                                          |
-| --------------------- | ---------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `selectionMode`       | `'single' \| 'range'`                          | `'single'`     | Single date vs two-input inclusive range. Fixed for an instance; remount with a new `key` to change modes.        |
-| `modelValue`          | `GhostDatePickerValue \| undefined`            | `undefined`    | Controlled mode-appropriate value. `undefined` = uncontrolled; `null` = controlled empty.                         |
-| `defaultValue`        | `GhostDatePickerValue`                         | `null`         | Initial uncontrolled value.                                                                                       |
-| `open`                | `boolean \| undefined`                         | `undefined`    | Independently controlled open state.                                                                              |
-| `defaultOpen`         | `boolean`                                      | `false`        | Initial uncontrolled open state.                                                                                  |
-| `minValue`            | `CalendarDate \| undefined`                    | `undefined`    | Inclusive lower bound, matching `GhostCalendar`.                                                                  |
-| `maxValue`            | `CalendarDate \| undefined`                    | `undefined`    | Inclusive upper bound, matching `GhostCalendar`.                                                                  |
-| `isDateDisabled`      | `(date: CalendarDate) => boolean`              | `undefined`    | Unavailable endpoint dates, matching `GhostCalendar`.                                                             |
-| `validateRange`       | `GhostDatePickerValidateRange \| undefined`    | `undefined`    | Optional whole-range business validation.                                                                         |
-| `locale`              | `string`                                       | `'en-US'`      | Calendar and formatting locale.                                                                                   |
-| `weekStartsOn`        | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| undefined` | `undefined`    | Week start override (Sunday = `0`); defaults to locale preference.                                                |
-| `today`               | `CalendarDate \| undefined`                    | `undefined`    | Explicit current date for deterministic SSR, initial visible month fallback, and focus fallback.                  |
-| `defaultVisibleMonth` | `CalendarDate \| undefined`                    | `undefined`    | Initial empty-picker month; subsequent month navigation remains internal in v1.                                   |
-| `parse`               | `GhostDatePickerParse \| undefined`            | strict ISO     | Synchronous parser; consumer callbacks must round-trip valid displayed dates.                                     |
-| `format`              | `GhostDatePickerFormat \| undefined`           | strict ISO     | Synchronous formatter; display formatting never changes ISO form serialization.                                   |
-| `disabled`            | `boolean`                                      | `false`        | Blocks all interaction and overrides open visibility.                                                             |
-| `readonly`            | `boolean`                                      | `false`        | Leaves text focusable/selectable, prevents editing/clearing, and overrides open visibility.                       |
-| `required`            | `boolean`                                      | `false`        | Native required constraint on empty committed value.                                                              |
-| `invalid`             | `boolean`                                      | `false`        | Consumer-supplied validity (`external-invalid`); combines with internal errors.                                   |
-| `name`                | `string \| undefined`                          | `undefined`    | Native form submission name (`name` in single mode; `name[start]` / `name[end]` in range mode).                   |
-| `startName`           | `string \| undefined`                          | `undefined`    | Independent override for range start submission name.                                                             |
-| `endName`             | `string \| undefined`                          | `undefined`    | Independent override for range end submission name.                                                               |
-| `form`                | `string \| undefined`                          | `undefined`    | External `<form>` association for hidden submission inputs and reset integration.                                 |
-| `formatHint`          | `string`                                       | `'YYYY-MM-DD'` | Linked format description text; consumers using custom callbacks should supply matching instructions.             |
-| `validationMessage`   | `(error: GhostDatePickerError) => string`      | `undefined`    | Optional callback to localize built-in error messages (including `uncommitted` pending-draft validation message). |
+| Prop                  | Type                                           | Default        | Contract                                                                                                                                                                                                               |
+| --------------------- | ---------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `selectionMode`       | `'single' \| 'range'`                          | `'single'`     | Single date vs two-input inclusive range. Fixed for an instance; remount with a new `key` to change modes.                                                                                                             |
+| `modelValue`          | `GhostDatePickerValue \| undefined`            | `undefined`    | Controlled mode-appropriate value. `undefined` = uncontrolled; `null` = controlled empty.                                                                                                                              |
+| `defaultValue`        | `GhostDatePickerValue`                         | `null`         | Initial uncontrolled value.                                                                                                                                                                                            |
+| `open`                | `boolean \| undefined`                         | `undefined`    | Independently controlled open state.                                                                                                                                                                                   |
+| `defaultOpen`         | `boolean`                                      | `false`        | Initial uncontrolled open state.                                                                                                                                                                                       |
+| `minValue`            | `CalendarDate \| undefined`                    | `undefined`    | Inclusive lower bound, matching `GhostCalendar`.                                                                                                                                                                       |
+| `maxValue`            | `CalendarDate \| undefined`                    | `undefined`    | Inclusive upper bound, matching `GhostCalendar`.                                                                                                                                                                       |
+| `isDateDisabled`      | `(date: CalendarDate) => boolean`              | `undefined`    | Unavailable endpoint dates, matching `GhostCalendar`.                                                                                                                                                                  |
+| `validateRange`       | `GhostDatePickerValidateRange \| undefined`    | `undefined`    | Optional whole-range business validation.                                                                                                                                                                              |
+| `locale`              | `string`                                       | `'en-US'`      | Calendar and formatting locale.                                                                                                                                                                                        |
+| `weekStartsOn`        | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| undefined` | `undefined`    | Week start override (Sunday = `0`); defaults to locale preference.                                                                                                                                                     |
+| `today`               | `CalendarDate \| undefined`                    | `undefined`    | Explicit current date for deterministic SSR, initial visible month fallback, and focus fallback.                                                                                                                       |
+| `defaultVisibleMonth` | `CalendarDate \| undefined`                    | `undefined`    | Initial empty-picker month; subsequent month navigation remains internal in v1.                                                                                                                                        |
+| `parse`               | `GhostDatePickerParse \| undefined`            | strict ISO     | Synchronous parser; consumer callbacks must round-trip valid displayed dates.                                                                                                                                          |
+| `format`              | `GhostDatePickerFormat \| undefined`           | strict ISO     | Synchronous formatter; display formatting never changes ISO form serialization.                                                                                                                                        |
+| `disabled`            | `boolean`                                      | `false`        | Blocks all interaction and overrides open visibility.                                                                                                                                                                  |
+| `readonly`            | `boolean`                                      | `false`        | Leaves text focusable/selectable, prevents editing/clearing, and overrides open visibility.                                                                                                                            |
+| `required`            | `boolean`                                      | `false`        | Native required constraint on empty committed value.                                                                                                                                                                   |
+| `invalid`             | `boolean`                                      | `false`        | Consumer-supplied validity (`external-invalid`); combines with internal errors.                                                                                                                                        |
+| `name`                | `string \| undefined`                          | `undefined`    | Native form submission name (`name` in single mode; `name[start]` / `name[end]` in range mode).                                                                                                                        |
+| `startName`           | `string \| undefined`                          | `undefined`    | Independent override for range start submission name.                                                                                                                                                                  |
+| `endName`             | `string \| undefined`                          | `undefined`    | Independent override for range end submission name.                                                                                                                                                                    |
+| `form`                | `string \| undefined`                          | `undefined`    | External `<form>` association for hidden submission inputs and reset integration.                                                                                                                                      |
+| `formatHint`          | `string`                                       | `'YYYY-MM-DD'` | Linked format description text; consumers using custom callbacks should supply matching instructions.                                                                                                                  |
+| `validationMessage`   | `(error: GhostDatePickerError) => string`      | `undefined`    | Optional callback to localize built-in error messages (including `uncommitted` pending-draft validation message).                                                                                                      |
+| `messages`            | `Partial<GhostDatePickerMessages>`             | omitted        | Built-in text of the picker, its parts and its errors, by the [messages convention](../standards/public-api.md#convention-messages). `formatHint`, `validationMessage` and the label props of the content win over it. |
 
 #### `GhostDatePickerInput`
 
@@ -204,7 +208,7 @@ interface GhostDatePickerError {
 #### `GhostDatePickerTrigger`
 
 - Native `<button type="button">` with `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls`.
-- Accessible name includes the selected date or range; consumer localization is supported through native ARIA attributes (`aria-label` / `aria-labelledby`).
+- Accessible name includes the selected date or range; consumer localization is supported through `messages` and native ARIA attributes (`aria-label` / `aria-labelledby`).
 
 #### `GhostDatePickerContent`
 
@@ -353,7 +357,7 @@ Parsing and validation are synchronous. Consumers own remote availability loadin
 
 - Preserve `GhostCalendar`'s localized month/day labels and month-change live announcements. The trigger names dates by the same rule as the calendar: Gregorian months and days in every locale.
 - Add a polite range instruction (e.g., `"Choose an end date"`) after the first range activation and polite validation feedback without duplicate month announcements.
-- UI instructions and error strings are consumer-localizable (`validationMessage`, `closeLabel`, ARIA attributes); `locale` alone does not promise built-in translations of every English string.
+- UI instructions and error strings are consumer-localizable (`messages`, `validationMessage`, `closeLabel`, ARIA attributes); `locale` alone does not promise built-in translations of every English string.
 
 ## Rendering and customization
 
@@ -825,3 +829,46 @@ sets `maxValue` to today and `minValue` to 120 years earlier.
 
 1. Presets are the application's own buttons, and `commit` makes them safe.
 2. Date entry stays one text field for each date.
+
+## Size and width (proposed) {#date-picker-size-amendment}
+
+> [!IMPORTANT]
+> **Proposed for `0.9.0`, not approved.** Nothing in this section ships yet, and the text above it stays in force until a maintainer approves this section.
+> [Themed sizes and tones](../plans/themed-sizes-and-tones.md) explains which
+> controls get a size and which do not.
+
+Themed parts in `@ghostvue/themes`:
+
+| Part                     | Prop    | Type                   | Default | Contract                                                                                         |
+| ------------------------ | ------- | ---------------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| `GhostDatePickerInput`   | `size`  | `'sm' \| 'md' \| 'lg'` | `'md'`  | Height, font size and padding follow `control.size.<size>`. The width still fits a full date.    |
+| `GhostDatePickerInput`   | `block` | `boolean`              | `false` | Takes the width that is left in its container instead of the width of a date. Sets `data-block`. |
+| `GhostDatePickerTrigger` | `size`  | `'sm' \| 'md' \| 'lg'` | `'md'`  | Height and minimum width follow `control.size.<size>`.                                           |
+
+- Input and trigger are siblings and the root renders no element, so each takes its
+  own `size`, as on the [Combobox](/specs/combobox#combobox-size). The calendar in the
+  popover keeps its size.
+- In a flex row with the trigger, a `block` input gives the trigger its width first
+  and shrinks to the rest. On its own line it is 100% wide.
+- Two `block` inputs of a range share one line only while both dates fit. In a
+  narrower container they wrap onto two lines. The example in the documentation shows
+  the flex row that does this.
+- The rest follows the select's
+  [Control size amendment](/specs/select#control-size-amendment). The types are
+  exported as `GhostDatePickerInputSize` and `GhostDatePickerTriggerSize`.
+- `GhostTimePickerInput` already has both props. Themed `GhostTimePickerTrigger` gets
+  the same `size` here, so that a small or large input has a trigger that fits. It is exported as
+  `GhostTimePickerTriggerSize`.
+- Without `size`, `<GhostDatePickerInput size="20">` sets the native width in
+  characters today. The themed width wins over it, so it has no visible effect, and it
+  becomes a type error, as it did on the Combobox.
+
+The cost is about 0.25 kB, script and CSS, gzipped (estimate).
+
+| Must hold                                                                                                                                      | Would break it                                                                              | Evidence                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| At each size and density, input and trigger are as tall as a `GhostInput` of that size, within 0.5px                                           | An `sm` input beside an `md` trigger                                                        | The size parity browser fixture that Select uses, with rows for the date and time pickers |
+| With `block`, input and trigger fill a 240px grid cell without overflow, `ltr` and `rtl`, and no date is cut off, for one date and for a range | The input is 100% wide and pushes the trigger out, or two range inputs squeeze `2026-12-26` | Browser test of the bounding boxes and of the scroll width of each input, at each size    |
+| The error text of the field and the trigger stay visible with `block`                                                                          | The row clips them                                                                          | The same test inside `GhostField` with an error                                           |
+| `YYYY-MM-DD` is not cut off at any size without `block`                                                                                        | `lg` text in an `md` width                                                                  | The existing placeholder width test, at each size                                         |
+| Without the props, nothing changes                                                                                                             | A new attribute or width                                                                    | Wrapper unit test and the current screenshots                                             |

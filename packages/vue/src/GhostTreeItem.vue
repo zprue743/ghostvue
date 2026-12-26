@@ -18,6 +18,7 @@ import {
   ghostTreeItemContextKey,
   resolveTreeHtmlElement,
   scanTreeItemSlot,
+  type GhostTreeCheckedState,
   type GhostTreeItemContext,
   type GhostTreeItemElement,
   type GhostTreeItemExposed,
@@ -42,12 +43,15 @@ const props = withDefaults(
       disabled?: boolean
       /** Explicit typeahead label; defaults to the trigger or own text. */
       textValue?: string | undefined
+      /** The item is partly checked. Only has an effect in a `checkable` tree. */
+      indeterminate?: boolean
     } & /* @vue-ignore */ GhostHostAttributes<'li', 'value'>
   >(),
   {
     as: 'li',
     disabled: false,
     textValue: undefined,
+    indeterminate: false,
   },
 )
 
@@ -116,7 +120,18 @@ const labelTriggerId = computed(() => {
 })
 
 const isDisabled = computed(() => tree.disabled.value || props.disabled)
-const selected = computed(() => tree.isSelected(props.value))
+const indeterminate = computed(
+  () => context.checkable.value && props.indeterminate,
+)
+const selected = computed(
+  () => !indeterminate.value && tree.isSelected(props.value),
+)
+const checked = computed<GhostTreeCheckedState | undefined>(() => {
+  if (!context.checkable.value) {
+    return undefined
+  }
+  return indeterminate.value ? 'mixed' : selected.value ? 'true' : 'false'
+})
 const expanded = computed(
   () => expandable.value && tree.isExpanded(props.value),
 )
@@ -233,6 +248,7 @@ const itemContext: GhostTreeItemContext = {
   level,
   element,
   selected,
+  checked,
   expanded,
   disabled: isDisabled,
   expandable,
@@ -263,6 +279,7 @@ provide(ghostTreeItemContextKey, itemContext)
 
 const slotProps = computed<GhostTreeItemSlotProps>(() => ({
   selected: selected.value,
+  indeterminate: indeterminate.value,
   expanded: expanded.value,
   focused: focused.value,
   disabled: isDisabled.value,
@@ -320,7 +337,9 @@ function resolveItemAttrs(): Record<string, unknown> {
   const { class: consumerClass, style: consumerStyle, ...rest } = attrs
   const tabbable = !isDisabled.value && tree.tabStopValue.value === props.value
   let dataState: string | undefined
-  if (selected.value) {
+  if (indeterminate.value) {
+    dataState = 'indeterminate'
+  } else if (selected.value) {
     dataState = 'checked'
   } else if (isDisabled.value) {
     dataState = 'disabled'
@@ -333,7 +352,9 @@ function resolveItemAttrs(): Record<string, unknown> {
     style: [{ '--ghost-tree-level': String(level.value) }, consumerStyle],
     role: 'treeitem',
     tabindex: tabbable ? 0 : -1,
-    'aria-selected': selected.value ? 'true' : 'false',
+    ...(checked.value
+      ? { 'aria-checked': checked.value }
+      : { 'aria-selected': selected.value ? 'true' : 'false' }),
     'aria-disabled': isDisabled.value ? 'true' : undefined,
     'data-part': 'item',
     'data-state': dataState,

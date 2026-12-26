@@ -10,10 +10,17 @@
     "family": "calendar",
     "root": "GhostCalendar"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostCalendarNavButtonElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostCalendarNavButtonElement",
+      "type": "GhostCalendarNavButtonElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Tag name or component rendered for the button (default `button`).",

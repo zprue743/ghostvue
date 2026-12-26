@@ -60,6 +60,9 @@ unresolvedQuestions: []
 **Predecessor:** [ADR 0012: Modal overlays](../adr/0012-modal-overlays.md) and
 PR #66 (`useScrollLock`, `useInertOthers`, and `dismissable-layer-stack.ts`).
 
+> **Proposed for 0.9.0, not approved:** a body that scrolls between the title
+> and the footer. See [Additions for 0.9.0](#additions-0-9-0).
+
 ## Purpose and user problems
 
 `GhostDialog` provides a composable headless and themed dialog system supporting
@@ -406,6 +409,147 @@ autoFocus: true, restoreFocus: true }`. Even when open at mount (`defaultOpen`
   `@ghostvue/themes`.
 - PR 1 review fix in `dismissable-layer-stack.ts` ensures non-portaled child
   layers inside a trapped root do not bypass the dialog's Tab trap.
+
+## Additions for 0.9.0 (proposed) {#additions-0-9-0}
+
+> [!IMPORTANT]
+> **Proposed, not approved and not implemented.** Nothing in this section ships
+> today. It adds one theme style for `GhostDialogContent` and
+> `GhostDrawerContent` in `@ghostvue/themes`, and corrects how the focus scope in
+> `@ghostvue/vue` scrolls.
+
+### Problem {#scrolling-body-problem}
+
+A themed dialog or drawer that is taller than the window scrolls as a whole. In
+a long form the title leaves at the top and Save is only reachable at the end.
+An app that wants both to stay writes the layout itself: the Billing showcase
+needs about 30 lines of CSS for one drawer footer, and that footer can cover a
+focused control. Every themed example with buttons also repeats the same rule
+to line them up.
+
+### Focus scrolls into view (fix) {#focus-scrolls-into-view}
+
+The focus scope moves focus with `preventScroll`, so that opening an overlay
+never scrolls the page. Inside a surface that scrolls, that hides the focused
+control: in a themed dialog with 40 fields, `Tab` on the last button goes to the
+first field, which stays above the visible part. The same happens with
+`Shift+Tab` on the first field and with an `initialFocus` far down.
+
+Whenever the scope moves focus inside its surface, it then scrolls the surface,
+and any scrolling element inside it, by the least that shows the control. The
+page never scrolls. A control that is already visible scrolls nothing. This holds
+for every overlay with a focus scope, themed or not.
+
+### Scrolling body and footer {#scrolling-body}
+
+Two attributes on the app's own elements, as direct children of a themed
+`GhostDialogContent` or `GhostDrawerContent`:
+
+| Element              | Style                                                                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-part="body"`   | Takes the free height and scrolls. Everything else in the surface keeps its size and stays in view: title, description, footer and any other child. |
+| `data-part="footer"` | Lays buttons out in a row at the inline end that wraps, with the theme's small gap. Works with and without a body.                                  |
+
+```vue
+<GhostDialogContent>
+  <GhostDialogTitle>Edit profile</GhostDialogTitle>
+  <form
+    id="profile"
+    data-part="body"
+    aria-label="Profile details"
+    @submit.prevent="save"
+  >
+    <!-- fields -->
+  </form>
+  <div data-part="footer">
+    <GhostDialogClose :as="GhostButton" variant="soft" tone="neutral">
+      Cancel
+    </GhostDialogClose>
+    <GhostButton type="submit" form="profile">Save changes</GhostButton>
+  </div>
+</GhostDialogContent>
+```
+
+- **Forms.** The footer is outside the form, so its submit button names the form
+  with the native `form` attribute. `Enter` in a field still submits, because
+  that button belongs to the form. A form around both the fields and the buttons
+  does not get this layout, because the attributes only work on direct children.
+- **Height.** A dialog, and a drawer at the top or bottom, is as tall as its
+  content until it reaches its limit. A side drawer always fills the window, so
+  its footer sits at the bottom edge also when the body is short.
+- **Short windows.** Below a window height of `30rem` the surface scrolls as a
+  whole, as today. That covers a phone on its side and a page zoomed to 400%,
+  where a fixed title and footer would leave no room for the body.
+- **Long titles.** The body is never lower than `6rem`. When a long description
+  leaves less than that, the surface scrolls as a whole. Content that always fits
+  needs no body.
+- **Focus rings.** The body reaches the surface's edges and has the surface's
+  own inline padding, so it does not cut off focus rings.
+- **Scope.** Only surfaces with `data-themed`. A headless surface inside a theme
+  host keeps the app's own layout. `GhostAlertDialog` has parts with the same
+  names and keeps [its own layout](/specs/alert-dialog).
+- The rules have zero specificity in `@layer ghostvue-theme`, so any app rule
+  wins. A surface without the two attributes does not change.
+
+#### Accessibility {#scrolling-body-accessibility}
+
+The theme changes no roles, names or keys. A focused control
+[scrolls into view](#focus-scrolls-into-view) inside the body and the footer never
+covers it (WCAG 2.2
+[2.4.11 Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html)).
+
+The app gives every body a role and an accessible name, because it scrolls on its
+own. A `form` with a name has the role `form`, and needs no other. Any other
+element gets `role="region"`.
+
+A body that holds only text, such as terms to read, has nothing to focus, so the
+keyboard could not scroll it. The app also gives that body `tabindex="0"`. The body
+is then a `Tab` stop, and it gets the initial focus when it is the first one;
+`initialFocus` can name another element. The guide shows this next to the form.
+Axe reports a body without it (`scrollable-region-focusable`).
+
+#### Acceptance cases {#scrolling-body-acceptance-cases}
+
+Browser cases, in a dialog, a side drawer and a bottom drawer.
+
+| Invariant                                                                                                                                            | Violating example                                                   | Evidence                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| With 40 fields at 390 x 700, title and footer are inside the window at any scroll                                                                    | The surface scrolls and Save starts below the window                | Browser test: positions before and after focusing the last field           |
+| A focused field and its ring are fully visible inside the body                                                                                       | The footer covers the field, or the body clips the ring             | Browser test: `Tab` through all fields and compare boxes                   |
+| `Tab` on the last control shows the first one, `Shift+Tab` the reverse, and a far `initialFocus` target is visible on open; the page does not scroll | The first field has focus 900px above the visible part              | Browser test in all three engines, with and without a body, in a long page |
+| At 320 x 490 with a description of 600 characters the body can still be used                                                                         | The body is 2px high                                                | Browser test at that size                                                  |
+| At 320 x 256 every control can be scrolled into view                                                                                                 | The title and footer fill the window and the body has no height     | Browser test at that size                                                  |
+| Every body in the guide, examples and showcases has a role and a name                                                                                | A screen reader user lands in an unnamed scrolling area             | Browser test on the examples: `form` or `region` by name                   |
+| A text-only body with the documented attributes scrolls with the arrow keys                                                                          | The guide's example has no stop, so only a pointer reaches the text | Browser test on the example, and axe                                       |
+| `Enter` in a field and the footer button each submit once                                                                                            | The button is outside the form without `form`, and does nothing     | Browser test on the example                                                |
+| Surfaces without the attributes, headless surfaces and `GhostAlertDialog` look the same                                                              | The rule matches any `[data-part='body']` and changes alert dialogs | Existing visual baselines, plus one headless dialog inside a theme host    |
+
+The profile form example, the themed drawer example and the Billing showcase
+move to the two attributes and drop their own layout CSS. The two forms that wrap
+their buttons move them to the footer. The Billing invoice drawer still puts focus
+on Close when it opens, through [`initialFocus`](/specs/drawer#focus-options).
+
+#### Size and compatibility {#scrolling-body-compatibility}
+
+About 0.2 kB of compressed CSS in each of the two recipes, measured on a
+prototype, so both size limits go up. Minor Changeset for `@ghostvue/themes`. An
+app that already has a direct child with `data-part="body"` or
+`data-part="footer"` in a themed dialog or drawer gets the new layout; its own
+rules still win.
+
+The scroll fix is a patch for `@ghostvue/vue`, an estimated 0.1 kB in each overlay
+with a focus scope, and does not depend on the rest.
+
+### Not added in 0.9.0 {#not-added-0-9-0}
+
+- **Header, body and footer components.** Six new exports for what two
+  attributes do. A header needs no style of its own.
+- **An imperative `confirm()`.** [GhostAlertDialog](/specs/alert-dialog)
+  already confirms once and handles pending and failed work. A function needs an
+  app-wide host, and what it opens would not see the caller's theme, messages or
+  provided values.
+- **Functions that open a dialog or drawer.** The same reason. An app that opens
+  one dialog from many places keeps `v-model:open` in shared state.
 
 ## Open architectural questions
 

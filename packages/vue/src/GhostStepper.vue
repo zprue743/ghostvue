@@ -8,6 +8,7 @@ import {
   type HTMLAttributes,
 } from 'vue'
 
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostStepperEmits,
@@ -44,10 +45,11 @@ const props = withDefaults(
     navigation: 'linear',
     orientation: 'horizontal',
     disabled: false,
-    ariaLabel: 'Steps',
+    messages: undefined,
+    ariaLabel: undefined,
     getPositionLabel: undefined,
-    completeLabel: 'Completed',
-    invalidLabel: 'Has errors',
+    completeLabel: undefined,
+    invalidLabel: undefined,
   },
 )
 
@@ -72,6 +74,11 @@ const stepper = useGhostStepper<TStep>({
 
 const { items } = stepper
 
+const messages = useConfigMessages('stepper', () => props.messages)
+const label = computed(
+  () => props.ariaLabel ?? messages.value?.label ?? 'Steps',
+)
+
 const baseId = useGhostId('ghost-stepper')
 
 const interactive = computed(() => props.navigation !== 'none')
@@ -88,21 +95,26 @@ const rootBindings = computed(() => {
     'data-disabled': props.disabled ? '' : undefined,
   }
   // The landmark carries the name; a status display names its list instead.
-  if (interactive.value) bindings['aria-label'] = props.ariaLabel
+  if (interactive.value) bindings['aria-label'] = label.value
   return bindings
 })
 
 function positionText(item: GhostStepperStepContext<TStep>): string {
-  const label = props.getPositionLabel
-    ? props.getPositionLabel(item.position, item.count)
-    : `Step ${String(item.position)} of ${String(item.count)}`
-  return `${label}, `
+  const { position, count } = item
+  const getText = props.getPositionLabel ?? messages.value?.position
+  const text =
+    getText?.(position, count) ?? `Step ${String(position)} of ${String(count)}`
+  return `${text}, `
 }
 
 function statusText(item: GhostStepperStepContext<TStep>): string | undefined {
-  if (item.invalid) return `, ${props.invalidLabel}`
+  if (item.invalid) {
+    return `, ${props.invalidLabel ?? messages.value?.invalid ?? 'Has errors'}`
+  }
   // A current, valid step has no status text: `aria-current` announces it.
-  if (item.state === 'complete') return `, ${props.completeLabel}`
+  if (item.state === 'complete') {
+    return `, ${props.completeLabel ?? messages.value?.complete ?? 'Completed'}`
+  }
   return undefined
 }
 
@@ -246,7 +258,7 @@ defineExpose<GhostStepperExposed>({
       ref="list"
       class="ghost-stepper-list"
       data-part="list"
-      :aria-label="interactive ? undefined : props.ariaLabel"
+      :aria-label="interactive ? undefined : label"
       :style="{
         display: 'flex',
         flexDirection: props.orientation === 'vertical' ? 'column' : 'row',

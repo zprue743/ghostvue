@@ -79,9 +79,8 @@
     {
       "name": "formatHint",
       "type": "string",
-      "default": "YYYY-MM-DD",
       "required": false,
-      "description": "Format description linked to every input.",
+      "description": "Format description linked to every input. Wins over `messages.formatHint`. Falls back to 'YYYY-MM-DD'.",
       "deprecated": false
     },
     {
@@ -111,6 +110,13 @@
       "type": "CalendarDate",
       "required": false,
       "description": "Inclusive upper bound.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostDatePickerMessages>",
+      "required": false,
+      "description": "Built-in text of the picker and its parts. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults.",
       "deprecated": false
     },
     {
@@ -197,7 +203,7 @@
       "name": "validationMessage",
       "type": "((error: GhostDatePickerError) => string)",
       "required": false,
-      "description": "Localizes built-in error messages.",
+      "description": "Replaces error messages by code. `error.message` holds the text from `messages`.",
       "deprecated": false
     },
     {

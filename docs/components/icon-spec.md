@@ -47,6 +47,10 @@ unresolvedQuestions: []
 **Status:** Approved on 2026-12-24 by zprue743 for `0.8.0` (see
 [Approval](#approval)).
 
+> **Reviewed for `0.9.0` (proposed, not approved):** sizes, spinning and icon
+> libraries need no new API. See
+> [Sizes, spinning and icon libraries](#icon-0-9-0-review).
+
 ## Purpose and user problems
 
 `GhostIcon` draws an icon that the app supplies. It is for icons in navigation
@@ -251,6 +255,30 @@ component for consumer-supplied artwork fits its decision.
 ## Open architectural questions
 
 None.
+
+## Sizes, spinning and icon libraries (proposed) {#icon-0-9-0-review}
+
+> [!IMPORTANT]
+> **Proposed for `0.9.0`, not approved.** The proposal is to add nothing to
+> `GhostIcon` and to answer the three requests in the documentation.
+
+| Request                                  | What works today                                                                                                                                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sizes                                    | The icon follows the text around it. `font-size` on the icon, or `--ghost-action-icon-size` on a parent, changes it. A `size` prop would work against the button, badge or input that sizes its icon. |
+| Spinning                                 | An icon that spins says "busy", which is [`GhostSpinner`](/specs/spinner) with its name and its reduced motion, or `loading` on `GhostButton`.                                                        |
+| Lucide, Iconify or an app's own icon set | The default slot takes the library's component. The app imports the icons it uses, so none are bundled that it does not. An adapter would add a dependency and nothing else.                          |
+
+The [icon strategy](../adr/0013-icon-strategy.md) already rejects names and
+adapters. Changing that would need a new decision there first.
+
+The icon page gains one runnable example: the same icon in small and large text
+and in a button, from path data and from a component in the slot, one named and
+one decorative.
+
+| Must hold                                                          | Would break it                | Evidence                                                                         |
+| ------------------------------------------------------------------ | ----------------------------- | -------------------------------------------------------------------------------- |
+| An app that uses `GhostIcon` bundles no icon it did not import     | An adapter pulls in a catalog | The packed consumer check: no icon library in the dependencies of either package |
+| A component in the slot is as large as path data in the same place | The library's fixed 24px wins | Browser test of both in text and in a button                                     |
 
 ## Approval {#approval}
 

@@ -600,6 +600,31 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-board-part="move-confirm"]'),
     click('[data-board-part="move-cancel"]'),
   ],
+  // A week that nobody counted, then no series, then no count at all.
+  'combo-chart/gaps': [
+    click('[data-part="cell"][aria-label^="Closed, Week 4"]'),
+    clickUntilGone('[data-part="legend-item"]:not([data-hidden])'),
+    toggle('Before the first count'),
+  ],
+  // The readout with the total of the columns.
+  'combo-chart/sales-and-plan': [
+    click('[data-part="cell"][aria-label^="Plan, Mar"]'),
+  ],
+  // A dialog's cell, the numbers off, a readout, then no service.
+  'heatmap/own-levels': [
+    click('[data-part="cell"][aria-label^="Checkout, Wed"]'),
+    toggle('Show the numbers'),
+    toggle('Before the first service'),
+  ],
+  'heatmap/year-of-days': [
+    click('[data-part="cell"][aria-label^="Monday, January 22"]'),
+  ],
+  // The readout of a place with several answers, then no group, then no answers.
+  'scatter-chart/crowded': [
+    click('[data-part="cell"][aria-label$="Ease of use 2, Usefulness 3"]'),
+    clickUntilGone('[data-part="legend-item"]:not([data-hidden])'),
+    toggle('Before the first answer'),
+  ],
   // No teams leaves the empty slot in place of the drawing and the table.
   'pie-chart/missing-parts': [pick('empty')],
   // An empty bucket has no segments, so the chart shows its empty slot.
@@ -676,6 +701,19 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
    * plain label in place of the button.
    */
   'reasoning/streaming': [click('.reasoning-demo button')],
+  /*
+   * The second step of the tour has a target. Nothing has a size here, and
+   * without one a target is not highlighted.
+   */
+  'tour/headless': [
+    click('.notes__button'),
+    () => {
+      const target = find('#headless-tour-add')
+      target.getBoundingClientRect = () => new DOMRect(0, 0, 80, 44)
+      target.scrollIntoView = () => undefined
+    },
+    click('[data-part="next"]'),
+  ],
 }
 
 /*

@@ -362,6 +362,8 @@ provide(ghostDatePickerContextKey, {
   isDateDisabled: computed(() => isDateUnavailable),
   weekStartsOn: computed(() => props.weekStartsOn),
   today: computed(() => props.today),
+  // The date parts keep the text of their own family; the errors are ours.
+  messages: useConfigMessages('datePicker', () => undefined),
   formatHint: computed(() => picker.messages.value.dateFormatHint),
   summaryErrors: computed(() =>
     isSummaryRequested.value ? picker.errors.value : [],

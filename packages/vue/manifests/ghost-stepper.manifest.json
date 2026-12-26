@@ -21,17 +21,15 @@
     {
       "name": "ariaLabel",
       "type": "string",
-      "default": "Steps",
       "required": false,
-      "description": "Accessible name of the `nav` root, or of the list when `navigation` is\n`none`.",
+      "description": "Accessible name of the `nav` root, or of the list when `navigation` is `none`. Wins over `messages.label`. Falls back to 'Steps'.",
       "deprecated": false
     },
     {
       "name": "completeLabel",
       "type": "string",
-      "default": "Completed",
       "required": false,
-      "description": "Visually hidden status text for a complete, valid step that is not current.",
+      "description": "Visually hidden status text for a complete, valid step that is not current. Wins over `messages.complete`. Falls back to 'Completed'.",
       "deprecated": false
     },
     {
@@ -53,15 +51,21 @@
       "name": "getPositionLabel",
       "type": "((position: number, count: number) => string)",
       "required": false,
-      "description": "Visually hidden text that starts each trigger's accessible name. Return\ntext without trailing punctuation; the stepper adds the separator.",
+      "description": "Visually hidden text that starts each trigger's accessible name. Return text without trailing punctuation; the stepper adds the separator. Wins over `messages.position`. Falls back to `Step ${position} of ${count}`.",
       "deprecated": false
     },
     {
       "name": "invalidLabel",
       "type": "string",
-      "default": "Has errors",
       "required": false,
-      "description": "Visually hidden status text for any invalid step, including the current\none. Takes precedence over `completeLabel`.",
+      "description": "Visually hidden status text for any invalid step, including the current one. Takes precedence over the complete text. Wins over `messages.invalid`. Falls back to 'Has errors'.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostStepperMessages>",
+      "required": false,
+      "description": "Built-in names and hidden text. Members you leave out come from the nearest\n`GhostConfigProvider`, then keep their defaults.",
       "deprecated": false
     },
     {

@@ -76,6 +76,10 @@ export interface BoardColumnSlotProps {
  * comes from one of these members.
  */
 export interface BoardMessages {
+  /** Visible text of a column's toggle. "Cards" */
+  columnToggle: string
+  /** Visually hidden text after `columnToggle`, so the name is "Cards in To do". */
+  columnToggleContext: (column: BoardColumn) => string
   /** Visible text of each card's action. "Move to…" */
   moveButton: string
   /** Visually hidden text after `moveButton`, so the name is "Move to… Fix login". */
@@ -191,6 +195,19 @@ export interface GhostBoardProps<TCard extends BoardCard> {
     | ((request: BoardMoveRequest, card: TCard) => BoardMoveNotice | undefined)
     | undefined
   /**
+   * The columns whose cards are hidden (`v-model:collapsedColumns`). Order has
+   * no meaning, and an ID that names no column is ignored and kept. Any array,
+   * also an empty one, gives every column a toggle.
+   * @default undefined
+   */
+  collapsedColumns?: readonly BoardColumnId[] | undefined
+  /**
+   * The columns collapsed first when `collapsedColumns` is omitted. Any array,
+   * also an empty one, gives every column a toggle.
+   * @default undefined
+   */
+  defaultCollapsedColumns?: readonly BoardColumnId[] | undefined
+  /**
    * Level of each column heading.
    * @default 3
    */
@@ -236,7 +253,7 @@ export interface GhostBoardSlots<TCard extends BoardCard> {
   /** Content of a column with no cards. Default: `messages.emptyColumn`. */
   columnEmpty?: (props: BoardColumnSlotProps) => unknown
   /**
-   * Content after the cards of every column, including empty ones, such as a
+   * Content after the cards of every expanded column, including empty ones, such as a
    * quick-add form or a load-more button. Renders outside the card list, so
    * the list count stays the card count. Without the slot there is no
    * element. The app adds records and moves focus itself.

@@ -14,9 +14,8 @@
     {
       "name": "ariaLabel",
       "type": "string",
-      "default": "Pagination",
       "required": false,
-      "description": "`aria-label` on the `nav` root.",
+      "description": "`aria-label` on the `nav` root. Wins over `messages.label`. Falls back to 'Pagination'.",
       "deprecated": false
     },
     {
@@ -46,32 +45,36 @@
     {
       "name": "ellipsisLabel",
       "type": "string",
-      "default": "More pages",
       "required": false,
-      "description": "Accessible name of each ellipsis marker (`role=\"img\"`); the visible glyph is `aria-hidden`.",
+      "description": "Accessible name of each ellipsis marker (`role=\"img\"`); the visible glyph is `aria-hidden`. Wins over `messages.ellipsis`. Falls back to 'More pages'.",
       "deprecated": false
     },
     {
       "name": "firstLabel",
       "type": "string",
-      "default": "First page",
       "required": false,
-      "description": "Accessible name of the first-page control when `showEdges` is `true`.",
+      "description": "Accessible name of the first-page control when `showEdges` is `true`. Wins over `messages.first`. Falls back to 'First page'.",
       "deprecated": false
     },
     {
       "name": "getPageLabel",
       "type": "((page: number) => string)",
       "required": false,
-      "description": "Formats the accessible name of a numbered page control. Defaults to `Page ${page}`; the current page is marked with `aria-current`, not in the name.",
+      "description": "Formats the accessible name of a numbered page control; the current page is marked with `aria-current`, not in the name. Wins over `messages.page`. Falls back to `Page ${page}`.",
       "deprecated": false
     },
     {
       "name": "lastLabel",
       "type": "string",
-      "default": "Last page",
       "required": false,
-      "description": "Accessible name of the last-page control when `showEdges` is `true`.",
+      "description": "Accessible name of the last-page control when `showEdges` is `true`. Wins over `messages.last`. Falls back to 'Last page'.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostPaginationMessages>",
+      "required": false,
+      "description": "Built-in names. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults.",
       "deprecated": false
     },
     {
@@ -84,9 +87,8 @@
     {
       "name": "nextLabel",
       "type": "string",
-      "default": "Next page",
       "required": false,
-      "description": "Accessible name of the next-page control.",
+      "description": "Accessible name of the next-page control. Wins over `messages.next`. Falls back to 'Next page'.",
       "deprecated": false
     },
     {
@@ -99,9 +101,8 @@
     {
       "name": "previousLabel",
       "type": "string",
-      "default": "Previous page",
       "required": false,
-      "description": "Accessible name of the previous-page control.",
+      "description": "Accessible name of the previous-page control. Wins over `messages.previous`. Falls back to 'Previous page'.",
       "deprecated": false
     },
     {

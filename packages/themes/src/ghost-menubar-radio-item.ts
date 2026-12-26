@@ -6,7 +6,7 @@ import {
   type GhostMenubarRadioItemExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostMenubarRadioItemComponent = defineComponent({
   name: 'GhostMenubarRadioItem',
@@ -70,9 +70,10 @@ const GhostMenubarRadioItemComponent = defineComponent({
 
 /** Themed {@link GhostMenubarRadioItem} wrapper. */
 export const GhostMenubarRadioItem =
-  GhostMenubarRadioItemComponent as GhostThemedComponent<
+  GhostMenubarRadioItemComponent as GhostThemedPolymorphicComponent<
     typeof GhostMenubarRadioItemComponent,
-    typeof GhostUnstyledMenubarRadioItem
+    GhostMenubarRadioItemElement,
+    'div'
   >
 
 export type { GhostMenubarRadioItemElement, GhostMenubarRadioItemExposed }

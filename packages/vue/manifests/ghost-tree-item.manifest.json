@@ -28,6 +28,14 @@
       "deprecated": false
     },
     {
+      "name": "indeterminate",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "The item is partly checked. Only has an effect in a `checkable` tree.",
+      "deprecated": false
+    },
+    {
       "name": "textValue",
       "type": "string",
       "required": false,
@@ -69,6 +77,11 @@
           "name": "focused",
           "type": "boolean",
           "description": "The item holds DOM focus."
+        },
+        {
+          "name": "indeterminate",
+          "type": "boolean",
+          "description": "The item is partly checked. Always `false` without `checkable`."
         },
         {
           "name": "level",
@@ -149,6 +162,10 @@
       {
         "name": "disabled",
         "description": "data-state on a disabled, unselected item."
+      },
+      {
+        "name": "indeterminate",
+        "description": "data-state on a partly checked item in a checkable tree."
       }
     ],
     "cssProperties": [
