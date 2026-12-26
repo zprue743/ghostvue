@@ -956,3 +956,38 @@ describe('GhostPromptComposer name of the input', () => {
     expect(await warnings({ id: 'message' })).toEqual([])
   })
 })
+
+describe('attributes added after mount', () => {
+  it('reach every part that had none before', async () => {
+    const added = ref(false)
+    const wrapper = mount(
+      () =>
+        h(
+          GhostPromptComposer,
+          { busy: true, ...(added.value ? { title: 'root' } : {}) },
+          () => [
+            h(
+              GhostPromptComposerInput,
+              added.value ? { disabled: true } : null,
+            ),
+            h(GhostPromptComposerStop, added.value ? { title: 'stop' } : null),
+            h(
+              GhostPromptComposerSubmit,
+              added.value ? { title: 'submit' } : null,
+            ),
+          ],
+        ),
+      { attachTo: document.body },
+    )
+
+    added.value = true
+    await nextTick()
+
+    expect(wrapper.get('form').attributes('title')).toBe('root')
+    expect(wrapper.get('textarea').element.disabled).toBe(true)
+    expect(wrapper.get('[data-part="stop"]').attributes('title')).toBe('stop')
+    expect(wrapper.get('[data-part="submit"]').attributes('title')).toBe(
+      'submit',
+    )
+  })
+})

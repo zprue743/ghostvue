@@ -32,6 +32,9 @@ export interface GhostPasswordInputInputProps {
   'aria-invalid': 'true' | undefined
   'data-part': 'input'
   onInput: (event: Event) => void
+  onCompositionstart: (event: Event) => void
+  onCompositionend: (event: Event) => void
+  onBlur: (event: Event) => void
 }
 
 export interface GhostPasswordInputToggleProps {
@@ -189,6 +192,9 @@ export function useGhostPasswordInput(
       'aria-invalid': root['aria-invalid'],
       'data-part': 'input',
       onInput: root.onInput,
+      onCompositionstart: root.onCompositionstart,
+      onCompositionend: root.onCompositionend,
+      onBlur: root.onBlur,
     }
   })
 

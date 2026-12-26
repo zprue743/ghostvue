@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, useAttrs, useTemplateRef } from 'vue'
+import { inject, mergeProps, useAttrs, useTemplateRef } from 'vue'
 
 import type { GhostButtonExposed } from './ghost-button'
 import type { GhostHostAttributes } from './ghost-host-attributes'
@@ -36,17 +36,21 @@ function handleClick(event: MouseEvent): void {
   if (!canSubmit()) event.preventDefault()
 }
 
-const bindings = computed(() =>
-  mergeProps(attrs, {
+const guardHeldKey = createHeldKeyGuard()
+
+// Called from the template, not computed: a spread of `attrs` tracks no key
+// that is still absent.
+function getBindings() {
+  return mergeProps(attrs, {
     class: 'ghost-prompt-composer-submit',
     'data-part': 'submit',
     // Stays focusable, so sending does not drop focus (P12).
     'aria-disabled': isDisabled.value || canSend.value ? undefined : 'true',
     ...(isDisabled.value ? { disabled: true } : {}),
     onClick: handleClick,
-    onKeydown: createHeldKeyGuard(),
-  }),
-)
+    onKeydown: guardHeldKey,
+  })
+}
 
 defineExpose<GhostPromptComposerSubmitExposed>({
   get element() {
@@ -62,7 +66,7 @@ defineExpose<GhostPromptComposerSubmitExposed>({
 </script>
 
 <template>
-  <GhostButton ref="button" v-bind="bindings" type="submit">
+  <GhostButton ref="button" v-bind="getBindings()" type="submit">
     <slot>{{ messages.send ?? 'Send' }}</slot>
   </GhostButton>
 </template>

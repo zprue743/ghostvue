@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  computed,
   inject,
   mergeProps,
   nextTick,
@@ -110,16 +109,18 @@ function handleKeydown(event: KeyboardEvent): void {
   }
 }
 
-const bindings = computed(() =>
-  mergeProps(attrs, {
+// Called from the template, not computed: a spread of `attrs` tracks no key
+// that is still absent.
+function getBindings() {
+  return mergeProps(attrs, {
     class: 'ghost-prompt-composer-input',
     'data-part': 'input',
     // Only when set, so a `disabled` on the input itself still counts.
     ...(isDisabled.value ? { disabled: true } : {}),
     onKeydown: handleKeydown,
     onPaste: handlePaste,
-  }),
-)
+  })
+}
 
 onMounted(() => {
   input.value = textarea.value?.element ?? null
@@ -161,7 +162,7 @@ defineExpose<GhostPromptComposerInputExposed>({
 <template>
   <GhostTextarea
     ref="textarea"
-    v-bind="bindings"
+    v-bind="getBindings()"
     :model-value="text"
     :default-value="defaultText"
     :readonly="readonly"

@@ -229,15 +229,17 @@ provide(ghostPromptComposerContextKey, {
   },
 })
 
-const bindings = computed(() =>
-  mergeProps(attrs, {
+// Called from the template, not computed: a spread of `attrs` tracks no key
+// that is still absent.
+function getBindings() {
+  return mergeProps(attrs, {
     class: 'ghost-prompt-composer',
     'data-part': 'root',
     'data-busy': props.busy ? '' : undefined,
     'data-can-send': canSend.value ? '' : undefined,
     onSubmit: handleSubmit,
-  }),
-)
+  })
+}
 
 const slotProps = computed((): GhostPromptComposerSlotProps => ({
   entries: upload.entries.value,
@@ -266,7 +268,7 @@ defineExpose<GhostPromptComposerExposed>({
 </script>
 
 <template>
-  <form ref="form" v-bind="bindings">
+  <form ref="form" v-bind="getBindings()">
     <slot v-bind="slotProps" />
     <!-- Neither is a styling hook. The live region is always mounted, so that the
       first announcement is not lost. -->

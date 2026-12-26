@@ -379,3 +379,30 @@ describe('GhostPasswordInput', () => {
     app.unmount()
   })
 })
+
+describe('GhostPasswordInput with an input method', () => {
+  it('leaves the field alone while text is composed', async () => {
+    const value = ref('')
+    const wrapper = mount(
+      () =>
+        h(GhostPasswordInput, {
+          modelValue: value.value,
+          'onUpdate:modelValue': (next: string) => {
+            value.value = next.toUpperCase()
+          },
+        }),
+      { attachTo: document.body },
+    )
+    const input = wrapper.get('input')
+
+    await input.trigger('compositionstart')
+    await input.setValue('ka')
+    await flushPromises()
+    expect(value.value).toBe('KA')
+    expect(input.element.value).toBe('ka')
+
+    await input.trigger('compositionend')
+    await flushPromises()
+    expect(input.element.value).toBe('KA')
+  })
+})

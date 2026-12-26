@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  computed,
   inject,
   mergeProps,
   nextTick,
@@ -47,15 +46,17 @@ function handleClick(event: MouseEvent): void {
   if (!event.defaultPrevented && event.detail <= 1) stop()
 }
 
-const bindings = computed(() =>
-  mergeProps(attrs, {
+// Called from the template, not computed: a spread of `attrs` tracks no key
+// that is still absent.
+function getBindings() {
+  return mergeProps(attrs, {
     class: 'ghost-prompt-composer-stop',
     'data-part': 'stop',
     ...(isDisabled.value ? { disabled: true } : {}),
     onClick: handleClick,
     onKeydown: guardHeldKey,
-  }),
-)
+  })
+}
 
 /** Keeps the repeats of a key that went down on Stop out of the draft. */
 function ignoreHeldKey(target: HTMLElement): void {
@@ -107,7 +108,7 @@ defineExpose<GhostPromptComposerStopExposed>({
 </script>
 
 <template>
-  <GhostButton v-if="busy" ref="button" v-bind="bindings" type="button">
+  <GhostButton v-if="busy" ref="button" v-bind="getBindings()" type="button">
     <slot>{{ messages.stop ?? 'Stop' }}</slot>
   </GhostButton>
 </template>
