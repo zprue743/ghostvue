@@ -2,8 +2,10 @@ import { readFile } from 'node:fs/promises'
 
 import * as z from 'zod'
 
+import { detailInputSchema, detailOutputSchema } from './contract.js'
 import { GhostvueToolError } from './errors.js'
 import { packageStampSources } from './identity.js'
+import { closestNames } from './names.js'
 import { defineTool, type GhostvueTool } from './tool.js'
 
 /**
@@ -119,6 +121,22 @@ function toEntry(token: CatalogToken, includeValues: boolean) {
   }
 }
 
+/** Prefixes of one and two segments, with the number of tokens under each. */
+function countPrefixes(
+  tokens: readonly CatalogToken[],
+): Record<string, number> {
+  const counts = new Map<string, number>()
+  for (const { name } of tokens) {
+    const segments = name.split('.')
+    for (const length of [1, 2]) {
+      if (length >= segments.length) continue
+      const prefix = segments.slice(0, length).join('.')
+      counts.set(prefix, (counts.get(prefix) ?? 0) + 1)
+    }
+  }
+  return Object.fromEntries(counts)
+}
+
 /** Options for {@link createGetTokensTool}. */
 export interface GetTokensToolOptions {
   /** Directory holding `tokens.json`, with a trailing slash. */
@@ -133,8 +151,8 @@ export interface GetTokensToolOptions {
  * - `name`: the one token with that exact name, or `NOT_FOUND`.
  * - `prefix`: tokens whose name starts with `prefix.`, in catalog order,
  *   capped at `limit`; `matchCount` reports how many matched before the cap.
- * - neither: the catalog header only, so a client can learn modes, densities,
- *   and size without pulling every token (~160 KB).
+ * - neither: the catalog header and the prefixes to choose from, so a client
+ *   can learn what there is without pulling every token (~160 KB).
  *
  * `name` and `prefix` are mutually exclusive.
  */
@@ -147,13 +165,10 @@ export function createGetTokensTool(
     name: 'get_tokens',
     title: 'Get design tokens',
     description:
-      'Read the resolved GhostVue design-token catalog (@ghostvue/themes tokens.json). Pass `name` for one exact token or `prefix` for every token under `prefix.`; omit both for the catalog header (modes, densities, attributes, token count) only.',
+      'Look up GhostVue design tokens with their CSS variables and values. Without `name` or `prefix`, list the prefixes.',
     input: {
-      name: z
-        .string()
-        .min(1)
-        .optional()
-        .describe('Exact token name, e.g. action.primary.bg.'),
+      name: z.string().min(1).optional().describe('e.g. action.primary.bg'),
+      detail: detailInputSchema,
       prefix: z
         .string()
         .min(1)
@@ -161,44 +176,28 @@ export function createGetTokensTool(
         // trailing dot would otherwise silently match nothing.
         .regex(/[^.]$/, 'Must not end with "."')
         .optional()
-        .describe(
-          'Return tokens whose name starts with `prefix.`, e.g. action.primary.',
-        ),
-      tier: tokenTierSchema
-        .optional()
-        .describe('Only tokens of this tier. Default: all tiers.'),
+        .describe('e.g. action.primary'),
+      tier: tokenTierSchema.optional().describe('Default: both.'),
       includeValues: z
         .boolean()
         .default(true)
-        .describe(
-          'When false, omit per-mode values and return names, types, tiers, and CSS variables only.',
-        ),
-      limit: z
-        .number()
-        .int()
-        .min(1)
-        .max(maxLimit)
-        .default(defaultLimit)
-        .describe(
-          `Maximum tokens returned for a prefix query (1–${String(maxLimit)}). Default ${String(defaultLimit)}.`,
-        ),
+        .describe('false leaves out the values per mode.'),
+      limit: z.number().int().min(1).max(maxLimit).default(defaultLimit),
     },
     output: {
+      detail: detailOutputSchema,
       catalog: catalogHeaderSchema,
-      tokens: z
-        .array(tokenEntrySchema)
-        .optional()
-        .describe('Matching tokens. Omitted for a header-only request.'),
+      prefixes: z.record(z.string(), z.number().int().positive()).optional(),
+      tokens: z.array(tokenEntrySchema).optional(),
       matchCount: z
         .number()
         .int()
         .nonnegative()
         .optional()
-        .describe(
-          'Prefix queries only: tokens that matched before `limit` was applied.',
-        ),
+        .describe('Matches of a prefix, before `limit`.'),
+      suggestions: z.array(z.string()).optional(),
     },
-    handler: async ({ name, prefix, tier, includeValues, limit }) => {
+    handler: async ({ name, prefix, detail, tier, includeValues, limit }) => {
       if (name !== undefined && prefix !== undefined) {
         throw new GhostvueToolError(
           'INVALID_INPUT',
@@ -232,36 +231,43 @@ export function createGetTokensTool(
         }
         return {
           structuredContent: {
+            detail,
             catalog: header,
             tokens: [toEntry(token, includeValues)],
           },
-          summary: `Token ${name} (${token.tier} ${token.type}${token.cssVar === undefined ? '' : `, ${token.cssVar}`}).`,
         }
       }
 
+      const inTier = catalog.tokens.filter(
+        (entry) => tier === undefined || entry.tier === tier,
+      )
       if (prefix !== undefined) {
         const start = `${prefix}.`
-        const matches = catalog.tokens.filter(
-          (entry) =>
-            entry.name.startsWith(start) &&
-            (tier === undefined || entry.tier === tier),
-        )
+        const matches = inTier.filter((entry) => entry.name.startsWith(start))
         const tokens = matches
           .slice(0, limit)
           .map((entry) => toEntry(entry, includeValues))
+        const suggestions =
+          detail === 'compact' && matches.length === 0
+            ? closestNames(prefix, Object.keys(countPrefixes(inTier)))
+            : []
         return {
           structuredContent: {
+            detail,
             catalog: header,
             tokens,
             matchCount: matches.length,
+            ...(suggestions.length === 0 ? {} : { suggestions }),
           },
-          summary: `${String(tokens.length)} of ${String(matches.length)} tokens under ${start}`,
         }
       }
 
       return {
-        structuredContent: { catalog: header },
-        summary: `Token catalog ${catalog.theme}: ${String(header.tokenCount)} tokens. Pass name or prefix to read entries.`,
+        structuredContent: {
+          detail,
+          catalog: header,
+          ...(detail === 'compact' ? { prefixes: countPrefixes(inTier) } : {}),
+        },
       }
     },
   })

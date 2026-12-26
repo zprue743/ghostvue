@@ -335,6 +335,10 @@ function onListboxKeydown(event: KeyboardEvent): void {
     closeOnTab(event)
     return
   }
+  // `Space` goes to a typeahead query it can continue, and selects otherwise.
+  if (event.key !== 'Enter' && context.handleTypeahead(event)) {
+    return
+  }
   if (event.key === 'Enter' || event.key === ' ') {
     const active = document.activeElement
     if (active instanceof HTMLElement && listboxRef.value?.contains(active)) {
@@ -350,9 +354,7 @@ function onListboxKeydown(event: KeyboardEvent): void {
         }
       }
     }
-    return
   }
-  context.handleTypeahead(event)
 }
 
 const portalDirection = usePortalDirection(props)

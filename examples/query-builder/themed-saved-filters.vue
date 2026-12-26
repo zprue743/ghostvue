@@ -24,13 +24,14 @@ import {
 import {
   defineQueryFields,
   GhostQueryBuilder,
+  matchQueryExpression,
+  resolveQueryPeriod,
   type GhostQueryApplyEvent,
   type GhostQueryBuilderExposed,
   type GhostQueryBuilderMessages,
   type GhostQueryDeepReadonly,
   type GhostQueryExpression,
-  type GhostQueryGroup,
-  type GhostQueryRule,
+  type GhostQueryPeriod,
 } from '@ghostvue/vue'
 
 /*
@@ -39,7 +40,7 @@ import {
  * retired opens with that condition marked: Apply is blocked until the user
  * picks another field or removes the condition, and the previous results
  * stay on screen under a themed alert. The builder's own controls and
- * editors (choice, yes/no, number) pick up their recipes inside
+ * editors (choice, yes/no, number, date) pick up their recipes inside
  * `.ghost-themed-scope`, so the CSS at the end only lays the screen out.
  */
 
@@ -72,6 +73,27 @@ const fields = defineQueryFields([
     min: 0,
     operators: ['greaterThanOrEqual', 'lessThan'],
   },
+  {
+    id: 'replyDue',
+    label: 'Reply due',
+    type: 'date',
+    // `during` exists only on a field that lists it.
+    operators: ['during', 'on', 'before', 'after', 'isMissing'],
+    periods: ['today', 'tomorrow', 'thisWeek', 'nextWeek'],
+  },
+  {
+    id: 'labels',
+    label: 'Labels',
+    type: 'choice',
+    options: [
+      { value: 'access', label: 'Access' },
+      { value: 'billing', label: 'Billing' },
+      { value: 'bug', label: 'Bug' },
+    ],
+    // A ticket has a list of labels, so the field takes the list operators
+    // and leaves out those that compare a single value.
+    operators: ['includesAny', 'includesAll', 'includesNone'],
+  },
   // Replaced by Plan. Kept so saved filters that use it stay readable.
   {
     id: 'severity',
@@ -92,6 +114,9 @@ interface Ticket {
   plan: 'free' | 'team' | 'business'
   escalated: boolean
   waitHours: number
+  /** Calendar date. `null` when no reply is promised. */
+  replyDue: string | null
+  labels: readonly ('access' | 'billing' | 'bug')[]
 }
 
 const tickets: readonly Ticket[] = [
@@ -103,6 +128,8 @@ const tickets: readonly Ticket[] = [
     plan: 'business',
     escalated: true,
     waitHours: 30,
+    replyDue: '2026-12-28',
+    labels: ['billing', 'bug'],
   },
   {
     key: 'SUP-411',
@@ -112,6 +139,8 @@ const tickets: readonly Ticket[] = [
     plan: 'team',
     escalated: false,
     waitHours: 2,
+    replyDue: '2026-12-25',
+    labels: ['access'],
   },
   {
     key: 'SUP-412',
@@ -121,6 +150,8 @@ const tickets: readonly Ticket[] = [
     plan: 'business',
     escalated: false,
     waitHours: 26,
+    replyDue: '2026-12-27',
+    labels: ['bug'],
   },
   {
     key: 'SUP-413',
@@ -130,6 +161,8 @@ const tickets: readonly Ticket[] = [
     plan: 'free',
     escalated: false,
     waitHours: 50,
+    replyDue: null,
+    labels: [],
   },
 ]
 
@@ -174,6 +207,20 @@ const savedFilters = ref<SavedFilter[]>([
     ),
   },
   {
+    id: 'due',
+    name: 'Reply due this week',
+    json: JSON.stringify(
+      expression('and', [rule('r-due', 'replyDue', 'during', 'thisWeek')]),
+    ),
+  },
+  {
+    id: 'no-bug',
+    name: 'Not labelled Bug',
+    json: JSON.stringify(
+      expression('and', [rule('r-labels', 'labels', 'includesNone', ['bug'])]),
+    ),
+  },
+  {
     // Saved before Severity was retired in favour of Plan.
     id: 'legacy',
     name: 'Q3 critical queue',
@@ -186,48 +233,14 @@ const savedFilters = ref<SavedFilter[]>([
   },
 ])
 
-/* Example code, not a GhostVue API: a matcher for this example's fields. */
-function matchGroup(
-  group: GhostQueryDeepReadonly<GhostQueryGroup<Fields>>,
-  ticket: Ticket,
-): boolean {
-  const results = group.children.map((child) =>
-    child.kind === 'group'
-      ? matchGroup(child, ticket)
-      : matchRule(child, ticket),
-  )
-  const matched =
-    results.length === 0 ||
-    (group.combinator === 'and'
-      ? results.every(Boolean)
-      : results.some(Boolean))
-  return group.not ? !matched : matched
-}
-
-function matchRule(
-  rule: GhostQueryDeepReadonly<GhostQueryRule<Fields>>,
-  ticket: Ticket,
-): boolean {
-  // Applied rules never name the retired Severity field: Apply blocks it.
-  const actual = ticket[rule.field]
-  switch (rule.operator) {
-    case 'is':
-      return actual === rule.value
-    case 'isNot':
-      return actual !== rule.value
-    case 'isAnyOf':
-      return rule.value.some((value) => value === actual)
-    case 'isNoneOf':
-      return !rule.value.some((value) => value === actual)
-    case 'greaterThanOrEqual':
-      return typeof actual === 'number' && actual >= rule.value
-    case 'lessThan':
-      return typeof actual === 'number' && actual < rule.value
-    default:
-      // Every ticket has every field, so presence checks are trivial here.
-      return rule.operator === 'isPresent'
-  }
-}
+/*
+ * "Reply due this week" is saved as the period, not as dates, so it stays
+ * right next week. The app says what today is. This demo uses a fixed day; an
+ * app takes the current date in the user's time zone.
+ */
+const today = '2026-12-25'
+const resolvePeriod = (period: GhostQueryPeriod) =>
+  resolveQueryPeriod(period, { today })
 
 // The builder's default wording talks about issues; this queue holds tickets.
 const messages: Partial<GhostQueryBuilderMessages> = {
@@ -259,7 +272,9 @@ function showResults(expression: QueueExpression, revision: number): void {
   results.value = {
     revision,
     name: openedName.value,
-    rows: tickets.filter((ticket) => matchGroup(expression.root, ticket)),
+    rows: tickets.filter((ticket) =>
+      matchQueryExpression(expression, ticket, { resolvePeriod }),
+    ),
   }
 }
 
@@ -336,6 +351,12 @@ const resultSummary = computed(() => {
 
 const planLabels = { free: 'Free', team: 'Team', business: 'Business' }
 const channelLabels = { email: 'Email', chat: 'Chat', phone: 'Phone' }
+const labelNames = { access: 'Access', billing: 'Billing', bug: 'Bug' }
+
+function describeTicket({ workspace, labels }: Ticket): string {
+  const names = labels.map((label) => labelNames[label])
+  return names.length === 0 ? workspace : `${workspace}. ${names.join(', ')}`
+}
 </script>
 
 <template>
@@ -440,7 +461,7 @@ const channelLabels = { email: 'Email', chat: 'Chat', phone: 'Phone' }
           <span class="qb-saved__ticket-key">{{ ticket.key }}</span>
           <span class="qb-saved__ticket-subject">
             {{ ticket.subject }}
-            <span class="qb-saved__wait">{{ ticket.workspace }}</span>
+            <span class="qb-saved__wait">{{ describeTicket(ticket) }}</span>
           </span>
           <span class="qb-saved__ticket-meta">
             <GhostBadge tone="neutral" variant="soft">
@@ -453,6 +474,9 @@ const channelLabels = { email: 'Email', chat: 'Chat', phone: 'Phone' }
               Escalated
             </GhostBadge>
             <span class="qb-saved__wait">{{ ticket.waitHours }} h</span>
+            <span v-if="ticket.replyDue" class="qb-saved__wait">
+              Reply due {{ ticket.replyDue }}
+            </span>
           </span>
         </li>
         <li v-if="results.rows.length === 0">No tickets match this filter.</li>

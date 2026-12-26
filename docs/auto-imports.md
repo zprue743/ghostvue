@@ -78,9 +78,9 @@ Resolution is explicit and one layer per tag:
 
 - Each `Ghost*` name registers exactly once. With `components: 'themed'`, a
   name resolves to the themed wrapper when `@ghostvue/themes` exports one.
-  Headless-only utilities (for example `GhostPortal`, `GhostVisuallyHidden`,
-  `GhostTooltipProvider`, `GhostConfigProvider`, and the `GhostTable*` parts the themed `GhostTable`
-  styles) keep resolving to `@ghostvue/vue`.
+  Headless-only utilities, such as `GhostPortal` and `GhostVisuallyHidden`, and
+  components with an opt-in recipe, such as `GhostBoard`, keep resolving to
+  `@ghostvue/vue`.
 - To mix layers, keep the mode you use most and import the other component
   with a named import, for example
   `import { GhostButton as GhostUnstyledButton } from '@ghostvue/vue'`.

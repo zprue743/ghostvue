@@ -5,6 +5,7 @@ import {
   CalendarDate,
   GhostGantt,
   type GanttDependency,
+  type GanttDependencyType,
   type GanttEditRequest,
   type GanttExposed,
   type GanttSchedule,
@@ -36,11 +37,20 @@ const link: GanttDependency = {
 }
 const badLink: GanttDependency = {
   id: 'x',
-  // @ts-expect-error Only finish-to-start is a dependency type.
-  type: 'start-to-start',
+  // @ts-expect-error Not one of the four dependency types.
+  type: 'blocks',
   predecessorId: 'a',
   successorId: 'b',
 }
+
+/* A record over the type must name all four. */
+const linkLabels: Record<GanttDependencyType, string> = {
+  'finish-to-start': 'FS',
+  'start-to-start': 'SS',
+  'finish-to-finish': 'FF',
+  'start-to-finish': 'SF',
+}
+const laggedLink: GanttDependency = { ...link, lagDays: -2 }
 
 /* GanttSchedule narrows by kind. */
 function describe(schedule: GanttSchedule): string {
@@ -66,8 +76,15 @@ function onTask(props: GanttTaskSlotProps): string {
   return props.task.title
 }
 
-markUsed(link, badLink, describe, notProposed, onTask, () =>
-  chart.value?.focusTask('build'),
+markUsed(
+  link,
+  badLink,
+  laggedLink,
+  linkLabels,
+  describe,
+  notProposed,
+  onTask,
+  () => chart.value?.focusTask('build'),
 )
 </script>
 

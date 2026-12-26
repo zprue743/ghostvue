@@ -13,6 +13,9 @@
     "export { default as GhostLineChart } from './GhostLineChart.vue'",
     "export type {\n  GhostLineChartEmits,\n  GhostLineChartProps,\n  GhostLineChartSlots,\n  LineChartActivation,\n  LineChartDash,\n  LineChartDirection,\n  LineChartExposed,\n  LineChartFocusOptions,\n  LineChartMarker,\n  LineChartMeasuredObservation,\n  LineChartMessages,\n  LineChartObservation,\n  LineChartPoint,\n  LineChartPointKey,\n  LineChartPointRef,\n  LineChartReadoutRow,\n  LineChartReadoutSlotProps,\n  LineChartReferenceBand,\n  LineChartReferenceBandText,\n  LineChartReferenceLine,\n  LineChartReferenceLineText,\n  LineChartReferencePoint,\n  LineChartReferencePointText,\n  LineChartSeries,\n  LineChartSeriesKey,\n  LineChartSize,\n  LineChartValue,\n} from './ghost-line-chart'"
   ],
+  "themes": {
+    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/line-chart#styling)."
+  },
   "examples": [
     {
       "id": "line-chart/read-only",

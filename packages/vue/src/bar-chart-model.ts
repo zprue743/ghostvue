@@ -113,18 +113,25 @@ export interface BarChartGeometry {
   readonly tickSpacing: number
   readonly barMaxSize: number
   readonly readoutBandHeight: number
+  /** Tick label size over `LABEL_SIZE`, at least 1. Scales what labels need. */
+  readonly textScale: number
 }
 
 /* A length that the stylesheet can never produce; `readLengths` drops signs. */
 const UNSET = -1
 
-export const DEFAULT_GEOMETRY: BarChartGeometry = {
-  pointAxisSize: UNSET,
-  valueAxisSize: UNSET,
-  tickSpacing: 56,
-  barMaxSize: 48,
-  readoutBandHeight: 40,
+function defaultGeometry(textScale: number): BarChartGeometry {
+  return {
+    pointAxisSize: UNSET,
+    valueAxisSize: UNSET,
+    tickSpacing: 56 * textScale,
+    barMaxSize: 48,
+    readoutBandHeight: 40 * textScale,
+    textScale,
+  }
 }
+
+export const DEFAULT_GEOMETRY = /* @__PURE__ */ defaultGeometry(1)
 
 const AXIS_DEFAULTS: Readonly<
   Record<
@@ -137,7 +144,7 @@ const AXIS_DEFAULTS: Readonly<
 }
 
 export const GEOMETRY_PROPERTIES: Readonly<
-  Record<keyof BarChartGeometry, string>
+  Record<Exclude<keyof BarChartGeometry, 'textScale'>, string>
 > = {
   pointAxisSize: '--ghost-bar-chart-point-axis-size',
   valueAxisSize: '--ghost-bar-chart-value-axis-size',
@@ -149,8 +156,10 @@ export const GEOMETRY_PROPERTIES: Readonly<
 /** Reads the geometry properties; see `readLengths`. */
 export function readBarChartGeometry(
   read: (property: string) => string,
+  textScale: number,
+  rem: number,
 ): BarChartGeometry {
-  return readLengths(GEOMETRY_PROPERTIES, DEFAULT_GEOMETRY, read)
+  return readLengths(GEOMETRY_PROPERTIES, defaultGeometry(textScale), read, rem)
 }
 
 // ---- Totals and stacks -----------------------------------------------------------------
@@ -258,6 +267,7 @@ export function computeValueScale(
   fixedDomain: readonly [number, number] | undefined,
   length: number,
   orientation: BarChartOrientation,
+  textScale = 1,
 ): ChartScale {
   let min = 0
   let max = 0
@@ -275,7 +285,7 @@ export function computeValueScale(
     },
     isBarDomain(fixedDomain) ? fixedDomain : undefined,
     length,
-    TICK_PIXELS[orientation],
+    TICK_PIXELS[orientation] * textScale,
   )
 }
 
@@ -346,14 +356,14 @@ export function createRegion(options: BarChartFrameOptions): BarChartRect {
   const defaults = AXIS_DEFAULTS[orientation]
   const pointAxis =
     (geometry.pointAxisSize === UNSET
-      ? defaults.point
+      ? defaults.point * geometry.textScale
       : geometry.pointAxisSize) + options.pointTitleSize
   const valueAxis =
     (geometry.valueAxisSize === UNSET
-      ? defaults.value
+      ? defaults.value * geometry.textScale
       : geometry.valueAxisSize) + options.valueTitleSize
   const start = Math.min(width, vertical ? valueAxis : pointAxis)
-  const end = vertical ? 0 : HORIZONTAL_END_INSET
+  const end = vertical ? 0 : HORIZONTAL_END_INSET * geometry.textScale
   const regionWidth = Math.max(0, width - start - end)
   const top = Math.min(height, geometry.readoutBandHeight)
   return {

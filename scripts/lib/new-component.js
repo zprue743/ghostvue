@@ -691,7 +691,10 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
       `export type { ${name}Exposed } from './${base}'`,
     ],
     ...(headlessOnly
-      ? {}
+      ? {
+          // `pnpm registries` asks for the reason; replace it with the spec's.
+          themes: { headlessOnlyReason: 'No theme yet.' },
+        }
       : {
           themesBarrel: [
             `export { ${name}, type ${name}Exposed } from './${base}'`,

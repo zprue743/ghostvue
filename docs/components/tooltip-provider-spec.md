@@ -5,6 +5,7 @@ components:
   - GhostTooltipProvider
 packages:
   - '@ghostvue/vue'
+  - '@ghostvue/themes'
 specStatus: approved
 approval:
   evidence: 'Approved for GHO-118 (`GhostTooltipProvider`).'

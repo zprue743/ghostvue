@@ -333,6 +333,34 @@ describe('GhostLineChart rendering', () => {
     ).toBe('end')
   })
 
+  it('follows a direction change of the page, and back, without a `dir` prop', async () => {
+    const first = 'Platform, Week 1, Jan 4 to Jan 10: 4'
+    const second = 'Platform, Week 2, Jan 11 to Jan 17: 5'
+    const { wrapper } = setup()
+    const order = () =>
+      [first, second].map((name) => parseFloat(cell(wrapper, name).style.left))
+    const expectDirection = async (dir: 'ltr' | 'rtl') => {
+      await vi.waitFor(() => {
+        expect(wrapper.attributes('data-dir')).toBe(dir)
+      })
+      const [from = 0, to = 0] = order()
+      expect(from < to).toBe(dir === 'ltr')
+      expect(
+        wrapper
+          .get('[data-part="axis-y"] [data-part="tick"]')
+          .attributes('text-anchor'),
+      ).toBe(dir === 'ltr' ? 'end' : 'start')
+      cell(wrapper, first).focus()
+      await press(wrapper, dir === 'ltr' ? 'ArrowRight' : 'ArrowLeft')
+      expect(document.activeElement).toBe(cell(wrapper, second))
+    }
+    await expectDirection('ltr')
+    document.body.setAttribute('dir', 'rtl')
+    await expectDirection('rtl')
+    document.body.removeAttribute('dir')
+    await expectDirection('ltr')
+  })
+
   it('marks the opened point and ignores unknown refs', async () => {
     const { wrapper } = setup({
       openedPoint: { seriesKey: 'platform', pointKey: '2027-W04' },
@@ -1669,6 +1697,26 @@ describe('GhostLineChart measurement', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('GhostLineChart text size', () => {
+  it('uses a label size set for the narrow layout, without a resize', async () => {
+    const style = document.createElement('style')
+    style.textContent =
+      '[data-layout="narrow"] [data-part="tick"] { font-size: 24px }'
+    document.head.append(style)
+    // The plot keeps its size, so no resize is reported.
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(640)
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(320)
+    const { wrapper } = setup()
+    const start = () => parseFloat(grid(wrapper).style.left)
+    expect(start()).toBeCloseTo((40 / 640) * 100)
+    await wrapper.setProps({ extra: { narrowBelow: 1000 } })
+    await nextTick()
+    expect(wrapper.attributes('data-layout')).toBe('narrow')
+    expect(start()).toBeCloseTo((80 / 640) * 100)
+    style.remove()
   })
 })
 

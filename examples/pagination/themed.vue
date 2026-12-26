@@ -6,14 +6,12 @@ import {
   GhostCard,
   GhostPagination,
   GhostTable,
-} from '@ghostvue/themes'
-import {
   GhostTableBody,
   GhostTableCell,
   GhostTableHead,
   GhostTableHeaderCell,
   GhostTableRow,
-} from '@ghostvue/vue'
+} from '@ghostvue/themes'
 
 type InvoiceStatus = 'paid' | 'open' | 'past-due'
 

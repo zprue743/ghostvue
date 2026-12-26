@@ -13,10 +13,13 @@
  *    excluding the bundled `dist/assets/`, at 18 MiB (plan §7). The report
  *    goes to stdout and, in GitHub Actions, the job summary.
  * 3. Starts the installed `ghostvue-mcp` bin over stdio with every proxy
- *    variable pointed at a closed local port, lists the five tools, and calls
+ *    variable pointed at a closed local port, lists the six tools, and calls
  *    each one once (plan §9), checking that every `ghostvue.manifestSchemaId`
  *    stamp is the hosted schema URL (GHO-217). Then repeats each call as a
  *    one-shot command and requires the same payload.
+ * 4. Measures the answers for every public component and example against
+ *    `packages/mcp/test/contract/response-limits.json`, and runs the
+ *    compatibility matrix (docs/plans/mcp-compact-protocol.md §7 and §8).
  *
  * Nothing is published; the package stays `"private": true`.
  */
@@ -37,8 +40,15 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  COMPACT_TOOLS,
+  checkContractMatrix,
+  checkOlderHosts,
+  checkResponseLimits,
+} from './lib/mcp-contract.js'
+import {
   apparentSize,
   evaluateInstallSize,
+  openMcpSession,
   publishedContentProblems,
   renderInstallSizeReport,
   runMcpCommandSmoke,
@@ -205,6 +215,66 @@ try {
     results: smoke.results,
   })
   console.log(`One-shot commands match the server: ${commands.join(', ')}.`)
+
+  // 4. Response limits and compatibility.
+  const contractFile = async (/** @type {string} */ name) =>
+    JSON.parse(
+      await readFile(join(packageDirectory, 'test', 'contract', name), 'utf8'),
+    )
+  /** @type {{ pages: { link: string }[] }} */
+  const docsPages = JSON.parse(
+    await readFile(
+      join(packageDirectory, 'dist', 'assets', 'docs', 'pages.json'),
+      'utf8',
+    ),
+  )
+  const session = await openMcpSession(launch)
+  try {
+    /** @type {import('./lib/mcp-contract.d.ts').CallMcpTool} */
+    const call = async (name, args) =>
+      /** @type {import('./lib/mcp-contract.d.ts').McpToolResult} */ (
+        /** @type {unknown} */ (
+          await session.request('tools/call', { name, arguments: args })
+        )
+      )
+    const limits = await checkResponseLimits(
+      call,
+      await contractFile('response-limits.json'),
+      {
+        tools: /** @type {{ name: string }[]} */ (
+          (await session.request('tools/list')).tools
+        ),
+        docsLinks: docsPages.pages.map((page) => page.link),
+      },
+    )
+    for (const [name, answer] of Object.entries(limits.measured)) {
+      console.log(
+        `${name}: largest ${String(answer.largest)} bytes of ${String(answer.count)} answers, ${answer.request}`,
+      )
+    }
+    const matrix = await checkContractMatrix(call, {
+      outputSchemas: await contractFile('output-schemas-1.0.0.json'),
+      tools: COMPACT_TOOLS,
+    })
+    const older = await checkOlderHosts((handshake) =>
+      openMcpSession({ ...launch, ...handshake }),
+    )
+    const contractProblems = [
+      ...limits.problems,
+      ...matrix.problems,
+      ...older.problems,
+    ]
+    if (contractProblems.length) {
+      throw new Error(
+        `@ghostvue/mcp tool contract:\n- ${contractProblems.join('\n- ')}`,
+      )
+    }
+    console.log(
+      `Response limits and ${String(matrix.passed.length + older.passed.length)} compatibility cases passed.`,
+    )
+  } finally {
+    await session.close()
+  }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error)
   process.exitCode = 1
