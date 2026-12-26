@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostComboboxEmpty",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Message shown while the list is open, not loading, and has no options.",
   "summary": "Message shown when no suggestions match.",
+  "relations": {
+    "family": "combobox",
+    "root": "GhostCombobox"
+  },
   "props": [
     {
       "name": "as",
@@ -21,11 +25,32 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Empty-state message."
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostCombobox"
+        ],
+        "required": true,
+        "description": "Options, selection and open state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

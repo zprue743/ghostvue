@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostEmptyState",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostEmptyState with centered layout and token typography. Sets data-themed on the inner root.",
   "summary": "Styled empty state with centered layout.",
+  "relations": {
+    "family": "empty-state",
+    "root": "GhostEmptyState",
+    "wraps": {
+      "name": "GhostEmptyState",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "as",
@@ -29,21 +37,25 @@
   "slots": [
     {
       "name": "visual",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional decorative graphic."
     },
     {
       "name": "title",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional heading copy."
     },
     {
       "name": "description",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional supporting copy."
     },
     {
       "name": "actions",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional action controls."
     }

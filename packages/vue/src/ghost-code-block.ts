@@ -184,7 +184,9 @@ export interface UseGhostCodeBlockReturn {
   foldActive: ComputedRef<boolean>
   /** Fold state; meaningful only while `foldActive`. */
   expanded: ComputedRef<boolean>
+  /** State of the last copy. */
   clipboardState: Readonly<Ref<GhostClipboardState>>
+  /** Text for the live region. */
   announcement: Readonly<Ref<GhostClipboardAnnouncement>>
   /** Measured after mount; `none` on the server. */
   viewportOverflow: Readonly<Ref<'none' | 'horizontal'>>
@@ -194,20 +196,30 @@ export interface UseGhostCodeBlockReturn {
   copy: () => Promise<boolean>
   /** Toggles the fold (no-op while the fold is inactive). */
   toggle: () => void
+  /** Ref for the root element. */
   rootRef: ShallowRef<HTMLElement | null>
+  /** Ref for the title element. */
   titleRef: ShallowRef<HTMLElement | null>
+  /** Ref for the scrolling element. */
   viewportRef: ShallowRef<HTMLElement | null>
+  /** Ref for the code element. */
   codeRef: ShallowRef<HTMLElement | null>
+  /** Ref for the button that folds and unfolds the code. */
   foldToggleRef: ShallowRef<HTMLElement | null>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<{
     class: 'ghost-code-block'
     'data-part': 'root'
     'data-language': string | undefined
     'data-fold': 'collapsed' | 'expanded' | undefined
   }>
+  /** Attributes for the header element. */
   headerProps: ComputedRef<{ 'data-part': 'header' }>
+  /** Attributes for the title element. */
   titleProps: ComputedRef<{ id: string; 'data-part': 'title' }>
+  /** Attributes for the language label. */
   languageProps: ComputedRef<{ 'data-part': 'language' }>
+  /** Attributes and listeners for the copy button. */
   copyButtonProps: ComputedRef<{
     type: 'button'
     'data-part': 'copy'
@@ -215,6 +227,7 @@ export interface UseGhostCodeBlockReturn {
     'aria-label': string
     onClick: () => void
   }>
+  /** Attributes for the live region that announces a copy. */
   statusProps: ComputedRef<{
     'data-part': 'status'
     'data-state': GhostClipboardState
@@ -223,6 +236,7 @@ export interface UseGhostCodeBlockReturn {
     'aria-atomic': 'true'
     style: CSSProperties | undefined
   }>
+  /** Attributes and listeners for the scrolling element. */
   viewportProps: ComputedRef<{
     'data-part': 'viewport'
     dir: 'ltr'
@@ -233,6 +247,7 @@ export interface UseGhostCodeBlockReturn {
     'aria-labelledby'?: string
     'aria-label'?: string
   }>
+  /** Attributes for the code element. */
   codeProps: ComputedRef<{
     'data-part': 'code'
     class: string | undefined
@@ -242,6 +257,7 @@ export interface UseGhostCodeBlockReturn {
     style?: CSSProperties
     onFocusin: () => void
   }>
+  /** Attributes and listeners for the button that folds and unfolds the code. */
   foldToggleProps: ComputedRef<{
     type: 'button'
     'data-part': 'fold-toggle'

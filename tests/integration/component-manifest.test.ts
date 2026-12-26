@@ -85,6 +85,23 @@ describe('component manifest schema', () => {
     }
   })
 
+  it('accepts the 1.3.0 relationship, slot, host, form and setup records', async () => {
+    const files = await listFiles(
+      'tests/fixtures/component-manifests/valid/*.json',
+    )
+    expect(files.length).toBeGreaterThan(0)
+    expect(await validateManifestSchemas(repositoryRoot, files)).toEqual([])
+  })
+
+  // ADR 0006: an additive version keeps every older v1 document valid.
+  it('keeps documents of every older v1 version valid', async () => {
+    const files = await listFiles(
+      'tests/fixtures/component-manifests/compatible/*.json',
+    )
+    expect(files.length).toBeGreaterThanOrEqual(3)
+    expect(await validateManifestSchemas(repositoryRoot, files)).toEqual([])
+  })
+
   // `pnpm manifests` reports these strings verbatim, so a bad authored value
   // must name its file and JSON path instead of surfacing later as an opaque
   // package build failure.

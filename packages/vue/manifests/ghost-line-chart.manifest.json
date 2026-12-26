@@ -1,11 +1,27 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostLineChart",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. Points are evenly spaced, or placed by a date or number with pointPosition. Lines are straight or step from value to value, and can be filled down to zero. Optional reference lines, bands and marked points draw a labelled limit, range or event behind the series, outside the legend, the keyboard path and the table body. With interactiveLegend the legend is a toolbar of buttons that hide and show series; a hidden series leaves the drawing, the grid, the readout, the table and the automatic range, and keeps its cues. linkedPoint and inspect show the same point in several charts. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or a table button emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
   "summary": "Headless SVG line chart with keyboard inspection and drill-down activation.",
+  "relations": {
+    "family": "line-chart",
+    "root": "GhostLineChart"
+  },
+  "typeParameters": [
+    {
+      "name": "TSeries",
+      "constraint": "LineChartSeries",
+      "description": "Inferred from `series`."
+    },
+    {
+      "name": "TPoint",
+      "constraint": "LineChartPoint",
+      "description": "Inferred from `points`."
+    }
+  ],
   "props": [
     {
       "name": "activatable",
@@ -238,12 +254,31 @@
   "slots": [
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Replaces the empty-state content (`messages.empty` by default)."
     },
     {
       "name": "readout",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "LineChartReadoutSlotProps<TSeries, TPoint>",
+      "props": [
+        {
+          "name": "activeSeriesKey",
+          "type": "string",
+          "description": "The series of the focused or pointer-inspected observation."
+        },
+        {
+          "name": "point",
+          "type": "TPoint",
+          "description": "The point of the focused or pointer-inspected observation."
+        },
+        {
+          "name": "rows",
+          "type": "readonly LineChartReadoutRow<TSeries>[]",
+          "description": "In `series` order."
+        }
+      ],
       "description": "Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`."
     }
   ],
@@ -260,6 +295,30 @@
       "type": "(ref: import('./ghost-line-chart').LineChartPointRef, options?: import('./ghost-line-chart').LineChartFocusOptions) => boolean",
       "description": "Focuses the observation and makes it the plot's Tab stop. Missing\nobservations can be focused. Resolves against the data the chart has\nrendered: after changing props, call it after `nextTick()`. Works before\nthe first size measurement. `false`, with focus unchanged, when the\nseries or the point is not rendered."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST112",
+    "GHOST113",
+    "GHOST114",
+    "GHOST115",
+    "GHOST116",
+    "GHOST117",
+    "GHOST118",
+    "GHOST119",
+    "GHOST120",
+    "GHOST121"
   ],
   "styling": {
     "parts": [

@@ -43,8 +43,10 @@ export interface GhostToastOptions {
    */
   id?: GhostToastId
   /** @default 'default' */
+  /** Kind of message. It sets the default urgency. */
   type?: GhostToastType
   /** @default 'default' */
+  /** How soon a screen reader announces the message. */
   urgency?: GhostToastUrgency
   /**
    * Time on screen in milliseconds; `null` or `0` persists. Without it the

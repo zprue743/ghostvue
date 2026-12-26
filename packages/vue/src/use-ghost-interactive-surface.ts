@@ -37,6 +37,7 @@ export function useGhostInteractiveSurface(
   target: MaybeRefOrGetter<HTMLElement | null | undefined>,
   options?: UseGhostInteractiveSurfaceOptions,
 ): {
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostInteractiveSurfaceRootProps>
 } {
   const state = ref<InteractiveSurfaceState>('off')

@@ -1,11 +1,28 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCommandPalette",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless command palette root: a GhostDialog shell composed with useGhostCombobox for grouped, consumer-filtered commands, keyboard highlight, loading and empty announcements, and a command event carrying the activated item id. Renders no element.",
   "summary": "Searchable dialog for finding and running commands from the keyboard.",
+  "relations": {
+    "family": "command-palette",
+    "root": "GhostCommandPalette",
+    "members": [
+      "GhostCommandPaletteTrigger",
+      "GhostCommandPaletteOverlay",
+      "GhostCommandPaletteContent",
+      "GhostCommandPaletteTitle",
+      "GhostCommandPaletteInput",
+      "GhostCommandPaletteList",
+      "GhostCommandPaletteItem",
+      "GhostCommandPaletteGroup",
+      "GhostCommandPaletteLabel",
+      "GhostCommandPaletteEmpty",
+      "GhostCommandPaletteSeparator"
+    ]
+  },
   "props": [
     {
       "name": "closeOnEscape",
@@ -114,6 +131,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostCommandPaletteSlotProps",
       "props": [
         {
           "name": "close",
@@ -175,6 +194,20 @@
       "type": "() => void",
       "description": "Moves focus to the command input when it is mounted."
     }
+  ],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST124"
   ],
   "styling": {
     "parts": [
