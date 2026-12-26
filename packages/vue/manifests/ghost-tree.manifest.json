@@ -15,13 +15,24 @@
       "GhostTreeGroup"
     ]
   },
+  "typeParameters": [
+    {
+      "name": "Mode",
+      "constraint": "GhostTreeSelectionMode",
+      "description": "Inferred from `selectionMode`."
+    },
+    {
+      "name": "Deselect",
+      "constraint": "boolean",
+      "description": "Inferred from `allowDeselect`."
+    }
+  ],
   "props": [
     {
       "name": "allowDeselect",
       "type": "boolean",
-      "default": false,
       "required": false,
-      "description": "In single mode, re-activating the selected node clears the selection.",
+      "description": "In single mode, re-activating the selected node clears the selection, so `update:modelValue` can emit `undefined`. Defaults to `false`.",
       "deprecated": false
     },
     {
@@ -97,7 +108,7 @@
       "type": "GhostTreeSelectionMode",
       "default": "single",
       "required": false,
-      "description": "Single (`string | undefined`) or multiple (`string[]`) selection.",
+      "description": "`'single'` or `'multiple'` selection. Sets the `update:modelValue` payload: a `string`, or a `string[]` in multiple mode.",
       "deprecated": false
     }
   ],

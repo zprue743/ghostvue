@@ -5,8 +5,8 @@
  * so the browser build of `defineTheme` carries neither the file access nor
  * the renderers it never calls.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 
 import {
   compileTokenDocuments,
@@ -19,6 +19,7 @@ import {
   RAMP_STEPS,
   rampTokenName,
 } from './generate-ramps.js'
+import { replaceFile } from '../../../../scripts/lib/replace-file.js'
 
 export const TOKEN_SOURCES = [
   { file: 'primitives.json', tier: 'primitive' },
@@ -331,15 +332,12 @@ export async function writeThemeTokenOutputs({ packageRoot, docsPath }) {
   const tokensDir = join(packageRoot, 'tokens')
   const compiled = await compileThemeTokens(tokensDir)
   const paths = themeTokenOutputPaths(packageRoot, docsPath)
-  await mkdir(dirname(paths.css), { recursive: true })
-  await mkdir(dirname(paths.ramps), { recursive: true })
-  await mkdir(dirname(paths.docs), { recursive: true })
   if (compiled.rampsJson) {
-    await writeFile(paths.ramps, compiled.rampsJson)
+    await replaceFile(paths.ramps, compiled.rampsJson)
   }
-  await writeFile(paths.css, compiled.css)
-  await writeFile(paths.typescript, compiled.typescript)
-  await writeFile(paths.manifest, compiled.manifestJson)
-  await writeFile(paths.docs, compiled.docsMarkdown)
+  await replaceFile(paths.css, compiled.css)
+  await replaceFile(paths.typescript, compiled.typescript)
+  await replaceFile(paths.manifest, compiled.manifestJson)
+  await replaceFile(paths.docs, compiled.docsMarkdown)
   return { compiled, paths }
 }

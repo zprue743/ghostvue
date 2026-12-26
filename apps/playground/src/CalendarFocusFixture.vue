@@ -19,6 +19,8 @@ import {
 
 const today = new CalendarDate(2024, 8, 20)
 const selected = new CalendarDate(2024, 1, 31)
+const past = new CalendarDate(2024, 3, 5)
+const future = new CalendarDate(2024, 10, 9)
 const month = shallowRef(new CalendarDate(2024, 1, 1))
 /** First and last dates the calendar supports, each in its own calendar. */
 const limits = [
@@ -58,6 +60,28 @@ const limits = [
       <GhostCalendarGrid />
     </GhostCalendar>
   </section>
+  <section aria-label="Past and future dates">
+    <GhostCalendar
+      :default-value="[future, past]"
+      selection-mode="multiple"
+      :min-value="today"
+    >
+      <GhostCalendarHeading />
+      <GhostCalendarGrid />
+    </GhostCalendar>
+  </section>
+  <section aria-label="Only past dates">
+    <GhostCalendar
+      :default-value="[past]"
+      selection-mode="multiple"
+      :min-value="today"
+      :today="today"
+      :default-visible-month="today"
+    >
+      <GhostCalendarHeading />
+      <GhostCalendarGrid />
+    </GhostCalendar>
+  </section>
   <section v-for="limit in limits" :key="limit.name" :aria-label="limit.name">
     <GhostCalendar :default-value="limit.date">
       <GhostCalendarHeader :aria-label="`${limit.name} navigation`">
@@ -65,6 +89,11 @@ const limits = [
         <GhostCalendarHeading />
         <GhostCalendarNextButton />
       </GhostCalendarHeader>
+      <GhostCalendarGrid />
+    </GhostCalendar>
+  </section>
+  <section aria-label="No heading">
+    <GhostCalendar :today="today" :default-visible-month="today">
       <GhostCalendarGrid />
     </GhostCalendar>
   </section>

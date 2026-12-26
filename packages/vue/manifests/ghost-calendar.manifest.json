@@ -4,8 +4,8 @@
   "name": "GhostCalendar",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless calendar root for a locale-aware month grid. Manages single-date or range selection of CalendarDate values, the visible month, and min, max, and unavailable dates.",
-  "summary": "Month grid for picking a date or a date range.",
+  "description": "Headless calendar root for a locale-aware month grid. Manages the selection of one date, a range or several dates as CalendarDate values, the visible month, and min, max, and unavailable dates.",
+  "summary": "Month grid for picking a date, a date range or several dates.",
   "relations": {
     "family": "calendar",
     "root": "GhostCalendar",
@@ -14,14 +14,23 @@
       "GhostCalendarHeading",
       "GhostCalendarPrevButton",
       "GhostCalendarNextButton",
+      "GhostCalendarMonthSelect",
+      "GhostCalendarYearSelect",
       "GhostCalendarGrid",
       "GhostCalendarCell"
     ]
   },
+  "typeParameters": [
+    {
+      "name": "Mode",
+      "constraint": "GhostCalendarSelectionMode",
+      "description": "Inferred from `selectionMode`."
+    }
+  ],
   "props": [
     {
       "name": "defaultValue",
-      "type": "GhostCalendarValue",
+      "type": "GhostCalendarValue | readonly DateValue[]",
       "required": false,
       "description": "Initial selection when `modelValue` is omitted.",
       "deprecated": false
@@ -71,9 +80,9 @@
     },
     {
       "name": "modelValue",
-      "type": "GhostCalendarValue | null",
+      "type": "GhostCalendarValue | null | readonly DateValue[]",
       "required": false,
-      "description": "Controlled selection: a `CalendarDate` in `single` mode or `{ start, end }` in `range` mode. Omit for uncontrolled mode; `null` is a controlled empty selection that ignores `defaultValue`.",
+      "description": "Controlled selection: a `CalendarDate` in `single` mode, `{ start, end }` in `range` mode or an array in `multiple` mode. Omit for uncontrolled mode; `null` is a controlled empty selection that ignores `defaultValue`.",
       "deprecated": false
     },
     {
@@ -81,7 +90,7 @@
       "type": "GhostCalendarSelectionMode",
       "default": "single",
       "required": false,
-      "description": "`single` selects one date; `range` selects an inclusive `{ start, end }` range over two activations.",
+      "description": "`single` selects one date; `range` selects an inclusive `{ start, end }` range over two activations; `multiple` adds and removes single dates in an array. Sets the type of the `update:modelValue` payload.",
       "deprecated": false
     },
     {
@@ -110,7 +119,7 @@
     {
       "prop": "modelValue",
       "event": "update:modelValue",
-      "type": "GhostCalendarValue | null",
+      "type": "GhostCalendarValue | null | readonly DateValue[]",
       "description": "Two-way binding for the selection (`v-model`). Emits a proposal on each accepted activation; a controlled parent that ignores it keeps the prior value."
     },
     {
@@ -134,7 +143,7 @@
       "props": [
         {
           "name": "modelValue",
-          "type": "GhostCalendarValue",
+          "type": "GhostCalendarSelection<Mode>",
           "description": "Current selection; `undefined` when nothing is selected."
         },
         {

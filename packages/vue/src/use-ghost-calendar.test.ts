@@ -1,4 +1,8 @@
-import { CalendarDate, startOfWeek } from '@internationalized/date'
+import {
+  CalendarDate,
+  CalendarDateTime,
+  startOfWeek,
+} from '@internationalized/date'
 import { describe, expect, it, vi } from 'vitest'
 import { ref, shallowRef } from 'vue'
 
@@ -349,5 +353,151 @@ describe('useGhostCalendar controlled-empty modelValue', () => {
     api.modelValue.value = undefined
 
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith(undefined)
+  })
+})
+
+describe('useGhostCalendar emitted dates', () => {
+  it('emits both ends of a range without a time', () => {
+    const start = new CalendarDateTime(2024, 6, 10, 9, 30)
+    const supplied = { start, end: start }
+    const onValueChange = vi.fn<(value: GhostCalendarValue) => void>()
+    const api = useGhostCalendar({
+      selectionMode: 'range',
+      modelValue: supplied,
+      onValueChange,
+    })
+
+    api.selectDate(new CalendarDate(2024, 6, 14))
+
+    const value = onValueChange.mock.calls[0]?.[0]
+    expect(isCalendarRangeValue(value)).toBe(true)
+    if (isCalendarRangeValue(value)) {
+      expect(value.start).toBeInstanceOf(CalendarDate)
+      expect(value.end).toBeInstanceOf(CalendarDate)
+      expect([value.start.toString(), value.end.toString()]).toEqual([
+        '2024-06-10',
+        '2024-06-14',
+      ])
+    }
+    // The supplied value stays as it was.
+    expect(supplied.start).toBe(start)
+  })
+})
+
+describe('useGhostCalendar several dates', () => {
+  const june = (day: number) => new CalendarDate(2024, 6, day)
+  const keys = (dates: readonly { toString: () => string }[] | undefined) =>
+    dates?.map((date) => date.toString())
+
+  it('adds and removes dates in a new array, in date order', () => {
+    const log: string[][] = []
+    const api = useGhostCalendar({
+      selectionMode: 'multiple',
+      defaultVisibleMonth: JUNE_2024,
+      onValueChange: (value) => log.push(keys(value) ?? []),
+      onSelect: (date) => log.push([`select ${date.toString()}`]),
+    })
+    expect(api.modelValue.value).toEqual([])
+
+    api.selectDate(june(20))
+    api.selectDate(june(3))
+    api.selectDate(june(20))
+    api.selectDate(june(3))
+
+    expect(log).toEqual([
+      ['2024-06-20'],
+      ['select 2024-06-20'],
+      ['2024-06-03', '2024-06-20'],
+      ['select 2024-06-03'],
+      ['2024-06-03'],
+      ['select 2024-06-20'],
+      [],
+      ['select 2024-06-03'],
+    ])
+  })
+
+  it('leaves the supplied array alone and emits calendar dates once each', () => {
+    const supplied = Object.freeze([
+      june(20),
+      new CalendarDateTime(2024, 6, 5, 9, 30),
+      june(20),
+    ])
+    const onValueChange = vi.fn<(value: readonly CalendarDate[]) => void>()
+    const api = useGhostCalendar({
+      selectionMode: 'multiple',
+      modelValue: supplied,
+      onValueChange,
+    })
+    expect(api.getCellState(june(5))).toBe('selected')
+    expect(api.getCellState(june(6))).toBe('none')
+
+    api.selectDate(june(10))
+
+    const value = onValueChange.mock.calls[0]?.[0]
+    expect(keys(value)).toEqual(['2024-06-05', '2024-06-10', '2024-06-20'])
+    expect(value?.every((date) => date instanceof CalendarDate)).toBe(true)
+    expect(supplied).toHaveLength(3)
+  })
+
+  it('keeps a supplied unavailable date that cannot be toggled', () => {
+    const onValueChange = vi.fn<(value: readonly CalendarDate[]) => void>()
+    const api = useGhostCalendar({
+      selectionMode: 'multiple',
+      modelValue: [june(1), june(12)],
+      minValue: june(5),
+      isDateDisabled: () => (date: CalendarDate) => date.day === 12,
+      onValueChange,
+    })
+    api.selectDate(june(1))
+    api.selectDate(june(12))
+    expect(onValueChange).not.toHaveBeenCalled()
+    expect(api.getCellState(june(12))).toBe('selected')
+
+    api.selectDate(june(14))
+    expect(keys(onValueChange.mock.calls[0]?.[0])).toEqual([
+      '2024-06-01',
+      '2024-06-12',
+      '2024-06-14',
+    ])
+  })
+
+  it('reads a value of another shape as empty', () => {
+    const range = { start: june(3), end: june(5) }
+    for (const modelValue of [null, [], june(3), range]) {
+      const api = useGhostCalendar({ selectionMode: 'multiple', modelValue })
+      expect(api.modelValue.value).toEqual([])
+      expect(api.getCellState(june(3))).toBe('none')
+    }
+    for (const selectionMode of ['single', 'range'] as const) {
+      const api = useGhostCalendar({ selectionMode, modelValue: [june(3)] })
+      expect(api.modelValue.value).toBeUndefined()
+      expect(api.getCellState(june(3))).toBe('none')
+    }
+  })
+
+  it('opens on the earliest date inside the bounds', () => {
+    const open = (modelValue: CalendarDate[], maxValue?: CalendarDate) => {
+      const api = useGhostCalendar({
+        selectionMode: 'multiple',
+        modelValue,
+        minValue: june(10),
+        maxValue,
+        today: june(11),
+      })
+      return [
+        api.visibleMonth.value.toString(),
+        api.focusedDate.value.toString(),
+      ]
+    }
+    const september = new CalendarDate(2024, 9, 4)
+    const past = new CalendarDate(2024, 2, 1)
+    expect(open([september, past, june(20)])).toEqual([
+      '2024-06-01',
+      '2024-06-20',
+    ])
+    expect(open([september, past])).toEqual(['2024-09-01', '2024-09-04'])
+    // Without one, as for a calendar with nothing chosen.
+    expect(open([past])).toEqual(open([]))
+    expect(open([september], june(30))).toEqual(open([]))
   })
 })

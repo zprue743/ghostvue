@@ -1,0 +1,317 @@
+/*
+ * Themed GhostTreeSelect. The trigger uses the recipe of GhostSelect, and the
+ * search field and the rows use those of GhostInput and GhostTree. This one
+ * styles the popover around them, on the same tokens as the GhostSelect list,
+ * and comes after ghost-tree.css. The --_ghost-tree-select-* properties are
+ * per-instance wiring, not public API.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme .ghost-tree-select-content,
+    .ghost-themed-scope .ghost-tree-select-content,
+    .ghost-tree-select-content[data-themed]
+  ) {
+    background-color: var(--ghost-elevation-3-bg);
+    border: var(--ghost-border-hairline-width) solid
+      var(--ghost-elevation-3-border);
+    border-radius: var(--ghost-radius-lg);
+    box-shadow:
+      var(--ghost-elevation-3-shadow), var(--ghost-elevation-3-highlight);
+    box-sizing: border-box;
+    color: var(--ghost-surface-fg);
+    display: flex;
+    flex-direction: column;
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--ghost-type-size-sm);
+    gap: var(--ghost-space-gap-xs);
+    /* One width, so that opening a branch does not resize the content. */
+    inline-size: max(var(--_ghost-tree-select-trigger-width, 0px), 18rem);
+    max-block-size: var(
+      --_ghost-tree-select-available-height,
+      calc(100dvh - 2 * var(--ghost-space-inset-lg))
+    );
+    max-inline-size: calc(100vw - 2 * var(--ghost-space-inset-lg));
+    padding: var(--ghost-space-inset-xs);
+    z-index: 50;
+  }
+
+  /* Focus lands here only when neither the search field nor an item can take it. */
+  :where(
+    .ghost-theme .ghost-tree-select-content:focus-visible,
+    .ghost-themed-scope .ghost-tree-select-content:focus-visible,
+    .ghost-tree-select-content[data-themed]:focus-visible
+  ) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: calc(var(--ghost-focus-ring-offset) * -1);
+  }
+
+  :where(
+    .ghost-theme .ghost-tree-select-content > [data-part='search'],
+    .ghost-themed-scope .ghost-tree-select-content > [data-part='search'],
+    .ghost-tree-select-content[data-themed] > [data-part='search']
+  ) {
+    flex: none;
+    inline-size: 100%;
+  }
+
+  :where(
+    .ghost-theme .ghost-tree-select-content [data-part='loading'],
+    .ghost-themed-scope .ghost-tree-select-content [data-part='loading'],
+    .ghost-tree-select-content[data-themed] [data-part='loading'],
+    .ghost-theme .ghost-tree-select-content [data-part='empty'],
+    .ghost-themed-scope .ghost-tree-select-content [data-part='empty'],
+    .ghost-tree-select-content[data-themed] [data-part='empty']
+  ) {
+    color: var(--ghost-text-muted);
+    margin: 0;
+    padding-block: var(--ghost-space-inset-xs);
+    padding-inline: var(--ghost-space-inset-sm);
+  }
+
+  :where(
+    .ghost-theme .ghost-tree-select-content > [data-part='tree'],
+    .ghost-themed-scope .ghost-tree-select-content > [data-part='tree'],
+    .ghost-tree-select-content[data-themed] > [data-part='tree']
+  ) {
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Deep levels stop indenting, so that labels keep room on a narrow screen. */
+  :where(
+    .ghost-theme .ghost-tree-select-content .ghost-tree-trigger,
+    .ghost-themed-scope .ghost-tree-select-content .ghost-tree-trigger,
+    .ghost-tree-select-content[data-themed] .ghost-tree-trigger,
+    .ghost-theme
+      .ghost-tree-select-content
+      .ghost-tree-group
+      > [data-part='loading'],
+    .ghost-themed-scope
+      .ghost-tree-select-content
+      .ghost-tree-group
+      > [data-part='loading'],
+    .ghost-tree-select-content[data-themed]
+      .ghost-tree-group
+      > [data-part='loading']
+  ) {
+    --_ghost-tree-select-indent: calc(
+      min(var(--ghost-tree-level, 1) - 1, 5) * var(--ghost-space-inset-md)
+    );
+
+    min-block-size: var(--ghost-control-size-sm-min);
+    overflow-wrap: anywhere;
+    padding-inline-start: calc(
+      var(--ghost-space-inset-2xs) + var(--_ghost-tree-select-indent)
+    );
+  }
+
+  /* Labels line up below branches, whose mark takes this room. */
+  :where(
+    .ghost-theme
+      .ghost-tree-select-content
+      .ghost-tree-trigger:not(:has(> [data-part='toggle'])),
+    .ghost-themed-scope
+      .ghost-tree-select-content
+      .ghost-tree-trigger:not(:has(> [data-part='toggle'])),
+    .ghost-tree-select-content[data-themed]
+      .ghost-tree-trigger:not(:has(> [data-part='toggle']))
+  ) {
+    padding-inline-start: calc(
+      var(--ghost-space-inset-2xs) + var(--_ghost-tree-select-indent) + 1.5rem +
+        var(--ghost-space-gap-xs)
+    );
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-tree-select-content
+      .ghost-tree-group
+      > [data-part='loading'],
+    .ghost-themed-scope
+      .ghost-tree-select-content
+      .ghost-tree-group
+      > [data-part='loading'],
+    .ghost-tree-select-content[data-themed]
+      .ghost-tree-group
+      > [data-part='loading']
+  ) {
+    align-content: center;
+    /* The level is the branch's own, and this stands for its children. */
+    padding-inline-start: calc(
+      var(--ghost-space-inset-2xs) + var(--_ghost-tree-select-indent) +
+        var(--ghost-space-inset-md) + 1.5rem + var(--ghost-space-gap-xs)
+    );
+  }
+
+  :where(
+    .ghost-theme .ghost-tree-select-content [data-part='label'],
+    .ghost-themed-scope .ghost-tree-select-content [data-part='label'],
+    .ghost-tree-select-content[data-themed] [data-part='label']
+  ) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  /* Items that only lead to a match are context. */
+  :where(
+    .ghost-theme
+      .ghost-tree-select-content
+      .ghost-tree:has([data-match])
+      .ghost-tree-item:not([data-match])
+      > .ghost-tree-trigger:not([data-selected]),
+    .ghost-themed-scope
+      .ghost-tree-select-content
+      .ghost-tree:has([data-match])
+      .ghost-tree-item:not([data-match])
+      > .ghost-tree-trigger:not([data-selected]),
+    .ghost-tree-select-content[data-themed]
+      .ghost-tree:has([data-match])
+      .ghost-tree-item:not([data-match])
+      > .ghost-tree-trigger:not([data-selected])
+  ) {
+    color: var(--ghost-text-muted);
+  }
+
+  :where(
+    .ghost-theme .ghost-tree-select-content [data-part='toggle'],
+    .ghost-themed-scope .ghost-tree-select-content [data-part='toggle'],
+    .ghost-tree-select-content[data-themed] [data-part='toggle']
+  ) {
+    align-items: center;
+    align-self: stretch;
+    border-radius: var(--ghost-radius-sm);
+    display: inline-flex;
+    flex: none;
+    inline-size: 1.5rem;
+    justify-content: center;
+    /* Reaches into the row's padding, so branches are as tall as other rows. */
+    margin-block: calc(var(--ghost-space-gap-xs) * -1);
+    min-block-size: 1.5rem;
+  }
+
+  :where(
+    .ghost-theme .ghost-tree-select-content [data-part='toggle'],
+    .ghost-themed-scope .ghost-tree-select-content [data-part='toggle'],
+    .ghost-tree-select-content[data-themed] [data-part='toggle']
+  )::before {
+    background: currentColor;
+    block-size: var(--ghost-action-icon-size);
+    /* The chevron of the select trigger, turned to the inline end. */
+    clip-path: polygon(50% 78%, 12% 39%, 21% 30%, 50% 59%, 79% 30%, 88% 39%);
+    content: '';
+    inline-size: var(--ghost-action-icon-size);
+    rotate: -90deg;
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-tree-select-content
+      .ghost-tree[data-dir='rtl']
+      [data-part='toggle'],
+    .ghost-themed-scope
+      .ghost-tree-select-content
+      .ghost-tree[data-dir='rtl']
+      [data-part='toggle'],
+    .ghost-tree-select-content[data-themed]
+      .ghost-tree[data-dir='rtl']
+      [data-part='toggle']
+  )::before {
+    rotate: 90deg;
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-tree-select-content
+      .ghost-tree
+      [data-part='toggle'][data-state='open'],
+    .ghost-themed-scope
+      .ghost-tree-select-content
+      .ghost-tree
+      [data-part='toggle'][data-state='open'],
+    .ghost-tree-select-content[data-themed]
+      .ghost-tree
+      [data-part='toggle'][data-state='open']
+  )::before {
+    rotate: 0deg;
+  }
+
+  :where(
+    .ghost-theme .ghost-tree-select-content[data-state='open'],
+    .ghost-themed-scope .ghost-tree-select-content[data-state='open'],
+    .ghost-tree-select-content[data-themed][data-state='open']
+  ) {
+    transition: opacity var(--ghost-motion-fade-duration)
+      var(--ghost-motion-easing-standard);
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity var(--ghost-motion-duration-fast)
+          var(--ghost-motion-enter-easing),
+        scale var(--ghost-motion-duration-fast) var(--ghost-motion-enter-easing);
+
+      @starting-style {
+        scale: 0.98;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    /* Forced colors replace backgrounds, so the painted mark opts out. */
+    :where(
+      .ghost-theme .ghost-tree-select-content [data-part='toggle'],
+      .ghost-themed-scope .ghost-tree-select-content [data-part='toggle'],
+      .ghost-tree-select-content[data-themed] [data-part='toggle']
+    )::before {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-tree-select-content
+        .ghost-tree-trigger[data-selected]
+        > [data-part='toggle'],
+      .ghost-themed-scope
+        .ghost-tree-select-content
+        .ghost-tree-trigger[data-selected]
+        > [data-part='toggle'],
+      .ghost-tree-select-content[data-themed]
+        .ghost-tree-trigger[data-selected]
+        > [data-part='toggle']
+    )::before {
+      background: HighlightText;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-tree-select-content
+        .ghost-tree-trigger[data-disabled]
+        > [data-part='toggle'],
+      .ghost-themed-scope
+        .ghost-tree-select-content
+        .ghost-tree-trigger[data-disabled]
+        > [data-part='toggle'],
+      .ghost-tree-select-content[data-themed]
+        .ghost-tree-trigger[data-disabled]
+        > [data-part='toggle']
+    )::before {
+      background: GrayText;
+    }
+  }
+
+  /* An open overlay never reaches paper (docs/themes/default.md). */
+  @media print {
+    :where(
+      .ghost-theme .ghost-tree-select-content,
+      .ghost-themed-scope .ghost-tree-select-content,
+      .ghost-tree-select-content[data-themed]
+    ) {
+      display: none;
+    }
+  }
+}

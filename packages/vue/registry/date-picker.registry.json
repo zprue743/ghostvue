@@ -10,16 +10,16 @@
     "sidebarLabel": "Date picker"
   },
   "vueBarrel": [
-    "export { default as GhostDatePicker } from './GhostDatePicker.vue'",
+    "export { GhostDatePicker } from './ghost-date-picker-component'",
     "export { default as GhostDatePickerInput } from './GhostDatePickerInput.vue'",
     "export { default as GhostDatePickerTrigger } from './GhostDatePickerTrigger.vue'",
     "export { default as GhostDatePickerContent } from './GhostDatePickerContent.vue'",
     "export { default as GhostDatePickerCalendar } from './GhostDatePickerCalendar.vue'",
     "export { useGhostDatePicker } from './use-ghost-date-picker'",
-    "export type {\n  GhostDatePickerCallbackSource,\n  GhostDatePickerContentProps,\n  GhostDatePickerError,\n  GhostDatePickerErrorCode,\n  GhostDatePickerFormat,\n  GhostDatePickerInputExposed,\n  GhostDatePickerInputProps,\n  GhostDatePickerParse,\n  GhostDatePickerPart,\n  GhostDatePickerPartExposed,\n  GhostDatePickerProps,\n  GhostDatePickerRange,\n  GhostDatePickerSelectionMode,\n  GhostDatePickerSlotProps,\n  GhostDatePickerTextContext,\n  GhostDatePickerValidateRange,\n  GhostDatePickerValue,\n  GhostDatePickerWeekday,\n  UseGhostDatePickerOptions,\n  UseGhostDatePickerReturn,\n} from './ghost-date-picker'"
+    "export type {\n  GhostDatePickerCallbackSource,\n  GhostDatePickerContentProps,\n  GhostDatePickerError,\n  GhostDatePickerErrorCode,\n  GhostDatePickerFormat,\n  GhostDatePickerInputExposed,\n  GhostDatePickerInputProps,\n  GhostDatePickerModelValue,\n  GhostDatePickerParse,\n  GhostDatePickerPart,\n  GhostDatePickerPartExposed,\n  GhostDatePickerProps,\n  GhostDatePickerRange,\n  GhostDatePickerSelectionMode,\n  GhostDatePickerSlotProps,\n  GhostDatePickerTextContext,\n  GhostDatePickerValidateRange,\n  GhostDatePickerValue,\n  GhostDatePickerWeekday,\n  UseGhostDatePickerOptions,\n  UseGhostDatePickerReturn,\n} from './ghost-date-picker'"
   ],
   "themesBarrel": [
-    "export {\n  GhostDatePicker,\n  type GhostDatePickerError,\n  type GhostDatePickerRange,\n  type GhostDatePickerSlotProps,\n  type GhostDatePickerValue,\n} from './ghost-date-picker'",
+    "export {\n  GhostDatePicker,\n  type GhostDatePickerError,\n  type GhostDatePickerModelValue,\n  type GhostDatePickerRange,\n  type GhostDatePickerSlotProps,\n  type GhostDatePickerValue,\n} from './ghost-date-picker'",
     "export {\n  GhostDatePickerInput,\n  type GhostDatePickerInputExposed,\n} from './ghost-date-picker-input'",
     "export {\n  GhostDatePickerTrigger,\n  type GhostDatePickerPartExposed,\n} from './ghost-date-picker-trigger'",
     "export { GhostDatePickerContent } from './ghost-date-picker-content'",
@@ -37,6 +37,18 @@
       "title": "Range",
       "description": "Start and end inputs in a named group; two calendar activations commit atomically.",
       "layer": "headless"
+    },
+    {
+      "id": "date-picker/presets",
+      "title": "Presets",
+      "description": "Report period with quick ranges above the calendar and a button that clears both dates.",
+      "layer": "themed"
+    },
+    {
+      "id": "date-picker/birthday",
+      "title": "Birthday",
+      "description": "Date of birth with month and year selects in the calendar header.",
+      "layer": "themed"
     },
     {
       "id": "date-picker/controlled",

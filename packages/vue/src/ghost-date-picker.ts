@@ -32,6 +32,16 @@ export type GhostDatePickerPart = 'single' | 'start' | 'end'
 /** Selection mode, fixed for the lifetime of a picker instance. */
 export type GhostDatePickerSelectionMode = 'single' | 'range'
 
+/**
+ * Value emitted by `update:modelValue` for a {@link GhostDatePicker}. It
+ * follows `selectionMode`, and is `null` when the picker is cleared. The
+ * conditional distributes, so a mode that is only known at runtime gives
+ * {@link GhostDatePickerValue}.
+ */
+export type GhostDatePickerModelValue<
+  Mode extends GhostDatePickerSelectionMode = 'single',
+> = (Mode extends 'range' ? GhostDatePickerRange : CalendarDate) | null
+
 /** Day of week (Sunday = `0`). */
 export type GhostDatePickerWeekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
@@ -160,7 +170,9 @@ export interface GhostDatePickerProps {
 }
 
 /** Default slot props of {@link GhostDatePicker}. */
-export interface GhostDatePickerSlotProps {
+export interface GhostDatePickerSlotProps<
+  Mode extends GhostDatePickerSelectionMode = GhostDatePickerSelectionMode,
+> {
   /** Committed value. */
   value: GhostDatePickerValue
   /** Effective open state (`requested && !disabled && !readonly`). */
@@ -169,6 +181,14 @@ export interface GhostDatePickerSlotProps {
   pending: boolean
   /** Errors currently shown to the user. */
   errors: GhostDatePickerError[]
+  /**
+   * Commits a value of your own, such as a preset, by the rules of the
+   * calendar, and closes the dialog. Returns `false` and changes nothing when
+   * the value breaks a rule, or when the picker is disabled or readonly.
+   */
+  // A method, so that a function typed for any mode still fits the slot of a
+  // picker with a known one.
+  commit(value: GhostDatePickerModelValue<Mode>): boolean
   /** Commits `null` when editable. */
   clear: () => void
   /** Requests open. */
@@ -318,6 +338,12 @@ export interface UseGhostDatePickerReturn {
   revertText: () => void
   /** Handles an accepted calendar activation. */
   selectCalendarDate: (date: CalendarDate) => void
+  /**
+   * Commits a value by the rules of the calendar and closes the dialog. Returns
+   * `false` and changes nothing when the value breaks a rule or does not have
+   * the shape of `selectionMode`, or when the picker is disabled or readonly.
+   */
+  commit: (value: GhostDatePickerValue) => boolean
   /** Marks native validation as attempted so `required` errors show. */
   markValidationAttempted: () => void
   /** Commits `null` when editable. */
@@ -330,8 +356,19 @@ export interface UseGhostDatePickerReturn {
   applyFormReset: () => void
 }
 
+/** What the parts show of an error. Each root has its own codes. */
+export type GhostDatePickerShownError = Pick<GhostDatePickerError, 'message'>
+
 /** Internal context shared by DatePicker parts. */
-export interface GhostDatePickerContext extends UseGhostDatePickerReturn {
+export interface GhostDatePickerContext extends Omit<
+  UseGhostDatePickerReturn,
+  'errors' | 'errorsFor'
+> {
+  errorsFor: (part: GhostDatePickerPart) => readonly GhostDatePickerShownError[]
+  /** The trigger opens the calendar, after a check of the text. */
+  openFromTrigger: () => void
+  /** The input or the trigger lost focus. */
+  handleFocusOut: (event: FocusEvent) => void
   contentId: ComputedRef<string>
   hintId: ComputedRef<string>
   errorId: (part: GhostDatePickerPart) => string
@@ -344,7 +381,7 @@ export interface GhostDatePickerContext extends UseGhostDatePickerReturn {
   today: ComputedRef<CalendarDate | undefined>
   formatHint: ComputedRef<string>
   /** Errors to show in the open dialog's error summary (empty when hidden). */
-  summaryErrors: ComputedRef<GhostDatePickerError[]>
+  summaryErrors: ComputedRef<readonly GhostDatePickerShownError[]>
   /** Increments after each applied form reset so inputs resync their DOM. */
   resetVersion: Ref<number>
   registerInput: (
@@ -370,7 +407,9 @@ export interface GhostDatePickerContext extends UseGhostDatePickerReturn {
    * the input's host field. The input links the description only when this
    * is non-empty (spec FE2).
    */
-  describedErrorsFor: (part: GhostDatePickerPart) => GhostDatePickerError[]
+  describedErrorsFor: (
+    part: GhostDatePickerPart,
+  ) => readonly GhostDatePickerShownError[]
   /** Registered by `GhostDatePickerCalendar` while mounted. */
   calendarFocus: Ref<{
     ready: ComputedRef<boolean>

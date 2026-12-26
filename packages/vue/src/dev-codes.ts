@@ -676,6 +676,13 @@ export const ghostCodes = {
       'GhostScheduler eventAttrs threw for event "{id}" ({error}). The event renders without those attributes. Later errors are not logged.',
     relatedDocs: './components/scheduler.md',
   },
+  GHOST111: {
+    level: 'warn',
+    title: 'GhostScheduler shaded interval ends too early',
+    message:
+      'GhostScheduler left out the shaded interval "{label}" ({start} to {end}), because its end is not after its start. Supply an end instant after the start.',
+    relatedDocs: './components/scheduler.md',
+  },
   // Reserved range GHOST112–GHOST121: GhostLineChart
   GHOST112: {
     level: 'warn',
@@ -898,6 +905,41 @@ export const ghostCodes = {
       'GhostFieldset "{id}" has no legend, so screen readers do not say what its fields belong to. Fill the legend slot, or pass aria-label or aria-labelledby.',
     relatedDocs: './components/fieldset.md#name-the-group',
   },
+  GHOST173: {
+    level: 'warn',
+    title: 'GhostFormErrorSummary in a form context made by hand',
+    message:
+      'GhostFormErrorSummary renders nothing here, because the form context it found does not come from GhostForm or useGhostForm. Put it inside one of those.',
+    relatedDocs: './components/form-error-summary.md#basic-use',
+  },
+  GHOST174: {
+    level: 'warn',
+    title: 'GhostFormErrorSummary entry without a control to focus',
+    message:
+      'GhostFormErrorSummary found no enabled, visible control for "{path}" after its entry was pressed. Show the field in a select handler. If that takes longer than one update, call preventDefault() in it and focusItem("{path}") once the field is there.',
+    relatedDocs: './components/form-error-summary.md#fields-that-are-not-shown',
+  },
+  GHOST175: {
+    level: 'warn',
+    title: 'GhostTimePicker misconfigured',
+    message:
+      'GhostTimePicker accepts no time and does not open its list: {problem}. Make a value with new Time(9, 30) or parseTime("09:30"), both exported from @ghostvue/vue.',
+    relatedDocs: './components/time-picker.md#api',
+  },
+  GHOST176: {
+    level: 'warn',
+    title: 'Repeated time without a choice',
+    message:
+      '{time} occurs twice on this date, because clocks go back, and GhostDateTimePicker has no GhostDateTimePickerOccurrence to ask which one is meant. The time cannot be committed. Add the part after the time field. If your own control uses the occurrences and chooseOccurrence slot props, ignore this warning.',
+    relatedDocs: './components/date-time-picker.md#clock-changes',
+  },
+  GHOST177: {
+    level: 'warn',
+    title: 'GhostDateTimePicker misconfigured',
+    message:
+      'GhostDateTimePicker accepts no value and opens no popup: {problem}. Make a value with parseDateTime() or parseZonedDateTime(), both exported from @ghostvue/vue.',
+    relatedDocs: './components/date-time-picker.md#api',
+  },
   // Reserved range GHOST180–GHOST189: AI chat components
   GHOST180: {
     level: 'warn',
@@ -956,6 +998,34 @@ export const ghostCodes = {
       'GhostTransfer received more than one item with the value "{value}" and shows only the first. Give every item its own value.',
     relatedDocs: './components/transfer.md#items',
   },
+  GHOST195: {
+    level: 'warn',
+    title: 'GhostMentionInput received its own value',
+    message:
+      'GhostMentionInput ignores {props}. The text belongs to GhostMention: put v-model or defaultValue there.',
+    relatedDocs: './components/mention.md#text',
+  },
+  GHOST196: {
+    level: 'warn',
+    title: 'Repeated GhostTreeSelect item value',
+    message:
+      'GhostTreeSelect found more than one item with the value "{value}" and shows only the first. Values must be unique in the whole tree, so use a path when an item appears under several parents.',
+    relatedDocs: './components/tree-select.md#items',
+  },
+  GHOST197: {
+    level: 'warn',
+    title: 'GhostColorPicker value is not a hex color',
+    message:
+      'GhostColorPicker shows no color for the value {value}. It takes hex colors with 3, 4, 6 or 8 digits, such as "#1d4ed8", or null.',
+    relatedDocs: './components/color-picker.md#values',
+  },
+  GHOST198: {
+    level: 'warn',
+    title: 'GhostColorPicker swatch is not a hex color',
+    message:
+      'GhostColorPicker left out the swatch "{label}", because {value} is not a hex color such as "#1d4ed8".',
+    relatedDocs: './components/color-picker.md#swatches',
+  },
   // Reserved range GHOST210–GHOST229: Layout and feedback components
   GHOST210: {
     level: 'warn',
@@ -999,6 +1069,48 @@ export const ghostCodes = {
       'The action of GhostAlertDialog threw or rejected, so the dialog shows messages.failed and stays open. This is reported in development only; to report it in production, catch it in the action and throw it again. The error: {error}',
     relatedDocs: './components/alert-dialog.md#failure',
   },
+  GHOST216: {
+    level: 'warn',
+    title: 'GhostSplitter size is not a percent',
+    message:
+      'GhostSplitter received the size {size}. Use a finite number from 0 to 100. A value outside that range is clamped, and one that is not a number falls back to defaultSize and then to 50. Check sizes that come from storage.',
+    relatedDocs: './components/splitter.md#saving',
+  },
+  GHOST217: {
+    level: 'warn',
+    title: 'GhostSplitter part missing',
+    message:
+      'GhostSplitter needs a start panel, a handle and an end panel. Missing: {parts}.',
+    relatedDocs: './components/splitter.md#basic-use',
+  },
+  GHOST218: {
+    level: 'warn',
+    title: 'GhostSplitterHandle has no name',
+    message:
+      'GhostSplitterHandle has no accessible name. Pass aria-label or aria-labelledby that says what it resizes, such as "File tree width".',
+    relatedDocs: './components/splitter.md#accessibility',
+  },
+  GHOST219: {
+    level: 'warn',
+    title: 'GhostCarousel slide value repeated',
+    message:
+      'GhostCarousel received two slides with the value {value}. Give every slide a value of its own. Only the first one is shown.',
+    relatedDocs: './components/carousel.md#basic-use',
+  },
+  GHOST220: {
+    level: 'warn',
+    title: 'GhostCarousel autoplay too fast',
+    message:
+      'GhostCarousel received autoplay={autoplay}. Use at least 5000 milliseconds per slide, because few slides can be read in less, or false. A value that is not above 0 turns autoplay off.',
+    relatedDocs: './components/carousel.md#autoplay',
+  },
+  GHOST221: {
+    level: 'warn',
+    title: 'GhostCarousel has no name',
+    message:
+      'GhostCarousel has no accessible name. Pass aria-label or aria-labelledby that says what it shows, such as "Photos of the apartment".',
+    relatedDocs: './components/carousel.md#accessibility',
+  },
   // Reserved range GHOST230–GHOST231: useGhostHotkeys
   GHOST230: {
     level: 'warn',
@@ -1012,6 +1124,61 @@ export const ghostCodes = {
     message:
       'Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.',
     relatedDocs: './hotkeys.md#one-handler',
+  },
+  // Reserved range GHOST232–GHOST259: Small and single-purpose charts
+  GHOST232: {
+    level: 'warn',
+    title: 'GhostBulletChart ignores part of its data',
+    message: 'GhostBulletChart ignores {issue}.',
+    relatedDocs: './components/bullet-chart.md#data',
+  },
+  GHOST233: {
+    level: 'warn',
+    title: 'GhostBulletChart amount beyond max',
+    message:
+      'The {amount} of GhostBulletChart is above max ({max}), which is the end of its scale, so the bar cannot show it. The table still states it. Raise max, or leave it out so that the scale fits the data. To compare with a limit, pass the limit as target.',
+    relatedDocs: './components/bullet-chart.md#scale',
+  },
+  GHOST234: {
+    level: 'warn',
+    title: 'GhostBulletChart cannot draw a negative segment',
+    message:
+      'GhostBulletChart draws no bar, because segment "{key}" is negative and lengths would no longer add up to the total. Only the first such segment is reported.',
+    relatedDocs: './components/bullet-chart.md#data',
+  },
+  GHOST235: {
+    level: 'warn',
+    title: 'GhostPieChart ignores part of its data',
+    message: 'GhostPieChart ignores {issue}.',
+    relatedDocs: './components/pie-chart.md#data',
+  },
+  GHOST236: {
+    level: 'warn',
+    title: 'GhostPieChart cannot draw a negative slice',
+    message:
+      'GhostPieChart draws no slices and states no shares, because slice "{key}" is negative and cannot be a part of a whole. Only the first such slice is reported. For amounts below 0, use GhostBarChart.',
+    relatedDocs: './components/pie-chart.md#data',
+  },
+  GHOST237: {
+    level: 'warn',
+    title: 'GhostPieChart repeats its patterns',
+    message:
+      'GhostPieChart has {count} slices and six fill patterns, so some slices look alike without color. Group the smallest parts, or use GhostBarChart with one row for each part.',
+    relatedDocs: './components/pie-chart.md#pie-or-bars',
+  },
+  GHOST257: {
+    level: 'warn',
+    title: 'GhostSparkline value is not a finite number',
+    message:
+      'GhostSparkline values[{position}] is {value}, which is not a finite number, so it is treated as missing. Pass null for a missing value. Only the first such value is reported.',
+    relatedDocs: './components/sparkline.md#missing-values',
+  },
+  GHOST258: {
+    level: 'warn',
+    title: 'GhostSparkline valueDomain ignored',
+    message:
+      'GhostSparkline ignores valueDomain [{domain}]: both ends must be finite numbers, and the first must be below the second.',
+    relatedDocs: './components/sparkline.md#compare',
   },
 } as const satisfies Record<string, GhostCodeEntry>
 
@@ -1113,6 +1280,12 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     component: 'Layout and feedback components',
     first: 'GHOST210',
     last: 'GHOST229',
+  },
+  // Sparkline, bullet, pie, scatter, heatmap and combo charts.
+  {
+    component: 'Small and single-purpose charts',
+    first: 'GHOST232',
+    last: 'GHOST259',
   },
 ]
 

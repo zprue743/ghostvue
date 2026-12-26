@@ -19,6 +19,20 @@ export type GhostTreeSelectionMode = 'single' | 'multiple'
  */
 export type GhostTreeValue = string | string[] | undefined
 
+/**
+ * Value emitted by `update:modelValue` for a {@link GhostTree}. Single mode
+ * emits `undefined` only with `allowDeselect`. The conditional distributes, so
+ * props that are only known at runtime give the union of the possible types.
+ */
+export type GhostTreeModelValue<
+  Mode extends GhostTreeSelectionMode = 'single',
+  Deselect extends boolean = false,
+> = Mode extends 'multiple'
+  ? string[]
+  : Deselect extends true
+    ? string | undefined
+    : string
+
 /** Writing direction used to map `ArrowRight` / `ArrowLeft`. */
 export type GhostTreeDirection = 'ltr' | 'rtl'
 

@@ -91,6 +91,19 @@ function selectLabel(rowId: DataTableRowId): string {
       </template>
     </GhostDataTablePreset>
 
+    <!-- Range selection, with each message optional. -->
+    <GhostDataTablePreset enable-range-selection :messages="{}" />
+    <GhostDataTablePreset
+      enable-range-selection
+      :messages="{
+        rangeSelected: (count, selected) =>
+          `${count.toFixed(0)} ${selected ? 'added' : 'removed'}`,
+      }"
+    />
+    <!-- @vue-expect-error `rangeSelected` receives a number first. -->
+    <GhostDataTablePreset
+      :messages="{ rangeSelected: (count: string) => count }"
+    />
     <!-- @vue-expect-error emptyTitle is a string. -->
     <GhostDataTablePreset :empty-title="1" />
     <GhostDataTablePreset :columns="footerColumn">

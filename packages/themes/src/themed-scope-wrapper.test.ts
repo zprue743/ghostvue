@@ -3,8 +3,11 @@ import ts from 'typescript'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, type Component, type VNode } from 'vue'
 
+import { GhostColorPicker, GhostForm, parseZonedDateTime } from '@ghostvue/vue'
+
 import defaultThemeDoc from '../../../docs/themes/default.md?raw'
 import { GhostDataTable } from './ghost-data-table'
+import { GhostDateTimePicker } from './ghost-date-time-picker'
 import { GhostPromptComposer } from './ghost-prompt-composer'
 import { GhostInputGroup } from './ghost-input-group'
 import {
@@ -52,6 +55,14 @@ const bypassAllowlist: Record<string, string> = {
     'The headless root renders no element, so there is no inner root for `class` or the scope id.',
   './ghost-date-picker-content.ts':
     'The scope node wraps the content slot inside the portaled content root, which forwards the scope id itself.',
+  './ghost-color-picker-trigger.ts':
+    'The headless trigger is the scope node: it gets `class` and the scope id itself.',
+  './ghost-tree-select-content.ts':
+    'The headless content is the scope node: it gets `class` and forwards the scope id itself.',
+  './ghost-date-time-picker.ts':
+    'The headless root renders no element, so there is no inner root for `class` or the scope id.',
+  './ghost-time-picker.ts':
+    'The headless root renders no element, so there is no inner root for `class` or the scope id.',
 }
 
 interface ScannedWrapper {
@@ -176,6 +187,39 @@ function insideDataTable(child: () => VNode): VNode {
   )
 }
 
+/** The summary renders nothing without an error. */
+function insideFormWithError(child: () => VNode): VNode {
+  return h(
+    GhostForm,
+    {
+      schema: {
+        '~standard': {
+          version: 1,
+          vendor: 'test',
+          validate: (value: unknown) => ({ value }),
+        },
+      },
+      values: {},
+      initialIssues: [{ message: 'The link has expired.' }],
+    },
+    child,
+  )
+}
+
+/** The choice renders nothing unless the time occurs twice. */
+function insideRepeatedTime(child: () => VNode): VNode {
+  return h(
+    GhostDateTimePicker,
+    {
+      timeZone: 'America/Chicago',
+      defaultValue: parseZonedDateTime(
+        '2027-11-07T01:30:00-06:00[America/Chicago]',
+      ),
+    },
+    child,
+  )
+}
+
 /**
  * Mount context for wrappers that need required props or a parent. A wrapper
  * not listed here mounts with no props; a required prop it lacks fails the
@@ -192,12 +236,19 @@ const mountContext: Record<
   GhostAvatarGroup: {
     props: { 'aria-label': 'Reviewers', items: [{ id: 'a', name: 'Ada' }] },
   },
+  GhostCarousel: {
+    props: { 'aria-label': 'Photos', slides: [{ value: 'a', label: 'A' }] },
+  },
   GhostCheckbox: { props: { 'aria-label': 'Agree' } },
   GhostCodeBlock: { props: { code: 'pnpm add ghostvue' } },
+  GhostColorPickerPanel: { wrap: (child) => h(GhostColorPicker, null, child) },
   GhostDiff: { props: { before: 'a', after: 'b' } },
+  GhostDateTimePickerOccurrence: { wrap: insideRepeatedTime },
   GhostToolCall: { props: { callId: 'call-1', name: 'read_file' } },
   GhostDataTablePreset: { props: { columns: [] }, wrap: insideDataTable },
   GhostDataTableTable: { props: { columns: [] }, wrap: insideDataTable },
+  GhostFloatingActionBar: { props: { label: '2 files', open: true } },
+  GhostFormErrorSummary: { wrap: insideFormWithError },
   GhostInput: { props: { 'aria-label': 'Name' } },
   GhostInputGroupText: {
     wrap: (child) => h(GhostInputGroup, null, { default: child }),

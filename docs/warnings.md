@@ -753,6 +753,14 @@ GhostScheduler eventAttrs threw for event "{id}" ({error}). The event renders wi
 
 Related: [./components/scheduler.md](./components/scheduler.md)
 
+## GHOST111
+
+**Warning:** GhostScheduler shaded interval ends too early
+
+GhostScheduler left out the shaded interval "{label}" ({start} to {end}), because its end is not after its start. Supply an end instant after the start.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
 <!-- Reserved range GHOST112–GHOST121: GhostLineChart -->
 
 ## GHOST112
@@ -1017,6 +1025,46 @@ GhostFieldset "{id}" has no legend, so screen readers do not say what its fields
 
 Related: [./components/fieldset.md#name-the-group](./components/fieldset.md#name-the-group)
 
+## GHOST173
+
+**Warning:** GhostFormErrorSummary in a form context made by hand
+
+GhostFormErrorSummary renders nothing here, because the form context it found does not come from GhostForm or useGhostForm. Put it inside one of those.
+
+Related: [./components/form-error-summary.md#basic-use](./components/form-error-summary.md#basic-use)
+
+## GHOST174
+
+**Warning:** GhostFormErrorSummary entry without a control to focus
+
+GhostFormErrorSummary found no enabled, visible control for "{path}" after its entry was pressed. Show the field in a select handler. If that takes longer than one update, call preventDefault() in it and focusItem("{path}") once the field is there.
+
+Related: [./components/form-error-summary.md#fields-that-are-not-shown](./components/form-error-summary.md#fields-that-are-not-shown)
+
+## GHOST175
+
+**Warning:** GhostTimePicker misconfigured
+
+GhostTimePicker accepts no time and does not open its list: {problem}. Make a value with new Time(9, 30) or parseTime("09:30"), both exported from @ghostvue/vue.
+
+Related: [./components/time-picker.md#api](./components/time-picker.md#api)
+
+## GHOST176
+
+**Warning:** Repeated time without a choice
+
+{time} occurs twice on this date, because clocks go back, and GhostDateTimePicker has no GhostDateTimePickerOccurrence to ask which one is meant. The time cannot be committed. Add the part after the time field. If your own control uses the occurrences and chooseOccurrence slot props, ignore this warning.
+
+Related: [./components/date-time-picker.md#clock-changes](./components/date-time-picker.md#clock-changes)
+
+## GHOST177
+
+**Warning:** GhostDateTimePicker misconfigured
+
+GhostDateTimePicker accepts no value and opens no popup: {problem}. Make a value with parseDateTime() or parseZonedDateTime(), both exported from @ghostvue/vue.
+
+Related: [./components/date-time-picker.md#api](./components/date-time-picker.md#api)
+
 <!-- Reserved range GHOST180–GHOST189: AI chat components -->
 
 ## GHOST180
@@ -1085,6 +1133,38 @@ GhostTransfer received more than one item with the value "{value}" and shows onl
 
 Related: [./components/transfer.md#items](./components/transfer.md#items)
 
+## GHOST195
+
+**Warning:** GhostMentionInput received its own value
+
+GhostMentionInput ignores {props}. The text belongs to GhostMention: put v-model or defaultValue there.
+
+Related: [./components/mention.md#text](./components/mention.md#text)
+
+## GHOST196
+
+**Warning:** Repeated GhostTreeSelect item value
+
+GhostTreeSelect found more than one item with the value "{value}" and shows only the first. Values must be unique in the whole tree, so use a path when an item appears under several parents.
+
+Related: [./components/tree-select.md#items](./components/tree-select.md#items)
+
+## GHOST197
+
+**Warning:** GhostColorPicker value is not a hex color
+
+GhostColorPicker shows no color for the value {value}. It takes hex colors with 3, 4, 6 or 8 digits, such as "#1d4ed8", or null.
+
+Related: [./components/color-picker.md#values](./components/color-picker.md#values)
+
+## GHOST198
+
+**Warning:** GhostColorPicker swatch is not a hex color
+
+GhostColorPicker left out the swatch "{label}", because {value} is not a hex color such as "#1d4ed8".
+
+Related: [./components/color-picker.md#swatches](./components/color-picker.md#swatches)
+
 <!-- Reserved range GHOST210–GHOST229: Layout and feedback components -->
 
 ## GHOST210
@@ -1135,6 +1215,54 @@ The action of GhostAlertDialog threw or rejected, so the dialog shows messages.f
 
 Related: [./components/alert-dialog.md#failure](./components/alert-dialog.md#failure)
 
+## GHOST216
+
+**Warning:** GhostSplitter size is not a percent
+
+GhostSplitter received the size {size}. Use a finite number from 0 to 100. A value outside that range is clamped, and one that is not a number falls back to defaultSize and then to 50. Check sizes that come from storage.
+
+Related: [./components/splitter.md#saving](./components/splitter.md#saving)
+
+## GHOST217
+
+**Warning:** GhostSplitter part missing
+
+GhostSplitter needs a start panel, a handle and an end panel. Missing: {parts}.
+
+Related: [./components/splitter.md#basic-use](./components/splitter.md#basic-use)
+
+## GHOST218
+
+**Warning:** GhostSplitterHandle has no name
+
+GhostSplitterHandle has no accessible name. Pass aria-label or aria-labelledby that says what it resizes, such as "File tree width".
+
+Related: [./components/splitter.md#accessibility](./components/splitter.md#accessibility)
+
+## GHOST219
+
+**Warning:** GhostCarousel slide value repeated
+
+GhostCarousel received two slides with the value {value}. Give every slide a value of its own. Only the first one is shown.
+
+Related: [./components/carousel.md#basic-use](./components/carousel.md#basic-use)
+
+## GHOST220
+
+**Warning:** GhostCarousel autoplay too fast
+
+GhostCarousel received autoplay={autoplay}. Use at least 5000 milliseconds per slide, because few slides can be read in less, or false. A value that is not above 0 turns autoplay off.
+
+Related: [./components/carousel.md#autoplay](./components/carousel.md#autoplay)
+
+## GHOST221
+
+**Warning:** GhostCarousel has no name
+
+GhostCarousel has no accessible name. Pass aria-label or aria-labelledby that says what it shows, such as "Photos of the apartment".
+
+Related: [./components/carousel.md#accessibility](./components/carousel.md#accessibility)
+
 <!-- Reserved range GHOST230–GHOST231: useGhostHotkeys -->
 
 ## GHOST230
@@ -1152,6 +1280,72 @@ Related: [./hotkeys.md#keys](./hotkeys.md#keys)
 Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.
 
 Related: [./hotkeys.md#one-handler](./hotkeys.md#one-handler)
+
+<!-- Reserved range GHOST232–GHOST259: Small and single-purpose charts -->
+
+## GHOST232
+
+**Warning:** GhostBulletChart ignores part of its data
+
+GhostBulletChart ignores {issue}.
+
+Related: [./components/bullet-chart.md#data](./components/bullet-chart.md#data)
+
+## GHOST233
+
+**Warning:** GhostBulletChart amount beyond max
+
+The {amount} of GhostBulletChart is above max ({max}), which is the end of its scale, so the bar cannot show it. The table still states it. Raise max, or leave it out so that the scale fits the data. To compare with a limit, pass the limit as target.
+
+Related: [./components/bullet-chart.md#scale](./components/bullet-chart.md#scale)
+
+## GHOST234
+
+**Warning:** GhostBulletChart cannot draw a negative segment
+
+GhostBulletChart draws no bar, because segment "{key}" is negative and lengths would no longer add up to the total. Only the first such segment is reported.
+
+Related: [./components/bullet-chart.md#data](./components/bullet-chart.md#data)
+
+## GHOST235
+
+**Warning:** GhostPieChart ignores part of its data
+
+GhostPieChart ignores {issue}.
+
+Related: [./components/pie-chart.md#data](./components/pie-chart.md#data)
+
+## GHOST236
+
+**Warning:** GhostPieChart cannot draw a negative slice
+
+GhostPieChart draws no slices and states no shares, because slice "{key}" is negative and cannot be a part of a whole. Only the first such slice is reported. For amounts below 0, use GhostBarChart.
+
+Related: [./components/pie-chart.md#data](./components/pie-chart.md#data)
+
+## GHOST237
+
+**Warning:** GhostPieChart repeats its patterns
+
+GhostPieChart has {count} slices and six fill patterns, so some slices look alike without color. Group the smallest parts, or use GhostBarChart with one row for each part.
+
+Related: [./components/pie-chart.md#pie-or-bars](./components/pie-chart.md#pie-or-bars)
+
+## GHOST257
+
+**Warning:** GhostSparkline value is not a finite number
+
+GhostSparkline values[{position}] is {value}, which is not a finite number, so it is treated as missing. Pass null for a missing value. Only the first such value is reported.
+
+Related: [./components/sparkline.md#missing-values](./components/sparkline.md#missing-values)
+
+## GHOST258
+
+**Warning:** GhostSparkline valueDomain ignored
+
+GhostSparkline ignores valueDomain [{domain}]: both ends must be finite numbers, and the first must be below the second.
+
+Related: [./components/sparkline.md#compare](./components/sparkline.md#compare)
 
 ## Retired codes
 

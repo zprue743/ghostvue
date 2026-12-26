@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostMentionInput",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "The text field of GhostMention: GhostTextarea, or the component in `as`. Every other attribute and prop goes to that component. The text belongs to the root, so a model on this part is ignored.",
+  "summary": "Text field that opens suggestions at the caret.",
+  "relations": {
+    "family": "mention",
+    "root": "GhostMention"
+  },
+  "typeParameters": [
+    {
+      "name": "TField",
+      "constraint": "Component",
+      "description": "Inferred from `as`."
+    }
+  ],
+  "props": [
+    {
+      "name": "as",
+      "type": "Component | TField",
+      "required": false,
+      "description": "The text field: `GhostTextarea` when omitted. A component must take\n`modelValue`, `defaultValue` and `onKeydown` as `GhostTextarea` does and\nexpose its native text field as `element`.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the field."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "GhostMentionField | null",
+      "description": "Native text field, or null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the field."
+    }
+  ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "textarea"
+  },
+  "form": {
+    "control": "native",
+    "externalOwner": true,
+    "emptySubmission": "empty-string",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostMention"
+        ],
+        "required": true,
+        "description": "Text, suggestions and open state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST195"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "input",
+        "description": "The native text field. Its data-state is the one of the field component."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "textbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-autocomplete",
+      "aria-haspopup",
+      "aria-controls",
+      "aria-activedescendant"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/mention-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

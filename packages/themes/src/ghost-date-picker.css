@@ -348,6 +348,25 @@
   }
 
   /*
+   * Content above the calendar, such as preset buttons, takes the row beside
+   * the close button, and the calendar header follows it.
+   */
+  :where(.ghost-date-picker-content[data-themed] > .ghost-themed-scope)
+    > :where(:first-child:not(.ghost-calendar-header)) {
+    grid-column: 1;
+    grid-row: var(--_ghost-date-picker-header-row);
+    margin-inline-end: calc(
+      var(--ghost-control-size-sm-min) + var(--ghost-space-gap-sm)
+    );
+  }
+
+  :where(.ghost-date-picker-content[data-themed] > .ghost-themed-scope)
+    > :where(.ghost-calendar-header:not(:first-child)) {
+    grid-row: auto;
+    margin-inline-end: 0;
+  }
+
+  /*
    * Title first, buttons grouped at the end. The heading stays between the
    * month buttons in the DOM, so this only changes where it is painted; it
    * is not focusable. The start padding lines the title up with the first

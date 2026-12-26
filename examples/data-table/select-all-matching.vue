@@ -6,6 +6,7 @@ import {
   GhostDataTable,
   GhostDataTablePreset,
   GhostInlineAlert,
+  GhostKbd,
   GhostPagination,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
@@ -263,6 +264,11 @@ async function markSent(current: DataTableSelection): Promise<void> {
       </GhostSegmentedControlItem>
     </GhostSegmentedControl>
 
+    <!-- Nothing in the table shows that Shift works, so say it. -->
+    <p class="bulk-invoices__hint">
+      Hold <GhostKbd keys="shift" /> to select or clear a range of invoices.
+    </p>
+
     <GhostInlineAlert
       v-if="actionError"
       tone="danger"
@@ -297,6 +303,7 @@ async function markSent(current: DataTableSelection): Promise<void> {
         :columns="columns"
         :layout-slots="['bulkActions', 'footer']"
         :show-global-filter="false"
+        enable-range-selection
         contain-horizontal
         scroll-label="Invoices to send table"
         empty-title="No invoices"
@@ -397,6 +404,12 @@ async function markSent(current: DataTableSelection): Promise<void> {
   display: grid;
   gap: var(--ghost-space-gap-md, 1rem);
   justify-items: start;
+}
+
+.bulk-invoices__hint {
+  margin: 0;
+  color: var(--ghost-text-muted);
+  font-size: var(--ghost-type-size-sm);
 }
 
 .bulk-invoices > .ghost-data-table {

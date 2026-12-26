@@ -1,0 +1,113 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostSplitterPanel",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Panel of GhostSplitter. It has no role. A collapsed panel stays mounted, hidden and inert, so its scroll position and form values survive.",
+  "summary": "One of the two panels of a splitter.",
+  "relations": {
+    "family": "splitter",
+    "root": "GhostSplitter"
+  },
+  "props": [
+    {
+      "name": "side",
+      "type": "GhostSplitterSide",
+      "required": true,
+      "description": "Which of the two panels this is.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Content of the panel, which can be another splitter."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The element after mount; null before mount."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostSplitter"
+        ],
+        "required": true,
+        "description": "Sizes and orientation."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "panel",
+        "description": "The panel, with class ghost-splitter-panel."
+      }
+    ],
+    "states": [
+      {
+        "name": "horizontal",
+        "description": "Applied on data-orientation when the panels are side by side."
+      },
+      {
+        "name": "vertical",
+        "description": "Applied on data-orientation when the panels are stacked."
+      },
+      {
+        "name": "start",
+        "description": "Applied on data-side of the first panel."
+      },
+      {
+        "name": "end",
+        "description": "Applied on data-side of the second panel."
+      },
+      {
+        "name": "primary",
+        "description": "Applied to the panel whose size is stored."
+      },
+      {
+        "name": "expanded",
+        "description": "Applied on data-state of the primary panel while it is shown."
+      },
+      {
+        "name": "collapsed",
+        "description": "Applied on data-state of the primary panel while it is collapsed."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "splitter/headless"
+  ],
+  "spec": {
+    "path": "docs/components/splitter-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "form-error-summary",
+  "docs": {
+    "title": "GhostFormErrorSummary",
+    "specStatus": "approved",
+    "link": "/components/form-error-summary",
+    "specLink": "/specs/form-error-summary",
+    "category": "forms",
+    "sidebarLabel": "Form error summary"
+  },
+  "vueBarrel": [
+    "export { default as GhostFormErrorSummary } from './GhostFormErrorSummary.vue'",
+    "export type {\n  GhostFormErrorSummaryExposed,\n  GhostFormErrorSummaryHeadingLevel,\n  GhostFormErrorSummaryItem,\n  GhostFormErrorSummaryMessages,\n  GhostFormErrorSummaryProps,\n  GhostFormErrorSummarySelectPayload,\n  GhostFormErrorSummarySlotProps,\n} from './ghost-form-error-summary'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostFormErrorSummary,\n  type GhostFormErrorSummaryExposed,\n  type GhostFormErrorSummaryHeadingLevel,\n  type GhostFormErrorSummaryItem,\n  type GhostFormErrorSummaryMessages,\n  type GhostFormErrorSummarySelectPayload,\n  type GhostFormErrorSummarySlotProps,\n} from './ghost-form-error-summary'"
+  ],
+  "examples": [
+    {
+      "id": "form-error-summary/profile",
+      "title": "Profile form",
+      "description": "A failed submit moves focus to the list, and each entry leads to its field.",
+      "layer": "themed"
+    },
+    {
+      "id": "form-error-summary/tabs",
+      "title": "Fields in tabs",
+      "description": "The select event opens the tab of a field before it gets focus.",
+      "layer": "themed"
+    },
+    {
+      "id": "form-error-summary/server-error",
+      "title": "Server error",
+      "description": "Errors that come back from a slow save join the list.",
+      "layer": "themed"
+    },
+    {
+      "id": "form-error-summary/headless",
+      "title": "Headless",
+      "description": "The unstyled summary with a list of your own.",
+      "layer": "headless"
+    }
+  ]
+}

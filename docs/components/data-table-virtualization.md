@@ -90,6 +90,10 @@ footer stay outside the scroll region.
 />
 ```
 
+The preset from `@ghostvue/themes` takes the same prop and includes the table CSS
+from [Set it up](#set-up), the sticky header offset too. See
+[With a theme](/components/data-table#large-data-sets-preset-themed).
+
 `viewportAttrs` accepts `class` and `style` only. Use it for the bounded
 height. The preset has no `labelledby` or `footerRowCount` setting; name the
 region with `label`, or let it use the root's `aria-label`.

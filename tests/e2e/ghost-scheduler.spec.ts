@@ -24,6 +24,8 @@ type ExampleId =
   | 'scheduler/overnight-shift'
   | 'scheduler/two-resources'
   | 'scheduler/read-only-day'
+  | 'scheduler/resize-events'
+  | 'scheduler/business-hours'
 
 async function openExample(
   page: Page,
@@ -1592,5 +1594,475 @@ test.describe('GhostScheduler direct dragging @component:GhostScheduler', () => 
       await expect(requests).toHaveCount(1)
       expect(await pageScroll(page)).toEqual(scroll)
     })
+  })
+})
+
+/*
+ * Changing the length (spec "0.9.0 additions", "Changing the length") on the
+ * resize example: America/Chicago on March 14, 2027, when the clocks go
+ * forward at 2:00 AM, at 48 px per elapsed hour. Jobs carry a rack ID, and
+ * the page rejects two jobs on one rack at once. Its table shows the saved
+ * instants in UTC, so the displayed times are compared with what was stored.
+ */
+test.describe('GhostScheduler resizing @component:GhostScheduler', () => {
+  async function openResize(page: Page, playgroundUrl: string) {
+    const preview = await openExample(
+      page,
+      playgroundUrl,
+      'scheduler/resize-events',
+    )
+    const grid = preview.getByRole('grid', { name: 'Overnight jobs' })
+    await grid.scrollIntoViewIfNeeded()
+    await expect(grid).toBeVisible()
+    const saved = (id: string, which: 'start' | 'end') =>
+      preview.locator(`tr[data-job="${id}"] [data-saved="${which}"]`)
+    return { preview, grid, saved, status: rootStatus(preview) }
+  }
+
+  /* A point on the end edge: 3 px above the bottom of the block. */
+  async function edgePoint(target: Locator): Promise<{ x: number; y: number }> {
+    const edge = target.locator('[data-part="end-edge"]')
+    await expect(edge).toHaveCount(1)
+    const box = await target.boundingBox()
+    if (!box) throw new Error('Row is not rendered')
+    return { x: box.x + box.width / 2, y: box.y + box.height - 3 }
+  }
+
+  async function pressEdge(
+    page: Page,
+    target: Locator,
+    dy: number,
+  ): Promise<{ x: number; y: number }> {
+    const start = await edgePoint(target)
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move(start.x, start.y + dy, { steps: 8 })
+    return start
+  }
+
+  test('pointer: the end edge lengthens across the spring change by elapsed time, and the stored instant matches the display', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid, saved, status } = await openResize(
+      page,
+      playgroundUrl,
+    )
+    const deploy = row(grid, 'deploy')
+    await expect(deploy).toHaveAttribute('data-resizable', '')
+    await expect(deploy).toHaveAccessibleName(
+      'Night deploy, Rack A 12:00 AM to 1:30 AM, 1 hour 30 minutes',
+    )
+    // A job on the other rack shares time but does not overlap.
+    await expect(row(grid, 'backup')).toHaveAccessibleDescription('')
+    await expect(saved('deploy', 'end')).toHaveText('2027-03-14T07:30:00.000Z')
+    const before = await deploy.boundingBox()
+
+    // 48 px is one elapsed hour: the end reads 3:30 AM (UTC-5).
+    await pressEdge(page, deploy, HOUR)
+    await expect(deploy).toBeFocused()
+    await expect(deploy).toHaveAttribute('data-state', 'previewing')
+    await expect(deploy).toHaveAttribute('data-gesture', 'resize')
+    await expect(deploy).toHaveAccessibleName(
+      'Night deploy, Rack A 12:00 AM (UTC-6) to 3:30 AM (UTC-5), 2 hours 30 minutes',
+    )
+    // The start and the lane stay; only the end moves.
+    const during = await deploy.boundingBox()
+    expect(during?.y).toBeCloseTo(before?.y ?? 0, 0)
+    expect(during?.x).toBeCloseTo(before?.x ?? 0, 0)
+    expect((during?.height ?? 0) - (before?.height ?? 0)).toBeCloseTo(HOUR, 0)
+    await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
+    await page.mouse.up()
+
+    await expect(status).toHaveText(
+      'Night deploy is now 12:00 AM (UTC-6) to 3:30 AM (UTC-5), 2 hours 30 minutes.',
+    )
+    await expect(deploy).not.toHaveAttribute('data-state', 'previewing')
+    await expect(deploy).not.toHaveAttribute('data-gesture', 'resize')
+    await expect(deploy).toBeFocused()
+    await expect(deploy).toHaveAccessibleName(
+      'Night deploy, Rack A 12:00 AM (UTC-6) to 3:30 AM (UTC-5), 2 hours 30 minutes',
+    )
+    // Stored: the start is unchanged, the end is 150 elapsed minutes later.
+    await expect(saved('deploy', 'start')).toHaveText(
+      '2027-03-14T06:00:00.000Z',
+    )
+    await expect(saved('deploy', 'end')).toHaveText('2027-03-14T08:30:00.000Z')
+    await expect(saved('backup', 'end')).toHaveText('2027-03-14T07:30:00.000Z')
+    await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
+    await expect(preview.locator('[data-gesture]')).toHaveCount(0)
+  })
+
+  test('keyboard: the Duration field sends the same change as the edge, with focus and ARIA throughout', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid, saved, status } = await openResize(
+      page,
+      playgroundUrl,
+    )
+    const deploy = row(grid, 'deploy')
+    await preview.getByRole('button', { name: 'Timeline' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(deploy).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(editor(page)).toBeVisible()
+    await expect(dateField(page)).toBeFocused()
+    const duration = editor(page).getByRole('textbox', {
+      name: 'Duration in minutes',
+    })
+    await expect(duration).toHaveValue('90')
+    await expect(duration).toHaveAttribute('inputmode', 'numeric')
+    // Tab order: Date, its calendar button, Start time, Duration.
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(timeField(page)).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(duration).toBeFocused()
+
+    // An unusable length is refused on Save, with focus and an error.
+    await replaceText(page, '0')
+    await page.keyboard.press('Enter')
+    await expect(duration).toBeFocused()
+    await expect(duration).toHaveAttribute('aria-invalid', 'true')
+    await expect(duration).toHaveAccessibleDescription(
+      'Enter a whole number of minutes from 1 to 44640, such as 90.',
+    )
+    await expect(saved('deploy', 'end')).toHaveText('2027-03-14T07:30:00.000Z')
+
+    // Leaving the field updates the end preview, which Save describes.
+    await replaceText(page, '150')
+    await page.keyboard.press('Shift+Tab')
+    await expect(
+      editor(page).locator('[data-scheduler-part="ends-at"]'),
+    ).toHaveText(
+      'Starts 12:00 AM (UTC-6), ends 3:30 AM (UTC-5). 2 hours 30 minutes.',
+    )
+    await expect(saveButton(page)).toHaveAccessibleDescription(
+      'Starts 12:00 AM (UTC-6), ends 3:30 AM (UTC-5). 2 hours 30 minutes.',
+    )
+    await expect(duration).not.toHaveAttribute('aria-invalid', 'true')
+    await expectNoAxeViolations(page, { include: '[role="dialog"]' })
+    await duration.focus()
+    await page.keyboard.press('Enter')
+    await expect(editor(page)).toBeHidden()
+    await expect(deploy).toBeFocused()
+    await expect(status).toHaveText(
+      'Night deploy is now 12:00 AM (UTC-6) to 3:30 AM (UTC-5), 2 hours 30 minutes.',
+    )
+    // The same stored instants as the pointer test.
+    await expect(saved('deploy', 'start')).toHaveText(
+      '2027-03-14T06:00:00.000Z',
+    )
+    await expect(saved('deploy', 'end')).toHaveText('2027-03-14T08:30:00.000Z')
+  })
+
+  test('a conflict is rejected, Escape and Cancel change nothing, and moving still keeps the duration', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { grid, saved, status } = await openResize(page, playgroundUrl)
+    const deploy = row(grid, 'deploy')
+    const original =
+      'Night deploy, Rack A 12:00 AM to 1:30 AM, 1 hour 30 minutes'
+
+    // Two elapsed hours later the end reads 4:30 AM, past the skipped hour,
+    // and runs into Search reindex on the same rack.
+    await pressEdge(page, deploy, 2 * HOUR)
+    await expect(deploy).toHaveAccessibleName(
+      'Night deploy, Rack A 12:00 AM (UTC-6) to 4:30 AM (UTC-5), 3 hours 30 minutes',
+    )
+    await expect(deploy).toHaveAccessibleDescription('Overlaps Search reindex')
+    await page.mouse.up()
+    const reason =
+      'Rack A runs Search reindex from 4:00 AM. Night deploy was not changed.'
+    await expect(status).toHaveText(reason)
+    await expect(deploy).toHaveAccessibleName(original)
+    await expect(deploy).toHaveAttribute('data-reschedule-error', '')
+    await expect(deploy).toHaveAccessibleDescription(reason)
+    await expect(deploy).toBeFocused()
+    await expect(saved('deploy', 'end')).toHaveText('2027-03-14T07:30:00.000Z')
+    await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
+
+    // Escape during a resize: nothing is requested and focus stays.
+    await pressEdge(page, deploy, HOUR)
+    await expect(deploy).toHaveAttribute('data-gesture', 'resize')
+    await page.keyboard.press('Escape')
+    await expect(deploy).not.toHaveAttribute('data-state', 'previewing')
+    await page.mouse.up()
+    await expect(deploy).toHaveAccessibleName(original)
+    await expect(deploy).toBeFocused()
+    await expect(saved('deploy', 'end')).toHaveText('2027-03-14T07:30:00.000Z')
+
+    // Cancel in the editor discards an edited length.
+    await page.keyboard.press('Enter')
+    const duration = editor(page).getByRole('textbox', {
+      name: 'Duration in minutes',
+    })
+    await duration.focus()
+    await replaceText(page, '45')
+    await page.keyboard.press('Escape')
+    await expect(editor(page)).toBeHidden()
+    await expect(deploy).toBeFocused()
+    await expect(saved('deploy', 'end')).toHaveText('2027-03-14T07:30:00.000Z')
+
+    // A press on the body still moves the whole job, keeping 90 minutes.
+    const start = await grip(deploy)
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move(start.x, start.y + HOUR, { steps: 8 })
+    await expect(deploy).not.toHaveAttribute('data-gesture', 'resize')
+    await expect(deploy).toHaveAccessibleName(
+      'Night deploy, Rack A 1:00 AM (UTC-6) to 3:30 AM (UTC-5), 1 hour 30 minutes',
+    )
+    await page.mouse.up()
+    await expect(status).toHaveText(
+      'Night deploy moved to 1:00 AM (UTC-6) to 3:30 AM (UTC-5).',
+    )
+    await expect(saved('deploy', 'start')).toHaveText(
+      '2027-03-14T07:00:00.000Z',
+    )
+    await expect(saved('deploy', 'end')).toHaveText('2027-03-14T08:30:00.000Z')
+  })
+
+  test('the agenda editor offers the Duration field and passes axe', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, saved, status } = await openResize(page, playgroundUrl)
+    await preview.getByRole('button', { name: 'Agenda' }).click()
+    const agenda = preview.getByRole('region', { name: 'Overnight jobs' })
+    await expect(agenda).toBeVisible()
+    await expect(agenda.locator('[data-part="end-edge"]')).toHaveCount(0)
+    await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
+    const reschedule = item(agenda, 'reindex').getByRole('button', {
+      name: 'Reschedule Search reindex',
+    })
+    await reschedule.focus()
+    await page.keyboard.press('Enter')
+    const duration = editor(page).getByRole('textbox', {
+      name: 'Duration in minutes',
+    })
+    await expect(duration).toHaveValue('60')
+    await duration.focus()
+    await replaceText(page, '30')
+    await page.keyboard.press('Enter')
+    await expect(editor(page)).toBeHidden()
+    await expect(reschedule).toBeFocused()
+    await expect(status).toHaveText(
+      'Search reindex is now 4:00 AM to 4:30 AM, 30 minutes.',
+    )
+    await expect(saved('reindex', 'end')).toHaveText('2027-03-14T09:30:00.000Z')
+  })
+})
+
+test.describe('GhostScheduler business hours, zones and scrolling @component:GhostScheduler', () => {
+  async function openBusinessHours(page: Page, playgroundUrl: string) {
+    const preview = await openExample(
+      page,
+      playgroundUrl,
+      'scheduler/business-hours',
+    )
+    const grid = preview.getByRole('grid', { name: 'Support desk calls' })
+    await expect(grid).toBeVisible()
+    return { preview, grid }
+  }
+
+  /* What is at the top edge of the scheduler's own scroll box, in pixels. */
+  const topOf = (scope: Locator, selector: string) =>
+    scope.evaluate((surface, target) => {
+      const element = surface.querySelector(target)
+      if (!element) throw new Error(`No ${target}`)
+      const box = surface.getBoundingClientRect()
+      return element.getBoundingClientRect().top - box.top - surface.clientTop
+    }, selector)
+
+  const bands = (grid: Locator) =>
+    grid.evaluate((surface) =>
+      Array.from(
+        surface.querySelectorAll('[data-part="shaded-interval"]'),
+        (element) => {
+          const { top, bottom } = element.getBoundingClientRect()
+          return { top: Math.round(top), bottom: Math.round(bottom) }
+        },
+      ),
+    )
+
+  test('opens at 6:00 AM, and the shading ends at the opening hour @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openBusinessHours(page, playgroundUrl)
+    // It opens at 6:00 AM, so the 9:00 AM call is three hours (144 px) down.
+    await expect
+      .poll(async () =>
+        Math.round(await topOf(grid, '[data-event-id="onboarding"]')),
+      )
+      .toBe(144)
+    const box = await grid.boundingBox()
+    const [first] = await bands(grid)
+    const openingLine = (box?.y ?? 0) + 1 + 2 * 48
+    expect(Math.abs((first?.bottom ?? 0) - openingLine)).toBeLessThanOrEqual(1)
+
+    // Across the clock change: Weekly planning is at 8:30 AM.
+    await preview.getByRole('button', { name: 'Go to Monday morning' }).click()
+    await expect
+      .poll(async () =>
+        Math.round(await topOf(grid, '[data-event-id="planning"]')),
+      )
+      .toBe(120)
+    await expect(
+      preview.getByRole('button', { name: 'Go to Monday morning' }),
+    ).toBeFocused()
+  })
+
+  test('another display zone rewrites the text and moves nothing', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openBusinessHours(page, playgroundUrl)
+    await preview.getByRole('button', { name: 'Go to Monday morning' }).click()
+    const planning = row(grid, 'planning')
+    await expect(planning).toHaveAccessibleName(
+      'Weekly planning Monday, March 15 at 8:30 AM to Monday, March 15 at 9:30 AM, 1 hour',
+    )
+    const list = preview.getByRole('list', { name: 'Shaded times' })
+    const beforeChange = list.getByRole('listitem').nth(1)
+    const acrossChange = list.getByRole('listitem').nth(2)
+    await expect(beforeChange).toHaveText(
+      'Desk closed, Thursday, March 11 at 6:00 PM to Friday, March 12 at 8:00 AM',
+    )
+    await expect(acrossChange).toHaveText(
+      'Desk closed, Friday, March 12 at 6:00 PM (UTC-6) to Monday, March 15 at 8:00 AM (UTC-5)',
+    )
+    const scroll = () => grid.evaluate((element) => element.scrollTop)
+    const scrolled = await scroll()
+    const shading = await bands(grid)
+
+    // The keyboard path of the select; focus returns to it.
+    const zone = preview.getByRole('combobox')
+    await zone.focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(zone).toHaveAccessibleName('Display time zone: London')
+    await expect(zone).toBeFocused()
+
+    await expect(grid).toHaveAccessibleDescription(/\(Europe\/London\)/)
+    await expect(planning).toHaveAccessibleName(
+      'Weekly planning Monday, March 15 at 1:30 PM to Monday, March 15 at 2:30 PM, 1 hour',
+    )
+    // Friday's opening was 2:00 PM in London and Monday's is 1:00 PM.
+    await expect(beforeChange).toHaveText(
+      'Desk closed, Friday, March 12 at 12:00 AM to Friday, March 12 at 2:00 PM',
+    )
+    await expect(acrossChange).toHaveText(
+      'Desk closed, Saturday, March 13 at 12:00 AM to Monday, March 15 at 1:00 PM',
+    )
+    expect(await scroll()).toBe(scrolled)
+    expect(await bands(grid)).toEqual(shading)
+
+    // The same instant is still the one the button scrolls to.
+    await grid.evaluate((element) => {
+      element.scrollTop = 0
+    })
+    await preview.getByRole('button', { name: 'Go to Monday morning' }).click()
+    await expect.poll(scroll).toBe(scrolled)
+  })
+
+  test('scrolls only the scheduler, in both views, and not during a drag', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 420 })
+    const { preview, grid } = await openBusinessHours(page, playgroundUrl)
+    // Pressed from script, so Playwright does not scroll to the button.
+    const go = (name: string) =>
+      preview.getByRole('button', { name }).evaluate((button) => {
+        ;(button as HTMLElement).click()
+      })
+    await page.evaluate(() => {
+      window.scrollTo(0, 0)
+    })
+    const pageScroll = () =>
+      page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }))
+    const atRest = await pageScroll()
+    const scroll = () => grid.evaluate((element) => element.scrollTop)
+
+    await go('Go to Monday morning')
+    await expect
+      .poll(async () =>
+        Math.round(await topOf(grid, '[data-event-id="planning"]')),
+      )
+      .toBe(120)
+    expect(await pageScroll()).toEqual(atRest)
+
+    await go('Go to Friday morning')
+    await grid.scrollIntoViewIfNeeded()
+    const friday = await scroll()
+    const call = await row(grid, 'renewal').boundingBox()
+    if (!call) throw new Error('Row is not rendered')
+    const from = { x: call.x + call.width / 2, y: call.y + 20 }
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x, from.y + 12, { steps: 4 })
+    await expect(row(grid, 'renewal')).toHaveAttribute(
+      'data-state',
+      'previewing',
+    )
+    await go('Go to Monday morning')
+    expect(Math.abs((await scroll()) - friday)).toBeLessThan(48)
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+
+    await go('Agenda')
+    const agenda = preview.getByRole('region', { name: 'Support desk calls' })
+    await expect(agenda).toBeVisible()
+    await page.evaluate(() => {
+      window.scrollTo(0, 0)
+    })
+    await go('Go to Friday morning')
+    await expect
+      .poll(async () =>
+        Math.round(
+          await topOf(
+            agenda,
+            '[data-day="2027-03-12"] [data-part="day-heading"]',
+          ),
+        ),
+      )
+      .toBe(0)
+    expect(await pageScroll()).toEqual({ x: 0, y: 0 })
+  })
+
+  test('shaded times allow moves the app allows, and read as text in both views', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openBusinessHours(page, playgroundUrl)
+    const list = preview.getByRole('list', { name: 'Shaded times' })
+    await expect(list.getByRole('listitem')).toHaveCount(6)
+    await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
+
+    // The scheduler asks for a shaded time like any other; the app refuses.
+    await row(grid, 'onboarding').focus()
+    await page.keyboard.press('Enter')
+    await timeField(page).focus()
+    await replaceText(page, '7:00 PM')
+    await page.keyboard.press('Enter')
+    await expect(
+      editor(page).locator('[data-scheduler-part="reschedule-error"]'),
+    ).toHaveText('The desk is closed at that time.')
+    await cancelButton(page).click()
+    await expect(row(grid, 'onboarding')).toBeFocused()
+
+    await preview.getByRole('button', { name: 'Agenda' }).click()
+    await expect(
+      preview.getByRole('region', { name: 'Support desk calls' }),
+    ).toBeVisible()
+    await expect(list).toBeInViewport()
+    const box = await list.boundingBox()
+    expect(box?.height).toBeGreaterThan(60)
+    await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
   })
 })

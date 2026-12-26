@@ -501,3 +501,131 @@ describe('useGhostDatePicker form reset', () => {
     expect(api.displayText('single')).toBe('2024-03-03')
   })
 })
+
+describe('useGhostDatePicker commit', () => {
+  const week = { start: d(2026, 1, 1), end: d(2026, 1, 7) }
+
+  it('drops a rejected draft, also for the value it already has', () => {
+    const { api, onValueChange } = setup({
+      selectionMode: 'range',
+      defaultValue: week,
+    })
+    for (const range of [
+      { start: d(2026, 1, 1), end: d(2026, 1, 7) },
+      { start: d(2026, 2, 1), end: d(2026, 2, 7) },
+    ]) {
+      api.setDraft('start', 'junk')
+      api.commitText()
+      expect(api.errors.value).not.toEqual([])
+
+      expect(api.commit(range)).toBe(true)
+      expect(api.errors.value).toEqual([])
+      expect(api.displayText('start')).toBe(toIsoDate(range.start))
+    }
+    // Once, for the range that is different.
+    expect(
+      onValueChange.mock.calls.map(([value]) => describeValue(value)),
+    ).toEqual(['2026-02-01..2026-02-07'])
+  })
+
+  const rules: {
+    code: string
+    options: UseGhostDatePickerOptions
+    value: GhostDatePickerValue
+  }[] = [
+    {
+      code: 'min',
+      options: { minValue: d(2026, 1, 2) },
+      value: week,
+    },
+    {
+      code: 'max',
+      options: { maxValue: d(2026, 1, 6) },
+      value: week,
+    },
+    {
+      code: 'unavailable',
+      options: { isDateDisabled: () => (date) => date.compare(week.end) === 0 },
+      value: week,
+    },
+    {
+      code: 'range-order',
+      options: {},
+      value: { start: week.end, end: week.start },
+    },
+    {
+      code: 'range-validation',
+      options: { validateRange: () => () => 'At most 3 nights' },
+      value: week,
+    },
+    { code: 'configuration', options: {}, value: d(2026, 1, 1) },
+    {
+      code: 'configuration',
+      options: { minValue: d(2026, 2, 1), maxValue: d(2026, 1, 1) },
+      value: week,
+    },
+  ]
+
+  it.each(rules)(
+    'refuses what breaks the $code rule, and shows why only in the open dialog',
+    ({ code, options, value }) => {
+      const { api, onValueChange, onOpenChange } = setup({
+        selectionMode: 'range',
+        ...options,
+      })
+      api.setDraft('start', '2026-0')
+      expect(api.commit(value)).toBe(false)
+      expect(api.calendarError.value).toBeNull()
+
+      api.openCalendar()
+      api.selectCalendarDate(d(2026, 1, 3))
+      onOpenChange.mockClear()
+      expect(api.commit(value)).toBe(false)
+      expect(api.calendarError.value?.code).toBe(code)
+      expect(api.anchor.value?.toString()).toBe('2026-01-03')
+      expect(api.displayText('start')).toBe('2026-0')
+      expect(onOpenChange).not.toHaveBeenCalled()
+      expect(onValueChange).not.toHaveBeenCalled()
+    },
+  )
+
+  it('ends a half-chosen range and closes the dialog', () => {
+    const { api, onValueChange, onOpenChange } = setup({
+      selectionMode: 'range',
+    })
+    api.openCalendar()
+    api.selectCalendarDate(d(2026, 3, 20))
+    expect(api.commit(week)).toBe(true)
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+    expect(api.anchor.value).toBeNull()
+
+    api.openCalendar()
+    api.selectCalendarDate(d(2026, 3, 25))
+    // The first day of a new range, not the end of the old one.
+    expect(onValueChange).toHaveBeenCalledOnce()
+    expect(api.anchor.value?.toString()).toBe('2026-03-25')
+  })
+
+  it('empties the field with null and closes the dialog', () => {
+    const { api, onValueChange } = setup({ defaultValue: d(2026, 1, 1) })
+    api.openCalendar()
+    expect(api.commit(null)).toBe(true)
+    expect(api.isOpen.value).toBe(false)
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith(null)
+  })
+
+  it.each([{ disabled: true }, { readonly: true }])(
+    'is ignored by a picker that is %o',
+    (options) => {
+      const { api, onValueChange } = setup(options)
+      expect(api.commit(d(2026, 1, 1))).toBe(false)
+      expect(onValueChange).not.toHaveBeenCalled()
+    },
+  )
+
+  it('returns true when a parent then refuses the value', () => {
+    const { api } = setup({ modelValue: d(2026, 1, 1) })
+    expect(api.commit(d(2026, 1, 2))).toBe(true)
+    expect(api.displayText('single')).toBe('2026-01-01')
+  })
+})

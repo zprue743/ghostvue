@@ -14,6 +14,14 @@ import {
 import { createGhostTemplateVisitor, formatNames } from '../template.js'
 import { ruleDocsUrl } from './docs-url.js'
 
+/**
+ * Component that a polymorphic part renders when `as` is omitted. The part
+ * passes its attributes on, so the props of that component are valid too.
+ */
+const DEFAULT_HOSTS: Readonly<Record<string, string>> = {
+  GhostMentionInput: 'GhostTextarea',
+}
+
 /** What a template says about the element a component renders. */
 type RenderedHost =
   /** `as` renders another component, which may take any name as its prop. */
@@ -93,6 +101,14 @@ export const noUnknownProps: Rule.RuleModule = {
       const props = new Set(component.contract.props)
       const host = resolveHost(element, component.contract)
       if (host.kind === 'component') return
+      const defaultHost = DEFAULT_HOSTS[component.name]
+      if (defaultHost) {
+        const contract = lookupComponentContract(
+          component.packageName,
+          defaultHost,
+        )
+        for (const name of contract?.props ?? []) props.add(name)
+      }
       const rendered =
         host.kind === 'element' && isKnownElement(host.element)
           ? host.element
@@ -136,7 +152,7 @@ export const noUnknownProps: Rule.RuleModule = {
             element: rendered ?? '',
             component: component.name,
             packageName: component.packageName,
-            props: formatNames(component.contract.props),
+            props: formatNames([...props]),
             docs: componentDocsUrl(component.contract),
           },
         })

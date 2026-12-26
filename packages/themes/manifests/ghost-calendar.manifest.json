@@ -24,7 +24,7 @@
       "props": [
         {
           "name": "modelValue",
-          "type": "GhostCalendarValue",
+          "type": "GhostCalendarSelection<Mode>",
           "description": "Current selection; `undefined` when nothing is selected."
         },
         {
@@ -74,7 +74,10 @@
     "calendar/themed",
     "calendar/availability",
     "calendar/office-locale",
-    "calendar/deadlines"
+    "calendar/deadlines",
+    "calendar/month-year",
+    "calendar/multiple",
+    "calendar/two-months"
   ],
   "spec": {
     "path": "docs/components/calendar-spec.md",

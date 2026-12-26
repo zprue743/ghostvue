@@ -53,7 +53,8 @@ const readPublicValueExportNames = readNames as (
   repositoryRoot: string,
 ) => Promise<Record<string, ReadonlySet<string>>>
 
-describe('readPackageApi', () => {
+// Each case starts a TypeScript program.
+describe('readPackageApi', { timeout: 30_000 }, () => {
   it('lists exported components, without types and other values', () => {
     expect(readPanel().exports).toEqual(['GhostPanel', 'GhostShared'])
   })

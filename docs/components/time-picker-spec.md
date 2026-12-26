@@ -12,7 +12,13 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-time-picker.manifest.json
+  - packages/vue/manifests/ghost-time-picker-input.manifest.json
+  - packages/vue/manifests/ghost-time-picker-trigger.manifest.json
+  - packages/vue/manifests/ghost-time-picker-content.manifest.json
+  - packages/themes/manifests/ghost-time-picker.manifest.json
+  - packages/themes/manifests/ghost-time-picker-input.manifest.json
 sections:
   purpose:
     applicable: true
@@ -46,7 +52,7 @@ unresolvedQuestions: []
 # GhostTimePicker specification
 
 **Status:** Approved on 2026-12-25 by zprue743 for `0.9.0` (see
-[Approval](#approval)). Not built yet.
+[Approval](#approval)).
 
 **Related:** [GhostDatePicker](/specs/date-picker),
 [GhostCombobox](/specs/combobox) and

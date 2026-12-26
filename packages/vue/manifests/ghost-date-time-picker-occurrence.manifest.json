@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostDateTimePickerOccurrence",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Radio group that asks which occurrence of a repeated time is meant, such as 1:30 AM when clocks go back. Renders nothing at any other time.",
+  "summary": "Choice between two occurrences of a repeated time.",
+  "relations": {
+    "family": "date-time-picker",
+    "root": "GhostDateTimePicker"
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The fieldset, or null while there is nothing to choose."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the chosen occurrence, or the first one."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "fieldset"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDateTimePicker"
+        ],
+        "required": true,
+        "description": "The two moments of a repeated time."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The fieldset around the two occurrences."
+      },
+      {
+        "name": "legend",
+        "description": "The question, such as \"Which 1:30 AM?\"."
+      },
+      {
+        "name": "option",
+        "description": "The label around one radio and its text."
+      }
+    ],
+    "states": [
+      {
+        "name": "invalid",
+        "description": "The picker needs a choice, after focus has left it or a submit."
+      },
+      {
+        "name": "disabled",
+        "description": "The picker is disabled or read-only."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "radiogroup",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/",
+    "keyboard": {
+      "ArrowDown": "In the choice between two occurrences, commits the next one.",
+      "ArrowUp": "In the choice between two occurrences, commits the previous one."
+    },
+    "requiredAriaAttributes": [
+      "aria-invalid",
+      "aria-describedby"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/date-time-picker-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation."
+  }
+}

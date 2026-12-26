@@ -1,0 +1,71 @@
+<script setup lang="ts">
+import { shallowRef } from 'vue'
+
+import {
+  CalendarDateTime,
+  GhostDatePickerContent,
+  GhostDatePickerInput,
+  GhostDatePickerTrigger,
+  GhostDateTimePicker,
+  GhostField,
+  GhostFieldControl,
+  GhostFieldError,
+  GhostFieldLabel,
+  GhostFieldset,
+  GhostTimePickerContent,
+  GhostTimePickerInput,
+  GhostTimePickerTrigger,
+  type GhostDateTimePickerValue,
+} from '@ghostvue/themes'
+
+// No time zone: the reminder is due when the wall clock shows this time.
+const remindAt = shallowRef<GhostDateTimePickerValue<undefined>>(
+  new CalendarDateTime(2027, 6, 8, 9, 0),
+)
+</script>
+
+<template>
+  <GhostDateTimePicker v-model="remindAt" name="remindAt">
+    <GhostFieldset>
+      <template #legend>Remind me</template>
+      <div class="halves">
+        <GhostField>
+          <GhostFieldLabel>Date</GhostFieldLabel>
+          <GhostFieldControl v-slot="field">
+            <div class="half">
+              <GhostDatePickerInput v-bind="field" />
+              <GhostDatePickerTrigger />
+            </div>
+            <GhostDatePickerContent />
+          </GhostFieldControl>
+          <GhostFieldError />
+        </GhostField>
+        <GhostField>
+          <GhostFieldLabel>Time</GhostFieldLabel>
+          <GhostFieldControl v-slot="field">
+            <div class="half">
+              <GhostTimePickerInput v-bind="field" />
+              <GhostTimePickerTrigger />
+            </div>
+            <GhostTimePickerContent />
+          </GhostFieldControl>
+          <GhostFieldError />
+        </GhostField>
+      </div>
+    </GhostFieldset>
+  </GhostDateTimePicker>
+</template>
+
+<style scoped>
+.halves {
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-md);
+}
+
+.half {
+  display: flex;
+  gap: var(--ghost-space-gap-sm);
+}
+</style>

@@ -10,11 +10,11 @@ import {
 
 /*
  * Control size parity for the themed controls that take `size`
- * (segmented control, toggle group, tab list, select trigger). The fixture
- * page renders one start-aligned toolbar per density and size, each holding a
- * GhostButton and GhostInput beside the four controls, so the controls are
- * measured at their own height. See the control size amendment in the four
- * specs.
+ * (segmented control, toggle group, tab list, select trigger, combobox input
+ * and trigger). The fixture page renders one start-aligned toolbar per density
+ * and size, each holding a GhostButton and GhostInput beside those controls, so
+ * they are measured at their own height. See the control size amendment in the
+ * specs of the controls.
  */
 const densities = ['compact', 'comfortable', 'spacious'] as const
 const sizes = ['sm', 'md', 'lg'] as const
@@ -31,6 +31,8 @@ const controls = [
   'toggle-group',
   'tabs-list',
   'select-trigger',
+  'combobox-input',
+  'combobox-trigger',
 ] as const
 
 type ToolbarHeights = Record<
@@ -270,11 +272,11 @@ test.describe('control sizes on coarse pointers', () => {
           .evaluate((toolbar) =>
             [
               ...toolbar.querySelectorAll<HTMLElement>(
-                '[data-control="segmented-control"] button, [data-control="toggle-group"] button, [role="tab"], [role="combobox"]',
+                '[data-control="segmented-control"] button, [data-control="toggle-group"] button, [role="tab"], [role="combobox"], [data-control="combobox-trigger"]',
               ),
             ].map((target) => target.getBoundingClientRect().height),
           )
-        expect(targets.length, `${density} ${size}`).toBe(7)
+        expect(targets.length, `${density} ${size}`).toBe(9)
         for (const height of targets) {
           expect(height, `${density} ${size}`).toBeGreaterThanOrEqual(44)
         }

@@ -493,7 +493,7 @@
         },
         {
           "name": "toggleRowSelected",
-          "type": "(rowId: DataTableRowId, value?: boolean) => void",
+          "type": "(rowId: DataTableRowId, value?: boolean, options?: DataTableToggleRowOptions) => void",
           "description": "Toggles (or sets) one row; see `UseGhostDataTableReturn.toggleRowSelected`."
         },
         {
@@ -652,8 +652,8 @@
     {
       "name": "toggleRowSelected",
       "kind": "method",
-      "type": "(rowId: import('./ghost-data-table').DataTableRowId, value?: boolean) => void",
-      "description": "Selects or clears one row. Pass `value` to force a state."
+      "type": "(rowId: import('./ghost-data-table').DataTableRowId, value?: boolean, options?: import('./ghost-data-table').DataTableToggleRowOptions) => void",
+      "description": "Selects or clears one row. Pass `value` to force a state, and `{ range: true }` to change every displayed row since the last toggled one."
     },
     {
       "name": "toggleSorting",

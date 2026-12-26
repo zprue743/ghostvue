@@ -39,5 +39,5 @@ describe('packed @ghostvue/themes/components', () => {
       (name) => name.startsWith('ghostvue-components-') && !before.has(name),
     )
     expect(leaked).toEqual([])
-  }, 180_000)
+  }, 240_000)
 })

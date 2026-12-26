@@ -1,0 +1,197 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostFloatingActionBar",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless bar of actions for a selection, around a toolbar. It announces itself once when it opens and never moves focus then. When it closes with focus inside, or in a dialog or menu opened from it, focus goes to returnFocus, to the element that had it before, or to the nearest one before the bar. While open it reserves its height as bottom scroll padding, so it never covers the element that has focus. The app positions it; the themed one is sticky.",
+  "summary": "Actions for a selection, in view while the collection scrolls.",
+  "relations": {
+    "family": "floating-action-bar",
+    "root": "GhostFloatingActionBar"
+  },
+  "props": [
+    {
+      "name": "label",
+      "type": "string",
+      "required": true,
+      "description": "Names the toolbar inside the bar. Also used in the announcement.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostFloatingActionBarMessages>",
+      "default": "{}",
+      "required": false,
+      "description": "Text overrides, merged over the defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "required": true,
+      "description": "Whether the bar is shown. Derive it from your selection, such as\n`selected.length > 0`. The bar never changes it.",
+      "deprecated": false
+    },
+    {
+      "name": "returnFocus",
+      "type": "(() => HTMLElement | null)",
+      "required": false,
+      "description": "Resolves the element that receives focus when the bar closes with focus\ninside. Return `null` to use the element that had focus before it entered\nthe bar.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": false,
+      "props": [],
+      "description": "The controls, inside the toolbar."
+    },
+    {
+      "name": "summary",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Text before the toolbar, such as the count. Describes the toolbar."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The bar, or null while it is closed."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the toolbar's current stop. Does nothing while the bar is closed."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The bar, with class ghost-floating-action-bar. Consumer attributes land here."
+      },
+      {
+        "name": "summary",
+        "description": "Text before the toolbar, rendered only with the summary slot."
+      },
+      {
+        "name": "toolbar",
+        "description": "The toolbar around the controls."
+      },
+      {
+        "name": "status",
+        "description": "Visually hidden status that announces the bar. Always rendered, beside the bar."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "Applied on data-state of the bar while it is open."
+      },
+      {
+        "name": "closed",
+        "description": "Applied on data-state of the bar while its exit motion runs. The bar is inert then."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "toolbar",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/",
+    "keyboard": {
+      "Tab": "Enters the toolbar at its current control, and leaves it.",
+      "Shift+Tab": "Leaves the toolbar backward.",
+      "ArrowRight": "Moves to the next control and wraps. The previous one in right-to-left text.",
+      "ArrowLeft": "Moves to the previous control and wraps. The next one in right-to-left text.",
+      "Home": "Moves to the first control.",
+      "End": "Moves to the last control."
+    },
+    "requiredAriaAttributes": [
+      "aria-label"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-floating-action-bar.spec.ts",
+              "title": "GhostFloatingActionBar @component:GhostFloatingActionBar › keyboard: selecting keeps focus in the list, and the bar is one Tab stop after it @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-floating-action-bar.spec.ts",
+              "title": "GhostFloatingActionBar @component:GhostFloatingActionBar › keyboard: selecting keeps focus in the list, and the bar is one Tab stop after it @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-floating-action-bar.spec.ts",
+              "title": "GhostFloatingActionBar @component:GhostFloatingActionBar › keyboard: selecting keeps focus in the list, and the bar is one Tab stop after it @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-floating-action-bar.spec.ts",
+              "title": "GhostFloatingActionBar @component:GhostFloatingActionBar › keyboard: selecting keeps focus in the list, and the bar is one Tab stop after it @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-floating-action-bar.spec.ts",
+              "title": "GhostFloatingActionBar @component:GhostFloatingActionBar › keyboard: selecting keeps focus in the list, and the bar is one Tab stop after it @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-floating-action-bar.spec.ts",
+              "title": "GhostFloatingActionBar @component:GhostFloatingActionBar › keyboard: selecting keeps focus in the list, and the bar is one Tab stop after it @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "floating-action-bar/headless"
+  ],
+  "spec": {
+    "path": "docs/components/floating-action-bar-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

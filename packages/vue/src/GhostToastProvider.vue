@@ -40,11 +40,14 @@ const props = withDefaults(
     limit?: number
     /** Accessible name of the viewport region. */
     label?: string
+    /** Lets a sideways swipe with touch or a pen dismiss a toast. */
+    swipeToDismiss?: boolean
   }>(),
   {
     duration: 8000,
     limit: 3,
     label: 'Notifications',
+    swipeToDismiss: false,
   },
 )
 
@@ -104,6 +107,7 @@ provide(ghostToastProviderContextKey, {
   assertiveAnnouncement: store.assertiveAnnouncement,
   attachViewport: store.attachViewport,
   setPaused: store.setPaused,
+  swipeToDismiss: computed(() => props.swipeToDismiss),
 })
 </script>
 

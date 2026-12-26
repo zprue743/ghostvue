@@ -1,0 +1,176 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostTreeSelectContent",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Floating dialog with the search field and the tree, rendered only while open. It takes the positioning and portal props of GhostPopoverContent and closes when focus leaves it.",
+  "summary": "Popup of a tree select, with a search field and a tree.",
+  "relations": {
+    "family": "tree-select",
+    "root": "GhostTreeSelect"
+  },
+  "props": [
+    {
+      "name": "flip",
+      "type": "boolean | GhostPopoverFlipOptions",
+      "default": true,
+      "required": false,
+      "description": "Moves the content to the other side when it would overflow.",
+      "deprecated": false
+    },
+    {
+      "name": "offset",
+      "type": "boolean | GhostPopoverOffsetOptions",
+      "required": false,
+      "description": "Distance from the trigger, in pixels or as Floating UI offsets.",
+      "deprecated": false
+    },
+    {
+      "name": "placement",
+      "type": "Placement",
+      "default": "bottom",
+      "required": false,
+      "description": "Preferred placement relative to the trigger.",
+      "deprecated": false
+    },
+    {
+      "name": "portal",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Renders the content in `portalTo` instead of in place.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "required": false,
+      "description": "Where the open content is rendered. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
+      "deprecated": false
+    },
+    {
+      "name": "shift",
+      "type": "boolean | GhostPopoverShiftOptions",
+      "default": true,
+      "required": false,
+      "description": "Moves the content sideways to keep it in view.",
+      "deprecated": false
+    },
+    {
+      "name": "strategy",
+      "type": "Strategy",
+      "default": "absolute",
+      "required": false,
+      "description": "CSS positioning strategy.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The rendered element, or null before mount."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTreeSelect"
+        ],
+        "required": true,
+        "description": "Items, choice and open state."
+      }
+    ],
+    "portal": "default"
+  },
+  "warnings": [
+    "GHOST123"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "The floating dialog. data-placement names the resolved side."
+      },
+      {
+        "name": "search",
+        "description": "The search field, a GhostInput. Absent without searchable."
+      },
+      {
+        "name": "tree",
+        "description": "Scroll container around a GhostTree, whose items and rows have the hooks of GhostTreeItem and GhostTreeTrigger. Absent without rows."
+      },
+      {
+        "name": "toggle",
+        "description": "Empty mark of a branch that only opens or closes it. Draw it yourself; its data-state is open or closed."
+      },
+      {
+        "name": "label",
+        "description": "The label, or the item slot."
+      },
+      {
+        "name": "loading",
+        "description": "Text while the tree, or the children of a branch, are loading."
+      },
+      {
+        "name": "empty",
+        "description": "Text while there is nothing to show."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "On the content, and on the row and the mark of an open branch."
+      },
+      {
+        "name": "closed",
+        "description": "On the row and the mark of a closed branch."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-match",
+        "values": [],
+        "description": "Present on an item that matches the search."
+      },
+      {
+        "name": "data-selected",
+        "values": [],
+        "description": "Present on the chosen item and its row."
+      },
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "Present on an item that cannot be chosen, and its row."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "dialog",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/tree-select-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

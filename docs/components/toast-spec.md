@@ -82,10 +82,10 @@ feedback boundary), [accessibility standard](../standards/accessibility.md).
 > region. The headless API does not change. See the
 > [Status tone amendment](#toast-status-tone-amendment).
 
-> **Amendment (approved 2026-12-25, partly implemented):** success and warning
-> types, timed action toasts, stack placement and a portal target (all implemented), swipe to dismiss
+> **Amendment (approved 2026-12-25, implemented):** success and warning
+> types, timed action toasts, stack placement, a portal target, swipe to dismiss
 > and exit motion. See [Timing, placement and dismissal](#toast-behavior-amendment).
-> Each part there says whether it ships. Until it does, the text above it applies.
+> Where the text above it differs, the amendment applies.
 
 ## Purpose and user problems
 
@@ -145,11 +145,12 @@ Named ESM exports only; no default export.
 
 ### `GhostToastProvider`
 
-| Prop       | Type     | Default           | Contract                                                                                                                                                                                                                                                                                                                                  |
-| ---------- | -------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `duration` | `number` | `8000`            | Default auto-dismiss interval for toasts without an `action` that are not `type: 'error'`. Must be a finite number `>= 0` after validation; non-finite or negative values log a development warning and fall back to **8000**. `0` means persist for those toasts. It never applies to error and action toasts (see duration resolution). |
-| `limit`    | `number` | `3`               | Maximum concurrently **visible** toasts. Additional items wait in the FIFO overflow queue. Must be a finite integer `>= 1`.                                                                                                                                                                                                               |
-| `label`    | `string` | `'Notifications'` | Accessible name for the viewport region (`aria-label` on the viewport root).                                                                                                                                                                                                                                                              |
+| Prop             | Type      | Default           | Contract                                                                                                                                                                                                                                                                                                                                  |
+| ---------------- | --------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `duration`       | `number`  | `8000`            | Default auto-dismiss interval for toasts without an `action` that are not `type: 'error'`. Must be a finite number `>= 0` after validation; non-finite or negative values log a development warning and fall back to **8000**. `0` means persist for those toasts. It never applies to error and action toasts (see duration resolution). |
+| `limit`          | `number`  | `3`               | Maximum concurrently **visible** toasts. Additional items wait in the FIFO overflow queue. Must be a finite integer `>= 1`.                                                                                                                                                                                                               |
+| `label`          | `string`  | `'Notifications'` | Accessible name for the viewport region (`aria-label` on the viewport root).                                                                                                                                                                                                                                                              |
+| `swipeToDismiss` | `boolean` | `false`           | A sideways swipe with touch or a pen dismisses a toast. See [Swipe to dismiss](#toast-swipe).                                                                                                                                                                                                                                             |
 
 No emits, slots, or exposed methods on the provider itself. The default slot
 renders children only (`provide` scope).
@@ -463,14 +464,14 @@ Headless customization uses:
 - class `ghost-toast`, `ghost-toast-viewport`, etc.
 - `data-ghost-toast=""` on each toast root for queries and theme recipes.
 
-Headless ships **no** enter/exit motion in v1. Themed `@ghostvue/themes`
+Headless ships **no** enter/exit motion of its own. Themed `@ghostvue/themes`
 `GhostToast` (same release train as headless — see [Resolved decisions](#resolved-decisions))
 passes behavioral props through and adds `data-themed`, `data-variant`, and
 `data-tone` consistent with `GhostInlineAlert` / `GhostEmptyState`. The themed
 tones are `accent`, `neutral`, `danger`, `success`, and `warning`; the last two
 come from the [Status tone amendment](#toast-status-tone-amendment). Themed stack
-chrome adds **enter-only** animation via motion tokens, disabled under
-`prefers-reduced-motion`. In-place `update()` / duplicate `id` merges keep the
+chrome adds enter and [exit](#toast-exit) animation via motion tokens, disabled
+under `prefers-reduced-motion`. In-place `update()` / duplicate `id` merges keep the
 toast root **key** stable so enter animation does not replay.
 
 Default stack positioning (corner, gap, z-index) is theme-owned, not headless.
@@ -649,7 +650,8 @@ New exports only; no breaking changes. Changeset required when packages publish.
 7. **T7 — Motion:** No animation in headless; themed adds enter-only animation
    via motion tokens with `prefers-reduced-motion` off; in-place updates keep the
    key so animation does not replay. **Reason:** Motion stays in the styled layer.
-   _Approved by Zac, Nov 22, 2026._
+   _Approved by Zac, Nov 22, 2026._ "Enter-only" was replaced on 2026-12-25 by
+   [Exit motion](#toast-exit).
 
 ## Status tone amendment (approved) {#toast-status-tone-amendment}
 
@@ -999,7 +1001,7 @@ option first, with the alternative considered.
 ## Timing, placement and dismissal (approved) {#toast-behavior-amendment}
 
 > **Approved by @zprue743 on 2026-12-25.** Status types, timed actions,
-> placement and target are implemented. The other parts are not yet. All five parts merged in
+> placement, target and swipe are implemented. The other parts are not yet. All five parts merged in
 > [PR #1104](https://github.com/zprue743/ghostvue/pull/1104) are accepted as
 > written, with decisions [T8–T12](#toast-behavior-decisions). Where a part replaces
 > earlier approved text, that text describes what ships until the part is built.
@@ -1122,6 +1124,8 @@ Headless and themed `GhostToastViewport`:
 
 ### Swipe to dismiss {#toast-swipe}
 
+Implemented.
+
 `GhostToastProvider` gains `swipeToDismiss?: boolean`, default `false`.
 
 - **Gesture.** With touch or a pen, a mostly horizontal movement of 8 pixels starts a
@@ -1148,6 +1152,8 @@ It is off by default because it changes how touch works on content that apps alr
 render. Turning it on by default later would be a separate decision.
 
 ### Exit motion {#toast-exit}
+
+Implemented.
 
 The state changes first and the picture follows, as for
 [other surfaces](/specs/presence#lifecycle-stages-and-timing-guarantees). This

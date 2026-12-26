@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "carousel",
+  "docs": {
+    "title": "GhostCarousel",
+    "specStatus": "approved",
+    "link": "/components/carousel",
+    "specLink": "/specs/carousel",
+    "category": "utilities",
+    "sidebarLabel": "Carousel"
+  },
+  "vueBarrel": [
+    "export { default as GhostCarousel } from './GhostCarousel.vue'",
+    "export type { GhostCarouselControls, GhostCarouselEmits, GhostCarouselExposed, GhostCarouselMessages, GhostCarouselProps, GhostCarouselSlide, GhostCarouselSlideSlotProps, GhostCarouselSlots } from './ghost-carousel'"
+  ],
+  "themesBarrel": [
+    "export { GhostCarousel, type GhostCarouselExposed } from './ghost-carousel'"
+  ],
+  "examples": [
+    {
+      "id": "carousel/photos",
+      "title": "Photos",
+      "description": "One photo at a time, with buttons and swiping. The status names each photo.",
+      "layer": "themed"
+    },
+    {
+      "id": "carousel/thumbnails",
+      "title": "Thumbnails",
+      "description": "The controls slot adds a row of thumbnails between the buttons.",
+      "layer": "themed"
+    },
+    {
+      "id": "carousel/autoplay",
+      "title": "Autoplay",
+      "description": "Quotes that advance by themselves, with a pause button. They wait for the pointer and stop for the keyboard.",
+      "layer": "themed"
+    },
+    {
+      "id": "carousel/scroll-snap-list",
+      "title": "Scroll-snap list",
+      "description": "Several cards in view need no carousel. This is a plain list with CSS.",
+      "layer": "themed"
+    },
+    {
+      "id": "carousel/headless",
+      "title": "Headless",
+      "description": "The unstyled carousel with its own buttons.",
+      "layer": "headless"
+    }
+  ]
+}
