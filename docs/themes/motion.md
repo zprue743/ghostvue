@@ -219,9 +219,11 @@ run waits until the board is on screen.
 ## Theme crossfade helper
 
 `startThemeTransition` is a small optional export from `@ghostvue/themes`. It
-changes `data-ghost-mode` inside `document.startViewTransition` when that API
-exists and the user has not requested reduced motion. Otherwise it changes the
-attribute immediately.
+changes `data-ghost-mode`, and if you ask for it the palette and the density, in
+one crossfade of the page. Without the View Transitions API or with reduced motion
+it changes the attributes immediately. For a complete settings panel, how to store
+the choice and every rule of the helper, see
+[switching themes](./switching.md).
 
 Pass `'light'` or `'dark'` to set a mode, or `null` to remove the attribute, so
 one helper covers a Light, Dark and System switch:

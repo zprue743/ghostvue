@@ -3,7 +3,7 @@ import type { JSHandle, Locator, Page } from '@playwright/test'
 import {
   AxeBuilder,
   expect,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundTest as test,
 } from '../support'
 
@@ -192,7 +192,7 @@ function fixtures(page: Page) {
 
 test.describe('overlay exit presence', () => {
   test.beforeEach(async ({ page, playgroundUrl }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'Presence')
     await page.getByTestId('presence-reference').scrollIntoViewIfNeeded()
   })
 
@@ -497,7 +497,11 @@ test.describe('overlay exit presence', () => {
   test('an interrupted exit reopens the same node and re-activates the overlay @cross-browser', async ({
     page,
   }) => {
-    await setThemedExit(page, 2000)
+    // The reopening has to arrive before the exit ends. A busy CI runner can
+    // take more than 2 s for the steps in between, so the interrupted exits
+    // last longer than the test.
+    const interrupted = 120_000
+    await setThemedExit(page, interrupted)
     const f = fixtures(page)
 
     await f.dialogTrigger.click()
@@ -522,9 +526,12 @@ test.describe('overlay exit presence', () => {
     await settled(f.dialogContent)
     expect(await scrollLocked(page)).toBe(true)
     expect(await inInertTree(f.pageButton)).toBe(true)
+    // This exit runs to its end.
+    await setThemedExit(page, 300)
     await page.keyboard.press('Escape')
     await expect(f.dialogContent).toHaveCount(0)
 
+    await setThemedExit(page, interrupted)
     await f.popoverTrigger.click()
     await expect(f.popoverInput).toBeFocused()
     await settled(f.popoverContent)

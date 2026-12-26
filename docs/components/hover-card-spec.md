@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. The link tap amendment was approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by zprue743, after a separate review; recorded in PR #1033: https://github.com/zprue743/ghostvue/pull/1033. Implemented. The closing focus amendment was approved on 2026-12-25 under the delegation of 0.8.0 pull request decisions by zprue743; recorded in PR #1047: https://github.com/zprue743/ghostvue/pull/1047. Implemented.'
+  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. The link tap amendment was approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by zprue743, after a separate review; recorded in PR #1033: https://github.com/zprue743/ghostvue/pull/1033. Implemented. The closing focus amendment was approved on 2026-12-25 under the delegation of 0.8.0 pull request decisions by zprue743; recorded in PR #1047: https://github.com/zprue743/ghostvue/pull/1047. Implemented. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-hover-card.manifest.json
   - packages/vue/manifests/ghost-hover-card-trigger.manifest.json
@@ -57,7 +57,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-24, implemented):** a tap on a link trigger does not open its
 > card. See the [Link tap amendment](#link-tap-amendment).
 
-> **Proposed for 0.9.0, not approved:** a root `disabled` that turns off only
+> **Approved on 2026-12-26 for 0.9.0, not built yet:** a root `disabled` that turns off only
 > the card. See [Additions for 0.9.0](#additions-0-9-0).
 
 ## Purpose and user problems
@@ -765,11 +765,11 @@ a removed element and a parent that ignores the event. Browser tests (`@cross-br
 from a link in the card, portaled, inline and shared; a focused link that is
 removed.
 
-## Additions for 0.9.0 (proposed) {#additions-0-9-0}
+## Additions for 0.9.0 {#additions-0-9-0}
 
 > [!IMPORTANT]
-> **Proposed, not approved and not implemented.** Nothing in this section ships
-> today.
+> **Approved by @zprue743 on 2026-12-26 for 0.9.0**, as written in
+> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). **Not implemented yet.**
 
 `GhostHoverCard` gets `disabled?: boolean`, default `false`, with the contract
 and the acceptance cases of the tooltip's

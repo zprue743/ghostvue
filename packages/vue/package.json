@@ -39,6 +39,7 @@
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
+    "@ghostvue/core": "workspace:^",
     "@internationalized/date": "^3.12.4"
   },
   "peerDependencies": {

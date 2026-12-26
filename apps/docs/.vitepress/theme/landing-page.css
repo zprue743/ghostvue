@@ -254,13 +254,9 @@
  * Live example canvases reuse `.ghost-example__preview` for its native
  * control reset (see docs-demo-compat.css). The docs frame's own inset and
  * fill do not apply here; each landing stage sets its own.
- *
- * Examples adapt to their canvas with `@container ghost-demo` queries, the
- * same contract as the docs preview frame, so every stage is that container.
  */
 .ghost-landing .ghost-example__preview {
   background: transparent;
-  container: ghost-demo / inline-size;
   min-inline-size: 0;
   overflow: visible;
   padding: 0;

@@ -1,8 +1,6 @@
 import {
   CELL_BOX,
   barSpan,
-  createRegion,
-  defaultBarChartMessages,
   isBarDomain,
   type layoutSegments,
   type BarChartFrame,
@@ -10,21 +8,20 @@ import {
   type BarChartGeometry,
   type BarChartSpan,
   type BarChartStack,
-} from './bar-chart-model'
-import {
   intervalsIn,
   niceStep,
-  pointsText,
   computeScale,
-  readLengths,
-  seriesText,
   ticksBetween,
   type ChartExtent,
   type ChartScale,
   type ChartSlot,
-} from './chart-model'
+  MARKER_BOX,
+  Y_TICK_PIXELS,
+  createBarChartRegion,
+} from '@ghostvue/core/chart-parts'
+import { defaultBarChartMessages } from './bar-chart-model'
+import { pointsText, readLengths, seriesText } from './chart-model'
 import type { GhostComboChartMessages } from './ghost-combo-chart'
-import { MARKER_BOX, Y_TICK_PIXELS } from './line-chart-model'
 
 /*
  * Framework-neutral GhostComboChart model (docs/components/combo-chart-spec.md).
@@ -166,7 +163,7 @@ export function createComboRegion(
   lineAxis: number,
 ) {
   const width = Math.max(0, options.width - lineAxis)
-  const region = createRegion({ ...options, width })
+  const region = createBarChartRegion({ ...options, width })
   return options.dir === 'rtl'
     ? { ...region, left: region.left + options.width - width }
     : region

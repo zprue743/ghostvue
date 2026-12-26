@@ -7,27 +7,42 @@ const themes = ['default', 'calm', 'vibrant', 'mono'] as const
 const appearances = ['light', 'dark'] as const
 const variants = ['solid', 'soft', 'outline', 'ghost'] as const
 
-// Tones whose transparent actions take the alert's text color. Each case is a
-// registered example alert with one outline or ghost action.
+// Each case is a registered example alert with one outline or ghost action.
+// `shown` is the tone the example ships; the other tones reuse its alert.
 const actionCases = [
   {
+    tone: 'neutral',
+    shown: 'danger',
+    exampleId: 'inline-alert/billing-notices',
+    action: 'Retry charge',
+  },
+  {
+    tone: 'accent',
+    shown: 'danger',
+    exampleId: 'inline-alert/billing-notices',
+    action: 'Retry charge',
+  },
+  {
     tone: 'danger',
+    shown: 'danger',
     exampleId: 'inline-alert/billing-notices',
     action: 'Retry charge',
   },
   {
     tone: 'success',
+    shown: 'success',
     exampleId: 'inline-alert/status-tones',
     action: 'View uptime report',
   },
   {
     tone: 'warning',
+    shown: 'warning',
     exampleId: 'inline-alert/status-tones',
     action: 'Review replicas',
   },
 ] as const
 
-for (const { tone, exampleId, action: actionName } of actionCases) {
+for (const { tone, shown, exampleId, action: actionName } of actionCases) {
   for (const theme of themes) {
     for (const mode of appearances) {
       test(`${tone} alert actions meet contrast in ${theme} ${mode}`, async ({
@@ -50,7 +65,11 @@ for (const { tone, exampleId, action: actionName } of actionCases) {
             .locator('.ghost-inline-alert')
             .filter({ has: action })
           await expect(action).toBeVisible()
-          await expect(alert).toHaveAttribute('data-tone', tone)
+          await expect(alert).toHaveAttribute('data-tone', shown)
+          await alert.evaluate((root, value) => {
+            if (value === 'neutral') root.removeAttribute('data-tone')
+            else root.setAttribute('data-tone', value)
+          }, tone)
           await page.keyboard.press('Tab')
           await action.focus()
           await expect(action).toBeFocused()

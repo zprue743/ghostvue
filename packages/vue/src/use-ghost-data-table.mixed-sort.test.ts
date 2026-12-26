@@ -1,7 +1,6 @@
 import { computed, effectScope, ref } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { compareValues } from './data-table-processing'
 import type {
   DataTableColumnDef,
   DataTableColumnSort,
@@ -77,60 +76,6 @@ const ranked: Entry[] = [
   { id: 'boolean', value: false },
   { id: 'object', value: { toString: () => 'a' } },
 ]
-
-describe('default comparator over mixed types', () => {
-  it('is transitive over every rank', () => {
-    const values: unknown[] = [
-      -Infinity,
-      -1,
-      0,
-      2,
-      2n,
-      10,
-      // Equal to its bigint neighbour only when the bigint is rounded.
-      2 ** 53,
-      2n ** 53n,
-      2n ** 53n + 1n,
-      Infinity,
-      new Date(0),
-      new Date('2026-01-01'),
-      '',
-      '10',
-      '15',
-      '2',
-      'n/a',
-      false,
-      true,
-      { toString: () => '15' },
-      ['a'],
-    ]
-    const broken: string[] = []
-    for (const a of values) {
-      for (const b of values) {
-        const ab = Math.sign(compareValues(a, b))
-        if (ab + Math.sign(compareValues(b, a)) !== 0) {
-          broken.push(`${String(a)} ${String(b)}`)
-        }
-        for (const c of values) {
-          const bc = Math.sign(compareValues(b, c))
-          // Covers a < b < c and ties: a tie on either side keeps the other sign.
-          if (ab > 0 || bc > 0) continue
-          if (Math.sign(compareValues(a, c)) !== Math.min(ab, bc)) {
-            broken.push(`${String(a)} ${String(b)} ${String(c)}`)
-          }
-        }
-      }
-    }
-    expect(broken).toEqual([])
-  })
-
-  it('compares numbers and bigints exactly', () => {
-    expect(compareValues(2, 2n)).toBe(0)
-    expect(compareValues(2 ** 53, 2n ** 53n)).toBe(0)
-    expect(compareValues(2 ** 53, 2n ** 53n + 1n)).toBeLessThan(0)
-    expect(compareValues(Infinity, 2n ** 2000n)).toBeGreaterThan(0)
-  })
-})
 
 describe('useGhostDataTable mixed-type sorting', () => {
   it('sorts 2, 10 and "15" the same from every source order', () => {

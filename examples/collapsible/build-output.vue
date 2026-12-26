@@ -66,6 +66,7 @@ const steps = [
 
 <style scoped>
 .build-output {
+  container: build-output / inline-size;
   display: grid;
   max-inline-size: 32rem;
 }
@@ -120,7 +121,7 @@ const steps = [
   line-height: var(--ghost-type-line-normal);
 }
 
-@container ghost-demo (min-width: 26rem) {
+@container build-output (min-width: 26rem) {
   .build-output__header {
     align-items: center;
     grid-template-columns: minmax(0, 1fr) auto;

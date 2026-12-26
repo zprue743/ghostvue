@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-inline-alert.manifest.json
   - packages/themes/manifests/ghost-inline-alert.manifest.json
@@ -46,7 +46,7 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment (proposed for `0.9.0`, not approved):** an `icon` slot, and a place
+> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** an `icon` slot, and a place
 > for a close button. See
 > [Icon and close button](#inline-alert-0-9-0-amendment).
 
@@ -338,9 +338,9 @@ title, and the message:
 - **Actions.** Transparent action controls in `#actions` (`outline` and
   `ghost` `GhostButton`) take the alert's text color in every variant. The
   recipe rule that does this matches `data-tone="danger"`, `success`, and
-  `warning`. Without it, those buttons would keep their default accent color,
-  which can fall far below 3:1 on a solid status fill. Filled action buttons
-  keep their own tone.
+  `warning`, and every tone of the `solid` variant. Without it, those buttons
+  would keep their default accent color, which can fall far below 3:1 on a solid
+  fill. Filled action buttons keep their own tone.
 - **Forced colors.** Unchanged: every tone resolves to `CanvasText` on
   `Canvas`.
 
@@ -396,10 +396,13 @@ Additive for `@ghostvue/themes` (minor Changeset). Existing tones, the
 `@ghostvue/vue` is untouched. Removing a tone, or adding a tone not listed
 here, requires compatibility review.
 
-## Icon and close button (proposed) {#inline-alert-0-9-0-amendment}
+## Icon and close button {#inline-alert-0-9-0-amendment}
 
 > [!IMPORTANT]
-> **Proposed for `0.9.0`, not approved.** Nothing in this section ships yet, and the text above it stays in force until a maintainer approves this section.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
+> approval only. The text above describes what ships today. Where the two differ, this
+> section replaces it once it ships.
 
 | Request                      | Answer                                                                 | Cost                                                                 |
 | ---------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -451,7 +454,7 @@ button in `actions` that has `data-part="close"`:
 - **Fix that comes with it:** on `solid` alerts with the `accent` or `neutral` tone,
   transparent buttons in `actions` take the text color of the alert, as they already
   do for `danger`, `success` and `warning`. Today they keep their accent color, which
-  has between 1:1 and 1.8:1 against the fill. On approval this extends the
+  has between 1:1 and 1.8:1 against the fill. This extends the
   "Actions" rule under [Token mapping](#token-mapping).
 - The alert emits nothing and hides nothing. One press is one native `click`.
 - Before the app removes the alert, it moves focus to a place that stays, as the

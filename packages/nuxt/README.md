@@ -25,7 +25,7 @@ export default defineNuxtConfig({
 })
 ```
 
-To use themed wrappers and a flagship stylesheet:
+To use themed components with only the styles they need:
 
 ```ts
 // nuxt.config.ts
@@ -33,20 +33,15 @@ export default defineNuxtConfig({
   modules: ['@ghostvue/nuxt'],
   ghostvue: {
     components: 'themed',
-    // The base stylesheet, then the palette.
-    css: ['default', 'calm'],
-  },
-  app: {
-    head: {
-      htmlAttrs: { class: 'ghost-theme', 'data-ghost-theme': 'calm' },
-    },
+    css: 'auto',
+    theme: { palette: 'calm' },
   },
 })
 ```
 
-Keep the theme attributes on `<html>`: dialogs, menus, tooltips and toasts
-teleport to `<body>`, so they are unstyled when the attributes are on an element
-inside the app.
+`theme` writes the class and attributes on `<html>` in the server response.
+Dialogs, menus, tooltips and toasts teleport to `<body>`, so they would be
+unstyled with the attributes on an element inside the app.
 
 ## Documentation
 

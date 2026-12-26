@@ -168,6 +168,7 @@ function removeMessage(id: string | undefined, verb: string): void {
 
 <style scoped>
 .mail-list-example {
+  container: mail-list-example / inline-size;
   display: grid;
   gap: var(--ghost-space-gap-sm);
 }
@@ -183,7 +184,7 @@ function removeMessage(id: string | undefined, verb: string): void {
   grid-template-columns: minmax(0, 1fr);
 }
 
-@container ghost-demo (min-width: 560px) {
+@container mail-list-example (min-width: 560px) {
   .mail-list-example__panes {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }

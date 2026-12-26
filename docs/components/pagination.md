@@ -44,6 +44,87 @@ first event that was on screen. That page is always within the new bounds.
 Passing `:model-value` with `@update:model-value` instead of `v-model` lets
 the parent decide whether to apply each change.
 
+## Page size, range text and jump field {#page-size}
+
+<GhostExample id="pagination/page-size" />
+
+The pager has no page size of its own. `pageCount` is a computed over the total
+and the size, and two rules keep the page on rows that exist:
+
+- **Changing the size** goes to the page that holds the first visible row.
+  Page 26 of 128 rows at 5 per page becomes page 3 at 50 per page.
+- **When the total shrinks**, the pager shows the last page but does not emit.
+  Clamp your own `page` where you set the total.
+
+```ts
+const pageCount = computed(() =>
+  Math.max(1, Math.ceil(total.value / size.value)),
+)
+function setSize(next: number): void {
+  const firstRow = (page.value - 1) * size.value
+  size.value = next
+  page.value = Math.floor(firstRow / next) + 1
+}
+```
+
+A `GhostSelect` holds a string, so turn its value into a number first.
+
+## Page links {#page-links}
+
+Set `getPageHref` when a page is a place that people open in a new tab, share,
+or go back to. Every control is then a link instead of a button:
+
+```vue
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { GhostPagination } from '@ghostvue/themes'
+
+const route = useRoute()
+const page = computed(() => Number(route.query.page ?? 1))
+</script>
+
+<template>
+  <GhostPagination
+    :model-value="page"
+    :page-count="12"
+    :get-page-href="(target) => `/reports?page=${target}`"
+  />
+</template>
+```
+
+- The address is the state. Links emit no `update:modelValue`, so bind
+  `:model-value` to the page in the address, not `v-model`.
+- Links go through your router when a
+  [`GhostConfigProvider`](./config-provider.md#links) sets `resolveLink`.
+  Without one they are native anchors and load a new document. Return a full
+  path such as `/reports?page=2`: a resolver that only knows paths starting with
+  `/` leaves `?page=2` to the browser.
+- Only the current page has `aria-current`, also with Vue Router, which marks a
+  link by its path and would mark every `?page=n`.
+- A control without a destination, such as **Previous page** on page 1, has no
+  address but stays focusable.
+- If your own CSS selects `button` inside the pager, add `a`.
+
+For your own markup, `useGhostPagination` returns the `range` to render links
+from.
+
+## Icons {#icons}
+
+The `first`, `previous`, `next` and `last` slots replace the `«`, `‹`, `›` and
+`»` glyphs. The control keeps its accessible name, so hide the icon:
+
+```vue
+<GhostPagination v-model="page" :page-count="12">
+  <template #previous><ChevronLeft aria-hidden="true" /></template>
+  <template #next><ChevronRight aria-hidden="true" /></template>
+</GhostPagination>
+```
+
+If a slot holds text, the name must contain it: write
+`previous-label="Previous page"` for "Previous". The default glyphs mirror in
+right-to-left text. Flip your own icons yourself.
+
 ## Ellipsis
 
 <GhostExample id="pagination/ellipsis" />
@@ -60,50 +141,58 @@ use **Previous page** and **Next page**, or a visible number, to move.
 
 <!-- Source: packages/vue/manifests/ghost-pagination.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop            | Type                               | Default  | Description                                                                                                                                                                       |
-| --------------- | ---------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ariaLabel`     | `string`                           | —        | `aria-label` on the `nav` root. Wins over `messages.label`. Falls back to 'Pagination'.                                                                                           |
-| `boundaryCount` | `number`                           | `1`      | Pages pinned at each end.                                                                                                                                                         |
-| `defaultPage`   | `number`                           | `1`      | Initial page when uncontrolled.                                                                                                                                                   |
-| `disabled`      | `boolean`                          | `false`  | Disable every control.                                                                                                                                                            |
-| `ellipsisLabel` | `string`                           | —        | Accessible name of each ellipsis marker (`role="img"`); the visible glyph is `aria-hidden`. Wins over `messages.ellipsis`. Falls back to 'More pages'.                            |
-| `firstLabel`    | `string`                           | —        | Accessible name of the first-page control when `showEdges` is `true`. Wins over `messages.first`. Falls back to 'First page'.                                                     |
-| `getPageLabel`  | `((page: number) => string)`       | —        | Formats the accessible name of a numbered page control; the current page is marked with `aria-current`, not in the name. Wins over `messages.page`. Falls back to `Page ${page}`. |
-| `lastLabel`     | `string`                           | —        | Accessible name of the last-page control when `showEdges` is `true`. Wins over `messages.last`. Falls back to 'Last page'.                                                        |
-| `messages`      | `Partial<GhostPaginationMessages>` | —        | Built-in names. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults.                                                                      |
-| `modelValue`    | `number`                           | —        | Controlled current page (1-based).                                                                                                                                                |
-| `nextLabel`     | `string`                           | —        | Accessible name of the next-page control. Wins over `messages.next`. Falls back to 'Next page'.                                                                                   |
-| `pageCount`     | `number`                           | Required | Total pages (`≥ 1`).                                                                                                                                                              |
-| `previousLabel` | `string`                           | —        | Accessible name of the previous-page control. Wins over `messages.previous`. Falls back to 'Previous page'.                                                                       |
-| `showEdges`     | `boolean`                          | `true`   | Render first and last controls.                                                                                                                                                   |
-| `siblingCount`  | `number`                           | `1`      | Pages beside the current page.                                                                                                                                                    |
+| Prop            | Type                               | Default  | Description                                                                                                                                                                                                 |
+| --------------- | ---------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ariaLabel`     | `string`                           | —        | `aria-label` on the `nav` root. Wins over `messages.label`. Falls back to 'Pagination'.                                                                                                                     |
+| `boundaryCount` | `number`                           | `1`      | Pages pinned at each end.                                                                                                                                                                                   |
+| `defaultPage`   | `number`                           | `1`      | Initial page when uncontrolled.                                                                                                                                                                             |
+| `disabled`      | `boolean`                          | `false`  | Disable every control.                                                                                                                                                                                      |
+| `ellipsisLabel` | `string`                           | —        | Accessible name of each ellipsis marker (`role="img"`); the visible glyph is `aria-hidden`. Wins over `messages.ellipsis`. Falls back to 'More pages'.                                                      |
+| `firstLabel`    | `string`                           | —        | Accessible name of the first-page control when `showEdges` is `true`. Wins over `messages.first`. Falls back to 'First page'.                                                                               |
+| `getPageHref`   | `((page: number) => string)`       | —        | Address of a page. When set, every control is a link instead of a button and emits nothing: bind `modelValue` to the page in the address. Links use the `resolveLink` of the nearest `GhostConfigProvider`. |
+| `getPageLabel`  | `((page: number) => string)`       | —        | Formats the accessible name of a numbered page control; the current page is marked with `aria-current`, not in the name. Wins over `messages.page`. Falls back to `Page ${page}`.                           |
+| `lastLabel`     | `string`                           | —        | Accessible name of the last-page control when `showEdges` is `true`. Wins over `messages.last`. Falls back to 'Last page'.                                                                                  |
+| `messages`      | `Partial<GhostPaginationMessages>` | —        | Built-in names. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults.                                                                                                |
+| `modelValue`    | `number`                           | —        | Controlled current page (1-based).                                                                                                                                                                          |
+| `nextLabel`     | `string`                           | —        | Accessible name of the next-page control. Wins over `messages.next`. Falls back to 'Next page'.                                                                                                             |
+| `pageCount`     | `number`                           | Required | Total pages (`≥ 1`).                                                                                                                                                                                        |
+| `previousLabel` | `string`                           | —        | Accessible name of the previous-page control. Wins over `messages.previous`. Falls back to 'Previous page'.                                                                                                 |
+| `showEdges`     | `boolean`                          | `true`   | Render first and last controls.                                                                                                                                                                             |
+| `siblingCount`  | `number`                           | `1`      | Pages beside the current page.                                                                                                                                                                              |
 
-| Slot       | Slot props                         | Description                                                                                                |
-| ---------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `ellipsis` | `placement: 'end' \| 'start'`      | Visible glyph inside each ellipsis marker; defaults to an `aria-hidden` `…`.                               |
-| `page`     | `current: boolean`, `page: number` | Visible content of a numbered page button; defaults to the page number. The button keeps its `aria-label`. |
+| Slot       | Slot props                         | Description                                                                                                                    |
+| ---------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `ellipsis` | `placement: 'end' \| 'start'`      | Visible glyph inside each ellipsis marker; defaults to an `aria-hidden` `…`.                                                   |
+| `first`    | —                                  | Glyph of the first page control; defaults to `«`. The control keeps its `aria-label`, so give an icon `aria-hidden="true"`.    |
+| `last`     | —                                  | Glyph of the last page control; defaults to `»`. The control keeps its `aria-label`, so give an icon `aria-hidden="true"`.     |
+| `next`     | —                                  | Glyph of the next page control; defaults to `›`. The control keeps its `aria-label`, so give an icon `aria-hidden="true"`.     |
+| `page`     | `current: boolean`, `page: number` | Visible content of a numbered page control; defaults to the page number. The control keeps its `aria-label`.                   |
+| `previous` | —                                  | Glyph of the previous page control; defaults to `‹`. The control keeps its `aria-label`, so give an icon `aria-hidden="true"`. |
 
 <!-- @generated docs-api:vue/ghost-pagination end -->
 
 Native attributes fall through to the `nav`. Template refs expose `element`,
-`focus()`, and `blur()`. Optional slots: `page` and `ellipsis`.
+`focus()`, and `blur()`. Optional slots: `page`,
+`ellipsis`, `first`, `previous`, `next` and `last`.
 
 ## Keyboard and focus
 
 Each control stays in the native tab order (no roving tabindex). `Enter` /
 `Space` activate the focused button. Inactive edge controls use
 `aria-disabled="true"` so focus is not lost when a control becomes inactive.
+With [page links](#page-links), `Enter` follows the focused link.
 The current page is marked with `aria-current="page"` only. Native `disabled` is
 reserved for the whole component.
 
 Setting `disabled` while a page loads takes focus from the control that was just
 used; it gets focus back when you enable the pagination again. If the focused
-page goes away because `pageCount` shrinks, focus moves to the current page.
+page goes away because `pageCount` shrinks, focus moves to the current page. The
+same happens when a router link you just used has nowhere left to go.
 
 ## Advanced: headless composition {#advanced-headless-composition}
 
 The headless component from `@ghostvue/vue` renders the same `<nav>` and
-buttons with no styles. Use it with your own control CSS, or reach for
+controls with no styles. Use it with your own control CSS, or reach for
 `useGhostPagination` to bind the contract to markup you already render.
 
 ### Headless pager {#basic-use}

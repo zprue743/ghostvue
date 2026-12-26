@@ -19,7 +19,9 @@ const docsMainSidebar: LlmsSidebarGroup['items'] = [
       { text: 'Introduction', link: '/philosophy' },
       { text: 'Nuxt & auto-imports', link: '/auto-imports' },
       { text: 'Keyboard shortcuts', link: '/hotkeys' },
+      { text: 'Rules on a server', link: '/tooling/core' },
       { text: 'ESLint plugin', link: '/tooling/eslint-plugin' },
+      { text: 'Warnings in tests', link: '/tooling/diagnostics' },
       // GHO-48: the consumer AI guide sits under Docs; the MCP reference stays
       // under Contribute > Architecture because llms.txt needs unique pages.
       { text: 'AI agents', link: '/tooling/ai-agents' },
@@ -38,6 +40,7 @@ const docsMainSidebar: LlmsSidebarGroup['items'] = [
 const themingSidebar: LlmsSidebarGroup['items'] = [
   { text: 'Default theme', link: '/themes/default' },
   { text: 'Flagships & defineTheme', link: '/themes/define-theme' },
+  { text: 'Switching themes', link: '/themes/switching' },
   { text: 'Tokens', link: '/themes/tokens' },
   { text: 'Density, type, roundness', link: '/themes/density' },
   { text: 'Elevation & materials', link: '/themes/elevation' },

@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { exampleSourceBlock, openExampleSource } from './docs-example-source'
 import { startStaticServer } from './static-server'
-import { AxeBuilder } from '../support'
+import { AxeBuilder, waitForHydration } from '../support'
 
 /*
  * The Breadcrumb, Link, Kbd and InteractiveSurface guides lead with themed
@@ -37,16 +37,6 @@ interface Guide {
 function previewOf(page: Page, id: string): Locator {
   return page.locator(
     `[data-example-id="${id}"] [data-testid="ghost-example-preview"]`,
-  )
-}
-
-async function waitForHydration(page: Page) {
-  // Static pages hydrate after load; key presses before that are lost.
-  await page.waitForFunction(() =>
-    Boolean(
-      (document.querySelector('#app') as { __vue_app__?: unknown } | null)
-        ?.__vue_app__,
-    ),
   )
 }
 
@@ -280,6 +270,7 @@ const guides: Guide[] = [
     order: [
       [TRAIL_ID, 'themed'],
       ['breadcrumb/collapsed', 'themed'],
+      ['breadcrumb/narrow-trail', 'themed'],
       ['breadcrumb/basic', 'headless'],
     ],
     headless: ['breadcrumb/basic'],
@@ -287,6 +278,8 @@ const guides: Guide[] = [
       'workspace-breadcrumb-trail',
       'basic-trail',
       'collapsed-middle-segments',
+      'narrow-trail',
+      'router-links',
       'custom-separators',
       'api',
       'accessibility',
@@ -360,6 +353,7 @@ const guides: Guide[] = [
       [TILES_ID, 'themed'],
       ['interactive-surface/basic', 'themed'],
       ['interactive-surface/button', 'themed'],
+      ['interactive-surface/tilt', 'themed'],
       ['interactive-surface/composable', 'headless'],
     ],
     headless: ['interactive-surface/composable'],

@@ -111,6 +111,27 @@ as a link and closes the drawer.
 Set `:close-on-navigate="false"` to turn all of this off and drive the drawer
 with `v-model:open`.
 
+## Collapse the rail to icons {#icon-rail}
+
+<GhostExample id="navigation-shell/icon-rail" />
+
+The shell does not know which part of a link is its icon, so this is a recipe:
+
+- **A button in the panel** switches the rail. Show it only while the panel's
+  slot reports `layout` as `wide`. Its name stays "Collapse navigation" and
+  `aria-pressed` says whether it is on.
+- **`--ghost-navigation-shell-rail-size`** goes from `16rem` to `4rem`.
+- **The link text stays in the page**, inside `GhostVisuallyHidden`, so every
+  link keeps its name.
+- **A tooltip** shows the name to people who see only the icon. It repeats what
+  the link already says, so its text is hidden from screen readers, which would
+  otherwise read it twice.
+- **The drawer shows full text**, whatever the rail does.
+
+Where you store the choice is up to you. On a server-rendered page the server
+has to know it, or the rail jumps after loading: keep it in a cookie, not in
+`localStorage`.
+
 ## Choose a breakpoint {#choose-a-breakpoint}
 
 `breakpoint` is the window width from which the rail shows:
@@ -124,6 +145,13 @@ with `v-model:open`.
 The same widths are exported as `ghostNavigationShellBreakpoints`. Any other
 value falls back to `md` and logs [GHOST140](../warnings.md#ghost140) in
 development.
+
+## Start with the drawer open {#default-open}
+
+`default-open` opens the drawer once, after the shell mounts in the narrow
+layout. In the wide layout it does nothing you can see, and narrowing the window
+later does not open the drawer. It suits a demo or a test: people rarely want a
+page that starts under its menu. Use `v-model:open` to control the drawer.
 
 ## Server rendering {#server-rendering}
 
@@ -221,6 +249,7 @@ surface carries the provider's `dir`.
 | ----------------- | --------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `breakpoint`      | `GhostNavigationShellBreakpoint`        | `"md"`  | Viewport width from which the layout is wide: `md` (48rem), `lg` (64rem), or a CSS length in `px`, `rem` or `em`.                |
 | `closeOnNavigate` | `boolean`                               | `true`  | Closes the drawer when the user follows a link in it, or goes back or forward in history.                                        |
+| `defaultOpen`     | `boolean`                               | `false` | Initial state of the drawer when `open` is omitted. The wide layout has no drawer and resets it.                                 |
 | `messages`        | `Partial<GhostNavigationShellMessages>` | —       | Built-in text of the shell's parts. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults. |
 | `open`            | `boolean`                               | —       | Controlled state of the drawer. Omit for uncontrolled mode.                                                                      |
 

@@ -60,8 +60,8 @@ inside a nested flagship inherits that flagship. `data-ghost-mode` and
 `prefers-color-scheme`. A theme's `density` default applies only under that
 `data-ghost-theme`.
 
-`startThemeTransition` remains mode-only. Theme switches are
-`setAttribute('data-ghost-theme', name)`.
+To let people switch, set the attribute or use `startThemeTransition`. See
+[switching themes](./switching.md).
 
 To avoid shipping every palette up front, keep the first-paint palette in the
 initial CSS and `import()` the others, including sheets that `defineTheme`

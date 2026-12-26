@@ -1,6 +1,6 @@
+import { at, type ChartIndex } from '@ghostvue/core/chart-parts'
 import { computed, shallowRef, type ComputedRef } from 'vue'
 
-import { at, type ChartIndex } from './chart-model'
 import type {
   LineChartDirection,
   LineChartPoint,

@@ -345,7 +345,7 @@ test.describe('docs example previews', () => {
     await expect(page).toHaveURL(/\/components\/button$/)
 
     const stages = page.locator('.ghost-example__stage')
-    await expect(stages).toHaveCount(9)
+    await expect(stages).toHaveCount(10)
     for (const stage of await stages.all()) {
       await expect(stage.locator(':scope > *').first()).toBeAttached()
     }
@@ -1014,14 +1014,14 @@ test.describe('docs example previews', () => {
       await band.getAttribute('id'),
     )
 
-    // Named inline-size query container around the demo.
+    // The page is no query container: a copied example would miss it.
     const container = await example
       .getByTestId('ghost-example-viewport')
       .evaluate((el) => {
         const style = getComputedStyle(el)
         return { name: style.containerName, type: style.containerType }
       })
-    expect(container).toEqual({ name: 'ghost-demo', type: 'inline-size' })
+    expect(container).toEqual({ name: 'none', type: 'normal' })
 
     // Put the demo into a user-driven state; a remount would lose both.
     const field = example

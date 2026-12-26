@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 
 import {
   expectNoAxeViolations,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundTest,
   waitForExamplePreview,
 } from '../support'
@@ -148,7 +148,7 @@ playgroundTest.describe('GhostSelect keyboard', () => {
   playgroundTest(
     'keeps focus in the open list when the focused option is removed @cross-browser',
     async ({ page, playgroundUrl }) => {
-      await gotoPlayground(page, playgroundUrl)
+      await gotoPlaygroundSection(page, playgroundUrl, 'Select')
       const trigger = page.getByTestId('select-order-trigger')
       const content = page.getByTestId('select-order-content')
       const option = (name: string) =>
@@ -180,7 +180,7 @@ playgroundTest.describe('GhostSelect keyboard', () => {
   playgroundTest(
     'the first arrow key enters a refilled list at its first option @cross-browser',
     async ({ page, playgroundUrl }) => {
-      await gotoPlayground(page, playgroundUrl)
+      await gotoPlaygroundSection(page, playgroundUrl, 'Select')
       const trigger = page.getByTestId('select-order-trigger')
       const content = page.getByTestId('select-order-content')
       const listbox = content.getByRole('listbox')

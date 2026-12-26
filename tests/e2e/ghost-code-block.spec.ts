@@ -10,7 +10,7 @@ import { expectNoAxeViolations } from '../support/axe'
 import { exampleUrl, waitForExamplePreview } from '../support/examples'
 import {
   expect,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundTest as test,
 } from '../support/playground'
 
@@ -492,7 +492,7 @@ test.describe('GhostCodeBlock @component:GhostCodeBlock', () => {
     playgroundUrl,
   }) => {
     await page.setViewportSize({ width: 900, height: 600 })
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'CodeBlock')
     const block = page.getByTestId('code-block-tall')
     const { toggle } = parts(block)
     await toggle.scrollIntoViewIfNeeded()
@@ -509,7 +509,7 @@ test.describe('GhostCodeBlock @component:GhostCodeBlock', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'CodeBlock')
     const block = page.getByTestId('code-block-link')
     const { copy, viewport } = parts(block)
     await expect(block).toHaveAttribute('data-fold', 'collapsed')
@@ -528,7 +528,7 @@ test.describe('GhostCodeBlock @component:GhostCodeBlock', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'CodeBlock')
     const block = page.getByTestId('code-block-rtl')
     const { viewport, copy } = parts(block)
     const header = block.locator(':scope > [data-part="header"]')

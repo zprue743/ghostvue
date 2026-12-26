@@ -7,7 +7,7 @@ import GhostSelectOption from './GhostSelectOption.vue'
 import GhostSelectTrigger from './GhostSelectTrigger.vue'
 import GhostSelectValue from './GhostSelectValue.vue'
 import { useQueryEditorSeed, useQueryRuleEditor } from './query-builder-context'
-import { isQueryListOperator } from './query-builder-model'
+import { isQueryListOperator } from '@ghostvue/core/query'
 
 /*
  * Choice value editor (spec §Composition): a GhostSelect for `is` and

@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-checkbox.manifest.json
   - packages/themes/manifests/ghost-checkbox.manifest.json
@@ -52,7 +52,7 @@ unresolvedQuestions: []
 > back](#rendering-and-customization) as the check lands, and the mixed bar
 > grows from its center.
 
-> **Amendment (proposed 2026-12-26, not approved):** an indicator slot was reviewed and is not
+> **Amendment (approved 2026-12-26, not implemented yet):** an indicator slot was reviewed and is not
 > added. See [Custom marks](#checkbox-custom-marks).
 
 ## Purpose and user problems
@@ -493,10 +493,11 @@ None blocking.
   Field or a later labeled checkbox API can adopt it without a breaking
   change to this control.
 
-## Custom marks (proposed) {#checkbox-custom-marks}
+## Custom marks (approved) {#checkbox-custom-marks}
 
-> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
-> describes what ships today.
+> **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
+> approval only. Everything above describes what ships today.
 
 This records a decision against new API. The request was a slot for the mark, with the checked
 and mixed state.
@@ -520,4 +521,4 @@ The private `--_ghost-checkbox-*` properties of the theme stay private.
 | The example's mark is right when unchecked, checked, mixed and disabled | Mixed looks checked, or a state vanishes in forced colors | Browser and visual baselines on the example, with and without the theme, axe |
 | The checkbox stays one native input                                     | A wrapper appears                                         | Existing tests, unchanged                                                    |
 
-No Changeset and no size. Proposed decision: no slot, one guide example.
+No Changeset and no size. Approved decision: no slot, one guide example.

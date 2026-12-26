@@ -1,11 +1,12 @@
 import { defineConfig, devices } from '@playwright/test'
 
 /**
- * Browser checks for the `@ghostvue/nuxt` SSR fixture (apps/nuxt-fixture).
+ * Browser checks for the `@ghostvue/nuxt` SSR fixture (apps/nuxt-fixture) and
+ * for `@ghostvue/themes/resolver` in a packed Vite application.
  *
- * Kept apart from playwright.config.ts because these specs need the Nuxt
- * fixture build (`pnpm test:nuxt` builds it), not the playground and docs
- * dist that the sharded e2e suite downloads. CI runs them in the
+ * Kept apart from playwright.config.ts because these specs need built packages
+ * and the Nuxt fixture build (`pnpm test:nuxt` builds it), not the playground
+ * and docs dist that the sharded e2e suite downloads. CI runs them in the
  * `nuxt-fixture` job.
  */
 export default defineConfig({

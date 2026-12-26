@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 zprue743 approved the active motion amendment, merged in PR #1015, in a general go-ahead that took the recommended option on open decisions: https://github.com/zprue743/ghostvue/pull/1015.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 zprue743 approved the active motion amendment, merged in PR #1015, in a general go-ahead that took the recommended option on open decisions: https://github.com/zprue743/ghostvue/pull/1015. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-progress.manifest.json
   - packages/themes/manifests/ghost-progress.manifest.json
@@ -39,10 +39,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'The reduced-motion pulse trough (opacity 0.35) leaves accent, neutral, and danger indeterminate fills below 3:1 against the track. Should the existing tones get a higher trough? Separate from the status-tone amendment.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostProgress specification
@@ -53,7 +50,7 @@ unresolvedQuestions:
 > themed `GhostProgress`, for a bar that has a value while work continues, is
 > specified in the [Active motion amendment](#active-motion-amendment).
 
-> **Amendment (proposed for `0.9.0`, not approved):** a ring with text in its
+> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** a ring with text in its
 > middle, and a readable pulse under reduced motion. See
 > [Ring and reduced motion](#progress-0-9-0-amendment).
 
@@ -321,8 +318,8 @@ their interaction feedback is faster. A subtree override of
 
 Under `prefers-reduced-motion: reduce`, the determinate width transition uses
 the token's reduced duration (already ~80ms). Indeterminate translation is
-replaced by an opacity pulse of a full-width fill at
-`--ghost-action-spinner-duration` and `--ghost-action-spinner-opacity`,
+replaced by a full-width, opaque fill with the [`active`](#active-motion-amendment)
+band pulsing over it at `--ghost-action-spinner-duration`,
 matching the spinner so the two do not flicker at different rates. `--ghost-motion-duration-*` is not used for that
 pulse because those tokens collapse to 80ms under reduced motion.
 
@@ -454,9 +451,8 @@ None blocking.
   [`GhostMeter`](/specs/meter).
 - **Circular / vertical.** Deferred. Horizontal track is the smallest complete
   indicator for GHO-90.
-- **Reduced-motion pulse trough for existing tones.** Non-blocking, recorded
-  in the frontmatter. It is a recipe value, not public API or semantics, so it
-  can stay open at approval.
+- **Reduced-motion pulse.** Answered for `0.9.0`: the fill of every tone stays
+  opaque. See [Fix: reduced motion](#progress-reduced-motion).
 
 ## Status tone amendment {#status-tone-amendment}
 
@@ -514,21 +510,9 @@ It takes the color that `GhostBadge` `solid` uses as its fill:
   backgrounds and does not stand out from the track.
 - The thickness and indeterminate translation do not change. The
   indeterminate bar uses the same tone fill.
-- **Reduced-motion pulse.** The pulse lowers the indicator's opacity to
-  `--ghost-action-spinner-opacity` (0.35) at its trough. A status fill at that
-  opacity over the track is only about 1.7 to 2.2:1 in the four
-  flagships, below the 3:1 this amendment requires. For `success` and
-  `warning`, the pulse trough is raised to an opacity of 0.8, so every frame
-  stays at least 3:1. In the four flagships, 3:1 needs at least 0.52 to 0.67,
-  so 0.8 leaves a margin. The value is a private recipe property with a comment
-  that gives this reason, not a new public token. The pulse keeps the same
-  period, easing, and full-opacity peak, so it still pulses in step with
-  `GhostSpinner`.
-- **Existing tones are out of scope.** `accent`, `neutral`, and `danger` keep
-  the current 0.35 trough. At that trough their fills are only about 1.5 to
-  2.1:1 against the track in the four flagships. That is an existing gap, not
-  something this amendment introduces or fixes. It is recorded as a separate
-  non-blocking question in this spec's frontmatter.
+- **Reduced-motion pulse.** Until `0.9.0` the pulse faded the fill itself, to 80%
+  opacity for these two tones and to 35% for the others. The fill of every tone
+  now stays opaque; see [Fix: reduced motion](#progress-reduced-motion).
 - Forced colors are unchanged: the track is `Canvas` and the fill is
   `Highlight` for every tone.
 
@@ -536,10 +520,8 @@ It takes the color that `GhostBadge` `solid` uses as its fill:
 
 Roles, names, value attributes, and focus do not change. The fill is a
 graphical object (WCAG 2.2 SC 1.4.11).
-For `success` and `warning`, this amendment guarantees at least 3:1 against
-the track on every frame, including the trough of the reduced-motion pulse.
-The guarantee does not cover `accent`, `neutral`, or `danger`; see the token
-mapping above.
+Every tone has at least 3:1 against the track on every frame, including the
+middle of the reduced-motion pulse.
 
 #### Status in text {#status-tone-text}
 
@@ -575,9 +557,8 @@ accessible name.
    indicator against the rendered track, in light and dark, for all four
    flagships (default, Calm, Vibrant, Mono), and requires at least 3:1.
    It checks a determinate bar and, under `prefers-reduced-motion: reduce`, an
-   indeterminate bar with the pulse paused at its trough (50% of the cycle).
-   It composites the fill at the computed trough opacity over the track, so a
-   sample taken at the full-opacity peak cannot pass it. `pnpm contrast` keeps
+   indeterminate bar with the pulse paused at the middle of its cycle, with the
+   band composited over the fill. `pnpm contrast` keeps
    the status token pairs passing.
 4. **Distinct tones in Mono.** In Mono, light and dark, a browser check renders
    `neutral`, `success`, `warning`, and `danger` bars side by side and asserts
@@ -712,10 +693,13 @@ Additive for `@ghostvue/themes` (minor Changeset). `@ghostvue/vue` is
 untouched. Removing the prop or hook, changing the default, or adding ARIA to
 the active state requires compatibility review.
 
-## Ring and reduced motion (proposed) {#progress-0-9-0-amendment}
+## Ring and reduced motion {#progress-0-9-0-amendment}
 
 > [!IMPORTANT]
-> **Proposed for `0.9.0`, not approved.** Nothing in this section ships yet, and the text above it stays in force until a maintainer approves this section.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
+> approval only. The text above describes what ships today. Where the two differ, this
+> section replaces it once it ships.
 
 | Request                              | Answer                                                         | Cost                                                                                                      |
 | ------------------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -761,7 +745,7 @@ component.
 </GhostProgress>
 ```
 
-On approval this replaces two statements above: that circular visuals are out of
+Once it ships, this replaces two statements above: that circular visuals are out of
 scope, and that there is no default slot. For the bar, a visible percent still belongs
 next to it.
 

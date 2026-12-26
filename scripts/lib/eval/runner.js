@@ -17,6 +17,10 @@ import {
 import { runAgentTrial } from './providers.js'
 import { resolveEvalTasks, EVAL_TASK_SET_VERSION } from './tasks.js'
 
+const MOCK_NOTICE =
+  'Offline mock results. No model was called: the answers are scripted, so the grading below checks the harness and says nothing about tokens or quality.'
+const LIVE_NOTICE = 'Live provider results.'
+
 const DEFAULT_CONDITIONS = /** @type {const} */ (['docs-only', 'docs+mcp'])
 
 /**
@@ -134,16 +138,11 @@ function sumDimensionCounts(list) {
 /**
  * @param {readonly import('./types.d.ts').EvalCondition[]} conditions
  * @param {readonly import('./types.d.ts').TrialResult[]} trials
- * @returns {import('./types.d.ts').ConditionSummary[]}
+ * @returns {import('./types.d.ts').GradingSummary[]}
  */
-function buildComparisonSummary(conditions, trials) {
+function buildGradingSummary(conditions, trials) {
   return conditions.map((condition) => {
     const group = trials.filter((trial) => trial.condition === condition)
-    const inputTokens = group.reduce((s, t) => s + t.usage.inputTokens, 0)
-    const outputTokens = group.reduce((s, t) => s + t.usage.outputTokens, 0)
-    const costUsd = Number(
-      group.reduce((s, t) => s + t.usage.costUsd, 0).toFixed(8),
-    )
     return {
       condition,
       trialCount: group.length,
@@ -173,11 +172,33 @@ function buildComparisonSummary(conditions, trials) {
         0,
       ),
       visualFailed: group.reduce((s, t) => s + t.grading.visual.failedCount, 0),
+    }
+  })
+}
+
+/**
+ * Grading and token usage of the live trials.
+ *
+ * @param {readonly import('./types.d.ts').EvalCondition[]} conditions
+ * @param {readonly import('./types.d.ts').TrialResult[]} trials
+ * @returns {import('./types.d.ts').ConditionSummary[]}
+ */
+function buildComparisonSummary(conditions, trials) {
+  return buildGradingSummary(conditions, trials).map((summary) => {
+    const group = trials.filter(
+      (trial) => trial.condition === summary.condition,
+    )
+    const inputTokens = group.reduce((s, t) => s + t.usage.inputTokens, 0)
+    const outputTokens = group.reduce((s, t) => s + t.usage.outputTokens, 0)
+    return {
+      ...summary,
       usage: {
         inputTokens,
         outputTokens,
         totalTokens: inputTokens + outputTokens,
-        costUsd,
+        costUsd: Number(
+          group.reduce((s, t) => s + t.usage.costUsd, 0).toFixed(8),
+        ),
       },
     }
   })
@@ -199,28 +220,43 @@ function formatCounts(c) {
  * @returns {string}
  */
 export function renderEvalSummaryMarkdown(report) {
+  const isMock = report.evidence === 'offline-mock'
+  const label = isMock ? 'OFFLINE MOCK' : 'LIVE'
   const lines = [
-    `# GhostVue Agent Eval Run: \`${report.runId}\``,
+    `# GhostVue Agent Eval Run: \`${report.runId}\` (${label})`,
+    '',
+    `> **${label}:** ${report.evidenceNotice}`,
     '',
     `- **Timestamp:** ${report.timestamp}`,
     `- **Task set version:** \`${report.taskSetVersion}\``,
     `- **Provider / model:** \`${report.provider}\` / \`${report.model}\``,
-    `- **Total run budget:** $${report.budget.budgetUsd.toFixed(2)} (worst-case preflight: $${report.preflight.worstCaseTotalUsd.toFixed(4)})`,
-    `- **Actual spend:** $${report.budget.spentUsd.toFixed(6)} (${String(report.budget.totalTokens)} tokens across ${String(report.budget.calls)} call(s))`,
+    ...(isMock
+      ? []
+      : [
+          `- **Total run budget:** $${report.budget.budgetUsd.toFixed(2)} (worst-case preflight: $${report.preflight.worstCaseTotalUsd.toFixed(4)})`,
+          `- **Actual spend:** $${report.budget.spentUsd.toFixed(6)} (${String(report.budget.totalTokens)} tokens across ${String(report.budget.calls)} call(s))`,
+        ]),
     `- **Git revision:** \`${report.environment.gitSha}\`${report.environment.gitDirty ? ' (dirty)' : ''}`,
     `- **MCP asset bundle:** ${report.environment.mcp ? `\`${report.environment.mcp.assetBundleId}\` (v${report.environment.mcp.version})` : 'not connected'}`,
     '',
-    '## Comparison summary (separate dimensions)',
+    isMock
+      ? '## Harness check (separate dimensions)'
+      : '## Comparison summary (separate dimensions)',
     '',
-    '| Condition | Trials | Typecheck | ESLint | Constraints | Build | Behavior | Keyboard | Axe (per-state) | Visual evidence | Spend |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- | ---: |',
+    `| Condition | Trials | Typecheck | ESLint | Constraints | Build | Behavior | Keyboard | Axe (per-state) | Visual evidence |${isMock ? '' : ' Spend |'}`,
+    `| --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- |${isMock ? '' : ' ---: |'}`,
   ]
 
-  for (const row of report.comparisonSummary) {
-    lines.push(
-      `| \`${row.condition}\` | ${String(row.trialCount)} | ${String(row.typecheckPassed)}/${String(row.trialCount)} | ${String(row.eslintPassed)}/${String(row.trialCount)} | ${String(row.constraintsPassed)}/${String(row.trialCount)} | ${String(row.buildPassed)}/${String(row.trialCount)} | ${formatCounts(row.behaviorCounts)} | ${formatCounts(row.keyboardCounts)} | ${formatCounts(row.axeCounts)} | ${String(row.visualCaptured)} captured (unreviewed), ${String(row.visualSkipped)} skipped, ${String(row.visualFailed)} failed | $${row.usage.costUsd.toFixed(6)} |`,
-    )
-  }
+  /** @param {import('./types.d.ts').GradingSummary} row */
+  const gradingCells = (row) =>
+    `| \`${row.condition}\` | ${String(row.trialCount)} | ${String(row.typecheckPassed)}/${String(row.trialCount)} | ${String(row.eslintPassed)}/${String(row.trialCount)} | ${String(row.constraintsPassed)}/${String(row.trialCount)} | ${String(row.buildPassed)}/${String(row.trialCount)} | ${formatCounts(row.behaviorCounts)} | ${formatCounts(row.keyboardCounts)} | ${formatCounts(row.axeCounts)} | ${String(row.visualCaptured)} captured (unreviewed), ${String(row.visualSkipped)} skipped, ${String(row.visualFailed)} failed |`
+
+  lines.push(
+    ...(report.mockSummary ?? []).map(gradingCells),
+    ...report.comparisonSummary.map(
+      (row) => `${gradingCells(row)} $${row.usage.costUsd.toFixed(6)} |`,
+    ),
+  )
 
   lines.push(
     '',
@@ -317,6 +353,10 @@ export async function runEval(options = {}) {
   const runDir = join(baseOutDir, runId)
   await mkdir(runDir, { recursive: true })
 
+  /** @type {import('./types.d.ts').EvalEvidence} */
+  const evidence = provider === 'mock' ? 'offline-mock' : 'live'
+  const ensureBuilt = options.ensureMcpBuilt ?? true
+
   /** @type {Partial<Record<import('./types.d.ts').EvalCondition, import('./mcp-client.d.ts').EvalToolEnvironment>>} */
   const toolEnvs = {}
   /** @type {import('./types.d.ts').TrialResult[]} */
@@ -324,13 +364,15 @@ export async function runEval(options = {}) {
 
   try {
     if (conditions.includes('docs-only')) {
-      toolEnvs['docs-only'] =
-        await createDocsOnlyToolEnvironment(repositoryRoot)
+      toolEnvs['docs-only'] = await createDocsOnlyToolEnvironment({
+        repositoryRoot,
+        ensureBuilt,
+      })
     }
     if (conditions.includes('docs+mcp')) {
       toolEnvs['docs+mcp'] = await createMcpToolEnvironment({
         repositoryRoot,
-        ensureBuilt: options.ensureMcpBuilt ?? true,
+        ensureBuilt,
       })
     }
 
@@ -397,6 +439,7 @@ export async function runEval(options = {}) {
           taskVersion: task.version,
           taskPromptHash: task.promptHash,
           condition,
+          evidence,
           status: outcome.status,
           ...(outcome.error ? { error: outcome.error } : {}),
           toolsAvailable,
@@ -410,12 +453,14 @@ export async function runEval(options = {}) {
 
     /** @type {import('./types.d.ts').EvalRunReport} */
     const report = {
-      schemaVersion: '1.0.0',
+      schemaVersion: '2.0.0',
       runId,
       timestamp,
       taskSetVersion: EVAL_TASK_SET_VERSION,
       provider,
       model,
+      evidence,
+      evidenceNotice: evidence === 'live' ? LIVE_NOTICE : MOCK_NOTICE,
       ...(provider === 'mock'
         ? { mockProfile: options.mockProfile ?? 'comparison' }
         : {}),
@@ -431,7 +476,12 @@ export async function runEval(options = {}) {
       budget: ledger.snapshot(),
       environment,
       trials,
-      comparisonSummary: buildComparisonSummary(conditions, trials),
+      ...(evidence === 'live'
+        ? { comparisonSummary: buildComparisonSummary(conditions, trials) }
+        : {
+            comparisonSummary: [],
+            mockSummary: buildGradingSummary(conditions, trials),
+          }),
     }
 
     const resultsPath = join(runDir, 'results.json')

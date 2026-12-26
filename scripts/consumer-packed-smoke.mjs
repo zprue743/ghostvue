@@ -7,7 +7,7 @@
  *   node scripts/consumer-packed-smoke.mjs --ensure-built
  *   node scripts/consumer-packed-smoke.mjs --only vite --keep <dir>
  *
- * `--only vite` runs only the Vite consumer. `--keep <dir>` (which requires
+ * `--only vite` runs only the server and Vite consumers. `--keep <dir>` (which requires
  * `--only vite`) packs and installs into `<dir>` instead of a scratch
  * directory and leaves it in place, passing or failing, so fixture edits can
  * be rebuilt and mounted there without packing or installing again; see
@@ -17,7 +17,11 @@
  * with npm into scratch projects outside the monorepo (no workspace links or
  * aliases), copied from `tests/fixtures/consumer-packed/`:
  *
- * 1. `@ghostvue/vue` + `@ghostvue/themes`: a Vite + Vue app with themed
+ * 1. `@ghostvue/core`: a server project that installs only this tarball, with
+ *    no Vue in `node_modules` (ADR 0016). The lowest supported Node version
+ *    imports every entry point and answers a set of queries, and a TypeScript
+ *    file compiles without the DOM library or `skipLibCheck`.
+ * 2. `@ghostvue/vue` + `@ghostvue/themes`: a Vite + Vue app with themed
  *    Field, Input, Select, Dialog, Drawer, and Toast, plus the 0.2.0 form
  *    additions (CheckboxGroup, a bare-`multiple` Select, and the native
  *    fieldset and input group recipes) checked through FormData, set up
@@ -34,11 +38,13 @@
  *    `@ghostvue/themes/define/browser` returns the same themes, and is built
  *    with full palette sheets and with `palettes/shared.css` plus difference
  *    sheets (ADR 0008 shared palette sheet) for one, four, and eight palettes;
- *    each size is printed.
- * 2. `@ghostvue/nuxt`: a Nuxt app that uses only module auto-imports. The
+ *    each size is printed. The packed `@ghostvue/vue` must also export every
+ *    name in the committed registries, answer the server's queries the same
+ *    way, and share its functions with `@ghostvue/core`.
+ * 3. `@ghostvue/nuxt`: a Nuxt app that uses only module auto-imports. The
  *    headless default is built and server-rendered; the themed opt-in is
  *    prepared and must resolve tags to `@ghostvue/themes`.
- * 3. `@ghostvue/eslint-plugin`: ESLint flags an invalid `Ghost*` usage with
+ * 4. `@ghostvue/eslint-plugin`: ESLint flags an invalid `Ghost*` usage with
  *    every rule and passes a valid one.
  *
  * `@ghostvue/mcp` has its own packed check, `pnpm mcp:packed`, which starts
@@ -66,6 +72,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
   componentRecipeCssProblems,
+  coreConsumerProblems,
   consumerDependencyPins,
   cssTransferSize,
   eslintConsumerProblems,
@@ -75,6 +82,7 @@ import {
   nuxtPageProblems,
   optInBuildCssProblems,
   paletteGenerationProblems,
+  registryExportNames,
   sharedPaletteBuildCssProblems,
   themedBuildCssProblems,
   viteAppMountProblems,
@@ -91,6 +99,7 @@ const fixtures = join(root, 'tests', 'fixtures', 'consumer-packed')
 
 /** Files `pnpm build` emits that the packed consumers load. */
 const builtArtifactMarkers = [
+  'packages/core/dist/query.js',
   'packages/vue/dist/ghostvue.js',
   'packages/themes/dist/index.js',
   'packages/nuxt/dist/index.js',
@@ -103,7 +112,7 @@ const viteAppFixture = 'vite-app'
  * @typedef {object} ConsumerPackedOptions
  * @property {boolean} ensureBuilt Build the workspace first when artifacts are
  *   missing.
- * @property {'vite' | null} only Run just this consumer; null runs all three.
+ * @property {'vite' | null} only Run just this consumer; null runs all of them.
  * @property {string | null} keep Absolute directory to install into and leave
  *   in place; null installs into a scratch directory that is removed.
  */
@@ -302,6 +311,180 @@ function mountViteVariant(app, args) {
   return JSON.parse(output.trim().split('\n').pop() ?? '')
 }
 
+/**
+ * A Node binary of the lowest version the workspace supports, installed from
+ * npm. Platforms without that package use the running Node.
+ *
+ * @param {string} temporary
+ */
+async function lowestSupportedNode(temporary) {
+  const { engines } = JSON.parse(
+    await readFile(join(root, 'package.json'), 'utf8'),
+  )
+  const version = /\d+\.\d+\.\d+/.exec(engines.node)?.[0]
+  const name = { 'linux-x64': 'node-linux-x64', 'win32-x64': 'node-win-x64' }[
+    `${process.platform}-${process.arch}`
+  ]
+  if (!version || !name) return process.execPath
+  const directory = join(temporary, 'lowest-node')
+  await mkdir(directory)
+  await writeFile(join(directory, 'package.json'), '{ "private": true }\n')
+  execPackageManagerSync(
+    'npm',
+    ['install', '--no-audit', '--no-fund', `${name}@${version}`],
+    { cwd: directory, stdio: 'pipe' },
+  )
+  return join(
+    directory,
+    'node_modules',
+    name,
+    'bin',
+    process.platform === 'win32' ? 'node.exe' : 'node',
+  )
+}
+
+/**
+ * @param {string} temporary
+ * @param {Record<string, string>} tarballs
+ * @returns {Promise<string>} What the packed query functions answered.
+ */
+async function checkCoreConsumer(temporary, tarballs) {
+  const app = await installConsumer(temporary, 'core', {
+    '@ghostvue/core': `file:${tarballs['@ghostvue/core']}`,
+  })
+  const modules = join(app, 'node_modules')
+  const installed = (await readdir(modules, { recursive: true })).map((path) =>
+    path.replaceAll('\\', '/'),
+  )
+  const manifest = JSON.parse(
+    await readFile(join(modules, '@ghostvue/core/package.json'), 'utf8'),
+  )
+  const entries = Object.entries(manifest.exports)
+    .filter(([, target]) => typeof target === 'object')
+    .map(([subpath]) => `@ghostvue/core${subpath.slice(1)}`)
+  assertNoProblems(
+    'The packed @ghostvue/core consumer is wrong',
+    coreConsumerProblems({ installed, entries }),
+  )
+
+  const node = await lowestSupportedNode(temporary)
+  /** @param {string[]} args */
+  const run = (args) =>
+    execFileSync(node, args, { cwd: app, encoding: 'utf8' }).trim()
+  run([
+    '--input-type=module',
+    '--eval',
+    entries.map((entry) => `await import('${entry}')`).join('\n'),
+  ])
+  const answers = run(['query-cases.mjs', '@ghostvue/core/query'])
+  runTypeScript(app)
+  console.log(
+    `Server consumer: @ghostvue/core installed alone without Vue; Node ${run(['--version'])} imported ${entries.join(', ')} and answered the query cases; TypeScript compiled without the DOM library or skipLibCheck.`,
+  )
+  return answers
+}
+
+/**
+ * Compile a consumer project with the workspace's TypeScript, so the server
+ * consumer keeps nothing but `@ghostvue/core` in its `node_modules`.
+ *
+ * @param {string} cwd
+ */
+function runTypeScript(cwd) {
+  try {
+    execFileSync(
+      process.execPath,
+      [join(root, 'node_modules/typescript/bin/tsc'), '-p', cwd],
+      { cwd, encoding: 'utf8', stdio: 'pipe' },
+    )
+  } catch (error) {
+    const { stdout } = /** @type {{ stdout?: string }} */ (error)
+    throw new Error(`TypeScript rejected ${cwd}:\n${String(stdout)}`, {
+      cause: error,
+    })
+  }
+}
+
+/**
+ * `@ghostvue/vue` depends on `@ghostvue/core` but keeps its own export list
+ * (ADR 0016, check 6).
+ *
+ * @param {string} app Installed Vite consumer.
+ * @param {string} serverAnswers
+ */
+async function checkVueExports(app, serverAnswers) {
+  const registryDirectory = join(root, 'packages/vue/registry')
+  const barrels = await Promise.all(
+    (await readdir(registryDirectory))
+      .filter((file) => file.endsWith('.registry.json'))
+      .map(async (file) => {
+        const registry = JSON.parse(
+          await readFile(join(registryDirectory, file), 'utf8'),
+        )
+        return /** @type {string[]} */ (registry.vueBarrel ?? [])
+      }),
+  )
+  const { values, types } = registryExportNames(barrels.flat())
+  const script = `
+import * as vue from '@ghostvue/vue'
+import * as query from '@ghostvue/core/query'
+console.log(JSON.stringify({
+  exported: Object.keys(vue),
+  copied: Object.keys(vue).filter((name) => name in query && vue[name] !== query[name]),
+}))`
+  const { exported, copied } = JSON.parse(
+    execFileSync(process.execPath, ['--input-type=module', '--eval', script], {
+      cwd: app,
+      encoding: 'utf8',
+    }),
+  )
+  const missing = values.filter((name) => !exported.includes(name))
+  assertNoProblems('The packed @ghostvue/vue exports are wrong', [
+    ...missing.map((name) => `${name} is missing`),
+    ...copied.map(
+      (/** @type {string} */ name) => `${name} is a copy of the engine's`,
+    ),
+  ])
+
+  const project = join(app, 'type-exports')
+  await mkdir(project)
+  await writeFile(
+    join(project, 'index.ts'),
+    `import type {\n${types.map((name) => `  ${name},`).join('\n')}\n} from '@ghostvue/vue'\n`,
+  )
+  await writeFile(
+    join(project, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: {
+        module: 'ESNext',
+        moduleResolution: 'Bundler',
+        noEmit: true,
+        skipLibCheck: true,
+        types: [],
+      },
+    }),
+  )
+  runTypeScript(project)
+
+  await cp(
+    join(fixtures, 'core', 'query-cases.mjs'),
+    join(app, 'query-cases.mjs'),
+  )
+  const answers = execFileSync(
+    process.execPath,
+    ['query-cases.mjs', '@ghostvue/vue'],
+    { cwd: app, encoding: 'utf8' },
+  ).trim()
+  if (answers !== serverAnswers) {
+    throw new Error(
+      `@ghostvue/vue and @ghostvue/core/query answer differently:\n${answers}\n${serverAnswers}`,
+    )
+  }
+  console.log(
+    `Packed @ghostvue/vue: all ${String(values.length)} values and ${String(types.length)} types in the registries are exported; the query functions are the same objects as in @ghostvue/core and give the server's answers.`,
+  )
+}
+
 /** @param {{ minifiedBytes: number, gzipBytes: number }} size */
 function formatCssSize({ minifiedBytes, gzipBytes }) {
   const kb = (/** @type {number} */ bytes) => `${(bytes / 1000).toFixed(1)} KB`
@@ -444,9 +627,12 @@ async function checkSharedPalettePages(app) {
  * @param {string} temporary
  * @param {Record<string, string>} tarballs
  * @param {Record<string, string>} pins
+ * @param {string} serverAnswers
  */
-async function checkViteApp(temporary, tarballs, pins) {
+async function checkViteApp(temporary, tarballs, pins, serverAnswers) {
   const app = await installConsumer(temporary, viteAppFixture, {
+    // On npm this arrives with `@ghostvue/vue`.
+    '@ghostvue/core': `file:${tarballs['@ghostvue/core']}`,
     '@ghostvue/vue': `file:${tarballs['@ghostvue/vue']}`,
     '@ghostvue/themes': `file:${tarballs['@ghostvue/themes']}`,
     vue: pins.vue,
@@ -517,6 +703,7 @@ async function checkViteApp(temporary, tarballs, pins) {
     `CSS size, opt-in calm.css + base.css + 4 recipes: ${formatCssSize(optInSize)}`,
   )
   await checkSharedPalettePages(app)
+  await checkVueExports(app, serverAnswers)
 }
 
 /**
@@ -592,6 +779,7 @@ async function checkNuxtApp(temporary, tarballs, pins) {
     temporary,
     'nuxt-app',
     {
+      '@ghostvue/core': `file:${tarballs['@ghostvue/core']}`,
       '@ghostvue/nuxt': `file:${tarballs['@ghostvue/nuxt']}`,
       '@ghostvue/vue': `file:${tarballs['@ghostvue/vue']}`,
       '@ghostvue/themes': `file:${tarballs['@ghostvue/themes']}`,
@@ -737,10 +925,11 @@ async function main(argv) {
     )
     const pins = await consumerDependencyPins(root)
 
-    await checkViteApp(temporary, tarballs, pins)
+    const serverAnswers = await checkCoreConsumer(temporary, tarballs)
+    await checkViteApp(temporary, tarballs, pins, serverAnswers)
     if (options.only === 'vite') {
       console.log(
-        'Packed Vite consumer smoke passed; Nuxt and ESLint consumers skipped. Nothing was published.',
+        'Packed server and Vite consumer smoke passed; Nuxt and ESLint consumers skipped. Nothing was published.',
       )
       return
     }

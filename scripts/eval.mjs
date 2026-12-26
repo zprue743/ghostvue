@@ -80,13 +80,19 @@ try {
   }
 
   const { report, runDir, resultsPath, summaryPath } = await runEval(options)
-  console.log(`Eval run ${report.runId} completed.`)
+  console.log(`Eval run ${report.runId} completed (${report.evidence}).`)
+  console.log(report.evidenceNotice)
   console.log(`Results: ${relative(process.cwd(), resultsPath)}`)
   console.log(`Summary: ${relative(process.cwd(), summaryPath)}`)
   console.log(`Artifacts dir: ${relative(process.cwd(), runDir)}`)
+  const formatGrading = (row) =>
+    `typecheck=${row.typecheckPassed}/${row.trialCount} eslint=${row.eslintPassed}/${row.trialCount} behavior=${row.behaviorCounts.passed}/${row.behaviorCounts.passed + row.behaviorCounts.failed + row.behaviorCounts.skipped + row.behaviorCounts.missing} keyboard=${row.keyboardCounts.passed}/${row.keyboardCounts.passed + row.keyboardCounts.failed + row.keyboardCounts.skipped + row.keyboardCounts.missing} axe-states=${row.axeCounts.passed}/${row.axeCounts.passed + row.axeCounts.failed + row.axeCounts.skipped + row.axeCounts.missing} visual-captured=${row.visualCaptured}`
+  for (const row of report.mockSummary ?? []) {
+    console.log(`  [offline-mock ${row.condition}] ${formatGrading(row)}`)
+  }
   for (const row of report.comparisonSummary) {
     console.log(
-      `  [${row.condition}] typecheck=${row.typecheckPassed}/${row.trialCount} eslint=${row.eslintPassed}/${row.trialCount} behavior=${row.behaviorCounts.passed}/${row.behaviorCounts.passed + row.behaviorCounts.failed + row.behaviorCounts.skipped + row.behaviorCounts.missing} keyboard=${row.keyboardCounts.passed}/${row.keyboardCounts.passed + row.keyboardCounts.failed + row.keyboardCounts.skipped + row.keyboardCounts.missing} axe-states=${row.axeCounts.passed}/${row.axeCounts.passed + row.axeCounts.failed + row.axeCounts.skipped + row.axeCounts.missing} visual-captured=${row.visualCaptured} spend=$${row.usage.costUsd.toFixed(6)}`,
+      `  [${row.condition}] ${formatGrading(row)} spend=$${row.usage.costUsd.toFixed(6)}`,
     )
   }
 } catch (error) {

@@ -242,6 +242,7 @@ function setLayout(value: string | undefined): void {
  * margins, padding, and list styles it relies on.
  */
 .workspace {
+  container: workspace / inline-size;
   display: grid;
   gap: var(--ghost-space-stack-md);
   grid-template-columns: minmax(0, 1fr);
@@ -255,7 +256,7 @@ function setLayout(value: string | undefined): void {
   grid-template-columns: minmax(0, 1fr);
 }
 
-@container ghost-demo (min-width: 34rem) {
+@container workspace (min-width: 34rem) {
   .workspace__header {
     align-items: start;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -400,7 +401,7 @@ function setLayout(value: string | undefined): void {
   justify-self: start;
 }
 
-@container ghost-demo (min-width: 24rem) {
+@container workspace (min-width: 24rem) {
   .workspace__member {
     grid-template-areas: 'avatar person role';
     grid-template-columns: auto minmax(0, 1fr) auto;

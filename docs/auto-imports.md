@@ -30,11 +30,12 @@ imports, so they cannot shadow composables of your own.
 
 Configure the module under the `ghostvue` key.
 
-| Option        | Default      | Effect                                                                                                                   |
-| ------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `components`  | `'headless'` | `'headless'`: tags resolve to `@ghostvue/vue`. `'themed'`: tags resolve to `@ghostvue/themes`. `false`: none.            |
-| `composables` | `true`       | Auto-import the `useGhost*` composables from `@ghostvue/vue`.                                                            |
-| `css`         | `[]`         | Theme stylesheets to inject: any of `'default'`, `'calm'`, `'vibrant'`, `'mono'`, `'tokens'` (`@ghostvue/themes/*.css`). |
+| Option        | Default      | Effect                                                                                                                                                                       |
+| ------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components`  | `'headless'` | `'headless'`: tags resolve to `@ghostvue/vue`. `'themed'`: tags resolve to `@ghostvue/themes`. `false`: none.                                                                |
+| `composables` | `true`       | Auto-import the `useGhost*` composables from `@ghostvue/vue`.                                                                                                                |
+| `css`         | `[]`         | Theme stylesheets to inject: any of `'default'`, `'calm'`, `'vibrant'`, `'mono'`, `'tokens'` (`@ghostvue/themes/*.css`). `'auto'`: [only what the app uses](#nuxt-css-auto). |
+| `theme`       | none         | `{ palette, mode, density }`: [theme attributes](#nuxt-theme) in the server HTML.                                                                                            |
 
 ### Themed components and CSS (opt-in)
 
@@ -51,28 +52,67 @@ export default defineNuxtConfig({
   modules: ['@ghostvue/nuxt'],
   ghostvue: {
     components: 'themed',
-    // The base stylesheet, then the palette.
-    css: ['default', 'calm'],
-  },
-  app: {
-    head: {
-      htmlAttrs: { class: 'ghost-theme', 'data-ghost-theme': 'calm' },
-    },
+    css: 'auto',
+    theme: { palette: 'calm' },
   },
 })
 ```
 
+This loads the palette, the shared base and the recipes of the components you
+use, and puts the theme on `<html>`.
+
+#### `css: 'auto'` {#nuxt-css-auto}
+
+- Each tag brings its own recipe and the recipes it depends on, for example the
+  calendar's for a date picker. Nuxt splits them by page like any other style.
+- The base stylesheet and the palette are on every page, so a page without a
+  themed component still has the right font and background.
+- It needs `components: 'themed'`. Tags with an opt-in recipe, such as
+  `<GhostBoard>`, stay the component from `@ghostvue/vue` and get their recipe
+  too.
+- Without `theme`, the palette is `'default'`.
+- It covers the tags in your templates. If you import a component by name,
+  import it from `@ghostvue/themes/components` and load its recipe yourself. The
+  main entry `@ghostvue/themes` would add `default.css`, which contains every
+  recipe.
+- To load every recipe up front instead, list the stylesheets:
+  `css: ['default', 'calm']` is the base stylesheet with all recipes, then the
+  palette. Keep `'default'` in that list. Nuxt loads each page's styles on
+  demand, so without it a page that uses no themed component keeps the browser's
+  font and background.
+
+#### `theme` {#nuxt-theme}
+
+The module writes the theme on `<html>` in the server response, so the page does
+not flash in other colors:
+
+| Setting   | Attribute             | Values                                       |
+| --------- | --------------------- | -------------------------------------------- |
+| any       | `class="ghost-theme"` |                                              |
+| `palette` | `data-ghost-theme`    | `'default'`, `'calm'`, `'vibrant'`, `'mono'` |
+| `mode`    | `data-ghost-mode`     | `'light'`, `'dark'`                          |
+| `density` | `data-ghost-density`  | `'compact'`, `'comfortable'`, `'spacious'`   |
+
+- Without `mode`, the page follows the visitor's system. Without `density`, it
+  has the palette's own.
+- Classes and attributes you set in `app.head.htmlAttrs` stay. If you set one of
+  these attributes there, your value wins and the module logs a warning.
+- `css` has to load the palette, or the build stops. It may be empty when your app
+  loads its own file. Do that for a palette made with
+  [`defineTheme`](./themes/define-theme.md): load its file and set its attribute
+  in `app.head`.
+- To change the palette or density while the app runs, use Nuxt's `useHead`, and
+  list every palette it can switch to in Nuxt's own `css`.
 - **Keep the theme host on `<html>`.** Dialogs, drawers, menus, tooltips and
   toasts teleport to `<body>`. With `data-ghost-theme` on an element in
   `app.vue`, they lose the palette and render without colors, spacing or
   position.
-- **Keep `class="ghost-theme"`.** It paints the page background, text color and
-  font, and the
+- If you write the attributes yourself, keep `class="ghost-theme"`. It paints the
+  page background, text color and font, and the
   [opt-in recipes](./themes/default.md#recipe-imports), such as the data grid's,
   do nothing without it.
-- **Keep `'default'` in `css`.** Nuxt loads each page's styles on demand, so
-  without it a page that uses no themed component keeps the browser's font and
-  background.
+
+#### Which component a tag is
 
 Resolution is explicit and one layer per tag:
 
@@ -87,8 +127,9 @@ Resolution is explicit and one layer per tag:
 - If your app or a layer also defines a component with the same name (for
   example `components/GhostButton.vue`), Nuxt keeps yours and the module logs a
   warning naming both sources instead of switching silently.
-- Importing a themed wrapper loads the base theme stylesheet, as it does
-  outside Nuxt. `css` adds a flagship or token stylesheet on top. The module
+- Without `css: 'auto'`, a themed tag also loads the base theme stylesheet with
+  every recipe, as `@ghostvue/themes` does outside Nuxt. `css` adds a flagship or
+  token stylesheet on top. The module
   adds `@ghostvue/themes` to `build.transpile` so those CSS imports also work
   during SSR.
 - Opting in without `@ghostvue/themes` installed fails the build with an
@@ -199,10 +240,80 @@ const plan = ref<string | undefined>('team')
   right one. See
   [which import each recipe needs](./themes/default.md#recipe-imports).
 
-## Vite and other bundlers: `unplugin-vue-components`
+## Vite and other bundlers
 
-For non-Nuxt apps, `@ghostvue/vue/resolver` exports `GhostVueResolver()` for
-[`unplugin-vue-components`](https://github.com/unplugin/unplugin-vue-components):
+Outside Nuxt, [`unplugin-vue-components`](https://github.com/unplugin/unplugin-vue-components)
+imports components and
+[`unplugin-auto-import`](https://github.com/unplugin/unplugin-auto-import)
+imports composables. GhostVue has a resolver or preset for each. The plugins
+are optional: install the ones you use.
+
+### Themed components with their CSS {#themed-resolver}
+
+`GhostVueThemesResolver()` imports a component and only the stylesheets it
+needs:
+
+```bash
+pnpm add @ghostvue/vue @ghostvue/themes
+pnpm add -D unplugin-vue-components
+```
+
+```ts
+// vite.config.ts
+import vue from '@vitejs/plugin-vue'
+import Components from 'unplugin-vue-components/vite'
+import { defineConfig } from 'vite'
+import { GhostVueThemesResolver } from '@ghostvue/themes/resolver'
+
+export default defineConfig({
+  plugins: [vue(), Components({ resolvers: [GhostVueThemesResolver()] })],
+})
+```
+
+```ts
+// main.ts: the palette stays your choice
+import '@ghostvue/themes/calm.css'
+```
+
+```html
+<!-- index.html -->
+<html lang="en" class="ghost-theme" data-ghost-theme="calm"></html>
+```
+
+`<GhostDatePicker>` in a template then brings the shared base and the dialog,
+calendar and date picker recipes, in that order.
+
+| Tag                                                                                      | Imported from                 | CSS                                      |
+| ---------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------- |
+| Has a themed component                                                                   | `@ghostvue/themes/components` | Base, the recipes it depends on, its own |
+| Headless only, with an opt-in recipe (board, data grid, Gantt, query builder, scheduler) | `@ghostvue/vue`               | Base, the recipes it depends on, its own |
+| Any other headless component                                                             | `@ghostvue/vue`               | None                                     |
+| Anything else, including your own `Ghost*` components                                    | Not resolved                  | None                                     |
+
+- **Without a palette the components have no colors.** The resolver cannot know
+  which one the page uses, so it never imports one.
+- **Some recipes come along although you may not need them.** `GhostLink` brings
+  the button recipe for `appearance="button"`, because the resolver sees the tag
+  and not its props.
+- **The resolver sees tags in templates.** A component that you import by name, or
+  pass as a value such as `:as="GhostButton"`, gets no CSS from it. Import the
+  recipe yourself:
+
+  ```ts
+  import '@ghostvue/themes/recipes/button.css'
+  ```
+
+- **Moving from `@ghostvue/themes`?** Remove every remaining import from the main
+  entry. A single one loads all recipes again. Import from
+  `@ghostvue/themes/components` instead.
+- **You load `default.css` yourself?** Use `GhostVueThemesResolver({ css: false })`.
+  The five opt-in recipes are not part of `default.css`, so import those you use.
+- Server rendering with Vite needs no extra configuration.
+
+### Headless components {#headless-resolver}
+
+`GhostVueResolver()` from `@ghostvue/vue/resolver` imports the unstyled
+components and no CSS:
 
 ```ts
 // vite.config.ts
@@ -216,14 +327,26 @@ export default defineConfig({
 })
 ```
 
-- It resolves only names that `@ghostvue/vue` exports as components, always to
-  `@ghostvue/vue` (headless). Other names, including your own `Ghost*`
-  components, fall through to the next resolver.
-- It does not auto-import composables or themed wrappers. Import themed
-  components from `@ghostvue/themes` by name.
-- `@ghostvue/vue` declares `unplugin-vue-components` `^32.0.0` as an optional
-  peer, so it is never installed for you; install the plugin yourself. The
-  resolver matches its resolver contract structurally and does not import it.
+It resolves only names that `@ghostvue/vue` exports as components. Other names,
+including your own `Ghost*` components, fall through to the next resolver. Use
+one of the two resolvers: with both, the first in the list wins for every tag.
+
+### Composables {#composables-preset}
+
+`ghostVueImports` is a preset for `unplugin-auto-import` with every public
+`useGhost*` composable, the same set that the Nuxt module registers:
+
+```ts
+// vite.config.ts
+import vue from '@vitejs/plugin-vue'
+import AutoImport from 'unplugin-auto-import/vite'
+import { defineConfig } from 'vite'
+import { ghostVueImports } from '@ghostvue/vue/resolver'
+
+export default defineConfig({
+  plugins: [vue(), AutoImport({ imports: ['vue', ghostVueImports] })],
+})
+```
 
 ## Supported versions
 

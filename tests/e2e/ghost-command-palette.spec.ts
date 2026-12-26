@@ -1,6 +1,10 @@
 import type { Locator, Page } from '@playwright/test'
 
-import { AxeBuilder, waitForExamplePreview } from '../support'
+import {
+  AxeBuilder,
+  waitForExamplePreview,
+  gotoPlaygroundSection,
+} from '../support'
 import { playgroundTest as test, expect } from '../support/playground'
 
 const tag = '@component:GhostCommandPalette'
@@ -383,7 +387,7 @@ test.describe('GhostCommandPalette', { tag }, () => {
     page,
     playgroundUrl,
   }) => {
-    await page.goto(playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'CommandPalette')
     const trigger = page.getByTestId('palette-nested-trigger')
     const content = page.getByTestId('palette-nested-content')
     await trigger.scrollIntoViewIfNeeded()
@@ -421,7 +425,7 @@ test.describe('GhostCommandPalette', { tag }, () => {
     page,
     playgroundUrl,
   }) => {
-    await page.goto(playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'CommandPalette')
     const trigger = page.getByTestId('palette-nonmodal-trigger')
     const content = page.getByTestId('palette-nonmodal-content')
     const after = page.getByTestId('palette-after')

@@ -5,7 +5,7 @@ engineering support:
 
 ```text
 packages/shared    proven framework-neutral low-level utilities
-packages/core      framework-independent behavior and contracts
+packages/core      Vue-free engine that servers and `packages/vue` share
 packages/vue       Vue lifecycle, reactivity, composables, and components
 packages/themes    optional theme and design-token infrastructure
 packages/eslint-plugin  manifest-based ESLint usage rules (Node-only tooling)
@@ -39,7 +39,7 @@ SSR-safe ids and controlled/uncontrolled v-model behavior live in
 [`component-state.md`](./component-state.md) (`useGhostId`,
 `useControllableState`). Overlay Tab traps and APG roving tabindex live in
 [`focus.md`](./focus.md) (`useFocusScope`, `useRovingFocus`). Coded development
-diagnostics (`GHOST0xx`) live in `@ghostvue/vue` and are listed in
+diagnostics (`GHOSTnnn`) live in `@ghostvue/vue` and are listed in
 [`warnings.md`](../warnings.md). They stay in `vue` until a second package
 needs to emit them; `@ghostvue/shared` remains empty until then. Per-component
 public contracts for agents, MCP, codegen, and evals live in
