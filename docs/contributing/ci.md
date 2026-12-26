@@ -178,7 +178,7 @@ The `changes` job classifies pull request diffs via
   that way in `verify-integration`. Setting `RUN_FULL_SCAFFOLD_VERIFY=1`
   instead runs one full nested `pnpm verify` over that copy, one stage at a
   time, and prints each stage's duration, so a failure or timeout names the
-  stage. CI runs this full check in its own `verify-scaffold` job (35-minute
+  stage. CI runs this full check in its own `verify-scaffold` job (45-minute
   timeout) on scaffolding changes and the weekly `CI` schedule, so a slow
   nested stage cannot time out `verify-integration`. `verify` requires
   `verify-scaffold` to pass when it runs and accepts it as skipped otherwise.
