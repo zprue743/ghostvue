@@ -21,6 +21,9 @@
     "export { GhostTreeSelectContent } from './ghost-tree-select-content'",
     "export {\n  GhostTreeSelect,\n  GhostTreeSelectValue,\n  type GhostTreeSelectContentProps,\n  type GhostTreeSelectExposed,\n  type GhostTreeSelectItem,\n  type GhostTreeSelectItemOf,\n  type GhostTreeSelectItemSlotProps,\n  type GhostTreeSelectMessages,\n  type GhostTreeSelectPartExposed,\n  type GhostTreeSelectProps,\n  type GhostTreeSelectSlots,\n  type GhostTreeSelectTriggerElement,\n  type GhostTreeSelectTriggerProps,\n  type GhostTreeSelectValueSlotProps,\n} from '@ghostvue/vue'"
   ],
+  "themes": {
+    "shared": ["GhostTreeSelect", "GhostTreeSelectValue"]
+  },
   "examples": [
     {
       "id": "tree-select/category-field",

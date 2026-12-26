@@ -22,6 +22,9 @@
     "export { GhostColorPickerPanel } from './ghost-color-picker-panel'",
     "export {\n  GhostColorPicker,\n  type GhostColorPickerContentProps,\n  type GhostColorPickerExposed,\n  type GhostColorPickerMessages,\n  type GhostColorPickerPartExposed,\n  type GhostColorPickerProps,\n  type GhostColorPickerSwatch,\n  type GhostColorPickerTriggerElement,\n  type GhostColorPickerTriggerProps,\n  type GhostColorPickerTriggerSlotProps,\n} from '@ghostvue/vue'"
   ],
+  "themes": {
+    "shared": ["GhostColorPicker"]
+  },
   "examples": [
     {
       "id": "color-picker/brand-color",

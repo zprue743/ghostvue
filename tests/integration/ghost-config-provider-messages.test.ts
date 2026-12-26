@@ -267,6 +267,7 @@ const rows: Record<Family, Row> = {
       ),
     member: 'listLabel',
     fallback: 'Suggestions',
+  },
   promptComposer: {
     render: (part, props) =>
       h(part('GhostPromptComposer'), props, () => [

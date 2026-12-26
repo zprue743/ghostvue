@@ -1085,6 +1085,38 @@ GhostTransfer received more than one item with the value "{value}" and shows onl
 
 Related: [./components/transfer.md#items](./components/transfer.md#items)
 
+## GHOST195
+
+**Warning:** GhostMentionInput received its own value
+
+GhostMentionInput ignores {props}. The text belongs to GhostMention: put v-model or defaultValue there.
+
+Related: [./components/mention.md#text](./components/mention.md#text)
+
+## GHOST196
+
+**Warning:** Repeated GhostTreeSelect item value
+
+GhostTreeSelect found more than one item with the value "{value}" and shows only the first. Values must be unique in the whole tree, so use a path when an item appears under several parents.
+
+Related: [./components/tree-select.md#items](./components/tree-select.md#items)
+
+## GHOST197
+
+**Warning:** GhostColorPicker value is not a hex color
+
+GhostColorPicker shows no color for the value {value}. It takes hex colors with 3, 4, 6 or 8 digits, such as "#1d4ed8", or null.
+
+Related: [./components/color-picker.md#values](./components/color-picker.md#values)
+
+## GHOST198
+
+**Warning:** GhostColorPicker swatch is not a hex color
+
+GhostColorPicker left out the swatch "{label}", because {value} is not a hex color such as "#1d4ed8".
+
+Related: [./components/color-picker.md#swatches](./components/color-picker.md#swatches)
+
 <!-- Reserved range GHOST210–GHOST229: Layout and feedback components -->
 
 ## GHOST210
@@ -1160,28 +1192,4 @@ These numbers remain reserved and must not be reassigned.
 ### GHOST125
 
 Versions before 0.9.0 log it for a label attribute on GhostField, which had no label prop. Put the text in a GhostFieldLabel there, or update.
-
-## GHOST196
-
-**Warning:** Repeated GhostTreeSelect item value
-
-GhostTreeSelect found more than one item with the value "{value}" and shows only the first. Values must be unique in the whole tree, so use a path when an item appears under several parents.
-
-Related: [./components/tree-select.md#items](./components/tree-select.md#items)
-
-## GHOST197
-
-**Warning:** GhostColorPicker value is not a hex color
-
-GhostColorPicker shows no color for the value {value}. It takes hex colors with 3, 4, 6 or 8 digits, such as "#1d4ed8", or null.
-
-Related: [./components/color-picker.md#values](./components/color-picker.md#values)
-
-## GHOST198
-
-**Warning:** GhostColorPicker swatch is not a hex color
-
-GhostColorPicker left out the swatch "{label}", because {value} is not a hex color such as "#1d4ed8".
-
-Related: [./components/color-picker.md#swatches](./components/color-picker.md#swatches)
 

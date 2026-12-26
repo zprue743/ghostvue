@@ -22,6 +22,9 @@
     "export { GhostMentionContent } from './ghost-mention-content'",
     "export {\n  GhostMention,\n  GhostMentionEmpty,\n  GhostMentionOption,\n  type GhostMentionContentExposed,\n  type GhostMentionContentProps,\n  type GhostMentionExposed,\n  type GhostMentionField,\n  type GhostMentionInputExposed,\n  type GhostMentionInputProps,\n  type GhostMentionMessages,\n  type GhostMentionOptionExposed,\n  type GhostMentionOptionProps,\n  type GhostMentionOptionSlotProps,\n  type GhostMentionProps,\n  type GhostMentionSearch,\n  type GhostMentionSelection,\n  type GhostMentionSlotProps,\n  type GhostMentionTrigger,\n} from '@ghostvue/vue'"
   ],
+  "themes": {
+    "shared": ["GhostMention", "GhostMentionOption", "GhostMentionEmpty"]
+  },
   "examples": [
     {
       "id": "mention/comment-box",
