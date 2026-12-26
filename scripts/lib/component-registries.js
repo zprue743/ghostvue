@@ -4,7 +4,7 @@
  * component index from packages/{vue,themes}/manifests.
  */
 import { createHash } from 'node:crypto'
-import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { join, posix } from 'node:path'
 
 import { format, resolveConfig } from 'prettier'
@@ -1221,7 +1221,7 @@ async function syncThemesCoverageTable({ repositoryRoot, coverage, write }) {
     filepath: path,
   })
   if (write) {
-    if (formatted !== source) await writeFile(path, formatted)
+    if (formatted !== source) await replaceFile(path, formatted)
     return []
   }
   return [
