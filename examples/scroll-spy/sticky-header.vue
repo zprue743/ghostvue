@@ -110,6 +110,7 @@ const panel = ref<HTMLElement | null>(null)
 </template>
 
 <style scoped>
+/* The layout below follows the width of this box, not of the window. */
 .guide-frame {
   container: guide-frame / inline-size;
 }
