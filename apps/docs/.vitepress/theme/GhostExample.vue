@@ -27,7 +27,8 @@ const props = defineProps<{
    * The example's catalog entry. The docs markdown pipeline writes it on the
    * tag, so that pages do not load the catalog; see `bindExampleMeta`.
    */
-  meta?: Pick<GhostExampleDefinition, 'title' | 'description' | 'layer'>
+  meta?:
+    Pick<GhostExampleDefinition, 'title' | 'description' | 'layer'> | undefined
 }>()
 
 const slots = defineSlots<{
