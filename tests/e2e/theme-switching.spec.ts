@@ -198,6 +198,20 @@ test('the theme settings example applies, remembers and resets a choice', async 
   playgroundUrl,
 }) => {
   const id = 'segmented-control/theme-settings'
+  // A visit restores the choice without a crossfade of the page.
+  await page.addInitScript(() => {
+    const counter = window as unknown as { crossfades: number }
+    counter.crossfades = 0
+    const start = document.startViewTransition.bind(document)
+    document.startViewTransition = (update) => {
+      counter.crossfades += 1
+      return start(update)
+    }
+  })
+  const crossfades = () =>
+    page.evaluate(
+      () => (window as unknown as { crossfades: number }).crossfades,
+    )
   await waitForExamplePreview(page, playgroundUrl, id)
   const card = page.getByRole('region', { name: 'Appearance' })
   const read = () =>
@@ -213,6 +227,7 @@ test('the theme settings example applies, remembers and resets a choice', async 
       .click()
 
   await expect.poll(read).toEqual(['default', null, null])
+  expect(await crossfades()).toBe(0)
   await pick('Palette', 'Calm')
   await pick('Mode', 'Dark')
   await pick('Density', 'Compact')
@@ -222,7 +237,9 @@ test('the theme settings example applies, remembers and resets a choice', async 
 
   await waitForExamplePreview(page, playgroundUrl, id)
   await expect.poll(read).toEqual(['calm', null, 'compact'])
+  expect(await crossfades()).toBe(0)
 
   await card.getByRole('button', { name: 'Reset' }).click()
   await expect.poll(read).toEqual(['default', null, null])
+  expect(await crossfades()).toBe(1)
 })

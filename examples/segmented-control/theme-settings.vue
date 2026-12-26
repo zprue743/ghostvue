@@ -41,21 +41,20 @@ const defaults: Choice = { theme: 'default', mode: 'auto', density: 'auto' }
 const choice = ref<Choice>({ ...defaults })
 
 // This demo styles one card. In your app, use `document.documentElement`.
-const host = useTemplateRef('host')
+const host = useTemplateRef<HTMLElement>('host')
 
-function apply(): void {
-  const { theme, mode, density } = choice.value
-  if (!host.value) return
-  void startThemeTransition(host.value, {
+/** The attributes of a choice. `null` removes one. */
+function toTarget({ theme, mode, density }: Choice) {
+  return {
     theme,
     mode: mode === 'auto' ? null : mode,
     density: density === 'auto' ? null : density,
-  })
+  }
 }
 
 function change(next: Partial<Choice>): void {
   choice.value = { ...choice.value, ...next }
-  apply()
+  if (host.value) void startThemeTransition(host.value, toTarget(choice.value))
   try {
     localStorage.setItem(storageKey, JSON.stringify(choice.value))
   } catch {
@@ -81,8 +80,11 @@ function readStored(): Partial<Choice> {
 
 onMounted(() => {
   choice.value = { ...defaults, ...readStored() }
-  // Only for the card: your app's inline script sets these before first paint.
-  apply()
+  // Only for the card, and without a crossfade: your app's inline script sets
+  // these attributes before the first paint.
+  for (const [key, value] of Object.entries(toTarget(choice.value))) {
+    if (value) host.value?.setAttribute(`data-ghost-${key}`, value)
+  }
 })
 </script>
 
