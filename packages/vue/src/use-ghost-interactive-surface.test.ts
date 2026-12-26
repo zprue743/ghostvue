@@ -110,6 +110,8 @@ describe('useGhostInteractiveSurface', () => {
     expect(rootProps.value['data-state']).toBe('tracking')
     expect(element.style.getPropertyValue('--ghost-pointer-x')).toBe('40px')
     expect(element.style.getPropertyValue('--ghost-pointer-y')).toBe('25px')
+    expect(element.style.getPropertyValue('--ghost-pointer-nx')).toBe('-0.3')
+    expect(element.style.getPropertyValue('--ghost-pointer-ny')).toBe('-0.25')
 
     element.dispatchEvent(new PointerEvent('pointerleave'))
     await nextTick()
