@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, reactive, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 import { waitForFormResetDeferral } from './form-reset'
@@ -239,6 +239,30 @@ describe('GhostTransfer', () => {
     await wrapper.setProps({ items: ITEMS, modelValue: [] })
     await settle()
     expect(marked('source')).toEqual(['d'])
+  })
+
+  it('drops the mark of an item that is disabled in place', async () => {
+    const items = reactive<GhostTransferItem[]>(
+      ITEMS.map((item) => ({ ...item })),
+    )
+    const wrapper = render({ items })
+    await mark('source', 'a')
+    await mark('source', 'b')
+    Object.assign(items[0] as GhostTransferItem, { disabled: true })
+    await settle()
+    expect(marked('source')).toEqual(['b'])
+    expect(button('add')?.textContent.trim()).toBe('Add 1 selected')
+    await move('add')
+    expect(wrapper.emitted('update:modelValue')).toEqual([[['b']]])
+  })
+
+  it('does not move a focused item that is disabled', async () => {
+    const items = ITEMS.map((item) => ({ ...item, disabled: item.value < 'c' }))
+    render({ items })
+    await press(options('source')[0], 'Enter')
+    expect(values('target')).toEqual([])
+    await press(options('source')[2], 'Enter')
+    expect(values('target')).toEqual(['c'])
   })
 
   it('keeps a disabled item on its side and in the form', async () => {
