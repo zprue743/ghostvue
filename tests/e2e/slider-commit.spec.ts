@@ -180,6 +180,8 @@ for (const dir of ['ltr', 'rtl'] as const) {
       (await new AxeBuilder({ page }).include('.storage').analyze()).violations,
     ).toEqual([])
 
+    // The bubbles also show on hover, so take the mouse off the sliders.
+    await page.mouse.move(0, 0)
     const hours = await waitForExamplePreview(
       page,
       playgroundUrl,
