@@ -15,10 +15,16 @@ function mountWords(before: string, after: string) {
   })
 }
 
+/** What each line holds: its text, and its elements as HTML. */
 const texts = (wrapper: ReturnType<typeof mountWords>) =>
-  wrapper
-    .findAll('[data-part="text"]')
-    .map((line) => line.element.innerHTML.replace(/<!--.*?-->/g, ''))
+  wrapper.findAll('[data-part="text"]').map((line) =>
+    [...line.element.childNodes]
+      .filter((node) => node.nodeType !== Node.COMMENT_NODE)
+      .map((node) =>
+        node instanceof Element ? node.outerHTML : node.nodeValue,
+      )
+      .join(''),
+  )
 
 describe('GhostDiffWords', () => {
   it('marks the changed words of a changed line and nothing else', () => {
