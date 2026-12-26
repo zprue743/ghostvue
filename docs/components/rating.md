@@ -78,7 +78,7 @@ most one decimal and does not format digits for the locale.
 | Key                        | Result                                                                      |
 | -------------------------- | --------------------------------------------------------------------------- |
 | `Tab` / `Shift+Tab`        | Enters and leaves the group, which is one stop                              |
-| `ArrowDown` / `ArrowUp`    | Chooses the next or previous step, and wraps                                |
+| `ArrowDown` / `ArrowUp`    | Chooses the next or previous step. Chrome and Firefox wrap, Safari stops    |
 | `ArrowRight` / `ArrowLeft` | The same. Right to left, Chrome and Firefox mirror them and Safari does not |
 | `Space`                    | Chooses the focused step. With `clearable`, clears the chosen one           |
 | `Delete` / `Backspace`     | With `clearable`, clears the score                                          |

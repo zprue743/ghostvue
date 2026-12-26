@@ -32,6 +32,17 @@ const submitted = (page: Page): Promise<string[]> =>
       new FormData(form as HTMLFormElement).getAll('report').map(String),
     )
 
+/**
+ * The list takes Cmd on Apple platforms. Playwright's WebKit calls itself a Mac
+ * on every system, so `ControlOrMeta` would press the wrong key there.
+ */
+const pressSelectAll = async (page: Page): Promise<void> => {
+  const isApple = await page.evaluate(() =>
+    /Mac|iPhone|iPad/.test(navigator.userAgent),
+  )
+  await page.keyboard.press(isApple ? 'Meta+a' : 'Control+a')
+}
+
 test.describe('GhostTransfer @component:GhostTransfer', () => {
   test('marks move both ways with Enter, and the form submits the result @cross-browser', async ({
     page,
@@ -74,7 +85,7 @@ test.describe('GhostTransfer @component:GhostTransfer', () => {
     await expect(option(included, 'Support tickets')).toBeFocused()
     expect(await submitted(page)).toEqual(['sales', 'support', 'revenue'])
 
-    await page.keyboard.press('ControlOrMeta+a')
+    await pressSelectAll(page)
     await page.keyboard.press('Enter')
     await expect(included).toBeFocused()
     expect(await submitted(page)).toEqual([])
@@ -100,7 +111,7 @@ test.describe('GhostTransfer @component:GhostTransfer', () => {
 
     // The disabled permission is granted and stays.
     await option(granted, 'Comment').focus()
-    await page.keyboard.press('ControlOrMeta+a')
+    await pressSelectAll(page)
     await expect(remove).toHaveAccessibleName('Remove 1 selected')
     await remove.focus()
     await page.keyboard.press('Space')
@@ -112,7 +123,7 @@ test.describe('GhostTransfer @component:GhostTransfer', () => {
     await expect(granted.getByRole('option')).toHaveCount(1)
 
     await option(available, 'Comment').focus()
-    await page.keyboard.press('ControlOrMeta+a')
+    await pressSelectAll(page)
     await add.focus()
     await page.keyboard.press('Enter')
     await expect(add).toBeFocused()
