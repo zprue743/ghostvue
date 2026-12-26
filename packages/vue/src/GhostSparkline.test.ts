@@ -45,6 +45,15 @@ describe('GhostSparkline', () => {
     wrapper.unmount()
   })
 
+  it('draws a hole in the list as a gap', () => {
+    const values: number[] = [4, 5]
+    values[3] = 6
+    const wrapper = mountTrend({ values })
+    expect(wrapper.findAll('[data-part="line"]')).toHaveLength(1)
+    expect(wrapper.findAll('[data-part="point"]')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
   it.each([[[]], [[null, undefined]]])(
     'names an image without data and draws no line for %j',
     (values) => {

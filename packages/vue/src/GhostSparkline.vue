@@ -54,7 +54,8 @@ const rtl = computed(
 const locale = useConfigLocale(props)
 const messages = useConfigMessages('sparkline', () => props.messages)
 
-const measured = computed(() => props.values.map(measuredValue))
+// `Array.from` also visits the holes of a sparse list, which `map` skips.
+const measured = computed(() => Array.from(props.values, measuredValue))
 const runs = computed(() =>
   sparklineRuns(measured.value, props.valueDomain, rtl.value),
 )
