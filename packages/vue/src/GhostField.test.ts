@@ -786,11 +786,10 @@ describe('GhostField short form', () => {
 
   /** Generated IDs differ between two fields; everything else must not. */
   function markupOf(wrapper: VueWrapper): string {
-    return wrapper
-      .html()
-      .replace(/<!--.*?-->/g, '')
-      .replace(/(ghost-field-[a-z]+)-[\w-]+/g, '$1')
-      .replace(/\s*(<[^>]+>)\s*/g, '$1')
+    const root = (wrapper.element as Element).cloneNode(true) as Element
+    const comments = document.createNodeIterator(root, NodeFilter.SHOW_COMMENT)
+    while (comments.nextNode()) (comments.referenceNode as Comment).remove()
+    return root.outerHTML.replace(/(ghost-field-[a-z]+)-[\w-]+/g, '$1')
   }
 
   it.each([
