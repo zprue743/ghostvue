@@ -86,6 +86,29 @@ describe('GHOST0 production DCE', () => {
     expect(production).not.toMatch(/GHOST0/)
     expect(production).toContain('useControllableState')
   }, 60_000)
+
+  it('leaves a subscription in place without its listeners or texts', async () => {
+    const source = `import { onGhostDiagnostic, useControllableState } from '@ghostvue/vue'
+
+export { useControllableState }
+export const stop = onGhostDiagnostic((diagnostic) => {
+  globalThis.reportDiagnostic(diagnostic.code)
+})
+`
+    const texts = /A component switched from|ghostvue\.dev\/warnings/
+    const collector = /new (?:Set|Map)\(/
+
+    const development = await bundleConsumer('development', source)
+    expect(development).toMatch(texts)
+    expect(development).toMatch(collector)
+
+    const production = await bundleConsumer('production', source)
+    expect(production).toContain('onGhostDiagnostic')
+    expect(production).not.toMatch(texts)
+    expect(production).not.toMatch(collector)
+    expect(production).not.toMatch(/GHOST\d/)
+  }, 60_000)
+
   it('keeps the GhostButton name check out of production', async () => {
     const source = `export { GhostButton } from '@ghostvue/vue'\n`
 
