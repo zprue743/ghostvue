@@ -15,7 +15,8 @@
     border: none;
     box-sizing: border-box;
     flex: none;
-    margin: 0;
+    /* Set by the menu recipes on their own separators. */
+    margin: var(--_ghost-separator-margin, 0);
     padding: 0;
   }
 
