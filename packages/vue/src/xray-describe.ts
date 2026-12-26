@@ -80,7 +80,7 @@ function readTokens(
   element: Element,
 ): Pick<GhostXrayPart, 'tokens' | 'unreadableSheets'> {
   const uses = new Map<string, Omit<GhostXrayToken, 'value'>>()
-  /** Pseudo-element of a use, whose own tokens the element does not have. */
+  /** Pseudo-element of a use, which can have its own value for a token. */
   const pseudos = new Map<string, string>()
   let unreadableSheets = 0
 
@@ -185,7 +185,9 @@ function readTokens(
     const read = (pseudo?: string) =>
       getComputedStyle(element, pseudo).getPropertyValue(name).trim()
     const pseudo = pseudos.get(key)
-    const value = read() || (pseudo ? read(pseudo) : '')
+    // A browser gives no style for some pseudo-elements.
+    const own = pseudo ? read(pseudo) : ''
+    const value = own === '' ? read() : own
     return { name, value: value === '' ? undefined : value, rule }
   })
   tokens.sort((a, b) => a.name.localeCompare(b.name))

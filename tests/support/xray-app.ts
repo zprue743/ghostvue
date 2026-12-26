@@ -75,9 +75,12 @@ const outsidePresses = ref(0)
   &[data-state='open'] {
     border: 1px solid var(--ghost-border-default);
   }
+  --ghost-also-here: 1px;
   &::before {
     --ghost-only-here: 3px;
+    --ghost-also-here: 4px;
     width: var(--ghost-only-here);
+    height: var(--ghost-also-here);
     content: '';
   }
 }
@@ -115,9 +118,9 @@ class XCard extends HTMLElement {
     super()
     const root = this.attachShadow({ mode: 'open' })
     const sheet = new CSSStyleSheet()
-    sheet.replaceSync('p { color: var(--ghost-text-primary); }')
+    sheet.replaceSync('p { color: var(--ghost-text-primary); height: 30px; margin: 0 } div { height: 40px; overflow: auto }')
     root.adoptedStyleSheets = [sheet]
-    root.innerHTML = '<p data-part="body">Card</p>'
+    root.innerHTML = '<div><p data-part="body">Card</p><p>More</p><p>More</p></div>'
   }
 }
 customElements.define('x-card', XCard)

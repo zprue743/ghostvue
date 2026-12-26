@@ -197,8 +197,11 @@ test('shows the tokens that are in use @cross-browser', async ({ page }) => {
         { rule, isMissing: value === undefined },
       ]),
   )
+  // The element has another value for it than its pseudo-element.
+  expect(values(note).get('--ghost-also-here')).toBe('4px')
   const hasScope = await page.evaluate(() => 'CSSScopeRule' in window)
   expect(rules).toEqual({
+    '--ghost-also-here': { rule: '.note::before', isMissing: false },
     '--ghost-border-default': {
       rule: expect.stringMatching(/^\.note\[data-state=["']open["']\]$/),
       isMissing: false,
@@ -221,6 +224,24 @@ test('shows the tokens that are in use @cross-browser', async ({ page }) => {
   await expect(
     panel(page).locator('li', { hasText: '--ghost-not-there' }),
   ).toContainText('missing')
+})
+
+test('follows a part that scrolls in a shadow root @cross-browser', async ({
+  page,
+}) => {
+  await start(page)
+  await page.keyboard.press('Alt+Shift+G')
+  const outline = overlay(page).locator('.part', { hasText: /^body$/ })
+  const height = async () => (await outline.boundingBox())?.height
+  const scrollTo = (top: number) =>
+    page.locator('x-card div').evaluate((scroller, top) => {
+      scroller.scrollTop = top
+    }, top)
+  await expect.poll(height).toBe(30)
+  await scrollTo(10)
+  await expect.poll(height).toBe(20)
+  await scrollTo(50)
+  await expect(outline).toHaveCount(0)
 })
 
 test('says how many stylesheets the browser keeps closed', async ({ page }) => {

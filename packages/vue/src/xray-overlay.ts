@@ -202,7 +202,10 @@ export function showXrayOverlay(options: XrayOverlayOptions): () => void {
   const mutationObserver = new MutationObserver(schedule)
   const observed = new WeakSet<Node>()
 
-  /** Changes in a shadow root do not reach an observer of the document. */
+  /**
+   * Changes in a shadow root do not reach an observer of the document, and
+   * events such as `scroll` do not leave it.
+   */
   function observe(roots: readonly Node[]): void {
     for (const root of roots) {
       if (observed.has(root)) continue
@@ -213,6 +216,10 @@ export function showXrayOverlay(options: XrayOverlayOptions): () => void {
         attributes: true,
         characterData: true,
       })
+      if (root === document) continue
+      for (const type of REDRAW_EVENTS) {
+        root.addEventListener(type, schedule, listen)
+      }
     }
   }
 
