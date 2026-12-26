@@ -11,10 +11,18 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   ciBuildCoveredIntegrationTestFiles,
@@ -52,15 +60,15 @@ function jobNeeds(job: string): string[] {
 
 /** The parts of the Actions `needs` context that ci.yml reads. */
 interface Needs {
-  outputs: Record<string, string>
+  outputs: Record<string, Record<string, string>>
   results: Record<string, JobResult>
 }
 
 function expand(text: string, { outputs, results }: Needs): string {
   return text
     .replace(
-      /needs\.changes\.outputs\.(\w+)/gu,
-      (_, name: string) => `'${outputs[name] ?? ''}'`,
+      /needs\.([\w-]+)\.outputs\.(\w+)/gu,
+      (_, job: string, name: string) => `'${outputs[job]?.[name] ?? ''}'`,
     )
     .replace(
       /needs\.([\w-]+)\.result/gu,
@@ -68,13 +76,17 @@ function expand(text: string, { outputs, results }: Needs): string {
     )
 }
 
-/** Evaluates `&&` conditions of quoted `==` / `!=` comparisons. */
-function evaluate(condition: string, needs: Needs): boolean {
+/**
+ * Evaluates `&&` conditions of quoted `==` / `!=` comparisons. `succeeded` is
+ * what `success()` answers.
+ */
+function evaluate(condition: string, needs: Needs, succeeded = true): boolean {
   return expand(condition, needs)
     .split('&&')
     .map((term) => term.trim())
     .every((term) => {
-      if (term === 'success()') return true
+      if (term === 'success()') return succeeded
+      if (term === '!cancelled()') return true
       const comparison = /^'([^']*)' (==|!=) '([^']*)'$/u.exec(term)
       // Fail on syntax this reader doesn't know instead of guessing.
       if (!comparison) throw new Error(`Unsupported condition: ${term}`)
@@ -87,9 +99,11 @@ interface Change {
   files: string[]
   event?: string
   content?: string
+  /** What the files held before, when that decides the result. */
+  before?: string
 }
 
-function classify({ files, event = 'pull_request', content }: Change) {
+function classify({ files, event = 'pull_request', content, before }: Change) {
   const read = (file: string) =>
     content ??
     (existsSync(resolve(root, file))
@@ -98,13 +112,14 @@ function classify({ files, event = 'pull_request', content }: Change) {
   const result = classifyChangedPaths({
     eventName: event,
     files,
-    readAtBase: read,
+    readAtBase: (file) => before ?? read(file),
     readAtHead: read,
   })
   const outputs = {
     skip_heavy: String(result.skipHeavy),
     run_nuxt: String(result.runNuxt),
     run_cross_browser: String(result.runCrossBrowser),
+    run_browser: String(result.runBrowser),
     run_node24: String(result.runNode24),
     run_full_scaffold: String(result.runFullScaffold),
     e2e_scope: result.e2eScope,
@@ -112,20 +127,38 @@ function classify({ files, event = 'pull_request', content }: Change) {
   return { ...result, outputs }
 }
 
-/** Each job's result when every selected job passes. */
-function passingRun(change: Change): Needs {
-  const { outputs } = classify(change)
-  const results: Record<string, JobResult> = { changes: 'success' }
-  for (const job of jobIds) {
-    const condition = /^ {4}if: (success\(\).*)$/mu.exec(
-      jobBlock(workflow, job),
-    )?.[1]
-    if (!condition) continue
-    results[job] = evaluate(condition, { outputs, results })
-      ? 'success'
-      : 'skipped'
+/** What one job does in a simulated run, instead of passing. */
+interface JobOutcome {
+  result: JobResult
+  outputs?: Record<string, string>
+}
+
+/** Each job's result, when every job that starts passes or ends as given. */
+function simulateRun(
+  change: Change,
+  outcomes: Record<string, JobOutcome> = {},
+): Needs {
+  const needs: Needs = {
+    outputs: { changes: classify(change).outputs },
+    results: { changes: 'success' },
   }
-  return { outputs, results }
+  for (const job of jobIds) {
+    const condition =
+      /^ {4}if: (?:\$\{\{ )?((?:success|!cancelled)\(\).*?)(?: \}\})?$/mu.exec(
+        jobBlock(workflow, job),
+      )?.[1]
+    if (!condition) continue
+    const succeeded = jobNeeds(job).every(
+      (need) => needs.results[need] === 'success',
+    )
+    if (!evaluate(condition, needs, succeeded)) {
+      needs.results[job] = 'skipped'
+      continue
+    }
+    needs.results[job] = outcomes[job]?.result ?? 'success'
+    needs.outputs[job] = outcomes[job]?.outputs ?? {}
+  }
+  return needs
 }
 
 /** Runs the result checks a required job makes before it checks out code. */
@@ -179,6 +212,7 @@ const everyHeavyJob = [
   'verify-unit',
   'verify-integration',
   'verify-build',
+  'bundle-size',
   'build-browser-hosts',
   'browser-shard',
 ]
@@ -232,6 +266,8 @@ const protections: {
     input: 'a prose docs page',
     change: { files: ['docs/philosophy.md'], content: '# Prose\n' },
     jobs: ['docs-check'],
+    // Manifests copy the approval text of a spec page.
+    scripts: { 'docs-check': ['specs:check', 'manifests'] },
   },
   {
     input: 'the agent guide consumers copy from',
@@ -244,7 +280,12 @@ const protections: {
     change: { files: ['tests/fixtures/consumer-packed/vite-app/src/App.vue'] },
     jobs: everyHeavyJob,
     scripts: {
-      'verify-build': ['consumer:packed', 'published-exports', 'exports:check'],
+      'verify-build': [
+        'consumer:packed',
+        'published-exports',
+        'exports:check',
+        'themes:packed',
+      ],
     },
   },
   {
@@ -255,7 +296,10 @@ const protections: {
   },
   {
     input: 'component manifests',
-    change: { files: ['packages/vue/manifests/ghost-button.manifest.json'] },
+    change: {
+      files: ['packages/vue/manifests/ghost-button.manifest.json'],
+      before: '{ "name": "GhostButton", "spec": {} }',
+    },
     jobs: everyHeavyJob,
     scripts: {
       'verify-static': ['manifests', 'specs:check', 'keyboard-evidence'],
@@ -265,7 +309,7 @@ const protections: {
     input: 'bundle budgets',
     change: { files: ['scripts/bundle-size-budgets/button.json'] },
     jobs: everyHeavyJob,
-    scripts: { 'verify-build': ['size'] },
+    scripts: { 'bundle-size': ['size'] },
   },
   {
     input: 'the Nuxt module',
@@ -288,6 +332,18 @@ const protections: {
     change: { files: ['tests/bench/board-model.bench.ts'] },
     jobs: everyHeavyJob,
     scripts: { 'verify-static': ['typecheck:root', 'lint'] },
+  },
+  {
+    input: 'a Vitest file',
+    change: { files: ['tests/integration/component-styling-hooks.test.ts'] },
+    jobs: everyHeavyJob.filter((job) => job !== 'browser-shard'),
+    scripts: { 'build-browser-hosts': ['docs:links'] },
+  },
+  {
+    input: 'a helper that Vitest files share',
+    change: { files: ['tests/support/shared-source-files.ts'] },
+    jobs: [...everyHeavyJob, 'browser-cross'],
+    e2eScope: 'full',
   },
   {
     input: 'a docs spec that also runs in Firefox and WebKit',
@@ -322,7 +378,7 @@ describe('required CI checks', () => {
   it.each(protections)(
     'runs and requires the checks for $input',
     ({ change, jobs, scripts: owned = {}, e2eScope }) => {
-      const run = passingRun(change)
+      const run = simulateRun(change)
       expect(requiredChecksPass(run)).toBe(true)
       if (e2eScope) expect(classify(change).e2eScope).toBe(e2eScope)
 
@@ -340,7 +396,7 @@ describe('required CI checks', () => {
   )
 
   it('keeps the prose fast path to the docs check', () => {
-    const { results } = passingRun({
+    const { results } = simulateRun({
       files: ['docs/philosophy.md', 'AGENTS.md'],
       content: '# Prose\n',
     })
@@ -351,7 +407,7 @@ describe('required CI checks', () => {
   it.each(['push', 'merge_group', 'schedule'])(
     'runs every partition on %s, even for a prose change',
     (event) => {
-      const run = passingRun({
+      const run = simulateRun({
         event,
         files: event === 'schedule' ? [] : ['docs/philosophy.md'],
         content: '# Prose\n',
@@ -370,8 +426,156 @@ describe('required CI checks', () => {
     },
   )
 
+  describe('a pull request that only edits Vitest files', () => {
+    const change = {
+      files: [
+        'tests/integration/component-styling-hooks.test.ts',
+        'packages/vue/src/GhostButton.test.ts',
+      ],
+    }
+
+    it('passes without the browser jobs', () => {
+      const run = simulateRun(change)
+      expect(run.results['browser-shard']).toBe('skipped')
+      expect(run.results['browser-cross']).toBe('skipped')
+      expect(requiredChecksPass(run)).toBe(true)
+    })
+
+    it('runs no later step of the browser check', () => {
+      const needs = simulateRun(change)
+      const steps = jobSteps(jobBlock(workflow, 'browser'))
+      const later = steps.slice(
+        steps.findIndex((step) => step.includes('uses: ')),
+      )
+      expect(later.length).toBeGreaterThan(5)
+      for (const step of later) {
+        expect(step).toContain("needs.changes.outputs.run_browser != 'false'")
+      }
+      expect(requiredCheckPasses('browser', needs)).toBe(true)
+    })
+
+    it.each(['failure', 'cancelled'] as const)(
+      'fails when a browser job ends as %s all the same',
+      (result) => {
+        const run = simulateRun(change)
+        for (const job of ['browser-shard', 'browser-cross']) {
+          const needs = { ...run, results: { ...run.results, [job]: result } }
+          expect(requiredCheckPasses('browser', needs), job).toBe(false)
+        }
+      },
+    )
+
+    it('fails when the classifier gave no reason for the skip', () => {
+      const run = simulateRun(change)
+      const outputs = { ...run.outputs['changes'], run_browser: '' }
+      const needs = { ...run, outputs: { changes: outputs } }
+      // The jobs were skipped without a reason, so the check must not pass.
+      expect(requiredCheckPasses('browser', needs)).toBe(false)
+    })
+  })
+
+  describe('a bundle size limit that is exceeded', () => {
+    const change = { files: ['packages/vue/src/GhostButton.vue'] }
+    const browserJobs = ['browser-shard', 'browser-cross']
+
+    it('stops the browser jobs and fails both required checks', () => {
+      const run = simulateRun(change, {
+        'bundle-size': {
+          result: 'failure',
+          outputs: { skip_browsers: 'true' },
+        },
+      })
+      for (const job of browserJobs) expect(run.results[job]).toBe('skipped')
+      for (const check of REQUIRED_CHECKS) {
+        expect(requiredCheckPasses(check, run), check).toBe(false)
+      }
+      // The other checks still report what they find.
+      expect(run.results['verify-build']).toBe('success')
+      expect(run.results['nuxt-fixture']).toBe('success')
+    })
+
+    it.each(['failure', 'cancelled'] as const)(
+      'keeps the browser jobs when the size job ends as %s without a result',
+      (result) => {
+        const run = simulateRun(change, { 'bundle-size': { result } })
+        for (const job of browserJobs) expect(run.results[job]).toBe('success')
+        expect(requiredCheckPasses('browser', run)).toBe(true)
+        expect(requiredCheckPasses('verify', run)).toBe(false)
+      },
+    )
+
+    it('stops only pull requests', () => {
+      expect(jobBlock(workflow, 'bundle-size')).toContain(
+        "skip_browsers: ${{ github.event_name == 'pull_request' && steps.size.outputs.failed == 'true' }}",
+      )
+    })
+
+    it('starts no browser job when the hosts did not build', () => {
+      const run = simulateRun(change, {
+        'build-browser-hosts': { result: 'failure' },
+      })
+      for (const job of browserJobs) expect(run.results[job]).toBe('skipped')
+      expect(requiredCheckPasses('browser', run)).toBe(false)
+    })
+  })
+
+  describe('the size step', () => {
+    let directory: string
+
+    afterEach(() => {
+      rmSync(directory, { recursive: true, force: true })
+    })
+
+    /** Runs the step's shell with a `pnpm` that behaves as given. */
+    function runSizeStep(pnpm: string) {
+      directory = mkdtempSync(join(tmpdir(), 'ghostvue-size-step-'))
+      const output = join(directory, 'output.txt')
+      writeFileSync(output, '')
+      mkdirSync(join(directory, 'bin'))
+      writeFileSync(join(directory, 'bin/pnpm'), `#!/bin/bash\n${pnpm}\n`, {
+        mode: 0o755,
+      })
+      const step = jobSteps(jobBlock(workflow, 'bundle-size')).find((text) =>
+        text.includes('id: size'),
+      )
+      if (step === undefined) throw new Error('No size step')
+      const { status } = spawnSync(
+        'bash',
+        ['-e', '-c', step.slice(step.indexOf('run: |') + 'run: |'.length)],
+        {
+          cwd: directory,
+          env: {
+            ...process.env,
+            PATH: `${join(directory, 'bin')}:${process.env['PATH'] ?? ''}`,
+            BUNDLE_SIZE_REPORT: 'report.md',
+            GITHUB_OUTPUT: output,
+          },
+        },
+      )
+      return { status, output: readFileSync(output, 'utf8') }
+    }
+
+    it('reports a failure that the size check wrote a report for', () => {
+      expect(runSizeStep('echo over > report.md; exit 1')).toEqual({
+        status: 1,
+        output: 'failed=true\n',
+      })
+    })
+
+    it('fails without that output when the check could not measure', () => {
+      expect(runSizeStep('exit 1')).toEqual({ status: 1, output: '' })
+    })
+
+    it('passes within the limits', () => {
+      expect(runSizeStep('echo ok > report.md')).toEqual({
+        status: 0,
+        output: '',
+      })
+    })
+  })
+
   it('fails both required checks when the diff was not classified', () => {
-    const run = passingRun({ files: ['docs/philosophy.md'] })
+    const run = simulateRun({ files: ['docs/philosophy.md'] })
     for (const result of ['failure', 'cancelled', 'skipped'] as const) {
       const needs: Needs = {
         outputs: {},

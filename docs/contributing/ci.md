@@ -59,7 +59,7 @@ needs the review described in the [dependency policy](../standards/dependencies.
 ## Node versions
 
 `engines.node` is `>=22`. The `verify-static`, `verify-unit` (with coverage),
-`verify-integration`, `verify-scaffold`, `verify-build`, `build-browser-hosts`, `nuxt-fixture`, `browser-shard`, and
+`verify-integration`, `verify-scaffold`, `verify-build`, `bundle-size`, `build-browser-hosts`, `nuxt-fixture`, `browser-shard`, and
 `browser-cross` jobs run on Node 22. Node 24 compatibility is exercised without
 duplicate coverage instrumentation by `verify-unit-node24` on pushes to `master`,
 merge groups, weekly scheduled runs, and pull requests that change Node/tooling
@@ -128,12 +128,9 @@ The `changes` job classifies pull request diffs via
   set `skip_heavy=true` while keeping required `verify` and `browser` checks
   green. Pages with generated API tables still run `verify-static`, whose
   `pnpm docs:api` step checks those tables. Component spec frontmatter
-  (`docs/components/*-spec.md`) is copied into generated manifests, but a
-  spec-only PR can still skip `verify-static`. Run `pnpm manifests` locally
-  for those edits. [#590](https://github.com/zprue743/ghostvue/pull/590)
-  changed only spec approval evidence, skipped heavy jobs, and left stale
-  manifests for [#606](https://github.com/zprue743/ghostvue/pull/606) to
-  regenerate.
+  (`docs/components/*-spec.md`) is copied into generated manifests, so
+  `docs-check` also runs `pnpm specs:check` and `pnpm manifests`. A spec edit
+  that needs `pnpm manifests:write` fails there.
 - On that skip path the `docs-check` job runs the Vitest files that read docs
   pages and that a prose edit can break, and `verify` fails unless it passes.
   The job installs dependencies and runs the tests without building packages;
@@ -159,6 +156,13 @@ The `changes` job classifies pull request diffs via
   Markdown pages and docs baselines also skip `browser-cross`. Changes to
   `apps/docs/` or to a docs or example spec run it, because some of those
   specs are tagged `@cross-browser`.
+- `run_browser=false` skips only the browser jobs. It applies when every changed
+  file is a Vitest file (`*.test.ts` in `tests/integration/` or
+  `packages/*/src/`), a prose page as above, or a component manifest in which
+  only the approval record (`spec.status` and `spec.evidence`) differs. All
+  other jobs run, and `verify` still requires a passing test in every Vitest
+  file. Anything else in the diff, including a helper in `tests/` or a deleted or
+  moved test, runs the browser jobs as before.
 - A change under `examples/` runs the full browser suite in every engine.
   About a hundred component specs mount examples in the playground, so the
   docs scope would skip the specs that check the edited example.
@@ -198,9 +202,8 @@ The `changes` job classifies pull request diffs via
   runs in the copy only, unless `NODE_OPTIONS` already sets a higher limit.
   Without the variable, the test takes about 4 minutes.
 
-- `verify-static` caches `.prettiercache` (`static-prettier-cache`) and
-  `build-browser-hosts` caches `apps/docs/.vitepress/cache` (`vitepress-cache`). Both
-  set `GHOSTVUE_REGISTRIES_READY=1` after `pnpm install` (`prepare`) runs
+- `verify-static` caches `.prettiercache` (`static-prettier-cache`). It and
+  `build-browser-hosts` set `GHOSTVUE_REGISTRIES_READY=1` after `pnpm install` (`prepare`) runs
   `registries:write` so `pretypecheck` and `prebuild` hooks skip redundant
   rewrites while `pnpm registries` verification still executes.
 
@@ -218,9 +221,17 @@ globs or skipped every test would leave its job green.
 The `build-browser-hosts` job builds the playground and docs, checks the built
 site links, and uploads one artifact for every browser runner. It starts alongside
 `verify-build`, which builds the packages and runs the export, packed-consumer,
-agent guide, bundle-size, and MCP asset checks. Both jobs must pass for `verify` to succeed
-on heavy runs. The `browser` check waits for the hosts and
+packed-theme, agent guide, and MCP asset checks, and `bundle-size`, which builds
+the packages and checks the size limits. All three jobs must pass for `verify`
+to succeed on heavy runs. The `browser` check waits for the hosts and
 the selected browser jobs.
+
+When a pull request exceeds a size limit, the browser jobs do not start, and
+both `verify` and `browser` fail. The size report is still posted. Fix the size or
+raise the limit first, see [performance](../standards/performance.md). To see
+browser results before that, run the specs locally with `pnpm test:e2e`. A
+`bundle-size` job that fails without measuring, for example because the build
+broke, does not stop the browser jobs, and neither does any failure on `master`.
 
 ## Docs deployment
 

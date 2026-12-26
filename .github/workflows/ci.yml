@@ -27,6 +27,7 @@ jobs:
     outputs:
       skip_heavy: ${{ steps.paths.outputs.skip_heavy }}
       run_nuxt: ${{ steps.paths.outputs.run_nuxt }}
+      run_browser: ${{ steps.paths.outputs.run_browser }}
       run_cross_browser: ${{ steps.paths.outputs.run_cross_browser }}
       run_node24: ${{ steps.paths.outputs.run_node24 }}
       run_full_scaffold: ${{ steps.paths.outputs.run_full_scaffold }}
@@ -65,6 +66,10 @@ jobs:
         run: pnpm exec vitest run --reporter=default --reporter=json --outputFile.json=.artifacts/vitest/results.json $(node scripts/vitest-ci-args.mjs docs-check)
       - name: Require a passing test in every docs test file
         run: node scripts/check-test-report.mjs vitest .artifacts/vitest/results.json --docs-check
+      # Manifests copy the approval record of a spec page. `verify-static`
+      # compares them on every other run.
+      - name: Check component specs and their manifests
+        run: pnpm specs:check && pnpm manifests
       # `verify-static` checks formatting on every other run.
       - name: Check docs formatting
         run: pnpm exec prettier --check docs AGENTS.md CLAUDE.md
@@ -254,17 +259,57 @@ jobs:
       - run: pnpm build:packages
         env:
           GHOSTVUE_REGISTRIES_READY: '1'
-      - run: pnpm verify:packages
+      # `bundle-size` runs the rest of `pnpm verify:packages`.
+      - run: pnpm verify:packed
         env:
-          # `pnpm size` (inside verify:packages) writes the Markdown report here; it
-          # is written before the budget check exits, so failures are reported.
-          BUNDLE_SIZE_REPORT: .artifacts/bundle-size/report.md
           GHOSTVUE_REGISTRIES_READY: '1'
       # GHO-17 plan §4 / M1: there is no committed MCP asset lock hash. Rebuild
       # the bundle from sources and compare its assetBundleId with the
       # dist/assets that the package build produced, so stale assets cannot ship.
       - name: Check MCP asset bundle freshness
         run: pnpm --filter @ghostvue/mcp assets:check
+
+  # Checks the size limits before the browser jobs start. From December 20 to
+  # 26, 2026, 33 pull request runs exceeded a limit and still ran every browser
+  # test, 40 minutes or more of runner time each. This job builds the packages itself
+  # and takes about two minutes. That is less than `build-browser-hosts`, which
+  # the browser jobs wait for anyway, so a pull request within its limits does
+  # not get slower.
+  bundle-size:
+    needs: changes
+    if: success() && needs.changes.outputs.skip_heavy != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      # Only a measured failure on a pull request stops the browser jobs. On
+      # master, and when this job breaks, they run and `verify` fails.
+      skip_browsers: ${{ github.event_name == 'pull_request' && steps.size.outputs.failed == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+        env:
+          GHOSTVUE_REGISTRIES_READY: '1'
+      # The check writes its report before it exits, so a failure without a
+      # report is not about size.
+      - name: Check bundle size limits
+        id: size
+        env:
+          BUNDLE_SIZE_REPORT: .artifacts/bundle-size/report.md
+        run: |
+          if ! pnpm size; then
+            if [[ -f "$BUNDLE_SIZE_REPORT" ]]; then
+              echo "failed=true" >> "$GITHUB_OUTPUT"
+            fi
+            exit 1
+          fi
       - name: Summarize bundle size
         if: always() && hashFiles('.artifacts/bundle-size/report.md') != ''
         run: cat .artifacts/bundle-size/report.md >> "$GITHUB_STEP_SUMMARY"
@@ -290,14 +335,6 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Restore VitePress cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: apps/docs/.vitepress/cache
-          key: vitepress-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/docs/**', 'docs/**', 'examples/**') }}
-          restore-keys: |
-            vitepress-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            vitepress-cache-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       # Both hosts resolve theme CSS from source. Refresh the generated tokens
       # here as the themes package build runs on a separate runner.
@@ -359,16 +396,16 @@ jobs:
           if-no-files-found: ignore
 
   # Posts the bundle size report as one sticky PR comment. Kept out of
-  # verify-build so only this job holds `pull-requests: write`, and it never
+  # bundle-size so only this job holds `pull-requests: write`, and it never
   # checks out or runs PR code. Fork PRs get a read-only token: commenting then
   # fails with a warning instead of failing CI; the budget itself is enforced by
-  # verify-build either way.
+  # bundle-size either way.
   bundle-size-comment:
-    needs: [changes, verify-build]
+    needs: [changes, bundle-size]
     if: >-
       always() && !cancelled() && github.event_name == 'pull_request' &&
       needs.changes.outputs.skip_heavy != 'true' &&
-      (needs.verify-build.result == 'success' || needs.verify-build.result == 'failure')
+      (needs.bundle-size.result == 'success' || needs.bundle-size.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -436,6 +473,7 @@ jobs:
         verify-integration,
         verify-scaffold,
         verify-build,
+        bundle-size,
         build-browser-hosts,
         nuxt-fixture,
       ]
@@ -464,9 +502,10 @@ jobs:
             "${{ needs.verify-unit.result }}"
             "${{ needs.verify-integration.result }}"
             "${{ needs.verify-build.result }}"
+            "${{ needs.bundle-size.result }}"
             "${{ needs.build-browser-hosts.result }}"
           )
-          names=(verify-static verify-unit verify-integration verify-build build-browser-hosts)
+          names=(verify-static verify-unit verify-integration verify-build bundle-size build-browser-hosts)
           for i in "${!results[@]}"; do
             if [[ "${results[$i]}" != "success" ]]; then
               echo "Required partition ${names[$i]} finished as: ${results[$i]}"
@@ -543,8 +582,10 @@ jobs:
         run: pnpm verify:contrast
 
   browser-shard:
-    needs: [changes, build-browser-hosts]
-    if: success() && needs.changes.outputs.skip_heavy != 'true'
+    needs: [changes, build-browser-hosts, bundle-size]
+    # Not `success()`: a size job that broke without a result must not hide what
+    # the browser tests find.
+    if: ${{ !cancelled() && needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false' && needs.build-browser-hosts.result == 'success' && needs.bundle-size.outputs.skip_browsers != 'true' }}
     runs-on: ubuntu-latest
     # Keep the image tag aligned with @playwright/test in package.json so Chromium and system fonts stay pinned.
     # This image is also the Playwright browser cache: Chromium is preinstalled
@@ -618,8 +659,8 @@ jobs:
   # Chromium-only. Each engine has its own job because both together reached the
   # time limit. The extra job costs about a minute of setup.
   browser-cross:
-    needs: [changes, build-browser-hosts]
-    if: success() && needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_cross_browser == 'true'
+    needs: [changes, build-browser-hosts, bundle-size]
+    if: ${{ !cancelled() && needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_cross_browser == 'true' && needs.build-browser-hosts.result == 'success' && needs.bundle-size.outputs.skip_browsers != 'true' }}
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
@@ -669,7 +710,8 @@ jobs:
           if-no-files-found: error
 
   browser:
-    needs: [changes, build-browser-hosts, browser-shard, browser-cross]
+    needs:
+      [changes, build-browser-hosts, bundle-size, browser-shard, browser-cross]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -689,6 +731,19 @@ jobs:
             echo "build-browser-hosts finished as: ${{ needs.build-browser-hosts.result }}"
             exit 1
           fi
+          if [[ "${{ needs.bundle-size.outputs.skip_browsers }}" == "true" ]]; then
+            echo "The browser tests did not start, because a bundle size limit is exceeded. See the bundle-size job."
+            exit 1
+          fi
+          # Only an exact `false` allows the skip, so a missing value can't.
+          if [[ "${{ needs.changes.outputs.run_browser }}" == "false" ]]; then
+            if [[ "${{ needs.browser-shard.result }}" != "skipped" || "${{ needs.browser-cross.result }}" != "skipped" ]]; then
+              echo "Browser jobs should be skipped, but finished as: ${{ needs.browser-shard.result }}, ${{ needs.browser-cross.result }}"
+              exit 1
+            fi
+            echo "No changed file can affect a browser test. The other jobs check the change; the browser tests are skipped."
+            exit 0
+          fi
           # `result` covers every job of a matrix: browser-shard and browser-cross.
           if [[ "${{ needs.browser-shard.result }}" != "success" ]]; then
             echo "browser-shard matrix finished as: ${{ needs.browser-shard.result }}"
@@ -704,37 +759,37 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: needs.changes.outputs.skip_heavy != 'true'
+        if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false'
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        if: needs.changes.outputs.skip_heavy != 'true'
+        if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false'
         with:
           run_install: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: needs.changes.outputs.skip_heavy != 'true'
+        if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false'
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-        if: needs.changes.outputs.skip_heavy != 'true'
+        if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.changes.outputs.skip_heavy != 'true'
+        if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false'
         with:
           pattern: playwright-blob-*
           path: all-blob-reports
           merge-multiple: true
       - name: Merge Playwright blob reports
-        if: needs.changes.outputs.skip_heavy != 'true'
+        if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false'
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: .artifacts/playwright/results.json
         run: pnpm exec playwright merge-reports --reporter=html,github,json ./all-blob-reports
       - name: Summarize Playwright tests that passed on retry
         id: playwright-retries
-        if: needs.changes.outputs.skip_heavy != 'true'
+        if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false'
         continue-on-error: true
         run: node scripts/summarize-playwright-retries.mjs .artifacts/playwright/results.json >> "$GITHUB_STEP_SUMMARY"
       # The same check as in `verify`, for the specs this run selected.
       - name: Require a passing test in every selected Playwright spec
-        if: needs.changes.outputs.skip_heavy != 'true'
+        if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false'
         env:
           E2E_SCOPE: ${{ needs.changes.outputs.e2e_scope }}
           RUN_CROSS_BROWSER: ${{ needs.changes.outputs.run_cross_browser }}
@@ -743,17 +798,17 @@ jobs:
       # must have executed and passed in this run's merged chromium-e2e
       # results, not merely exist as a test title.
       - name: Verify keyboard evidence executed and passed
-        if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.e2e_scope != 'docs'
+        if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false' && needs.changes.outputs.e2e_scope != 'docs'
         run: node scripts/check-keyboard-evidence.mjs --report .artifacts/playwright/results.json
       # Only a full run measures every unit the timing table covers.
       - name: Report Chromium shard balance and timing drift
-        if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.e2e_scope != 'docs'
+        if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false' && needs.changes.outputs.e2e_scope != 'docs'
         continue-on-error: true
         run: node scripts/e2e-shard-plan.mjs --drift=.artifacts/playwright/results.json --shards=3 >> "$GITHUB_STEP_SUMMARY"
       # Measured durations for refreshing scripts/e2e-shard-timings.json with
       # `node scripts/e2e-shard-plan.mjs --write-timings=<results.json>` (GHO-254).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && needs.changes.outputs.skip_heavy != 'true'
+        if: always() && needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false'
         with:
           name: playwright-results-json
           path: .artifacts/playwright/results.json
@@ -761,7 +816,7 @@ jobs:
           if-no-files-found: ignore
       - name: Upload Playwright HTML report and traces
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: (failure() || steps.playwright-retries.outputs.has_flakes == 'true') && needs.changes.outputs.skip_heavy != 'true'
+        if: (failure() || steps.playwright-retries.outputs.has_flakes == 'true') && needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false'
         continue-on-error: true
         with:
           name: playwright-report
