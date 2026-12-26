@@ -37,14 +37,21 @@ async function openPeopleFilter(
   }
 }
 
-/** Changes the first condition to Assignee with the keyboard. */
-async function chooseAssignee(page: Page, root: Locator): Promise<void> {
+/** Changes the field of the first condition with the keyboard. */
+async function chooseField(
+  page: Page,
+  root: Locator,
+  name: string,
+): Promise<void> {
   const field = root.getByRole('combobox', { name: 'Field' })
   await field.focus()
   await page.keyboard.press('Enter')
-  await page.getByRole('option', { name: 'Assignee' }).click()
-  await expect(field).toHaveText('Assignee')
+  await page.getByRole('option', { name }).click()
+  await expect(field).toHaveText(name)
 }
+
+const chooseAssignee = (page: Page, root: Locator) =>
+  chooseField(page, root, 'Assignee')
 
 test.describe('Query builder people filter @component:GhostQueryBuilder', () => {
   test('searches with no loaded people, picks two and applies "is any of" @cross-browser', async ({
@@ -100,6 +107,25 @@ test.describe('Query builder people filter @component:GhostQueryBuilder', () => 
     // Longer than the one-letter answer takes, which would list five people.
     await page.waitForTimeout(1000)
     await expect(page.getByRole('option')).toHaveText(['Marta Silva'])
+  })
+
+  test('a search from before a field change never replaces a newer one', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.clock.install()
+    const { root, lookup, option } = await openPeopleFilter(page, playgroundUrl)
+    await chooseAssignee(page, root)
+    // The answer for "m" waits while the condition gets a new lookup.
+    await page.clock.pauseAt(Date.now() + 60_000)
+    await lookup.fill('m')
+    await chooseField(page, root, 'Status')
+    await chooseAssignee(page, root)
+    await lookup.fill('pri')
+    await page.clock.runFor(400)
+    await expect(option('Priya Raman')).toBeVisible()
+    await page.clock.runFor(1000)
+    await expect(page.getByRole('option')).toHaveText(['Priya Raman'])
   })
 
   // Chromium only: the pinned Firefox build crashes when axe scans a query
