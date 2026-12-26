@@ -31,6 +31,9 @@
     grid-template: var(--_ghost-checkbox-box) / var(--_ghost-checkbox-box);
     inline-size: var(--_ghost-checkbox-hit);
     margin: 0;
+    /* The ring is on ::before. The browser would add its own around the whole
+       hit area. */
+    outline: none;
     padding: 0;
     place-content: center;
     position: relative;

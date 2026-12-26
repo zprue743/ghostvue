@@ -64,6 +64,8 @@
     font-size: 1rem;
     inline-size: var(--_ghost-radio-hit, var(--ghost-control-size-md-min));
     margin: 0;
+    /* The ring is on ::before, as on the checkbox. */
+    outline: none;
     padding: 0;
     place-items: center;
     position: relative;
