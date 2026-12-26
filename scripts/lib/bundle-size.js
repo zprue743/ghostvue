@@ -24,7 +24,7 @@ export const BUNDLE_SIZE_PACKAGES = [
     directory: 'vue',
     name: '@ghostvue/vue',
     components: true,
-    namedExports: ['matchQueryExpression'],
+    namedExports: ['matchQueryExpression', 'resolveQueryPeriod'],
   },
   { directory: 'themes', name: '@ghostvue/themes', components: true },
 ]
