@@ -70,7 +70,7 @@ amendments below were approved separately.
 > `undefined` no longer reports GHOST001 on the first selection. See the [shared
 > rule](../architecture/component-state.md#empty-v-model).
 
-> **Amendment (approved 2026-12-26, not implemented yet):** an opt-in `lazy` prop on `GhostTabsContent`, and recipes for
+> **Amendment (approved 2026-12-26, implemented):** an opt-in `lazy` prop on `GhostTabsContent`, and recipes for
 > closable tabs and tabs in the address, are specified in the
 > [Panel loading amendment](#panel-loading-amendment).
 
@@ -89,9 +89,12 @@ roving tabindex or SSR-safe IDs.
 
 - Accordion-style single-expand panels (`GhostAccordion` / `GhostCollapsible`).
 - Toolbar or menubar composites (`GhostToolbar`, `GhostDropdownMenu`).
-- Routed URL synchronization or deep-link tab state (consumer-owned).
-- Animated panel transitions or lazy/async panel loading orchestration.
-- Tab close buttons, overflow menus, or drag-and-drop reordering.
+- Routed URL synchronization or deep-link tab state (consumer-owned, with a
+  [recipe](#tabs-recipes)).
+- Animated panel transitions, loading a panel's data, or showing its pending
+  state. [`lazy`](#tabs-lazy) only decides when the content is created.
+- Built-in tab close buttons (there is a [recipe](#tabs-recipes)), overflow
+  menus, or drag-and-drop reordering.
 
 ## Public API
 
@@ -143,10 +146,11 @@ Themed exports from `@ghostvue/themes`:
 
 #### `GhostTabsContent`
 
-| Prop    | Type                      | Default  | Contract                                |
-| ------- | ------------------------- | -------- | --------------------------------------- |
-| `as`    | `GhostTabsContentElement` | `'div'`  | Element tag or component for the panel. |
-| `value` | `string`                  | required | Must match a trigger `value`.           |
+| Prop    | Type                      | Default  | Contract                                                               |
+| ------- | ------------------------- | -------- | ---------------------------------------------------------------------- |
+| `as`    | `GhostTabsContentElement` | `'div'`  | Element tag or component for the panel.                                |
+| `lazy`  | `boolean`                 | `false`  | Creates the slot content on first selection. See [`lazy`](#tabs-lazy). |
+| `value` | `string`                  | required | Must match a trigger `value`.                                          |
 
 Native attributes and listeners fall through to each part’s rendered root.
 `GhostTabs` renders no element, so attributes passed to it are dropped and
@@ -571,7 +575,7 @@ and has no effect; after the change it is a typed prop. Minor Changeset for
 ## Panel loading amendment {#panel-loading-amendment}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only, not implemented yet. One opt-in prop and two guide recipes.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only. Implemented. One opt-in prop and two guide recipes.
 
 ### Why {#panel-loading-why}
 
@@ -670,7 +674,7 @@ const tab = computed({
 | An overflow menu                          | Tabs moved into a menu stop being tabs for a screen reader. A strip that scrolls keeps them all.                                                                                                                                                                                                                         |
 | Focus when a panel's button switches tabs | Hiding a panel that holds focus drops the focus. The app knows whether the new tab, a heading or a field should get it, so it moves focus. The guide says so.                                                                                                                                                            |
 
-When it ships, the [non-goal](#non-goals) about lazy loading is narrowed: loading data and showing
+The [non-goal](#non-goals) about lazy loading is narrowed: loading data and showing
 its pending state stay with the app.
 
 ### Tests {#panel-loading-tests}
