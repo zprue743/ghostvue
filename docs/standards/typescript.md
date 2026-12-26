@@ -185,7 +185,7 @@ camelizes `data-testid` to `dataTestid` before matching it against props.
   | `data-material`      | `glass`, `grain`, `solid`, or any string for a material you add                                    |
   | `data-gradient`      | `accent`, `aurora`, `border`, or any string for a gradient you add                                 |
   | `data-motion`        | `standard`, `decelerate`, `accelerate`, `spring-gentle`, `spring-snappy`, `spring-bouncy`, `enter` |
-  | `data-interactive`   | `spotlight`, or empty for no effect                                                                |
+  | `data-interactive`   | `spotlight`, or any string, because it is a space-separated list                                   |
 
   In the closed sets any other value is an error, also without
   `strictTemplates`, because Vue checks the values of attributes it knows.

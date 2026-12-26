@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // Group 4: the documented theme utility attributes, on plain elements and on
 // components.
-import { ref } from 'vue'
+import { ref, useTemplateRef } from 'vue'
+
+import { useGhostInteractiveSurface } from '@ghostvue/vue'
 
 import { GhostButton, GhostCard } from '../src/components'
 
@@ -9,6 +11,8 @@ const theme = ref('acme')
 const mode = ref<'light' | 'dark'>()
 const density = ref<'compact' | 'comfortable' | 'spacious'>('compact')
 const level = ref<1 | 2>(1)
+const host = useTemplateRef<HTMLElement>('host')
+const { rootProps } = useGhostInteractiveSurface(host)
 const looseMode = ref('light')
 </script>
 
@@ -34,6 +38,8 @@ const looseMode = ref('light')
     <article data-elevation="2" data-motion="enter">Plain element</article>
     <article :data-elevation="level" data-motion="spring-bouncy" />
     <div data-interactive="spotlight"><span data-interactive="" /></div>
+    <div data-interactive="spotlight tilt" />
+    <article ref="host" v-bind="rootProps">Headless surface</article>
   </main>
   <GhostCard
     data-elevation="3"
@@ -55,8 +61,6 @@ const looseMode = ref('light')
   <div :data-ghost-mode="looseMode" />
   <!-- @vue-expect-error `cozy` is not a density. -->
   <div data-ghost-density="cozy" />
-  <!-- @vue-expect-error `tilt` is not an interactive effect. -->
-  <div data-interactive="tilt" />
   <!-- @vue-expect-error `6` is not an elevation level. -->
   <GhostCard :data-elevation="6" />
   <!-- @vue-expect-error `bounce` is not a data-motion value. -->
@@ -65,8 +69,6 @@ const looseMode = ref('light')
   <GhostCard data-ghost-mode="system" />
   <!-- @vue-expect-error `cozy` is not a density. -->
   <GhostCard data-ghost-density="cozy" />
-  <!-- @vue-expect-error `tilt` is not an interactive effect. -->
-  <GhostCard data-interactive="tilt" />
   <!-- The utility types leave every other check alone. -->
   <!-- @vue-expect-error `data-elevations` is a misspelling. -->
   <div data-elevations="2" />

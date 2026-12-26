@@ -31,7 +31,7 @@ const elevations = [0, 1, 2, 3, 4, 5] as const
             v-for="level in elevations"
             :key="level"
             class="sample"
-            :data-elevation="String(level)"
+            :data-elevation="level"
           >
             <strong>Elevation {{ level }}</strong>
             <span>Surface, shadow, hairline</span>

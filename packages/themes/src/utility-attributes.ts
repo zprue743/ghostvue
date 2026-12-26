@@ -30,8 +30,11 @@ interface ThemeUtilityAttributes {
   'data-ghost-mode'?: 'light' | 'dark'
   'data-ghost-theme'?: ThemeName | OpenString
   'data-gradient'?: GhostGradientUtility | OpenString
-  /** An empty value advertises no effect, as `GhostInteractiveSurface` does. */
-  'data-interactive'?: 'spotlight' | ''
+  /**
+   * A space-separated list, so it cannot be closed: `spotlight` can stand next
+   * to an effect of the app, and `useGhostInteractiveSurface` returns a string.
+   */
+  'data-interactive'?: 'spotlight' | OpenString
   'data-material'?: GhostMaterialUtility | OpenString
   'data-motion'?:
     | 'standard'
