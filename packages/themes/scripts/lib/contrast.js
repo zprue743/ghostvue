@@ -340,17 +340,33 @@ const BUTTON_STATES = [
   { state: 'dragged', layer: 'state.layer.dragged' },
 ]
 
+function tokenReader(tokens) {
+  const byName = new Map(tokens.map((token) => [token.name, token]))
+  return (name, mode) => {
+    const token = byName.get(name)
+    if (!token) throw new Error(`Composed contrast needs the ${name} token.`)
+    return token.value[mode]
+  }
+}
+
+/** Measures one composed pair against the minimum for normal text. */
+function textResult(pair) {
+  const wcag = wcagContrast(pair.fgValue, pair.bgValue)
+  return {
+    ...pair,
+    minimum: WCAG_AA_NORMAL_TEXT,
+    wcag,
+    apca: apcaContrast(pair.fgValue, pair.bgValue),
+    passesWcagAa: wcag >= WCAG_AA_NORMAL_TEXT,
+  }
+}
+
 /**
  * Rows for text and fills that a recipe composes from an action tone. The
  * state layer is painted in the text color, as the Button recipe does.
  */
 function evaluateComposedContrast(tokens, { treatment, reason, fill, text }) {
-  const byName = new Map(tokens.map((token) => [token.name, token]))
-  const read = (name, mode) => {
-    const token = byName.get(name)
-    if (!token) throw new Error(`Composed contrast needs the ${name} token.`)
-    return token.value[mode]
-  }
+  const read = tokenReader(tokens)
 
   return BUTTON_TONES.flatMap((tone) =>
     TOKEN_MODES.flatMap((mode) => {
@@ -364,19 +380,14 @@ function evaluateComposedContrast(tokens, { treatment, reason, fill, text }) {
         const bgValue = layer
           ? layerOver(fgValue, Number(read(layer, mode)), fillValue)
           : fillValue
-        const wcag = wcagContrast(fgValue, bgValue)
-        return {
+        return textResult({
           fg: `${treatment} ${tone} text`,
           bg: `${treatment} ${tone} fill (${state})`,
           reason,
-          minimum: WCAG_AA_NORMAL_TEXT,
           mode,
           fgValue,
           bgValue,
-          wcag,
-          apca: apcaContrast(fgValue, bgValue),
-          passesWcagAa: wcag >= WCAG_AA_NORMAL_TEXT,
-        }
+        })
       })
     }),
   )
@@ -419,6 +430,37 @@ export function evaluatePlainContrast(
     fill: ({ read }) => read('surface.bg'),
     text: ({ tone, read, state }) =>
       state === 'rest' ? tone : mixOklab(tone, toneShare, read('surface.fg')),
+  })
+}
+
+/**
+ * Contrast of a danger menu item on the menu surface, at rest and under the
+ * hover tint, which is painted in the surface text color. Focus only adds a
+ * ring, so its pair is the one at rest. `defineTheme` does not run this check.
+ *
+ * @param {{ name: string, value: { light: unknown, dark: unknown } }[]} tokens
+ * @param {string} [textToken] Token of the text color.
+ */
+export function evaluateMenuDangerContrast(
+  tokens,
+  textToken = 'status.danger.fg',
+) {
+  const read = tokenReader(tokens)
+  return TOKEN_MODES.flatMap((mode) => {
+    const surface = read('elevation.3.bg', mode)
+    const hover = Number(read('state.layer.hover', mode))
+    const tint = layerOver(read('surface.fg', mode), hover, surface)
+    return Object.entries({ 'rest and focus': surface, hover: tint }).map(
+      ([state, bgValue]) =>
+        textResult({
+          fg: textToken,
+          bg: `menu surface (${state})`,
+          reason: 'danger menu item',
+          mode,
+          fgValue: read(textToken, mode),
+          bgValue,
+        }),
+    )
   })
 }
 

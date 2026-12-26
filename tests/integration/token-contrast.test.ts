@@ -13,6 +13,7 @@ import {
   chartScaleOrderFailures,
   contrastPairs,
   evaluateContrast,
+  evaluateMenuDangerContrast,
   evaluatePlainContrast,
   evaluateSoftContrast,
   extractGradientStopColors,
@@ -578,6 +579,23 @@ describe('composed Button and Badge contrast', () => {
     expect(failing('#767676')).toEqual(states)
     expect(failing('#e11d48')).toEqual(states)
     expect(failing('#0f766e')).toEqual(['dragged'])
+  })
+
+  it('keeps a danger menu item readable where the plain danger text is not', () => {
+    const tokens = brand('#0f766e')
+    const failing = (results: ReturnType<typeof evaluateMenuDangerContrast>) =>
+      results
+        .filter((result) => !result.passesWcagAa)
+        .map(({ mode, bg }) => `${mode} ${bg}`)
+
+    expect(evaluateMenuDangerContrast(tokens)).toHaveLength(4)
+    expect(failing(evaluateMenuDangerContrast(tokens))).toEqual([])
+    expect(failing(evaluateMenuDangerContrast(tokens, 'text.danger'))).toEqual([
+      'dark menu surface (hover)',
+    ])
+    expect(failing(evaluateMenuDangerContrast(tokens, 'text.muted'))).toEqual(
+      [],
+    )
   })
 
   it('checks the share of the tone that both recipes use', () => {

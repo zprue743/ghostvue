@@ -9,9 +9,9 @@ import {
   toolContractSchemaVersion,
 } from './contract.js'
 import { cursorKey, decodeCursor, encodeCursor } from './cursor.js'
-import { GhostvueToolError } from './errors.js'
+import { GhostvueToolError, shorten } from './errors.js'
 import { packageStampSources } from './identity.js'
-import { nameKey } from './names.js'
+import { closestNames, nameKey } from './names.js'
 import { defineTool, type GhostvueTool } from './tool.js'
 
 /**
@@ -256,7 +256,16 @@ export function createGetExamplesTool(
       if (id !== undefined) {
         const example = catalog.find((entry) => entry.id === id)
         if (example === undefined) {
-          throw new GhostvueToolError('NOT_FOUND', `No example with id ${id}.`)
+          const ids = catalog
+            .filter((entry) => layer === undefined || entry.layer === layer)
+            .map((entry) => entry.id)
+          throw new GhostvueToolError(
+            'NOT_FOUND',
+            `No example with id ${shorten(id)}.`,
+            {
+              suggestions: closestNames(id, ids),
+            },
+          )
         }
         // A layer filter on an exact id is an assertion about that example,
         // so a mismatch is reported like an unknown id rather than as an

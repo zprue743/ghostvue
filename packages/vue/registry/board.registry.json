@@ -39,6 +39,12 @@
       "layer": "themed"
     },
     {
+      "id": "board/one-issue-several-views",
+      "title": "One issue in a chart, on a board and in a schedule",
+      "description": "The view, the filter and the issue are in the address; the selection and the scroll position are in the history entry. Back returns to the same issue, by ID, with focus on it, also when it was renamed or moved. A hidden issue names the filter, a removed or restricted one moves focus to the heading, and an answer to an earlier question is ignored.",
+      "layer": "themed"
+    },
+    {
       "id": "board/limits",
       "title": "Card limits, a move shortcut and moving several cards",
       "description": "The app limits In progress to two cards and applies that one rule to every way of moving a card: Move to… and dragging warn first and are rejected with the reason, Alt+Shift with an arrow key moves the focused card, and a menu moves all selected cards or none.",

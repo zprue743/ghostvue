@@ -153,7 +153,8 @@ function remove(name: string): void {
 
 .submenu-travel.is-flipped {
   align-items: flex-end;
-  padding-inline: 16px;
+  /* Room for the menu itself, but not for a child after it. */
+  padding-inline: 32px;
 }
 
 .submenu-travel-host {

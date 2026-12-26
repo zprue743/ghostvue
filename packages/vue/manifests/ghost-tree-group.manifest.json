@@ -83,6 +83,10 @@
       {
         "name": "group",
         "description": "role=\"group\" child container rendered by GhostTreeGroup."
+      },
+      {
+        "name": "group-inner",
+        "description": "Animation shell wrapping the slot, rendered only when the group carries data-themed on a block or component host so the theme can transition its height. A headless group without data-themed never renders it."
       }
     ],
     "states": [

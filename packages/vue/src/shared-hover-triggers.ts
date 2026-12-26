@@ -32,6 +32,8 @@ export interface GhostSharedTriggers {
   readonly activeTrigger: ComputedRef<GhostSharedTrigger | null>
   /** The active trigger is gone, so the surface closes without exit motion. */
   readonly skipExit: Readonly<Ref<boolean>>
+  /** The root is `disabled`, so pointer and focus open nothing. */
+  isDisabled: () => boolean
   /** Hosts of every registered trigger. Pressing one is not an outside press. */
   elements: () => HTMLElement[]
   register: (trigger: GhostSharedTrigger) => void
@@ -64,6 +66,7 @@ interface UseSharedHoverTriggersOptions {
    * For tooltips, which hold nothing to reach or focus.
    */
   movesAtOnce?: boolean
+  isDisabled: () => boolean
   contentElement?: () => HTMLElement | null
 }
 
@@ -205,13 +208,14 @@ export function useSharedHoverTriggers(
 
   function startOpenTimer(viaPointer: boolean): void {
     clearOpenTimer()
+    if (!isOpen.value && options.isDisabled()) return
     openTimer = setTimeout(() => {
       openTimer = null
       const waited = waitingTrigger
       waitingTrigger = null
       const trigger = heldTrigger()
       if (!isOpen.value) {
-        if (trigger) {
+        if (trigger && !options.isDisabled()) {
           options.open()
         }
       } else if (waited && trigger === waited) {
@@ -458,6 +462,7 @@ export function useSharedHoverTriggers(
     context: {
       activeTrigger,
       skipExit,
+      isDisabled: options.isDisabled,
       elements: () =>
         triggers.flatMap((trigger) => trigger.element.value ?? []),
       register,

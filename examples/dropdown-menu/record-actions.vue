@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 
 import {
   GhostBadge,
@@ -51,6 +51,7 @@ const records = ref<Brief[]>([
 
 const root = useTemplateRef<HTMLElement>('root')
 const status = ref('')
+const prefix = useId()
 const editingId = ref<string | null>(null)
 const draftTitle = ref('')
 // Only the latest archive can be undone, at the position it left.
@@ -225,6 +226,7 @@ function undoArchive(): void {
                 icon-only
                 :aria-label="`Actions for ${record.title}`"
                 :data-record-trigger="record.id"
+                @keydown.ctrl.d.prevent="duplicate(record)"
               >
                 <svg
                   data-part="icon"
@@ -259,7 +261,16 @@ function undoArchive(): void {
                     </svg>
                     Edit title
                   </GhostDropdownMenuItem>
-                  <GhostDropdownMenuItem @select="duplicate(record)">
+                  <!--
+                    The label comes first, because typing jumps to the start
+                    of the text. The hint is hidden to stay out of the name,
+                    and aria-describedby still reads it.
+                  -->
+                  <GhostDropdownMenuItem
+                    aria-keyshortcuts="Control+D"
+                    :aria-describedby="`${prefix}-${record.id}-duplicate-hint`"
+                    @select="duplicate(record)"
+                  >
                     <svg
                       class="record-menu__icon"
                       aria-hidden="true"
@@ -267,7 +278,19 @@ function undoArchive(): void {
                     >
                       <path d="M5.5 5.5h7v7h-7z M3.5 10.5v-7h7" />
                     </svg>
-                    Duplicate
+                    <span class="record-menu__text">
+                      <span>Duplicate</span>
+                      <span
+                        :id="`${prefix}-${record.id}-duplicate-hint`"
+                        class="record-menu__hint"
+                        aria-hidden="true"
+                      >
+                        Creates a draft
+                      </span>
+                    </span>
+                    <span class="record-menu__shortcut" aria-hidden="true">
+                      Ctrl D
+                    </span>
                   </GhostDropdownMenuItem>
                 </GhostDropdownMenuGroup>
                 <GhostDropdownMenuSeparator />
@@ -290,11 +313,8 @@ function undoArchive(): void {
                   </GhostDropdownMenuItem>
                 </GhostDropdownMenuGroup>
                 <GhostDropdownMenuSeparator />
-                <!-- Destructive: set apart last, in the danger text color. -->
-                <GhostDropdownMenuItem
-                  class="record-menu__danger"
-                  @select="archive(record)"
-                >
+                <!-- Destructive: set apart last, in the danger tone. -->
+                <GhostDropdownMenuItem tone="danger" @select="archive(record)">
                   <svg
                     class="record-menu__icon"
                     aria-hidden="true"
@@ -479,6 +499,20 @@ function undoArchive(): void {
   stroke-linejoin: round;
   stroke-width: 1.5;
 }
+
+.record-menu__text {
+  display: grid;
+}
+
+.record-menu__hint,
+.record-menu__shortcut {
+  color: var(--ghost-text-muted);
+  font-size: var(--ghost-type-size-xs);
+}
+
+.record-menu__shortcut {
+  margin-inline-start: auto;
+}
 </style>
 
 <style>
@@ -487,21 +521,5 @@ function undoArchive(): void {
  * The theme supplies the scale entrance only when motion is enabled. */
 .record-menu[data-state='open'] {
   transition-property: scale;
-}
-
-/*
- * Unscoped on purpose: the class lands on a menu item component's root inside
- * a body portal, where a scoped attribute is not guaranteed. The destructive
- * action keeps the theme's item geometry and focus ring and changes only
- * color, so hover and focus never shift layout.
- */
-.record-menu__danger {
-  color: var(--ghost-text-danger);
-}
-
-.record-menu__danger:hover,
-.record-menu__danger:focus-visible {
-  background-color: var(--ghost-status-danger-bg);
-  color: var(--ghost-status-danger-fg);
 }
 </style>

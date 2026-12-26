@@ -1,7 +1,7 @@
 # Component manifests
 
-The machine-readable public contract for each component. Docs, the future
-`@ghostvue/mcp` server, codegen, and evals read the same JSON. The schema and
+The machine-readable public contract for each component. Docs, the
+`@ghostvue/mcp` server, the ESLint plugin, and evals read the same JSON. The schema and
 versioning rules are [ADR 0006](../adr/0006-component-manifest-schema.md).
 
 ## Schema
@@ -513,11 +513,11 @@ then requires that recipe and has the same `family` and `scope`.
 example and fails when the records differ from the stylesheets that style what
 each component renders.
 
-## Next: schema 1.3.0 and collection 1.1.0 {#proposed-1-3-0}
+## Schema 1.3.0 and collection 1.1.0 {#proposed-1-3-0}
 
 **Status:** approved by @zprue743 on 2026-12-25; target 0.9.0. Proposed and
 independently reviewed in
-[#1107](https://github.com/zprue743/ghostvue/pull/1107).
+[#1107](https://github.com/zprue743/ghostvue/pull/1107). Implemented.
 
 The schemas have every field of these versions, and all of them are in use: the
 [family](#family-and-relationships),

@@ -498,6 +498,10 @@ type-checks and builds the app that the skill for agents shows and uses its form
 builds and server-renders the Nuxt auto-imports, and lints a valid and an
 invalid SFC. See [releases](../contributing/releases.md#release-dry-run).
 
+`pnpm themes:packed` (`scripts/themes-components-packed-smoke.mjs`) imports the
+packed `@ghostvue/themes/components` in plain Node and compares both themed entry
+points with the import table in [getting started](../getting-started.md).
+
 `pnpm verify` then runs `pnpm agents-guide` (`scripts/check-ai-agents-guide.mjs`).
 It reads every MCP host snippet in the
 [AI agents guide](../tooling/ai-agents.md), fails when one names a package, bin,

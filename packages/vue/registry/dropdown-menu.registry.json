@@ -31,7 +31,7 @@
     "export {\n  GhostDropdownMenu,\n  type GhostDropdownMenuSlotProps,\n} from './ghost-dropdown-menu'",
     "export {\n  GhostDropdownMenuTrigger,\n  type GhostDropdownMenuTriggerElement,\n  type GhostDropdownMenuTriggerExposed,\n} from './ghost-dropdown-menu-trigger'",
     "export {\n  GhostDropdownMenuContent,\n  type GhostDropdownMenuContentElement,\n  type GhostDropdownMenuContentExposed,\n  type GhostDropdownMenuFlipOptions,\n  type GhostDropdownMenuOffsetOptions,\n  type GhostDropdownMenuPlacement,\n  type GhostDropdownMenuShiftOptions,\n  type GhostDropdownMenuStrategy,\n} from './ghost-dropdown-menu-content'",
-    "export {\n  GhostDropdownMenuItem,\n  type GhostDropdownMenuItemElement,\n  type GhostDropdownMenuItemExposed,\n} from './ghost-dropdown-menu-item'",
+    "export {\n  GhostDropdownMenuItem,\n  type GhostDropdownMenuItemElement,\n  type GhostDropdownMenuItemExposed,\n  type GhostDropdownMenuItemTone,\n} from './ghost-dropdown-menu-item'",
     "export {\n  GhostDropdownMenuCheckboxItem,\n  type GhostDropdownMenuCheckboxItemElement,\n  type GhostDropdownMenuCheckboxItemExposed,\n} from './ghost-dropdown-menu-checkbox-item'",
     "export {\n  GhostDropdownMenuRadioItem,\n  type GhostDropdownMenuRadioItemElement,\n  type GhostDropdownMenuRadioItemExposed,\n} from './ghost-dropdown-menu-radio-item'",
     "export {\n  GhostDropdownMenuRadioGroup,\n  type GhostDropdownMenuRadioGroupElement,\n} from './ghost-dropdown-menu-radio-group'",

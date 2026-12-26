@@ -134,6 +134,22 @@
       {
         "name": "sort-button",
         "description": "Native button in each sortable header cell. The sort direction is set on its header cell (`aria-sort`, `data-sort`)."
+      },
+      {
+        "name": "sort-priority",
+        "description": "Decorative (`aria-hidden`) rank badge inside a sort button while more than one column is sorted with `enableMultiSort`."
+      },
+      {
+        "name": "sort-descriptions",
+        "description": "Visually hidden sort descriptions after the table with `enableMultiSort`. Not a styling hook for visible UI."
+      },
+      {
+        "name": "sort-status",
+        "description": "Visually hidden polite live region that announces sort changes with `enableMultiSort`. Not a styling hook for visible UI."
+      },
+      {
+        "name": "selection-status",
+        "description": "Visually hidden polite live region that announces query-wide selection changes. Not a styling hook for visible UI."
       }
     ],
     "states": [],

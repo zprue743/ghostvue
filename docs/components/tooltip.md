@@ -81,6 +81,26 @@ its own readout and does not need this.
 work as they do for a [shared hover card](./hover-card.md#shared). Inside a
 `GhostTooltipProvider` the shared tooltip counts as one tooltip.
 
+## Turn a tooltip off {#disabled}
+
+Set `disabled` on `GhostTooltip` when its text is already on screen, such as in a
+navigation rail that is open:
+
+```vue
+<GhostTooltip :disabled="!collapsed">
+  <GhostTooltipTrigger :as="GhostButton" aria-label="Invoices">
+    <InvoiceIcon aria-hidden="true" />
+    <span v-if="!collapsed">Invoices</span>
+  </GhostTooltipTrigger>
+  <GhostTooltipContent>Invoices</GhostTooltipContent>
+</GhostTooltip>
+```
+
+Pointer and focus then open nothing, and an open tooltip closes at once. The button
+keeps its focus and its clicks. `disabled` on `GhostTooltipTrigger` is different: it
+disables the button too. After you turn the tooltip back on, it waits for the next
+hover or focus. A tooltip that your app opens through `open` still shows.
+
 ## Escape and other overlays
 
 An open tooltip joins the shared overlay layer stack for `Escape` only. When a
@@ -146,13 +166,14 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-tooltip.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop                      | Type      | Default | Description                                                               |
-| ------------------------- | --------- | ------- | ------------------------------------------------------------------------- |
-| `closeDelay`              | `number`  | `300`   | Milliseconds before hiding after hover/focus ends (WCAG hoverable grace). |
-| `defaultOpen`             | `boolean` | `false` | Initial open state when `open` is omitted.                                |
-| `delayDuration`           | `number`  | —       | Milliseconds before showing after hover or focus begins.                  |
-| `disableHoverableContent` | `boolean` | `false` | When `true`, hides immediately on pointer/focus leave.                    |
-| `open`                    | `boolean` | —       | Controlled open state. Omit for uncontrolled mode.                        |
+| Prop                      | Type      | Default | Description                                                                                          |
+| ------------------------- | --------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `closeDelay`              | `number`  | `300`   | Milliseconds before hiding after hover/focus ends (WCAG hoverable grace).                            |
+| `defaultOpen`             | `boolean` | `false` | Initial open state when `open` is omitted.                                                           |
+| `delayDuration`           | `number`  | —       | Milliseconds before showing after hover or focus begins.                                             |
+| `disabled`                | `boolean` | `false` | Keeps pointer and focus from opening the tooltip, and closes an open one. The triggers keep working. |
+| `disableHoverableContent` | `boolean` | `false` | When `true`, hides immediately on pointer/focus leave.                                               |
+| `open`                    | `boolean` | —       | Controlled open state. Omit for uncontrolled mode.                                                   |
 
 | Slot      | Slot props                                          | Description                        |
 | --------- | --------------------------------------------------- | ---------------------------------- |
@@ -170,7 +191,8 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 ### `GhostTooltip` (root)
 
-Supports `delayDuration`, `closeDelay`, and `disableHoverableContent`.
+Supports `delayDuration`, `closeDelay`, `disableHoverableContent`, and
+[`disabled`](#disabled).
 Emits `update:open` with `(open: boolean)`. The default slot receives
 `{ open: boolean, activeValue: string | undefined }`.
 
