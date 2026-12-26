@@ -711,6 +711,11 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   })
 
   function applyFormReset(): void {
+    // A reset undoes a change in progress. Moving on from here starts a new one.
+    if (change) {
+      change.asked = false
+      change.from = resetBaseline
+    }
     value.value = resetBaseline
   }
 

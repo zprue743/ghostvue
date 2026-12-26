@@ -274,18 +274,40 @@ describe('GhostSlider commit', () => {
 
     wrapper.get('[data-part="track"]').element.getBoundingClientRect = () =>
       new DOMRect(0, 0, 100, 8)
-    const press = (type: string) =>
+    const press = (type: string, clientX = 100) =>
       thumb.element.dispatchEvent(
-        new PointerEvent(type, { clientX: 100, bubbles: true, pointerId: 1 }),
+        new PointerEvent(type, { clientX, bubbles: true, pointerId: 1 }),
       )
+    const reset = async () => {
+      wrapper.get<HTMLFormElement>('form').element.reset()
+      await waitForFormResetDeferral()
+      await nextTick()
+      expect(thumb.attributes('aria-valuenow')).toBe('20')
+    }
     press('pointerdown')
-    wrapper.get<HTMLFormElement>('form').element.reset()
-    await waitForFormResetDeferral()
-    await nextTick()
-    expect(thumb.attributes('aria-valuenow')).toBe('20')
+    await reset()
     press('pointerup')
     await nextTick()
     expect(onCommit).toHaveBeenCalledTimes(1)
+
+    // A reset undoes the drag so far, and only what follows counts.
+    thumb.element.setPointerCapture = vi.fn()
+    await thumb.trigger('keydown', { key: 'End' })
+    await thumb.trigger('keyup', { key: 'End' })
+    expect(onCommit).toHaveBeenCalledTimes(2)
+    for (const after of [undefined, 70]) {
+      onCommit.mockClear()
+      press('pointerdown')
+      press('pointermove', 50)
+      await nextTick()
+      expect(thumb.attributes('aria-valuenow')).toBe('50')
+      await reset()
+      if (after) press('pointermove', after)
+      press('pointerup', after)
+      await nextTick()
+      await nextTick()
+      expect(onCommit.mock.calls).toEqual(after ? [[after]] : [])
+    }
   })
 
   it.each(['pointer', 'key'])(
