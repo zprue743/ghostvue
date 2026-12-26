@@ -195,6 +195,35 @@ test.describe('GhostToolCall', () => {
     await expect(key.getByText('2027-01-31')).toBeVisible()
   })
 
+  test('keeps focus on a call when its Cancel or Retry button goes away @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(page, playgroundUrl, HISTORY)
+    const key = preview.locator('.ghost-tool-call').last()
+    const button = (name: string) => preview.getByRole('button', { name })
+
+    await button('Retry check_storage_key').press('Enter')
+    await expect(details(key)).toBeFocused()
+    await expect(details(key)).toHaveAccessibleName(/, Running$/)
+    await button('Cancel check_storage_key').press('Enter')
+    await expect(details(key)).toBeFocused()
+    await expect(details(key)).toHaveAccessibleName(/, Cancelled$/)
+
+    // The result takes the focused Cancel button away.
+    await button('Retry check_storage_key').press('Enter')
+    await button('Cancel check_storage_key').focus()
+    await expect(details(key)).toHaveAccessibleName(/, Complete$/)
+    await expect(details(key)).toBeFocused()
+
+    // Focus anywhere else stays where it is.
+    const start = button('Run both again')
+    await start.press('Enter')
+    await expect(details(key)).toHaveAccessibleName(/, Running$/)
+    await expect(details(key)).toHaveAccessibleName(/, Complete$/)
+    await expect(start).toBeFocused()
+  })
+
   test('has no axe violations in every status, open and closed', async ({
     page,
     playgroundUrl,
