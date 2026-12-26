@@ -360,6 +360,7 @@ const guides: Guide[] = [
       [TILES_ID, 'themed'],
       ['interactive-surface/basic', 'themed'],
       ['interactive-surface/button', 'themed'],
+      ['interactive-surface/tilt', 'themed'],
       ['interactive-surface/composable', 'headless'],
     ],
     headless: ['interactive-surface/composable'],
