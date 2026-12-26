@@ -13,18 +13,19 @@ import { exampleSourceToggle, openExampleSource } from './docs-example-source'
  *
  * Every page loads the theme chunk, so anything imported from the docs theme
  * is paid for by every page. Bundling the text of all examples there once made
- * Getting Started load 3.66 MB of JavaScript.
+ * Getting Started load 3.66 MB of JavaScript, and later every component was in
+ * it (see `apps/docs/.vitepress/direct-package-imports.ts`).
  */
 const DIST = 'apps/docs/.vitepress/dist'
 
 /*
  * Startup JavaScript budgets in bytes, decoded (what the browser parses) and
- * gzipped (about what it transfers). Measured 2026-12-25 on Getting Started:
- * 1,302,599 decoded and 375,011 gzipped, almost all of it the component
- * packages, so the headroom of about 20% is for new components. Before raising
- * a budget, check that the growth is component code every page needs.
+ * gzipped (about what it transfers). Measured 2026-12-26 on the home page, the
+ * larger of the two: 648,170 decoded and 215,905 gzipped, plus about 10%. A new
+ * component does not count unless the page uses it, so before raising a budget
+ * check what the docs theme started to import.
  */
-const STARTUP_BUDGET = { decoded: 1_570_000, gzip: 450_000 }
+const STARTUP_BUDGET = { decoded: 715_000, gzip: 238_000 }
 
 /** Opens every example SFC, and never survives compilation or highlighting. */
 const RAW_SFC_MARKER = '<script setup'
