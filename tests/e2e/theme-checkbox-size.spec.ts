@@ -52,3 +52,17 @@ for (const density of densities) {
     }
   })
 }
+
+test('the themed checkbox box grows with the text size of the page', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(`${playgroundUrl}/theme-states.html`)
+  const checkbox = page
+    .getByTestId('checkboxes')
+    .getByRole('checkbox', { name: 'md checked' })
+  const before = await readBox(checkbox)
+  await page.addStyleTag({ content: 'html { font-size: 200% }' })
+  expect((await readBox(checkbox)).inline).toBeCloseTo(before.inline * 2, 0)
+})

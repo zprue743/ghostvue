@@ -106,6 +106,30 @@ test('a disabled group reaches every form control @cross-browser', async ({
   await expect(entries).toBeEmpty()
 })
 
+test('a number field and a tag in a disabled group look disabled', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(`${playgroundUrl}/fieldset-controls.html`)
+  const number = page.getByRole('spinbutton', { name: 'Number' })
+  const input = page.getByRole('textbox', { name: 'Input', exact: true })
+  const remove = page.getByRole('button', { name: 'Remove Open' })
+  await expect(remove).toHaveCSS('opacity', '1')
+  await page.getByRole('button', { name: 'Toggle', exact: true }).click()
+  await expect(input).toBeDisabled()
+  for (const property of ['background-color', 'color', 'cursor']) {
+    const value = await input.evaluate(
+      (element, name) => getComputedStyle(element).getPropertyValue(name),
+      property,
+    )
+    await expect(number).toHaveCSS(property, value)
+  }
+  await expect(remove).toBeDisabled()
+  await expect(remove).toHaveCSS('cursor', 'not-allowed')
+  await expect(remove).not.toHaveCSS('opacity', '1')
+})
+
 test('the themed group has no frame and fits 320px', async ({
   page,
   playgroundUrl,
