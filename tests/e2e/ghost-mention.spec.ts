@@ -29,7 +29,7 @@ const listOf = (page: Page) =>
 
 /** Fills the field and puts the caret where `|` is, without a user gesture. */
 async function place(field: Locator, marked: string): Promise<void> {
-  await field.fill(marked.replace('|', ''))
+  await field.fill(marked.replaceAll('|', ''))
   await field.press('End')
   await field.evaluate((element, caret) => {
     ;(element as HTMLTextAreaElement).setSelectionRange(caret, caret)

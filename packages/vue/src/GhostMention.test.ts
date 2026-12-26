@@ -182,7 +182,7 @@ describe('mention text', () => {
     ['', undefined],
   ])('finds the trigger text in %j', (marked, expected) => {
     const caret = Math.max(marked.indexOf('|'), 0)
-    expect(findMention(marked.replace('|', ''), caret, at)).toEqual(expected)
+    expect(findMention(marked.replaceAll('|', ''), caret, at)).toEqual(expected)
   })
 
   it.each([
@@ -272,7 +272,7 @@ describe('GhostMention', () => {
     ['Ask @m|ore', 'Ask @mary |ore', 'Ask @mary ore'],
     ['Ask @m| now', 'Ask @mary| now', 'Ask @mary now'],
   ])('replaces only the trigger text in %j', async (marked, after, text) => {
-    const context = setup({ text: marked.replace('|', '') })
+    const context = setup({ text: marked.replaceAll('|', '') })
     await context.moveCaret(0)
     await context.moveCaret(marked.indexOf('|'))
     const event = await context.press('Enter')
