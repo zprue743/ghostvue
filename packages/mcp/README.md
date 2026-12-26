@@ -105,7 +105,7 @@ then runs `scripts/bundle-assets.mjs`, which replaces `dist/assets/` with:
 | `bundle.json`                             | Bundle metadata, including `assetBundleId` (not part of the hash)                           |
 
 The docs corpus has the same pages and plain-text transforms as
-`llms-full.txt`: every page linked from the docs sidebar, in sidebar order,
+`llms-full.txt` and `llms-contributor.txt` together: every page linked from the docs sidebar, in sidebar order,
 except `docs/plans/*`, which is never searchable. Links to pages the bundle
 does not carry are rewritten: a generated component reference page
 (`/reference/<package>/<component>`) becomes a `get_component` call with that

@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 
 import type { DefaultTheme, HeadConfig, UserConfig } from 'vitepress'
 
+import { renderComponentSignatures } from '../../../scripts/lib/component-signatures.js'
 import {
   docsDescription,
   docsSidebar,
@@ -200,7 +201,7 @@ export default {
     ],
   },
   // Emit llmstxt.org files into the static output so they are served at
-  // `/llms.txt` and `/llms-full.txt` without a runtime dependency.
+  // `/llms.txt` and next to it, without a runtime dependency.
   async buildEnd(siteConfig) {
     await writeLlmsTxtFiles({
       docsRoot: siteConfig.srcDir,
@@ -208,6 +209,9 @@ export default {
       title: docsTitle,
       description: docsDescription,
       sidebar: docsSidebar,
+      componentSignatures: await renderComponentSignatures(
+        fileURLToPath(new URL('../../..', import.meta.url)),
+      ),
     })
   },
 } satisfies UserConfig<DefaultTheme.Config>

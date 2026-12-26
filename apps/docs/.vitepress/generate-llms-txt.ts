@@ -14,6 +14,11 @@ import { mapOutsideFences } from './markdown-fences'
  */
 export interface LlmsSidebarItem {
   text: string
+  /**
+   * Set for pages about working on this repository, together with every page
+   * below. They go to `llms-contributor.txt` and stay out of the other files.
+   */
+  audience?: 'contributor'
   link?: string
   items?: LlmsSidebarItem[]
   collapsed?: boolean
@@ -21,6 +26,8 @@ export interface LlmsSidebarItem {
 
 export interface LlmsSidebarGroup {
   text: string
+  /** See {@link LlmsSidebarItem.audience}. */
+  audience?: 'contributor'
   items: LlmsSidebarItem[]
   collapsed?: boolean
 }
@@ -43,19 +50,28 @@ export interface LlmsPage {
 }
 
 export interface LlmsDocuments {
+  /** Every sidebar page, in sidebar order. */
   pages: LlmsPage[]
+  consumerPages: LlmsPage[]
+  contributorPages: LlmsPage[]
+  /** Index of the consumer pages. */
   llmsTxt: string
+  /** Text of the consumer pages. */
   llmsFullTxt: string
+  /** Index and text of the contributor pages. */
+  llmsContributorTxt: string
 }
 
 const SCRIPT_SETUP = /<script\b[^>]*\bsetup\b[^>]*>[\s\S]*?<\/script>\n?/gi
+// On lines of its own, so a comment quoted in a sentence stays.
+const HTML_COMMENT = /^[ \t]*<!--[\s\S]*?-->[ \t]*\n/gm
 const CONTAINER_OPEN = /^:::\s*(\S+)(?:\s+(.*))?$/
 const CONTAINER_CLOSE = /^:::\s*$/
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n?/
 const HEADING_H1 = /^#\s+(.+)$/m
 
 /**
- * Build deterministic `llms.txt` and `llms-full.txt` from sidebar pages.
+ * Build the deterministic `llms*.txt` files that hold sidebar pages.
  * Sidebar order is the published catalog; files omitted from the nav stay out.
  */
 export async function generateLlmsDocuments(
@@ -64,9 +80,15 @@ export async function generateLlmsDocuments(
   const docsRoot = resolve(options.docsRoot)
   const repoRoot = resolve(docsRoot, '..')
   const pages: LlmsPage[] = []
+  const consumerPages: LlmsPage[] = []
+  const contributorPages: LlmsPage[] = []
 
   for (const group of options.sidebar) {
-    for (const entry of collectLinkedItems(group.items, group.text)) {
+    for (const entry of collectLinkedItems(
+      group.items,
+      group.text,
+      group.audience,
+    )) {
       const absolutePath = await resolveDocsPagePath(docsRoot, entry.link)
       const source = await expandExampleTags(
         await readFile(absolutePath, 'utf8'),
@@ -74,7 +96,7 @@ export async function generateLlmsDocuments(
       )
       const body = toPlainMarkdown(source).replace(/^\n+|\n+$/g, '')
       const h1 = extractH1(body) ?? entry.title
-      pages.push({
+      const page: LlmsPage = {
         section: entry.section,
         title: entry.title,
         link: entry.link,
@@ -82,27 +104,46 @@ export async function generateLlmsDocuments(
         h1,
         description: pageDescription(source, body, options.description),
         body,
-      })
+      }
+      pages.push(page)
+      if (entry.audience === 'contributor') {
+        contributorPages.push(page)
+      } else {
+        consumerPages.push(page)
+      }
     }
   }
 
   return {
     pages,
-    llmsTxt: renderLlmsTxt(options.title, options.description, pages),
-    llmsFullTxt: renderLlmsFullTxt(pages),
+    consumerPages,
+    contributorPages,
+    llmsTxt: renderLlmsTxt(options.title, options.description, consumerPages),
+    llmsFullTxt: renderPages(consumerPages),
+    llmsContributorTxt: renderLlmsContributorTxt(
+      options.title,
+      contributorPages,
+    ),
   }
 }
 
 export async function writeLlmsTxtFiles(
-  options: GenerateLlmsDocumentsOptions & { outDir: string },
+  options: GenerateLlmsDocumentsOptions & {
+    outDir: string
+    /** Text of `llms-components.txt`. */
+    componentSignatures: string
+  },
 ): Promise<LlmsDocuments> {
   const documents = await generateLlmsDocuments(options)
-  await writeFile(join(options.outDir, 'llms.txt'), documents.llmsTxt, 'utf8')
-  await writeFile(
-    join(options.outDir, 'llms-full.txt'),
-    documents.llmsFullTxt,
-    'utf8',
-  )
+  const files = {
+    'llms.txt': documents.llmsTxt,
+    'llms-components.txt': options.componentSignatures,
+    'llms-full.txt': documents.llmsFullTxt,
+    'llms-contributor.txt': documents.llmsContributorTxt,
+  }
+  for (const [name, text] of Object.entries(files)) {
+    await writeFile(join(options.outDir, name), text, 'utf8')
+  }
   return documents
 }
 
@@ -187,7 +228,13 @@ export function toPlainMarkdown(source: string): string {
   const normalized = source.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n')
   const withoutFrontmatter = stripFrontmatter(normalized)
   return mapOutsideFences(withoutFrontmatter, (chunk) =>
-    convertContainers(stripScriptSetup(chunk)),
+    // Comments are notes for editors and for the scripts that write parts of a
+    // page. The site doesn't show them either.
+    convertContainers(
+      stripScriptSetup(chunk)
+        .replace(HTML_COMMENT, '')
+        .replace(/\n{3,}/g, '\n\n'),
+    ),
   )
 }
 
@@ -195,20 +242,23 @@ interface LinkedSidebarPage {
   section: string
   title: string
   link: string
+  audience: LlmsSidebarItem['audience']
 }
 
 function collectLinkedItems(
   items: readonly LlmsSidebarItem[],
   section: string,
+  inherited: LlmsSidebarItem['audience'],
 ): LinkedSidebarPage[] {
   const collected: LinkedSidebarPage[] = []
 
   for (const item of items) {
+    const audience = item.audience ?? inherited
     if (item.link) {
-      collected.push({ section, title: item.text, link: item.link })
+      collected.push({ section, title: item.text, link: item.link, audience })
     }
     if (item.items) {
-      collected.push(...collectLinkedItems(item.items, section))
+      collected.push(...collectLinkedItems(item.items, section, audience))
     }
   }
 
@@ -225,7 +275,11 @@ function renderLlmsTxt(
     '',
     `> ${description}`,
     '',
-    'This index lists every published documentation page. Full page markdown is concatenated in sidebar order at /llms-full.txt.',
+    `This index lists every documentation page for people who use ${title}. To read more than one page at a time, use one of these files:`,
+    '',
+    '- [Component signatures](/llms-components.txt): Package, props, models, events, slots and one small example of every component. Start here to write code.',
+    '- [All user documentation](/llms-full.txt): The full text of the pages below, with the source of every live example.',
+    `- [Contributor documentation](/llms-contributor.txt): Specifications, decision records and repository guides. Not needed to use ${title}.`,
     '',
   ]
 
@@ -239,14 +293,30 @@ function renderLlmsTxt(
       lines.push(`## ${page.section}`, '')
     }
 
-    const note = page.description ? `: ${page.description}` : ''
-    lines.push(`- [${page.title}](${page.link})${note}`)
+    lines.push(indexLine(page))
   }
 
   return `${lines.join('\n').replace(/\n+$/, '')}\n`
 }
 
-function renderLlmsFullTxt(pages: readonly LlmsPage[]): string {
+function indexLine({ title, link, description }: LlmsPage): string {
+  return `- [${title}](${link})${description ? `: ${description}` : ''}`
+}
+
+function renderLlmsContributorTxt(
+  title: string,
+  pages: readonly LlmsPage[],
+): string {
+  return `# ${title} contributor documentation
+
+> Specifications, decision records and guides for people who work on the ${title} repository. The documentation for users is in /llms-full.txt.
+
+${pages.map(indexLine).join('\n')}
+
+${renderPages(pages)}`
+}
+
+function renderPages(pages: readonly LlmsPage[]): string {
   const blocks = pages.map((page) => {
     const bodyWithoutH1 = stripLeadingH1(page.body)
     const parts = [`# ${page.h1}`, `Source: ${page.sourcePath}`]
