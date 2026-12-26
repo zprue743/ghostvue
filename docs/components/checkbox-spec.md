@@ -52,6 +52,9 @@ unresolvedQuestions: []
 > back](#rendering-and-customization) as the check lands, and the mixed bar
 > grows from its center.
 
+> **Amendment (proposed 2026-12-26, not approved):** an indicator slot was reviewed and is not
+> added. See [Custom marks](#checkbox-custom-marks).
+
 ## Purpose and user problems
 
 `GhostCheckbox` is a binary (and optionally mixed) choice control. It is the
@@ -489,3 +492,32 @@ None blocking.
 - **useGhostId.** Unused here. The helper's docs example remains valid;
   Field or a later labeled checkbox API can adopt it without a breaking
   change to this control.
+
+## Custom marks (proposed) {#checkbox-custom-marks}
+
+> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
+> describes what ships today.
+
+This records a decision against new API. The request was a slot for the mark, with the checked
+and mixed state.
+
+- **There is nowhere to put a slot.** The component is one native `<input>`, which cannot have
+  children. A slot would need a wrapper and a second element for the mark. Labels, `class`, refs
+  and the row selection of tables all rely on the single element.
+- **A different mark is a matter of CSS today.** The state is on the element as
+  `data-state="checked"` and `data-state="indeterminate"`, and a class on the checkbox can
+  draw any mark in `::before`. Inside `.ghost-theme` the theme's own `::before` applies as
+  well, also to the `GhostCheckbox` from `@ghostvue/vue`. It has no class specificity, so a
+  class wins, but the example must reset its `content`, `background` and `border`, also in
+  forced colors. The guide gets this example, with focus and disabled.
+- **A richer choice has a component.** [`GhostCheckboxCard`](/specs/choice-card) takes any
+  content around the checkbox.
+
+The private `--_ghost-checkbox-*` properties of the theme stay private.
+
+| Must hold                                                               | Broken if                                                 | Evidence                                                                     |
+| ----------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| The example's mark is right when unchecked, checked, mixed and disabled | Mixed looks checked, or a state vanishes in forced colors | Browser and visual baselines on the example, with and without the theme, axe |
+| The checkbox stays one native input                                     | A wrapper appears                                         | Existing tests, unchanged                                                    |
+
+No Changeset and no size. Proposed decision: no slot, one guide example.

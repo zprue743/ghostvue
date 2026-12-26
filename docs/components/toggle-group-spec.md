@@ -60,6 +60,9 @@ amendment below was approved separately.
 > `undefined` no longer reports GHOST001 on the first selection. See the [shared
 > rule](../architecture/component-state.md#empty-v-model).
 
+> **Amendment (proposed 2026-12-26, not approved):** the type of `v-model` follows `type` and
+> the values in use. See [Model types](#toggle-group-model-types).
+
 ## Purpose and user problems
 
 `GhostToggleGroup` groups related on/off toggle buttons so users can choose one
@@ -509,3 +512,77 @@ question lists the chosen option first and the rejected alternative after it.
    in one implementation change so they share the parity fixture. Rejected:
    one change per component, in the order segmented control, toggle group,
    select trigger, tabs.
+
+## Model types (proposed) {#toggle-group-model-types}
+
+> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
+> describes what ships today.
+
+Types only. Nothing changes at runtime.
+
+### Problem {#toggle-group-model-types-problem}
+
+`update:modelValue` is typed `string | string[] | undefined` in both modes. Under
+`strictTemplates` a `v-model` on a `ref<string[]>` with `type="multiple"` does not compile, and
+neither does one on a `ref<string | undefined>` in single mode. These are the two ordinary uses.
+
+### Contract {#toggle-group-model-types-contract}
+
+As for [`GhostTree`](/specs/tree#tree-model-types), the emitted type follows the props:
+
+```ts
+/** Value emitted by `update:modelValue` for a GhostToggleGroup. */
+export type GhostToggleGroupModelValue<
+  Type extends GhostToggleGroupType = 'single',
+  Value extends string = string,
+> = Type extends 'multiple' ? Value[] : Value | undefined
+```
+
+| Template                                             | Emitted type                             |
+| ---------------------------------------------------- | ---------------------------------------- |
+| `<GhostToggleGroup v-model="align">`                 | `string \| undefined`                    |
+| `<GhostToggleGroup v-model="marks" type="multiple">` | `string[]`                               |
+| The same with refs of `'left' \| 'right'`            | `'left' \| 'right'` in place of `string` |
+| A `type` that is only known at runtime               | The union of both                        |
+
+- **Mode.** This is sound: single mode emits one string or `undefined`, and multiple mode
+  always a new array.
+- **Values.** `Value` is taken from the bound model, as
+  [`GhostCheckboxGroup`](/specs/checkbox-group) does with `TValue`. An item's `value` is not
+  checked against it, because an item cannot see the type of its group. An item with a value
+  outside the union compiles and emits that value.
+- A single model must allow `undefined`, because pressing the pressed item clears it. A
+  `ref<string>` is still an error, now with a message about `undefined` alone.
+- `modelValue` keeps accepting `GhostToggleGroupValue`, and readonly arrays in addition, so
+  a wide ref still compiles. `defaultValue` accepts the same and takes no part in the
+  inference: with `default-value="left"` alone the payload is a `string`, not `'left'`.
+  `useGhostToggleGroup` keeps its wide types.
+- `type` stays the only name for the mode. The [shared
+  conventions](../standards/public-api.md#convention-selection) list it as an exception, and an
+  alias would give one state two props.
+
+A prototype of these types compiled the rows of the test table below with `vue-tsc`.
+
+### Tests {#toggle-group-model-types-tests}
+
+Rows in `ModelNarrowing.vue`, for the headless and the themed export:
+
+| Must compile                                                                     | Must be an error                                        |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `ref<string \| undefined>` and a union of names with `undefined`, in single mode | `ref<'left' \| 'right'>` in single mode, no `undefined` |
+| `ref<string[]>` and an array of a union, with `type="multiple"`                  | `ref<string \| undefined>` with `type="multiple"`       |
+| `ref<GhostToggleGroupValue>` in every mode, also with `type` from a variable     | `ref<number>` in every mode                             |
+| `default-value="left"` with a handler that compares the payload to `'right'`     |                                                         |
+
+### Compatibility {#toggle-group-model-types-compatibility}
+
+- A minor Changeset for both packages. Size: none.
+- Code that casts the payload keeps compiling.
+- A generic component is typed as a function, so `InstanceType<typeof GhostToggleGroup>`
+  stops resolving for the headless export, as it did for `GhostSlider`.
+  `GhostToggleGroupExposed` replaces it. The Changeset says so.
+
+### Proposed decisions {#toggle-group-model-types-decisions}
+
+1. Narrow the emitted type by `type` and by the values of the bound model.
+2. Add no alias for `type`.
