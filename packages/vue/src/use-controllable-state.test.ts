@@ -4,6 +4,7 @@ import {
   h,
   nextTick,
   ref,
+  type Ref,
   type WritableComputedRef,
 } from 'vue'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
@@ -271,7 +272,8 @@ describe('useControllableState', () => {
     warn.mockRestore()
     wrapper.unmount()
   })
-  describe('allowControlledAdoption', () => {
+
+  describe('a v-model that starts empty', () => {
     function mountBound(
       prop: ReturnType<typeof ref<string | undefined>>,
       options: { echo: boolean },
@@ -280,7 +282,6 @@ describe('useControllableState', () => {
         useControllableState<string | undefined>({
           prop: () => prop.value,
           allowControlledUndefined: true,
-          allowControlledAdoption: true,
           onChange: (value) => {
             if (options.echo) prop.value = value
           },
@@ -336,6 +337,71 @@ describe('useControllableState', () => {
       prop.value = 'a'
       await nextTick()
       expect(warn).toHaveBeenCalledTimes(1)
+
+      warn.mockRestore()
+      wrapper.unmount()
+    })
+
+    function mountList(prop: Ref<readonly string[] | undefined>) {
+      const writes: (readonly string[])[] = []
+      return {
+        writes,
+        ...mountComposable(() =>
+          useControllableState<readonly string[]>({
+            prop: () => prop.value,
+            defaultValue: () => [],
+            onChange: (value) => {
+              writes.push(value)
+            },
+          }),
+        ),
+      }
+    }
+
+    it.each([
+      { applied: ['a', 'b'], how: 'a copy of the written array', warns: 0 },
+      { applied: ['b', 'a'], how: 'the items in another order', warns: 1 },
+      { applied: ['a'], how: 'fewer items', warns: 1 },
+      { applied: ['a', 'b', 'c'], how: 'more items', warns: 1 },
+    ])(
+      'compares the items when the parent applies $how',
+      async ({ applied, warns }) => {
+        // A deep ref, so the parent hands back a reactive proxy.
+        const prop = ref<string[] | undefined>()
+        const warn = vi
+          .spyOn(console, 'warn')
+          .mockImplementation(() => undefined)
+        const { result, writes, wrapper } = mountList(prop)
+
+        result.value = ['a', 'b']
+        expect(writes).toEqual([['a', 'b']])
+        prop.value = applied
+        await nextTick()
+        expect(result.value).toEqual(applied)
+        expect(warn).toHaveBeenCalledTimes(warns)
+
+        warn.mockRestore()
+        wrapper.unmount()
+      },
+    )
+
+    it('still warns when the applied value goes back to undefined', async () => {
+      const prop = ref<string[] | undefined>()
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const { result, writes, wrapper } = mountList(prop)
+
+      result.value = ['a']
+      prop.value = [...(writes[0] ?? [])]
+      await nextTick()
+      expect(warn).not.toHaveBeenCalled()
+
+      prop.value = undefined
+      await nextTick()
+      expect(result.value).toEqual(['a'])
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn).toHaveBeenLastCalledWith(
+        expect.stringContaining('controlled to uncontrolled'),
+      )
 
       warn.mockRestore()
       wrapper.unmount()

@@ -183,13 +183,13 @@ export default { components: { GhostButton } }
         '<GhostRadioGroup v-model="tier" size="sm" orientation="horizontal" name="tier" />',
       ),
     },
-    // A Vue-only part is not a themed export, so a themed import of it is not
+    // A Vue-only component is not a themed export, so a themed import of it is not
     // resolved through the shared headless manifest.
     {
       filename,
       code: sfc(
-        "import { GhostTableHeaderCell } from '@ghostvue/themes'",
-        '<GhostTableHeaderCell whatever="x" />',
+        "import { GhostPortal } from '@ghostvue/themes'",
+        '<GhostPortal whatever="x" />',
       ),
     },
     // Exports without a manifest, and dynamic components.

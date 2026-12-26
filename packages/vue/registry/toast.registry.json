@@ -25,6 +25,15 @@
     "export {\n  GhostToastViewport,\n  type GhostToastViewportElement,\n  type GhostToastViewportExposed,\n  type GhostToastViewportItemSlotProps,\n  type GhostToastViewportSlotProps,\n} from './ghost-toast-viewport'",
     "export {\n  GhostToastProvider,\n  GhostToastTitle,\n  GhostToastDescription,\n  GhostToastAction,\n  GhostToastClose,\n  useGhostToast,\n  ghostToastProviderContextKey,\n  type GhostToastActionOptions,\n  type GhostToastId,\n  type GhostToastOptions,\n  type GhostToastProviderProps,\n  type GhostToastType,\n  type GhostToastUpdateOptions,\n  type GhostToastUrgency,\n  type UseGhostToastOptions,\n  type UseGhostToastReturn,\n} from '@ghostvue/vue'"
   ],
+  "themes": {
+    "shared": [
+      "GhostToastProvider",
+      "GhostToastTitle",
+      "GhostToastDescription",
+      "GhostToastAction",
+      "GhostToastClose"
+    ]
+  },
   "examples": [
     {
       "id": "toast/basic",

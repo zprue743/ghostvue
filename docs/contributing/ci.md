@@ -35,8 +35,8 @@ Firefox, and WebKit with their system libraries). On Playwright 1.65.1,
 The version-specific pnpm patch selects the same browser for local
 `pnpm exec playwright install firefox`. Remove the patch and CI install step
 when the pinned image includes the fix. The `browser-shard` matrix (3 Chromium shards) runs the
-Chromium projects and the consolidated `browser-cross` job runs both
-`firefox-e2e` and `webkit-e2e` from the same image; see the
+Chromium projects. The `browser-cross` matrix runs `firefox-e2e` and
+`webkit-e2e` in one job each, from the same image; see the
 [cross-browser matrix](../standards/testing.md#cross-browser-functional-matrix).
 
 ## Token permissions

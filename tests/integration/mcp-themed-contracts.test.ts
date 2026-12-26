@@ -126,13 +126,13 @@ describe('get_component for themed exports (#531)', () => {
     })
   })
 
-  it('does not imply a themed import for the Vue-only GhostTableHeaderCell', async () => {
-    const themed = await lookup('GhostTableHeaderCell', '@ghostvue/themes')
-    const headless = await lookup('GhostTableHeaderCell', '@ghostvue/vue')
+  it('does not imply a themed import for the Vue-only GhostPortal', async () => {
+    const themed = await lookup('GhostPortal', '@ghostvue/themes')
+    const headless = await lookup('GhostPortal', '@ghostvue/vue')
 
     expect(themed.isError).toBe(true)
     expect(JSON.stringify(themed.content)).toContain(
-      'No manifest for GhostTableHeaderCell in @ghostvue/themes; it exists in @ghostvue/vue.',
+      'No manifest for GhostPortal in @ghostvue/themes; it exists in @ghostvue/vue.',
     )
     expect(headless.structuredContent).toMatchObject({
       exportPackage: '@ghostvue/vue',

@@ -22,8 +22,21 @@
     "export type {\n  GhostTableCaptionExposed,\n  GhostTableCaptionProps,\n  GhostTableCellExposed,\n  GhostTableCellProps,\n  GhostTableExposed,\n  GhostTableHeaderCellExposed,\n  GhostTableHeaderCellProps,\n  GhostTableHeaderScope,\n  GhostTableProps,\n  GhostTableRowExposed,\n  GhostTableRowProps,\n  GhostTableSectionExposed,\n  GhostTableSectionProps,\n  UseGhostTableHeaderCellOptions,\n  UseGhostTableOptions,\n} from './ghost-table'"
   ],
   "themesBarrel": [
-    "export { GhostTable, type GhostTableExposed } from './ghost-table'"
+    "export { GhostTable, type GhostTableExposed } from './ghost-table'",
+    "export {\n  GhostTableCaption,\n  GhostTableHead,\n  GhostTableBody,\n  GhostTableFoot,\n  GhostTableRow,\n  GhostTableHeaderCell,\n  GhostTableCell,\n} from '@ghostvue/vue'",
+    "export type {\n  GhostTableCaptionExposed,\n  GhostTableCaptionProps,\n  GhostTableCellExposed,\n  GhostTableCellProps,\n  GhostTableHeaderCellExposed,\n  GhostTableHeaderCellProps,\n  GhostTableHeaderScope,\n  GhostTableRowExposed,\n  GhostTableRowProps,\n  GhostTableSectionExposed,\n  GhostTableSectionProps,\n} from '@ghostvue/vue'"
   ],
+  "themes": {
+    "shared": [
+      "GhostTableCaption",
+      "GhostTableHead",
+      "GhostTableBody",
+      "GhostTableFoot",
+      "GhostTableRow",
+      "GhostTableHeaderCell",
+      "GhostTableCell"
+    ]
+  },
   "examples": [
     {
       "id": "table/team-directory",

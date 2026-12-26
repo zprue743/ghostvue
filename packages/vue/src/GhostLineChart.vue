@@ -194,7 +194,7 @@ const referencePoints = computed(() => {
 
 // ---- Size, geometry and direction ------------------------------------------------------
 
-const { size, geometry, dir } = useChartMeasurement({
+const { size, geometry, dir, measure } = useChartMeasurement({
   elements: { root: rootRef, plot: plotRef },
   dir: () => props.dir,
   initialSize: props.initialSize,
@@ -205,6 +205,8 @@ const { size, geometry, dir } = useChartMeasurement({
 const layoutMode = computed(() =>
   size.value.width < props.narrowBelow ? 'narrow' : 'wide',
 )
+// A stylesheet can size labels per `data-layout`, which no resize would report.
+watch(layoutMode, measure, { flush: 'post' })
 const showDirectLabels = computed(
   () =>
     props.directLabels === 'always' ||
@@ -216,23 +218,30 @@ const TITLE_SIZE = 16
 
 const frame = computed(() => {
   const base = geometry.value
+  const titleSize = TITLE_SIZE * base.textScale
   const withTitles: LineChartGeometry = {
     ...base,
-    yAxisWidth: base.yAxisWidth + (props.yLabel ? TITLE_SIZE : 0),
-    xAxisHeight: base.xAxisHeight + (props.xLabel ? TITLE_SIZE : 0),
+    yAxisWidth: base.yAxisWidth + (props.yLabel ? titleSize : 0),
+    xAxisHeight: base.xAxisHeight + (props.xLabel ? titleSize : 0),
   }
   const { width, height } = size.value
   const regionHeight = Math.max(
     0,
     height - withTitles.readoutBandHeight - withTitles.xAxisHeight,
   )
-  const scale = computeYScale(index.value.values, props.yDomain, regionHeight, [
-    ...referenceLines.value,
-    ...referenceBands.value.flatMap(({ from, to }) => [
-      { value: from },
-      { value: to },
-    ]),
-  ])
+  const scale = computeYScale(
+    index.value.values,
+    props.yDomain,
+    regionHeight,
+    [
+      ...referenceLines.value,
+      ...referenceBands.value.flatMap(({ from, to }) => [
+        { value: from },
+        { value: to },
+      ]),
+    ],
+    base.textScale,
+  )
   const layout = createFrame({
     width,
     height,
@@ -424,8 +433,14 @@ onMounted(measureMarks)
 watch([referencePoints, size, geometry], measureMarks, { flush: 'post' })
 
 const drawing = computed(() => {
-  const { layout, scale } = frame.value
+  const {
+    layout,
+    scale,
+    geometry: { tickSpacing, textScale },
+  } = frame.value
   const { region } = layout
+  const lineHeight = DIRECT_LABEL_LINE_HEIGHT * textScale
+  const titleInset = 10 * textScale
   const idx = index.value
   const centers = markers.value
   const rtl = layout.dir === 'rtl'
@@ -437,16 +452,14 @@ const drawing = computed(() => {
     y: px(layout.y(value).y),
     text: formatNumber(value),
   }))
-  const xTicks = xTickIndices(
-    layout,
-    idx.points.length,
-    frame.value.geometry.tickSpacing,
-  ).flatMap((pointIndex) => {
-    const point = idx.points[pointIndex]
-    return point
-      ? [{ key: point.key, x: px(layout.x(pointIndex)), text: point.label }]
-      : []
-  })
+  const xTicks = xTickIndices(layout, idx.points.length, tickSpacing).flatMap(
+    (pointIndex) => {
+      const point = idx.points[pointIndex]
+      return point
+        ? [{ key: point.key, x: px(layout.x(pointIndex)), text: point.label }]
+        : []
+    },
+  )
 
   const [low, high] = scale.domain
   const hasZero = low <= 0 && high >= 0
@@ -509,11 +522,12 @@ const drawing = computed(() => {
     scale,
     layout,
     referenceBands.value,
+    lineHeight,
   )
 
   const placed = placeDirectLabels(
     labelInputs,
-    DIRECT_LABEL_LINE_HEIGHT,
+    lineHeight,
     region.top,
     regionBottom,
   )
@@ -531,12 +545,12 @@ const drawing = computed(() => {
     yTickX: px(rtl ? regionRight + 6 : region.left - 6),
     yTickAnchor: rtl ? 'start' : 'end',
     yTicks,
-    xTickY: px(regionBottom + 16),
+    xTickY: px(regionBottom + 16 * textScale),
     xTicks,
     baselineY,
     yTitle: props.yLabel
       ? {
-          x: px(rtl ? layout.width - 10 : 10),
+          x: px(rtl ? layout.width - titleInset : titleInset),
           y: px(region.top + region.height / 2),
           rotate: rtl ? 90 : -90,
         }
@@ -544,7 +558,7 @@ const drawing = computed(() => {
     xTitle: props.xLabel
       ? {
           x: px(region.left + region.width / 2),
-          y: px(regionBottom + 16 + TITLE_SIZE),
+          y: px(regionBottom + (16 + TITLE_SIZE) * textScale),
         }
       : undefined,
     labelAnchor: rtl ? 'end' : 'start',
@@ -556,6 +570,7 @@ const drawing = computed(() => {
       referencePoints.value,
       markWidths.value,
       layout,
+      lineHeight,
     ),
     referenceLabelX: px(
       rtl
@@ -580,13 +595,13 @@ const gridStyle = computed((): CSSProperties => {
 })
 
 const bandStyle = computed((): CSSProperties => {
-  const { height } = frame.value.layout
+  const { region, height } = frame.value.layout
   return {
     position: 'absolute',
     left: '0',
     right: '0',
     top: '0',
-    height: percent(frame.value.layout.region.top, height),
+    height: percent(region.top, height),
   }
 })
 

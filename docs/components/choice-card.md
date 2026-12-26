@@ -67,9 +67,9 @@ group holds one string and a checkbox group holds an array of strings. Each
 card's `value` is what the form submits under the group's `name`. Form reset
 restores the group's `defaultValue`.
 
-To start a radio group with nothing selected, leave `v-model` out and listen to
-`@update:model-value`, as the example does. A `v-model` that starts as
-`undefined` and gets a value later warns in development
+To start a radio group with nothing selected, bind `v-model` to a ref that
+starts as `undefined`, as the example does. If your code then sets the first
+value itself, before the user picks a card, development builds warn
 ([`GHOST001`](../warnings.md#ghost001)).
 
 `id`, `aria-*`, `data-*`, and listeners such as `@change` go to the input inside

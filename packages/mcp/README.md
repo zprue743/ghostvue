@@ -8,10 +8,11 @@ GhostVue version you install.
 
 | Tool              | Returns                                                                    |
 | ----------------- | -------------------------------------------------------------------------- |
-| `list_components` | Component summaries, filtered by package, status, or text                  |
+| `list_components` | Components by name or purpose, with the packages that export them          |
 | `get_component`   | One full component manifest: props, events, slots, `v-model`, import paths |
-| `get_examples`    | Example `.vue` sources by id or component                                  |
+| `get_examples`    | A component's examples, and the `.vue` source of one by id                 |
 | `search_docs`     | Ranked hits with snippets from the ghostvue.dev pages                      |
+| `get_doc`         | One of those pages, or one section of it, as Markdown                      |
 | `get_tokens`      | Design tokens from `@ghostvue/themes`, by name or prefix                   |
 
 ## Usage
@@ -51,9 +52,10 @@ is also a command that prints its result as JSON and exits:
 
 ```bash
 npx ghostvue-mcp get-component GhostSelect --package @ghostvue/themes
-npx ghostvue-mcp get-examples --component select --include-source false
+npx ghostvue-mcp get-examples --component select
 npx ghostvue-mcp get-examples --id select/billing-preferences
 npx ghostvue-mcp search-docs "color mode"
+npx ghostvue-mcp get-doc /components/select#forms-and-reset
 ```
 
 Options are the tool's inputs in kebab case; `ghostvue-mcp <command> --help`

@@ -72,9 +72,9 @@ Use the existing themed DataTable example as a reference.
 The MCP [`get_examples` tool](../tooling/mcp-server.md#get_examples) reads
 the packaged catalog and SFCs. Request
 `{"id":"data-table/themed-invoices","layer":"themed"}` for the registered
-metadata and raw Vue source. An id or component query includes source by
-default, and `includeSource: false` requests metadata alone. A catalog query
-without an id or component returns paginated metadata.
+metadata and raw Vue source. A component query lists metadata, and
+`includeSource: true` adds the source. A catalog query without an id or
+component returns paginated metadata.
 See the [asset source loader](https://github.com/zprue743/ghostvue/blob/master/scripts/lib/mcp-asset-sources.js) and
 [`get_examples` implementation](https://github.com/zprue743/ghostvue/blob/master/packages/mcp/src/get-examples.ts).
 

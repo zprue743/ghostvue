@@ -27,6 +27,9 @@
     "export {\n  GhostFileUploadItemRemove,\n  type GhostFileUploadItemRemoveExposed,\n} from './ghost-file-upload-item-remove'",
     "export {\n  GhostFileUploadItem,\n  type GhostFileUploadItemExposed,\n  useGhostFileUpload,\n} from '@ghostvue/vue'"
   ],
+  "themes": {
+    "shared": ["GhostFileUploadItem"]
+  },
   "examples": [
     {
       "id": "file-upload/asset-submission",

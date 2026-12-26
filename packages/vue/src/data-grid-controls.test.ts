@@ -288,6 +288,32 @@ describe('data grid controls: entering and leaving', () => {
     expect(document.activeElement).toBe(byId('high-build'))
   })
 
+  it.each([
+    ['without a name', { name: undefined }, { name: undefined }],
+    ['of another form', { form: 'first-form' }, { form: 'second-form' }],
+  ])('focuses a radio beside a checked one %s', async (_, low, high) => {
+    for (const id of ['first-form', 'second-form']) {
+      document.body.append(
+        Object.assign(document.createElement('form'), { id }),
+      )
+    }
+    const radio = (context: Context, value: string, attrs: object) =>
+      h('input', {
+        type: 'radio',
+        id: `${value}-${context.row.id}`,
+        name: `priority-${context.row.id}`,
+        checked: value === 'high',
+        tabindex: context.controlTabindex,
+        ...attrs,
+      })
+    mountGrid((context) => [
+      radio(context, 'low', low),
+      radio(context, 'high', high),
+    ])
+    await enter(1)
+    expect(document.activeElement).toBe(byId('low-build'))
+  })
+
   it('keeps focus and the Tab stop on a cell without a usable control', async () => {
     mountGrid((context) =>
       context.row.id === 'build'

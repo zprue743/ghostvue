@@ -2,11 +2,6 @@
 import { reactive, ref } from 'vue'
 
 import {
-  GhostForm,
-  type GhostFormSubmitPayload,
-  type StandardSchemaV1,
-} from '@ghostvue/vue'
-import {
   GhostButton,
   GhostCard,
   GhostField,
@@ -14,7 +9,10 @@ import {
   GhostFieldDescription,
   GhostFieldError,
   GhostFieldLabel,
+  GhostForm,
   GhostInput,
+  type GhostFormSubmitPayload,
+  type StandardSchemaV1,
 } from '@ghostvue/themes'
 
 interface HandleInput {

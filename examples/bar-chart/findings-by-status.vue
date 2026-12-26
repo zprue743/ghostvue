@@ -310,7 +310,22 @@ function backToChart(): void {
 /* A narrow chart's readout wraps to two lines, so its band is taller. */
 @container (max-width: 36rem) {
   .bar-chart-demo [data-part='root'] {
-    --ghost-bar-chart-readout-band-height: 56px;
+    --ghost-bar-chart-readout-band-height: 3.5rem;
+  }
+}
+/* Large text there wraps it further, and row labels must leave room for bars. */
+@container (max-width: 16rem) {
+  .bar-chart-demo [data-part='root'] {
+    --ghost-bar-chart-readout-band-height: 8.75rem;
+  }
+  .bar-chart-demo [data-orientation='horizontal'] {
+    --ghost-bar-chart-point-axis-size: 3rem;
+    --ghost-bar-chart-readout-band-height: 9.75rem;
+  }
+  .bar-chart-demo [data-part='root'] [data-part='readout'] {
+    box-sizing: border-box;
+    padding-inline: 0.25rem;
+    white-space: normal;
   }
 }
 

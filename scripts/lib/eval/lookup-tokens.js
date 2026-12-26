@@ -127,16 +127,16 @@ export async function measureLookupTokens(connect) {
      */
     const callExamples = async (args) => {
       const pages = []
-      /** @type {string | null} */
-      let cursor = null
+      /** @type {string | undefined} */
+      let cursor
       do {
         const page = await call('get_examples', {
           ...args,
-          ...(cursor === null ? {} : { cursor }),
+          ...(cursor === undefined ? {} : { cursor }),
         })
         pages.push(page)
         cursor = page.body.nextCursor
-      } while (cursor !== null)
+      } while (cursor !== undefined)
       return {
         tokens: sum(pages.map((page) => page.tokens)),
         examples:
@@ -151,7 +151,7 @@ export async function measureLookupTokens(connect) {
     const family = async (component) => {
       const known = families.get(component)
       if (known) return known
-      const loaded = await callExamples({ component })
+      const loaded = await callExamples({ component, includeSource: true })
       families.set(component, loaded)
       return loaded
     }
@@ -198,8 +198,7 @@ export async function measureLookupTokens(connect) {
       const component = id.slice(0, id.indexOf('/'))
       let listed = metadata.get(component)
       if (listed === undefined) {
-        listed = (await callExamples({ component, includeSource: false }))
-          .tokens.visible.o200k_base
+        listed = (await callExamples({ component })).tokens.visible.o200k_base
         metadata.set(component, listed)
       }
       const { all, one } = await compare(id)

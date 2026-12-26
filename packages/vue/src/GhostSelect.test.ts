@@ -543,7 +543,6 @@ describe('GhostSelect', () => {
     })
 
     it('clears a v-model that started empty and was then filled by the user', async () => {
-      // Starting from an empty ref reports GHOST001; only the reset matters here.
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
       const fixture = mountRegionForm({ bound: true })
       await fixture.choose('eu-west')
@@ -552,6 +551,7 @@ describe('GhostSelect', () => {
       await fixture.reset()
       expect(fixture.region.value).toBeUndefined()
       expect(fixture.read()).toEqual(cleared)
+      expect(warn).not.toHaveBeenCalled()
       warn.mockRestore()
     })
 

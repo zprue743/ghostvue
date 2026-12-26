@@ -3,7 +3,8 @@
 `GhostDataTableViewport` adds row virtualization to
 [GhostDataTable](/components/data-table). It becomes the table's scroll
 container and mounts only the rows near the visible area, so a list of 10,000
-rows stays responsive. Import it from `@ghostvue/vue`. If you use
+rows stays responsive. Import it from the same package as
+your table; it is the same component in both. If you use
 `GhostDataTablePreset`, set its [`virtualization` prop](#preset) instead of
 placing a viewport yourself.
 

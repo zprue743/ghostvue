@@ -9,6 +9,7 @@ import {
   writeOutput,
 } from './commands.js'
 import { createComponentTools } from './components.js'
+import { getDocTool } from './get-doc.js'
 import { getExamplesTool } from './get-examples.js'
 import { getTokensTool } from './get-tokens.js'
 import {
@@ -39,6 +40,7 @@ export const builtInTools: readonly GhostvueTool[] = [
   ...createComponentTools(packageStampSources().assetsDirectory),
   getTokensTool,
   searchDocsTool,
+  getDocTool,
   getExamplesTool,
 ]
 
@@ -112,13 +114,13 @@ export async function runCli(options: CliOptions): Promise<number> {
 
     const tool = tools.find((candidate) => commandName(candidate) === argument)
     if (tool !== undefined) {
-      const args = parseCommandArgs(tool, rest)
-      if (args === 'help') {
+      const call = parseCommandArgs(tool, rest)
+      if (call === 'help') {
         await writeOutput(stdout, commandHelpText(binName, tool))
         return 0
       }
       const stamp = await loadGhostvueStamp(sources)
-      return await runCommand({ tool, args, stamp, stdout, stderr, log })
+      return await runCommand({ tool, call, stamp, stdout, stderr, log })
     }
 
     const isHelp = argument === '--help' || argument === '-h'
