@@ -54,8 +54,10 @@ import { useShikiLines } from './use-shiki-lines'
 
 const props = defineProps<{ before: string; after: string }>()
 
-const beforeLines = useShikiLines(() => props.before, 'ts')
-const afterLines = useShikiLines(() => props.after, 'ts')
+// A lone `\r` ends a line in the diff, but not in Shiki.
+const lineFeeds = (text: string) => text.replace(/\r\n?/g, '\n')
+const beforeLines = useShikiLines(() => lineFeeds(props.before), 'ts')
+const afterLines = useShikiLines(() => lineFeeds(props.after), 'ts')
 
 function tokensOf(line: GhostDiffLine) {
   return line.afterLine === null

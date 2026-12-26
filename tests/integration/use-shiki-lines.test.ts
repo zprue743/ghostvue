@@ -118,6 +118,32 @@ describe('useShikiLines', () => {
     code.unmount()
   })
 
+  it('keeps the text of every line in a diff with mixed line endings', async () => {
+    const diff = mount(HighlightedDiff, {
+      props: {
+        before: 'const a = 1\rconst b = 2\r\n\r\rconst c = 3\n',
+        after: 'const a = 1\rlet b = 2\n\n\nconst c = 3\r',
+      },
+    })
+    const element = diff.element as Element
+    const plain = lineTexts(element, 'text')
+    expect(plain).toEqual([
+      'const a = 1',
+      'const b = 2',
+      'let b = 2',
+      '',
+      '',
+      'const c = 3',
+    ])
+    await vi.waitFor(() => {
+      for (const line of element.querySelectorAll('[data-part="text"]')) {
+        if (line.textContent) expect(tokenCount(line)).toBeGreaterThan(1)
+      }
+    })
+    expect(lineTexts(element, 'text')).toEqual(plain)
+    diff.unmount()
+  })
+
   it('never shows tokens of an earlier text, also when they arrive last', async () => {
     const wrapper = mount(HighlightedCode, { props: { code: source } })
     const element = wrapper.element as Element
