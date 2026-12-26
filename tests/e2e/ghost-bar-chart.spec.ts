@@ -9,7 +9,7 @@ import {
 import { waitForExamplePreview } from '../support/examples'
 import {
   expect,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundAxeScope,
   playgroundTest as test,
 } from '../support/playground'
@@ -531,7 +531,7 @@ test.describe('GhostBarChart @component:GhostBarChart', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'BarChart')
     const section = page.locator('section[aria-labelledby="bar-chart-heading"]')
     await section.scrollIntoViewIfNeeded()
     const grid = section.getByRole('grid', { name: 'Weekly change' })
@@ -885,7 +885,7 @@ test.describe('GhostBarChart @component:GhostBarChart', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'BarChart')
     const section = page.getByRole('region', { name: 'GhostBarChart' })
     const root = section.locator('[data-ghost-bar-chart]').first()
     await section.getByLabel('Value labels, target and range').check()
@@ -913,7 +913,7 @@ test.describe('GhostBarChart @component:GhostBarChart', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'BarChart')
     const section = page.getByRole('region', { name: 'GhostBarChart' })
     const root = section.locator('[data-ghost-bar-chart]').first()
     await section.getByLabel('Value labels, target and range').check()

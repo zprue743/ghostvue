@@ -11,6 +11,8 @@ import { describe, expect, it } from 'vitest'
 import ghostvue from '../../packages/eslint-plugin/src/index.js'
 import { lookupComponentContract } from '../../packages/eslint-plugin/src/component-index.js'
 import { isAllowedNonPropAttribute } from '../../packages/eslint-plugin/src/native-attributes.js'
+import { NAMED_BY_ATTRIBUTE } from '../../packages/eslint-plugin/src/rules/require-accessible-name.js'
+import { ghostCodes } from '../../packages/vue/src/dev-codes'
 import * as themed from '../../packages/themes/src/index'
 import * as headless from '../../packages/vue/src/index'
 
@@ -46,9 +48,10 @@ async function collectVueFiles(directory: string): Promise<string[]> {
 function runtimeContract(component: unknown): {
   props: string[]
   models: string[]
+  events: string[]
 } {
   if (typeof component !== 'object' || component === null) {
-    return { props: [], models: [] }
+    return { props: [], models: [], events: [] }
   }
   const props =
     'props' in component && component.props ? Object.keys(component.props) : []
@@ -61,7 +64,7 @@ function runtimeContract(component: unknown): {
   const models = emitNames
     .filter((name) => name.startsWith('update:'))
     .map((name) => name.slice('update:'.length))
-  return { props, models }
+  return { props, models, events: emitNames }
 }
 
 describe('@ghostvue/eslint-plugin', () => {
@@ -97,6 +100,7 @@ const kind: GhostButtonType = 'button'
 <template>
   <GhostButton :type="kind" variant="soft" v-model="x" aria-label="Go" />
   <Modal v-model:open="open"><template #trigger>Open</template></Modal>
+  <GhostButton type="link" @press="go" />
 </template>
 `)
     expect(
@@ -105,6 +109,9 @@ const kind: GhostButtonType = 'button'
       'ghostvue/no-unknown-props@7',
       'ghostvue/no-undeclared-v-model@7',
       'ghostvue/no-unknown-slots@8',
+      'ghostvue/require-accessible-name@9',
+      'ghostvue/no-invalid-literals@9',
+      'ghostvue/no-unknown-events@9',
     ])
   })
 
@@ -161,7 +168,7 @@ import { GhostTabsTrigger } from '${source}'
     ['@ghostvue/vue', headless],
     ['@ghostvue/themes', themed],
   ] as const)(
-    'covers every runtime prop and model of %s components',
+    'covers every runtime prop, model and event of %s components',
     (packageName, module) => {
       const exports: Record<string, unknown> = { ...module }
       const gaps: string[] = []
@@ -177,6 +184,11 @@ import { GhostTabsTrigger } from '${source}'
         for (const model of runtime.models) {
           if (!contract.models.includes(model)) {
             gaps.push(`${name} model ${model}`)
+          }
+        }
+        for (const event of runtime.events) {
+          if (!contract.events.includes(event)) {
+            gaps.push(`${name} event ${event}`)
           }
         }
       }
@@ -221,5 +233,76 @@ import { GhostTabsTrigger } from '${source}'
     expect(
       lookupComponentContract('@ghostvue/vue', 'GhostNumberInput')?.host,
     ).toBeNull()
+  })
+
+  it('lists the values of a prop only when its type is made of literals', () => {
+    const button = lookupComponentContract('@ghostvue/themes', 'GhostButton')
+    expect(button?.values).toMatchObject({
+      disabled: ['boolean'],
+      // GhostButtonType, a named type.
+      type: ["'button'", "'submit'", "'reset'"],
+      size: ["'sm'", "'md'", "'lg'"],
+    })
+    expect(
+      lookupComponentContract('@ghostvue/vue', 'GhostInput')?.values,
+    ).not.toHaveProperty('modelValue')
+  })
+
+  // A default outside the list would mean that the list is wrong, and users
+  // would get false errors.
+  it.each([
+    ['@ghostvue/vue', headless],
+    ['@ghostvue/themes', themed],
+  ] as const)(
+    'accepts the literal defaults of %s props',
+    (packageName, module) => {
+      const rejected: string[] = []
+      let checked = 0
+      for (const [name, component] of Object.entries<unknown>({ ...module })) {
+        const values = lookupComponentContract(packageName, name)?.values ?? {}
+        const props =
+          typeof component === 'object' && component && 'props' in component
+            ? (Object.entries(component.props ?? {}) as [string, unknown][])
+            : []
+        for (const [prop, options] of props) {
+          const value: unknown =
+            typeof options === 'object' && options && 'default' in options
+              ? options.default
+              : undefined
+          const accepted = values[prop]
+          if (
+            !accepted ||
+            !['string', 'number', 'boolean'].includes(typeof value)
+          ) {
+            continue
+          }
+          checked += 1
+          const literal =
+            typeof value === 'string' ? `'${value}'` : String(value)
+          if (!accepted.includes(literal) && !accepted.includes(typeof value)) {
+            rejected.push(`${name} ${prop} ${literal}`)
+          }
+        }
+      }
+      expect(checked).toBeGreaterThan(100)
+      expect(rejected).toEqual([])
+    },
+  )
+
+  // The rule names the components that warn at runtime. A new warning about a
+  // missing name needs a decision here: check it statically, or say why not.
+  it('covers the components that warn about a missing name', () => {
+    const notChecked = ['GhostPromptComposerInput'] // a label can name it
+    const warned = Object.values(ghostCodes).flatMap(({ message }) => {
+      const name =
+        /^(Ghost\w+) has (?:neither aria-label nor aria-labelledby|no accessible name)/u.exec(
+          message,
+        )?.[1]
+      return name === undefined ? [] : [name]
+    })
+    expect(warned.length).toBeGreaterThan(10)
+    expect(
+      [...NAMED_BY_ATTRIBUTE, 'GhostButton', ...notChecked].sort(),
+    ).toEqual(warned.sort())
   })
 })

@@ -1,7 +1,12 @@
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import { expectNoAxeViolations, playgroundAxeScope } from '../support'
+import {
+  expectNoAxeViolations,
+  playgroundAxeScope,
+  gotoPlayground,
+  gotoPlaygroundSection,
+} from '../support'
 
 const POPOVER_AXE_SCOPE = playgroundAxeScope('popover')
 
@@ -12,7 +17,7 @@ test.describe('GhostPopover', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Popover')
 
       const trigger = page.getByTestId('popover-basic-trigger')
       const content = page.getByTestId('popover-basic-content')
@@ -67,7 +72,7 @@ test.describe('GhostPopover', () => {
 
     try {
       await page.setViewportSize({ width: 800, height: 600 })
-      await page.goto(playground.url)
+      await gotoPlayground(page, playground.url)
 
       const trigger = page.getByTestId('popover-flip-trigger')
       await trigger.scrollIntoViewIfNeeded()
@@ -102,7 +107,7 @@ test.describe('GhostPopover', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Popover')
 
       const outerTrigger = page.getByTestId('popover-nested-outer-trigger')
       const outerContent = page.getByTestId('popover-nested-outer-content')
@@ -152,7 +157,7 @@ test.describe('GhostPopover', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Popover')
 
       const trigger = page.getByTestId('popover-offset-trigger')
       const content = page.getByTestId('popover-offset-content')
@@ -193,7 +198,7 @@ test.describe('GhostPopover', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Popover')
 
       const trigger = page.getByTestId('popover-default-open-trigger')
       const content = page.getByTestId('popover-default-open-content')

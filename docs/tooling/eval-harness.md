@@ -30,7 +30,7 @@ The task set (`EVAL_TASK_SET_VERSION` `1.0.0` in `scripts/lib/eval/tasks.js`) us
 `pnpm eval` never collapses results into a single misleading accessibility or quality score. Each `(task, condition)` trial reports every grading dimension separately, with explicit `passed`, `failed`, `skipped`, and `missing` counts:
 
 - **Constraints (`constraints`)**: SFC structure (`<script>` + `<template>`), expected primitives, and forbidden-API checks (such as rejecting `GhostDataTable` on `paginated-table`).
-- **ESLint (`eslint`)**: `@ghostvue/eslint-plugin` `configs.recommended` (`no-unknown-props`, `no-unknown-slots`, `no-undeclared-v-model`).
+- **ESLint (`eslint`)**: `@ghostvue/eslint-plugin` [`configs.recommended`](./eslint-plugin.md).
 - **Typecheck (`typecheck`)**: Isolated `vue-tsc --noEmit` against workspace `@ghostvue/themes` and `@ghostvue/vue` types.
 - **Build (`build`)**: Vite + `@vitejs/plugin-vue` bundle inside a `.ghost-theme` (`default.css`) host page.
 - **Behavior (`behavior`) & Keyboard (`keyboard`)**: Real Chromium Playwright assertions for functional DOM state, focus movement (`document.activeElement`), and `aria-*` updates. When `--skip-browser` is passed or Vite build fails, browser checks are marked `skipped` rather than omitted or passed.

@@ -4,7 +4,7 @@ import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
 import {
   expect,
-  gotoPlayground,
+  gotoPlaygroundSection,
   playgroundTest as test,
 } from '../support/playground'
 
@@ -569,7 +569,7 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'Scheduler')
     const section = page.getByTestId('scheduler-reference')
     await section.scrollIntoViewIfNeeded()
     const grid = section.getByRole('grid', { name: 'GhostScheduler' })
@@ -598,7 +598,7 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     playgroundUrl,
   }) => {
     await page.clock.install()
-    await gotoPlayground(page, playgroundUrl)
+    await gotoPlaygroundSection(page, playgroundUrl, 'Scheduler')
     const section = page.getByTestId('scheduler-reference')
     await section.scrollIntoViewIfNeeded()
     const grid = section.getByRole('grid', { name: 'GhostScheduler' })
@@ -863,7 +863,7 @@ const HOUR = 48
 
 /** The reference section, its grid, its request list and its status element. */
 async function openReference(page: Page, playgroundUrl: string) {
-  await gotoPlayground(page, playgroundUrl)
+  await gotoPlaygroundSection(page, playgroundUrl, 'Scheduler')
   const section = page.getByTestId('scheduler-reference')
   const grid = section.getByRole('grid', { name: 'GhostScheduler' })
   await grid.scrollIntoViewIfNeeded()

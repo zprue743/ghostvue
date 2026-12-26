@@ -58,6 +58,10 @@ Shared Playwright utilities live under `tests/support/` (documented in
 
 - `playgroundTest` / `playgroundUrl` — static server lifecycle for
   `apps/playground/dist`.
+- `gotoPlaygroundSection` — opens one section of the playground home alone:
+  `'Dialog'` shows `DialogReference.vue`. Use it for a test that stays inside one
+  section. The home renders every component, and WebKit on a loaded CI runner is
+  then slow enough for tests to miss their timeouts.
 - `expectFocus`, `pressSequence` — keyboard and focus assertions.
 - `axeScan`, `expectNoAxeViolations` — axe scans for example previews and the
   current page.
