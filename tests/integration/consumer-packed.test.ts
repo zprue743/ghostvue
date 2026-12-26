@@ -412,6 +412,30 @@ const passingMount: MountObservation = {
     tooltip: { tag: 'A', href: '#release', role: null, tabindex: null },
   },
   dropzoneClicks: { byDefault: 1, dropOnly: 0 },
+  pinInput: {
+    themed: true,
+    label: 'Sign-in code',
+    partial: { cells: ['1', '2', '3', '', '', ''], submits: [] },
+    full: { cells: ['1', '2', '3', '4', '5', '6'], submits: ['123456'] },
+  },
+  promptComposer: {
+    themed: true,
+    sent: ['When is low tide?'],
+    draft: '',
+    busy: { stop: true },
+    idle: { stop: false },
+  },
+  pieChart: {
+    slices: 3,
+    table: [
+      'Part|Value|Share',
+      'Rent|1,200|60%',
+      'Food|540|27%',
+      'Fun|260|13%',
+      'Total|2,000|',
+    ],
+  },
+  coreQuery: 'valid, needs-repair: Fix login, Fix logout',
   errors: [],
 }
 
@@ -1007,6 +1031,36 @@ describe('viteAppMountProblems', () => {
       expect.stringContaining('GhostHoverCardTrigger rendered as a link'),
       expect.stringContaining('GhostTooltipTrigger rendered as a link'),
       expect.stringContaining('not with click-to-open off'),
+    ])
+  })
+
+  it('reports the 0.9.0 components that do not work from the packed packages', () => {
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        pinInput: {
+          themed: false,
+          label: null,
+          partial: { cells: ['1', '2', '3', '', '', ''], submits: ['123'] },
+          full: { cells: ['1', '2', '3', '4', '5', '6'], submits: [] },
+        },
+        promptComposer: {
+          themed: true,
+          sent: [],
+          draft: 'When is low tide?',
+          busy: { stop: false },
+          idle: { stop: false },
+        },
+        pieChart: { slices: 0, table: [] },
+        coreQuery: 'malformed, malformed:',
+      }),
+    ).toEqual([
+      expect.stringContaining('not a themed control'),
+      expect.stringContaining('send its form once'),
+      expect.stringContaining('did not send its message on Enter'),
+      expect.stringContaining('only while a reply was under way'),
+      expect.stringContaining('did not draw three slices'),
+      expect.stringContaining('@ghostvue/core/query did not check'),
     ])
   })
 

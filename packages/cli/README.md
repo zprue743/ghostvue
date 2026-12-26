@@ -33,9 +33,10 @@ project code, uses no network and writes nothing. Node 22 or later is required.
 
 ## What it needs
 
-Vue 3.5 or later, with Vite or with Nuxt 4.6 or later. When the project is not
+Vue 3.5.30 or later, with Vite or with Nuxt 4.6 or later. When the project is not
 installed, versions are the lowest ones that the ranges in `package.json` allow,
-marked "not installed". This is also the case with Yarn Plug'n'Play, which has
+marked "not installed". Such a version can be too old although the range also
+allows a supported one: install the packages, then run the command again. This is also the case with Yarn Plug'n'Play, which has
 no `node_modules` folder. Tailwind counts when the project lists `tailwindcss`.
 
 In a workspace root without an application, name the application with `--cwd`.

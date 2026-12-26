@@ -18,7 +18,7 @@ import {
 } from './workspace.js'
 
 /** Lowest versions that `@ghostvue/vue` and `@ghostvue/nuxt` accept. */
-export const minimumVue = '3.5.0'
+export const minimumVue = '3.5.30'
 export const minimumNuxt = '4.6.0'
 
 export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun'
@@ -372,6 +372,6 @@ function versionProblem(
   }
   if (vue !== null && isBelow(vue, minimumVue)) return 'vue-too-old'
   // A Nuxt project that is not installed may list no Vue at all. That is no
-  // unknown range: every Nuxt version from the minimum on needs Vue 3.5.
+  // unknown range: every Nuxt version from the minimum on needs a supported Vue.
   return hasUnknownRange ? 'unknown-version' : null
 }

@@ -30,7 +30,7 @@ import {
   type GhostQueryDeepReadonly,
   type GhostQueryGroup,
   type GhostQueryRule,
-  type GhostQueryValueSlotPropsFor,
+  type GhostQueryValueSlotProps,
 } from '@ghostvue/vue'
 
 /*
@@ -58,7 +58,10 @@ const fields = defineQueryFields([
   },
 ] as const)
 type Fields = typeof fields
-type PersonSlot = GhostQueryValueSlotPropsFor<Fields, 'assignee' | 'reviewer'>
+type PersonSlot = Extract<
+  GhostQueryValueSlotProps<Fields>,
+  { fieldId: 'assignee' | 'reviewer' }
+>
 
 interface Person {
   id: string

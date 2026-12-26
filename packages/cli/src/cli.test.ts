@@ -64,13 +64,13 @@ Supported  yes
   it('marks versions that come from a range', async () => {
     const root = await createProject({
       'package.json': {
-        dependencies: { vue: '^3.5.0', '@ghostvue/vue': '^0.9.0' },
+        dependencies: { vue: '^3.5.30', '@ghostvue/vue': '^0.9.0' },
         devDependencies: { vite: '^8.0.0' },
       },
     })
     expect((await run(root, ['detect'])).stdout).toBe(`Project    ${root}
 Framework  Vite 8.0.0 (not installed)
-Vue        3.5.0 (not installed)
+Vue        3.5.30 (not installed)
 Tailwind   none
 GhostVue   none installed
 Packages   unknown
@@ -133,19 +133,19 @@ describe('unsupported projects', () => {
       'several-candidates',
       {
         'package.json': { workspaces: ['apps/*'] },
-        'apps/shop/package.json': vite('^3.5.0', '')['package.json'] as object,
+        'apps/shop/package.json': vite('^3.5.30', '')['package.json'] as object,
       },
       [/workspace root/, /ghostvue detect --cwd apps[\\/]shop/],
     ],
     [
       'no-supported-framework',
-      { 'package.json': { dependencies: { vue: '^3.5.0' } } },
+      { 'package.json': { dependencies: { vue: '^3.5.30' } } },
       [/neither Nuxt nor Vite with Vue/, /needs one of them/],
     ],
     [
       'vue-too-old',
       vite('^3.4.0', '3.4.38'),
-      [/Vue 3\.4\.38/, /3\.5 or later/],
+      [/Vue 3\.4\.38/, /3\.5\.30 or later/],
     ],
     [
       'nuxt-too-old',
@@ -161,6 +161,16 @@ describe('unsupported projects', () => {
       [/vue \(catalog:\)/, /[Ii]nstall/],
     ],
   ]
+
+  it('says what to do when an old version is only what the range allows', async () => {
+    const hint = /not installed.*[Ii]nstall them.*or raise the range/
+    const root = await createProject(vite('^3.5.0', ''))
+    expect((await run(root, ['detect'])).stderr).toMatch(/Vue 3\.5\.0\. /)
+    expect((await run(root, ['detect'])).stderr).toMatch(hint)
+    // An installed version is a fact, so there is nothing to install first.
+    const installedRoot = await createProject(vite('^3.5.0', '3.5.13'))
+    expect((await run(installedRoot, ['detect'])).stderr).not.toMatch(hint)
+  })
 
   it.each(cases)('explains %s', async (reason, files, messages) => {
     const root = await createProject(files)

@@ -16,7 +16,7 @@ const versions = {
   typescript: '^6.0.0',
   'vee-validate': '^4.15.0',
   vite: '^8.0.0',
-  vue: '^3.5.0',
+  vue: '^3.5.30',
 }
 
 /** Where the example's own file is in its sandbox. */

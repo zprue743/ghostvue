@@ -550,7 +550,7 @@ export function useDialogOverlayPart(
   hostRef: Readonly<ShallowRef<unknown>>,
   options: { extraAttrs?: ExtraAttrs } = {},
 ) {
-  const attrs = useAttrs()
+  const attrs: Record<string, unknown> = useAttrs()
   useRaisedPortal(context, hostRef)
   const visible = computed(() => context.isOpen.value && context.isModal.value)
   // The backdrop stays mounted while its own exit fade runs; `visible` (logical
@@ -713,7 +713,7 @@ export function useDialogContentPart(
     suppressRestoreFocus?: () => boolean
   } = {},
 ) {
-  const attrs = useAttrs()
+  const attrs: Record<string, unknown> = useAttrs()
 
   useRaisedPortal(context, hostRef)
 

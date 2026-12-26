@@ -451,8 +451,14 @@ before the type check.
 
 ## Supported versions
 
-| Integration               | Supported      | Tested with |
-| ------------------------- | -------------- | ----------- |
-| Nuxt                      | `^4.6.0`       | 4.6.4       |
-| `unplugin-vue-components` | 32.x resolvers | 32.1.0      |
-| Vue                       | `^3.5.0`       | 3.5.45      |
+| Integration               | Supported      | Tested with         |
+| ------------------------- | -------------- | ------------------- |
+| Nuxt                      | `^4.6.0`       | 4.6.0, 4.6.4, 4.7.1 |
+| `unplugin-vue-components` | 32.x resolvers | 32.0.0, 32.1.0      |
+| Vue                       | `^3.5.30`      | 3.5.30 to 3.5.48    |
+
+- **Vue 3.5.30 is the minimum**, because older 3.5 releases log warnings, report
+  type errors, and can fail to unmount a dialog that the server rendered open.
+- **Vite** 5.4, 6.4, 7.3 and 8.4 build and server-render every example.
+- **TypeScript 5.6 to 6.0** checks every example. The packages' own types need
+  5.4 or newer. `vue-tsc` does not run on TypeScript 7 yet.

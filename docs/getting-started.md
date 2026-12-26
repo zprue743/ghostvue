@@ -16,7 +16,7 @@ Each installed package also includes its release notes, in
 ## Install
 
 Install both packages. `@ghostvue/vue` holds the accessible behavior and
-`@ghostvue/themes` adds the styled wrappers and stylesheets used below. Vue 3.5
+`@ghostvue/themes` adds the styled wrappers and stylesheets used below. Vue 3.5.30
 or newer is a peer dependency, and `@ghostvue/themes` peers on `@ghostvue/vue`
 so both share one copy. The GhostVue packages share one version; keep them on
 the same release.
@@ -343,12 +343,51 @@ Components render deterministic markup and IDs on the server and do not read
 browser globals during setup. Mode follows `prefers-color-scheme` in CSS, so
 there is no flash of the wrong palette.
 
+### With Vite {#vite-ssr}
+
+`@ghostvue/themes` imports its stylesheet, and Node cannot load CSS. Let Vite
+bundle the package for the server, or every render fails with
+`Unknown file extension ".css"`:
+
+```ts
+// vite.config.ts
+import vue from '@vitejs/plugin-vue'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [vue()],
+  ssr: { noExternal: ['@ghostvue/themes'] },
+})
+```
+
+You do not need this with [Nuxt](/auto-imports), with
+[`GhostVueThemesResolver()`](/auto-imports#themed-resolver), or when you import
+from [`@ghostvue/themes/components`](/themes/default#opt-in-theme-css).
+
+### Content Security Policy {#csp}
+
+An app that renders only in the browser works with `style-src 'self'` and
+`script-src 'self'`. Vue sets styles through the DOM, which the policy allows.
+
+Server-rendered HTML has `style` attributes, and `style-src 'self'` blocks them.
+Text that is meant only for screen readers then shows on the page, and Vue does
+not repair it when it hydrates. Allow style attributes, and nothing else inline:
+
+```
+Content-Security-Policy: script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:
+```
+
+- `img-src data:` is for the noise texture of the palettes.
+- The [script that restores a theme](/themes/switching#first-paint) needs a nonce
+  or hash. So do inline styles of your own, such as the
+  [Tailwind layer line](/themes/default#tailwind-css).
+
 ## Tooling: Nuxt, auto-imports, and ESLint
 
 ### Auto-imports and Nuxt
 
 Named imports stay the primary API, and the steps above work unchanged in
-any Vue 3.5 app. For Nuxt apps, `@ghostvue/nuxt` auto-imports headless
+any supported Vue app. For Nuxt apps, `@ghostvue/nuxt` auto-imports headless
 `Ghost*` components and `useGhost*` composables from `@ghostvue/vue` and adds
 no CSS by default. To get the themed result from this guide through
 auto-imports, set `components: 'themed'`, `css: 'auto'` and

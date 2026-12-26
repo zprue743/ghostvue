@@ -18,7 +18,7 @@ afterEach(removeProjects)
 
 const viteProject: ProjectFiles = {
   'package.json': {
-    dependencies: { vue: '^3.5.0' },
+    dependencies: { vue: '^3.5.30' },
     devDependencies: { vite: '^8.0.0' },
   },
   'vite.config.ts': 'export default {}\n',
@@ -77,7 +77,7 @@ describe('supported projects', () => {
 
   it('recognizes Nuxt, also when Vite and Vue are listed', async () => {
     const { result, details } = await detect(
-      withDependencies(nuxtProject, { vite: '^8.0.0', vue: '^3.5.0' }),
+      withDependencies(nuxtProject, { vite: '^8.0.0', vue: '^3.5.30' }),
     )
     expect(result).toMatchObject({
       supported: true,
@@ -154,14 +154,14 @@ describe('where versions come from', () => {
   it('reads the range when the project is not installed', async () => {
     const { result, details } = await detect({
       'package.json': {
-        dependencies: { vue: '^3.5.12' },
+        dependencies: { vue: '^3.5.42' },
         devDependencies: { vite: '~8.1', tailwindcss: '^4.0.0' },
       },
     })
     expect(result).toMatchObject({
       supported: true,
       framework: { name: 'vite', version: '8.1.0' },
-      vue: '3.5.12',
+      vue: '3.5.42',
       tailwind: { version: '4.0.0', major: 4 },
       installed: false,
     })
@@ -169,7 +169,7 @@ describe('where versions come from', () => {
   })
 
   it('supports a Nuxt project that is neither installed nor lists Vue', async () => {
-    // Every supported Nuxt version depends on Vue 3.5 or later itself.
+    // Every supported Nuxt version depends on a supported Vue itself.
     const { result } = await detect({
       'package.json': { dependencies: { nuxt: '^4.6.0' } },
     })
@@ -184,7 +184,7 @@ describe('where versions come from', () => {
 
   it("prefers the Vue that Nuxt loads over the project's own", async () => {
     const { result } = await detect({
-      ...withDependencies(nuxtProject, { vue: '^3.5.0' }),
+      ...withDependencies(nuxtProject, { vue: '^3.5.30' }),
       ...installed('vue', '3.5.1'),
       'node_modules/nuxt/node_modules/vue/package.json': { version: '3.5.40' },
     })
@@ -231,7 +231,7 @@ describe('where versions come from', () => {
       ...viteProject,
       'node_modules/vue/package.json': '{ "version": ',
     })
-    expect(result).toMatchObject({ vue: '3.5.0', installed: false })
+    expect(result).toMatchObject({ vue: '3.5.30', installed: false })
   })
 })
 
@@ -330,7 +330,7 @@ describe('unsupported projects', () => {
   it.each([
     ['nothing', {}],
     ['Vite without Vue', { vite: '^8.0.0', react: '^19.0.0' }],
-    ['Vue without Vite', { vue: '^3.5.0', webpack: '^5.0.0' }],
+    ['Vue without Vite', { vue: '^3.5.30', webpack: '^5.0.0' }],
   ])('reports a project with %s', async (_name, dependencies) => {
     const { result } = await detect({ 'package.json': { dependencies } })
     expect(result).toMatchObject({
@@ -342,7 +342,7 @@ describe('unsupported projects', () => {
 
   it('still says which Vue it found', async () => {
     const { result } = await detect({
-      'package.json': { dependencies: { vue: '^3.5.0', webpack: '^5.0.0' } },
+      'package.json': { dependencies: { vue: '^3.5.30', webpack: '^5.0.0' } },
       ...installed('vue', '3.5.48'),
     })
     expect(result).toMatchObject({
@@ -360,6 +360,7 @@ describe('unsupported projects', () => {
   })
 
   it.each([
+    ['3.5.29', 'vue-too-old'],
     ['3.4.38', 'vue-too-old'],
     ['2.7.16', 'vue-too-old'],
   ])('reports Vue %s', async (version, reason) => {

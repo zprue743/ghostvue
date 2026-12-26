@@ -30,6 +30,7 @@ import {
   semanticTokens,
 } from '@ghostvue/themes'
 
+import AssistantRecipes from './AssistantRecipes.vue'
 import BoardRecipes from './BoardRecipes.vue'
 import ComponentRecipes from './ComponentRecipes.vue'
 import DataRecipes from './DataRecipes.vue'
@@ -124,6 +125,8 @@ const semanticCssVars = Object.values(semanticTokens).map(
       <FocusRecipes />
 
       <ShellRecipes />
+
+      <AssistantRecipes />
 
       <ul data-smoke="semantic-tokens" hidden>
         <li v-for="cssVar in semanticCssVars" :key="cssVar">{{ cssVar }}</li>

@@ -16,6 +16,15 @@ const frameworkNames = { nuxt: 'Nuxt', vite: 'Vite' } as const
 /** `4.6.0` as people write it: `4.6`. */
 const short = (version: string) => version.replace(/\.0$/, '')
 
+/**
+ * A range such as `^3.5.0` also allows supported versions, so before the
+ * install an old lowest version does not mean that the project is too old.
+ */
+const rangeHint = (name: string, { notInstalled }: Detection['details']) =>
+  notInstalled.has(name)
+    ? ` The project's packages are not installed, so this is the lowest version that package.json allows. Install them and run the command again, or raise the range.`
+    : ''
+
 /** The table that `ghostvue detect` prints for a folder with a project. */
 export function detectionTable({ result, details }: Detection): string {
   const version = (name: string, value: string | null) =>
@@ -99,9 +108,9 @@ export function unsupportedMessage(
     'no-supported-framework': () =>
       `${root} lists neither Nuxt nor Vite with Vue in package.json. GhostVue's setup needs one of them.`,
     'vue-too-old': () =>
-      `Found Vue ${String(result.vue)}. GhostVue needs Vue ${short(minimumVue)} or later.`,
+      `Found Vue ${String(result.vue)}. GhostVue needs Vue ${short(minimumVue)} or later.${rangeHint('vue', details)}`,
     'nuxt-too-old': () =>
-      `Found Nuxt ${String(result.framework?.version)}. GhostVue needs Nuxt ${short(minimumNuxt)} or later.`,
+      `Found Nuxt ${String(result.framework?.version)}. GhostVue needs Nuxt ${short(minimumNuxt)} or later.${rangeHint('nuxt', details)}`,
     'unknown-version': () =>
       `No version found for ${details.unknown
         .map(({ name, range }) => `${name} (${range})`)

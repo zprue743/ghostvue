@@ -12,7 +12,7 @@ with your own classes or through their `ghost-*` classes and `data-part` /
 pnpm add @ghostvue/vue
 ```
 
-Vue `^3.5.0` is a peer dependency.
+Vue `^3.5.30` is a peer dependency.
 
 ## Usage
 

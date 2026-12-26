@@ -6,7 +6,7 @@ import type { FieldsetHTMLAttributes } from 'vue'
  */
 export interface GhostFieldsetProps extends /* @vue-ignore */ Omit<
   FieldsetHTMLAttributes,
-  'name'
+  'id' | 'name'
 > {
   /** ID of the fieldset and base for its message IDs. Generated when omitted. */
   id?: string | undefined

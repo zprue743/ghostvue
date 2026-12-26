@@ -1500,6 +1500,81 @@ if (smoke('shell-host')) {
   }
 }
 
+if (smoke('assistant-host')) {
+  const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null
+  const texts = (nodes) => [...(nodes ?? [])].map(text)
+  const themed = (node) => Boolean(node?.closest('.ghost-themed-scope'))
+  const type = async (field, value) => {
+    if (!field) return
+    field.focus()
+    field.value = value
+    field.dispatchEvent(
+      new window.InputEvent('input', {
+        bubbles: true,
+        inputType: 'insertText',
+        data: value,
+      }),
+    )
+    await settle()
+  }
+
+  // PIN input: a partial code waits, the last digit sends the form.
+  const pin = document.querySelector('input[name="code"]')
+  const cells = () =>
+    texts(pin?.parentElement?.querySelectorAll('[data-part="cell"]'))
+  await type(pin, '123')
+  const partial = {
+    cells: cells(),
+    submits: texts(smoke('pin-submits')?.querySelectorAll('li')),
+  }
+  await type(pin, '123456')
+  result.pinInput = {
+    themed: themed(pin),
+    label: text(pin?.labels?.[0]),
+    partial,
+    full: {
+      cells: cells(),
+      submits: texts(smoke('pin-submits')?.querySelectorAll('li')),
+    },
+  }
+
+  // Prompt composer: Enter sends and clears the draft, Stop ends the reply.
+  const message = document.querySelector('textarea[aria-label="Message"]')
+  const buttons = () => ({ stop: Boolean(smoke('composer-stop')) })
+  await type(message, 'When is low tide?')
+  message?.dispatchEvent(
+    new window.KeyboardEvent('keydown', {
+      bubbles: true,
+      cancelable: true,
+      key: 'Enter',
+    }),
+  )
+  await settle()
+  const busy = buttons()
+  const draft = message?.value ?? null
+  smoke('composer-stop')?.click()
+  await settle()
+  result.promptComposer = {
+    themed: themed(message),
+    sent: texts(smoke('composer-sent')?.querySelectorAll('li')),
+    draft,
+    busy,
+    idle: buttons(),
+  }
+  document.activeElement?.blur()
+
+  // Pie chart: one shape for each slice, and a table with shares and a total.
+  const pie = smoke('pie-chart')
+  result.pieChart = {
+    slices: pie?.querySelectorAll('[data-part="slice"]').length ?? null,
+    table: [...(pie?.querySelectorAll('table tr') ?? [])].map((row) =>
+      texts(row.children).join('|'),
+    ),
+  }
+
+  result.coreQuery = text(smoke('core-query'))
+}
+
 smoke('dialog-trigger')?.click()
 await settle()
 result.dialog = {
