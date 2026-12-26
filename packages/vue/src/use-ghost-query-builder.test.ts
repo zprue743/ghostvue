@@ -24,8 +24,8 @@ import type {
   GhostQueryExpression,
   GhostQueryField,
 } from './ghost-query-builder'
-import { matchQueryExpression } from './query-builder-match'
-import { defineQueryFields } from './query-builder-model'
+import { matchQueryExpression } from '@ghostvue/core/query'
+import { defineQueryFields } from '@ghostvue/core/query'
 import { useGhostQueryBuilder } from './use-ghost-query-builder'
 
 /*

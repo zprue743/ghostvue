@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computeLineDiff, toLineDiffRows } from '@ghostvue/core/diff'
 import {
   computed,
   onBeforeUnmount,
@@ -10,7 +11,6 @@ import {
   type CSSProperties,
 } from 'vue'
 
-import { computeLineDiff, toLineDiffRows } from './compute-line-diff'
 import { logGhostCode } from './dev-codes'
 import { useConfigMessages } from './ghost-config-provider'
 import type {

@@ -273,8 +273,9 @@ function pendingChangesetBumps(): Map<string, Set<string>> {
 }
 
 describe('release train', () => {
-  it('is the five public packages; core, shared and the unpublished command stay internal (GHO-217)', () => {
+  it('is the six public packages; shared and the unpublished command stay internal (GHO-217, ADR 0016)', () => {
     expect(publishableWorkspacePackages.map(({ name }) => name)).toEqual([
+      '@ghostvue/core',
       '@ghostvue/vue',
       '@ghostvue/themes',
       '@ghostvue/nuxt',
@@ -285,7 +286,7 @@ describe('release train', () => {
       workspacePackages
         .filter(({ publishable }) => !publishable)
         .map(({ name }) => name),
-    ).toEqual(['@ghostvue/shared', '@ghostvue/core', 'ghostvue'])
+    ).toEqual(['@ghostvue/shared', 'ghostvue'])
   })
 
   it('keeps internal packages private, unprepared for npm, and out of every published dependency group', () => {
@@ -375,9 +376,9 @@ describe('publishable package manifests', () => {
     ])
   })
 
-  it('version the five publishable packages in lockstep (#345)', () => {
+  it('version the six publishable packages in lockstep (#345)', () => {
     // A `fixed` group gives every member the highest pending bump, so a minor
-    // change to one package moves all five and caret ranges keep matching.
+    // change to one package moves all six and caret ranges keep matching.
     const config = readJson('.changeset/config.json')
     expect(config['fixed']).toEqual([
       publishableWorkspacePackages.map(({ name }) => name),
@@ -401,6 +402,8 @@ describe('publishable package manifests', () => {
 
   it('records the first 0.1.0 release in each public package changelog', () => {
     for (const { directory, name } of publishableWorkspacePackages) {
+      // Published for the first time in 0.9.0 (ADR 0016).
+      if (name === '@ghostvue/core') continue
       expect(
         readFileSync(`${root}/packages/${directory}/CHANGELOG.md`, 'utf8'),
         name,
@@ -434,8 +437,8 @@ describe('publishable package manifests', () => {
   it('flag manifests that would be publishable or lack provenance metadata', () => {
     expect(
       sourceManifestProblems(
-        { name: '@ghostvue/core', private: false },
-        'packages/core',
+        { name: '@ghostvue/shared', private: false },
+        'packages/shared',
       ),
     ).toEqual(
       expect.arrayContaining([
@@ -550,7 +553,7 @@ describe('release dry-run guards', () => {
       stagePublishManifest(
         {
           name: '@ghostvue/themes',
-          dependencies: { '@ghostvue/core': '0.0.0' },
+          dependencies: { '@ghostvue/shared': '0.0.0' },
         },
         versions,
       ),

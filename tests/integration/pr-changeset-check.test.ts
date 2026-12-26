@@ -58,15 +58,12 @@ describe('pr-changeset-check', () => {
       )
     })
 
-    it('ignores private packages (core and shared) and non-package paths', () => {
-      expect(
-        matchPublishablePackageInput('packages/core/src/state.ts'),
-      ).toBeNull()
+    it('ignores the private shared package and non-package paths', () => {
       expect(
         matchPublishablePackageInput('packages/shared/src/dom.ts'),
       ).toBeNull()
       expect(
-        matchPublishablePackageInput('packages/core/package.json'),
+        matchPublishablePackageInput('packages/shared/package.json'),
       ).toBeNull()
       expect(matchPublishablePackageInput('docs/philosophy.md')).toBeNull()
       expect(
@@ -206,7 +203,7 @@ describe('pr-changeset-check', () => {
 
       const privateOnly = evaluatePrChangeset({
         eventName: 'pull_request',
-        files: ['packages/core/src/state.ts', 'packages/shared/src/dom.ts'],
+        files: ['packages/shared/src/state.ts', 'packages/shared/src/dom.ts'],
       })
       expect(privateOnly.status).toBe('pass')
     })

@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: '@zprue743 approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253.'
+  evidence: '@zprue743 approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-tags-input.manifest.json
   - packages/themes/manifests/ghost-tags-input.manifest.json
@@ -47,7 +47,7 @@ unresolvedQuestions: []
 **Status:** Approved for
 [#416](https://github.com/zprue743/ghostvue/issues/416).
 
-> **Amendment (proposed 2026-12-26, not approved):** tags that load after the field, a
+> **Amendment (approved 2026-12-26, not implemented yet):** tags that load after the field, a
 > clear answer when the app changes or shortens an entry, and pasted lists with one tag per line. See
 > [Loading, answers and lists](#tags-input-amendment), which wins where it differs.
 
@@ -421,10 +421,11 @@ semicolon splitting, separate native semantics for draft text and committed
 form values, required and reset behavior, the single-Tab-stop removal path,
 and reactive localization. [Design sign-off](https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253)
 
-## Loading, answers and lists (proposed) {#tags-input-amendment}
+## Loading, answers and lists (approved) {#tags-input-amendment}
 
-> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
-> describes what ships today.
+> **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
+> approval only. Everything above describes what ships today.
 
 Three fixes and no new API.
 
@@ -457,7 +458,7 @@ This replaces "Keep the ownership mode for the instance lifetime".
 The parent can already change what it gets, for example to lowercase it, or to keep five
 tags at most. The field handles both badly today. Checked in Chromium:
 
-| Parent             | Entry         | Today                                                           | Proposed                               |
+| Parent             | Entry         | Today                                                           | New                                    |
 | ------------------ | ------------- | --------------------------------------------------------------- | -------------------------------------- |
 | Lowercases         | "Urgent"      | `urgent` is added, but "Urgent" stays as draft. Nothing is said | The draft clears. "urgent added."      |
 | Keeps two tags     | Paste `a,b,c` | `a` and `b` are added. Nothing is said                          | "2 tags added."                        |
@@ -466,7 +467,7 @@ tags at most. The field handles both badly today. Checked in Chromium:
 - **An add succeeds when,** after the next render, the list holds at least one tag that it
   did not hold before the request. The field then clears the draft, if it was not edited
   since, and announces those new tags in the order of the list. It does not matter whether
-  they are the proposed ones.
+  they are the tags the field asked for.
 - If no new tag appeared, the request was refused: the draft stays and nothing is announced.
   This includes an entry that the parent turned into a tag that is already there. The field
   reports duplicates only of what was typed, so such a parent gives its own reason, as the
@@ -540,7 +541,7 @@ refused, and the later array is an ordinary replacement.
 A patch Changeset for `@ghostvue/vue`. No names or types change. Estimated size: under
 0.1 kB. Code that relied on a paste with line breaks giving one draft sees several tags.
 
-### Proposed decisions {#tags-input-amendment-decisions}
+### Approved decisions {#tags-input-amendment-decisions}
 
 1. Follow a `v-model` that gets its value later.
 2. Judge an add by what the list shows afterwards.

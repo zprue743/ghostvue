@@ -2,14 +2,15 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "composite": true,
-    "rootDir": ".",
-    "outDir": "dist",
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
-    "jsx": "preserve"
+    "jsx": "preserve",
+    // `pnpm typecheck` runs before `packages/core/dist` exists.
+    "paths": { "@ghostvue/core/*": ["../core/src/*.ts"] }
   },
   "include": [
+    "../core/src/**/*.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
     "src/**/*.vue",
@@ -19,5 +20,6 @@
     "test-fixtures/**/*.ts",
     "vite.config.ts"
   ],
+  "exclude": ["../core/src/**/*.test.ts"],
   "references": []
 }

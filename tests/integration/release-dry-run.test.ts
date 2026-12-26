@@ -79,7 +79,9 @@ beforeEach(async () => {
         directory: `packages/${directory}`,
       },
       type: 'module',
-      exports: { '.': './dist/index.js' },
+      exports: {
+        '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+      },
       files: ['dist', 'CHANGELOG.md'],
       publishConfig: { access: 'public', provenance: true },
       ...(directory === 'beta'
@@ -219,7 +221,7 @@ describe('release dry run', () => {
 })
 
 describe('lockstep release plan (#345)', () => {
-  it('bumps all five publishable packages when one package has a minor Changeset', async () => {
+  it('bumps all six publishable packages when one package has a minor Changeset', async () => {
     // Simulates the release after 0.1.0 from the real manifests and Changesets
     // config: only @ghostvue/vue changes, yet the `fixed` group must move every
     // publishable package to 0.2.0, and the `workspace:^` peers must not

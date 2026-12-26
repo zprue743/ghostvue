@@ -9,10 +9,10 @@ import GhostTableHead from '../../packages/vue/src/GhostTableHead.vue'
 import GhostTableHeaderCell from '../../packages/vue/src/GhostTableHeaderCell.vue'
 import GhostTableRow from '../../packages/vue/src/GhostTableRow.vue'
 import {
-  filterRows,
-  getCellValue,
-  sortRows,
-} from '../../packages/vue/src/data-table-processing'
+  filterDataTableRows,
+  getDataTableCellValue,
+  sortDataTableRows,
+} from '../../packages/core/src/table'
 import type {
   DataTableColumnDef,
   DataTableColumnSort,
@@ -78,7 +78,7 @@ const columns: DataTableColumnDef<Invoice>[] = [
   { id: 'issuedAt', header: 'Issued', accessorKey: 'issuedAt' },
 ]
 
-const columnsById = new Map(columns.map((column) => [column.id, column]))
+const compareText = new Intl.Collator().compare
 
 const DAY = 86_400_000
 
@@ -115,50 +115,71 @@ describe.each(SIZES)('stages: %i rows', (count) => {
   const rows = coreRows(invoices(count))
 
   bench('sort by string (locale collator)', () => {
-    sortRows(rows, [{ id: 'customer', desc: false }], columnsById)
+    sortDataTableRows(
+      rows,
+      columns,
+      [{ id: 'customer', desc: false }],
+      compareText,
+    )
   })
 
   bench('sort by number', () => {
-    sortRows(rows, [{ id: 'amount', desc: true }], columnsById)
+    sortDataTableRows(
+      rows,
+      columns,
+      [{ id: 'amount', desc: true }],
+      compareText,
+    )
   })
 
   bench('sort by date', () => {
-    sortRows(rows, [{ id: 'issuedAt', desc: false }], columnsById)
+    sortDataTableRows(
+      rows,
+      columns,
+      [{ id: 'issuedAt', desc: false }],
+      compareText,
+    )
   })
 
   // Multi-column sort decorates each row once per active column (spec
   // "Local multi-column pipeline"); compare against the single-column cases.
   bench('sort by two columns (number, then string)', () => {
-    sortRows(
+    sortDataTableRows(
       rows,
+      columns,
       [
         { id: 'amount', desc: true },
         { id: 'customer', desc: false },
       ],
-      columnsById,
+      compareText,
     )
   })
 
   bench('sort by three columns (date, number, string)', () => {
-    sortRows(
+    sortDataTableRows(
       rows,
+      columns,
       [
         { id: 'issuedAt', desc: false },
         { id: 'amount', desc: true },
         { id: 'customer', desc: false },
       ],
-      columnsById,
+      compareText,
     )
   })
 
   bench('global text filter (OR across columns)', () => {
-    filterRows(rows, columns, columnsById, 'customer 12', [])
+    filterDataTableRows(rows, columns, {
+      columnFilters: [],
+      globalFilter: 'customer 12',
+    })
   })
 
   bench('column text filter', () => {
-    filterRows(rows, columns, columnsById, undefined, [
-      { id: 'customer', value: '99' },
-    ])
+    filterDataTableRows(rows, columns, {
+      columnFilters: [{ id: 'customer', value: '99' }],
+      globalFilter: undefined,
+    })
   })
 })
 
@@ -249,7 +270,9 @@ function mountTable(count: number): MountedTable {
                 h(GhostTableRow, { key: entry.rowId }, () =>
                   columns.map((col) =>
                     h(GhostTableCell, { key: col.id }, () =>
-                      String(getCellValue(col, entry.row, entry.rowIndex)),
+                      String(
+                        getDataTableCellValue(col, entry.row, entry.rowIndex),
+                      ),
                     ),
                   ),
                 ),

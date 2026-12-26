@@ -51,7 +51,7 @@ import {
   findQueryNode,
   isOfferedQueryField,
   queryOperatorText,
-} from './query-builder-model'
+} from '@ghostvue/core/query'
 import { useGhostId } from './use-ghost-id'
 import { useGhostQueryBuilder } from './use-ghost-query-builder'
 

@@ -5,7 +5,7 @@ engineering support:
 
 ```text
 packages/shared    proven framework-neutral low-level utilities
-packages/core      framework-independent behavior and contracts
+packages/core      Vue-free engine that servers and `packages/vue` share
 packages/vue       Vue lifecycle, reactivity, composables, and components
 packages/themes    optional theme and design-token infrastructure
 packages/eslint-plugin  manifest-based ESLint usage rules (Node-only tooling)

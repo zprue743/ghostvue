@@ -1,3 +1,4 @@
+import type { SchedulerLayout } from '@ghostvue/core/scheduler'
 import { fromAbsolute } from '@internationalized/date'
 import {
   computed,
@@ -17,7 +18,7 @@ import {
   type PointerDragSession,
 } from './pointer-drag-session'
 import { measureGridZone, measureHourSize } from './scheduler-measure'
-import { drawnSpan, type SchedulerLayout } from './scheduler-model'
+import { drawnSpan } from './scheduler-model'
 import { followScreenShift, type ScreenShift } from './screen-shift'
 
 /*

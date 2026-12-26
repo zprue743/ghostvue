@@ -1,62 +1,33 @@
+import type {
+  BoardCard,
+  BoardCardId,
+  BoardColumn,
+  BoardColumnId,
+  BoardMoveOutcome,
+  BoardMoveRequest,
+  BoardPlacement,
+  BoardPosition,
+} from '@ghostvue/core/board'
+
 import type { GhostPortalTarget } from './ghost-portal'
 
 /*
  * Public GhostBoard contracts (docs/components/board-spec.md, "Types (exact
  * contracts)"). The board renders app-owned columns and cards and requests
  * moves; it never decides an order, so every type here describes either a
- * record the board reads or a request the application answers.
+ * record the board reads or a request the application answers. The records and
+ * requests live in `@ghostvue/core/board`, so a server can use them.
  */
-
-/** Stable column identity. Never an array index or DOM position. */
-export type BoardColumnId = string
-
-/** Stable card identity. Never an array index or DOM position. */
-export type BoardCardId = string
-
-/** One app-owned column. Read by reference; never cloned or mutated. */
-export interface BoardColumn {
-  readonly id: BoardColumnId
-  /** Plain text. The column heading and the name used in announcements. */
-  readonly title: string
-}
-
-/**
- * The fields the board reads from a card. Application records extend this
- * type; the board passes the whole record to slots and callbacks unchanged.
- */
-export interface BoardCard {
-  readonly id: BoardCardId
-  /** The column the card is in. Order within a column is `cards` array order. */
-  readonly columnId: BoardColumnId
-  /** Plain text. Used in the Move to… name, the dialog and announcements. */
-  readonly title: string
-  /** Whether Move to… is offered for this card. @default true */
-  readonly movable?: boolean
-}
-
-/** Where the card goes in the destination column. */
-export type BoardPlacement =
-  | { readonly kind: 'before'; readonly cardId: BoardCardId }
-  | { readonly kind: 'end' }
-
-/** The single request made for a confirmed, changed move. */
-export interface BoardMoveRequest {
-  readonly cardId: BoardCardId
-  /** The card's column when the request was made. */
-  readonly fromColumnId: BoardColumnId
-  readonly toColumnId: BoardColumnId
-  /** `before` never names the moving card itself. */
-  readonly placement: BoardPlacement
-}
-
-/** The application's answer to one request. */
-export type BoardMoveOutcome =
-  | { readonly status: 'accepted' }
-  | {
-      readonly status: 'rejected'
-      /** Complete, localized sentence. Shown visibly and announced. */
-      readonly message: string
-    }
+export type {
+  BoardCard,
+  BoardCardId,
+  BoardColumn,
+  BoardColumnId,
+  BoardMoveOutcome,
+  BoardMoveRequest,
+  BoardPlacement,
+  BoardPosition,
+} from '@ghostvue/core/board'
 
 /** Input to `suggestPlacement`. */
 export interface BoardPlacementContext<TCard extends BoardCard = BoardCard> {
@@ -77,13 +48,6 @@ export interface BoardMoveNotice {
   readonly tone: 'info' | 'warning'
   /** Complete, localized sentence. */
   readonly message: string
-}
-
-/** A card's position, 1-based, among the cards supplied for its column. */
-export interface BoardPosition {
-  readonly column: BoardColumn
-  readonly index: number
-  readonly count: number
 }
 
 /** Props of the `card` slot. */
