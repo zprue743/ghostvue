@@ -283,6 +283,8 @@ function moveOne(
   border-radius: var(--ghost-radius-md, 6px);
   display: grid;
   gap: var(--ghost-space-gap-sm, 0.5rem);
+  /* Cards stay as wide as the column, however wide the field would like to be. */
+  grid-template-columns: minmax(0, 1fr);
   padding: var(--ghost-space-inset-sm, 0.5rem);
 }
 

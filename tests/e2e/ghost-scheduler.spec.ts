@@ -1938,7 +1938,15 @@ test.describe('GhostScheduler business hours, zones and scrolling @component:Gho
     )
     const scroll = () => grid.evaluate((element) => element.scrollTop)
     const scrolled = await scroll()
-    const shading = await bands(grid)
+    // From the grid's own top: the zone text above it can wrap differently.
+    const shownAt = async () => {
+      const y = (await grid.boundingBox())?.y ?? 0
+      return (await bands(grid)).map(({ top, bottom }) => ({
+        top: Math.round(top - y),
+        bottom: Math.round(bottom - y),
+      }))
+    }
+    const shading = await shownAt()
 
     // The keyboard path of the select; focus returns to it.
     const zone = preview.getByRole('combobox')
@@ -1961,7 +1969,7 @@ test.describe('GhostScheduler business hours, zones and scrolling @component:Gho
       'Desk closed, Saturday, March 13 at 12:00 AM to Monday, March 15 at 1:00 PM',
     )
     expect(await scroll()).toBe(scrolled)
-    expect(await bands(grid)).toEqual(shading)
+    expect(await shownAt()).toEqual(shading)
 
     // The same instant is still the one the button scrolls to.
     await grid.evaluate((element) => {

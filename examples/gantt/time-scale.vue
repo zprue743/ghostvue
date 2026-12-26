@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import '@ghostvue/themes/recipes/gantt.css'
-import { shallowRef } from 'vue'
+import { shallowRef, useTemplateRef } from 'vue'
 
 import {
   GhostSegmentedControl,
@@ -84,6 +84,9 @@ function onEditRequest(request: GanttEditRequest): void {
   )
 }
 
+// The editor teleports here, inside the theme scope.
+const portalHost = useTemplateRef<HTMLElement>('portalHost')
+
 const isTimeScale = (value: unknown): value is GanttTimeScale =>
   scales.some((scale) => scale.value === value)
 
@@ -93,31 +96,36 @@ function setTimeScale(value: unknown): void {
 </script>
 
 <template>
-  <div class="roadmap ghost-themed-scope">
-    <GhostSegmentedControl
-      :model-value="timeScale"
-      aria-label="Time scale"
-      @update:model-value="setTimeScale"
-    >
-      <GhostSegmentedControlItem
-        v-for="scale in scales"
-        :key="scale.value"
-        :value="scale.value"
-        >{{ scale.label }}</GhostSegmentedControlItem
+  <div class="ghost-themed-scope">
+    <div class="roadmap">
+      <GhostSegmentedControl
+        :model-value="timeScale"
+        aria-label="Time scale"
+        @update:model-value="setTimeScale"
       >
-    </GhostSegmentedControl>
-    <GhostGantt
-      class="roadmap__chart"
-      aria-label="Roadmap 2027"
-      :tasks="tasks"
-      :dependencies="dependencies"
-      :range="range"
-      :today="today"
-      :time-scale="timeScale"
-      @edit-request="onEditRequest"
-    >
-      <template #empty>No tasks are planned.</template>
-    </GhostGantt>
+        <GhostSegmentedControlItem
+          v-for="scale in scales"
+          :key="scale.value"
+          class="roadmap__scale"
+          :value="scale.value"
+          >{{ scale.label }}</GhostSegmentedControlItem
+        >
+      </GhostSegmentedControl>
+      <GhostGantt
+        class="roadmap__chart"
+        aria-label="Roadmap 2027"
+        :tasks="tasks"
+        :dependencies="dependencies"
+        :range="range"
+        :today="today"
+        :time-scale="timeScale"
+        :portal-to="portalHost ?? 'body'"
+        @edit-request="onEditRequest"
+      >
+        <template #empty>No tasks are planned.</template>
+      </GhostGantt>
+    </div>
+    <div ref="portalHost" />
   </div>
 </template>
 
@@ -130,5 +138,12 @@ function setTimeScale(value: unknown): void {
 
 .roadmap__chart {
   inline-size: 100%;
+}
+
+/* Room for the longest label on a phone. */
+@media (max-width: 30rem) {
+  .roadmap__scale {
+    padding-inline: 0;
+  }
 }
 </style>

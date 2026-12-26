@@ -4776,6 +4776,37 @@ describe('GhostScheduler direct dragging', () => {
       )
     })
 
+    it('shows no note about the start while a new length is saved for an event that began before the range', async () => {
+      const harness = mountScheduler({
+        events: [
+          {
+            id: 'night',
+            title: 'Night shift',
+            start: june8('00:00').subtract({ hours: 2 }),
+            end: june8('10:00'),
+            editable: true,
+          },
+        ],
+        resizable: true,
+      })
+      const note = () => q('[data-scheduler-part="draft-outside-range"]')
+      await openEditor('night')
+      await typeDuration('660')
+      expect(note()).toBeNull()
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+      expect(note()).toBeNull()
+      expect(editorStatus()).toBe('')
+      // Closed and reopened, the request still names no new start.
+      cancelButton()?.click()
+      await settle()
+      await openEditor('night')
+      expect(note()).toBeNull()
+      must(harness.deferred[0]).resolve({ status: 'rejected', message: 'No.' })
+      await settle()
+      expect(editorStatus()).toBe('No.')
+    })
+
     it('reopens a pending resize with its requested length, disabled', async () => {
       const harness = mountScheduler({ resizable: true })
       await openEditor('workshop')
