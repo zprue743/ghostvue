@@ -15,6 +15,7 @@ import type {
   BoardCard,
   BoardCardId,
   BoardColumn,
+  BoardColumnId,
   BoardColumnSlotProps,
   BoardExposed,
   GhostBoardProps,
@@ -40,6 +41,7 @@ import GhostSelectTrigger from './GhostSelectTrigger.vue'
 import GhostSelectValue from './GhostSelectValue.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { useBoardController, type BoardField } from './use-board-controller'
+import { useControllableState } from './use-controllable-state'
 import { useGhostId } from './use-ghost-id'
 
 /*
@@ -72,6 +74,8 @@ const props = withDefaults(
     requestMove: undefined,
     suggestPlacement: undefined,
     describeMove: undefined,
+    collapsedColumns: undefined,
+    defaultCollapsedColumns: undefined,
     headingLevel: 3,
     moveTransition: undefined,
     pointerDrag: true,
@@ -79,6 +83,11 @@ const props = withDefaults(
     messages: undefined,
   },
 )
+
+const emit = defineEmits<{
+  /** The user pressed a column's toggle: the current array with one change. */
+  'update:collapsedColumns': [value: readonly BoardColumnId[]]
+}>()
 
 const configMessages = useConfigMessages('board', () => props.messages)
 
@@ -89,6 +98,32 @@ const baseId = useGhostId('ghost-board')
 const root = useTemplateRef<HTMLElement>('root')
 const region = useTemplateRef<HTMLElement>('region')
 
+/*
+ * Collapsed columns (spec board-additions-collapse). Either prop turns the
+ * toggles on, also as an empty array. A collapsed column keeps its section,
+ * heading and toggle and renders nothing else; the controller sends focus that
+ * belongs to one of its cards to the toggle.
+ */
+const collapsedColumns = useControllableState<readonly BoardColumnId[]>({
+  prop: () => props.collapsedColumns,
+  defaultValue: props.defaultCollapsedColumns ?? [],
+  onChange: (value) => {
+    emit('update:collapsedColumns', value)
+  },
+})
+const collapsedIds = computed(() =>
+  (props.collapsedColumns ?? props.defaultCollapsedColumns)
+    ? new Set(collapsedColumns.value)
+    : undefined,
+)
+
+function toggleColumn(id: BoardColumnId): void {
+  const current = collapsedColumns.value
+  collapsedColumns.value = current.includes(id)
+    ? current.filter((columnId) => columnId !== id)
+    : [...current, id]
+}
+
 const board = useBoardController<TCard>({
   columns: () => props.columns,
   cards: () => props.cards,
@@ -98,6 +133,7 @@ const board = useBoardController<TCard>({
   messages: () => configMessages.value,
   moveTransition: () => props.moveTransition,
   pointerDrag: () => props.pointerDrag,
+  collapsedIds,
   root,
   region,
 })
@@ -130,6 +166,7 @@ const cardOrdinals = computed(() => {
 
 const headingId = (ordinal: number) =>
   `${baseId.value}-column-${String(ordinal)}`
+const cardsId = (ordinal: number) => `${baseId.value}-cards-${String(ordinal)}`
 const statusId = (id: BoardCardId) =>
   `${baseId.value}-card-${String(cardOrdinals.value.get(id) ?? 'x')}-status`
 
@@ -438,6 +475,7 @@ defineExpose<BoardExposed>({
           data-part="column"
           :data-column-id="column.id"
           :data-empty="flag(cardsOf(column).length === 0)"
+          :data-collapsed="flag(board.isCollapsed(column.id))"
           :data-drop-target="flag(dropTarget(column) !== undefined)"
           :data-drop-end="flag(dropTarget(column)?.placement.kind === 'end')"
           :data-drop-notice="
@@ -456,64 +494,107 @@ defineExpose<BoardExposed>({
               }}</span></slot
             >
           </component>
-          <ol v-if="cardsOf(column).length > 0" data-part="cards">
-            <li
-              v-for="card in cardsOf(column)"
-              :key="card.id"
-              tabindex="-1"
-              data-part="card"
-              :data-card-id="card.id"
-              :data-pending="flag(board.outstanding.value.has(card.id))"
-              :data-move-error="flag(board.lateErrors.value.has(card.id))"
-              :data-movable="flag(board.isMovable(card))"
-              :data-dragging="flag(drag.isDragged(card.id))"
-              :data-drop-before="flag(dropBefore(card))"
-              :data-drop-notice="
-                drag.isDragged(card.id)
-                  ? drag.dropNotice.value?.tone
-                  : undefined
-              "
-              :style="drag.cardStyle(card)"
-              v-on="cardListeners(card)"
+          <button
+            v-if="collapsedIds"
+            type="button"
+            class="ghost-button"
+            data-part="column-toggle"
+            data-tone="neutral"
+            data-size="sm"
+            :aria-expanded="!board.isCollapsed(column.id)"
+            :aria-controls="
+              !board.isCollapsed(column.id) && cardsOf(column).length > 0
+                ? cardsId(columnOrdinal)
+                : undefined
+            "
+            @click="toggleColumn(column.id)"
+          >
+            {{ text.columnToggle
+            }}<GhostVisuallyHidden>{{
+              ' ' + text.columnToggleContext(column)
+            }}</GhostVisuallyHidden>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 12 12"
+              width="12"
+              height="12"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
             >
-              <div data-part="card-content">
-                <slot name="card" v-bind="cardSlotProps(card)">{{
-                  card.title
-                }}</slot>
-              </div>
-              <button
-                v-if="board.isMovable(card)"
-                type="button"
-                class="ghost-button"
-                data-part="move-button"
-                data-tone="neutral"
-                data-size="sm"
-                :aria-describedby="
-                  moveStatus(card) !== undefined ? statusId(card.id) : undefined
+              <path
+                :d="
+                  board.isCollapsed(column.id) ? 'm2 4 4 4 4-4' : 'm2 8 4-4 4 4'
                 "
-                @click="board.openMove(card.id)"
+              />
+            </svg>
+          </button>
+          <template v-if="!board.isCollapsed(column.id)">
+            <ol
+              v-if="cardsOf(column).length > 0"
+              :id="collapsedIds ? cardsId(columnOrdinal) : undefined"
+              data-part="cards"
+            >
+              <li
+                v-for="card in cardsOf(column)"
+                :key="card.id"
+                tabindex="-1"
+                data-part="card"
+                :data-card-id="card.id"
+                :data-pending="flag(board.outstanding.value.has(card.id))"
+                :data-move-error="flag(board.lateErrors.value.has(card.id))"
+                :data-movable="flag(board.isMovable(card))"
+                :data-dragging="flag(drag.isDragged(card.id))"
+                :data-drop-before="flag(dropBefore(card))"
+                :data-drop-notice="
+                  drag.isDragged(card.id)
+                    ? drag.dropNotice.value?.tone
+                    : undefined
+                "
+                :style="drag.cardStyle(card)"
+                v-on="cardListeners(card)"
               >
-                {{ text.moveButton
-                }}<GhostVisuallyHidden>{{
-                  ' ' + text.moveButtonContext(card)
-                }}</GhostVisuallyHidden>
-              </button>
-              <span
-                v-if="moveStatus(card) !== undefined"
-                :id="statusId(card.id)"
-                data-part="move-status"
-                >{{ moveStatus(card) }}</span
-              >
-            </li>
-          </ol>
-          <div v-else data-part="column-empty">
-            <slot name="columnEmpty" v-bind="columnSlotProps(column)">{{
-              text.emptyColumn
-            }}</slot>
-          </div>
-          <div v-if="slots.columnFooter" data-part="column-footer">
-            <slot name="columnFooter" v-bind="columnSlotProps(column)" />
-          </div>
+                <div data-part="card-content">
+                  <slot name="card" v-bind="cardSlotProps(card)">{{
+                    card.title
+                  }}</slot>
+                </div>
+                <button
+                  v-if="board.isMovable(card)"
+                  type="button"
+                  class="ghost-button"
+                  data-part="move-button"
+                  data-tone="neutral"
+                  data-size="sm"
+                  :aria-describedby="
+                    moveStatus(card) !== undefined
+                      ? statusId(card.id)
+                      : undefined
+                  "
+                  @click="board.openMove(card.id)"
+                >
+                  {{ text.moveButton
+                  }}<GhostVisuallyHidden>{{
+                    ' ' + text.moveButtonContext(card)
+                  }}</GhostVisuallyHidden>
+                </button>
+                <span
+                  v-if="moveStatus(card) !== undefined"
+                  :id="statusId(card.id)"
+                  data-part="move-status"
+                  >{{ moveStatus(card) }}</span
+                >
+              </li>
+            </ol>
+            <div v-else data-part="column-empty">
+              <slot name="columnEmpty" v-bind="columnSlotProps(column)">{{
+                text.emptyColumn
+              }}</slot>
+            </div>
+            <div v-if="slots.columnFooter" data-part="column-footer">
+              <slot name="columnFooter" v-bind="columnSlotProps(column)" />
+            </div>
+          </template>
         </section>
       </template>
       <slot v-else-if="slots.empty" name="empty" />
