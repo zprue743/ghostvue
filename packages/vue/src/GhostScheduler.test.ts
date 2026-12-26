@@ -4636,6 +4636,68 @@ describe('GhostScheduler direct dragging', () => {
       ])
     })
 
+    it('reads typed minutes the same with Enter as after leaving the field, also after a retained length', async () => {
+      const ping = (): Appointment => ({
+        id: 'ping',
+        title: 'Ping',
+        start: june8('09:00'),
+        end: june8('09:01:30'),
+        editable: true,
+      })
+      /** Types each text into Duration in turn, without leaving the field. */
+      async function retype(...texts: string[]): Promise<void> {
+        const input = must(durationInput())
+        input.focus()
+        for (const text of texts) {
+          input.value = text
+          input.dispatchEvent(new Event('input', { bubbles: true }))
+          await nextTick()
+        }
+      }
+      const proposedEnds = async (blur: boolean): Promise<string[]> => {
+        const harness = mountScheduler({ events: [ping()], resizable: true })
+        await openEditor('ping')
+        expect(must(durationInput()).value).toBe('1')
+        await retype('2', '1')
+        if (blur) {
+          must(durationInput()).dispatchEvent(new FocusEvent('blur'))
+          await settle()
+        }
+        // Enter in the field submits the form without a blur.
+        await save()
+        const ends = harness.deferred.map(
+          (entry) => describeRequest(entry.request).proposed[1] ?? '',
+        )
+        // Reopened and rejected, the request's length is retained until the
+        // field gets input; typed minutes are then read as whole minutes.
+        cancelButton()?.click()
+        await settle()
+        await openEditor('ping')
+        must(harness.deferred[0]).resolve({
+          status: 'rejected',
+          message: 'No.',
+        })
+        await settle()
+        await retype('1')
+        await save()
+        ends.push(
+          ...harness.deferred
+            .slice(1)
+            .map((entry) => describeRequest(entry.request).proposed[1] ?? ''),
+        )
+        harness.wrapper.unmount()
+        mounted.length = 0
+        document.body.innerHTML = ''
+        return ends
+      }
+      const withEnter = await proposedEnds(false)
+      expect(withEnter).toEqual([
+        '2027-06-08T09:01:00-05:00[America/Chicago]',
+        '2027-06-08T09:01:00-05:00[America/Chicago]',
+      ])
+      expect(await proposedEnds(true)).toEqual(withEnter)
+    })
+
     it('discards a length edit when resizable stops allowing the event while pending', async () => {
       const harness = mountScheduler({ resizable: true })
       await openEditor('workshop')

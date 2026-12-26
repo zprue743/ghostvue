@@ -128,6 +128,12 @@ export interface SchedulerEditorState {
    * after an edit to a value Save would refuse. Typing does not change it.
    */
   readonly durationMs: number | undefined
+  /*
+   * `durationMs` is a length the editor kept, not one read from typed
+   * minutes: a reopened pending request's, which may have seconds. Any input
+   * in the field clears it, so typed minutes always mean whole minutes.
+   */
+  readonly durationRetained?: boolean | undefined
   readonly errors: SchedulerFieldErrors
   /** The rejection reason shown in the editor's alert. */
   readonly error: string | undefined
@@ -211,20 +217,13 @@ function readDuration(text: string): number | undefined {
 }
 
 /*
- * The edited length Save uses. Text that still reads the whole minutes of
- * the kept length keeps that length exactly, so a reopened pending request
- * whose length has seconds, such as an end dragged to 10:30 from 9:00:30, is
- * retried unchanged after a rejection.
+ * The edited length Save uses: the kept length while it is retained and the
+ * field has had no input since, otherwise the typed whole minutes.
  */
 function editedDuration(state: SchedulerEditorState): number | undefined {
-  const typed = readDuration(state.durationText)
-  const kept = state.durationMs
-  // Only a value Save accepts can stand for the kept length.
-  return typed !== undefined &&
-    kept !== undefined &&
-    typed === Math.floor(kept / MINUTE_MS) * MINUTE_MS
-    ? kept
-    : typed
+  return state.durationRetained === true && state.durationMs !== undefined
+    ? state.durationMs
+    : readDuration(state.durationText)
 }
 
 function exactDuration(event: SchedulerEvent): number {
@@ -236,13 +235,14 @@ function durationFields(
   event: SchedulerEvent,
 ): Pick<
   SchedulerEditorState,
-  'durationText' | 'durationEdited' | 'durationMs'
+  'durationText' | 'durationEdited' | 'durationMs' | 'durationRetained'
 > {
   const duration = exactDuration(event)
   return {
     durationText: String(Math.floor(duration / MINUTE_MS)),
     durationEdited: false,
     durationMs: duration,
+    durationRetained: false,
   }
 }
 
@@ -820,6 +820,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
             durationText: kept.durationText,
             durationEdited: true,
             durationMs: kept.durationMs,
+            durationRetained: kept.durationRetained,
           }
         : durationFields(event)),
       errors:
@@ -863,6 +864,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
           durationText: String(Math.floor(requestedMs / MINUTE_MS)),
           durationEdited: request.edits.duration && isResizable(entry.event),
           durationMs: requestedMs,
+          durationRetained: true,
           errors: {},
           error: undefined,
           seenStartMs: entry.startMs,
@@ -1014,13 +1016,25 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     const state = editor.value
     if (state?.phase !== 'editing' || state.durationText === text) return
     // Typing does not update the previews; leaving the field does.
-    editor.value = { ...state, durationEdited: true, durationText: text }
+    editor.value = {
+      ...state,
+      durationEdited: true,
+      durationRetained: false,
+      durationText: text,
+    }
   }
 
   /** Leaving the Duration field updates the end preview and the overlap note. */
   function onDurationBlur(): void {
     const state = editor.value
-    if (state?.phase !== 'editing' || !state.durationEdited) return
+    // A retained length stays exact until the field gets input.
+    if (
+      state?.phase !== 'editing' ||
+      !state.durationEdited ||
+      state.durationRetained === true
+    ) {
+      return
+    }
     const durationMs = readDuration(state.durationText)
     // A usable value clears an earlier error, as a readable time does; an
     // unusable one is reported only on Save.
