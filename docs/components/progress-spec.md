@@ -50,7 +50,7 @@ unresolvedQuestions: []
 > themed `GhostProgress`, for a bar that has a value while work continues, is
 > specified in the [Active motion amendment](#active-motion-amendment).
 
-> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** a ring with text in its
+> **Amendment (approved 2026-12-26, implemented):** a ring with text in its
 > middle, and a readable pulse under reduced motion. See
 > [Ring and reduced motion](#progress-0-9-0-amendment).
 
@@ -80,8 +80,9 @@ unready layout. This primitive does not replace either.
 - It does not generate ids (`useGhostId` is unused) and has no
   controlled/uncontrolled model (`useControllableState` is unused). `value` is
   a one-way prop; there is no `v-model`.
-- Vertical orientation, circular/ring visuals, and buffer/`valueBuffer` (video
-  download vs playback) are out of scope. Horizontal is the only axis.
+- Vertical orientation and buffer/`valueBuffer` (video download vs playback) are
+  out of scope. A bar is horizontal, and a [ring](#progress-ring) is an opt-in
+  style of the same component.
 - The unstyled component ships no visual styles. Thickness, color, and motion
   belong to the consumer or the themed wrapper. Visual `size` and `tone` props
   live only on the themed wrapper.
@@ -170,10 +171,11 @@ There is no model. `value` is consumer-owned and one-way. The bar never emits
 
 ### Events, callbacks, slots, and exposed methods
 
-No component-specific events; native listeners attach to the root. There is no
-default slot: `progressbar` children are presentational (ARIA 1.2), and a
-visible percent belongs next to the bar, not inside it. Named slots are not
-used; the fill is `data-part="indicator"`, not a slot invented to target CSS.
+No component-specific events; native listeners attach to the root. The default
+slot is for text inside a shape with room for it, such as the
+[ring](#progress-ring), and is not read: `progressbar` children are
+presentational (ARIA 1.2). A visible percent for a bar belongs next to it, not
+inside it. Named slots are not used; the fill is `data-part="indicator"`, not a slot invented to target CSS.
 
 Custom graphics are the composable escape hatch: spread `rootProps` onto a host
 and `indicatorProps` onto a fill. Do not invent a `pt` passthrough object.
@@ -697,15 +699,14 @@ the active state requires compatibility review.
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
-> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
-> approval only. The text above describes what ships today. Where the two differ, this
-> section replaces it once it ships.
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), design approval only. It is
+> implemented. The manual screen reader checks are still open.
 
-| Request                              | Answer                                                         | Cost                                                                                                      |
-| ------------------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Faint bar under reduced motion       | [Fix](#progress-reduced-motion), theme only                    | Close to nothing                                                                                          |
-| A circular display with a value slot | [Addition](#progress-ring): a default slot and an opt-in style | About 0.06 kB in `@ghostvue/vue` for everyone, 0.4 kB of CSS for apps that import it (estimates, gzipped) |
-| A segmented display                  | [Not now](#progress-not-added)                                 | None                                                                                                      |
+| Request                              | Answer                                                         | Cost                                                                                     |
+| ------------------------------------ | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Faint bar under reduced motion       | [Fix](#progress-reduced-motion), theme only                    | Close to nothing                                                                         |
+| A circular display with a value slot | [Addition](#progress-ring): a default slot and an opt-in style | 0.13 kB in `@ghostvue/vue` for everyone, 0.7 kB of CSS for apps that import it (gzipped) |
+| A segmented display                  | [Not now](#progress-not-added)                                 | None                                                                                     |
 
 ### Fix: reduced motion {#progress-reduced-motion}
 
@@ -745,9 +746,7 @@ component.
 </GhostProgress>
 ```
 
-Once it ships, this replaces two statements above: that circular visuals are out of
-scope, and that there is no default slot. For the bar, a visible percent still belongs
-next to it.
+For the bar, a visible percent still belongs next to it.
 
 Headless `GhostProgress` gains two things, which the themed one passes through:
 
