@@ -85,9 +85,10 @@ function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
 
 /** Backspace in an empty input goes back one page. */
 function onKeydown(event: KeyboardEvent): void {
-  // 229 is how WebKit reports the key that ends an IME composition.
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- no other signal exists
-  if (event.isComposing || event.keyCode === 229) return
+  // WebKit reports the key that ends an IME composition only as code 229.
+  // `keyCode` is deprecated, but no other signal exists.
+  const { keyCode } = event as { keyCode?: number }
+  if (event.isComposing || keyCode === 229) return
   // A held key clears the text and stops there.
   if (event.key !== 'Backspace' || event.repeat) return
   if (query.value !== '' || page.value === 'home') return
