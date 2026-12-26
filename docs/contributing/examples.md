@@ -129,6 +129,8 @@ the text of every example would load with it. `tests/e2e/docs-startup.spec.ts`
 fails when that happens or when a page's startup JavaScript passes its budget.
 It also compares each rendered example with its file. Components used only by
 examples load with the examples, so a new component does not use up that budget.
+The catalog of examples stays out for the same reason: the markdown pipeline
+writes an example's title, description and layer on its tag (`bindExampleMeta`).
 
 The **Width** disclosure reveals a "Preview width" band with Auto, 320, 480 and
 768 presets and a range. It narrows the canvas only, capped at the width the
