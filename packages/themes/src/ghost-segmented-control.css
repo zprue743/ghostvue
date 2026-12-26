@@ -141,30 +141,34 @@
     position: absolute;
     pointer-events: none;
     z-index: 0;
-    opacity: 0;
     background-color: var(--ghost-elevation-2-bg);
     border: var(--ghost-border-hairline-width) solid
       var(--ghost-elevation-2-border);
     border-radius: var(--ghost-radius-sm);
     box-shadow: var(--ghost-elevation-2-shadow);
     box-sizing: border-box;
-    transition:
-      inset-inline-start var(--ghost-motion-duration-fast)
-        var(--ghost-motion-easing-standard),
-      top var(--ghost-motion-duration-fast) var(--ghost-motion-easing-standard);
+    /*
+     * The gentle spring never overshoots, so the indicator stays in the track.
+     * Its size moves with its position, or an added or removed segment would
+     * push it past the end on the way.
+     */
+    transition-property: inset-inline-start, top, width, height;
+    transition-duration: var(--ghost-motion-spring-gentle-duration);
+    transition-timing-function: var(--ghost-motion-spring-gentle);
   }
 
+  /* Not rendered, so the first selection appears in place instead of sliding in. */
   :where(
     .ghost-theme
       .ghost-segmented-control
-      [data-part='indicator'][data-indicator-visible='true'],
+      [data-part='indicator'][data-indicator-visible='false'],
     .ghost-themed-scope
       .ghost-segmented-control
-      [data-part='indicator'][data-indicator-visible='true'],
+      [data-part='indicator'][data-indicator-visible='false'],
     .ghost-segmented-control[data-themed]
-      [data-part='indicator'][data-indicator-visible='true']
+      [data-part='indicator'][data-indicator-visible='false']
   ) {
-    opacity: 1;
+    display: none;
   }
 
   :where(
