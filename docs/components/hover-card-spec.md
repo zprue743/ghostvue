@@ -57,6 +57,9 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-24, implemented):** a tap on a link trigger does not open its
 > card. See the [Link tap amendment](#link-tap-amendment).
 
+> **Proposed for 0.9.0, not approved:** a root `disabled` that turns off only
+> the card. See [Additions for 0.9.0](#additions-0-9-0).
+
 ## Purpose and user problems
 
 `GhostHoverCard` shows a rich preview panel on pointer hover or keyboard focus of a
@@ -761,6 +764,32 @@ before the card leaves the DOM.
 a removed element and a parent that ignores the event. Browser tests (`@cross-browser`): `Escape`
 from a link in the card, portaled, inline and shared; a focused link that is
 removed.
+
+## Additions for 0.9.0 (proposed) {#additions-0-9-0}
+
+> [!IMPORTANT]
+> **Proposed, not approved and not implemented.** Nothing in this section ships
+> today.
+
+`GhostHoverCard` gets `disabled?: boolean`, default `false`, with the contract
+and the acceptance cases of the tooltip's
+[root `disabled`](/specs/tooltip#root-disabled), except the provider rule. In
+addition:
+
+- **Link triggers** navigate as they do without a card, and a tap on any other
+  trigger opens nothing.
+- **No popup is announced.** While the root is disabled and the card is closed, the
+  trigger has no `aria-haspopup`, `aria-expanded` or `aria-controls`, because
+  there is nothing to open.
+- **Turning it on while the card is open** closes it like `Escape` does: the exit
+  motion runs, and focus inside the card moves to the trigger first
+  ([Closing focus amendment](#closing-focus-amendment)). Focus elsewhere stays.
+- **Evidence.** One more browser test: `Tab` into the card, turn it off, and
+  focus is on the trigger, never on `<body>`. A unit test covers the three
+  attributes in both states.
+
+About 0.1 kB for the root. Minor Changeset for both packages. Arrows are
+[not added](/specs/tooltip#not-added-0-9-0).
 
 ## Open architectural questions
 
