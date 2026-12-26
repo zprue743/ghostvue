@@ -82,7 +82,8 @@ blink, it moves no text, and it is neither read out nor copied.
 
 - **Put rendered Markdown in `.ghost-prose`.** The caret then stands at the end
   of the last paragraph, heading or list item. After a code block or a table
-  there is none.
+  there is none. Leave no loose text after the prose block: the caret would stay
+  in front of it.
 - After any other block element the caret takes a line of its own, and the bubble
   loses that line on `complete`. Use `.ghost-prose`, or turn the caret off.
 

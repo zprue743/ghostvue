@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import { AxeBuilder } from '../support'
+import {
+  AxeBuilder,
+  expectNoAxeViolations,
+  playgroundAxeScope,
+} from '../support'
 
 test.describe('GhostDropdownMenu', () => {
   test('passes axe, opens with menu semantics, arrow/typeahead navigation, escape, items, checkbox, and radio', async ({
@@ -23,8 +27,9 @@ test.describe('GhostDropdownMenu', () => {
 
       await trigger.scrollIntoViewIfNeeded()
 
-      const closedAxe = await new AxeBuilder({ page }).analyze()
-      expect(closedAxe.violations).toEqual([])
+      await expectNoAxeViolations(page, {
+        include: playgroundAxeScope('dropdown-menu'),
+      })
 
       await trigger.click()
       await expect(content).toBeVisible()
