@@ -61,6 +61,39 @@ test.describe('GhostAvatarGroup @component:GhostAvatarGroup', () => {
     ).toBeVisible()
   })
 
+  test('an overlapping avatar does not cover the initials before it', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(page, playgroundUrl, MEMBERS)
+    const group = preview.getByRole('list', { name: 'Project members' })
+    await expect(group.locator('.ghost-avatar').nth(3)).toHaveText('MJ')
+    // The space between the end of the initials and the ring of the next entry.
+    const gaps = await group.evaluate((list) =>
+      [...list.children].flatMap((entry) => {
+        const next = entry.nextElementSibling
+        const initials = entry.querySelector('[data-part="fallback"]')
+        if (!next || !initials) return []
+        const range = document.createRange()
+        range.selectNodeContents(initials)
+        const ring =
+          2 *
+          parseFloat(
+            getComputedStyle(list).getPropertyValue(
+              '--ghost-border-hairline-width',
+            ),
+          )
+        return [
+          next.getBoundingClientRect().left -
+            ring -
+            range.getBoundingClientRect().right,
+        ]
+      }),
+    )
+    expect(gaps).toHaveLength(2)
+    for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(0)
+  })
+
   test('avatars overlap from the inline start in LTR and RTL, and wrapped rows line up @cross-browser', async ({
     page,
     playgroundUrl,

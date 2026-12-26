@@ -125,7 +125,7 @@
     "cssProperties": [
       {
         "name": "--ghost-avatar-group-overlap",
-        "description": "Share of an avatar that its neighbor covers, as a number. Defaults to 0.25; 0 turns the overlap off."
+        "description": "Share of an avatar that its neighbor covers, as a number. Defaults to 0.1, which leaves initials readable; 0 turns the overlap off."
       },
       {
         "name": "--ghost-avatar-group-ring",

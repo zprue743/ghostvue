@@ -85,11 +85,14 @@ Two custom properties adjust the look:
 ```css
 .members {
   /* The share of an avatar that its neighbor covers. 0 turns it off. */
-  --ghost-avatar-group-overlap: 0.4;
+  --ghost-avatar-group-overlap: 0.25;
   /* The color behind the group, when it is not the page. */
   --ghost-avatar-group-ring: var(--ghost-elevation-1-bg);
 }
 ```
+
+The default overlap is 0.1, which keeps two initials readable. A larger share
+suits a group in which everyone has a photo.
 
 Importing from `@ghostvue/themes` loads every style it needs. If you import it
 from `@ghostvue/themes/components`, also import a palette,
