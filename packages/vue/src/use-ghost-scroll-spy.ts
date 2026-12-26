@@ -225,9 +225,7 @@ export function useGhostScrollSpy(
     // The root picks the first active section itself (during setup with
     // 'first', at the first measured section with 'none'), so `v-model` on an
     // empty ref is the documented start. It stays uncontrolled until the
-    // parent applies that pick, which keeps SSR markup unchanged; adoption
-    // only stops that hand-over from logging GHOST001.
-    allowControlledAdoption: true,
+    // parent applies that pick, which keeps SSR markup unchanged.
     onChange: (next) => {
       options.onValueChange?.(next)
     },

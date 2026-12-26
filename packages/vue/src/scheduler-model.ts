@@ -35,7 +35,8 @@ import type {
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
-const DAY = 24 * HOUR
+// Written out: bundlers keep a computed module constant that nothing uses.
+const DAY = 86_400_000
 
 /** Epoch milliseconds of an instant, independent of the value's zone. */
 export function instantMs(value: ZonedDateTime): number {
@@ -1147,9 +1148,9 @@ export function dragBounds(
  * Snap targets are looked up around the clamped raw start, not across the
  * whole range (spec "Performance", "Drag cost"). Consecutive targets are at
  * most one step of elapsed time apart, plus the length of a clock change
- * between them, so this margin always contains the nearest one.
+ * between them, so a margin of three hours always contains the nearest one.
  */
-const SNAP_MARGIN = 3 * HOUR
+const SNAP_MARGIN = 10_800_000
 
 /**
  * The preview start of a drag, in epoch milliseconds (spec "Snapping").

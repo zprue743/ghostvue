@@ -13,6 +13,7 @@ import {
 } from 'vue'
 
 import {
+  LABEL_SIZE,
   PRESS_SLOP,
   applyMove,
   asMeasured,
@@ -26,7 +27,7 @@ import {
   type ChartTabStop,
 } from './chart-model'
 import { logGhostCode, type GhostCode } from './dev-codes'
-import { useConfigField, useConfigLocale } from './ghost-config-provider'
+import { useConfigLocale } from './ghost-config-provider'
 import type {
   GhostLineChartProps,
   LineChartActivation,
@@ -40,6 +41,7 @@ import type {
   LineChartSeries,
   LineChartSize,
 } from './ghost-line-chart'
+import { useTextDirection } from './text-direction'
 import { useControllableState } from './use-controllable-state'
 import { useEscapeDismissableLayer } from './use-dismissable-layer'
 
@@ -64,7 +66,11 @@ export interface UseChartMeasurementOptions<Geometry extends object> {
   readonly dir: () => LineChartDirection | undefined
   readonly initialSize: LineChartSize
   readonly defaultGeometry: Geometry
-  readonly readGeometry: (read: (property: string) => string) => Geometry
+  readonly readGeometry: (
+    read: (property: string) => string,
+    textScale: number,
+    rem: number,
+  ) => Geometry
 }
 
 /** Plot size, geometry variables and direction, measured after mount. */
@@ -83,13 +89,8 @@ export function useChartMeasurement<Geometry extends object>(
     height: options.initialSize.height,
   })
   const geometry: ShallowRef<Geometry> = shallowRef(options.defaultGeometry)
-  // Server markup has nothing computed to read, so it follows the provider. The
-  // browser reads the computed direction after mount.
-  const measuredDir = shallowRef<LineChartDirection>()
-  const configuredDir = useConfigField('dir')
-  const dir = computed(
-    () => options.dir() ?? measuredDir.value ?? configuredDir.value ?? 'ltr',
-  )
+  // Follows a `dir` change on an ancestor; `measure` picks up any other change.
+  const { dir, read: readDir } = useTextDirection(elements.root, options.dir)
 
   let resizeObserver: ResizeObserver | undefined
   let measureFrame = 0
@@ -98,18 +99,18 @@ export function useChartMeasurement<Geometry extends object>(
     measureFrame = 0
     const plot = elements.plot.value
     const root = elements.root.value
-    if (!root) return
-    const style = getComputedStyle(root)
-    if (options.dir() === undefined) {
-      measuredDir.value = style.direction === 'rtl' ? 'rtl' : 'ltr'
-    }
-    if (!plot) return
+    if (!root || !plot) return
+    readDir()
     const width = plot.clientWidth
     const height = plot.clientHeight
     // A chart that is not laid out (display: none, or a test DOM) keeps its layout.
     if (width <= 0 || height <= 0) return
-    const nextGeometry = options.readGeometry((property) =>
-      style.getPropertyValue(property),
+    const style = getComputedStyle(root)
+    const tick = plot.querySelector('[data-part="tick"]')
+    const nextGeometry = options.readGeometry(
+      (property) => style.getPropertyValue(property),
+      Math.max(1, (tick ? fontSize(tick) : 0) / LABEL_SIZE),
+      fontSize(root.ownerDocument.documentElement),
     )
     if (!sameGeometry(nextGeometry, geometry.value))
       geometry.value = nextGeometry
@@ -142,21 +143,20 @@ export function useChartMeasurement<Geometry extends object>(
 
   onBeforeUnmount(() => {
     resizeObserver?.disconnect()
-    resizeObserver = undefined
-    if (measureFrame !== 0) cancelAnimationFrame(measureFrame)
-    measureFrame = 0
+    cancelAnimationFrame(measureFrame)
   })
 
   return { size, geometry, dir, measure }
 }
 
-function sameGeometry<Geometry extends object>(
-  a: Geometry,
-  b: Geometry,
-): boolean {
-  return (Object.keys(a) as (keyof Geometry)[]).every(
-    (name) => a[name] === b[name],
-  )
+/* 0 where nothing computes a size, such as a test DOM. */
+function fontSize(element: Element): number {
+  return parseFloat(getComputedStyle(element).fontSize) || 0
+}
+
+/* Both hold only numbers, in the order of the same defaults. */
+function sameGeometry(a: object, b: object): boolean {
+  return String(Object.values(a)) === String(Object.values(b))
 }
 
 // ---- Interaction -----------------------------------------------------------------------

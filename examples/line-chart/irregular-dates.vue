@@ -61,7 +61,7 @@ function valuesOf(list: readonly (number | undefined)[]) {
       :points="points"
       :series="series"
       :point-position="dateOf"
-      x-label="Release date"
+      x-label="Date"
       y-label="Open bugs"
     />
   </figure>
@@ -260,6 +260,13 @@ function valuesOf(list: readonly (number | undefined)[]) {
 
 .line-chart-demo [data-part='grid'][data-press-activates] {
   cursor: pointer;
+}
+
+/* Large text in a narrow container wraps the readout, so its band is taller. */
+@container (max-width: 16rem) {
+  .line-chart-demo [data-part='root'] {
+    --ghost-line-chart-readout-band-height: 4.25rem;
+  }
 }
 
 /* The readout sits in its band above the plot and follows the guide line. */
