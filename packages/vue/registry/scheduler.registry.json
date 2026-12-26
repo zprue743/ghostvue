@@ -45,6 +45,12 @@
       "title": "Clock-change week",
       "description": "A week in America/Chicago that ends the day the clocks go back. The repeated hour appears twice with its offsets, and switching the display zone changes the text and agenda days but never an event's instant.",
       "layer": "themed"
+    },
+    {
+      "id": "scheduler/resize-events",
+      "title": "Change an event's length",
+      "description": "Overnight jobs on two racks on the night the clocks go forward. Drag a job's end edge, or type a Duration in the editor; lengths are elapsed minutes, so the end follows the clock change. The page saves the new end and rejects two jobs on one rack at once.",
+      "layer": "themed"
     }
   ]
 }

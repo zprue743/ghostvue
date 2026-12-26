@@ -516,6 +516,9 @@ export const defaultSchedulerMessages: SchedulerMessages = {
   dateUnreadable: 'Enter a date like 2027-06-08.',
   dateUnconfirmed: 'Confirm the date, or choose one from the calendar.',
   timeRequired: 'Enter a start time.',
+  fieldDuration: 'Duration in minutes',
+  durationUnreadable:
+    'Enter a whole number of minutes from 1 to 44640, such as 90.',
   timeUnreadable: 'Enter a time like 9:30 AM or 21:30.',
   occurrenceRequired: (typed, format) =>
     `Choose which ${format.wallTime(typed)}.`,
@@ -559,13 +562,20 @@ export const defaultSchedulerMessages: SchedulerMessages = {
       : `${base} Overlaps ${joinTitles(overlaps)}.`
   },
   movedOutOfView: (title) => `${title} moved. It is no longer shown.`,
-  requestFailed: (event) => `${event.title} was not moved. Try again.`,
+  resized: (event, overlaps, format) => {
+    const base = `${event.title} is now ${format.interval(event)}, ${format.duration(event)}.`
+    return overlaps.length === 0
+      ? base
+      : `${base} Overlaps ${joinTitles(overlaps)}.`
+  },
+  requestFailed: (event) => `${event.title} was not changed. Try again.`,
   noLongerShown: (title) => `${title} is no longer shown.`,
   moveCanceled: 'Move canceled.',
+  resizeCanceled: 'Resize canceled.',
   noLongerEditable: (title) => `${title} can no longer be rescheduled.`,
   changedElsewhere: (event, format) =>
     `${event.title} changed to ${format.interval(event)}.`,
-  reviewDraft: 'Review the new start and save again.',
+  reviewDraft: 'Review your changes and save again.',
 }
 
 /*
@@ -1209,23 +1219,91 @@ export function snapDragStart(
   return best
 }
 
+/**
+ * Whether an event's end is inside the range, so its end edge can be dragged
+ * (spec "Changing the length"): after `range.start` and not after
+ * `range.end`.
+ */
+export function endInRange(
+  layout: SchedulerLayout<SchedulerEvent>,
+  endMs: number,
+): boolean {
+  return layout.validRange && endMs > layout.startMs && endMs <= layout.endMs
+}
+
+/**
+ * The preview end of a drag of the end edge, in epoch milliseconds (spec
+ * "Changing the length", "Snapping"). The raw end is the authoritative end
+ * plus `deltaMs`. Candidates are the wall-clock snap targets after the start
+ * and not after `range.end`, plus the authoritative end itself, so the length
+ * can never become zero or negative. The nearest candidate wins; a tie goes
+ * to the earlier one. `undefined` when the end is not inside the range.
+ */
+export function snapResizeEnd(
+  layout: SchedulerLayout<SchedulerEvent>,
+  startMs: number,
+  endMs: number,
+  deltaMs: number,
+  snapMinutes: number,
+  timeZone: string,
+): number | undefined {
+  if (!endInRange(layout, endMs)) return undefined
+  // The earliest instant a target may have: after the start and, as for the
+  // edge itself, after `range.start`, so a clipped event never ends where it
+  // can no longer be seen.
+  const lowest = Math.max(startMs, layout.startMs) + 1
+  const highest = layout.endMs
+  const raw = endMs + deltaMs
+  // As for a move, every candidate lies within these bounds.
+  const clamped = Math.min(highest, Math.max(lowest, raw))
+  const from = Math.max(lowest, clamped - SNAP_MARGIN)
+  const to = Math.min(highest, clamped + SNAP_MARGIN)
+  let best = endMs
+  let bestDistance = Math.abs(endMs - clamped)
+  if (to >= from) {
+    const changes = layout.clockChanges.filter((change) => {
+      const at = instantMs(change.at)
+      return at > from && at <= to
+    })
+    for (const target of wallClockInstants(
+      from,
+      to + 1,
+      snapMinutes,
+      changes,
+      timeZone,
+    )) {
+      const distance = Math.abs(target - clamped)
+      if (
+        distance < bestDistance ||
+        (distance === bestDistance && target < best)
+      ) {
+        best = target
+        bestDistance = distance
+      }
+    }
+  }
+  return best
+}
+
 // ---- Requests and outcomes ---------------------------------------------------------------
 
 /**
- * The request for moving an event to a new start: both intervals in the
- * display zone, `proposed.end` the new start plus the authoritative elapsed
- * duration in milliseconds (spec "Requests").
+ * The request for a new start and, when `durationMs` is given, a new length:
+ * both intervals in the display zone, `proposed.end` the new start plus the
+ * elapsed duration in milliseconds (spec "Requests"). Without `durationMs`
+ * the authoritative duration is kept, as for every move.
  */
 export function buildRequest(
   event: SchedulerEvent,
   proposedStart: ZonedDateTime,
   timeZone: string,
+  durationMs?: number,
 ): {
   eventId: SchedulerEventId
   original: SchedulerInterval
   proposed: SchedulerInterval
 } {
-  const duration = instantMs(event.end) - instantMs(event.start)
+  const duration = durationMs ?? instantMs(event.end) - instantMs(event.start)
   const start = inZone(proposedStart, timeZone)
   return {
     eventId: event.id,
