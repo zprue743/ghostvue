@@ -4,7 +4,7 @@
   "name": "GhostInputGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "One text control with text and buttons beside it. The group passes the field's props through its slot and adds the texts to the control's description. Pressing a text or the empty space focuses the control.",
+  "description": "One text control with text and actions beside it. The group passes the field's props through its slot and adds the texts to the control's description. Pressing a text or the empty space focuses the control.",
   "summary": "A text input with a prefix, unit or button beside it.",
   "relations": {
     "family": "input-group",
