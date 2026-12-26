@@ -10,15 +10,15 @@
     "sidebarLabel": "Accordion"
   },
   "vueBarrel": [
-    "export { default as GhostAccordion } from './GhostAccordion.vue'",
+    "export { GhostAccordion } from './ghost-accordion-component'",
     "export { default as GhostAccordionItem } from './GhostAccordionItem.vue'",
     "export { default as GhostAccordionTrigger } from './GhostAccordionTrigger.vue'",
     "export { default as GhostAccordionContent } from './GhostAccordionContent.vue'",
     "export { useGhostAccordion } from './use-ghost-accordion'",
-    "export type {\n  GhostAccordionContentElement,\n  GhostAccordionContentExposed,\n  GhostAccordionContentProps,\n  GhostAccordionContext,\n  GhostAccordionExposed,\n  GhostAccordionHeadingLevel,\n  GhostAccordionItemContext,\n  GhostAccordionItemProps,\n  GhostAccordionProps,\n  GhostAccordionTriggerElement,\n  GhostAccordionTriggerExposed,\n  GhostAccordionTriggerProps,\n  GhostAccordionType,\n  GhostAccordionValue,\n  UseGhostAccordionOptions,\n  UseGhostAccordionReturn,\n} from './ghost-accordion'"
+    "export type {\n  GhostAccordionContentElement,\n  GhostAccordionContentExposed,\n  GhostAccordionContentProps,\n  GhostAccordionContext,\n  GhostAccordionExposed,\n  GhostAccordionHeadingLevel,\n  GhostAccordionItemContext,\n  GhostAccordionItemProps,\n  GhostAccordionModelValue,\n  GhostAccordionProps,\n  GhostAccordionTriggerElement,\n  GhostAccordionTriggerExposed,\n  GhostAccordionTriggerProps,\n  GhostAccordionType,\n  GhostAccordionValue,\n  UseGhostAccordionOptions,\n  UseGhostAccordionReturn,\n} from './ghost-accordion'"
   ],
   "themesBarrel": [
-    "export {\n  GhostAccordion,\n  GhostAccordionItem,\n  GhostAccordionTrigger,\n  GhostAccordionContent,\n  type GhostAccordionContentElement,\n  type GhostAccordionContentExposed,\n  type GhostAccordionExposed,\n  type GhostAccordionHeadingLevel,\n  type GhostAccordionItemProps,\n  type GhostAccordionTriggerElement,\n  type GhostAccordionTriggerExposed,\n  type GhostAccordionType,\n  type GhostAccordionValue,\n} from './ghost-accordion'"
+    "export {\n  GhostAccordion,\n  GhostAccordionItem,\n  GhostAccordionTrigger,\n  GhostAccordionContent,\n  type GhostAccordionContentElement,\n  type GhostAccordionContentExposed,\n  type GhostAccordionExposed,\n  type GhostAccordionHeadingLevel,\n  type GhostAccordionItemProps,\n  type GhostAccordionModelValue,\n  type GhostAccordionTriggerElement,\n  type GhostAccordionTriggerExposed,\n  type GhostAccordionType,\n  type GhostAccordionValue,\n} from './ghost-accordion'"
   ],
   "examples": [
     {

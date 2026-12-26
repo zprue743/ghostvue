@@ -13,6 +13,18 @@
       "GhostSegmentedControlItem"
     ]
   },
+  "typeParameters": [
+    {
+      "name": "Value",
+      "constraint": "string",
+      "description": "Inferred from `modelValue`."
+    },
+    {
+      "name": "Deselect",
+      "constraint": "boolean",
+      "description": "Inferred from `deselectable`."
+    }
+  ],
   "props": [
     {
       "name": "as",
@@ -32,9 +44,8 @@
     {
       "name": "deselectable",
       "type": "boolean",
-      "default": false,
       "required": false,
-      "description": "When false, pressing the active segment keeps it selected (default view\nswitching).",
+      "description": "Lets the active segment be cleared by pressing it again. Defaults to `false`, for switching views. Sets the `update:modelValue` payload: it can be `undefined` only when this is `true` or bound to a `boolean`.",
       "deprecated": false
     },
     {
@@ -54,7 +65,7 @@
     },
     {
       "name": "modelValue",
-      "type": "GhostSegmentedControlValue",
+      "type": "string",
       "required": false,
       "description": "Controlled selection.",
       "deprecated": false
@@ -72,8 +83,8 @@
     {
       "prop": "modelValue",
       "event": "update:modelValue",
-      "type": "GhostSegmentedControlValue",
-      "description": "Two-way binding for the selected segment `value` (`v-model`), or `undefined` when none is selected. Omit it for uncontrolled mode."
+      "type": "string",
+      "description": "Two-way binding for the selected segment `value` (`v-model`), typed as the values in use. `undefined` means none is selected and is only sent with `deselectable`. Omit it for uncontrolled mode."
     }
   ],
   "events": [],

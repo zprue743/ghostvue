@@ -13,10 +13,10 @@
     "export { default as GhostSegmentedControl } from './GhostSegmentedControl.vue'",
     "export { default as GhostSegmentedControlItem } from './GhostSegmentedControlItem.vue'",
     "export { useGhostSegmentedControl } from './use-ghost-segmented-control'",
-    "export type {\n  GhostSegmentedControlElement,\n  GhostSegmentedControlItemElement,\n  GhostSegmentedControlExposed,\n  GhostSegmentedControlItemExposed,\n  GhostSegmentedControlProps,\n  GhostSegmentedControlItemProps,\n  GhostSegmentedControlOrientation,\n  GhostSegmentedControlValue,\n  UseGhostSegmentedControlOptions,\n  UseGhostSegmentedControlReturn,\n} from './ghost-segmented-control'"
+    "export type {\n  GhostSegmentedControlElement,\n  GhostSegmentedControlItemElement,\n  GhostSegmentedControlExposed,\n  GhostSegmentedControlItemExposed,\n  GhostSegmentedControlProps,\n  GhostSegmentedControlItemProps,\n  GhostSegmentedControlModelValue,\n  GhostSegmentedControlOrientation,\n  GhostSegmentedControlValue,\n  UseGhostSegmentedControlOptions,\n  UseGhostSegmentedControlReturn,\n} from './ghost-segmented-control'"
   ],
   "themesBarrel": [
-    "export {\n  GhostSegmentedControl,\n  type GhostSegmentedControlExposed,\n  type GhostSegmentedControlSize,\n} from './ghost-segmented-control'",
+    "export {\n  GhostSegmentedControl,\n  type GhostSegmentedControlExposed,\n  type GhostSegmentedControlModelValue,\n  type GhostSegmentedControlSize,\n} from './ghost-segmented-control'",
     "export {\n  GhostSegmentedControlItem,\n  type GhostSegmentedControlItemElement,\n  type GhostSegmentedControlItemExposed,\n} from './ghost-segmented-control-item'"
   ],
   "examples": [

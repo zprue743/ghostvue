@@ -164,8 +164,11 @@ exposed members, styling hooks, and executable examples.
 
 ### `GhostAccordion` (root)
 
-Emits `update:modelValue` with `string | string[] | undefined` depending on
-`type`. Delegates optional arrow-key navigation among direct item triggers.
+Emits `update:modelValue` with `string | undefined` for `type="single"` and
+`string[]` for `type="multiple"`, so `v-model` binds to a ref of that type. The
+type is exported as `GhostAccordionModelValue<Type>`. Type a template ref with
+`GhostAccordionExposed`. Delegates optional arrow-key navigation among direct
+item triggers.
 
 ### `GhostAccordionItem`
 

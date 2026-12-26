@@ -17,6 +17,15 @@ export type GhostAccordionType = 'single' | 'multiple'
 export type GhostAccordionHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 export type GhostAccordionValue = string | string[] | undefined
 
+/**
+ * Value emitted by `update:modelValue` for a {@link GhostAccordion}. Single mode
+ * emits `undefined` when `collapsible` lets the open item close. The conditional
+ * distributes, so a `type` that is only known at runtime gives the union.
+ */
+export type GhostAccordionModelValue<
+  Type extends GhostAccordionType = 'single',
+> = Type extends 'multiple' ? string[] : string | undefined
+
 /** Valid `as` targets for {@link GhostAccordionTrigger}. */
 export type GhostAccordionTriggerElement = GhostCollapsibleTriggerElement
 
