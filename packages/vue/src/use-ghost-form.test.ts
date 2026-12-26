@@ -1369,6 +1369,27 @@ describe('useGhostForm', () => {
       expect(form.issues.value).toEqual([])
       wrapper.unmount()
     })
+
+    it('checks a step: drops its own app errors and keeps the others', async () => {
+      const { form, wrapper } = mountNote()
+      expect(await form.validateFields([])).toEqual({ status: 'valid' })
+      form.setFieldErrors('title', ['Taken.'])
+      form.setFieldErrors('tags.0', ['Unknown tag.'])
+      form.setFormErrors(['Not saved.'])
+
+      const pending = form.validateFields(['title'])
+      form.reset()
+      expect(await pending).toEqual({ status: 'superseded' })
+
+      form.setFieldErrors('title', ['Taken.'])
+      form.setFieldErrors('tags.0', ['Unknown tag.'])
+      expect(await form.validateFields(['title'])).toEqual({ status: 'valid' })
+      expect(form.fieldErrors.value).toEqual({ 'tags.0': ['Unknown tag.'] })
+      expect(await form.validateFields(['tags'])).toEqual({ status: 'valid' })
+      expect(form.fieldErrors.value).toEqual({})
+      expect(form.hasSubmitted.value).toBe(false)
+      wrapper.unmount()
+    })
   })
 
   describe('state of list rows', () => {

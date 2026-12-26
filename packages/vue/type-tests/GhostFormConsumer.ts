@@ -103,6 +103,11 @@ async function checkStep(): Promise<void> {
 }
 void checkStep()
 
+const schemaFree = useGhostForm({ values: reactive({ email: '', tags: [''] }) })
+void schemaFree.validateFields(['email', 'tags.0'])
+// @ts-expect-error step paths of a form without a schema come from its values
+void schemaFree.validateFields(['phone'])
+
 // @ts-expect-error values.count must be string (InferInput), not number
 useGhostForm({
   schema,
