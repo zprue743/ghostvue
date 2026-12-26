@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "copy-button",
+  "docs": {
+    "title": "GhostCopyButton",
+    "specStatus": "approved",
+    "link": "/components/copy-button",
+    "specLink": "/specs/copy-button",
+    "category": "actions",
+    "sidebarLabel": "Copy button"
+  },
+  "vueBarrel": [
+    "export { default as GhostCopyButton } from './GhostCopyButton.vue'",
+    "export type { GhostCopyButtonCopySettledEvent, GhostCopyButtonEmits, GhostCopyButtonExposed, GhostCopyButtonMessages, GhostCopyButtonProps, GhostCopyButtonSlotProps } from './ghost-copy-button'"
+  ],
+  "themesBarrel": [
+    "export { GhostCopyButton, type GhostCopyButtonCopySettledEvent, type GhostCopyButtonExposed, type GhostCopyButtonMessages } from './ghost-copy-button'"
+  ],
+  "examples": [
+    {
+      "id": "copy-button/invite-link",
+      "title": "Invite link",
+      "description": "A read-only field with a copy button. When the write fails, the app selects the link so it can be copied by hand.",
+      "layer": "themed"
+    },
+    {
+      "id": "copy-button/table-rows",
+      "title": "Icon-only buttons in table rows",
+      "description": "One quiet copy button per API key, each with a name that says which key it copies.",
+      "layer": "themed"
+    },
+    {
+      "id": "copy-button/headless",
+      "title": "Headless",
+      "description": "The unstyled button with an icon that follows the state and a function that builds the text on press.",
+      "layer": "headless"
+    }
+  ]
+}

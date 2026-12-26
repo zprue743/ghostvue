@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostPopover",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostPopover, GhostPopoverTrigger, GhostPopoverContent, and GhostPopoverClose. Importing from @ghostvue/themes loads the default elevation-3 surface stylesheet.",
   "summary": "Styled floating popover panel.",
+  "relations": {
+    "family": "popover",
+    "root": "GhostPopover",
+    "wraps": {
+      "name": "GhostPopover",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "open",
@@ -35,16 +43,17 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
       "props": [
-        {
-          "name": "open",
-          "type": "boolean",
-          "description": "Current open state."
-        },
         {
           "name": "close",
           "type": "() => void",
           "description": "Closes the popover."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "description": "Current open state."
         }
       ],
       "description": "Popover trigger and content parts."

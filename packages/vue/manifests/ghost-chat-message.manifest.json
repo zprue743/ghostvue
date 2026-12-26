@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostChatMessage",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless chat message: one <article> per message with avatar, header, bubble, and footer parts in that DOM order. side and status are configuration; status typing renders a typing indicator with a visually hidden label in the bubble. The header names the article through aria-labelledby. No aria-busy, no live region, no focus management. useGhostChatMessage returns the root and part props for custom templates.",
   "summary": "One chat message with avatar, name, bubble, and typing indicator.",
+  "relations": {
+    "family": "chat-message",
+    "root": "GhostChatMessage"
+  },
   "props": [
     {
       "name": "side",
@@ -37,26 +41,42 @@
   "slots": [
     {
       "name": "avatar",
+      "receivesBindings": false,
       "props": [],
       "description": "Avatar part, usually a GhostAvatar. Mark it aria-hidden when the header names the author."
     },
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Bubble content. Not rendered while status is typing."
     },
     {
       "name": "footer",
+      "receivesBindings": false,
       "props": [],
       "description": "Footer part for delivery state, errors, actions, and reactions."
     },
     {
       "name": "header",
+      "receivesBindings": false,
       "props": [],
       "description": "Header part with author and time. Becomes the article's accessible name."
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "article"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

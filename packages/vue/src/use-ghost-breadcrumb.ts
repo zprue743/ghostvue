@@ -18,6 +18,7 @@ export interface UseGhostBreadcrumbOptions {
  * Styling and accessibility bindings for the breadcrumb navigation root.
  */
 export function useGhostBreadcrumb(options: UseGhostBreadcrumbOptions = {}): {
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostBreadcrumbRootProps>
 } {
   const rootProps = computed((): GhostBreadcrumbRootProps => ({

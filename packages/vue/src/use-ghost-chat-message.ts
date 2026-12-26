@@ -38,12 +38,19 @@ export interface GhostChatMessageHeaderProps {
 export function useGhostChatMessage(options: UseGhostChatMessageOptions = {}): {
   side: ComputedRef<GhostChatMessageSide>
   status: ComputedRef<GhostChatMessageStatus>
+  /** Id for the header, which names the message. */
   headerId: ComputedRef<string>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostChatMessageRootProps>
+  /** Attributes for the avatar element. */
   avatarProps: GhostChatMessagePartProps<'avatar'>
+  /** Attributes for the header element. */
   headerProps: ComputedRef<GhostChatMessageHeaderProps>
+  /** Attributes for the bubble element. */
   bubbleProps: GhostChatMessagePartProps<'bubble'>
+  /** Attributes for the footer element. */
   footerProps: GhostChatMessagePartProps<'footer'>
+  /** Attributes for the typing indicator. */
   typingProps: GhostChatMessagePartProps<'typing'>
 } {
   const side = computed(

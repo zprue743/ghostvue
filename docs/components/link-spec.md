@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. On 2026-12-25 zprue743 approved the provider link resolver amendment, recorded with its implementation. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-link.manifest.json
   - packages/themes/manifests/ghost-link.manifest.json
@@ -46,6 +46,10 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the disclosure and navigation family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
+> **Amendment (approved 2026-12-25):** links without `as` can use the router
+> through a [config provider](/specs/config-provider#links). See
+> [Provider link resolver](#provider-link-resolver).
+
 ## Purpose and user problems
 
 `GhostLink` is the inline navigation primitive for in-app routes, outbound URLs,
@@ -59,7 +63,7 @@ behavior that remains valid for assistive technology.
 - Button, toggle, and menu-item behavior. Use `GhostButton` or action surfaces
   when the control does not navigate.
 - Fetching, validating, or rewriting URLs. The consumer owns `href`, `to`, and
-  routing configuration.
+  routing configuration, also when a provider's `resolveLink` returns them.
 - Importing or requiring `vue-router`, Nuxt, or any router package. Router
   integration is compositional only (`as` + fallthrough props).
 - Visited-link styling policy beyond themed defaults. Consumers may override
@@ -75,12 +79,12 @@ behavior that remains valid for assistive technology.
 
 Headless `@ghostvue/vue` `GhostLink` / `useGhostLink`:
 
-| Prop          | Type               | Default              | Contract                                                                                                                                                                                                                                              |
-| ------------- | ------------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `as`          | `'a' \| Component` | `'a'`                | Root tag or component (for example `RouterLink` / `NuxtLink`). Headless output must stay valid HTML for every supported value.                                                                                                                        |
-| `disabled`    | `boolean`          | `false`              | Removes navigation: no `href` on native anchors, `aria-disabled="true"`, `tabindex="-1"` (a consumer `tabindex` is overridden), and activation is cancelled in the capture phase. Also hides the external indicator and the new-tab hint.             |
-| `external`    | `boolean`          | `false`              | Shows the external-link indicator for same-tab outbound navigation. `target="_blank"` implies an external indicator even when `external` is false.                                                                                                    |
-| `newTabLabel` | `string`           | `'Opens in new tab'` | Visually hidden text appended when `target` is `_blank` so the accessible name includes new-tab intent. Rendered after the content as ` (<newTabLabel>)`, for example "Docs (Opens in new tab)". English by default; a translated app passes its own. |
+| Prop          | Type               | Default              | Contract                                                                                                                                                                                                                                                                                            |
+| ------------- | ------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`          | `'a' \| Component` | `undefined`          | Root tag or component (for example `RouterLink` / `NuxtLink`). Unset renders a native `<a>`, or what the [provider link resolver](#provider-link-resolver) returns. `as="a"` always renders a native anchor and skips the resolver. Headless output must stay valid HTML for every supported value. |
+| `disabled`    | `boolean`          | `false`              | Removes navigation: no `href` on native anchors, `aria-disabled="true"`, `tabindex="-1"` (a consumer `tabindex` is overridden), and activation is cancelled in the capture phase. Also hides the external indicator and the new-tab hint.                                                           |
+| `external`    | `boolean`          | `false`              | Shows the external-link indicator for same-tab outbound navigation. `target="_blank"` implies an external indicator even when `external` is false.                                                                                                                                                  |
+| `newTabLabel` | `string`           | `'Opens in new tab'` | Visually hidden text appended when `target` is `_blank` so the accessible name includes new-tab intent. Rendered after the content as ` (<newTabLabel>)`, for example "Docs (Opens in new tab)". English by default; a translated app passes its own.                                               |
 
 Native anchor attributes (`href`, `target`, `rel`, `download`, `hreflang`,
 `referrerpolicy`, `type`, `ping`, accessible name, and event listeners) are
@@ -145,6 +149,39 @@ belong to components that report state:
 > router-link semantics, `disabled` `href` removal, capture-phase `click` and
 > `auxclick` cancellation, `target="_blank"` `rel` safety, and `GhostButton`'s
 > invariant that its root is always a native `<button>`.
+
+### Provider link resolver {#provider-link-resolver}
+
+`GhostLink` calls the `resolveLink(href)` of the nearest
+[config provider](/specs/config-provider#links) that sets it, only when all of
+these hold:
+
+- `as` is not set;
+- `href` is a non-empty string;
+- the link is not `disabled` and not `external`;
+- it has no `download` attribute;
+- `target` is unset or `_self`.
+
+| The resolver returns          | The link renders                                                                                         |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `undefined`                   | The native anchor with its own `href`.                                                                   |
+| `{ as: Component, ...props }` | That component with those props. It never receives the link's `href`, as for a component passed to `as`. |
+| `{ as: 'a', href, ...props }` | A native anchor with the returned `href`. Without a returned `href`, the link's own is kept.             |
+
+Attributes on the link win over returned props with the same name, except
+`href`. An attribute that is `undefined` is not set. `class`, `style` and
+listeners are merged. A returned `target` or `rel` follows the same rules as the
+link's own, so `target="_blank"` still gets a safe `rel`, the external
+indicator and the new-tab hint.
+
+A disabled link is not resolved, so it is a native anchor without `href`. This
+is stricter than `as` with a router link, which keeps the `href` the router
+renders. Changing `disabled` on a resolved link replaces its element, so a link
+that is disabled while it has focus loses it. An application that must keep
+focus passes `as` itself.
+
+`useGhostLink` does not read the provider. Other parts that render a link, such
+as breadcrumbs, do not use the resolver unless their own contract says so.
 
 ### v-model contracts
 
@@ -275,6 +312,9 @@ Does not compose `GhostButton`.
   flags, tabindex.
 - `GhostLink` Vue tests: native attrs, disabled activation, `_blank` hint,
   `as` component smoke, expose/focus, SSR string render.
+- Provider link resolver: a table over every condition, attribute order, merged
+  listeners, `disabled` changes and hydration with the real Vue Router, for the
+  headless and the themed link (`packages/themes/src/ghost-link-resolver.test.ts`).
 - Themed wrapper tests: `data-*` hooks and expose forwarding
   (`tests/integration/ghost-link-themed.test.ts`).
 - Theme CSS token test (no hard-coded colors;

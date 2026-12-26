@@ -15,8 +15,11 @@ export interface GhostButtonRootProps {
 
 /** Native type/disabled, loading that stays focusable, `data-part` / `data-state`. */
 export function useGhostButton(options: UseGhostButtonOptions = {}): {
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
+  /** Whether it is loading. */
   isLoading: ComputedRef<boolean>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostButtonRootProps>
 } {
   const isDisabled = computed(() => Boolean(toValue(options.disabled)))

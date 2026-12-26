@@ -1,17 +1,23 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostSelectValue",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Shows the selected option labels, or the placeholder while nothing is selected.",
   "summary": "Shows the chosen option, or a placeholder, inside the trigger.",
+  "relations": {
+    "family": "select",
+    "root": "GhostSelect"
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostSelectValueSlotProps",
       "props": [
         {
           "name": "labels",
@@ -28,11 +34,32 @@
     },
     {
       "name": "placeholder",
+      "receivesBindings": false,
       "props": [],
       "description": "Custom content while nothing is selected. Defaults to the root `placeholder`."
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "span"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostSelect"
+        ],
+        "required": true,
+        "description": "Options, selection and open state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

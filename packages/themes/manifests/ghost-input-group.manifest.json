@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostInputGroup",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostInputGroup. Draws one frame, like a GhostInput of the same size, and removes the frame of the input inside it. Adds size and block.",
   "summary": "A text input with a prefix, unit or button beside it.",
+  "relations": {
+    "family": "input-group",
+    "root": "GhostInputGroup",
+    "wraps": {
+      "name": "GhostInputGroup",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "disabled",
@@ -60,6 +68,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostInputGroupControlProps",
       "props": [
         {
           "name": "disabled",

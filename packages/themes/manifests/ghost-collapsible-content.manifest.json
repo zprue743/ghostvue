@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostCollapsibleContent",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostCollapsibleContent disclosure panel. The framed variant draws the bordered, padded panel under its trigger; the plain variant drops the frame for a panel inside a card or code block.",
   "summary": "Styled show-and-hide panel.",
+  "relations": {
+    "family": "collapsible",
+    "root": "GhostCollapsible",
+    "wraps": {
+      "name": "GhostCollapsibleContent",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "as",
@@ -37,6 +45,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Panel content."
     }

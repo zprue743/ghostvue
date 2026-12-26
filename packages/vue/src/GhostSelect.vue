@@ -16,6 +16,7 @@ import {
   type ComponentPublicInstance,
 } from 'vue'
 
+import { useConfigMessages } from './ghost-config-provider'
 import {
   ghostSelectContextKey,
   type GhostSelectExposed,
@@ -74,6 +75,8 @@ function rootMode<Mode extends boolean>(flag: Mode | undefined): Mode {
   return (flag ?? false) as Mode
 }
 
+const configMessages = useConfigMessages('select', () => props.messages)
+
 const selectState = useGhostSelect<Multiple>({
   multiple: () => rootMode(props.multiple),
   modelValue: () => props.modelValue,
@@ -86,7 +89,7 @@ const selectState = useGhostSelect<Multiple>({
   name: () => props.name,
   form: () => props.form,
   placeholder: () => props.placeholder,
-  messages: () => props.messages,
+  messages: () => configMessages.value,
   onValueChange: (value) => {
     // Sound narrowing: in scalar mode the only write of `undefined` is a native
     // form reset, which restores `defaultValue`. A string `Seed` means that

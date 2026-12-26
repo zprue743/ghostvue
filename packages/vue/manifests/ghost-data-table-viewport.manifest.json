@@ -1,11 +1,21 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDataTableViewport",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Opt-in row virtualization for GhostDataTable. Wrap the table in the viewport, give it a bounded block size, and it becomes the named, focusable vertical scroll container: only the rows near the visible area are mounted, spacer rows keep the full scroll height, and aria-rowcount and aria-rowindex report every row's position. Tab and Shift+Tab keep display order across unmounted rows, and a focused row stays mounted while it scrolls away. Render GhostDataTableTable inside it, or a manual GhostTable composition from its slot props (virtualItems, headerRowProps, tableRootProps, getRowProps, getFooterRowProps).",
   "summary": "Scrolls large data tables while mounting only nearby rows.",
+  "relations": {
+    "family": "data-table-virtualization",
+    "root": "GhostDataTableViewport"
+  },
+  "typeParameters": [
+    {
+      "name": "TData",
+      "description": "Inferred from `rowHasTabbable`."
+    }
+  ],
   "props": [
     {
       "name": "footerRowCount",
@@ -81,6 +91,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostDataTableViewportSlotProps<TData>",
       "props": [
         {
           "name": "getFooterRowProps",
@@ -158,6 +170,41 @@
       "type": "(rowId: import('./ghost-data-table').DataTableRowId, options?: import('./ghost-data-table-viewport').DataTableScrollToRowOptions) => boolean",
       "description": "Scrolls a row of the windowed set into view and mounts it. Returns\n`false` without scrolling when the id is not in the set."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDataTable"
+        ],
+        "required": true,
+        "description": "Rows, columns and table state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST057",
+    "GHOST058",
+    "GHOST059",
+    "GHOST060",
+    "GHOST061",
+    "GHOST062",
+    "GHOST063",
+    "GHOST064",
+    "GHOST065",
+    "GHOST066",
+    "GHOST067",
+    "GHOST068",
+    "GHOST069",
+    "GHOST071"
   ],
   "styling": {
     "parts": [

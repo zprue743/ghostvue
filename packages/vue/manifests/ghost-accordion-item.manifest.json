@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostAccordionItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "One accordion section. Wires a controlled `GhostCollapsible` to the root value under its `value`, and combines its own `disabled` with the root `disabled`.",
   "summary": "One expandable section of an accordion.",
+  "relations": {
+    "family": "accordion",
+    "root": "GhostAccordion"
+  },
   "props": [
     {
       "name": "disabled",
@@ -28,11 +32,32 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "The item's `GhostAccordionTrigger` and `GhostAccordionContent`."
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostAccordion"
+        ],
+        "required": true,
+        "description": "Which items are open, and arrow keys between triggers."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

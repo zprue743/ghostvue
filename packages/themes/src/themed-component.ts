@@ -75,7 +75,8 @@ type GhostThemedPolymorphicProps<
   DefaultTag extends keyof IntrinsicElementAttributes,
   Intercepted extends PropertyKey,
 > = Omit<InstanceType<Wrapper>['$props'], 'as'> & {
-  as?: Target
+  // An explicit `undefined` takes the default, as in the unstyled components.
+  as?: Target | undefined
 } & GhostAsAttributes<
     Target,
     DefaultTag,

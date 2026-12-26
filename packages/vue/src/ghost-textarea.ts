@@ -86,6 +86,7 @@ export interface UseGhostTextareaOptions {
   submitOnEnter?: MaybeRefOrGetter<boolean | undefined>
   /** Host used for auto-resize measurement. Omit when calling `resize()` yourself. */
   element?: MaybeRefOrGetter<HTMLTextAreaElement | null | undefined>
+  /** Called with the new value. */
   onValueChange?: (value: string) => void
 }
 

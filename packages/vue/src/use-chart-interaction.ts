@@ -35,6 +35,7 @@ import type {
   LineChartMeasuredObservation,
   LineChartMessages,
   LineChartPoint,
+  LineChartPointKey,
   LineChartPointRef,
   LineChartSeries,
   LineChartSize,
@@ -178,7 +179,9 @@ export interface UseChartInteractionOptions<
     readonly plot: ElementRef
     readonly grid: ElementRef
     readonly readout: ElementRef
+    /** What replaces the grid without data, or with every series hidden. */
     readonly empty: ElementRef
+    readonly tableToggle: ElementRef
   }
   /** Size of the layout that `inspectAt` and `resolvePress` coordinates use. */
   readonly layoutSize: () => LineChartSize
@@ -206,6 +209,10 @@ export interface UseChartInteractionOptions<
    * every cell. Omit when rows are always series.
    */
   readonly pointRows?: () => boolean
+  /** The point inspected in another chart. */
+  readonly linkedPoint: () => LineChartPointKey | undefined
+  /** The user inspected another observation in this chart, or stopped. */
+  readonly onInspect: (ref: LineChartPointRef | undefined) => void
 }
 
 function transpose(slot: ChartSlot): ChartSlot {
@@ -223,7 +230,7 @@ function focusElement(element: HTMLElement | undefined | null): boolean {
 }
 
 /* Older engines throw on the selector; treat that as not focus-visible. */
-function matchesFocusVisible(element: HTMLElement): boolean {
+export function matchesFocusVisible(element: HTMLElement): boolean {
   try {
     return element.matches(':focus-visible')
   } catch {
@@ -352,7 +359,8 @@ export function useChartInteraction<
    * too, so this follows renders) falls back to its value's cell. Without data
    * the empty state says why.
    */
-  let focusBefore: { stop?: ChartTabStop; button: boolean } | undefined
+  let focusBefore:
+    { stop?: ChartTabStop; button: boolean; toggle?: boolean } | undefined
   onBeforeUpdate(() => {
     const active = activeElement()
     const keys = focusedKeys()
@@ -366,6 +374,8 @@ export function useChartInteraction<
       }
     } else if (elements.empty.value?.contains(active)) {
       focusBefore = { button: false }
+    } else if (active && active === elements.tableToggle.value) {
+      focusBefore = { button: false, toggle: true }
     }
   })
   onUpdated(() => {
@@ -381,6 +391,8 @@ export function useChartInteraction<
       announce(options.messages().empty)
       return
     }
+    // The toggle can also go away because the table is now always shown.
+    if (before.toggle) return
     const button =
       before.button && tableButtons.get(slotKey(stop.seriesKey, stop.pointKey))
     if (button) focusElement(button)
@@ -476,6 +488,7 @@ export function useChartInteraction<
     if (!(target instanceof HTMLElement)) return
     const slot = cellSlots.get(target)
     if (!slot) return
+    pointerLeft = false
     plotFocused.value = true
     // Assistive technology can move focus to any cell; it becomes the Tab stop.
     const rendered = renderedSlot(slot)
@@ -490,6 +503,7 @@ export function useChartInteraction<
     if (next instanceof Node && elements.grid.value?.contains(next)) return
     plotFocused.value = false
     focusVisibleKey.value = undefined
+    reportStop()
   }
 
   // ---- Pointer ---------------------------------------------------------------------------
@@ -514,6 +528,8 @@ export function useChartInteraction<
   let clickMarker:
     { pointerId: number; clientX: number; clientY: number } | undefined
   let pendingMove: { x: number; y: number; pointerType: string } | undefined
+  /* The pointer left last, so a change of the inspected value is not a choice. */
+  let pointerLeft = false
   /* The move that `pointerSlot` was read from. */
   let lastMove: typeof pendingMove
   let moveFrame = 0
@@ -552,7 +568,10 @@ export function useChartInteraction<
     pendingMove = undefined
     if (!move || isEmpty()) return
     lastMove = move
+    pointerLeft = false
     pointerSlot.value = options.inspectAt(move.x, move.y)
+    // Pointing at the value that already has focus changes no key.
+    if (showsLink.value) inspectOwn()
     updatePressActivates()
   }
 
@@ -669,8 +688,10 @@ export function useChartInteraction<
     if (moveFrame !== 0) cancelAnimationFrame(moveFrame)
     moveFrame = 0
     pendingMove = undefined
+    pointerLeft = true
     pointerSlot.value = undefined
     pressActivates.value = false
+    reportStop()
   }
 
   function onGridPointerleave(event: PointerEvent): void {
@@ -716,7 +737,8 @@ export function useChartInteraction<
 
   // ---- Readout ---------------------------------------------------------------------------
 
-  const inspected = computed<ChartSlot | undefined>(() => {
+  /** What the user inspects in this chart. */
+  const ownSlot = computed<ChartSlot | undefined>(() => {
     if (isEmpty()) return undefined
     if (pointerSlot.value) return pointerSlot.value
     if (!plotFocused.value || !tabStop.value) return undefined
@@ -725,28 +747,101 @@ export function useChartInteraction<
       pointIndex: tabStop.value.pointIndex,
     }
   })
-
-  const inspectedKey = computed(() => {
-    const slot = inspected.value
+  const ownRef = computed<LineChartPointRef | undefined>(() => {
+    const slot = ownSlot.value
     if (!slot) return undefined
     const series = index.value.series[slot.seriesIndex]
     const point = index.value.points[slot.pointIndex]
-    return series && point ? slotKey(series.key, point.key) : undefined
+    return series && point
+      ? { seriesKey: series.key, pointKey: point.key }
+      : undefined
+  })
+  /* Marks the cell. A link changes no cell, so this never follows one. */
+  const inspectedKey = computed(() =>
+    ownRef.value
+      ? slotKey(ownRef.value.seriesKey, ownRef.value.pointKey)
+      : undefined,
+  )
+
+  /*
+   * Linked charts: `linkedPoint` and the user's own inspection both choose the
+   * point that is shown, and the latest change wins.
+   */
+  const showsLink = shallowRef(options.linkedPoint() !== undefined)
+
+  /* The point that is shown, with the series a custom readout can mark. */
+  const inspected = computed<ChartSlot | undefined>(() => {
+    if (!showsLink.value) return ownSlot.value
+    const linked = options.linkedPoint()
+    const pointIndex =
+      linked === undefined ? undefined : index.value.pointPosition.get(linked)
+    return pointIndex === undefined || isEmpty()
+      ? undefined
+      : { seriesIndex: tabStop.value?.seriesIndex ?? 0, pointIndex }
   })
 
-  watch(inspectedKey, () => {
+  /* Key of the last `inspect`, `undefined` after a stop. A link clears it. */
+  let reported: string | undefined
+  function report(ref: LineChartPointRef | undefined): void {
+    const key = ref && slotKey(ref.seriesKey, ref.pointKey)
+    if (key === reported) return
+    reported = key
+    options.onInspect(ref)
+  }
+  /**
+   * Reports a stop during the event that caused it. The chart that focus or the
+   * pointer goes to reports later, after a render, so its report is the last.
+   */
+  function reportStop(): void {
+    if (!showsLink.value && !ownSlot.value) report(undefined)
+  }
+
+  function inspectOwn(): void {
+    showsLink.value = false
     readoutDismissed.value = false
+    report(ownRef.value)
+  }
+
+  watch(inspectedKey, (key) => {
+    // Leaving is not inspecting: a newer link stays, and nothing is reported.
+    if (showsLink.value && (key === undefined || pointerLeft)) return
+    inspectOwn()
+  })
+
+  watch(options.linkedPoint, (linked) => {
+    if (linked === undefined) {
+      // Hidden everywhere, also where the user still inspects a value.
+      showsLink.value = false
+      readoutDismissed.value = true
+      reported = undefined
+      return
+    }
+    // This chart's own report, handed back by the application.
+    if (
+      !showsLink.value &&
+      !readoutDismissed.value &&
+      ownRef.value?.pointKey === linked
+    )
+      return
+    showsLink.value = true
+    readoutDismissed.value = false
+    reported = undefined
   })
 
   const readoutVisible = computed(
-    () => inspectedKey.value !== undefined && !readoutDismissed.value,
+    () => inspected.value !== undefined && !readoutDismissed.value,
   )
 
   // One Escape hides the readout from any focus position; the next goes to an
-  // enclosing overlay. The layer exists only while the readout is rendered.
-  useEscapeDismissableLayer(elements.readout, () => {
-    readoutDismissed.value = true
-  })
+  // enclosing overlay. The layer exists only while the readout is rendered. A
+  // link has none: Escape belongs to the chart that the user inspects.
+  useEscapeDismissableLayer(
+    () => (showsLink.value ? null : elements.readout.value),
+    () => {
+      readoutDismissed.value = true
+      report(undefined)
+    },
+  )
 
   // ---- Exposed ---------------------------------------------------------------------------
 

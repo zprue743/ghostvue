@@ -39,6 +39,8 @@ const series = shallowRef<Team[]>([
 ])
 const chart = ref<LineChartExposed | null>(null)
 const tableOpen = ref(false)
+const hiddenKeys = ref<string[]>([])
+const linkedKey = ref<string>()
 const opened = shallowRef<LineChartActivation<Team, Week> | undefined>()
 
 function onActivate(activation: LineChartActivation<Team, Week>): void {
@@ -174,6 +176,63 @@ markUsed(writeLimits, unlabelled, textValue)
     :points="points"
     :series="series"
     :point-position="(week) => week.start"
+  />
+
+  <GhostLineChart
+    label="Area and step"
+    :points="points"
+    :series="series"
+    curve="step"
+    area
+  />
+
+  <GhostLineChart
+    label="Bands and marks"
+    :points="points"
+    :series="series"
+    :reference-bands="[{ from: 2, to: 6, label: 'Normal' }]"
+    :reference-points="[{ pointKey: '2027-W01', label: 'Outage' }]"
+    :messages="{
+      referenceBandSummary: (bands) =>
+        bands.map((entry) => entry.fromText + entry.band.label).join(),
+      referencePointSummary: (marks) =>
+        marks.map((entry) => entry.mark.label + entry.point.label).join(),
+    }"
+  />
+
+  <!-- @vue-expect-error a band needs both ends. -->
+  <GhostLineChart
+    label="Open band"
+    :points="points"
+    :series="series"
+    :reference-bands="[{ from: 2, label: 'Normal' }]"
+  />
+
+  <GhostLineChart
+    v-model:hidden-series="hiddenKeys"
+    label="Legend and link"
+    :points="points"
+    :series="series"
+    :linked-point="linkedKey"
+    :default-hidden-series="['design']"
+    interactive-legend
+    @inspect="linkedKey = $event?.pointKey"
+  />
+
+  <!-- @vue-expect-error hidden series are named by key, not by position. -->
+  <GhostLineChart
+    label="Bad hidden series"
+    :points="points"
+    :series="series"
+    :hidden-series="[0]"
+  />
+
+  <!-- @vue-expect-error smooth curves are not drawn. -->
+  <GhostLineChart
+    label="Bad curve"
+    :points="points"
+    :series="series"
+    curve="smooth"
   />
 
   <!-- @vue-expect-error series is required. -->

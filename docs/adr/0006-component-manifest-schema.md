@@ -138,6 +138,20 @@ optional in the schema because making it required would invalidate existing
 reports a missing or long summary with guidance. See
 [component manifests](../architecture/component-manifest.md#summary).
 
+## Amendment: relationships, bindings and behavior
+
+- Date: 2026-12-25 (approved by @zprue743, contract in #1107)
+
+Schema `1.3.0` adds optional fields for what readers had to search or guess:
+`relations`, `typeParameters`, `dynamicSlots`, three slot fields, `host`,
+`form`, `setup` and `warnings`. A slot binding name can also start with a
+capital, for a component that the slot passes. Collection `1.1.0` adds package
+exports, composables, palettes and stylesheet recipes. Both keep the `v1`
+`$id`, and every older document stays valid. A missing field means "not
+recorded", never "none". `pnpm manifests` rejects a new field under a lower
+`schemaVersion`. See
+[component manifests](../architecture/component-manifest.md#proposed-1-3-0).
+
 ## Compatibility implications
 
 Additive public export: `@ghostvue/core/manifest.schema.json` (internal since
