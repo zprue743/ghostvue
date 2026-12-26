@@ -562,7 +562,8 @@ The guide gets an example of a rail that the user can collapse to icons, with wh
 - `--ghost-navigation-shell-rail-size` switched between `16rem` and `4rem`;
 - link text that stays in the page and is hidden visually with `GhostVisuallyHidden`, so every
   link keeps its name;
-- a `GhostTooltip` on each collapsed link, for people who see only the icon;
+- a `GhostTooltip` on each collapsed link, for people who see only the icon. It repeats the
+  link's name, so the example checks that a screen reader does not say it twice;
 - full text in the drawer, whatever the rail does.
 
 Where the choice is stored is up to the app. To avoid a jump on a server-rendered page it has

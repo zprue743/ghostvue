@@ -629,11 +629,15 @@ Both were tried in Chromium, Firefox and WebKit with the shipped parts.
 - `Delete` on a focused tab closes it, as the
   [APG tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) describes, and the tab
   has `aria-keyshortcuts="Delete"`. The visible × is a pointer shortcut inside the tab with
-  `aria-hidden="true"`, because a button inside a tab is not reachable or valid there.
+  `aria-hidden="true"`, because a button inside a tab is not reachable or valid there. It
+  needs `@mousedown.prevent` and `@click.stop`. Without them a press on × first selects the tab
+  it is about to close.
 - On touch, where a screen reader user has neither the key nor the hidden ×, the panel
   offers an ordinary "Close" button too.
-- Closing the selected tab selects the tab that takes its place, or the last one. Focus
-  moves to the selected tab only if it was in the list.
+- Closing the selected tab selects the tab that takes its place, or the last one. Closing
+  another tab leaves the selection alone.
+- Focus moves to the selected tab only if it was in the list or in the closed panel.
+- Closing the only tab sets the model to `''` and moves focus to "New tab".
 - The "New tab" button sits after the list, not in it.
 - The strip stays on one row with `flex-wrap: nowrap` and `overflow-x: auto`, and
   `flex: none` on the tabs. Focusing a tab scrolls it into view. The example scrolls a tab
@@ -643,8 +647,9 @@ Both were tried in Chromium, Firefox and WebKit with the shipped parts.
 
 ```ts
 const tab = computed({
-  get: () => known(route.query.tab) ?? 'overview',
-  set: (value) => router.push({ query: { ...route.query, tab: value } }),
+  get: (): string => known(route.query.tab) ?? 'overview',
+  set: (value: string) =>
+    router.push({ query: { ...route.query, tab: value } }),
 })
 ```
 
@@ -671,15 +676,15 @@ its pending state stay with the app.
 
 ### Tests {#panel-loading-tests}
 
-| Must hold                                            | Broken if                                                        | Evidence                                                                                        |
-| ---------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Without `lazy` nothing changes                       | A panel's child is not mounted at start                          | Vue test that counts mounts; existing tests unchanged                                           |
-| Lazy content is created on first selection and kept  | A second visit mounts again, or typed text is lost               | Vue test: mounts and unmounts over a full cycle, for click, key, `modelValue` and first default |
-| The panel element and its relationships always exist | `aria-controls` names no element while the panel is unopened     | Vue test and axe on the first render                                                            |
-| The server renders only the selected panel's content | Hydration mismatch, or two contents in the HTML                  | SSR test with `defaultValue`, `modelValue` and neither                                          |
-| Changing `lazy` destroys nothing                     | Opened content remounts                                          | Vue test                                                                                        |
-| Closing tabs keeps a selected tab and focus          | The model names a removed tab, or focus falls to the page        | Browser test of the example: first, middle, last and only tab; key and pointer; axe             |
-| A tab in the address survives Back and Forward       | The panel and the address differ, or one switch adds two entries | Browser test of the example, with an unknown and a disabled value                               |
+| Must hold                                            | Broken if                                                        | Evidence                                                                                                            |
+| ---------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Without `lazy` nothing changes                       | A panel's child is not mounted at start                          | Vue test that counts mounts; existing tests unchanged                                                               |
+| Lazy content is created on first selection and kept  | A second visit mounts again, or typed text is lost               | Vue test: mounts and unmounts over a full cycle, for click, key, `modelValue` and first default                     |
+| The panel element and its relationships always exist | `aria-controls` names no element while the panel is unopened     | Vue test and axe on the first render                                                                                |
+| The server renders only the selected panel's content | Hydration mismatch, or two contents in the HTML                  | SSR test with `defaultValue`, `modelValue` and neither                                                              |
+| Changing `lazy` destroys nothing                     | Opened content remounts                                          | Vue test                                                                                                            |
+| Closing tabs keeps a selected tab and focus          | The model names a removed tab, or focus falls to the page        | Browser test of the example: first, middle, last and only tab, selected and not; key, × and the panel's button; axe |
+| A tab in the address survives Back and Forward       | The panel and the address differ, or one switch adds two entries | Browser test of the example, with an unknown and a disabled value                                                   |
 
 ### Compatibility and size {#panel-loading-compatibility}
 

@@ -357,13 +357,14 @@ work. The component renders buttons only, and a button cannot do any of that.
   again.
 - **Routers.** Links use `resolveLink` of the nearest
   [config provider](/specs/config-provider#links), so an app that set it gets client-side
-  navigation. Without one they are native anchors. Return a full path such as
+  navigation. Without one they are native anchors. If the resolver returns
+  `target="_blank"`, `rel` is made safe as in `GhostLink`, but there is no new-tab hint. Return a full path such as
   `/reports?page=2`. A resolver that only knows paths starting with `/` leaves `?page=2` to
   the browser, which reloads the page.
 - **Native link behavior is untouched.** The component adds no click handler to a link, so
   modified clicks, the middle button and the context menu work.
 - **Only the current page has `aria-current`.** The component sets or clears it on every
-  numbered link itself. This matters with Vue Router: its link compares the path without the
+  link itself, the first, previous, next and last links included. This matters with Vue Router: its link compares the path without the
   query, and marks all of `?page=1`, `?page=2` and `?page=3` as the current page. This was
   reproduced with the version the repository uses.
 - **No destination, no address.** First and previous on page 1, and next and last on the last
@@ -381,7 +382,8 @@ work. The component renders buttons only, and a button cannot do any of that.
 
 ### Page size, range text and jump field {#pagination-page-size}
 
-The guide gets one example with a `GhostSelect` for the page size, the text "41–60 of 128",
+The guide gets one example with a `GhostSelect` for the page size (its string value is turned
+into a number), the text "41–60 of 128" ("No results" for none),
 and a `GhostNumberInput` that jumps to a page. It uses one rule: `pageCount` is a computed
 over the total and the size, and changing the size sets the page that holds the first row the
 user was looking at.

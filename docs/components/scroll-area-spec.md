@@ -687,13 +687,15 @@ async function keepPlace(
   const before = anchor.getBoundingClientRect().top
   change()
   await nextTick()
-  scroller.scrollTop += anchor.getBoundingClientRect().top - before
+  const moved = anchor.getBoundingClientRect().top - before
+  scroller.scrollTo({ top: scroller.scrollTop + moved, behavior: 'instant' })
 }
 ```
 
 - `anchor` is the first message in view. It must be the same element after the change, so
   messages are keyed by id.
 - The scroller has `overflow-anchor: none`, so the browser does not correct a second time.
+- The jump is `instant`, also where the app's styles ask for smooth scrolling.
 - It is measured after the data has arrived, not before the request, because the reader may
   have moved on.
 - `stickToBottom` can stay on. It follows only a reader who is at the end.
@@ -705,7 +707,7 @@ async function keepPlace(
 
 | Request                           | Why not, and what to use                                                                                                                                                                                                         |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A prop or method for this         | The component does not know which child is a message or when the list changes. The function is six lines.                                                                                                                        |
+| A prop or method for this         | The component does not know which child is a message or when the list changes. The function is seven lines.                                                                                                                      |
 | Drawing only the messages in view | A chat needs measured heights, following and find in page together. It waits for the shared code of the approved [long list contract](../plans/shared-row-virtualization.md#shared-contract). Until then, load history in pages. |
 
 ### Tests {#prepend-tests}

@@ -501,9 +501,10 @@ says the mode decides the type and names this component as one still to do.
   `GhostSlider` does for its range. An app that binds a wide ref still compiles.
 - A single accordion binds a `ref<string | undefined>` or `ref<string>()`. A `ref<string>`
   still fails, because an accordion with `collapsible` emits `undefined`.
-- `GhostAccordion` becomes a generic component, in both packages. Code that used
-  `InstanceType<typeof GhostAccordion>` for a template ref uses `GhostAccordionExposed`,
-  which is unchanged.
+- `GhostAccordion` in `@ghostvue/vue` becomes a generic component. Code that typed a template ref
+  with `InstanceType<typeof GhostAccordion>` uses `GhostAccordionExposed`, which is unchanged,
+  and the Changeset says so. The themed export keeps a construct signature, as
+  [`GhostSlider`](/specs/slider) does, so nothing breaks there.
 - `useGhostAccordion` keeps its types and nothing changes at run time.
 
 ### Panels {#accordion-panels}
@@ -522,13 +523,13 @@ trigger, also when the app opened another item from code.
 
 ### Tests {#panels-and-types-tests}
 
-| Must hold                                     | Broken if                                                                   | Evidence                                                                                    |
-| --------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Each `type` emits its own type                | `ref<string[]>` is rejected for `multiple`, or accepted for `single`        | Strict-template rows for both packages, omitted, `single`, `multiple` and a run-time `type` |
-| Wide refs keep compiling                      | `ref<string \| string[] \| undefined>` is rejected                          | The same fixture                                                                            |
-| `lazy` reaches the panel                      | Closed content is mounted                                                   | Vue test through `GhostAccordionContent`, both packages                                     |
-| Focus follows an item that closes over it     | Opening item B from code while focus is in A's panel leaves focus on `body` | Browser test, `single` and `multiple`                                                       |
-| Arrow keys, `Home` and `End` behave as before | Any change                                                                  | Existing tests, unchanged                                                                   |
+| Must hold                                     | Broken if                                                              | Evidence                                                                                    |
+| --------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Each `type` emits its own type                | `ref<string[]>` is rejected for `multiple`, or accepted for `single`   | Strict-template rows for both packages, omitted, `single`, `multiple` and a run-time `type` |
+| Wide refs keep compiling                      | `ref<string \| string[] \| undefined>` is rejected                     | The same fixture                                                                            |
+| `lazy` reaches the panel                      | Closed content is mounted                                              | Vue test through `GhostAccordionContent`, both packages                                     |
+| Focus follows an item that closes over it     | Closing A from code while focus is in its panel leaves focus on `body` | Browser test: `single` by opening B, `multiple` by removing A from the model                |
+| Arrow keys, `Home` and `End` behave as before | Any change                                                             | Existing tests, unchanged                                                                   |
 
 ### Compatibility and size {#panels-and-types-compatibility}
 

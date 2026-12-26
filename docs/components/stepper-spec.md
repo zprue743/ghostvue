@@ -959,6 +959,9 @@ function neighbour(direction: 1 | -1): StepValue | undefined {
 }
 ```
 
+The example's steps are declared `as const`, so its `steps` computed gives every step an explicit
+`disabled` before this compiles, for example `{ disabled: false, ...step }`.
+
 The app hides or labels its buttons from the result, for example "Finish" where there is no
 next step. Pressing Next still goes through the app's `goTo`, so a step that fails its check
 is not left.

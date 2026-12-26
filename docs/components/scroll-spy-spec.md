@@ -712,7 +712,7 @@ The guide gets an example with both numbers side by side:
 
 ```css
 html {
-  scroll-padding-top: 5rem; /* header 4rem, plus space */
+  scroll-padding-top: 80px; /* header 64px, plus space */
 }
 ```
 
@@ -724,6 +724,9 @@ html {
 
 `probeOffset` above 1 is in pixels. Put it a few pixels below the place where a linked section
 stops: 80 pixels here. In the same check, 88 marked the right link each time. Then the section a link leads to is the marked one, however short it is.
+Keep both in pixels, and the header's height too. With `rem`, a larger browser font size moves the
+stop below the line and the section before the linked one is marked. A header that grows with
+the text has to pass its measured height to both.
 The last sections of a page, which cannot reach the line, keep the
 [end rule](#props-and-configuration).
 
@@ -742,8 +745,8 @@ only as a last resort by reading `h2[id], h3[id]` from the rendered article afte
 
 ### Tests {#sticky-headers-tests}
 
-| Must hold                                               | Broken if                                 | Evidence                                                                                             |
-| ------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| A deep link under a sticky header marks its own section | A short section's link marks the next one | Browser test of the example: load with a hash, click each link, short and last sections, all engines |
-| The section heading is visible below the header         | The header covers it                      | The same test, comparing the two rectangles                                                          |
-| Links from headings are in the server's HTML            | The list is empty before the script runs  | SSR test of the example                                                                              |
+| Must hold                                               | Broken if                                 | Evidence                                                                                                                         |
+| ------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| A deep link under a sticky header marks its own section | A short section's link marks the next one | Browser test of the example: load with a hash, click each link, short and last sections, a larger browser font size, all engines |
+| The section heading is visible below the header         | The header covers it                      | The same test, comparing the two rectangles                                                                                      |
+| Links from headings are in the server's HTML            | The list is empty before the script runs  | SSR test of the example                                                                                                          |
