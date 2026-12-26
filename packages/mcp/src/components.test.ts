@@ -11,11 +11,8 @@ import { type CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as z from 'zod'
 
-import {
-  componentExportsFile,
-  componentStatuses,
-  createComponentTools,
-} from './components.js'
+import { componentExportsFile, componentStatuses } from './component-catalog.js'
+import { createComponentTools } from './components.js'
 import { ghostvueStampSchema, type GhostvueStamp } from './contract.js'
 import { toolErrorCodes } from './errors.js'
 import { createGhostvueServer } from './server.js'
@@ -151,8 +148,9 @@ const relatedSchema = z.strictObject({
 })
 
 const listPayloadSchema = z.object({
-  schemaVersion: z.literal('1.0.0'),
+  schemaVersion: z.literal('2.0.0'),
   ghostvue: ghostvueStampSchema,
+  detail: z.literal('full'),
   items: z.array(
     z.strictObject({
       name: z.string(),
@@ -177,7 +175,7 @@ const manifestPayloadSchema = z.looseObject({
 })
 
 const getPayloadSchema = z.object({
-  schemaVersion: z.literal('1.0.0'),
+  schemaVersion: z.literal('2.0.0'),
   family: z.string(),
   package: z.string(),
   relatedManifest: relatedSchema.optional(),
@@ -194,10 +192,36 @@ const getPayloadSchema = z.object({
     .optional(),
 })
 
-async function list(assets: URL, args: unknown = {}) {
-  const { result } = await call(assets, 'list_components', args)
+/** The `1.0.0` listing. */
+async function list(assets: URL, args: object = {}) {
+  const { result } = await call(assets, 'list_components', {
+    detail: 'full',
+    ...args,
+  })
   expect(result.isError).toBeUndefined()
   return listPayloadSchema.parse(result.structuredContent)
+}
+
+const compactPayloadSchema = z.strictObject({
+  schemaVersion: z.literal('2.0.0'),
+  ghostvue: ghostvueStampSchema,
+  detail: z.literal('compact'),
+  items: z.array(
+    z.strictObject({
+      name: z.string(),
+      summary: z.string(),
+      packages: z.record(z.string(), z.string()),
+    }),
+  ),
+  nextCursor: z.string().optional(),
+  totalApprox: z.number(),
+})
+
+/** The default listing: one row per component name. */
+async function search(assets: URL, args: object = {}) {
+  const { result } = await call(assets, 'list_components', args)
+  expect(result.isError).toBeUndefined()
+  return compactPayloadSchema.parse(result.structuredContent)
 }
 
 async function get(assets: URL, args: unknown) {
@@ -226,6 +250,145 @@ function errorOf(result: CallToolResult) {
 }
 
 describe('list_components', () => {
+  it('lists each component once with the packages that export it', async () => {
+    const { items, totalApprox } = await search(
+      await fixtureAssets(undefined, {
+        ...fixtureExports,
+        // Exported by the themes package without a manifest of its own.
+        themes: [...fixtureExports.themes, 'GhostSelectValue'],
+      }),
+    )
+
+    expect(items.map(({ name, packages }) => [name, packages])).toEqual([
+      [
+        'GhostBadge',
+        { '@ghostvue/vue': 'stable', '@ghostvue/themes': 'stable' },
+      ],
+      [
+        'GhostButton',
+        { '@ghostvue/vue': 'experimental', '@ghostvue/themes': 'experimental' },
+      ],
+      ['GhostDialog', { '@ghostvue/vue': 'beta', '@ghostvue/themes': 'beta' }],
+      ['GhostLegacyPicker', { '@ghostvue/vue': 'deprecated' }],
+      [
+        'GhostSelectValue',
+        { '@ghostvue/vue': 'experimental', '@ghostvue/themes': 'experimental' },
+      ],
+    ])
+    expect(totalApprox).toBe(5)
+  })
+
+  it('summarizes with the text of the package that is asked for', async () => {
+    const assets = await fixtureAssets()
+    const summaryOf = async (args: object) =>
+      (await search(assets, { query: 'button', ...args })).items[0]?.summary
+
+    expect(await summaryOf({})).toBe('Headless native action control.')
+    expect(await summaryOf({ package: '@ghostvue/themes' })).toBe(
+      'Themed wrapper around headless GhostButton.',
+    )
+  })
+
+  it('leaves out a component that no package exports', async () => {
+    const assets = await fixtureAssets(undefined, {
+      vue: fixtureExports.vue.filter((name) => name !== 'GhostLegacyPicker'),
+      themes: fixtureExports.themes,
+    })
+
+    expect((await search(assets, { query: 'legacy' })).items).toEqual([])
+    expect((await list(assets, { query: 'legacy' })).items).toHaveLength(1)
+  })
+
+  it('ranks the exact name, then its start, its middle and the text', async () => {
+    const manifest = (name: string, description: string) => [
+      `manifests/vue/${name}.manifest.json`,
+      JSON.stringify({
+        ...(JSON.parse(badge) as object),
+        name: `Ghost${name}`,
+        description,
+      }),
+    ]
+    const badge = await readFile(
+      new URL('vue/ghost-badge.manifest.json', fixtureManifests),
+      'utf8',
+    )
+    const names = ['Zebra', 'SideMenu', 'MenuItem', 'MenuBar', 'Menu']
+    const assets = await fixtureAssets(
+      Object.fromEntries(
+        names.map((name) =>
+          manifest(name, name === 'Zebra' ? 'Opens a big menu.' : 'Text.'),
+        ),
+      ) as Record<string, string>,
+      {
+        vue: [...fixtureExports.vue, ...names.map((name) => `Ghost${name}`)],
+        themes: fixtureExports.themes,
+      },
+    )
+    const found = async (query: string) =>
+      (await search(assets, { query })).items.map(({ name }) => name)
+
+    expect(await found('menu')).toEqual([
+      'GhostMenu',
+      'GhostMenuBar',
+      'GhostMenuItem',
+      'GhostSideMenu',
+      'GhostZebra',
+    ])
+    // Every word has to be in the text.
+    expect(await found('menu big')).toEqual(['GhostZebra'])
+    expect(await found('menu small')).toEqual([])
+  })
+
+  it('returns everything for a blank query and nothing for one without words', async () => {
+    const assets = await fixtureAssets()
+
+    expect((await search(assets, { query: ' ' })).items).toHaveLength(5)
+    expect((await search(assets, { query: 'Ghost' })).items).toHaveLength(5)
+    expect((await search(assets, { query: '日本' })).items).toEqual([])
+  })
+
+  it('filters rows by package and status', async () => {
+    const assets = await fixtureAssets()
+    const names = async (args: object) =>
+      (await search(assets, args)).items.map(({ name }) => name)
+
+    expect(await names({ package: '@ghostvue/themes' })).toEqual([
+      'GhostBadge',
+      'GhostButton',
+      'GhostDialog',
+    ])
+    expect(
+      await names({ package: '@ghostvue/vue', status: ['beta', 'deprecated'] }),
+    ).toEqual(['GhostDialog', 'GhostLegacyPicker'])
+  })
+
+  it('binds a cursor to the filters, the detail level and the bundle', async () => {
+    const assets = await fixtureAssets()
+    const first = await search(assets, { limit: 2 })
+    const cursor = first.nextCursor
+    const rest = await search(assets, { limit: 500, cursor })
+
+    expect([...first.items, ...rest.items]).toEqual(
+      (await search(assets)).items,
+    )
+    expect(rest).not.toHaveProperty('nextCursor')
+    for (const args of [{ query: 'button' }, { detail: 'full' }]) {
+      const { result } = await call(assets, 'list_components', {
+        ...args,
+        limit: 1,
+        cursor,
+      })
+      expect(errorOf(result).code).toBe('INVALID_INPUT')
+    }
+    const [tool] = createComponentTools(assets)
+    const other = await tool?.call(
+      { cursor },
+      { stamp: { ...stamp, assetBundleId: 'sha256:other' } },
+      () => undefined,
+    )
+    expect(other?.isError).toBe(true)
+  })
+
   it('lists every manifest by family with vue before themes', async () => {
     const payload = await list(await fixtureAssets())
 
@@ -433,6 +596,38 @@ describe('list_components', () => {
     })
     expect(vueOnly.totalApprox).toBe(5)
   })
+
+  it('ignores a corrupt manifest that the short listing does not need', async () => {
+    const assets = await fixtureAssets({
+      'manifests/themes/ghost-broken.manifest.json': '{ "name": "GhostBroken",',
+    })
+
+    const { result } = await call(assets, 'list_components', {})
+    const intact = await search(await fixtureAssets(), {
+      package: '@ghostvue/vue',
+    })
+    const vueOnly = await search(assets, { package: '@ghostvue/vue' })
+
+    expect(errorOf(result).code).toBe('MANIFEST_INVALID')
+    expect(vueOnly.items).toEqual(intact.items)
+  })
+
+  it('fails when a component of the requested package has a corrupt pair', async () => {
+    // The row would say that the themed package has no such component.
+    const assets = await fixtureAssets({
+      'manifests/themes/ghost-button.manifest.json': '{ "name": "GhostButton",',
+    })
+
+    const { result } = await call(assets, 'list_components', {
+      package: '@ghostvue/vue',
+    })
+
+    expect(errorOf(result)).toMatchObject({
+      code: 'MANIFEST_INVALID',
+      message:
+        'Bundled manifest manifests/themes/ghost-button.manifest.json is not valid JSON.',
+    })
+  })
 })
 
 describe('get_component', () => {
@@ -520,18 +715,12 @@ describe('get_component', () => {
     // The owner stays visible: package and manifest are @ghostvue/vue, while
     // exportPackage and importPaths say where the themed export comes from.
     expect(payload).toEqual({
-      schemaVersion: '1.0.0',
+      schemaVersion: '2.0.0',
       family: 'ghost-select-value',
       package: '@ghostvue/vue',
       manifest: headless,
       exportPackage: '@ghostvue/themes',
       importPaths: ['@ghostvue/themes', '@ghostvue/themes/components'],
-    })
-    expect(result.content).toContainEqual({
-      type: 'text',
-      text: expect.stringContaining(
-        'GhostSelectValue (@ghostvue/themes export, @ghostvue/vue manifest, experimental).',
-      ) as unknown,
     })
   })
 
@@ -567,7 +756,7 @@ describe('get_component', () => {
       data: {
         tool: 'get_component',
         ghostvueVersion: '0.1.0',
-        schemaVersion: '1.0.0',
+        schemaVersion: '2.0.0',
       },
     })
   })
@@ -771,8 +960,7 @@ describe('component tools over MCP', () => {
         type: 'integer',
         minimum: 1,
         maximum: 500,
-        default: 200,
-        description: 'Max rows returned.',
+        description: 'Default 50, full 200.',
       })
       expect(listed[1]?.inputSchema.required).toEqual(['name'])
       expect(firstPage.isError).toBeUndefined()
