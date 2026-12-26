@@ -148,6 +148,14 @@ consumer's scope attribute on the element inside the portal that receives
 [styling themed components from your app](../themes/default.md#styling-themed-components-from-your-app).
 Update that table when a wrapper changes strategy.
 
+A recipe names each of these places in one `:where()` list. The published
+stylesheets have the same rules with other selectors: the package build puts
+the shared class first, as in `:where(.ghost-button):where(.ghost-theme *, …)`,
+because a browser can't sort a rule by a class inside a list and would try it
+on every element of the page
+(`packages/themes/scripts/lib/sorted-selectors.js`). Write the readable form in
+the source.
+
 ## Color modes, motion, and forced colors
 
 Themes respond to three user preferences. Component recipes must keep all

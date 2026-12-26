@@ -260,7 +260,7 @@ export function sortStylesheet(css) {
   let start = 0
   let out = ''
   for (const match of css.matchAll(
-    /\/\*.*?\*\/|"(?:\\.|[^"])*"|'(?:\\.|[^'])*'|[{};]/gsu,
+    /\/\*.*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[{};]/gsu,
   )) {
     const [token] = match
     if (token.length > 1) continue
