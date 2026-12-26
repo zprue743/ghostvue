@@ -6,6 +6,12 @@ What to change when you move an app from 0.8.0 to 0.9.0. Start with
 
 ## Changes that need work {#needs-work}
 
+### Vue version
+
+Vue 3.5.30 or newer is required: run `npm install vue@^3.5.30`. Nuxt 4.6.0 and
+newer already bring it. Older 3.5 releases log warnings, report type errors and
+can fail to unmount a dialog that the server rendered open.
+
 ### Type errors
 
 **`size` on themed inputs** (`@ghostvue/themes`) now means `sm`, `md` or `lg`, not a width in characters.
