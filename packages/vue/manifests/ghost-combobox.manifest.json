@@ -70,7 +70,7 @@
       "name": "form",
       "type": "string",
       "required": false,
-      "description": "Id of an external `<form>` that the hidden submit input(s) belong to.",
+      "description": "Id of an external `<form>` that the value and the text field belong to.",
       "deprecated": false
     },
     {

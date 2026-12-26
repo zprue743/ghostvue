@@ -11,6 +11,7 @@ import {
 
 import {
   ghostComboboxContextKey,
+  ghostComboboxFormKey,
   type GhostComboboxExposed,
   type GhostComboboxMessages,
   type GhostComboboxModelValue,
@@ -298,6 +299,10 @@ onUnmounted(() => {
   clearPointerDownInside()
 })
 
+provide(
+  ghostComboboxFormKey,
+  computed(() => props.form),
+)
 provide(ghostComboboxContextKey, {
   multiple: combobox.multiple,
   virtualized: combobox.virtualized,

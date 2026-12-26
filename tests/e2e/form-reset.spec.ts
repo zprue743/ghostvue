@@ -241,6 +241,33 @@ playgroundTest.describe('Choice control form entries', () => {
   )
 
   playgroundTest(
+    'submit the external form with Enter in a combobox @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await open(page, playgroundUrl, 'value=a&external')
+      // The field sits in another form, which Enter must leave alone.
+      await page.evaluate(() => {
+        const around = document.createElement('form')
+        around.id = 'form-around'
+        const outside = document.querySelector('#outside')
+        outside?.before(around)
+        if (outside) around.append(outside)
+        for (const form of document.forms) {
+          form.append(document.createElement('button'))
+          form.addEventListener('submit', () => {
+            document.title += ` ${form.id}`
+          })
+        }
+        document.title = 'Submitted:'
+      })
+      await page
+        .getByRole('combobox', { name: 'Combobox', exact: true })
+        .focus()
+      await page.keyboard.press('Enter')
+      await expect(page).toHaveTitle('Submitted: form-combobox')
+    },
+  )
+
+  playgroundTest(
     'block an empty required form only where the table says so',
     async ({ page, playgroundUrl }) => {
       await open(page, playgroundUrl, 'required')
