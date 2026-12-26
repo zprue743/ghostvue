@@ -37,6 +37,8 @@ const props = withDefaults(
     {
       /** Controlled state of the drawer. Omit for uncontrolled mode. */
       open?: boolean | undefined
+      /** Initial state of the drawer when `open` is omitted. The wide layout has no drawer and resets it. */
+      defaultOpen?: boolean
       /** Viewport width from which the layout is wide: `md` (48rem), `lg` (64rem), or a CSS length in `px`, `rem` or `em`. */
       breakpoint?: GhostNavigationShellBreakpoint
       /** Closes the drawer when the user follows a link in it, or goes back or forward in history. */
@@ -47,6 +49,7 @@ const props = withDefaults(
   >(),
   {
     open: undefined,
+    defaultOpen: false,
     breakpoint: 'md',
     closeOnNavigate: true,
     messages: undefined,
@@ -83,6 +86,7 @@ const drawerDir = shallowRef<GhostDrawerDirection>()
 
 const state = useGhostDrawer({
   open: () => props.open,
+  defaultOpen: () => props.defaultOpen,
   side: 'start',
   dir: drawerDir,
   onOpenChange: (next) => {

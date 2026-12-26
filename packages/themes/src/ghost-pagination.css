@@ -30,8 +30,8 @@
   }
 
   :where(
-    .ghost-theme .ghost-pagination button,
-    .ghost-themed-scope .ghost-pagination button
+    .ghost-theme .ghost-pagination :is(a, button),
+    .ghost-themed-scope .ghost-pagination :is(a, button)
   ) {
     align-items: center;
     appearance: none;
@@ -51,11 +51,12 @@
     min-inline-size: var(--_ghost-pagination-min-size);
     padding-block: var(--_ghost-pagination-padding-block);
     padding-inline: var(--_ghost-pagination-padding-inline);
+    text-decoration: none;
   }
 
   :where(
-    .ghost-theme .ghost-pagination button[aria-current='page'],
-    .ghost-themed-scope .ghost-pagination button[aria-current='page']
+    .ghost-theme .ghost-pagination :is(a, button)[aria-current='page'],
+    .ghost-themed-scope .ghost-pagination :is(a, button)[aria-current='page']
   ) {
     background-color: var(--ghost-action-primary-bg);
     border-color: var(--ghost-action-primary-border);
@@ -66,8 +67,8 @@
   :where(
     .ghost-theme .ghost-pagination button:disabled,
     .ghost-themed-scope .ghost-pagination button:disabled,
-    .ghost-theme .ghost-pagination button[aria-disabled='true'],
-    .ghost-themed-scope .ghost-pagination button[aria-disabled='true']
+    .ghost-theme .ghost-pagination :is(a, button)[aria-disabled='true'],
+    .ghost-themed-scope .ghost-pagination :is(a, button)[aria-disabled='true']
   ) {
     cursor: not-allowed;
     opacity: var(--ghost-action-disabled-opacity);
@@ -120,8 +121,8 @@
    */
   @media (forced-colors: active) {
     :where(
-      .ghost-theme .ghost-pagination button[aria-current='page'],
-      .ghost-themed-scope .ghost-pagination button[aria-current='page']
+      .ghost-theme .ghost-pagination :is(a, button)[aria-current='page'],
+      .ghost-themed-scope .ghost-pagination :is(a, button)[aria-current='page']
     ) {
       background-color: Highlight;
       border-color: Highlight;
@@ -132,8 +133,8 @@
     :where(
       .ghost-theme .ghost-pagination button:disabled,
       .ghost-themed-scope .ghost-pagination button:disabled,
-      .ghost-theme .ghost-pagination button[aria-disabled='true'],
-      .ghost-themed-scope .ghost-pagination button[aria-disabled='true']
+      .ghost-theme .ghost-pagination :is(a, button)[aria-disabled='true'],
+      .ghost-themed-scope .ghost-pagination :is(a, button)[aria-disabled='true']
     ) {
       border-color: GrayText;
       color: GrayText;

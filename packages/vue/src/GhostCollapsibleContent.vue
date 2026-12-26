@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, useAttrs, useTemplateRef, watch } from 'vue'
 
+import { createOnce } from './create-once'
 import {
   collapsibleHostAllowsAnimationShell,
   ghostCollapsibleContextKey,
@@ -24,11 +25,17 @@ const props = withDefaults(
       as?: GhostCollapsibleContentElement
       /** Skips theme height animations even when motion is allowed. */
       disableAnimation?: boolean
+      /**
+       * Creates the panel's slot content when the panel is first opened, and
+       * then keeps it. The panel element itself is always rendered.
+       */
+      lazy?: boolean
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
     as: 'div',
     disableAnimation: false,
+    lazy: false,
   },
 )
 
@@ -46,6 +53,11 @@ const hostRef = useTemplateRef('host')
 const element = computed(() => resolveCollapsibleHtmlElement(hostRef.value))
 
 const contentId = useContentPartId(context, () => true)
+
+const hasContent = createOnce(
+  () => context.isOpen.value,
+  () => props.lazy,
+)
 
 const hasExplicitLabel = computed(() => {
   return (
@@ -138,8 +150,8 @@ defineExpose<GhostCollapsibleContentExposed>({
     v-bind="contentAttrs"
   >
     <div v-if="useThemedAnimationShell" data-part="content-inner">
-      <slot />
+      <slot v-if="hasContent()" />
     </div>
-    <slot v-else />
+    <slot v-else-if="hasContent()" />
   </component>
 </template>

@@ -397,6 +397,7 @@ build order, not package boundaries.
 `mergeLinkRel`,
 `mergeTooltipDescribedBy`,
 `normalizeScrollSpyTargetId`,
+`onGhostDiagnostic`,
 `parseDate`,
 `parseDateTime`,
 `parseTime`,

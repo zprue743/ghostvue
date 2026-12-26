@@ -234,6 +234,7 @@ npx ghostvue-mcp get-examples --component select
 npx ghostvue-mcp get-examples --id select/billing-preferences
 npx ghostvue-mcp search-docs "color mode" --limit 3
 npx ghostvue-mcp get-doc /components/select#forms-and-reset
+npx ghostvue-mcp get-doc https://ghostvue.dev/warnings#ghost161
 npx ghostvue-mcp get-tokens --prefix action.primary
 npx ghostvue-mcp list-components --query date --status beta --status stable
 ```

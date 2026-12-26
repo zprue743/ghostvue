@@ -76,6 +76,92 @@ on the page by themselves.
 For tabs around code, one per file, see
 [Switch between files](./code-block.md#files) on the code block page.
 
+## Create panels when they are opened {#lazy}
+
+Every panel is created at the start and hidden while its tab is not selected. Set
+`lazy` on a panel with something heavy in it, such as a chart. Its content is
+then created when its tab is first selected, and kept after that, so a draft or a
+scroll position survives the next switch.
+
+```vue
+<GhostTabsContent value="usage" lazy>
+  <UsageChart />
+</GhostTabsContent>
+```
+
+- The panel element is always there. A page from the server has the content of
+  the selected panel only.
+- In automatic mode, arrow keys select every tab they pass and create its panel.
+  Use [`activation-mode="manual"`](#manual-activation) for panels that are slow to
+  create or that load data. Loading, and showing that it is loading, stays with
+  your component.
+- A field in a panel that was never opened does not exist: a form does not send
+  it and can't move focus to its error. Leave `lazy` off for a form split over
+  tabs.
+- To destroy the content on every switch, use `v-if` with the root's slot prop
+  instead:
+
+```vue
+<GhostTabs v-slot="{ modelValue }" default-value="preview">
+  <!-- list -->
+  <GhostTabsContent value="live">
+    <LiveFeed v-if="modelValue === 'live'" />
+  </GhostTabsContent>
+</GhostTabs>
+```
+
+When a button inside a panel switches to another tab, the panel hides with the
+focus in it and the browser drops the focus. Move it yourself after the switch,
+to the new tab, a heading or the first field.
+
+## Tabs that open and close {#open-and-close}
+
+<GhostExample id="tabs/open-files" />
+
+The tabs are a `v-for` over ids that never change, so a closed tab takes nothing
+of its neighbours with it. Copy these parts together:
+
+- `Delete` closes the focused tab, and `aria-keyshortcuts` announces it.
+- The × is for the pointer only and hidden from screen readers. The button in the
+  panel does the same for touch with a screen reader.
+- Closing the selected tab selects the one that takes its place, or the last one.
+  Without any, the model is `''` and focus goes to **New tab**.
+- Focus moves only if closing would lose it.
+- The strip stays on one row and scrolls. Focusing a tab reveals it. Selecting one
+  in code does not, so the example scrolls to it.
+
+## Tabs in the address {#address}
+
+<GhostExample id="tabs/address" />
+
+Bind the tabs to a query parameter and a link opens the right one. The example
+has a small address and history of its own. With Vue Router it is a computed
+model:
+
+```ts
+const route = useRoute()
+const router = useRouter()
+
+/** The value, if it names a tab that can be opened. */
+const known = (value: unknown) =>
+  tabs.find((tab) => tab.value === value && !tab.disabled)?.value
+
+const tab = computed({
+  get: (): string => known(route.query.tab) ?? 'overview',
+  set: (value: string) =>
+    router.push({ query: { ...route.query, tab: value } }),
+})
+```
+
+```vue
+<GhostTabs v-model="tab" activation-mode="manual"></GhostTabs>
+```
+
+An old link to a tab that is gone or disabled opens the default one. Manual
+activation with `push` adds one history entry for each tab that is opened, and
+none for tabs passed with the arrow keys. In automatic mode use `replace`.
+Selecting the current tab again adds nothing.
+
 ## Themed use
 
 <GhostExample id="tabs/themed" />
@@ -166,12 +252,12 @@ data is available under `packages/vue/manifests/ghost-tabs*.manifest.json`.
 
 <!-- @generated docs-api:themes/ghost-tabs end -->
 
-| Part               | Role       | Key attributes                                     |
-| ------------------ | ---------- | -------------------------------------------------- |
-| `GhostTabs`        | —          | `v-model`, `activationMode`, `orientation`, `dir`  |
-| `GhostTabsList`    | `tablist`  | `aria-orientation`                                 |
-| `GhostTabsTrigger` | `tab`      | `value`, `aria-selected`, `aria-controls`          |
-| `GhostTabsContent` | `tabpanel` | `value`, `aria-labelledby`, `hidden` when inactive |
+| Part               | Role       | Key attributes                                             |
+| ------------------ | ---------- | ---------------------------------------------------------- |
+| `GhostTabs`        | —          | `v-model`, `activationMode`, `orientation`, `dir`          |
+| `GhostTabsList`    | `tablist`  | `aria-orientation`                                         |
+| `GhostTabsTrigger` | `tab`      | `value`, `aria-selected`, `aria-controls`                  |
+| `GhostTabsContent` | `tabpanel` | `value`, `lazy`, `aria-labelledby`, `hidden` when inactive |
 
 ### `GhostTabsList`
 

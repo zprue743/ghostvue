@@ -199,7 +199,8 @@
     "scroll-area/activity-feed",
     "scroll-area/horizontal",
     "scroll-area/themed",
-    "scroll-area/stick-to-bottom"
+    "scroll-area/stick-to-bottom",
+    "scroll-area/older-messages"
   ],
   "spec": {
     "path": "docs/components/scroll-area-spec.md",

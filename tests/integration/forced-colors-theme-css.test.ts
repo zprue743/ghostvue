@@ -83,7 +83,7 @@ const cases: readonly {
     file: 'ghost-pagination.css',
     reason: 'marks the current page and disabled buttons',
     expected: [
-      "button[aria-current='page'] ) { background-color: Highlight;",
+      ":is(a, button)[aria-current='page'] ) { background-color: Highlight;",
       'color: GrayText',
       'opacity: 1',
     ],

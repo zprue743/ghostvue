@@ -41,6 +41,12 @@
       "title": "Collapsed segments",
       "description": "Ellipsis popover exposes middle ancestors.",
       "layer": "themed"
+    },
+    {
+      "id": "breadcrumb/narrow-trail",
+      "title": "Trail that adapts to its space",
+      "description": "Themed trail in a page header that shows every ancestor where they fit and an ellipsis list where they do not, with a container query.",
+      "layer": "themed"
     }
   ]
 }

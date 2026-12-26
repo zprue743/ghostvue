@@ -3,16 +3,18 @@
   lang="ts"
   generic="TSeries extends GhostScatterChartSeries = GhostScatterChartSeries"
 >
-import { computed, useTemplateRef, watch, type CSSProperties } from 'vue'
-
 import {
   isValidDomain,
   percent,
   px,
-  refKey,
   slotKey,
   type ChartSlot,
-} from './chart-model'
+  isOpenMarker,
+  markerPath,
+} from '@ghostvue/core/chart-parts'
+import { computed, useTemplateRef, watch, type CSSProperties } from 'vue'
+
+import { refKey } from './chart-model'
 import { logGhostCode } from './dev-codes'
 import { useConfigLocale, useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
@@ -26,7 +28,6 @@ import type {
   GhostScatterChartSlots,
 } from './ghost-scatter-chart'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
-import { isOpenMarker, markerPath } from './line-chart-model'
 import {
   SCATTER_GEOMETRY,
   cellRadius,

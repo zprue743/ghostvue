@@ -32,6 +32,10 @@ const GhostCollapsibleContentComponent = defineComponent({
       type: Boolean,
       default: false,
     },
+    lazy: {
+      type: Boolean,
+      default: false,
+    },
     variant: {
       type: String as PropType<GhostCollapsibleContentVariant>,
       default: 'framed',
@@ -60,6 +64,7 @@ const GhostCollapsibleContentComponent = defineComponent({
           ref: inner,
           as: props.as,
           disableAnimation: props.disableAnimation,
+          lazy: props.lazy,
           'data-variant':
             props.variant === 'framed' ? undefined : props.variant,
         },
