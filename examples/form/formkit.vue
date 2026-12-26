@@ -206,6 +206,7 @@ function reset(): void {
 .formkit-form__fields {
   display: grid;
   gap: var(--ghost-space-stack-md);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .formkit-form__actions {

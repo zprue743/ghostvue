@@ -119,6 +119,7 @@ function showAnyPrice(): void {
 .price-filter__row {
   display: grid;
   gap: var(--ghost-space-gap-sm);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .price-filter__row-head,

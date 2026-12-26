@@ -336,6 +336,7 @@ onBeforeUnmount(() => {
 .level-check__controls {
   display: grid;
   gap: var(--ghost-space-gap-sm);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .level-check__title {

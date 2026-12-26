@@ -71,6 +71,7 @@ const calls: Call[] = [
 .tool-call-statuses {
   display: grid;
   gap: var(--ghost-space-gap-sm);
+  grid-template-columns: minmax(0, 1fr);
   list-style: none;
   margin: 0;
   max-inline-size: 36rem;

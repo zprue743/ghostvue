@@ -180,11 +180,14 @@ const collapsed = ref(false)
   outline-offset: calc(-1 * var(--ghost-focus-ring-width));
 }
 
-/* The background alone is lost in forced colors. */
+/*
+ * The background alone is lost in forced colors. A bar marks the page, because
+ * the outline is what shows the focus.
+ */
 @media (forced-colors: active) {
   .console__link[aria-current='page'] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
+    border-inline-start: 4px solid Highlight;
+    padding-inline-start: calc(var(--ghost-space-inset-sm) - 4px);
   }
 }
 

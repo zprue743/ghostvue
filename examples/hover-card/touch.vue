@@ -106,9 +106,9 @@ const reviewers: readonly Reviewer[] = [
 
 .reviewers__row {
   align-items: center;
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--ghost-space-gap-sm);
-  grid-template-columns: minmax(0, 1fr) auto auto;
   margin: 0;
 }
 
@@ -117,7 +117,8 @@ const reviewers: readonly Reviewer[] = [
   color: var(--ghost-text-primary);
   font-size: var(--ghost-type-size-sm);
   font-weight: var(--ghost-type-weight-medium);
-  justify-self: start;
+  /* The rest of the row stays at its end, also when it wraps. */
+  margin-inline-end: auto;
 }
 
 .reviewers__link:focus-visible {

@@ -57,6 +57,7 @@ function signIn(): void {
 .sign-in {
   display: grid;
   gap: var(--ghost-space-stack-md);
+  grid-template-columns: minmax(0, 1fr);
   max-inline-size: 22rem;
   min-inline-size: 0;
 }

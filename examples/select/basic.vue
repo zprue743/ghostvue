@@ -83,7 +83,8 @@ const fruit = ref('banana')
 
 .fruit-select__list [data-part='option'] {
   display: flex;
-  padding: 0.375rem 0.75rem 0.375rem 0.5rem;
+  padding-block: 0.375rem;
+  padding-inline: 0.5rem 0.75rem;
   cursor: default;
 }
 

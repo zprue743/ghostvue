@@ -44,7 +44,7 @@ const tiles = [
 .trend-tiles {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   list-style: none;
   margin: 0;
   padding: 0;

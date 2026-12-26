@@ -63,7 +63,7 @@ const plan = ref('team')
 .billing {
   display: grid;
   gap: var(--ghost-space-gap-lg);
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 }
 
 .billing__cell {

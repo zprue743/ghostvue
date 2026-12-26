@@ -62,7 +62,9 @@ const floating = useMenuFloating(
   {
     placement: () => (direction.value === 'rtl' ? 'left-start' : 'right-start'),
     flip: true,
-    shift: true,
+    // With no room on either side, the submenu covers its menu instead of
+    // leaving the screen.
+    shift: { crossAxis: true },
     // Fixed positioning takes an inline child out of a scrolling parent's clip.
     strategy: () =>
       !props.portal && level.parent?.clips.value ? 'fixed' : 'absolute',

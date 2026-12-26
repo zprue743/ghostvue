@@ -74,7 +74,8 @@ const tags = ref<string[]>(['vue'])
   /* A transparent outline turns into a visible ring under forced colors. */
   outline: 2px solid transparent;
   outline-offset: -2px;
-  padding: 0.375rem 0.75rem 0.375rem 1.75rem;
+  padding-block: 0.375rem;
+  padding-inline: 1.75rem 0.75rem;
   position: relative;
 }
 

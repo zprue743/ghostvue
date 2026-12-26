@@ -206,6 +206,7 @@ function reset(): void {
 .vee-validate-form__fields {
   display: grid;
   gap: var(--ghost-space-stack-md);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .vee-validate-form__actions {

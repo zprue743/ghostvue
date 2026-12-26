@@ -82,6 +82,7 @@ function save(event: Event): void {
 .product {
   display: grid;
   gap: var(--ghost-space-gap-md);
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   max-inline-size: 22rem;
 }

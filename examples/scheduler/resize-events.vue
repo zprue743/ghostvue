@@ -174,27 +174,35 @@ const savedRows = computed(() =>
       >
     </GhostScheduler>
     <div ref="portalHost" class="ghost-themed-scope" />
-    <table class="resize-events__saved">
-      <caption>
-        Saved jobs (UTC)
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Job</th>
-          <th scope="col">Rack</th>
-          <th scope="col">Start</th>
-          <th scope="col">End</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="row in savedRows" :key="row.id" :data-job="row.id">
-          <th scope="row">{{ row.title }}</th>
-          <td>{{ row.rack }}</td>
-          <td data-saved="start">{{ row.start }}</td>
-          <td data-saved="end">{{ row.end }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- Four columns are wider than a small phone, so the table scrolls. -->
+    <div
+      class="resize-events__scroll"
+      role="region"
+      aria-label="Saved jobs"
+      tabindex="0"
+    >
+      <table class="resize-events__saved">
+        <caption>
+          Saved jobs (UTC)
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Job</th>
+            <th scope="col">Rack</th>
+            <th scope="col">Start</th>
+            <th scope="col">End</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in savedRows" :key="row.id" :data-job="row.id">
+            <th scope="row">{{ row.title }}</th>
+            <td>{{ row.rack }}</td>
+            <td data-saved="start">{{ row.start }}</td>
+            <td data-saved="end">{{ row.end }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 
@@ -243,8 +251,18 @@ const savedRows = computed(() =>
   margin: 0;
 }
 
+.resize-events__scroll {
+  overflow-x: auto;
+}
+
+.resize-events__scroll:focus-visible {
+  outline: 2px solid var(--ghost-focus-ring-color, Highlight);
+  outline-offset: 2px;
+}
+
 .resize-events__saved {
   border-collapse: collapse;
+  inline-size: 100%;
   color: var(--ghost-text-default, CanvasText);
   font-size: var(--ghost-control-size-sm-font, 0.875rem);
 }

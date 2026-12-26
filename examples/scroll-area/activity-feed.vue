@@ -126,6 +126,7 @@ const events = [
 .activity-feed__list {
   display: grid;
   gap: var(--ghost-space-gap-sm);
+  grid-template-columns: minmax(0, 1fr);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -142,6 +143,7 @@ const events = [
   display: grid;
   gap: var(--ghost-space-gap-xs);
   min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .activity-feed__actor {
@@ -160,6 +162,7 @@ const events = [
 .activity-feed__meta {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--ghost-space-gap-xs);
   grid-column: 2;
 }

@@ -23,6 +23,7 @@ const password = ref('')
   color: CanvasText;
   display: grid;
   gap: 0.375rem;
+  grid-template-columns: minmax(0, 1fr);
   max-inline-size: 18rem;
 }
 
