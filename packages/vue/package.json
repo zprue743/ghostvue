@@ -20,6 +20,10 @@
       "types": "./dist/resolver.d.ts",
       "import": "./dist/resolver.js"
     },
+    "./xray": {
+      "types": "./dist/xray.d.ts",
+      "import": "./dist/xray.js"
+    },
     "./manifest.json": "./dist/manifest.json"
   },
   "types": "./dist/index.d.ts",
@@ -33,7 +37,7 @@
   },
   "scripts": {
     "prebuild": "pnpm -w registries:write",
-    "build": "vite build && node ../../scripts/stage-vue-declaration-tree.mjs && vue-tsc -p tsconfig.declarations.json --emitDeclarationOnly && node ../../scripts/finalize-declarations.mjs dist && node ../../scripts/write-manifest-collection.mjs --package @ghostvue/vue",
+    "build": "vite build && vite build --mode xray && node ../../scripts/stage-vue-declaration-tree.mjs && vue-tsc -p tsconfig.declarations.json --emitDeclarationOnly && node ../../scripts/finalize-declarations.mjs dist && node ../../scripts/write-manifest-collection.mjs --package @ghostvue/vue",
     "pretypecheck": "pnpm -w registries:write",
     "typecheck": "vue-tsc -p tsconfig.json --noEmit && node ../../scripts/vue-type-tests-negative.mjs"
   },
@@ -59,6 +63,9 @@
     "*": {
       "resolver": [
         "./dist/resolver.d.ts"
+      ],
+      "xray": [
+        "./dist/xray.d.ts"
       ]
     }
   }

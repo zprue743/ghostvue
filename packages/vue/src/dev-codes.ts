@@ -1,4 +1,5 @@
 import { deliverGhostDiagnostic } from './ghost-diagnostic'
+import { recordXrayDiagnostic } from './xray-bridge'
 
 export type GhostCodeLevel = 'warn' | 'error'
 
@@ -1580,14 +1581,14 @@ export function logGhostCode(
 ): void {
   const { level } = ghostCodes[code]
   console[level](formatGhostCodeMessage(code, replacements))
-  deliverGhostDiagnostic(
-    Object.freeze({
-      code,
-      level,
-      message: ghostCodeText(code, replacements),
-      url: ghostCodeDocsUrl(code),
-    }),
-  )
+  const diagnostic = Object.freeze({
+    code,
+    level,
+    message: ghostCodeText(code, replacements),
+    url: ghostCodeDocsUrl(code),
+  })
+  recordXrayDiagnostic(diagnostic)
+  deliverGhostDiagnostic(diagnostic)
 }
 
 /**

@@ -150,6 +150,7 @@ it('has one place in the packages that writes to the console', async () => {
       }
     }
   }
-  // A warning logged anywhere else would not reach `onGhostDiagnostic`.
-  expect(writers).toEqual(['vue/dev-codes.ts'])
+  // A warning logged anywhere else would not reach `onGhostDiagnostic`. The
+  // one of `xray.ts` is for production, where there are no listeners.
+  expect(writers.sort()).toEqual(['vue/dev-codes.ts', 'vue/xray.ts'])
 })
