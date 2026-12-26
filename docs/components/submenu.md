@@ -92,8 +92,12 @@ its child, unless your own CSS puts `transform`, `filter`, `backdrop-filter` or
 `contain` on that parent. Set `portal` then.
 
 With a mouse, hovering a trigger opens its child after a short delay without
-moving focus, and the child stays open while the pointer crosses the gap. Touch
-and pen open it with a press.
+moving focus. While the pointer heads for the open child, however slowly or
+diagonally, the child stays open and other triggers it passes over do not open.
+The same holds on the way back to the trigger. When the pointer turns away, or
+rests for 300 ms, the usual delays apply to whatever is under it, so a sibling
+still takes over promptly. A key or a press ends this at once. Touch and pen
+open a child with a press.
 
 ## Advanced: headless composition {#advanced-headless-composition}
 

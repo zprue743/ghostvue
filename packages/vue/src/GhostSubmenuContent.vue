@@ -154,7 +154,7 @@ const consumerScopeAttrs = useConsumerScopeAttrs()
       :data-state="presence.dataState.value"
       @keydown="handleKeydown"
       @pointerenter="onPointerEnter"
-      @pointerleave="submenu.hoverOut"
+      @pointerleave="submenu.hoverOut($event, 'surface')"
     >
       <slot />
     </div>

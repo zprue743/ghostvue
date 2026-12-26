@@ -300,6 +300,54 @@
       z-index: 3;
     }
 
+    /*
+     * The end edge of a resizable event (spec "Changing the length"): a strip
+     * over the end of the block, at least 8px high and 24px with a coarse
+     * pointer, with a short grip line so it does not rely on the cursor
+     * alone. It may be below the 24px target size because the editor's
+     * Duration field does the same with a full-size control.
+     */
+    &
+      :where([data-part='row'][data-event-id])
+      > :where([data-part='end-edge']) {
+      block-size: max(8px, 0.5rem);
+      cursor: ns-resize;
+      inset-block-end: 0;
+      inset-inline: 0;
+      position: absolute;
+      z-index: 1;
+    }
+
+    &
+      :where([data-part='row'][data-event-id])
+      > :where([data-part='end-edge'])::after {
+      border-block-end: calc(var(--ghost-border-hairline-width) * 2) solid
+        var(--ghost-border-primary);
+      border-radius: var(--ghost-radius-sm);
+      content: '';
+      inline-size: 1.5rem;
+      inset-block-end: calc(var(--ghost-border-hairline-width) * 2);
+      inset-inline: 0;
+      margin-inline: auto;
+      position: absolute;
+    }
+
+    @media (pointer: coarse) {
+      &
+        :where([data-part='row'][data-event-id])
+        > :where([data-part='end-edge']) {
+        block-size: max(24px, 1.5rem);
+      }
+    }
+
+    &
+      :where(
+        [data-part='timeline']
+          > [data-part='row'][data-state='previewing'][data-gesture='resize']
+      ) {
+      cursor: ns-resize;
+    }
+
     & :where([data-part='row'][data-event-id]) > :where([data-part='event']) {
       align-content: flex-start;
       background-color: var(--_ghost-scheduler-event-fill);
@@ -457,6 +505,18 @@
      * container queries cannot read custom properties; 4.5rem fits a title
      * line and a 44px coarse-pointer button.
      */
+    /*
+     * A block shorter than 48px hides its end edge, so the body can still be
+     * pressed to move it; the Duration field changes its length. The query
+     * reads the row's content box, inside its hairline padding on both
+     * ends, so a block of exactly 48px measures 46px and keeps its edge.
+     */
+    @container ghost-scheduler-event (height < 46px) {
+      & :where([data-part='end-edge']) {
+        display: none;
+      }
+    }
+
     @container ghost-scheduler-event (height < 4.5rem) {
       & :where([data-part='event']) > :where([data-part='event-details']) {
         block-size: 1px;
@@ -705,6 +765,10 @@
       & :where([data-part='row'][data-selected]) > :where([data-part='event']),
       & :where([data-part='item'][data-selected]) {
         border-color: Highlight;
+      }
+
+      & :where([data-part='end-edge'])::after {
+        border-block-end-color: CanvasText;
       }
 
       &

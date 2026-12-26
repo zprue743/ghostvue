@@ -211,6 +211,26 @@ export interface GhostFormValidateResult<TOutput> {
   readonly issues: readonly StandardSchemaV1.Issue[]
 }
 
+/**
+ * Result returned by `validateFields()`. `superseded` means a later `submit()`,
+ * `validate()` or `validateFields()`, a `reset()` or an unmount made the
+ * answer unnecessary. It never means valid.
+ */
+export type GhostFormValidateFieldsResult =
+  | { readonly status: 'valid' }
+  | {
+      readonly status: 'invalid'
+      /** Issues at the requested paths and below them, from the schema and the controls. */
+      readonly issues: readonly StandardSchemaV1.Issue[]
+    }
+  | { readonly status: 'superseded' }
+
+/** Options for `validateFields()`. */
+export interface GhostFormValidateFieldsOptions {
+  /** Focus the first invalid control among these fields. Default `false`. */
+  readonly focusInvalid?: boolean
+}
+
 /** Escape-hatch bindings returned by `fieldProps(path)`. */
 export interface GhostFormFieldBindings {
   readonly name: string
@@ -344,6 +364,11 @@ export interface GhostFormSlotProps<
   readonly validateField: (
     path: GhostFormFieldPath<TValues>,
   ) => Promise<readonly StandardSchemaV1.Issue[]>
+  /** Checks several fields, such as a wizard step, in one schema pass. */
+  readonly validateFields: (
+    paths: readonly GhostFormFieldPath<TValues>[],
+    options?: GhostFormValidateFieldsOptions,
+  ) => Promise<GhostFormValidateFieldsResult>
   /** Validates, then calls `onSubmit` or `onInvalid`. */
   readonly submit: (
     event?: SubmitEvent | null,
@@ -393,6 +418,16 @@ export interface GhostFormExposed<
   readonly validateField: (
     path: GhostFormFieldPath<TValues>,
   ) => Promise<readonly StandardSchemaV1.Issue[]>
+  /**
+   * Runs the schema once for several paths (each covers the paths below it),
+   * reveals and reports their issues only, and resolves with `valid`,
+   * `invalid` or `superseded`. When an edit, a blur or `validateField()`
+   * overtakes the check, it waits for that check's answer.
+   */
+  readonly validateFields: (
+    paths: readonly GhostFormFieldPath<TValues>[],
+    options?: GhostFormValidateFieldsOptions,
+  ) => Promise<GhostFormValidateFieldsResult>
   /**
    * Synchronously aborts in-flight validation and submit work, clears
    * errors, touched and dirty state, `hasSubmitted`, and `submitCount`, then
@@ -505,6 +540,11 @@ export interface UseGhostFormReturn<
   readonly validateField: (
     path: GhostFormFieldPath<TValues>,
   ) => Promise<readonly StandardSchemaV1.Issue[]>
+  /** Checks several fields, such as a wizard step, in one schema pass. */
+  readonly validateFields: (
+    paths: readonly GhostFormFieldPath<TValues>[],
+    options?: GhostFormValidateFieldsOptions,
+  ) => Promise<GhostFormValidateFieldsResult>
   readonly submit: (
     event?: SubmitEvent | null,
   ) => Promise<GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>
