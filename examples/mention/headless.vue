@@ -54,6 +54,12 @@ function search(event: GhostMentionSearch): void {
   padding: 0.5rem 0.75rem;
 }
 
+/* The browser's own gray is too faint on a dark field. */
+.field::placeholder {
+  color: inherit;
+  opacity: 0.75;
+}
+
 .list {
   background: Canvas;
   border: 1px solid currentcolor;
