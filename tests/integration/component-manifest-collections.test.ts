@@ -65,6 +65,21 @@ function codeUnitSorted(values: string[]): string[] {
   )
 }
 
+const repositoryCollections = new Map<
+  string,
+  ReturnType<typeof buildPackageCollection>
+>()
+
+/** The collection of a checked-in package, built once for all tests. */
+function repositoryCollection(directory: string, name: string) {
+  let built = repositoryCollections.get(directory)
+  if (!built) {
+    built = buildPackageCollection(repositoryRoot, { directory, name })
+    repositoryCollections.set(directory, built)
+  }
+  return built
+}
+
 const temporaryDirectories: string[] = []
 
 afterEach(async () => {
@@ -112,10 +127,7 @@ describe('component manifest collection schema', () => {
     'rejects envelopes with unknown keys, extra packages, or invalid components',
     async () => {
       const validate = await createCollectionValidator(repositoryRoot)
-      const { collection } = await buildPackageCollection(repositoryRoot, {
-        directory: 'vue',
-        name: '@ghostvue/vue',
-      })
+      const { collection } = await repositoryCollection('vue', '@ghostvue/vue')
       expect(validate(collection, 'vue')).toEqual([])
 
       expect(
@@ -180,9 +192,9 @@ describe('per-package manifest collections', () => {
   ])(
     '$name embeds every checked-in manifest unchanged in stable order',
     async (pkg) => {
-      const { collection, violations } = await buildPackageCollection(
-        repositoryRoot,
-        pkg,
+      const { collection, violations } = await repositoryCollection(
+        pkg.directory,
+        pkg.name,
       )
       expect(violations).toEqual([])
       expect(collection.schemaVersion).toBe(COLLECTION_SCHEMA_VERSION)
@@ -270,14 +282,8 @@ describe('workspace manifest collection', () => {
         ]),
       )
 
-      const themes = await buildPackageCollection(repositoryRoot, {
-        directory: 'themes',
-        name: '@ghostvue/themes',
-      })
-      const vue = await buildPackageCollection(repositoryRoot, {
-        directory: 'vue',
-        name: '@ghostvue/vue',
-      })
+      const themes = await repositoryCollection('themes', '@ghostvue/themes')
+      const vue = await repositoryCollection('vue', '@ghostvue/vue')
       expect(collection.components).toEqual([
         ...themes.collection.components,
         ...vue.collection.components,

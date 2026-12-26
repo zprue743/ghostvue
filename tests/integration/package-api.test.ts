@@ -11,13 +11,6 @@ import {
   type ComposableRecord,
 } from '../../scripts/lib/package-api.js'
 
-const read = (manifests: Record<string, unknown>[] = []) =>
-  readPackageApi({
-    entry: resolve('tests/fixtures/package-api/index.ts'),
-    packageName: '@ghostvue/vue',
-    manifests,
-  })
-
 const panelManifest = {
   name: 'GhostPanel',
   package: '@ghostvue/vue',
@@ -26,23 +19,53 @@ const panelManifest = {
   exposed: [],
 }
 
+/** Each read type-checks its entry, so tests of one entry share the result. */
+function once<T>(create: () => T): () => T {
+  let made: { value: T } | undefined
+  return () => (made ??= { value: create() }).value
+}
+
+const readFixture = (manifests?: Record<string, unknown>[]) =>
+  readPackageApi({
+    entry: resolve('tests/fixtures/package-api/index.ts'),
+    packageName: '@ghostvue/vue',
+    ...(manifests ? { manifests } : {}),
+  })
+
+const readPanel = once(() => readFixture([panelManifest]))
+
+const readWorkspace = {
+  vue: once(() =>
+    readPackageApi({
+      entry: resolve('packages/vue/src/index.ts'),
+      packageName: '@ghostvue/vue',
+    }),
+  ),
+  themes: once(() =>
+    readPackageApi({
+      entry: resolve('packages/themes/src/index.ts'),
+      packageName: '@ghostvue/themes',
+    }),
+  ),
+}
+
 const readPublicValueExportNames = readNames as (
   repositoryRoot: string,
 ) => Promise<Record<string, ReadonlySet<string>>>
 
 describe('readPackageApi', () => {
   it('lists exported components, without types and other values', () => {
-    expect(read([panelManifest]).exports).toEqual(['GhostPanel', 'GhostShared'])
+    expect(readPanel().exports).toEqual(['GhostPanel', 'GhostShared'])
   })
 
   it('lists exported composables only, sorted by name', () => {
     expect(
-      read([panelManifest]).composables.map((composable) => composable.name),
+      readPanel().composables.map((composable) => composable.name),
     ).toEqual(['useGhostPanel', 'useGhostPlain', 'useOutsideClick'])
   })
 
   it('writes a one-line signature with public type names', () => {
-    const [panel, plain, outside] = read([panelManifest]).composables
+    const [panel, plain, outside] = readPanel().composables
     expect(panel?.signature).toBe(
       'useGhostPanel(options: UseGhostPanelOptions): UseGhostPanelReturn',
     )
@@ -56,19 +79,19 @@ describe('readPackageApi', () => {
   })
 
   it('takes the first paragraph of the documentation', () => {
-    expect(read([panelManifest]).composables[0]?.description).toBe(
+    expect(readPanel().composables[0]?.description).toBe(
       'Panel state for your own markup.',
     )
   })
 
   it('writes a linked name as code', () => {
-    expect(read([panelManifest]).composables[1]?.description).toBe(
+    expect(readPanel().composables[1]?.description).toBe(
       'Attributes for a plain element, unlike `useGhostPanel`.',
     )
   })
 
   it('expands options and results and leaves private members out', () => {
-    const { composables, violations } = read([panelManifest])
+    const { composables, violations } = readPanel()
     expect(violations).toEqual([])
     expect(composables[0]?.options).toEqual([
       {
@@ -126,7 +149,7 @@ describe('readPackageApi', () => {
   })
 
   it('reports a member without a description', () => {
-    expect(read().violations).toEqual([
+    expect(readFixture().violations).toEqual([
       'useGhostPanel: option "size" has no description; add a JSDoc comment',
     ])
   })
@@ -139,10 +162,7 @@ describe('workspace packages', () => {
     async (directory) => {
       const names = await readPublicValueExportNames(resolve('.'))
       const packageName = `@ghostvue/${directory}` as const
-      const { exports } = readPackageApi({
-        entry: resolve(`packages/${directory}/src/index.ts`),
-        packageName,
-      })
+      const { exports } = readWorkspace[directory]()
       expect(exports).toEqual(
         [...(names[packageName] ?? [])]
           .filter((name) => /^Ghost[A-Z]/.test(name))
@@ -154,12 +174,7 @@ describe('workspace packages', () => {
   )
 
   it('leaves composables to the package that owns them', () => {
-    expect(
-      readPackageApi({
-        entry: resolve('packages/themes/src/index.ts'),
-        packageName: '@ghostvue/themes',
-      }).composables,
-    ).toEqual([])
+    expect(readWorkspace.themes().composables).toEqual([])
   }, 30_000)
 })
 
@@ -169,10 +184,7 @@ describe('@ghostvue/vue composables', () => {
     composables.find((composable) => composable.name === name)
 
   beforeAll(() => {
-    composables = readPackageApi({
-      entry: resolve('packages/vue/src/index.ts'),
-      packageName: '@ghostvue/vue',
-    }).composables
+    composables = readWorkspace.vue().composables
   }, 30_000)
 
   it('show optional and generic arguments', () => {
