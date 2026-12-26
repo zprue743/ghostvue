@@ -153,7 +153,7 @@ test.describe('GhostPieChart', () => {
     expect(new Set(paints.map(({ fill }) => fill)).size).toBe(4)
   })
 
-  for (const id of ['spending', 'full', 'missing-parts', 'or-bars'] as const) {
+  for (const id of ['spending', 'full', 'missing-parts'] as const) {
     for (const mode of ['light', 'dark'] as const) {
       test(`${id} passes axe in ${mode}`, async ({ page, playgroundUrl }) => {
         await axeScan(page, playgroundUrl, `pie-chart/${id}`, { mode })

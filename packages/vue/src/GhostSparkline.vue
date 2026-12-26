@@ -2,7 +2,11 @@
 import { computed, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 
 import { logGhostCode } from './dev-codes'
-import { useConfigField, useConfigLocale } from './ghost-config-provider'
+import {
+  useConfigField,
+  useConfigLocale,
+  useConfigMessages,
+} from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostSparklineProps } from './ghost-sparkline'
 import { isValidDomain } from './line-chart-model'
@@ -48,6 +52,7 @@ const rtl = computed(
   () => (props.dir ?? measuredDir.value ?? configuredDir.value) === 'rtl',
 )
 const locale = useConfigLocale(props)
+const messages = useConfigMessages('sparkline', () => props.messages)
 
 const measured = computed(() => props.values.map(measuredValue))
 const runs = computed(() =>
@@ -56,7 +61,7 @@ const runs = computed(() =>
 const summary = computed(() => {
   const format =
     props.formatValue ?? ((value: number) => value.toLocaleString(locale.value))
-  return (props.messages?.summary ?? defaultSparklineSummary)(
+  return (messages.value?.summary ?? defaultSparklineSummary)(
     summarizeSparkline(props.label, measured.value, format),
   )
 })

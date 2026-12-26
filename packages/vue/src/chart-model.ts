@@ -481,6 +481,36 @@ export function summaryText(
   return `${kind}, ${String(series.length)} series: ${names}. ${range} Use the arrow keys to inspect values.`
 }
 
+/**
+ * Each value as a share of the measured ones (docs/components/pie-chart-spec.md,
+ * "Shares"). `undefined` when they have none: nothing adds up to more than 0, or
+ * a value is negative.
+ */
+export function shareValues(
+  values: readonly (number | undefined)[],
+): (number | undefined)[] | undefined {
+  let sum = 0
+  for (const value of values) {
+    if (value === undefined) continue
+    if (value < 0) return undefined
+    sum += value
+  }
+  return sum > 0 && Number.isFinite(sum)
+    ? values.map((value) => value && value / sum)
+    : undefined
+}
+
+/** A share as a whole percent that never reads as nothing or as all of it. */
+export function shareText(
+  share: number,
+  format: (share: number) => string,
+): string {
+  const percents = Math.round(share * 100)
+  if (percents === 0 && share > 0) return `<${format(0.01)}`
+  if (percents === 100 && share < 1) return `>${format(0.99)}`
+  return format(percents / 100)
+}
+
 /** English defaults that read the same in both charts. */
 export const sharedChartMessages: Readonly<
   Omit<

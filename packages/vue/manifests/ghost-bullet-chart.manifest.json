@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostBulletChart",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless bullet chart and stacked meter: one horizontal bar for an amount made of parts, with a mark for a target and up to three shaded ranges behind it. The bar is hidden from assistive technology; a native table below has every part, the total, the target, the difference in words and the range that holds the total. Missing values are \"No data\", never 0. No interaction and no observers.",
   "summary": "One amount, in parts, against a target, with every number below.",
+  "relations": {
+    "family": "bullet-chart",
+    "root": "GhostBulletChart"
+  },
   "props": [
     {
       "name": "details",
@@ -78,11 +82,28 @@
   "slots": [
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Replaces the text shown when there are no segments."
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST232",
+    "GHOST233",
+    "GHOST234"
+  ],
   "styling": {
     "parts": [
       {

@@ -41,7 +41,7 @@ const GAP_MIN_LENGTH = 3
 const SEGMENT_GAP = 1
 const ZERO_MARK_SIZE = 3
 /** Distance of the incomplete mark's center from the end of the bar. */
-const INCOMPLETE_MARK_OFFSET = 3
+export const INCOMPLETE_MARK_OFFSET = 3
 /** Room for half of the last value label past the end of a horizontal axis. */
 const HORIZONTAL_END_INSET = 12
 

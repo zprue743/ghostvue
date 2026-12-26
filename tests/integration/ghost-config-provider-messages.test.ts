@@ -98,6 +98,13 @@ const rows: Record<Family, Row> = {
     fallback: 'No cards',
     headlessOnly: true,
   },
+  bulletChart: {
+    render: (part, props) =>
+      h(part('GhostBulletChart'), { label: 'Budget', segments: [], ...props }),
+    member: 'empty',
+    fallback: 'No data to chart',
+    headlessOnly: true,
+  },
   codeBlock: {
     render: (part, props) =>
       h(part('GhostCodeBlock'), { code: 'pnpm add', ...props }),
@@ -185,6 +192,13 @@ const rows: Record<Family, Row> = {
     fallback: 'Series',
     headlessOnly: true,
   },
+  pieChart: {
+    render: (part, props) =>
+      h(part('GhostPieChart'), { label: 'Browsers', slices: [], ...props }),
+    member: 'empty',
+    fallback: 'No data to chart',
+    headlessOnly: true,
+  },
   queryBuilder: {
     render: (part, props) =>
       h(part('GhostQueryBuilder'), {
@@ -231,6 +245,14 @@ const rows: Record<Family, Row> = {
       }),
     member: 'minimum',
     fallback: 'minimum',
+  },
+  sparkline: {
+    render: (part, props) =>
+      h(part('GhostSparkline'), { label: 'Visits', values: [1, 2], ...props }),
+    member: 'summary',
+    callable: true,
+    fallback: 'Visits',
+    headlessOnly: true,
   },
   tagsInput: {
     render: (part, props) =>

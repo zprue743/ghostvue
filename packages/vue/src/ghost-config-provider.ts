@@ -14,6 +14,7 @@ import {
 
 import type { BarChartMessages } from './ghost-bar-chart'
 import type { BoardMessages } from './ghost-board'
+import type { GhostBulletChartMessages } from './ghost-bullet-chart'
 import type { GhostCodeBlockMessages } from './ghost-code-block'
 import type { GhostComboboxMessages } from './ghost-combobox'
 import type { GhostCopyButtonMessages } from './ghost-copy-button'
@@ -22,11 +23,13 @@ import type { GhostFileUploadMessages } from './ghost-file-upload'
 import type { GanttMessages } from './ghost-gantt'
 import type { LineChartMessages } from './ghost-line-chart'
 import type { GhostLinkElement } from './ghost-link'
+import type { GhostPieChartMessages } from './ghost-pie-chart'
 import type { GhostPortalTarget } from './ghost-portal'
 import type { GhostQueryBuilderMessages } from './ghost-query-builder'
 import type { SchedulerMessages } from './ghost-scheduler'
 import type { GhostSelectMessages } from './ghost-select'
 import type { GhostSliderMessages } from './ghost-slider'
+import type { GhostSparklineMessages } from './ghost-sparkline'
 import type { GhostTagsInputMessages } from './ghost-tags-input'
 
 /**
@@ -49,6 +52,7 @@ export type GhostLinkResolver = (
 export interface GhostConfigMessages {
   barChart?: Partial<BarChartMessages> | undefined
   board?: Partial<BoardMessages> | undefined
+  bulletChart?: Partial<GhostBulletChartMessages> | undefined
   codeBlock?: Partial<GhostCodeBlockMessages> | undefined
   combobox?: Partial<GhostComboboxMessages> | undefined
   commandPalette?: Partial<GhostComboboxMessages> | undefined
@@ -57,10 +61,12 @@ export interface GhostConfigMessages {
   fileUpload?: Partial<GhostFileUploadMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined
+  pieChart?: Partial<GhostPieChartMessages> | undefined
   queryBuilder?: Partial<GhostQueryBuilderMessages> | undefined
   scheduler?: Partial<SchedulerMessages> | undefined
   select?: Partial<GhostSelectMessages> | undefined
   slider?: Partial<GhostSliderMessages> | undefined
+  sparkline?: Partial<GhostSparklineMessages> | undefined
   tagsInput?: Partial<GhostTagsInputMessages> | undefined
 }
 

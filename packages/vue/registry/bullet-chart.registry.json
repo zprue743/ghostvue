@@ -13,6 +13,9 @@
     "export { default as GhostBulletChart } from './GhostBulletChart.vue'",
     "export type {\n  GhostBulletChartMessages,\n  GhostBulletChartProps,\n  GhostBulletChartRange,\n  GhostBulletChartSegment,\n  GhostBulletChartSlots,\n  GhostBulletChartTarget,\n} from './ghost-bullet-chart'"
   ],
+  "themes": {
+    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/bullet-chart#styling)."
+  },
   "examples": [
     {
       "id": "bullet-chart/goal",

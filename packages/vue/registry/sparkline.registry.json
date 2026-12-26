@@ -13,6 +13,9 @@
     "export { default as GhostSparkline } from './GhostSparkline.vue'",
     "export type {\n  GhostSparklineMessages,\n  GhostSparklineProps,\n  GhostSparklineSummary,\n} from './ghost-sparkline'"
   ],
+  "themes": {
+    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/sparkline#styling)."
+  },
   "examples": [
     {
       "id": "sparkline/tiles",

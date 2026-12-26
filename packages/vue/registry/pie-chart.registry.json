@@ -13,6 +13,9 @@
     "export { default as GhostPieChart } from './GhostPieChart.vue'",
     "export type {\n  GhostPieChartMessages,\n  GhostPieChartProps,\n  GhostPieChartShape,\n  GhostPieChartSlice,\n  GhostPieChartSlots,\n  GhostPieChartTotal,\n} from './ghost-pie-chart'"
   ],
+  "themes": {
+    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/pie-chart#styling)."
+  },
   "examples": [
     {
       "id": "pie-chart/spending",
@@ -31,12 +34,6 @@
       "title": "Zero and missing parts",
       "description": "Marketing spent 0 hours and has a row without a slice. Support has not reported: its row says \"No data\", the total is incomplete and the outline is dashed. The menu also shows a chart without any value and one without slices.",
       "layer": "headless"
-    },
-    {
-      "id": "pie-chart/or-bars",
-      "title": "The same data as a pie and as bars",
-      "description": "Five parts of similar size. The bars show which one is largest, which is hard to see from the angles of the pie.",
-      "layer": "themed"
     }
   ]
 }

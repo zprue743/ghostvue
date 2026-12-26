@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostPieChart",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless donut or pie chart for a few parts of one whole. A native table that is always visible names every part with its value and share, so it is the legend, the exact values and the accessible version in one, and the drawing is hidden from assistive technology. Missing values are \"No data\" and mark the total incomplete, small shares read \"<1%\", and a negative value removes all shares. Not interactive.",
   "summary": "Parts of one whole, as a donut or pie with its table.",
+  "relations": {
+    "family": "pie-chart",
+    "root": "GhostPieChart"
+  },
   "props": [
     {
       "name": "formatValue",
@@ -56,6 +60,7 @@
   "slots": [
     {
       "name": "center",
+      "receivesBindings": true,
       "props": [
         {
           "name": "total",
@@ -67,11 +72,28 @@
     },
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Replaces the text shown when there are no slices."
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST235",
+    "GHOST236",
+    "GHOST237"
+  ],
   "styling": {
     "parts": [
       {
@@ -160,8 +182,7 @@
   "examples": [
     "pie-chart/spending",
     "pie-chart/full",
-    "pie-chart/missing-parts",
-    "pie-chart/or-bars"
+    "pie-chart/missing-parts"
   ],
   "spec": {
     "path": "docs/components/pie-chart-spec.md",
