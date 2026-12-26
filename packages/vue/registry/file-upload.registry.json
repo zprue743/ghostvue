@@ -114,6 +114,12 @@
       "title": "Picture previews",
       "description": "Thumbnails that free their memory, with an icon for other files.",
       "layer": "themed"
+    },
+    {
+      "id": "file-upload/upload-queue",
+      "title": "Upload queue",
+      "description": "Uploads two files at a time, with progress, cancel and retry for each file.",
+      "layer": "themed"
     }
   ]
 }

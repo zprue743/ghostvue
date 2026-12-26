@@ -35,6 +35,7 @@ import GhostCombobox from '../../packages/vue/src/GhostCombobox.vue'
 import GhostComboboxContent from '../../packages/vue/src/GhostComboboxContent.vue'
 import GhostComboboxInput from '../../packages/vue/src/GhostComboboxInput.vue'
 import GhostComboboxOption from '../../packages/vue/src/GhostComboboxOption.vue'
+import GhostProgress from '../../packages/vue/src/GhostProgress.vue'
 import GhostSelect from '../../packages/vue/src/GhostSelect.vue'
 import GhostSelectContent from '../../packages/vue/src/GhostSelectContent.vue'
 import GhostSelectOption from '../../packages/vue/src/GhostSelectOption.vue'
@@ -704,6 +705,7 @@ describe('SSR hydration harness', () => {
         GhostInlineAlert,
         { as: 'section', headingLevel: 2 },
         {
+          icon: () => h('svg'),
           title: () => 'Load failed',
           message: () => 'Rows are unavailable.',
         },
@@ -714,6 +716,26 @@ describe('SSR hydration harness', () => {
           expect(html).toContain('aria-labelledby=')
           expect(html).toContain('<h2')
           expect(html).toContain('Load failed')
+        },
+      },
+    )
+  })
+
+  it('hydrates GhostProgress with its share and slot without mismatch', async () => {
+    await expectSsrHydration(
+      ssrHydrationRoot(
+        GhostProgress,
+        { value: 12, max: 48, label: 'Uploading photos' },
+        {
+          default: ({ percent }: { percent: number | null }) =>
+            `${String(percent)}%`,
+        },
+      ),
+      {
+        assertServerHtml(html) {
+          expect(html).toContain('--ghost-progress-value:0.25')
+          expect(html).toContain('data-part="value"')
+          expect(html).toContain('25%')
         },
       },
     )

@@ -24,6 +24,22 @@ describe('themed GhostProgress', () => {
     expect(root.attributes('data-tone')).toBe('neutral')
   })
 
+  it('passes the slot and the share of the range through', () => {
+    const wrapper = mount(GhostProgress, {
+      props: { value: 12, max: 48, label: 'Uploading photos' },
+      attrs: { 'data-shape': 'ring' },
+      slots: {
+        default: ({ percent }: { percent: number | null }) =>
+          `${String(percent)}%`,
+      },
+    })
+    const root = wrapper.get('[role="progressbar"]')
+
+    expect(root.attributes('data-shape')).toBe('ring')
+    expect(root.attributes('style')).toContain('--ghost-progress-value: 0.25')
+    expect(root.get('[data-part="value"]').text()).toBe('25%')
+  })
+
   it('omits default size and tone hooks', () => {
     const wrapper = mount(GhostProgress, {
       props: { value: 10, label: 'Export' },

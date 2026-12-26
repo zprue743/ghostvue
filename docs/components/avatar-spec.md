@@ -53,7 +53,7 @@ unresolvedQuestions:
 > keep whole characters, and no longer depend on the locale. See
 > [`deriveGhostAvatarInitials`](#deriveghostavatarinitials).
 
-> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** presence dots use the
+> **Amendment (approved 2026-12-26, implemented):** presence dots use the
 > badge's dot and corner placement, and the avatar gets no new API. See
 > [Groups, presence and shape](#avatar-0-9-0-amendment).
 
@@ -318,7 +318,7 @@ None blocking. GHO-38 remains undecided; this component reuses existing
 | Request          | Answer                                                                                                                            |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | A row of avatars | Ships as [`GhostAvatarGroup`](/specs/avatar-group).                                                                               |
-| A presence dot   | An example with the [badge dot and corner placement](/specs/badge#badge-0-9-0-amendment), once they ship.                         |
+| A presence dot   | An example with the [badge dot and corner placement](/specs/badge#badge-0-9-0-amendment): `avatar/presence`.                      |
 | A square avatar  | Not now. The recipe has zero specificity, so one line in the app does it: `.team-logo { border-radius: var(--ghost-radius-md) }`. |
 
 ```vue

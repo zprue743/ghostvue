@@ -49,6 +49,12 @@
       "layer": "themed"
     },
     {
+      "id": "inline-alert/icon-and-close",
+      "title": "Icon and close button",
+      "description": "Notices with an icon in its own column and a close button in the corner. Closing one moves focus to a button that stays.",
+      "layer": "themed"
+    },
+    {
       "id": "inline-alert/status-tones",
       "title": "Service health",
       "description": "Neutral, success, warning, and danger soft alerts side by side, with transparent actions on the status tones.",

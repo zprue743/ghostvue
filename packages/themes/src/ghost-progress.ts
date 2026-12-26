@@ -43,7 +43,7 @@ const GhostProgressComponent = defineComponent({
      */
     active: { type: Boolean, default: false },
   },
-  setup(props) {
+  setup(props, { slots }) {
     const themedScope = useThemedScopeWrapper('contents')
     // The headless clamping rules decide what counts as complete.
     const { percent } = useGhostProgress({
@@ -51,21 +51,25 @@ const GhostProgressComponent = defineComponent({
       max: () => props.max,
     })
     return () =>
-      themedScope(GhostUnstyledProgress, {
-        // Omit unset optionals so exactOptionalPropertyTypes stays satisfied
-        // and `null` still reaches the unstyled indeterminate fallback.
-        ...(props.value === undefined ? {} : { value: props.value }),
-        max: props.max,
-        ...(props.label ? { label: props.label } : {}),
-        ...(props.valueText ? { valueText: props.valueText } : {}),
-        // CSS treats missing attributes as the defaults (accent / md).
-        'data-tone': props.tone === 'accent' ? undefined : props.tone,
-        'data-size': props.size === 'md' ? undefined : props.size,
-        'data-active':
-          props.active && percent.value !== null && percent.value < 100
-            ? ''
-            : undefined,
-      })
+      themedScope(
+        GhostUnstyledProgress,
+        {
+          // Omit unset optionals so exactOptionalPropertyTypes stays satisfied
+          // and `null` still reaches the unstyled indeterminate fallback.
+          ...(props.value === undefined ? {} : { value: props.value }),
+          max: props.max,
+          ...(props.label ? { label: props.label } : {}),
+          ...(props.valueText ? { valueText: props.valueText } : {}),
+          // CSS treats missing attributes as the defaults (accent / md).
+          'data-tone': props.tone === 'accent' ? undefined : props.tone,
+          'data-size': props.size === 'md' ? undefined : props.size,
+          'data-active':
+            props.active && percent.value !== null && percent.value < 100
+              ? ''
+              : undefined,
+        },
+        slots,
+      )
   },
 })
 

@@ -1,3 +1,4 @@
 {
-  "--ghost-layout-min": "Set by the app: minimum grid track width, read with a 16rem fallback. The utilities only reset it on children of a layout."
+  "--ghost-layout-min": "Set by the app: minimum grid track width, read with a 16rem fallback. The utilities only reset it on children of a layout.",
+  "--ghost-layout-corner-inset": "Set by the app: how far the indicator of a corner layout moves inward, read with a 0 fallback. The utilities only reset it on the children."
 }
