@@ -24,6 +24,7 @@ type PublicProps<C> = C extends abstract new (...args: any) => {
 type Renderless =
   | 'GhostCalendar'
   | 'GhostCollapsible'
+  | 'GhostColorPicker'
   | 'GhostCombobox'
   | 'GhostCommandPalette'
   | 'GhostConfigProvider'
@@ -36,6 +37,7 @@ type Renderless =
   | 'GhostDropdownMenu'
   | 'GhostFieldControl'
   | 'GhostHoverCard'
+  | 'GhostMention'
   | 'GhostMenubarMenu'
   | 'GhostPopover'
   | 'GhostPortal'
@@ -46,6 +48,7 @@ type Renderless =
   | 'GhostToastProvider'
   | 'GhostTooltip'
   | 'GhostTooltipProvider'
+  | 'GhostTreeSelect'
 
 /** Native attributes, a listener and a utility attribute from each group. */
 type Required =

@@ -261,7 +261,7 @@ const rows: Record<Family, Row> = {
             'aria-label': 'Note',
           }),
           h(part('GhostMentionContent'), () =>
-            h(part('GhostMentionOption'), { value: 'ada' }),
+            h(part('GhostMentionOption'), { value: 'ada', textValue: 'ada' }),
           ),
         ],
       ),

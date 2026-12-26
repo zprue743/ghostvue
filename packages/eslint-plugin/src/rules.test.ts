@@ -50,6 +50,14 @@ describe('plugin shape', () => {
 
 ruleTester.run('no-unknown-props', rules['no-unknown-props'], {
   valid: [
+    // The field that a mention input renders by default takes these.
+    {
+      filename,
+      code: sfc(
+        "import { GhostMentionInput } from '@ghostvue/vue'",
+        '<GhostMentionInput auto-resize :max-rows="6" submit-on-enter />',
+      ),
+    },
     // Declared props in camel and kebab case, static and bound.
     {
       filename,
@@ -204,6 +212,14 @@ export default { components: { GhostButton } }
     { filename: 'file.js', code: 'const a = 1' },
   ],
   invalid: [
+    {
+      filename,
+      code: sfc(
+        "import { GhostMentionInput } from '@ghostvue/vue'",
+        '<GhostMentionInput max-row="6" />',
+      ),
+      errors: [{ messageId: 'unknownProp' }],
+    },
     {
       filename,
       code: sfc(

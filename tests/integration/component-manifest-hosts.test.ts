@@ -86,7 +86,9 @@ const partMounts: Record<string, Component> = {
   ),
   'context menu group': render(() => h(GhostContextMenuGroup)),
   'menubar group': render(() => h(GhostMenubarGroup)),
-  'mention option': openMention(() => h(GhostMentionOption, { value: 'a' })),
+  'mention option': openMention(() =>
+    h(GhostMentionOption, { value: 'a', textValue: 'a' }),
+  ),
   'mention empty': openMention(() => h(GhostMentionEmpty)),
   'prompt composer stop button': render(() =>
     h(GhostPromptComposer, { busy: true }, () => h(GhostPromptComposerStop)),

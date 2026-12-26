@@ -116,7 +116,7 @@ function send(): void {
 
 .messages {
   display: grid;
-  gap: var(--ghost-space-stack-xs);
+  gap: var(--ghost-space-gap-xs);
   list-style: none;
   margin: 0;
   padding: 0;

@@ -1,4 +1,4 @@
-import { h, type Component, type FunctionalComponent } from 'vue'
+import { h, mergeProps, type Component, type FunctionalComponent } from 'vue'
 
 import {
   CalendarDate,
@@ -117,7 +117,7 @@ const treeSelect: ManifestFormCase = {
 const mentionInput: ManifestFormCase = {
   component: ((_, { attrs: { name, form, ...root } }) =>
     h(GhostMention, root, () =>
-      h(GhostMentionInput, { ...label, name, form }),
+      h(GhostMentionInput, mergeProps(label, { name, form })),
     )) satisfies FunctionalComponent,
   initial: 'a',
   other: 'b',

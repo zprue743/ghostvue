@@ -81,6 +81,6 @@ function submit(): void {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ghost-space-inline-sm);
+  gap: var(--ghost-space-gap-sm);
 }
 </style>
