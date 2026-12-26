@@ -5,12 +5,14 @@ import { parseIsoDate } from './date-picker-value'
 import type {
   GhostQueryDeepReadonly,
   GhostQueryExpression,
+  GhostQueryPeriod,
 } from './ghost-query-builder'
 import { isIsoCalendarDate, matchQueryExpression } from './query-builder-match'
 import {
   defineQueryFields,
   validateQueryExpression,
 } from './query-builder-model'
+import { resolveQueryPeriod } from './query-builder-period'
 
 /*
  * matchQueryExpression against the spec's worked examples and reference
@@ -551,6 +553,147 @@ describe('compareText', () => {
 
   it('does not trim by default', () => {
     expect(matchesValue(rule('assignee', 'equals', 'ana'), ' ana')).toBe(false)
+  })
+})
+
+describe('lists on a record', () => {
+  const labelFields = defineQueryFields([
+    {
+      id: 'labels',
+      label: 'Labels',
+      type: 'choice',
+      options: [
+        { value: 'bug', label: 'Bug' },
+        { value: 'ui', label: 'UI' },
+        { value: 'api', label: 'API' },
+      ],
+      operators: [
+        'includesAny',
+        'includesAll',
+        'includesNone',
+        'isMissing',
+        'isPresent',
+        'isAnyOf',
+      ],
+    },
+  ])
+  const labels = (operator: string, not: boolean, value?: string[]) => {
+    const result = validateQueryExpression(
+      {
+        version: 1,
+        root: {
+          kind: 'group',
+          id: 'g',
+          combinator: 'and',
+          not,
+          children: [rule('labels', operator, value)],
+        },
+      },
+      labelFields,
+    )
+    if (result.status !== 'valid') throw new Error('expected a valid filter')
+    return result.expression
+  }
+
+  it.each([
+    // The spec's table, for the values bug and api.
+    ['includesAny', ['bug', 'ui'], true],
+    ['includesAny', ['ui'], false],
+    ['includesAny', [], false],
+    ['includesAny', undefined, false],
+    ['includesAll', ['bug', 'ui'], false],
+    ['includesAll', ['api', 'ui', 'bug'], true],
+    ['includesAll', [], false],
+    ['includesAll', undefined, false],
+    ['includesNone', ['bug', 'ui'], false],
+    ['includesNone', ['ui'], true],
+    ['includesNone', [], true],
+    ['includesNone', undefined, false],
+    ['includesNone', null, false],
+    // Wrong types match nothing, also for the negative operator.
+    ['includesAny', 'bug', false],
+    ['includesAll', 'bug', false],
+    ['includesNone', 'ui', false],
+    ['includesAny', ['bug', 7], false],
+    ['includesAll', ['bug', 'api', null], false],
+    ['includesNone', ['ui', 7], false],
+    ['includesNone', { length: 0 }, false],
+  ])('%s against %o is %s, and the opposite under NOT', (op, value, match) => {
+    const record = { labels: value }
+    const chosen = ['bug', 'api']
+    expect(matchQueryExpression(labels(op, false, chosen), record)).toBe(match)
+    expect(matchQueryExpression(labels(op, true, chosen), record)).toBe(!match)
+  })
+
+  it('counts an empty list as present, and keeps lists out of is any of', () => {
+    const matches = (operator: string, value: unknown, chosen?: string[]) =>
+      matchQueryExpression(labels(operator, false, chosen), { labels: value })
+    expect(matches('isPresent', [])).toBe(true)
+    expect(matches('isMissing', [])).toBe(false)
+    expect(matches('isMissing', undefined)).toBe(true)
+    expect(matches('isAnyOf', ['bug'], ['bug'])).toBe(false)
+  })
+})
+
+describe('during', () => {
+  const dueFields = defineQueryFields([
+    { id: 'due', label: 'Due', type: 'date', operators: ['on', 'during'] },
+    { id: 'open', label: 'Open', type: 'boolean' },
+  ])
+  const dueIn = (period: string, not = false) => {
+    const result = validateQueryExpression(
+      {
+        version: 1,
+        root: {
+          kind: 'group',
+          id: 'g',
+          combinator: 'and',
+          not,
+          children: [rule('open', 'is', true), rule('due', 'during', period)],
+        },
+      },
+      dueFields,
+    )
+    if (result.status !== 'valid') throw new Error('expected a valid filter')
+    return result.expression
+  }
+  const resolvePeriod = (period: GhostQueryPeriod) =>
+    resolveQueryPeriod(period, { today: '2026-12-25' })
+
+  it('includes both ends of the period', () => {
+    const matches = (due: unknown) =>
+      matchQueryExpression(
+        dueIn('last7Days'),
+        { open: true, due },
+        { resolvePeriod },
+      )
+    expect(
+      ['2026-12-18', '2026-12-19', '2026-12-25', '2026-12-26'].map(matches),
+    ).toEqual([false, true, true, false])
+    // Missing and wrong-typed values match nothing.
+    expect(
+      [undefined, null, '', '2026-12-25T09:00', new Date()].map(matches),
+    ).toEqual([false, false, false, false, false])
+  })
+
+  it('gives other records when the app passes another day', () => {
+    const filter = dueIn('today')
+    const record = { open: true, due: '2026-12-26' }
+    const on = (today: string) =>
+      matchQueryExpression(filter, record, {
+        resolvePeriod: (period) => resolveQueryPeriod(period, { today }),
+      })
+    expect([on('2026-12-25'), on('2026-12-26')]).toEqual([false, true])
+  })
+
+  it('throws without resolvePeriod, also under NOT and for a missing value', () => {
+    for (const not of [false, true]) {
+      for (const due of ['2026-12-25', undefined]) {
+        expect(() =>
+          matchQueryExpression(dueIn('today', not), { open: true, due }),
+        ).toThrow(TypeError)
+      }
+    }
   })
 })
 

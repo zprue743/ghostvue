@@ -288,8 +288,8 @@ headless part unchanged. Looking one up in `@ghostvue/themes` returns the
 shared `@ghostvue/vue` manifest with `package: "@ghostvue/vue"`,
 `exportPackage: "@ghostvue/themes"`, and the themed `importPaths`. The server
 decides this from the public export list bundled with the manifests
-(`component-exports.json`), so a part that `@ghostvue/themes` does not export,
-such as `GhostTableHeaderCell`, still fails with `NOT_FOUND` there.
+(`component-exports.json`), so a component that `@ghostvue/themes` does not export,
+such as `GhostPortal`, still fails with `NOT_FOUND` there.
 `list_components` lists manifests only, so these shared parts appear once,
 under `@ghostvue/vue`.
 

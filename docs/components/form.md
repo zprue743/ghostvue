@@ -116,7 +116,7 @@ dependencies:
 
 ```ts
 import { z } from 'zod'
-import { GhostForm, type GhostFormSubmitPayload } from '@ghostvue/vue'
+import { GhostForm, type GhostFormSubmitPayload } from '@ghostvue/themes'
 
 const schema = z.object({
   seats: z.coerce.number().int().min(1),

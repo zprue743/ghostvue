@@ -7,6 +7,7 @@ import QueryBuilderBooleanEditor from './QueryBuilderBooleanEditor.vue'
 import QueryBuilderChoiceEditor from './QueryBuilderChoiceEditor.vue'
 import QueryBuilderDateEditor from './QueryBuilderDateEditor.vue'
 import QueryBuilderNumberEditor from './QueryBuilderNumberEditor.vue'
+import QueryBuilderPeriodEditor from './QueryBuilderPeriodEditor.vue'
 import {
   queryBuilderRuleEditorKey,
   queryEditorShowsValue,
@@ -74,6 +75,9 @@ function onText(next: string): void {
   <QueryBuilderChoiceEditor v-else-if="type === 'choice'" />
   <QueryBuilderBooleanEditor v-else-if="type === 'boolean'" />
   <QueryBuilderNumberEditor v-else-if="type === 'number'" />
+  <QueryBuilderPeriodEditor
+    v-else-if="type === 'date' && editor.rule.value.operator === 'during'"
+  />
   <QueryBuilderDateEditor v-else-if="type === 'date'" />
   <span
     v-if="storedText !== null"

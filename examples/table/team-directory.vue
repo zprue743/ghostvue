@@ -15,16 +15,14 @@ import {
   GhostInput,
   GhostSkeleton,
   GhostTable,
-  type GhostInputExposed,
-} from '@ghostvue/themes'
-import {
   GhostTableBody,
   GhostTableCell,
   GhostTableHead,
   GhostTableHeaderCell,
   GhostTableRow,
-  GhostVisuallyHidden,
-} from '@ghostvue/vue'
+  type GhostInputExposed,
+} from '@ghostvue/themes'
+import { GhostVisuallyHidden } from '@ghostvue/vue'
 
 type MemberStatus = 'active' | 'invited' | 'suspended'
 

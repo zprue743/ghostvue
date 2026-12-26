@@ -19,8 +19,10 @@ import type {
   GhostQueryValueControlProps,
 } from './ghost-query-builder'
 import { parseIsoDate } from './date-picker-value'
+import { isQueryPeriod, QUERY_PERIODS } from './query-builder-period'
 import {
   describeQueryValue,
+  isQueryListOperator,
   queryDataEqual,
   queryOperatorText,
   type QuerySchema,
@@ -94,6 +96,8 @@ export const defaultQueryBuilderMessages: GhostQueryBuilderMessages = {
           field.options.find((option) => option.value === value)?.label ?? value
         )
       }
+      if (field?.type === 'date' && isQueryPeriod(value))
+        return QUERY_PERIODS[value]
       return value
     }
     if (typeof value === 'number') return String(value)
@@ -336,7 +340,7 @@ export function queryEditorShowsValue(
     case 'boolean':
       return typeof value === 'boolean'
     case 'choice':
-      return operator === 'isAnyOf' || operator === 'isNoneOf'
+      return isQueryListOperator(operator)
         ? Array.isArray(value) &&
             value.every((item: unknown) => typeof item === 'string')
         : typeof value === 'string'
@@ -348,6 +352,7 @@ export function queryEditorShowsValue(
             isNumberOrNull(value.max)
         : typeof value === 'number' && Number.isFinite(value)
     case 'date':
+      if (operator === 'during') return isQueryPeriod(value)
       return range
         ? typeof value === 'object' &&
             'start' in value &&

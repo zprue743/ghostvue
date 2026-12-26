@@ -2,9 +2,9 @@
 
 **Status:** approved by @zprue743 on 2026-12-25; target 0.9.0. Proposed and
 independently reviewed in
-[#1107](https://github.com/zprue743/ghostvue/pull/1107). Not implemented
-yet: until it is, themed apps import as described in
-[getting started](/getting-started#what-a-themed-app-imports-from-ghostvue-vue).
+[#1107](https://github.com/zprue743/ghostvue/pull/1107). Implemented; the
+generated table is in
+[getting started](/getting-started#where-to-import).
 
 **Related:** [getting started](/getting-started),
 [Table](/components/table),
@@ -13,6 +13,8 @@ yet: until it is, themed apps import as described in
 [component manifests](/architecture/component-manifest#proposed-1-3-0).
 
 ## 1. Problem {#problem}
+
+This section describes `@ghostvue/themes` before the change.
 
 An app with a themed table imports `GhostTable` from `@ghostvue/themes` and
 its rows and cells from `@ghostvue/vue`. The split says "this part has no
