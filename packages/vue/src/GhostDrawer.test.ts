@@ -761,3 +761,190 @@ describe('GhostDrawer', () => {
     ).toThrow(/must be used inside GhostDrawer/)
   })
 })
+
+describe('GhostDrawerContent focus options', () => {
+  const byTestId = (id: string) =>
+    document.querySelector<HTMLElement>(`[data-testid="${id}"]`)
+
+  async function openDrawer(contentProps: Record<string, unknown>) {
+    mountAttached(drawerFixture({}, contentProps))
+    await settle()
+    const trigger = queryHtml('[data-testid="trigger"]')
+    trigger.focus()
+    trigger.click()
+    await settle()
+    return trigger
+  }
+
+  it('starts at the element that initialFocus returns', async () => {
+    await openDrawer({ initialFocus: () => byTestId('close') })
+    expect(document.activeElement).toBe(byTestId('close'))
+  })
+
+  it.each([
+    ['null', () => null],
+    ['a detached element', () => document.createElement('button')],
+    [
+      'a disabled control',
+      () => {
+        const close = queryHtml('[data-testid="close"]')
+        close.setAttribute('disabled', '')
+        return close
+      },
+    ],
+    ['an element outside the drawer', () => byTestId('trigger')],
+  ])(
+    'starts at the default when initialFocus returns %s',
+    async (_, target) => {
+      const initialFocus = vi.fn(target)
+      await openDrawer({ initialFocus })
+      expect(initialFocus).toHaveBeenCalledTimes(1)
+      expect(document.activeElement).toBe(byTestId('first'))
+    },
+  )
+
+  it('keeps focus out while focusReady is false, with the page behind already inert', async () => {
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    const focusReady = ref(false)
+    const Fixture = defineComponent({
+      setup: () => () =>
+        h(GhostDrawer, { defaultOpen: true }, () =>
+          h(
+            GhostDrawerContent,
+            {
+              'aria-label': 'Order',
+              'data-testid': 'content',
+              focusReady: focusReady.value,
+              initialFocus: () => byTestId('late'),
+            },
+            () =>
+              focusReady.value
+                ? h('button', { 'data-testid': 'late' }, 'Edit')
+                : h('button', { 'data-testid': 'skeleton' }, 'Loading'),
+          ),
+        ),
+    })
+    mountAttached(Fixture)
+    await settle()
+    const content = queryHtml('[data-testid="content"]')
+    expect(content.contains(document.activeElement)).toBe(false)
+    expect(outside.hasAttribute('inert')).toBe(true)
+
+    focusReady.value = true
+    await settle()
+    expect(document.activeElement).toBe(byTestId('late'))
+
+    // Turning it off again does not release the trap.
+    focusReady.value = false
+    await settle()
+    expect(outside.hasAttribute('inert')).toBe(true)
+  })
+
+  it('returns focus to the element that returnFocus returns', async () => {
+    const heading = document.createElement('h1')
+    heading.tabIndex = -1
+    document.body.append(heading)
+    const returnFocus = vi.fn(() => heading)
+    await openDrawer({ returnFocus })
+    expect(returnFocus).not.toHaveBeenCalled()
+
+    pressKey('Escape')
+    await settle()
+    expect(returnFocus).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(heading)
+  })
+
+  it.each([
+    ['null', () => null],
+    ['a detached element', () => document.createElement('button')],
+  ])(
+    'returns focus to the opener when returnFocus returns %s',
+    async (_, target) => {
+      const trigger = await openDrawer({ returnFocus: target })
+      pressKey('Escape')
+      await settle()
+      expect(document.activeElement).toBe(trigger)
+    },
+  )
+
+  it('does not use initialFocus in a non-modal drawer that starts open', async () => {
+    const initialFocus = vi.fn(() => byTestId('close'))
+    mountAttached(
+      drawerFixture({ modal: false, defaultOpen: true }, { initialFocus }),
+    )
+    await settle()
+    expect(initialFocus).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('does not use returnFocus when a press outside a non-modal drawer closes it', async () => {
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    const returnFocus = vi.fn(() => byTestId('trigger'))
+    mountAttached(drawerFixture({ modal: false }, { returnFocus }))
+    await settle()
+    queryHtml('[data-testid="trigger"]').click()
+    await settle()
+
+    pointerDown(outside)
+    outside.focus()
+    await settle()
+    expect(byTestId('content')).toBeNull()
+    expect(returnFocus).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(outside)
+  })
+
+  it('applies both targets again when a drawer in a dialog closes and reopens at once', async () => {
+    const open = ref(false)
+    mountAttached(
+      defineComponent({
+        setup: () => () =>
+          h(GhostDialog, { defaultOpen: true }, () =>
+            h(GhostDialogContent, { 'aria-label': 'Order' }, () => [
+              h('button', { 'data-testid': 'dialog-first' }, 'Save'),
+              h('button', { 'data-testid': 'target' }, 'History'),
+              h(
+                GhostDrawer,
+                {
+                  open: open.value,
+                  'onUpdate:open': (next: boolean) => {
+                    open.value = next
+                  },
+                },
+                () =>
+                  h(
+                    GhostDrawerContent,
+                    {
+                      'aria-label': 'History',
+                      initialFocus: () => byTestId('second'),
+                      returnFocus: () => byTestId('target'),
+                    },
+                    () => [
+                      h('button', 'First'),
+                      h('button', { 'data-testid': 'second' }, 'Second'),
+                    ],
+                  ),
+              ),
+            ]),
+          ),
+      }),
+    )
+    await settle()
+    expect(document.activeElement).toBe(byTestId('dialog-first'))
+    open.value = true
+    await settle()
+    expect(document.activeElement).toBe(byTestId('second'))
+
+    pressKey('Escape')
+    await nextTick()
+    expect(document.activeElement).toBe(byTestId('target'))
+    open.value = true
+    await settle()
+    expect(document.activeElement).toBe(byTestId('second'))
+
+    pressKey('Escape')
+    await settle()
+    expect(document.activeElement).toBe(byTestId('target'))
+  })
+})

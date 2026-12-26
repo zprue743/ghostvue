@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref, useId } from 'vue'
 
 import {
   GhostAvatar,
@@ -42,6 +42,7 @@ const profile = reactive<Profile>({
 const draft = reactive<Profile>({ ...profile })
 const bioLimit = 280
 
+const formId = useId()
 const open = ref(false)
 const status = ref('')
 const submitted = ref(false)
@@ -136,8 +137,12 @@ async function save(event: SubmitEvent): Promise<void> {
               </GhostDialogDescription>
             </div>
 
+            <!-- The body scrolls when the window is short; Save stays in view. -->
             <form
+              :id="formId"
               class="profile-dialog__form"
+              data-part="body"
+              aria-label="Profile details"
               novalidate
               @submit.prevent="save"
             >
@@ -209,18 +214,16 @@ async function save(event: SubmitEvent): Promise<void> {
                   />
                 </GhostFieldControl>
               </GhostField>
-
-              <div class="profile-dialog__actions">
-                <GhostDialogClose
-                  :as="GhostButton"
-                  variant="soft"
-                  tone="neutral"
-                >
-                  Cancel
-                </GhostDialogClose>
-                <GhostButton type="submit">Save changes</GhostButton>
-              </div>
             </form>
+
+            <div data-part="footer">
+              <GhostDialogClose :as="GhostButton" variant="soft" tone="neutral">
+                Cancel
+              </GhostDialogClose>
+              <GhostButton type="submit" :form="formId">
+                Save changes
+              </GhostButton>
+            </div>
           </GhostDialogContent>
         </GhostDialog>
       </div>
@@ -324,7 +327,6 @@ async function save(event: SubmitEvent): Promise<void> {
 .profile-dialog__form {
   display: grid;
   gap: var(--ghost-space-stack-lg);
-  margin: 0;
 }
 
 /* Two names share a row when each can keep about 11rem; otherwise they stack. */
@@ -337,12 +339,5 @@ async function save(event: SubmitEvent): Promise<void> {
 .profile-dialog__form :deep([data-part='description']),
 .profile-dialog__form :deep([data-part='error']) {
   overflow-wrap: anywhere;
-}
-
-.profile-dialog__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ghost-space-gap-sm);
-  justify-content: flex-end;
 }
 </style>

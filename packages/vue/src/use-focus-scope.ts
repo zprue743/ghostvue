@@ -21,6 +21,7 @@ import {
   isFocusable,
   isSameRadioGroup,
 } from './get-tabbable-elements'
+import { revealInContainer } from './reveal-in-container'
 
 export interface UseFocusScopeOptions {
   /** When true, focus and Tab/Shift+Tab cannot leave this container. Default false. */
@@ -277,7 +278,9 @@ export function useFocusScope(
         if (toValue(options?.autoFocus) ?? true) {
           const preferred = toValue(options?.initialFocus)
           if (canTakeFocus(preferred) && isElementInScope(element, preferred)) {
+            // The browser would scroll the page too, so only the scope scrolls.
             preferred.focus({ preventScroll: true })
+            revealInContainer(preferred, element, 'nearest')
           } else {
             focusInitial(element)
           }
