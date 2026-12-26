@@ -4,7 +4,7 @@
   "name": "GhostEditable",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Shows a short text that turns into a text field in place, for example a page title or the name of a saved view. Enter or leaving the field saves, Escape restores, and the draft never mixes with the value. Can wait for Save and Cancel buttons instead, and works in native forms.",
+  "description": "Shows a short text that turns into a text field in place, for example a page title or the name of a saved view. Enter or leaving the field saves, Escape restores, and the draft never mixes with the value. Can wait for an explicit Save or Cancel instead, and works in native forms.",
   "summary": "Text that turns into a text field in place.",
   "relations": {
     "family": "editable",

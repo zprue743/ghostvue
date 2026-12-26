@@ -13,7 +13,7 @@ const average = computed(
 
 <template>
   <div class="rating-average">
-    <p>
+    <div class="rating-average-score">
       <GhostRating
         readonly
         size="sm"
@@ -21,7 +21,7 @@ const average = computed(
         aria-label="Average rating"
       />
       {{ average.toFixed(1) }} from {{ count }} reviews
-    </p>
+    </div>
     <span id="your-rating">Your rating</span>
     <!-- Read-only once you have voted. Focus stays on the rating. -->
     <GhostRating
@@ -39,11 +39,10 @@ const average = computed(
   justify-items: start;
 }
 
-.rating-average p {
+.rating-average-score {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: var(--ghost-space-gap-sm);
-  margin: 0;
 }
 </style>
