@@ -105,6 +105,22 @@
       "description": "Content of a column with no cards. Default: `messages.emptyColumn`."
     },
     {
+      "name": "columnFooter",
+      "props": [
+        {
+          "name": "column",
+          "type": "BoardColumn",
+          "description": "The app's column record, unchanged."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "description": "Number of cards supplied for the column."
+        }
+      ],
+      "description": "Content after the cards of every column, including empty ones, such as a\nquick-add form or a load-more button. Renders outside the card list, so\nthe list count stays the card count. Without the slot there is no\nelement. The app adds records and moves focus itself."
+    },
+    {
       "name": "columnHeading",
       "props": [
         {
@@ -191,6 +207,10 @@
       {
         "name": "column-empty",
         "description": "Content of a column with no cards (columnEmpty slot)."
+      },
+      {
+        "name": "column-footer",
+        "description": "The last child of every column, after the cards list or the column-empty content, holding the columnFooter slot. Outside the list, so the list count stays the card count. Not rendered without the slot."
       },
       {
         "name": "status",
@@ -479,7 +499,8 @@
     "board/move-to",
     "board/sprint-planning",
     "board/schedule-round-trip",
-    "board/limits"
+    "board/limits",
+    "board/quick-add"
   ],
   "spec": {
     "path": "docs/components/board-spec.md",
