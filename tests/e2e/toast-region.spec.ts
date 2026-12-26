@@ -20,6 +20,16 @@ const placements = [
 const region = (page: Page) => page.locator('[data-part="viewport"]')
 const toasts = (page: Page) => region(page).locator('[data-ghost-toast]')
 
+/**
+ * Opens the fixture with time standing still. An installed clock alone keeps
+ * running, and a slow browser would use up the margins below.
+ */
+async function openWithClock(page: Page, playgroundUrl: string) {
+  await page.clock.install()
+  await page.goto(`${playgroundUrl}/toast-region.html`)
+  await page.clock.pauseAt(Date.now() + 60_000)
+}
+
 /** Clicks from script, so focus and the pointer stay where they are. */
 async function press(page: Page, name: string) {
   await page.getByRole('button', { name, exact: true }).dispatchEvent('click')
@@ -184,8 +194,7 @@ test.describe('toast region @component:GhostToastViewport', () => {
       page,
       playgroundUrl,
     }) => {
-      await page.clock.install()
-      await page.goto(`${playgroundUrl}/toast-region.html`)
+      await openWithClock(page, playgroundUrl)
       if (change === 'remove') await choose(page, 'Target', '#panel')
       const source = page.getByRole('button', { name: 'Show timed' })
       await source.focus()
@@ -234,8 +243,7 @@ test.describe('toast region @component:GhostToastViewport', () => {
     page,
     playgroundUrl,
   }) => {
-    await page.clock.install()
-    await page.goto(`${playgroundUrl}/toast-region.html`)
+    await openWithClock(page, playgroundUrl)
     await press(page, 'Show timed')
     await toasts(page).first().hover()
     await page.clock.runFor(20_000)
@@ -252,8 +260,7 @@ test.describe('toast region @component:GhostToastViewport', () => {
     page,
     playgroundUrl,
   }) => {
-    await page.clock.install()
-    await page.goto(`${playgroundUrl}/toast-region.html`)
+    await openWithClock(page, playgroundUrl)
     await choose(page, 'Target', '#panel')
     await press(page, 'Show timed')
     await toasts(page).first().getByRole('button').focus()
