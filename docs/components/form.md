@@ -213,6 +213,49 @@ the result of choosing `b`, then `a`.
 A `GhostForm` with a schema sets `novalidate`, so there the schema decides what is
 required, not the `required` prop.
 
+## Use VeeValidate or FormKit {#form-libraries}
+
+If your app already has a form library, keep it. It then owns the values, the rules and
+the submit, and you do not need `GhostForm`: a [`GhostField`](./field.md) takes any
+message through its `error` prop and links it to the control. Neither library is a
+dependency of GhostVue. Both examples cover focus after a failed submit, an error from
+the server, and reset.
+
+### VeeValidate {#vee-validate}
+
+<GhostExample id="form/vee-validate" />
+
+`defineField` gives a `v-model` for each control. Any VeeValidate schema works: pass a
+Zod schema as `toTypedSchema(schema)` from `@vee-validate/zod`, for example.
+
+- Leave out the attributes that `defineField` returns as its second value. They check
+  the field again on blur, although the `v-model` already checks each edit.
+- Keep a server error in its own ref. After a submit, VeeValidate checks the whole
+  schema when any field changes, which removes an error set with `setFieldError` while
+  the rejected value is still there.
+
+Tested with VeeValidate 4.15.
+
+### FormKit {#formkit}
+
+<GhostExample id="form/formkit" />
+
+A small function turns a GhostVue control into a FormKit input, so labels, help texts,
+rules and messages stay ordinary FormKit props. It fits every control with a `v-model`
+that takes the attributes itself, such as `GhostInput`, `GhostTextarea` and
+`GhostNumberInput`. A control made of parts, such as `GhostSelect`, needs a component of
+its own with the same `context` prop.
+
+- Set `novalidate` on the form. Otherwise the browser's own check of `required` runs
+  first, and FormKit never shows its message.
+- Do not return a promise from the submit handler. FormKit disables all controls until
+  it settles, and the user loses their place.
+- With server rendering, set `id` and `name` on the form. FormKit numbers its own, and they
+  can differ between the server and the browser. The fields use the IDs of `GhostField`.
+- Give every field an initial value, so that reset has something to return to.
+
+Tested with FormKit 2.10.
+
 ## Standard Schema v1 compatibility
 
 `GhostForm` accepts any Standard Schema v1 validator, such as Zod, Valibot,
