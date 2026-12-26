@@ -443,7 +443,8 @@ const only = computed({
 .show-and-hide__menu [data-part='radio-item'] {
   cursor: default;
   display: flex;
-  padding: 0.375rem 0.75rem 0.375rem 0.5rem;
+  padding-block: 0.375rem;
+  padding-inline: 0.5rem 0.75rem;
 }
 .show-and-hide__menu [data-part='radio-item']::before {
   content: '';

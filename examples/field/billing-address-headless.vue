@@ -62,6 +62,7 @@ const hintId = useId()
   border-radius: 0.5rem;
   display: grid;
   gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   min-inline-size: 0;
   padding: 0.75rem 1rem 1rem;
@@ -75,6 +76,7 @@ const hintId = useId()
 .address__field {
   display: grid;
   gap: 0.25rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .address__hint {

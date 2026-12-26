@@ -200,6 +200,8 @@ const selectedRowIds = ref<DataTableRowId[]>([])
 /* Fixed row mode: every row is exactly 40px, with no spacing between rows. */
 .viewport :deep(table) {
   inline-size: 100%;
+  /* Below this width the region scrolls, so no column is cut. */
+  min-inline-size: 32rem;
   table-layout: fixed;
   border-collapse: collapse;
 }

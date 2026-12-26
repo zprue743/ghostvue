@@ -172,6 +172,8 @@ function changePage(pageIndex: number): void {
 /* Measured rows: no fixed height, so notes may wrap. */
 .viewport :deep(table) {
   inline-size: 100%;
+  /* Below this width the region scrolls, so no column is cut. */
+  min-inline-size: 32rem;
   table-layout: fixed;
   border-collapse: collapse;
 }

@@ -52,7 +52,8 @@ const code = `{
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+  padding-block: 0.25rem;
+  padding-inline: 0.75rem 0.5rem;
 }
 
 .config-sample > :deep([data-part='header'] > [data-part='title']) {

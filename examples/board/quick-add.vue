@@ -368,6 +368,8 @@ function moveOne(
   inset-block-start: 50%;
   inset-inline-start: 50%;
   inline-size: min(28rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 4rem);
+  overflow: auto;
   padding: var(--ghost-space-inset-lg, 1rem);
   position: fixed;
   transform: translate(-50%, -50%);

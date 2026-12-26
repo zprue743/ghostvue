@@ -122,6 +122,7 @@ function save(): void {
 .on-call {
   display: grid;
   gap: var(--ghost-space-gap-md);
+  grid-template-columns: minmax(0, 1fr);
   max-inline-size: 26rem;
 }
 

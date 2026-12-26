@@ -356,6 +356,23 @@
     }
   }
 
+  /* Five steps on a 320px screen: the lines give up their room. */
+  @container ghost-stepper (max-width: 20rem) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-stepper[data-orientation='horizontal']
+        > .ghost-stepper-list:has(> :nth-child(5))
+        > .ghost-stepper-item:not(:last-child)
+    ) {
+      column-gap: var(--ghost-space-gap-xs);
+      grid-template-columns: auto minmax(var(--ghost-space-gap-xs), 1fr);
+
+      & > :where(.ghost-stepper-separator) {
+        min-inline-size: var(--ghost-space-gap-xs);
+      }
+    }
+  }
+
   /* Four steps (and more, at this width). */
   @container ghost-stepper (max-width: 28rem) {
     :where(

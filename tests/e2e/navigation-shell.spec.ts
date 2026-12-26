@@ -39,6 +39,31 @@ async function openPageUnderDrawer(page: Page, url: string): Promise<void> {
   await expect(page.locator('[data-shell-layout]').first()).toBeAttached()
 }
 
+test('the current link of the icon rail shows its focus in forced colors', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await waitForExamplePreview(page, playgroundUrl, 'navigation-shell/icon-rail')
+  const current = page.locator('.console__link[aria-current="page"]')
+  const look = () =>
+    current.evaluate((el) => {
+      const { outline, outlineOffset, borderInlineStart } = getComputedStyle(el)
+      return { outline, outlineOffset, borderInlineStart }
+    })
+  const resting = await look()
+  // Something other than the background marks the page, which colors drop.
+  expect(resting.borderInlineStart).not.toMatch(/^0px/)
+
+  await page.keyboard.press('Tab')
+  for (let i = 0; i < 6; i += 1) {
+    if (await current.evaluate((el) => el === document.activeElement)) break
+    await page.keyboard.press('Tab')
+  }
+  await expect(current).toBeFocused()
+  expect((await look()).outline).not.toBe(resting.outline)
+})
+
 test.describe('GhostNavigationShell keyboard', () => {
   test('opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape, Close and a link, and restores focus @cross-browser', async ({
     page,

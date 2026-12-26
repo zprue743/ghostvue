@@ -117,6 +117,7 @@ function setDueDate(value: unknown): void {
 .invoice-terms__fields {
   display: grid;
   gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .invoice-terms__due {

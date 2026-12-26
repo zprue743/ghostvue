@@ -80,7 +80,8 @@ const sort = ref('name')
    that template whitespace would add after the mark. */
 .file-actions-menu [data-part$='item'] {
   display: flex;
-  padding: 0.375rem 0.75rem 0.375rem 0.5rem;
+  padding-block: 0.375rem;
+  padding-inline: 0.5rem 0.75rem;
   cursor: default;
 }
 
@@ -112,7 +113,8 @@ const sort = ref('name')
 }
 
 .file-actions-menu [data-part='label'] {
-  padding: 0.25rem 0.75rem 0.25rem 1.75rem;
+  padding-block: 0.25rem;
+  padding-inline: 1.75rem 0.75rem;
   color: var(--ghost-text-muted, GrayText);
   font-size: 0.8125rem;
 }
