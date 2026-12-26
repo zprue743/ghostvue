@@ -173,6 +173,30 @@
     --_ghost-badge-padding-inline: var(--ghost-space-inset-sm);
   }
 
+  /*
+   * A dot shows only its color, always the fill of the solid variant, because
+   * a soft or outlined circle of this size is hard to see. `relative` keeps the
+   * visually hidden text with the dot.
+   */
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-badge[data-dot]) {
+    background-color: var(--_ghost-badge-tone-color);
+    background-image: none;
+    block-size: 0.5rem;
+    border: 0;
+    flex: none;
+    inline-size: 0.5rem;
+    padding: 0;
+    position: relative;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-badge[data-dot][data-size='md']
+  ) {
+    block-size: 0.625rem;
+    inline-size: 0.625rem;
+  }
+
   :where(
     .ghost-theme .ghost-badge:focus-visible,
     .ghost-themed-scope .ghost-badge:focus-visible
@@ -210,6 +234,10 @@
       border-color: CanvasText;
       box-shadow: none;
       color: CanvasText;
+    }
+
+    :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-badge[data-dot]) {
+      background-color: CanvasText;
     }
 
     :where(

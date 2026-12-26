@@ -46,7 +46,7 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** an `icon` slot, and a place
+> **Amendment (approved 2026-12-26, implemented):** an `icon` slot, and a place
 > for a close button. See
 > [Icon and close button](#inline-alert-0-9-0-amendment).
 
@@ -117,11 +117,12 @@ There is no model. Visibility, copy, and live semantics are consumer-owned.
 
 ### Events, callbacks, slots, and exposed methods
 
-| Slot      | Part element | Contract                                                                                   |
-| --------- | ------------ | ------------------------------------------------------------------------------------------ |
-| `title`   | `title`      | Optional short heading. Rendered as `h{headingLevel}` with generated `id`.                 |
-| `message` | `message`    | Primary supporting copy. Rendered in a `<div>` so paragraphs and lists are valid.          |
-| `actions` | `actions`    | Optional action controls (e.g. `GhostButton`). Children remain focusable; the root is not. |
+| Slot      | Part element | Contract                                                                                          |
+| --------- | ------------ | ------------------------------------------------------------------------------------------------- |
+| `icon`    | `icon`       | Optional artwork before the title, hidden from assistive technology ([Icon](#inline-alert-icon)). |
+| `title`   | `title`      | Optional short heading. Rendered as `h{headingLevel}` with generated `id`.                        |
+| `message` | `message`    | Primary supporting copy. Rendered in a `<div>` so paragraphs and lists are valid.                 |
+| `actions` | `actions`    | Optional action controls (e.g. `GhostButton`). Children remain focusable; the root is not.        |
 
 A part is rendered whenever its slot is passed, whether or not the slot
 renders anything. Make the slot itself conditional
@@ -215,7 +216,7 @@ hooks:
 
 - class `ghost-inline-alert`
 - `data-part="root"` on the host
-- `data-part="title" | "message" | "actions"` on slot wrappers
+- `data-part="icon" | "title" | "message" | "actions"` on slot wrappers
 - `data-ghost-inline-alert=""` on the root for instance queries
 - no `data-state` at introduction
 - themed: `data-themed` on the root, plus `data-variant` and `data-tone` when
@@ -400,14 +401,13 @@ here, requires compatibility review.
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
-> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
-> approval only. The text above describes what ships today. Where the two differ, this
-> section replaces it once it ships.
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), design approval only. It is
+> implemented. The manual screen reader checks are still open.
 
-| Request                      | Answer                                                                 | Cost                                                                 |
-| ---------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| An icon beside the text      | [Addition](#inline-alert-icon): an `icon` slot                         | About 0.05 kB in `@ghostvue/vue`, 0.1 kB of CSS (estimates, gzipped) |
-| A close button in the corner | [Theme style](#inline-alert-close) for a button the app already writes | About 0.1 kB of CSS gzipped (estimate)                               |
+| Request                      | Answer                                                                 | Cost                                                                       |
+| ---------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| An icon beside the text      | [Addition](#inline-alert-icon): an `icon` slot                         | 0.05 kB in `@ghostvue/vue`; 0.33 kB of CSS with the close button (gzipped) |
+| A close button in the corner | [Theme style](#inline-alert-close) for a button the app already writes | See above                                                                  |
 
 ### Icon {#inline-alert-icon}
 

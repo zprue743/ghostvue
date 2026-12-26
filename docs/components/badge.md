@@ -43,6 +43,7 @@ Visual props exist only on the themed wrapper:
 | `variant` | `'solid' \| 'soft' \| 'outline' \| 'ghost'`                   | `"soft"`    | Visual treatment. The default omits data-variant so CSS can treat a missing hook as soft.                                                                                                                            |
 | `tone`    | `'accent' \| 'neutral' \| 'danger' \| 'success' \| 'warning'` | `"neutral"` | Semantic color intent, independent of variant and not a status vocabulary. success and warning use the status tokens and are Badge-only; Button tones stay accent, neutral, and danger. The default omits data-tone. |
 | `size`    | `'sm' \| 'md'`                                                | `"sm"`      | Compact type and padding. The default omits data-size so CSS can treat a missing hook as sm. Does not use control minimum sizes.                                                                                     |
+| `dot`     | `boolean`                                                     | `false`     | Draws a filled circle in the solid color of the tone instead of a label: 8px for sm, 10px for md. Slot text is hidden visually and still read. variant has no effect. Sets data-dot.                                 |
 
 <!-- @generated docs-api:themes/ghost-badge end -->
 
@@ -73,6 +74,23 @@ Themed badges do not use control minimum sizes. Those minima are touch targets
 and would make table-cell badges too tall. Applications that wrap a badge in a
 control own that control's target size.
 
+## Dots and corner badges {#dots-and-corner-badges}
+
+<GhostExample id="badge/corner" />
+
+`dot` draws a filled circle instead of a label: 8px, or 10px with `size="md"`. It
+always uses the solid color of its `tone`, and `variant` has no effect on it.
+
+A dot says nothing by itself, and its color must not be the only sign. Put the
+words in the slot, where they are read but not shown, or in the name of the
+element the dot belongs to. Use one of the two, not both. A dot with an empty slot
+is decoration.
+
+To put a badge or a dot on the corner of another element, wrap both in the opt-in
+[`corner` layout](../themes/layout.md#corner). In the example above, the button's
+`aria-label` includes the count ("Notifications, 3 unread"), so the badge has
+`aria-hidden="true"` and the number is read once.
+
 ## Icons
 
 Optional decorative icons live in the default slot and opt into theme sizing
@@ -98,7 +116,8 @@ DataTable uses. Keep the strings short.
   handling, or a close affordance.
 - **As a live region.** Do not set `role="status"` on the badge. If a change
   must be announced, put `aria-live` on a container you own.
-- **As the only encoding of status.** A red unlabeled mark is not a badge.
+- **As the only encoding of status.** A red mark needs words, also when it is a
+  [dot](#dots-and-corner-badges).
 
 ## Accessibility and environment behavior
 

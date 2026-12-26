@@ -104,6 +104,37 @@ test.describe('GhostIcon', () => {
     await expect(page.getByRole('img', { name: 'Stopped' })).toBeVisible()
   })
 
+  test('draws a component as large as path data in text and in a button', async ({
+    page,
+  }) => {
+    const preview = await openExample(page, 'icon/sizes')
+    const sizes = (source: string) =>
+      preview
+        .locator(`[data-source="${source}"] .ghost-icon`)
+        .evaluateAll((icons) =>
+          icons.map((icon) => {
+            // Path data is drawn by the root itself, a component inside it.
+            const artwork =
+              icon instanceof SVGElement ? icon : icon.querySelector('svg')
+            if (!artwork) throw new Error('Expected artwork')
+            return [icon, artwork].map((element) => {
+              const { width, height } = element.getBoundingClientRect()
+              return [width, height]
+            })
+          }),
+        )
+    const path = await sizes('path')
+    expect(path).toHaveLength(3)
+    expect(await sizes('component')).toEqual(path)
+    // Small text, large text and the button differ, and none is 24px.
+    const widths = path.map(([root]) => root?.[0])
+    expect(widths[1]).toBeGreaterThan(widths[0] ?? Infinity)
+    expect(widths).not.toContain(24)
+
+    await expect(preview.getByRole('img')).toHaveCount(1)
+    await expect(preview.getByRole('img', { name: 'Saved' })).toBeVisible()
+  })
+
   test('keeps its color in forced colors', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' })
     const preview = await openExample(page, 'icon/in-controls')
@@ -114,7 +145,13 @@ test.describe('GhostIcon', () => {
     expect(stroke).toBe(color)
   })
 
-  for (const id of ['navigation', 'in-controls', 'named', 'headless']) {
+  for (const id of [
+    'navigation',
+    'in-controls',
+    'named',
+    'sizes',
+    'headless',
+  ]) {
     test(`${id} example has no accessibility violations`, async ({ page }) => {
       await openExample(page, `icon/${id}`)
       const results = await new AxeBuilder({ page }).analyze()

@@ -214,6 +214,54 @@ in most browsers, gets the icon.
 There is no cropping. If another tool crops a picture, replace the file in your
 `v-model` array, and the form submits the new one.
 
+## Upload each file {#upload-queue}
+
+<GhostExample id="file-upload/upload-queue" />
+
+`GhostFileUpload` holds the list and sends nothing. This example uploads files as
+soon as they are added, two at a time, and keeps the state of each upload in the
+app. One file can be canceled or tried again, and the others go on.
+
+- **Late answers.** A request can still answer after its file was canceled,
+  removed or tried again. Each try has its own `AbortController`, and the queue
+  drops every report of a try that was aborted.
+- **Announcements.** The line above the list is a `status` region. It changes when
+  a file is done or fails, not with every percent. Each bar has the name of its
+  file.
+- **Focus.** Cancel and Retry are one button, so the focus stays when it changes.
+  When the file is done, the button goes away and **Remove** gets the focus, but
+  only if the button had it.
+
+The `send` function in the example stands in for your request. `fetch` does not
+report upload progress, so use `XMLHttpRequest`:
+
+```ts
+function send(
+  file: File,
+  signal: AbortSignal,
+  onProgress: (percent: number) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    request.upload.onprogress = ({ loaded, total }) => {
+      onProgress(total ? Math.round((loaded / total) * 100) : 0)
+    }
+    request.onload = () => {
+      if (request.status >= 200 && request.status < 300) resolve()
+      else reject(new Error(`Upload failed: ${request.status}`))
+    }
+    request.onerror = () => reject(new Error('Upload failed'))
+    request.onabort = () => reject(new Error('Upload canceled'))
+    signal.addEventListener('abort', () => request.abort())
+    request.open('POST', '/api/uploads')
+    request.setRequestHeader('X-File-Name', encodeURIComponent(file.name))
+    request.send(file)
+  })
+}
+```
+
+Leave out `name` in such a form, or a submit sends every file a second time.
+
 ## GhostField
 
 Spread `GhostFieldControl` slot props onto `GhostFileUpload`, as the

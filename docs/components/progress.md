@@ -142,6 +142,50 @@ You can also import the stylesheet and wrap unstyled progress bars in
 `.ghost-theme` when you want a region of headless components to pick up the
 defaults. See the [default theme guide](../themes/default.md).
 
+## Ring {#ring}
+
+<GhostExample id="progress/ring" />
+
+Import the opt-in stylesheet after your theme and set `data-shape="ring"`:
+
+```ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/progress-ring.css'
+```
+
+```vue
+<GhostProgress
+  v-slot="{ percent }"
+  data-shape="ring"
+  size="lg"
+  :value="uploaded"
+  :max="total"
+  label="Uploading photos"
+  :value-text="`${uploaded} of ${total} photos`"
+>
+  {{ percent === null ? '' : `${Math.round(percent)}%` }}
+</GhostProgress>
+```
+
+It is the same component, so the role, the name and the value are those of the
+bar. Without the stylesheet, the attribute does nothing and the bar is shown.
+
+- **Size.** `size` sets the diameter, 32px, 48px or 72px, and the thickness of the
+  bar. `--ghost-progress-ring-size` sets another diameter.
+- **Text in the middle.** The default slot gets `percent`, `value` and `max`, and
+  `percent` and `value` are `null` while the value is unknown. The text is hidden
+  from assistive technology, which reads `valueText`, so say the same in both. It
+  needs `size="md"` or `lg` to be readable. A bar is too thin for the slot: put its
+  text beside it.
+- **Unknown value.** A quarter of the ring turns. Under
+  `prefers-reduced-motion: reduce`, the ring is full and pulses.
+- **Direction.** The ring starts at the top and fills clockwise, also in
+  right-to-left pages.
+- `tone` works as on the bar. `active` has no effect.
+
+To draw a shape of your own, read `--ghost-progress-value` on the root. It is the
+share of the range from `0` to `1`, and it is absent while the value is unknown.
+
 ## Progress vs Spinner vs Skeleton
 
 | Need                                     | Primitive       |
@@ -287,7 +331,9 @@ Select on these attributes instead of element structure. They are stable public 
 | --------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `GhostProgress` | `data-part="root"`           | The progressbar div. data-state=indeterminate is present only while the value is unknown.                                     |
 | `GhostProgress` | `data-part="indicator"`      | The fill. Determinate width is an inline inline-size percentage so headless consumers get a functional bar without the theme. |
+| `GhostProgress` | `data-part="value"`          | The span around the default slot. Rendered only when the slot is used; always aria-hidden.                                    |
 | `GhostProgress` | `data-state="indeterminate"` | Value is omitted, null, or non-finite. aria-valuenow and aria-valuetext are omitted.                                          |
+| `GhostProgress` | `--ghost-progress-value`     | Set on the root by the component: the share of the range, from 0 to 1. Absent while the value is unknown.                     |
 
 <!-- @generated docs-api:styling/ghost-progress end -->
 
@@ -304,8 +350,12 @@ Select on these attributes instead of element structure. They are stable public 
 | `value`     | `null \| number` | —       | Current progress in the same unit as max. Omit or pass null for the indeterminate fallback. Non-finite numbers are treated as unknown. Finite values are clamped to [0, max]. |
 | `valueText` | `string`         | —       | Accessible value text (aria-valuetext) for determinate instances. When omitted, the default is the rounded percent. Ignored while indeterminate.                              |
 
+| Slot      | Slot props                                                        | Description                                                                                                                                                                                                       |
+| --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | `max: number`, `percent: null \| number`, `value: null \| number` | Text for shapes with room for it, such as a ring. Rendered in data-part=value only when used, and hidden from assistive technology, which reads valueText. percent and value are null while the value is unknown. |
+
 <!-- @generated docs-api:vue/ghost-progress end -->
 
 Native attributes and listeners fall through to the progressbar root. There is
-no default slot, no v-model, and no exposed ref. The fill is
-`data-part="indicator"`, not a Vue slot.
+no v-model and no exposed ref. The fill is `data-part="indicator"`, not a Vue
+slot. The default slot is for [shapes with room for text](#ring).

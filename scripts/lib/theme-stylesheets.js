@@ -5,7 +5,9 @@
  * one palette, `base.css`, and the recipes of the components it uses. Some
  * recipes build on others: the date picker renders a calendar. The primitives
  * registry says so in `themesCssRequires`, and the themes manifest collection
- * publishes it as `palettes` and `recipes`.
+ * publishes it as `palettes` and `recipes`. An opt-in recipe that restyles the
+ * component of another recipe, such as the progress ring, names that recipe in
+ * `themesCssVariants`. It then requires it and belongs to the same family.
  *
  * tests/integration/theme-stylesheets.test.ts mounts every example and compares
  * the records with the stylesheets that style what each component renders.
@@ -31,7 +33,13 @@ const specifierOf = (file) => `${PACKAGE}/recipes/${slugOf(file)}.css`
  * @param {import('./theme-stylesheets.d.ts').RecipeSource} source
  * @returns {import('./theme-stylesheets.d.ts').RecipeRecords}
  */
-export function buildRecipeRecords({ inDefault, optIn, requires, families }) {
+export function buildRecipeRecords({
+  inDefault,
+  optIn,
+  requires,
+  variants = {},
+  families,
+}) {
   const files = [...inDefault, ...optIn]
   const known = new Set(files)
   const included = new Set(inDefault)
@@ -40,6 +48,11 @@ export function buildRecipeRecords({ inDefault, optIn, requires, families }) {
 
   for (const file of Object.keys(requires)) {
     if (!known.has(file)) violations.push(`${file} is not a recipe.`)
+  }
+  for (const file of Object.keys(variants)) {
+    if (!optIn.includes(file)) {
+      violations.push(`${file} is a variant, but not an opt-in recipe.`)
+    }
   }
 
   /**
@@ -63,7 +76,11 @@ export function buildRecipeRecords({ inDefault, optIn, requires, families }) {
       return needs
     }
     visiting.add(file)
-    const direct = (requires[file] ?? []).filter(({ recipe }) => {
+    const original = variants[file]
+    const direct = [
+      ...(original === undefined ? [] : [{ recipe: original }]),
+      ...(requires[file] ?? []),
+    ].filter(({ recipe }) => {
       if (known.has(recipe)) return true
       violations.push(`${file} requires ${recipe}, which is not a recipe.`)
       return false
@@ -90,7 +107,8 @@ export function buildRecipeRecords({ inDefault, optIn, requires, families }) {
 
   const order = [...resolved.keys()]
   const recipes = order.flatMap((file) => {
-    const family = families.get(slugOf(file))
+    const styled = variants[file] ?? file
+    const family = families.get(slugOf(styled))
     if (family === undefined) {
       if (!UTILITY_RECIPES.has(file)) {
         violations.push(
@@ -106,7 +124,8 @@ export function buildRecipeRecords({ inDefault, optIn, requires, families }) {
         family,
         includedInDefault: included.has(file),
         // An opt-in recipe styles headless parts, which bring no theme scope.
-        scope: /** @type {const} */ (included.has(file) ? 'self' : 'host'),
+        // A variant styles the same component as the recipe it restyles.
+        scope: /** @type {const} */ (included.has(styled) ? 'self' : 'host'),
         requires: [
           { specifier: BASE },
           ...order
@@ -157,6 +176,7 @@ export async function readThemeStylesheets(repositoryRoot) {
     inDefault: registry.themesCssImports,
     optIn: registry.themesOptInCssRecipes,
     requires: registry.themesCssRequires,
+    variants: registry.themesCssVariants,
     families: new Map(families),
   })
   return {

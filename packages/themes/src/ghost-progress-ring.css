@@ -1,0 +1,130 @@
+/*
+ * Opt-in ring for GhostProgress, published as
+ * `@ghostvue/themes/recipes/progress-ring.css`
+ * (docs/components/progress-spec.md#progress-ring). It is listed in
+ * `themesOptInCssRecipes`, so `default.css` does not load it, and
+ * `data-shape="ring"` shows the plain bar until an app imports this file.
+ *
+ * It reads the colors and the thickness that ghost-progress.css resolves for
+ * the tone, the size and forced colors, so a ring matches the bar. Everything
+ * else about the bar is replaced here. `[data-shape='ring']` therefore stays
+ * outside `:where()`: both files are in the same layer, and with equal
+ * specificity the order of the imports would decide between them.
+ *
+ * Input property: --ghost-progress-ring-size, the diameter.
+ */
+@layer ghostvue-theme {
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-progress
+  )[data-shape='ring'] {
+    --_ghost-progress-diameter: 3rem;
+
+    background: none;
+    block-size: var(
+      --ghost-progress-ring-size,
+      var(--_ghost-progress-diameter)
+    );
+    display: inline-grid;
+    flex: none;
+    inline-size: var(
+      --ghost-progress-ring-size,
+      var(--_ghost-progress-diameter)
+    );
+    overflow: visible;
+    place-items: center;
+    vertical-align: middle;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-progress[data-size='sm']
+  )[data-shape='ring'] {
+    --_ghost-progress-diameter: 2rem;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-progress[data-size='lg']
+  )[data-shape='ring'] {
+    --_ghost-progress-diameter: 4.5rem;
+  }
+
+  /*
+   * A conic gradient starts at the top and runs clockwise in both writing
+   * directions. The mask cuts out the middle. `min-inline-size` beats the inline
+   * width that the component sets for a bar.
+   */
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-progress
+    )[data-shape='ring']
+    > [data-part='indicator'] {
+    animation: none;
+    background: conic-gradient(
+      var(--_ghost-progress-fill)
+        calc(var(--ghost-progress-value, 0.25) * 1turn),
+      var(--_ghost-progress-track) 0
+    );
+    block-size: 100%;
+    border-radius: 50%;
+    /* Forced colors would drop the gradient; its colors are system colors. */
+    forced-color-adjust: none;
+    grid-area: 1 / 1;
+    mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - var(--_ghost-progress-size) - 0.5px),
+      #000 calc(100% - var(--_ghost-progress-size))
+    );
+    min-inline-size: 100%;
+    transition: none;
+  }
+
+  /* `active` has no effect on a ring. */
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-progress
+    )[data-shape='ring'][data-active]:not([data-state])
+    > [data-part='indicator']::after {
+    content: none;
+  }
+
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-progress
+    )[data-shape='ring']
+    > [data-part='value'] {
+    color: var(--ghost-text-default);
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--ghost-type-size-xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--ghost-type-weight-medium);
+    grid-area: 1 / 1;
+    line-height: 1;
+    text-align: center;
+  }
+
+  /* An unknown value is a quarter that turns. */
+  @media (prefers-reduced-motion: no-preference) {
+    :where(
+        :is(.ghost-theme, .ghost-themed-scope) .ghost-progress
+      )[data-shape='ring'][data-state='indeterminate']
+      > [data-part='indicator'] {
+      animation: ghost-progress-ring-turn var(--ghost-action-spinner-duration)
+        linear infinite;
+    }
+  }
+
+  /*
+   * Under reduced motion it is a full ring. The pulse over it is the band that
+   * ghost-progress.css draws for the bar, cut to the ring by the mask.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    :where(
+        :is(.ghost-theme, .ghost-themed-scope) .ghost-progress
+      )[data-shape='ring'][data-state='indeterminate']
+      > [data-part='indicator'] {
+      background: var(--_ghost-progress-fill);
+    }
+  }
+
+  @keyframes ghost-progress-ring-turn {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+}
