@@ -261,7 +261,7 @@ the untested graph that entry rules out.
 
 ## `@ghostvue/mcp` (GHO-17)
 
-**Approved by Zac, Nov 22, 2026** for implementation. Adopted in
+**Approved by @zprue743, Nov 22, 2026** for implementation. Adopted in
 [GHO-227](https://github.com/zprue743/ghostvue/issues?q=is%3Aissue+GHO-227+in%3Atitle) as exact pins in
 `packages/mcp/package.json` (stdio server, tool registration helper, error
 envelope). Contract and footprint: [GHO-17 MCP first-release contract](../plans/gho-17-mcp-first-release.md)

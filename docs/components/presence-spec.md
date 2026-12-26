@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'Zac approved P1-P6 at 225f9fe09b1bbab8c03d88138c80ebdb171b6e01 and approved the positive transition delay correction and merge after CI in https://github.com/zprue743/ghostvue/pull/488#issuecomment-7241284458.'
+  evidence: '@zprue743 approved P1-P6 at 225f9fe09b1bbab8c03d88138c80ebdb171b6e01 and approved the positive transition delay correction and merge after CI in https://github.com/zprue743/ghostvue/pull/488#issuecomment-7241284458.'
 manifests:
   - packages/vue/manifests/ghost-presence.manifest.json
 sections:
@@ -44,7 +44,7 @@ unresolvedQuestions: []
 
 > [!IMPORTANT]
 > **Status:** Design sign-off recorded for [#412](https://github.com/zprue743/ghostvue/issues/412)
-> (P1–P6 approved as proposed by Zac at `225f9fe09b1bbab8c03d88138c80ebdb171b6e01`,
+> (P1–P6 approved as proposed by @zprue743 at `225f9fe09b1bbab8c03d88138c80ebdb171b6e01`,
 > recorded in PR #488 on 2026-11-28). Specification for `0.2.0` ("Motion and
 > nested menus"), implemented for the first-release hosts by
 > [#417](https://github.com/zprue743/ghostvue/issues/417). Usage guide:
@@ -972,7 +972,7 @@ approved contract:
 
 ## Resolved decisions
 
-Zac authorized design sign-off on **P1–P6 as proposed** at commit
+@zprue743 authorized design sign-off on **P1–P6 as proposed** at commit
 `225f9fe09b1bbab8c03d88138c80ebdb171b6e01` (recorded in PR #488 on 2026-11-28).
 [#417](https://github.com/zprue743/ghostvue/issues/417) remains blocked until the
 revised PR #488 merges to `master`:
@@ -981,7 +981,7 @@ revised PR #488 merges to `master`:
    `useGhostPresence` from `@ghostvue/vue` (matching
    [ADR 0003](../adr/0003-public-component-api-conventions.md)'s
    `Ghost*` / `useGhost*` pair), with the minimal `{ present, disabled }`
-   props/options surface and no imperative JS leave hook props. _Approved by Zac
+   props/options surface and no imperative JS leave hook props. _Approved by @zprue743
    as proposed at `225f9fe0` (PR #488, 2026-11-28)._
 2. **P2 — First-release host scope for `#417`:** Ship `GhostPresence` +
    `useGhostPresence`, the shared `dialog-shared.ts` family (`GhostDialog`,
@@ -989,29 +989,29 @@ revised PR #488 merges to `master`:
    coordinate retention), `GhostPopover`, and `GhostHoverCard` together in
    `#417`; defer menus (`DropdownMenu`, `ContextMenu`, `Menubar`) until
    `#418`/`#419` settle and defer persistent-DOM listboxes (`Select`, `Combobox`)
-   until `#421` settles. _Approved by Zac as proposed at `225f9fe0` (PR #488,
+   until `#421` settles. _Approved by @zprue743 as proposed at `225f9fe0` (PR #488,
    2026-11-28)._
 3. **P3 — `forceMount` prop on overlay content parts:** Omit `forceMount` from
    `GhostDialogContent` / `GhostPopoverContent` in `0.2.0` because built-in
    `useGhostPresence` handles CSS transitions and animations automatically
-   without extra props, keeping the public surface smaller. _Approved by Zac as
+   without extra props, keeping the public surface smaller. _Approved by @zprue743 as
    proposed at `225f9fe0` (PR #488, 2026-11-28)._
 4. **P4 — Exiting surface isolation mechanism:** Apply native HTML `inert`
    (preserving consumer-owned `inert` if already set) plus inline
    `pointer-events: none` on exiting content and `pointer-events: none` on
    exiting modal backdrops, after `useFocusScope` restores focus synchronously
-   at logical close. _Approved by Zac as proposed at `225f9fe0` (PR #488,
+   at logical close. _Approved by @zprue743 as proposed at `225f9fe0` (PR #488,
    2026-11-28)._
 5. **P5 — Floating positioning during exit:** Keep `useFloating` bound to the
    mounted element until physical unmount (`isPresent === false`) so anchored
    overlays keep their coordinates, `data-placement`, and scroll tracking
    during the `120ms` fade, while fast-pathing to immediate unmount if closed
-   before initial `isPositioned` resolved. _Approved by Zac as proposed at
+   before initial `isPositioned` resolved. _Approved by @zprue743 as proposed at
    `225f9fe0` (PR #488, 2026-11-28)._
 6. **P6 — `GhostDrawerContent` exit duration token:** Use
    `var(--ghost-motion-exit-duration)` (`120ms` with accelerate easing) across
    all overlays per [Motion](../themes/motion.md)'s "exits run faster than
-   enters" rule (`250ms` enter -> `120ms` exit). _Approved by Zac as proposed at
+   enters" rule (`250ms` enter -> `120ms` exit). _Approved by @zprue743 as proposed at
    `225f9fe0` (PR #488, 2026-11-28)._
 
 ### Post-approval amendments

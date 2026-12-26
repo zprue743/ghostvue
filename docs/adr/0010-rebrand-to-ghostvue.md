@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-12
-- Decision owners: Zac Pruett
+- Decision owners: @zprue743
 - Supersedes: the `Sl` / `useSl*` prefix rule in
   [ADR 0003](./0003-public-component-api-conventions.md)
 

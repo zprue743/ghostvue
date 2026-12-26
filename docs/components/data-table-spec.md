@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 he approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0). On 2026-12-04 zprue743 approved the query-wide server selection amendment with the proposed option for each of QS1–QS10, recorded in PR #771: https://github.com/zprue743/ghostvue/pull/771; design approval only, no target release yet. On 2026-12-16 zprue743 approved the default expand mark amendment as written, including the `data-part="expand-glyph"` hook and the opt-in `#expandIndicator` preset layout slot; the text merged in PR #754: https://github.com/zprue743/ghostvue/pull/754, and the approval is recorded in PR #882: https://github.com/zprue743/ghostvue/pull/882. Design approval only; not merge approval of any implementation, and no target release is assigned by this approval.'
+  evidence: '@zprue743 approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 @zprue743 approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0). On 2026-12-04 zprue743 approved the query-wide server selection amendment with the proposed option for each of QS1–QS10, recorded in PR #771: https://github.com/zprue743/ghostvue/pull/771; design approval only, no target release yet. On 2026-12-16 zprue743 approved the default expand mark amendment as written, including the `data-part="expand-glyph"` hook and the opt-in `#expandIndicator` preset layout slot; the text merged in PR #754: https://github.com/zprue743/ghostvue/pull/754, and the approval is recorded in PR #882: https://github.com/zprue743/ghostvue/pull/882. Design approval only; not merge approval of any implementation, and no target release is assigned by this approval.'
 manifests:
   - packages/vue/manifests/ghost-data-table.manifest.json
   - packages/vue/manifests/ghost-data-table-preset.manifest.json
@@ -60,7 +60,7 @@ unresolvedQuestions:
 **Option A** (composable + native `GhostTable`; see
 [ADR 0014](../adr/0014-datatable-phase-one-architecture.md), accepted) is the
 phase-one architecture. **`specStatus: approved`** was recorded with the first
-implementation step ([GHO-233](https://linear.app/ghost-vue/issue/GHO-233)); Zac
+implementation step ([GHO-233](https://linear.app/ghost-vue/issue/GHO-233)); @zprue743
 approved in chat on 2026-11-23; recorded in
 [PR #272](https://github.com/zprue743/ghostvue/pull/272).
 
@@ -70,7 +70,7 @@ approved in chat on 2026-11-23; recorded in
 > `@ghostvue/vue` are specified in the
 > [Themed `GhostDataTable` addendum](#themed-ghostdatatable-addendum) below
 > (**decoupled from multi-column sort [#317](https://github.com/zprue743/ghostvue/issues/317)**,
-> which stays deferred to `0.3.0`). Zac recorded approval in
+> which stays deferred to `0.3.0`). @zprue743 recorded approval in
 > [PR #374](https://github.com/zprue743/ghostvue/pull/374).
 
 > **Approved amendment, no target release yet:** an opt-in header control
@@ -111,7 +111,7 @@ approved in chat on 2026-11-23; recorded in
 sortable columns, filters, pagination, row selection, and expandable detail
 rows. It targets teams that already own REST or GraphQL row records and want
 Vue-idiomatic composition without surrendering data ownership or adopting a
-spreadsheet interaction model. **Product goal (Zac):** deliver a DataTable that is
+spreadsheet interaction model. **Product goal (@zprue743):** deliver a DataTable that is
 **better than PrimeVue** — stricter typing, explicit server contracts, and
 superior default behavior — not a behavioral clone with more markup.
 
@@ -279,7 +279,7 @@ for `NaN` and invalid dates, so `sortUndefined` places those like `null`.
 ### Default filtering contract (approved)
 
 Applies when the corresponding `manualFiltering` flag is `false` and the composable
-runs local filtering. Approved by Zac (PR #265, fourth review).
+runs local filtering. Approved by @zprue743 (PR #265, fourth review).
 
 | Rule                                 | Default                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -316,7 +316,7 @@ local pagination applies (server page: typically the processed page slice).
 pages remain in `selectedRowIds`.
 
 **`pageCount` override:** optional. When omitted, `pageCount = max(1, ceil(rowCount / pageSize))`.
-**`pageIndex` clamping** (recorded; see [Decisions recorded](#decisions-recorded-zac-pr-265-review)):
+**`pageIndex` clamping** (recorded; see [Decisions recorded](#decisions-recorded-zprue743-pr-265-review)):
 after any derived `pageCount` change, if `pagination.pageIndex > pageCount`, set
 `pageIndex` to `pageCount`. When **`rowCount === 0`** (query-wide empty, including
 server total), **`pageCount` is 1** and effective **`pagination.pageIndex` is 1**
@@ -794,13 +794,13 @@ All use `useControllableState`.
 
 **Reset rules** (applied before any `stateChange` emit):
 
-| Event                        | Sorting | Filters | Pagination reset                                                                                                                                                                                                                       |
-| ---------------------------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `globalFilter` change        | kept    | updated | **`manualFiltering: true`:** **page → 1** (server refetch). **`manualFiltering: false`:** keep `pageIndex`, then **clamp** (full-local and page-local). **Recorded (Zac):** page-local on server page stays on page 4 without refetch. |
-| `columnFilters` change       | kept    | updated | Same as `globalFilter`.                                                                                                                                                                                                                |
-| `pagination.pageSize` change | kept    | kept    | **page → 1**                                                                                                                                                                                                                           |
-| `data` reference change      | kept    | kept    | **`manualPagination: false`:** keep index, **clamp** (no unconditional reset). **`manualPagination: true`:** keep index when only the page slice was replaced.                                                                         |
-| `sorting` change             | updated | kept    | kept (then clamp if `pageCount` shrinks)                                                                                                                                                                                               |
+| Event                        | Sorting | Filters | Pagination reset                                                                                                                                                                                                                             |
+| ---------------------------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `globalFilter` change        | kept    | updated | **`manualFiltering: true`:** **page → 1** (server refetch). **`manualFiltering: false`:** keep `pageIndex`, then **clamp** (full-local and page-local). **Recorded (@zprue743):** page-local on server page stays on page 4 without refetch. |
+| `columnFilters` change       | kept    | updated | Same as `globalFilter`.                                                                                                                                                                                                                      |
+| `pagination.pageSize` change | kept    | kept    | **page → 1**                                                                                                                                                                                                                                 |
+| `data` reference change      | kept    | kept    | **`manualPagination: false`:** keep index, **clamp** (no unconditional reset). **`manualPagination: true`:** keep index when only the page slice was replaced.                                                                               |
+| `sorting` change             | updated | kept    | kept (then clamp if `pageCount` shrinks)                                                                                                                                                                                                     |
 
 **Selection / expansion** on filter/pagination events: **kept** (pruning rules below).
 
@@ -895,7 +895,7 @@ unchanged.
 **Comparison note (PrimeVue, [PR #269](https://github.com/zprue743/ghostvue/pull/269)):**
 [PrimeVue DataTable](https://primevue.dev/datatable/) header select-all is **page-scoped**
 by default. GhostVue’s **local** rule — all ids in
-**`getPrePaginationRowModel()`** across pages — is **intentional** and matches Zac’s
+**`getPrePaginationRowModel()`** across pages — is **intentional** and matches @zprue743’s
 recorded decision, not Prime’s default.
 
 ### Derived models
@@ -1031,12 +1031,12 @@ function clearFilters(): void {
   responses are rejected by `requestId` (see [Async behavior](#async-behavior)),
   so debouncing reduces traffic but is not the race guard.
 - The library ships **no** debounce option: delay, leading/trailing edge,
-  `Enter`-to-search, and IME handling stay app decisions (Zac, PR #265).
+  `Enter`-to-search, and IME handling stay app decisions (@zprue743, PR #265).
 
 ### Pagination
 
 - Shared **1-based** `pageIndex` with `GhostPagination`.
-- Whenever **`pageIndex > pageCount`**, **clamp** to `pageCount` (Zac approved).
+- Whenever **`pageIndex > pageCount`**, **clamp** to `pageCount` (@zprue743 approved).
 - **`rowCount === 0`:** **`pageCount` 1**, **`pageIndex` 1** (query-wide empty).
 - **`rowCount > 0`** with empty **`getRowModel()`:** keep **`pageIndex`** (page-local
   filter on a server page does not coerce page 1).
@@ -1347,10 +1347,10 @@ the [Themed `GhostDataTable` addendum](#themed-ghostdatatable-addendum).
 
 ## Themed GhostDataTable addendum
 
-**Status** Approved by Zac in [PR #374](https://github.com/zprue743/ghostvue/pull/374).
+**Status** Approved by @zprue743 in [PR #374](https://github.com/zprue743/ghostvue/pull/374).
 Wave 2 implementation is tracked in [#333](https://github.com/zprue743/ghostvue/issues/333).
 
-### Architectural decisions (`2026-11-25` roadmap review, Zac)
+### Architectural decisions (`2026-11-25` roadmap review, @zprue743)
 
 1. **Single-sort scope for `0.1.0` (decoupled from `#317`):** Themed
    `GhostDataTable` ships in `0.1.0` on **today's phase-one single-sort headless
@@ -2047,14 +2047,14 @@ desc → none`) while focus stays on the sort `<button>` and `aria-sort` /
    - Update `docs/components/data-table-spec.md` frontmatter (`packages` adds
      `'@ghostvue/themes'`, `manifests` adds
      `packages/themes/manifests/ghost-data-table*.manifest.json`, and
-     `approval.evidence` records Zac's `#316` approval).
+     `approval.evidence` records @zprue743's `#316` approval).
    - Run `pnpm manifests:write` and `pnpm registries:write`; add themed examples
      in `examples/data-table/` and `packages/vue/registry/data-table.registry.json`;
      document themed usage and preset slots in `docs/components/data-table.md`;
      update only the DataTable row in `docs/roadmap.md`; include minor
      Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
-## Decisions recorded (Zac, PR #265 review)
+## Decisions recorded (@zprue743, PR #265 review)
 
 | Topic                   | Decision                                                                                                                  |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -2069,7 +2069,7 @@ desc → none`) while focus stays on the sort `<button>` and `aria-sort` /
 | Filtering defaults      | Case-insensitive OR global / AND column; clear `''`/`null`/`undefined`; skip `null`/`undefined` cell values in text match |
 | Filter pagination reset | page → 1 only when `manualFiltering: true`; page-local filter keeps page                                                  |
 | Selection pruning       | Auto-prune only when both `manualPagination` and `manualFiltering` are `false` (source `data` change)                     |
-| Full-local filter clamp | Keep `pageIndex`, then clamp to last valid page when filtered count shrinks (Zac, post-rebase)                            |
+| Full-local filter clamp | Keep `pageIndex`, then clamp to last valid page when filtered count shrinks (@zprue743, post-rebase)                      |
 | `pageIndex` clamping    | After `pageCount` changes, clamp when `pageIndex > pageCount`; `rowCount === 0` → page 1                                  |
 | Local `data` refresh    | Clamp `pageIndex` on `data` reference change; do not reset to page 1 unconditionally                                      |
 | Server **Retry**        | Expose **`retry()`** — one `stateChange` with same `query`, new internal `requestId`                                      |
@@ -2098,7 +2098,7 @@ The benchmark thresholds remain informational until CI variance supports promoti
 **Gate status:** Exercise **completed** (throwaway prototype,
 [PR #269](https://github.com/zprue743/ghostvue/pull/269),
 [`prototypes/datatable-primevue/FINDINGS.md`](https://github.com/zprue743/ghostvue/blob/cursor/gho-35-primevue-prototype/prototypes/datatable-primevue/FINDINGS.md)).
-This evidence did **not** auto-approve the spec; Zac approved in chat on
+This evidence did **not** auto-approve the spec; @zprue743 approved in chat on
 2026-11-23 (recorded in [PR #272](https://github.com/zprue743/ghostvue/pull/272))
 to promote it to **`specStatus: approved`**.
 
@@ -2144,13 +2144,13 @@ intent, not production bundle performance.
 | **Approved:** Flat grid keyboard spec (GHO-252)                                                                      | [Data grid spec](/specs/data-grid) (approved); treegrid deferred                      | High       |
 
 Parent **GHO-35** records specification approval at **`specStatus: approved`**
-(Zac approved in chat on 2026-11-23; recorded in
+(@zprue743 approved in chat on 2026-11-23; recorded in
 [PR #272](https://github.com/zprue743/ghostvue/pull/272)).
 
 ## Multi-column sort specification (GHO-250, approved for 0.3.0) {#multi-column-sort-specification-gho-250-proposed-for-0-3-0}
 
 > [!IMPORTANT]
-> **Approved for 0.3.0.** On 2026-11-29, Zac approved all five decisions below
+> **Approved for 0.3.0.** On 2026-11-29, @zprue743 approved all five decisions below
 > and deferred the per-column override. [PR #367](https://github.com/zprue743/ghostvue/pull/367)
 > introduced the proposal for [#317](https://github.com/zprue743/ghostvue/issues/317).
 > The default remains phase-one single-column sorting.

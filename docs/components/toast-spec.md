@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270. The status tone amendment was approved on 2026-12-24 under the 0.8.0 pull request decisions that zprue743 delegated, with the proposed option for both review questions, recorded in PR #996: https://github.com/zprue743/ghostvue/pull/996.'
+  evidence: '@zprue743 approved resolved decisions in chat on 2026-11-22; recorded in PR #270. The status tone amendment was approved on 2026-12-24 under the 0.8.0 pull request decisions that zprue743 delegated, with the proposed option for both review questions, recorded in PR #996: https://github.com/zprue743/ghostvue/pull/996.'
 manifests:
   - packages/vue/manifests/ghost-toast-provider.manifest.json
   - packages/vue/manifests/ghost-toast-viewport.manifest.json
@@ -60,7 +60,7 @@ unresolvedQuestions: []
 **Status:** Approved for [GHO-33](https://linear.app/ghost-vue/issue/GHO-33).
 Implementation PRs must match this spec.
 
-**Approved direction (Zac, 2026-11-17, option A):** provider-scoped state through
+**Approved direction (@zprue743, 2026-11-17, option A):** provider-scoped state through
 `useGhostToast` (canonical `useGhost*` naming); no module-global SSR queue; at
 most three toasts visible with FIFO overflow; ordinary announcements polite;
 assertive live output only for an explicitly urgent message; never steal focus;
@@ -627,30 +627,30 @@ New exports only; no breaking changes. Changeset required when packages publish.
 1. **T1 — Pre-mount `toast()`:** Client queues silently and flushes on viewport
    mount; SSR calls are no-ops with a dev warning (no shared queue/timers on the
    server). **Reason:** Keeps SSR safe without module-global state. _Approved by
-   Zac, Nov 22, 2026._
+   @zprue743, Nov 22, 2026._
 2. **T2 — `announceUpdate`:** Re-announce visible toast text only when
    `GhostToastUpdateOptions.announceUpdate` is `true` (default `false`). **Reason:**
-   Avoids noisy live regions on routine progress updates. _Approved by Zac, Nov
+   Avoids noisy live regions on routine progress updates. _Approved by @zprue743, Nov
    22, 2026._
 3. **T3 — Viewport naming:** Consumer `aria-labelledby` on the viewport passes
    through and suppresses the default `aria-label` from provider `label`; no new
    prop. **Reason:** Reuses fallthrough instead of competing label props. _Approved
-   by Zac, Nov 22, 2026._
+   by @zprue743, Nov 22, 2026._
 4. **T4 — Queue cap:** No waiting-queue cap in v1; dev warning when more than 20
    toasts are waiting; reusing an `id` merges/updates. **Reason:** Simplicity
-   with a loud dev signal for runaway enqueue. _Approved by Zac, Nov 22, 2026._
+   with a loud dev signal for runaway enqueue. _Approved by @zprue743, Nov 22, 2026._
 5. **T5 — Escape:** `Escape` on a focused toast dismisses only that toast,
    stops propagation so dialogs behind stay open, and restores focus to the
    element focused before the user entered the toast region (same for Close
    removing a focused toast). **Reason:** Matches non-modal dismiss without
-   breaking modal stacks. _Approved by Zac, Nov 22, 2026._
+   breaking modal stacks. _Approved by @zprue743, Nov 22, 2026._
 6. **T6 — Themed v1:** Themed toast ships in the same release as headless, as two
    PRs (headless first). **Reason:** Consumers get one release boundary while
-   keeping review slices small. _Approved by Zac, Nov 22, 2026._
+   keeping review slices small. _Approved by @zprue743, Nov 22, 2026._
 7. **T7 — Motion:** No animation in headless; themed adds enter-only animation
    via motion tokens with `prefers-reduced-motion` off; in-place updates keep the
    key so animation does not replay. **Reason:** Motion stays in the styled layer.
-   _Approved by Zac, Nov 22, 2026._ "Enter-only" was replaced on 2026-12-25 by
+   _Approved by @zprue743, Nov 22, 2026._ "Enter-only" was replaced on 2026-12-25 by
    [Exit motion](#toast-exit).
 
 ## Status tone amendment (approved) {#toast-status-tone-amendment}
