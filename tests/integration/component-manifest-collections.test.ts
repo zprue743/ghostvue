@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import Ajv2020 from 'ajv/dist/2020'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   COLLECTION_EXPORT,
@@ -31,6 +31,11 @@ import {
 } from '../../scripts/lib/component-manifest-collections.js'
 import { readThemeStylesheets } from '../../scripts/lib/theme-stylesheets.js'
 import { workspacePackages } from '../../scripts/workspace-packages.mjs'
+
+vi.mock('typescript', async (importOriginal) => {
+  const { shareSourceFiles } = await import('../support/shared-source-files')
+  return shareSourceFiles(await importOriginal())
+})
 
 const repositoryRoot = process.cwd()
 

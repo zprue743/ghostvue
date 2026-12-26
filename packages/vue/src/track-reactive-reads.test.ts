@@ -1,3 +1,5 @@
+/** @vitest-environment node */
+
 import { computed, ref, shallowRef } from 'vue'
 import { describe, expect, it } from 'vitest'
 
