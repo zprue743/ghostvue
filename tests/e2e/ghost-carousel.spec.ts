@@ -235,17 +235,43 @@ test.describe('GhostCarousel @component:GhostCarousel', () => {
 test.describe('GhostCarousel autoplay @component:GhostCarousel', () => {
   const DURATION = 7000
 
-  /**
-   * The example with a clock that the test moves. Slides scroll in real time, so
-   * wait with `expectSlide` after each advance: a timer that runs before the end
-   * of the scroll takes the rest of it for the user's, which stops autoplay.
-   */
+  /** The example with a clock that the test moves. */
   async function open(page: Page, url: string): Promise<Locator> {
     await page.clock.install()
     const preview = await waitForExamplePreview(page, url, AUTOPLAY)
-    // Shorter than one slide, so that this jump does not advance.
+    // Shorter than one slide. A longer jump advances and runs the timers of that
+    // scroll at once, and then nothing can finish it while the clock stands still.
     await page.clock.pauseAt(new Date(Date.now() + 1000))
+    await expectRest(preview, await currentOf(preview))
     return preview
+  }
+
+  /**
+   * Waits until the scroll to this slide is over. It takes real time: running the
+   * clock on meanwhile ends the carousel's wait for it, and what is left of the
+   * scroll then counts as a swipe, which stops autoplay.
+   */
+  async function expectRest(preview: Locator, index: number): Promise<void> {
+    await expectSlide(preview, index)
+    let last: number | undefined
+    await expect
+      .poll(
+        async () => {
+          const previous = last
+          last = await preview
+            .locator('[data-part=viewport]')
+            .evaluate((element) => element.scrollLeft)
+          return last === previous
+        },
+        { intervals: [100] },
+      )
+      .toBe(true)
+  }
+
+  /** Runs the clock until the next slide, which then comes to rest. */
+  async function expectNext(preview: Locator, from: number): Promise<void> {
+    await preview.page().clock.runFor(DURATION)
+    await expectRest(preview, (from + 1) % 3)
   }
 
   const currentOf = async (preview: Locator): Promise<number> =>
@@ -260,8 +286,7 @@ test.describe('GhostCarousel autoplay @component:GhostCarousel', () => {
     const carousel = preview.getByRole('region')
     await expect(button(preview, 'Pause slides')).toBeVisible()
     const start = await currentOf(preview)
-    await page.clock.runFor(DURATION)
-    await expectSlide(preview, (start + 1) % 3)
+    await expectNext(preview, start)
     expect((await read(preview)).status).toBe('')
 
     await carousel.hover()
@@ -270,8 +295,7 @@ test.describe('GhostCarousel autoplay @component:GhostCarousel', () => {
     expect(await currentOf(preview)).toBe(hovered)
     await expect(button(preview, 'Pause slides')).toBeVisible()
     await page.mouse.move(0, 0)
-    await page.clock.runFor(DURATION)
-    await expectSlide(preview, (hovered + 1) % 3)
+    await expectNext(preview, hovered)
 
     // Tab enters at the first control, which then says Play.
     await page.getByRole('link', { name: 'All examples' }).focus()
@@ -282,8 +306,7 @@ test.describe('GhostCarousel autoplay @component:GhostCarousel', () => {
     expect(await currentOf(preview)).toBe(stopped)
     await page.keyboard.press('Enter')
     await expect(button(preview, 'Pause slides')).toBeFocused()
-    await page.clock.runFor(DURATION)
-    await expectSlide(preview, (stopped + 1) % 3)
+    await expectNext(preview, stopped)
     // Focus that goes on into the carousel stops it again.
     await page.keyboard.press('Tab')
     await expect(button(preview, 'Play slides')).toBeVisible()
@@ -304,8 +327,7 @@ test.describe('GhostCarousel autoplay @component:GhostCarousel', () => {
       await button(preview, 'Play slides').click()
       await expect(button(preview, 'Pause slides')).toBeVisible()
       await page.mouse.move(0, 0)
-      await page.clock.runFor(DURATION)
-      await expectSlide(preview, (paused + 1) % 3)
+      await expectNext(preview, paused)
     }
   })
 
