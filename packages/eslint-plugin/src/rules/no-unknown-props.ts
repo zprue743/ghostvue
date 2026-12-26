@@ -4,6 +4,13 @@ import {
   componentDocsUrl,
   lookupComponentContract,
 } from '../component-index.js'
+import {
+  closestName,
+  didYouMean,
+  importThemedFix,
+  renameAttributeSuggestion,
+  writtenLike,
+} from '../corrections.js'
 import { defaultHostContract, resolveHost } from '../host.js'
 import {
   camelize,
@@ -11,6 +18,7 @@ import {
   isKnownElement,
 } from '../native-attributes.js'
 import {
+  boundPropName,
   createGhostTemplateVisitor,
   formatNames,
   staticAttributeName,
@@ -35,14 +43,17 @@ export const noUnknownProps: Rule.RuleModule = {
       recommended: true,
       url: ruleDocsUrl('no-unknown-props'),
     },
+    hasSuggestions: true,
     schema: [],
     messages: {
       unknownProp:
-        "'{{name}}' is not a prop of {{component}} from {{packageName}} and is not a native, ARIA, or data attribute. Declared props: {{props}}. See {{docs}}",
+        "'{{name}}' is not a prop of {{component}} from {{packageName}} and is not a native, ARIA, or data attribute.{{hint}} Declared props: {{props}}. See {{docs}}",
       wrongElement:
         "'{{name}}' is not a prop of {{component}} from {{packageName}}, and the <{{element}}> it renders has no '{{name}}' attribute. Declared props: {{props}}. See {{docs}}",
       themedOnlyProp:
         "'{{name}}' is not a prop of {{component}} from {{packageName}}, but {{component}} from @ghostvue/themes has it. Import the themed component, or remove '{{name}}'. See {{docs}}",
+      rename: "Replace '{{written}}' with '{{name}}'.",
+      importThemed: 'Import {{component}} from @ghostvue/themes.',
     },
   },
   create(context) {
@@ -61,7 +72,9 @@ export const noUnknownProps: Rule.RuleModule = {
         component.packageName === '@ghostvue/vue'
           ? lookupComponentContract('@ghostvue/themes', component.name)?.props
           : undefined
-      for (const attribute of element.startTag.attributes) {
+      const { attributes } = element.startTag
+      const written = new Set(attributes.map(boundPropName))
+      for (const attribute of attributes) {
         const name = staticAttributeName(attribute)
         if (name === undefined) continue
 
@@ -69,15 +82,36 @@ export const noUnknownProps: Rule.RuleModule = {
         if (props.has(name) || props.has(camelize(name))) continue
         if (isAllowedNonPropAttribute(name, rendered)) continue
 
+        const messageId = themedProps?.includes(camelize(name))
+          ? 'themedOnlyProp'
+          : rendered && isAllowedNonPropAttribute(name)
+            ? 'wrongElement'
+            : 'unknownProp'
+        const closest =
+          messageId === 'unknownProp' ? closestName(name, props) : undefined
+        const meant =
+          closest === undefined || written.has(closest)
+            ? undefined
+            : writtenLike(name, closest)
+        const importThemed =
+          messageId === 'themedOnlyProp' && component.imported
+            ? importThemedFix(context, component.imported)
+            : undefined
         context.report({
           loc: attribute.key.loc,
-          messageId: themedProps?.includes(camelize(name))
-            ? 'themedOnlyProp'
-            : rendered && isAllowedNonPropAttribute(name)
-              ? 'wrongElement'
-              : 'unknownProp',
+          messageId,
+          suggest: importThemed
+            ? [
+                {
+                  messageId: 'importThemed',
+                  data: { component: component.name },
+                  fix: importThemed,
+                },
+              ]
+            : renameAttributeSuggestion(attribute, name, meant),
           data: {
             name,
+            hint: didYouMean(meant),
             element: rendered ?? '',
             component: component.name,
             packageName: component.packageName,

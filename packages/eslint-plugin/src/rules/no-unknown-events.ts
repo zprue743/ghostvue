@@ -1,6 +1,12 @@
 import type { Rule } from 'eslint'
 
 import { componentDocsUrl } from '../component-index.js'
+import {
+  closestName,
+  didYouMean,
+  renameSuggestion,
+  writtenLike,
+} from '../corrections.js'
 import { defaultHostContract, resolveHost } from '../host.js'
 import { camelize } from '../native-attributes.js'
 import { isNativeEvent } from '../native-events.js'
@@ -32,12 +38,15 @@ export const noUnknownEvents: Rule.RuleModule = {
       recommended: true,
       url: ruleDocsUrl('no-unknown-events'),
     },
+    fixable: 'code',
+    hasSuggestions: true,
     schema: [],
     messages: {
       unknownEvent:
-        "{{component}} from {{packageName}} does not emit '{{name}}', and it is not a native event. Declared events: {{events}}. See {{docs}}",
+        "{{component}} from {{packageName}} does not emit '{{name}}', and it is not a native event.{{hint}} Declared events: {{events}}. See {{docs}}",
       nativeEventCase:
         "'{{name}}' never fires, because native event names are lowercase. Listen for '{{native}}'.",
+      rename: "Replace '{{written}}' with '{{name}}'.",
     },
   },
   create(context) {
@@ -54,7 +63,15 @@ export const noUnknownEvents: Rule.RuleModule = {
         ...(defaultHostContract(component)?.events ?? []),
       ]
       const declared = new Set(events.map(camelize))
-      for (const attribute of element.startTag.attributes) {
+      const { attributes } = element.startTag
+      const listened = new Set(
+        attributes.map((attribute) =>
+          attribute.directive && attribute.key.name.name === 'on'
+            ? camelize(staticArgument(attribute) ?? '')
+            : '',
+        ),
+      )
+      for (const attribute of attributes) {
         if (!attribute.directive || attribute.key.name.name !== 'on') continue
         const name = staticArgument(attribute)
         if (typeof name !== 'string') continue
@@ -63,18 +80,31 @@ export const noUnknownEvents: Rule.RuleModule = {
         if (isNativeEvent(name) || VNODE_HOOK.test(name)) continue
 
         const native = name.replaceAll('-', '').toLowerCase()
+        const range = attribute.key.argument?.range
         if (isNativeEvent(native)) {
           context.report({
             loc: attribute.key.loc,
             messageId: 'nativeEventCase',
             data: { name, native },
+            // Never two listeners for one event: which one stays is a choice.
+            fix:
+              range && !listened.has(native)
+                ? (fixer) => fixer.replaceTextRange(range, native)
+                : null,
           })
           continue
         }
+        const closest = closestName(name, events)
+        const meant =
+          closest === undefined || listened.has(camelize(closest))
+            ? undefined
+            : writtenLike(name, closest)
         context.report({
           loc: attribute.key.loc,
           messageId: 'unknownEvent',
+          suggest: renameSuggestion(range, name, meant),
           data: {
+            hint: didYouMean(meant),
             name,
             component: component.name,
             packageName: component.packageName,
