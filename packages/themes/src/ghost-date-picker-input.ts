@@ -8,6 +8,9 @@ import {
 
 import type { GhostThemedComponent } from './themed-component'
 
+/** Visual size. Omitting it selects `md`. The trigger takes its own `size`. */
+export type GhostDatePickerInputSize = 'sm' | 'md' | 'lg'
+
 const GhostDatePickerInputComponent = defineComponent({
   name: 'GhostDatePickerInput',
   inheritAttrs: false,
@@ -19,6 +22,12 @@ const GhostDatePickerInputComponent = defineComponent({
     disabled: { type: Boolean, default: false },
     invalid: { type: Boolean, default: false },
     required: { type: Boolean, default: false },
+    size: { type: String as PropType<GhostDatePickerInputSize>, default: 'md' },
+    /**
+     * Take the width that is left in the container, instead of the width of a
+     * date.
+     */
+    block: { type: Boolean, default: false },
   },
   setup(props, { attrs, expose }) {
     const inner = ref<GhostDatePickerInputExposed | null>(null)
@@ -44,6 +53,9 @@ const GhostDatePickerInputComponent = defineComponent({
         invalid: props.invalid,
         required: props.required,
         'data-themed': '',
+        // CSS treats missing attributes as the defaults (md).
+        'data-size': props.size === 'md' ? undefined : props.size,
+        'data-block': props.block ? '' : undefined,
       })
   },
 })

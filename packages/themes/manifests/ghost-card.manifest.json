@@ -89,6 +89,27 @@
     "cssProperties": [],
     "attributes": [
       {
+        "name": "data-elevation",
+        "values": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "description": "Set by the app on the root: background, border and shadow of that elevation instead of the card's own."
+      },
+      {
+        "name": "data-material",
+        "values": [
+          "solid",
+          "glass",
+          "grain"
+        ],
+        "description": "Set by the app on the root: replaces the background, and for glass the border. The card keeps its shadow."
+      },
+      {
         "name": "data-interactive",
         "values": [
           "spotlight"
@@ -114,7 +135,8 @@
   },
   "examples": [
     "card/project-summary",
-    "card/themed"
+    "card/themed",
+    "card/surfaces"
   ],
   "spec": {
     "path": "docs/components/card-spec.md",

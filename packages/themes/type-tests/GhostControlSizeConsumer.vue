@@ -3,6 +3,9 @@ import {
   GhostCombobox,
   GhostComboboxInput,
   GhostComboboxTrigger,
+  GhostDatePicker,
+  GhostDatePickerInput,
+  GhostDatePickerTrigger,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
   GhostSelect,
@@ -11,23 +14,37 @@ import {
   GhostTabs,
   GhostTabsList,
   GhostTabsTrigger,
+  GhostTagsInput,
+  GhostTimePicker,
+  GhostTimePickerInput,
+  GhostTimePickerTrigger,
   GhostToggleGroup,
   GhostToggleGroupItem,
   type GhostButtonSize,
   type GhostComboboxSize,
+  type GhostDatePickerInputSize,
+  type GhostDatePickerTriggerSize,
   type GhostSegmentedControlSize,
   type GhostSelectTriggerSize,
   type GhostTabsListSize,
+  type GhostTagsInputSize,
+  type GhostTimePickerInputSize,
+  type GhostTimePickerTriggerSize,
   type GhostToggleGroupSize,
 } from '../src/components'
 
-// All five unions match GhostButtonSize, so one toolbar size binds to each.
+// Every union matches GhostButtonSize, so one toolbar size binds to each.
 const toolbarSize: GhostButtonSize = 'sm'
 const segmentedSize: GhostSegmentedControlSize = toolbarSize
 const toggleSize: GhostToggleGroupSize = toolbarSize
 const tabsSize: GhostTabsListSize = toolbarSize
 const selectSize: GhostSelectTriggerSize = toolbarSize
 const comboboxSize: GhostComboboxSize = toolbarSize
+const dateInputSize: GhostDatePickerInputSize = toolbarSize
+const dateTriggerSize: GhostDatePickerTriggerSize = toolbarSize
+const timeInputSize: GhostTimePickerInputSize = toolbarSize
+const timeTriggerSize: GhostTimePickerTriggerSize = toolbarSize
+const tagsSize: GhostTagsInputSize = toolbarSize
 </script>
 
 <template>
@@ -67,4 +84,26 @@ const comboboxSize: GhostComboboxSize = toolbarSize
     <!-- @vue-expect-error `size` accepts only 'sm', 'md' or 'lg'. -->
     <GhostComboboxTrigger size="xl" aria-label="Show owners" />
   </GhostCombobox>
+
+  <GhostDatePicker>
+    <GhostDatePickerInput :size="dateInputSize" block aria-label="Due date" />
+    <GhostDatePickerTrigger :size="dateTriggerSize" />
+    <!-- @vue-expect-error `size` accepts only 'sm', 'md' or 'lg'. -->
+    <GhostDatePickerInput size="xl" aria-label="Due date" />
+    <!-- @vue-expect-error The native width in characters is not a size. -->
+    <GhostDatePickerInput :size="20" aria-label="Due date" />
+    <!-- @vue-expect-error `size` accepts only 'sm', 'md' or 'lg'. -->
+    <GhostDatePickerTrigger size="xl" />
+  </GhostDatePicker>
+
+  <GhostTimePicker>
+    <GhostTimePickerInput :size="timeInputSize" aria-label="Start time" />
+    <GhostTimePickerTrigger :size="timeTriggerSize" aria-label="Show times" />
+    <!-- @vue-expect-error `size` accepts only 'sm', 'md' or 'lg'. -->
+    <GhostTimePickerTrigger size="xl" aria-label="Show times" />
+  </GhostTimePicker>
+
+  <GhostTagsInput :size="tagsSize" aria-label="Labels" />
+  <!-- @vue-expect-error `size` accepts only 'sm', 'md' or 'lg'. -->
+  <GhostTagsInput size="xl" aria-label="Labels" />
 </template>

@@ -1,6 +1,6 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/tags-input.css": 800,
+    "@ghostvue/themes/recipes/tags-input.css": 900,
     "@ghostvue/themes:GhostTagsInput": 4400,
     "@ghostvue/vue:GhostTagsInput": 4200
   },

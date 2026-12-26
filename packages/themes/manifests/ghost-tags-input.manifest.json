@@ -79,6 +79,14 @@
       "required": false,
       "description": "Requires a committed tag while editable.",
       "deprecated": false
+    },
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Control size. The default omits data-size so CSS can treat a missing hook as md.",
+      "deprecated": false
     }
   ],
   "models": [
@@ -159,7 +167,17 @@
         "description": "The consumer marked the field invalid."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-size",
+        "values": [
+          "sm",
+          "lg"
+        ],
+        "description": "Control size on the root. Absent for the default md size."
+      }
+    ]
   },
   "accessibility": {
     "role": "textbox",
