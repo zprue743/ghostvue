@@ -35,6 +35,7 @@ interface ThemedTreeProps<
   // The explicit boolean lets a bare `allow-deselect` attribute select
   // `Deselect = true`, as on the headless root.
   allowDeselect?: Deselect & boolean
+  checkable?: boolean
   expandOnClick?: boolean
   loop?: boolean
   dir?: GhostTreeDirection | undefined
@@ -77,6 +78,7 @@ const propOptions = {
     default: () => [],
   },
   allowDeselect: { type: Boolean, default: false },
+  checkable: { type: Boolean, default: false },
   expandOnClick: { type: Boolean, default: true },
   loop: { type: Boolean, default: false },
   dir: {

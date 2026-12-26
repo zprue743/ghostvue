@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostSelectTriggerElement = 'button'"
+>
 import {
   computed,
   inject,
@@ -8,7 +12,7 @@ import {
   watch,
 } from 'vue'
 
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostSelectContextKey,
   ghostSelectListboxId,
@@ -21,18 +25,14 @@ import { invokeAttrHandler } from './invoke-attr-handler'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(
-  defineProps<
-    {
-      as?: GhostSelectTriggerElement
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
-  >(),
+// eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+const { as = 'button', disabled = false } = defineProps<
   {
-    as: 'button',
-    disabled: false,
-  },
-)
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostSelectTriggerElement
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'button', 'as' | 'disabled'>
+>()
 
 const injected = inject(ghostSelectContextKey)
 if (!injected) {
@@ -44,11 +44,9 @@ const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 
 const element = computed(() => resolveSelectHtmlElement(hostRef.value))
-const isNativeButtonTag = computed(() => props.as === 'button')
-const isComponentHost = computed(() => typeof props.as !== 'string')
-const isEffectivelyDisabled = computed(
-  () => props.disabled || context.disabled.value,
-)
+const isNativeButtonTag = computed(() => as === 'button')
+const isComponentHost = computed(() => typeof as !== 'string')
+const isEffectivelyDisabled = computed(() => disabled || context.disabled.value)
 
 const triggerId = computed(() => {
   const custom = attrs['id']

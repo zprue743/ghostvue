@@ -10,10 +10,17 @@
     "family": "combobox",
     "root": "GhostCombobox"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostComboboxTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostComboboxTriggerElement",
+      "type": "GhostComboboxTriggerElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Element or component to render.",

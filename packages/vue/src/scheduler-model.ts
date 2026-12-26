@@ -977,6 +977,50 @@ export function snapDragStart(
 }
 
 /**
+ * The span drawn between two instants, in epoch milliseconds and in either
+ * order (spec "Drawing a new event"): from the last snap target at or before
+ * the earlier one to the first at or after the later one. The ends of the
+ * range are targets too, so a span always exists and lies inside the range.
+ * Two instants on the same target give the step after it, or before it at
+ * `range.end`. `undefined` for an invalid range.
+ */
+export function drawnSpan(
+  layout: SchedulerLayout<SchedulerEvent>,
+  fromMs: number,
+  toMs: number,
+  snapMinutes: number,
+  timeZone: string,
+): { readonly startMs: number; readonly endMs: number } | undefined {
+  if (!layout.validRange) return undefined
+  const clamp = (value: number) =>
+    Math.min(layout.endMs, Math.max(layout.startMs, value))
+  // The targets around one instant, in order, with the ends of the range.
+  const near = (value: number) => {
+    const from = Math.max(layout.startMs, value - SNAP_MARGIN)
+    const to = Math.min(layout.endMs, value + SNAP_MARGIN)
+    const changes = layout.clockChanges.filter((change) => {
+      const at = instantMs(change.at)
+      return at > from && at < to
+    })
+    return [
+      layout.startMs,
+      ...wallClockInstants(from, to, snapMinutes, changes, timeZone),
+      layout.endMs,
+    ]
+  }
+  const earlier = clamp(Math.min(fromMs, toMs))
+  const later = clamp(Math.max(fromMs, toMs))
+  let startMs = layout.startMs
+  for (const target of near(earlier)) {
+    if (target <= earlier && target < layout.endMs) startMs = target
+  }
+  const endMs =
+    near(later).find((target) => target >= later && target > startMs) ??
+    layout.endMs
+  return { startMs, endMs }
+}
+
+/**
  * Whether an event's end is inside the range, so its end edge can be dragged
  * (spec "Changing the length"): after `range.start` and not after
  * `range.end`.

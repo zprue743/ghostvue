@@ -13,8 +13,15 @@ const GhostNavigationShellPanelComponent = defineComponent({
   name: 'GhostNavigationShellPanel',
   inheritAttrs: false,
   props: {
-    label: { type: String, default: 'Main navigation' },
-    closeLabel: { type: String, default: 'Close' },
+    // Unset must reach the headless part, so the shell's `messages` can apply.
+    label: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
+    closeLabel: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
     portalTo: {
       // Unset must reach the headless part, so a config provider can apply.
       type: [String, Object, null] as PropType<GhostPortalTarget | undefined>,

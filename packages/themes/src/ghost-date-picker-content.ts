@@ -46,8 +46,15 @@ const GhostDatePickerContentComponent = defineComponent({
       type: [String, Object, null] as PropType<GhostPortalTarget | undefined>,
       default: undefined,
     },
-    closeLabel: { type: String, default: 'Close date picker' },
-    endDateInstruction: { type: String, default: 'Choose an end date' },
+    // Unset must reach the headless part, so the root's `messages` can apply.
+    closeLabel: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
+    endDateInstruction: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
   },
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostDatePickerPartExposed | null>(null)

@@ -92,9 +92,13 @@
   }
 
   :where(
-    .ghost-theme .ghost-tree-item > .ghost-tree-trigger[data-selected],
-    .ghost-themed-scope .ghost-tree-item > .ghost-tree-trigger[data-selected],
-    .ghost-tree-trigger[data-themed][data-selected],
+    .ghost-theme
+      .ghost-tree-item
+      > .ghost-tree-trigger[data-selected]:not([data-checked]),
+    .ghost-themed-scope
+      .ghost-tree-item
+      > .ghost-tree-trigger[data-selected]:not([data-checked]),
+    .ghost-tree-trigger[data-themed][data-selected]:not([data-checked]),
     .ghost-theme
       .ghost-tree-item[data-selected]:not(:has(> .ghost-tree-trigger)),
     .ghost-themed-scope
@@ -135,6 +139,100 @@
   ) {
     cursor: not-allowed;
     opacity: var(--ghost-action-disabled-opacity);
+  }
+
+  /*
+   * Checkbox rows. The box is painted, not a second control: the row is the
+   * target. It has the size, colors and marks of GhostCheckbox, and the state
+   * is in the box, so a checked row has no fill of its own.
+   */
+  :where(
+    .ghost-theme .ghost-tree-trigger[data-checked],
+    .ghost-themed-scope .ghost-tree-trigger[data-checked],
+    .ghost-tree-trigger[data-themed][data-checked]
+  ) {
+    min-block-size: var(--ghost-control-size-sm-min);
+  }
+
+  /* A chevron inside the row stays in front of the box. */
+  :where(
+      .ghost-theme .ghost-tree-trigger[data-checked],
+      .ghost-themed-scope .ghost-tree-trigger[data-checked],
+      .ghost-tree-trigger[data-themed][data-checked]
+    )
+    > :where(.ghost-tree-trigger) {
+    order: -1;
+  }
+
+  /* Nor has the chevron of a checked row. */
+  :where(
+      .ghost-theme .ghost-tree-item[aria-checked],
+      .ghost-themed-scope .ghost-tree-item[aria-checked],
+      .ghost-tree-item[data-themed][aria-checked]
+    )
+    :where(.ghost-tree-trigger:not([data-checked])) {
+    background-color: transparent;
+    font-weight: inherit;
+  }
+
+  /*
+   * ::before stays outside :where(); LightningCSS drops :where(.x::before).
+   * The icon size is in em, so a font size of its own would resize the box.
+   */
+  :where(
+    .ghost-theme .ghost-tree-trigger[data-checked],
+    .ghost-themed-scope .ghost-tree-trigger[data-checked],
+    .ghost-tree-trigger[data-themed][data-checked]
+  )::before {
+    background-color: var(--ghost-surface-bg);
+    block-size: var(--ghost-action-icon-size);
+    border: var(--ghost-border-hairline-width) solid
+      var(--ghost-action-primary-border);
+    border-radius: var(--ghost-radius-sm);
+    box-sizing: border-box;
+    color: var(--ghost-action-primary-fg);
+    content: '';
+    display: grid;
+    flex: none;
+    font-family: var(--ghost-action-label-family);
+    font-weight: var(--ghost-action-label-weight);
+    inline-size: var(--ghost-action-icon-size);
+    line-height: 1;
+    place-items: center;
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-tree-trigger:is([data-checked='true'], [data-checked='mixed']),
+    .ghost-themed-scope
+      .ghost-tree-trigger:is([data-checked='true'], [data-checked='mixed']),
+    .ghost-tree-trigger[data-themed]:is(
+        [data-checked='true'],
+        [data-checked='mixed']
+      )
+  )::before {
+    background-color: var(--ghost-action-primary-bg);
+  }
+
+  :where(
+    .ghost-theme .ghost-tree-trigger[data-checked='true'],
+    .ghost-themed-scope .ghost-tree-trigger[data-checked='true'],
+    .ghost-tree-trigger[data-themed][data-checked='true']
+  )::before {
+    content: '\2713';
+    /* An empty text alternative keeps the mark out of the row's name. */
+    content: '\2713' / '';
+  }
+
+  :where(
+    .ghost-theme .ghost-tree-trigger[data-checked='mixed'],
+    .ghost-themed-scope .ghost-tree-trigger[data-checked='mixed'],
+    .ghost-tree-trigger[data-themed][data-checked='mixed']
+  )::before {
+    background-image: linear-gradient(currentcolor, currentcolor);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 50% var(--ghost-action-spinner-width);
   }
 
   :where(
@@ -197,9 +295,13 @@
 
   @media (forced-colors: active) {
     :where(
-      .ghost-theme .ghost-tree-item > .ghost-tree-trigger[data-selected],
-      .ghost-themed-scope .ghost-tree-item > .ghost-tree-trigger[data-selected],
-      .ghost-tree-trigger[data-themed][data-selected],
+      .ghost-theme
+        .ghost-tree-item
+        > .ghost-tree-trigger[data-selected]:not([data-checked]),
+      .ghost-themed-scope
+        .ghost-tree-item
+        > .ghost-tree-trigger[data-selected]:not([data-checked]),
+      .ghost-tree-trigger[data-themed][data-selected]:not([data-checked]),
       .ghost-theme
         .ghost-tree-item[data-selected]:not(:has(> .ghost-tree-trigger)),
       .ghost-themed-scope
@@ -242,6 +344,51 @@
     ) {
       color: GrayText;
       opacity: 1;
+    }
+
+    :where(
+        .ghost-theme .ghost-tree-item[aria-checked],
+        .ghost-themed-scope .ghost-tree-item[aria-checked],
+        .ghost-tree-item[data-themed][aria-checked]
+      )
+      :where(.ghost-tree-trigger:not([data-checked])) {
+      background-color: transparent;
+      color: inherit;
+    }
+
+    :where(
+      .ghost-theme .ghost-tree-trigger[data-checked],
+      .ghost-themed-scope .ghost-tree-trigger[data-checked],
+      .ghost-tree-trigger[data-themed][data-checked]
+    )::before {
+      background-color: ButtonFace;
+      border-color: ButtonText;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-tree-trigger:is([data-checked='true'], [data-checked='mixed']),
+      .ghost-themed-scope
+        .ghost-tree-trigger:is([data-checked='true'], [data-checked='mixed']),
+      .ghost-tree-trigger[data-themed]:is(
+          [data-checked='true'],
+          [data-checked='mixed']
+        )
+    )::before {
+      background-color: Highlight;
+      border-color: Highlight;
+    }
+
+    :where(
+      .ghost-theme .ghost-tree-trigger[data-checked][data-disabled],
+      .ghost-themed-scope .ghost-tree-trigger[data-checked][data-disabled],
+      .ghost-tree-trigger[data-themed][data-checked][data-disabled]
+    )::before {
+      background-color: ButtonFace;
+      border-color: GrayText;
+      color: GrayText;
     }
   }
 }

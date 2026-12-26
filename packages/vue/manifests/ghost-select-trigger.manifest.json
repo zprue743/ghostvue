@@ -10,10 +10,17 @@
     "family": "select",
     "root": "GhostSelect"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostSelectTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostSelectTriggerElement",
+      "type": "GhostSelectTriggerElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Element or component to render.",

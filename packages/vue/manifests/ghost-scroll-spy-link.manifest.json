@@ -10,10 +10,17 @@
     "family": "scroll-spy",
     "root": "GhostScrollSpy"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostLinkElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostLinkElement",
+      "type": "GhostLinkElement | TTarget",
       "default": "a",
       "required": false,
       "description": "Declared prop `as`.",

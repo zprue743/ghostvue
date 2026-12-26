@@ -279,6 +279,50 @@ describe.each(charts)('%s legend that hides series', (_name, component) => {
     expect(button(wrapper, 'Gone').attributes('aria-pressed')).toBe('false')
   })
 
+  it('counts the full list in what callbacks get', async () => {
+    const seen = new Set<string>()
+    const note = (from: string) => (slot: Record<string, unknown>) =>
+      seen.add(
+        `${from} ${String(slot['seriesKey'])} ${String(slot['seriesIndex'])}`,
+      )
+    const { wrapper, chart } = setup(component, {
+      hiddenSeries: ['platform'],
+      activatable: (slot: Record<string, unknown>) => {
+        note('activatable')(slot)
+        return slot['seriesIndex'] === 1
+      },
+      formatValue: (value: number, slot?: Record<string, unknown>) => {
+        if (slot) note('format')(slot)
+        return String(value)
+      },
+      messages: {
+        cellName: (slot: Record<string, unknown>, value: string) => {
+          note('name')(slot)
+          return `${String(slot['seriesKey'])}: ${value}`
+        },
+        notOpenable: (slot: Record<string, unknown>) => {
+          note('notOpenable')(slot)
+          return 'no'
+        },
+      },
+    })
+    chart.focusPoint({ seriesKey: 'mobile', pointKey: 'w1' })
+    await press('Enter')
+    expect(wrapper.emitted('activate')).toBeUndefined()
+    chart.focusPoint({ seriesKey: 'design', pointKey: 'w1' })
+    await press('Enter')
+    expect(wrapper.emitted('activate')).toHaveLength(1)
+    expect([...seen].sort()).toEqual([
+      'activatable design 1',
+      'activatable mobile 2',
+      'format design 1',
+      'format mobile 2',
+      'name design 1',
+      'name mobile 2',
+      'notOpenable mobile 2',
+    ])
+  })
+
   it('starts from defaultHiddenSeries and works without buttons', () => {
     const { wrapper } = setup(component, { defaultHiddenSeries: ['mobile'] })
     expect(part(wrapper, 'row')).toHaveLength(2)

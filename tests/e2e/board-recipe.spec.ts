@@ -36,6 +36,8 @@ interface Host {
   mode?: Mode
   dir?: 'rtl'
   recipe?: 'manual'
+  /** Column IDs, comma separated; also gives every column a toggle. */
+  collapsed?: string
 }
 
 async function openRecipe(
@@ -44,7 +46,14 @@ async function openRecipe(
   host: Host = {},
 ): Promise<Locator> {
   const url = new URL('/board-recipe.html', playgroundUrl)
-  for (const key of ['theme', 'density', 'mode', 'dir', 'recipe'] as const) {
+  for (const key of [
+    'theme',
+    'density',
+    'mode',
+    'dir',
+    'recipe',
+    'collapsed',
+  ] as const) {
     const value = host[key]
     if (value) url.searchParams.set(key, value)
   }
@@ -442,6 +451,97 @@ test.describe('Board recipe @component:GhostBoard', () => {
       expect(top).toBeGreaterThanOrEqual(0)
       expect(top).toBeLessThanOrEqual(8)
     }
+  })
+
+  test('toggles stay in view with their headings, and nothing shows behind the row', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const region = await openRecipe(page, playgroundUrl, { collapsed: 'done' })
+    await page.addStyleTag({
+      content: ".triage-board [data-part='region'] { max-block-size: 12rem; }",
+    })
+    await region.evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+    })
+    const rows = await region.evaluate((element) => {
+      const top = element.getBoundingClientRect().top
+      return [
+        ...element.querySelectorAll<HTMLElement>('[data-part="column"]'),
+      ].map((column) => {
+        const heading = column.querySelector('[data-part="column-heading"]')
+        const toggle = column.querySelector('[data-part="column-toggle"]')
+        if (!heading || !toggle) throw new Error('A column has no toggle.')
+        const title = heading.getBoundingClientRect()
+        const button = toggle.getBoundingClientRect()
+        const middle = (title.top + title.bottom) / 2
+        return {
+          id: column.dataset['columnId'],
+          heading: title.top - top,
+          toggle: button.top - top,
+          offCenter: Math.abs(middle - (button.top + button.bottom) / 2),
+          // What shows on the title, and in the gap under the toggle.
+          onTitle: document
+            .elementFromPoint(title.left + 4, middle)
+            ?.closest('[data-part]')
+            ?.getAttribute('data-part'),
+          cardUnder: Boolean(
+            document
+              .elementFromPoint(button.left + 4, button.bottom + 1)
+              ?.closest('[data-part="card"]'),
+          ),
+        }
+      })
+    })
+    expect(rows).toHaveLength(4)
+    for (const { id, ...row } of rows) {
+      expect(row.heading, id).toBeLessThanOrEqual(8)
+      expect(row.onTitle, id).toMatch(/^column-(?:heading|count)$/)
+      if (id === 'done') continue
+      expect(row.heading, id).toBeGreaterThanOrEqual(0)
+      expect(row.toggle, id).toBeGreaterThanOrEqual(0)
+      expect(row.toggle, id).toBeLessThanOrEqual(12)
+      expect(row.offCenter, id).toBeLessThanOrEqual(1)
+      expect(row.cardUnder, id).toBe(false)
+    }
+  })
+
+  test('a collapsed column is as narrow as its heading, the rest share the width, and a drop shows on its frame', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const region = await openRecipe(page, playgroundUrl, {
+      collapsed: 'todo,done',
+    })
+    const box = async (id: string) => {
+      const rect = await region
+        .locator(`[data-column-id="${id}"]`)
+        .boundingBox()
+      if (!rect) throw new Error(`No box for ${id}.`)
+      return rect
+    }
+    const todo = await box('todo')
+    expect(todo.width).toBeLessThan(160)
+    expect((await box('done')).width).toBeLessThan(160)
+    const triage = await box('triage')
+    const doing = await box('doing')
+    expect(triage.width).toBeGreaterThan(256)
+    expect(Math.abs(triage.width - doing.width)).toBeLessThanOrEqual(1)
+
+    const column = region.locator('[data-column-id="todo"]')
+    const idle = await column.evaluate(
+      (element) => getComputedStyle(element).borderTopColor,
+    )
+    const from = await card(region, 'crash').boundingBox()
+    if (!from) throw new Error('No box for the card.')
+    await page.mouse.move(from.x + 20, from.y + 6)
+    await page.mouse.down()
+    await page.mouse.move(todo.x + todo.width / 2, todo.y + 20, { steps: 6 })
+    await expect(column).toHaveAttribute('data-drop-end', '')
+    await expect(column).not.toHaveCSS('border-top-color', idle)
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+    await expect(column).toHaveCSS('border-top-color', idle)
   })
 
   test('density changes column gaps and card spacing', async ({
@@ -1008,13 +1108,27 @@ test.describe('Board recipe @component:GhostBoard', () => {
  * outweighs the solid Confirm.
  */
 test.describe('Board recipe per-card buttons @component:GhostBoard', () => {
-  test('Move to… is a quiet outline button with readable text, hover and focus in every flagship palette', async ({
+  test('Move to… and the column toggle are quiet outline buttons with readable text, hover and focus in every flagship palette', async ({
     page,
     playgroundUrl,
   }) => {
     for (const theme of ['default', 'calm', 'vibrant', 'mono'] as const) {
       for (const mode of ['light', 'dark'] as const) {
-        const region = await openRecipe(page, playgroundUrl, { theme, mode })
+        const region = await openRecipe(page, playgroundUrl, {
+          theme,
+          mode,
+          collapsed: 'triage',
+        })
+        for (const title of ['Triage', 'To do']) {
+          await expectQuietButton(
+            region.getByRole('button', {
+              name: `Cards in ${title}`,
+              exact: true,
+            }),
+            `${theme} ${mode} ${title} toggle`,
+          )
+        }
+        await openRecipe(page, playgroundUrl, { theme, mode })
         await showStates(page, region)
         // Fix login sits on the failed card's danger surface.
         for (const title of ['Update docs', 'Fix login']) {

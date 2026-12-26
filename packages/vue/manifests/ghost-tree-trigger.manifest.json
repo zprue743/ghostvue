@@ -10,6 +10,13 @@
     "family": "tree",
     "root": "GhostTree"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostTreeTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "action",
@@ -21,7 +28,7 @@
     },
     {
       "name": "as",
-      "type": "GhostTreeTriggerElement",
+      "type": "GhostTreeTriggerElement | TTarget",
       "default": "span",
       "required": false,
       "description": "Tag name or component for the non-focusable row or disclosure target.",
@@ -58,6 +65,11 @@
           "name": "expanded",
           "type": "boolean",
           "description": "The item's group is open."
+        },
+        {
+          "name": "indeterminate",
+          "type": "boolean",
+          "description": "The item is partly checked. Always `false` without `checkable`."
         },
         {
           "name": "level",
@@ -142,6 +154,10 @@
       {
         "name": "checked",
         "description": "Owning leaf item is selected."
+      },
+      {
+        "name": "indeterminate",
+        "description": "Owning leaf item is partly checked in a checkable tree."
       }
     ],
     "cssProperties": [],
@@ -150,6 +166,15 @@
         "name": "data-selected",
         "values": [],
         "description": "Present while the owning item is selected."
+      },
+      {
+        "name": "data-checked",
+        "values": [
+          "true",
+          "false",
+          "mixed"
+        ],
+        "description": "Checked state of the owning item in a checkable tree. Absent on action=\"toggle\" triggers."
       },
       {
         "name": "data-disabled",

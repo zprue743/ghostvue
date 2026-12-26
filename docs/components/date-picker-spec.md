@@ -167,33 +167,34 @@ interface GhostDatePickerError {
 
 #### `GhostDatePicker` (root)
 
-| Prop                  | Type                                           | Default        | Contract                                                                                                          |
-| --------------------- | ---------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `selectionMode`       | `'single' \| 'range'`                          | `'single'`     | Single date vs two-input inclusive range. Fixed for an instance; remount with a new `key` to change modes.        |
-| `modelValue`          | `GhostDatePickerValue \| undefined`            | `undefined`    | Controlled mode-appropriate value. `undefined` = uncontrolled; `null` = controlled empty.                         |
-| `defaultValue`        | `GhostDatePickerValue`                         | `null`         | Initial uncontrolled value.                                                                                       |
-| `open`                | `boolean \| undefined`                         | `undefined`    | Independently controlled open state.                                                                              |
-| `defaultOpen`         | `boolean`                                      | `false`        | Initial uncontrolled open state.                                                                                  |
-| `minValue`            | `CalendarDate \| undefined`                    | `undefined`    | Inclusive lower bound, matching `GhostCalendar`.                                                                  |
-| `maxValue`            | `CalendarDate \| undefined`                    | `undefined`    | Inclusive upper bound, matching `GhostCalendar`.                                                                  |
-| `isDateDisabled`      | `(date: CalendarDate) => boolean`              | `undefined`    | Unavailable endpoint dates, matching `GhostCalendar`.                                                             |
-| `validateRange`       | `GhostDatePickerValidateRange \| undefined`    | `undefined`    | Optional whole-range business validation.                                                                         |
-| `locale`              | `string`                                       | `'en-US'`      | Calendar and formatting locale.                                                                                   |
-| `weekStartsOn`        | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| undefined` | `undefined`    | Week start override (Sunday = `0`); defaults to locale preference.                                                |
-| `today`               | `CalendarDate \| undefined`                    | `undefined`    | Explicit current date for deterministic SSR, initial visible month fallback, and focus fallback.                  |
-| `defaultVisibleMonth` | `CalendarDate \| undefined`                    | `undefined`    | Initial empty-picker month; subsequent month navigation remains internal in v1.                                   |
-| `parse`               | `GhostDatePickerParse \| undefined`            | strict ISO     | Synchronous parser; consumer callbacks must round-trip valid displayed dates.                                     |
-| `format`              | `GhostDatePickerFormat \| undefined`           | strict ISO     | Synchronous formatter; display formatting never changes ISO form serialization.                                   |
-| `disabled`            | `boolean`                                      | `false`        | Blocks all interaction and overrides open visibility.                                                             |
-| `readonly`            | `boolean`                                      | `false`        | Leaves text focusable/selectable, prevents editing/clearing, and overrides open visibility.                       |
-| `required`            | `boolean`                                      | `false`        | Native required constraint on empty committed value.                                                              |
-| `invalid`             | `boolean`                                      | `false`        | Consumer-supplied validity (`external-invalid`); combines with internal errors.                                   |
-| `name`                | `string \| undefined`                          | `undefined`    | Native form submission name (`name` in single mode; `name[start]` / `name[end]` in range mode).                   |
-| `startName`           | `string \| undefined`                          | `undefined`    | Independent override for range start submission name.                                                             |
-| `endName`             | `string \| undefined`                          | `undefined`    | Independent override for range end submission name.                                                               |
-| `form`                | `string \| undefined`                          | `undefined`    | External `<form>` association for hidden submission inputs and reset integration.                                 |
-| `formatHint`          | `string`                                       | `'YYYY-MM-DD'` | Linked format description text; consumers using custom callbacks should supply matching instructions.             |
-| `validationMessage`   | `(error: GhostDatePickerError) => string`      | `undefined`    | Optional callback to localize built-in error messages (including `uncommitted` pending-draft validation message). |
+| Prop                  | Type                                           | Default        | Contract                                                                                                                                                                                                               |
+| --------------------- | ---------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `selectionMode`       | `'single' \| 'range'`                          | `'single'`     | Single date vs two-input inclusive range. Fixed for an instance; remount with a new `key` to change modes.                                                                                                             |
+| `modelValue`          | `GhostDatePickerValue \| undefined`            | `undefined`    | Controlled mode-appropriate value. `undefined` = uncontrolled; `null` = controlled empty.                                                                                                                              |
+| `defaultValue`        | `GhostDatePickerValue`                         | `null`         | Initial uncontrolled value.                                                                                                                                                                                            |
+| `open`                | `boolean \| undefined`                         | `undefined`    | Independently controlled open state.                                                                                                                                                                                   |
+| `defaultOpen`         | `boolean`                                      | `false`        | Initial uncontrolled open state.                                                                                                                                                                                       |
+| `minValue`            | `CalendarDate \| undefined`                    | `undefined`    | Inclusive lower bound, matching `GhostCalendar`.                                                                                                                                                                       |
+| `maxValue`            | `CalendarDate \| undefined`                    | `undefined`    | Inclusive upper bound, matching `GhostCalendar`.                                                                                                                                                                       |
+| `isDateDisabled`      | `(date: CalendarDate) => boolean`              | `undefined`    | Unavailable endpoint dates, matching `GhostCalendar`.                                                                                                                                                                  |
+| `validateRange`       | `GhostDatePickerValidateRange \| undefined`    | `undefined`    | Optional whole-range business validation.                                                                                                                                                                              |
+| `locale`              | `string`                                       | `'en-US'`      | Calendar and formatting locale.                                                                                                                                                                                        |
+| `weekStartsOn`        | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| undefined` | `undefined`    | Week start override (Sunday = `0`); defaults to locale preference.                                                                                                                                                     |
+| `today`               | `CalendarDate \| undefined`                    | `undefined`    | Explicit current date for deterministic SSR, initial visible month fallback, and focus fallback.                                                                                                                       |
+| `defaultVisibleMonth` | `CalendarDate \| undefined`                    | `undefined`    | Initial empty-picker month; subsequent month navigation remains internal in v1.                                                                                                                                        |
+| `parse`               | `GhostDatePickerParse \| undefined`            | strict ISO     | Synchronous parser; consumer callbacks must round-trip valid displayed dates.                                                                                                                                          |
+| `format`              | `GhostDatePickerFormat \| undefined`           | strict ISO     | Synchronous formatter; display formatting never changes ISO form serialization.                                                                                                                                        |
+| `disabled`            | `boolean`                                      | `false`        | Blocks all interaction and overrides open visibility.                                                                                                                                                                  |
+| `readonly`            | `boolean`                                      | `false`        | Leaves text focusable/selectable, prevents editing/clearing, and overrides open visibility.                                                                                                                            |
+| `required`            | `boolean`                                      | `false`        | Native required constraint on empty committed value.                                                                                                                                                                   |
+| `invalid`             | `boolean`                                      | `false`        | Consumer-supplied validity (`external-invalid`); combines with internal errors.                                                                                                                                        |
+| `name`                | `string \| undefined`                          | `undefined`    | Native form submission name (`name` in single mode; `name[start]` / `name[end]` in range mode).                                                                                                                        |
+| `startName`           | `string \| undefined`                          | `undefined`    | Independent override for range start submission name.                                                                                                                                                                  |
+| `endName`             | `string \| undefined`                          | `undefined`    | Independent override for range end submission name.                                                                                                                                                                    |
+| `form`                | `string \| undefined`                          | `undefined`    | External `<form>` association for hidden submission inputs and reset integration.                                                                                                                                      |
+| `formatHint`          | `string`                                       | `'YYYY-MM-DD'` | Linked format description text; consumers using custom callbacks should supply matching instructions.                                                                                                                  |
+| `validationMessage`   | `(error: GhostDatePickerError) => string`      | `undefined`    | Optional callback to localize built-in error messages (including `uncommitted` pending-draft validation message).                                                                                                      |
+| `messages`            | `Partial<GhostDatePickerMessages>`             | omitted        | Built-in text of the picker, its parts and its errors, by the [messages convention](../standards/public-api.md#convention-messages). `formatHint`, `validationMessage` and the label props of the content win over it. |
 
 #### `GhostDatePickerInput`
 
@@ -207,7 +208,7 @@ interface GhostDatePickerError {
 #### `GhostDatePickerTrigger`
 
 - Native `<button type="button">` with `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls`.
-- Accessible name includes the selected date or range; consumer localization is supported through native ARIA attributes (`aria-label` / `aria-labelledby`).
+- Accessible name includes the selected date or range; consumer localization is supported through `messages` and native ARIA attributes (`aria-label` / `aria-labelledby`).
 
 #### `GhostDatePickerContent`
 
@@ -356,7 +357,7 @@ Parsing and validation are synchronous. Consumers own remote availability loadin
 
 - Preserve `GhostCalendar`'s localized month/day labels and month-change live announcements. The trigger names dates by the same rule as the calendar: Gregorian months and days in every locale.
 - Add a polite range instruction (e.g., `"Choose an end date"`) after the first range activation and polite validation feedback without duplicate month announcements.
-- UI instructions and error strings are consumer-localizable (`validationMessage`, `closeLabel`, ARIA attributes); `locale` alone does not promise built-in translations of every English string.
+- UI instructions and error strings are consumer-localizable (`messages`, `validationMessage`, `closeLabel`, ARIA attributes); `locale` alone does not promise built-in translations of every English string.
 
 ## Rendering and customization
 

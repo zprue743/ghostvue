@@ -1,5 +1,5 @@
-import { GhostLineChart } from '@ghostvue/vue'
-import { createApp, h, nextTick, shallowRef, type App } from 'vue'
+import { GhostBarChart, GhostLineChart } from '@ghostvue/vue'
+import { createApp, h, nextTick, shallowRef, type App, type VNode } from 'vue'
 
 import {
   teamSeries,
@@ -26,6 +26,12 @@ export interface LineChartBench {
   keyboard(): Promise<number>
   keyboardFrames(): Promise<number>
   domSize(): Promise<{ closed: number; open: number }>
+  /** One render and one key press with a chart of the given size. */
+  atSize(
+    chart: 'line' | 'bar',
+    seriesCount: number,
+    pointCount: number,
+  ): Promise<{ elements: number; render: number; keyboard: number }>
   reset(): void
 }
 
@@ -74,6 +80,23 @@ function whenWidth(root: Element, width: number): Promise<number> {
   })
 }
 
+/** Series that cross often, so that no path is simpler than in a real chart. */
+function dataOfSize(seriesCount: number, pointCount: number) {
+  const points = Array.from({ length: pointCount }, (_, i) => ({
+    key: `point-${String(i)}`,
+    label: `Point ${String(i + 1)}`,
+  }))
+  const series = Array.from({ length: seriesCount }, (_, s) => ({
+    key: `series-${String(s)}`,
+    label: `Series ${String(s + 1)}`,
+    values: points.map(({ key }, i) => ({
+      pointKey: key,
+      value: ((i * (s + 3)) % 17) + s,
+    })),
+  }))
+  return { points, series }
+}
+
 export function installLineChartBench(host: HTMLElement | null): void {
   if (!host) throw new Error('Missing #host')
   const container = host
@@ -87,26 +110,29 @@ export function installLineChartBench(host: HTMLElement | null): void {
     container.style.width = '960px'
   }
 
-  function mount(): HTMLElement {
+  function show(render: () => VNode): HTMLElement {
     unmount()
-    const series = teamSeries()
-    app = createApp({
-      render: () =>
-        h(GhostLineChart, {
-          label: 'Weekly issue closures by team',
-          points: weeks,
-          series,
-          activatable: true,
-          valuesTableOpen: tableOpen.value,
-          'onUpdate:valuesTableOpen': (open: boolean) => {
-            tableOpen.value = open
-          },
-        }),
-    })
+    app = createApp({ render })
     app.mount(container)
     const root = container.querySelector<HTMLElement>('[data-part="root"]')
     if (!root) throw new Error('Chart did not render')
     return root
+  }
+
+  function mount(): HTMLElement {
+    const series = teamSeries()
+    return show(() =>
+      h(GhostLineChart, {
+        label: 'Weekly issue closures by team',
+        points: weeks,
+        series,
+        activatable: true,
+        valuesTableOpen: tableOpen.value,
+        'onUpdate:valuesTableOpen': (open: boolean) => {
+          tableOpen.value = open
+        },
+      }),
+    )
   }
 
   async function mounted(): Promise<HTMLElement> {
@@ -202,6 +228,43 @@ export function installLineChartBench(host: HTMLElement | null): void {
       const open = root.querySelectorAll('*').length
       tableOpen.value = false
       return { closed, open }
+    },
+    async atSize(chart, seriesCount, pointCount) {
+      const { points, series } = dataOfSize(seriesCount, pointCount)
+      unmount()
+      const start = performance.now()
+      const root = show(() =>
+        h(chart === 'line' ? GhostLineChart : GhostBarChart, {
+          label: 'Chart of a given size',
+          points,
+          series,
+        }),
+      )
+      const render = (await whenWidth(root, 960)) - start
+      root
+        .querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
+        ?.focus()
+      await nextTick()
+      await nextFrame()
+      const before = performance.now()
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'ArrowRight',
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+      await nextTick()
+      root.getBoundingClientRect()
+      const keyboard = performance.now() - before
+      const heading = root.querySelector('[data-part="readout-heading"]')
+      if (heading?.textContent !== 'Point 2')
+        throw new Error('The key press did not move')
+      return {
+        elements: root.querySelectorAll('*').length,
+        render,
+        keyboard,
+      }
     },
     reset: unmount,
   }

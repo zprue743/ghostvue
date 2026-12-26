@@ -11,6 +11,7 @@ import {
   type CalendarDate,
   type GhostDatePickerError,
   type GhostDatePickerFormat,
+  type GhostDatePickerMessages,
   type GhostDatePickerModelValue,
   type GhostDatePickerParse,
   type GhostDatePickerProps,
@@ -74,7 +75,8 @@ const propOptions = {
   startName: optional<string>(String),
   endName: optional<string>(String),
   form: optional<string>(String),
-  formatHint: { type: String, default: 'YYYY-MM-DD' },
+  messages: optional<Partial<GhostDatePickerMessages>>(Object),
+  formatHint: optional<string>(String),
   validationMessage:
     optional<(error: GhostDatePickerError) => string>(Function),
 } satisfies Record<keyof ThemedDatePickerProps, unknown>
@@ -145,6 +147,7 @@ export const GhostDatePicker = DatePicker as (new <
 
 export type {
   GhostDatePickerError,
+  GhostDatePickerMessages,
   GhostDatePickerModelValue,
   GhostDatePickerRange,
   GhostDatePickerSlotProps,

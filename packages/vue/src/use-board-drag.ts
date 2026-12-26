@@ -85,6 +85,10 @@ export interface BoardDragOptions<TCard extends BoardCard> {
   pointerDrag: () => boolean
   index: ComputedRef<BoardIndex<TCard>>
   isMovable: (card: BoardCard) => boolean
+  /** Whether the card is not rendered, because its column is collapsed. */
+  isHidden: (id: BoardCardId) => boolean
+  /** Changes when a column collapses or expands. */
+  collapsedPlaces: Readonly<Ref<string>>
   /** A request or the dialog stops a card from being a drag target. */
   blocked: (id: BoardCardId) => boolean
   describeMove: () =>
@@ -617,6 +621,11 @@ export function useBoardDrag<TCard extends BoardCard>(
       }
       return true
     }
+    if (options.isHidden(state.cardId)) {
+      // Silent: the toggle, which gets focus, says what happened.
+      cancel()
+      return true
+    }
     if (!options.pointerDrag() || !options.isMovable(entry.card)) {
       const notMovable = !options.isMovable(entry.card)
       const card = options.cardElement(state.cardId)
@@ -658,19 +667,22 @@ export function useBoardDrag<TCard extends BoardCard>(
     return card ? options.isMovable(card) : undefined
   })
 
-  watch([index, draggedMovable, options.pointerDrag], ([idx]) => {
-    const state = drag.value
-    if (!state) return
-    if (!options.pointerDrag()) {
-      cancel()
-      return
-    }
-    endStale(state, idx, false)
-  })
+  watch(
+    [index, draggedMovable, options.collapsedPlaces, options.pointerDrag],
+    ([idx]) => {
+      const state = drag.value
+      if (!state) return
+      if (!options.pointerDrag()) {
+        cancel()
+        return
+      }
+      endStale(state, idx, false)
+    },
+  )
 
   // The target is resolved again after every DOM update during a drag.
   watch(
-    index,
+    [index, options.collapsedPlaces],
     () => {
       if (!active.value) return
       measureLimits()

@@ -7,7 +7,7 @@ import {
 } from '@ghostvue/vue'
 
 import type { GhostComboboxSize } from './ghost-combobox-size'
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostComboboxInputComponent = defineComponent({
   name: 'GhostComboboxInput',
@@ -58,9 +58,10 @@ const GhostComboboxInputComponent = defineComponent({
 
 /** Themed {@link GhostComboboxInput} wrapper. */
 export const GhostComboboxInput =
-  GhostComboboxInputComponent as GhostThemedComponent<
+  GhostComboboxInputComponent as GhostThemedPolymorphicComponent<
     typeof GhostComboboxInputComponent,
-    typeof GhostUnstyledComboboxInput
+    GhostComboboxInputElement,
+    'input'
   >
 
 export type { GhostComboboxInputElement, GhostComboboxInputExposed }

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tour fixture</title>
+  </head>
+  <!-- `?open` opens the tour on the first render. -->
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import TourFixture from './src/TourFixture.vue'
+
+      createApp(TourFixture).mount('#app')
+    </script>
+  </body>
+</html>

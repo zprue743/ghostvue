@@ -8,11 +8,9 @@ import type {
 
 import { markUsed } from './mark-used'
 
-type DropdownProps = InstanceType<
-  typeof GhostDropdownMenuCheckboxItem
->['$props']
-type ContextProps = InstanceType<typeof GhostContextMenuCheckboxItem>['$props']
-type MenubarProps = InstanceType<typeof GhostMenubarCheckboxItem>['$props']
+type DropdownProps = Parameters<typeof GhostDropdownMenuCheckboxItem>[0]
+type ContextProps = Parameters<typeof GhostContextMenuCheckboxItem>[0]
+type MenubarProps = Parameters<typeof GhostMenubarCheckboxItem>[0]
 
 // Plain `v-model` compiles to `modelValue` + `onUpdate:modelValue`; both must be
 // declared so the binding is typed instead of falling through as an attribute.

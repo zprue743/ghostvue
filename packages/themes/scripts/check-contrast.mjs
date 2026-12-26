@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { compileThemeTokens } from './lib/token-files.js'
 import {
+  chartScaleOrderFailures,
   evaluateContrast,
   evaluatePlainContrast,
   evaluateSoftContrast,
@@ -39,8 +40,12 @@ for (const catalog of catalogs) {
   if (failures.length > 0) {
     failed = true
     console.error(
-      `\n${catalog.name}: ${String(failures.length)} pair(s) below WCAG 2 AA.`,
+      `\n${catalog.name}: ${String(failures.length)} pair(s) below their minimum.`,
     )
+  }
+  for (const failure of chartScaleOrderFailures(catalog.tokens)) {
+    failed = true
+    console.error(`\n${catalog.name}: ${failure}.`)
   }
 }
 

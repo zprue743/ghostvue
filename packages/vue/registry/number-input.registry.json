@@ -12,10 +12,10 @@
   "vueBarrel": [
     "export { default as GhostNumberInput } from './GhostNumberInput.vue'",
     "export {\n  useGhostNumberInput,\n  type GhostNumberInputButtonProps,\n  type GhostNumberInputHiddenInputProps,\n  type GhostNumberInputInputProps,\n  type GhostNumberInputRootProps,\n} from './use-ghost-number-input'",
-    "export type {\n  GhostNumberInputExposed,\n  GhostNumberInputFormatOptions,\n  GhostNumberInputOutOfRange,\n  GhostNumberInputProps,\n  UseGhostNumberInputOptions,\n} from './ghost-number-input'"
+    "export type {\n  GhostNumberInputExposed,\n  GhostNumberInputFormatOptions,\n  GhostNumberInputMessages,\n  GhostNumberInputOutOfRange,\n  GhostNumberInputProps,\n  UseGhostNumberInputOptions,\n} from './ghost-number-input'"
   ],
   "themesBarrel": [
-    "export {\n  GhostNumberInput,\n  type GhostNumberInputExposed,\n} from './ghost-number-input'"
+    "export {\n  GhostNumberInput,\n  type GhostNumberInputExposed,\n  type GhostNumberInputMessages,\n} from './ghost-number-input'"
   ],
   "examples": [
     {

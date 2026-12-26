@@ -61,12 +61,12 @@ const messages: GhostConfigMessages = {
 </template>
 ```
 
-A key is the root component's name without `Ghost`: `alertDialog`, `avatarGroup`, `barChart`, `board`, `bulletChart`, `carousel`, `citation`, `codeBlock`, `colorPicker`, `combobox`, `commandPalette`, `copyButton`, `dataTablePreset`, `dateTimePicker`, `diff`, `editable`, `fileUpload`, `floatingActionBar`, `formErrorSummary`, `gantt`, `lineChart`, `mention`, `messages`, `passwordInput`, `pieChart`, `promptComposer`, `queryBuilder`, `rating`, `reasoning`, `scheduler`, `select`, `slider`, `sparkline`, `tagsInput`, `timePicker`, `toolCall`, `transfer` and `treeSelect`.
+A key is the root component's name without `Ghost`: `alertDialog`, `avatarGroup`, `barChart`, `board`, `breadcrumb`, `bulletChart`, `carousel`, `citation`, `codeBlock`, `colorPicker`, `combobox`, `comboChart`, `commandPalette`, `copyButton`, `dataTablePreset`, `datePicker`, `dateTimePicker`, `diff`, `editable`, `fileUpload`, `floatingActionBar`, `formErrorSummary`, `gantt`, `heatmap`, `lineChart`, `mention`, `navigationShell`, `numberInput`, `pagination`, `passwordInput`, `pieChart`, `promptComposer`, `queryBuilder`, `rating`, `reasoning`, `scatterChart`, `scheduler`, `select`, `slider`, `sparkline`, `stepper`, `tagsInput`, `timePicker`, `toolCall`, `tour`, `transfer` and `treeSelect`. The members are those of the component's own `messages` prop. The combobox and the command palette have separate keys, although their members are the same.
 
 Strings merge one by one. A nested provider or a component that sets one member
-keeps the others, and a member you leave out stays in English. Components that
-take their text in single props, such as `next-label` on pagination, have no key
-yet. The tag has none either, because its text is the whole name of one remove
+keeps the others, and a member you leave out stays in English. Where a component
+also has a prop for one string, such as `next-label` on pagination, that prop
+wins. The tag has no key, because its text is the whole name of one remove
 button.
 
 Pass a ref to change the language later. Keep the object outside the template:
@@ -119,15 +119,15 @@ Each field is resolved on its own, in this order:
 `undefined` always means "not set". `portal-to` accepts `null` as a value: it
 renders overlays inline.
 
-| Field                                                             | Read by                                                                                                       | Default without a provider                                  |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| A key is the root component's name without `Ghost`: and `locale`. |
-| `locale`                                                          | Number input                                                                                                  | The runtime's locale                                        |
-| `dir`                                                             | Bar chart, Line chart, Slider, Sparkline and Tree, until they mount                                           | `'ltr'`                                                     |
-| `dir`                                                             | Every overlay below, on the surface it teleports                                                              | No attribute: the surface takes the direction of its target |
-| `portalTo`                                                        | `GhostPortal`, and every menu, dialog, drawer, popover, hover card, tooltip, list and toast viewport it moves | `'body'`                                                    |
-| `messages`                                                        | Every component with a `messages` prop, except the tag                                                        | English strings                                             |
-| `resolveLink`                                                     | `GhostLink` without `as`                                                                                      | A native anchor                                             |
+| Field         | Read by                                                                                                                                                                | Default without a provider                                  |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `locale`      | Bar chart, Bullet chart, Calendar, Combo chart, Date picker, Date-time picker, Gantt, Heatmap, Line chart, Pie chart, Scatter chart, Scheduler, Sparkline, Time picker | `'en-US'`                                                   |
+| `locale`      | Number input                                                                                                                                                           | The runtime's locale                                        |
+| `dir`         | Bar chart, Line chart, Slider, Sparkline and Tree, until they mount                                                                                                    | `'ltr'`                                                     |
+| `dir`         | Every overlay below, on the surface it teleports                                                                                                                       | No attribute: the surface takes the direction of its target |
+| `portalTo`    | `GhostPortal`, and every menu, dialog, drawer, popover, hover card, tooltip, list and toast viewport it moves                                                          | `'body'`                                                    |
+| `messages`    | Every component with a `messages` prop, except the tag                                                                                                                 | English strings                                             |
+| `resolveLink` | `GhostLink` without `as`                                                                                                                                               | A native anchor                                             |
 
 An overlay belongs to the provider around the component, not to the one around
 the place it mounts.

@@ -15,6 +15,7 @@ import {
   watch,
 } from 'vue'
 
+import { logGhostCode } from './dev-codes'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostTreeContextKey,
@@ -63,6 +64,12 @@ const props = withDefaults(
       // to true, as GhostSlider does for `range`.
       // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
       allowDeselect?: Deselect & boolean
+      /**
+       * Items are checkboxes, with `aria-checked` in place of `aria-selected`.
+       * Needs `selectionMode="multiple"`. Partly checked parents come from
+       * `indeterminate` on the item; the tree computes none.
+       */
+      checkable?: boolean
       /** Pointer clicks on a branch row also toggle expansion. */
       expandOnClick?: boolean
       /** `ArrowDown` / `ArrowUp` wrap at the ends of the visible node list. */
@@ -84,6 +91,7 @@ const props = withDefaults(
     defaultValue: undefined,
     expanded: undefined,
     defaultExpanded: () => [],
+    checkable: false,
     expandOnClick: true,
     loop: false,
     dir: undefined,
@@ -153,8 +161,23 @@ const tree = useGhostTree({
   },
 })
 
+if (process.env.NODE_ENV !== 'production') {
+  watch(
+    () => props.checkable && props.selectionMode !== 'multiple',
+    (ignored) => {
+      if (ignored) {
+        logGhostCode('GHOST260')
+      }
+    },
+    { immediate: true },
+  )
+}
+
 provide(ghostTreeContextKey, {
   tree,
+  checkable: computed(
+    () => props.checkable && props.selectionMode === 'multiple',
+  ),
   expandOnClick: computed(() => props.expandOnClick),
 })
 

@@ -28,6 +28,8 @@ import {
   type DataGridColumnDef,
 } from '@ghostvue/vue'
 
+import HotkeysPalette from './HotkeysPalette.vue'
+
 /*
  * Test-only page for tests/e2e/ghost-hotkeys.spec.ts. Every shortcut writes
  * its owner to the log, so a test sees which handler answered and how often.
@@ -155,6 +157,8 @@ const Plans = defineComponent(
         </GhostDialog>
       </GhostDialogContent>
     </GhostDialog>
+    <HotkeysPalette name="Files" scoped />
+    <HotkeysPalette name="Everything" />
     <Hotkeys v-if="ready" owner="page" />
   </main>
 </template>

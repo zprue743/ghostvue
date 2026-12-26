@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { nextTick, ref, shallowRef } from 'vue'
+import { nextTick, ref, shallowRef, useTemplateRef } from 'vue'
 
 import {
   GhostLineChart,
+  chartToPng,
+  chartToSvg,
+  type ChartImageOptions,
+  type GhostScatterChartExposed,
   type LineChartActivation,
   type LineChartExposed,
   type LineChartMeasuredObservation,
@@ -123,6 +127,23 @@ const badSeries: LineChartSeries = {
 
 markUsed(readoutText, ref1, badRef, badSeries)
 markUsed(writeLimits, unlabelled, textValue)
+
+/* The image functions take the ref of any of the four charts, or an element. */
+const lineChart = useTemplateRef<LineChartExposed>('chart')
+const scatterChart = shallowRef<GhostScatterChartExposed | null>(null)
+const imageOptions: ChartImageOptions = { title: 'Closures', legend: false }
+
+async function save(element: HTMLElement): Promise<void> {
+  // @ts-expect-error The ref is null until the chart is mounted.
+  chartToSvg(lineChart.value)
+  if (!lineChart.value || !scatterChart.value) return
+  const svg: string = chartToSvg(lineChart.value, imageOptions)
+  const png: Blob = await chartToPng(scatterChart.value, { scale: 3 })
+  markUsed(svg, png, chartToSvg(element, { background: 'white' }))
+  // @ts-expect-error A string is not a chart.
+  chartToSvg('#chart')
+}
+markUsed(save)
 </script>
 
 <template>

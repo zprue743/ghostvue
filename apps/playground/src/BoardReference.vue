@@ -5,6 +5,7 @@ import {
   GhostBoard,
   type BoardCard,
   type BoardColumn,
+  type BoardColumnId,
   type BoardExposed,
   type BoardMoveNotice,
   type BoardMoveOutcome,
@@ -50,6 +51,23 @@ const ancestor = shallowRef(false)
 const clicks = shallowRef<readonly string[]>([])
 /* App-owned column order, changed from a control in the column heading. */
 const headingControls = shallowRef(false)
+/* Collapsed columns (spec "Collapsed columns"); Shipped starts collapsed. */
+const collapsing = shallowRef<'off' | 'controlled' | 'uncontrolled'>('off')
+const collapsedColumns = shallowRef<readonly BoardColumnId[]>(['done'])
+const optimistic = shallowRef(false)
+const collapseProps = computed(() => {
+  if (collapsing.value === 'controlled') {
+    return {
+      collapsedColumns: collapsedColumns.value,
+      'onUpdate:collapsedColumns': (next: readonly BoardColumnId[]) => {
+        collapsedColumns.value = next
+      },
+    }
+  }
+  return collapsing.value === 'uncontrolled'
+    ? { defaultCollapsedColumns: ['done'] }
+    : {}
+})
 const board = useTemplateRef<BoardExposed>('board')
 
 interface Waiting {
@@ -86,6 +104,8 @@ function applyMove(
 }
 
 function requestMove(request: BoardMoveRequest): Promise<BoardMoveOutcome> {
+  // An optimistic app shows the card in its new place before the outcome.
+  if (optimistic.value) issues.value = applyMove(issues.value, request)
   return new Promise((resolve) => {
     keys += 1
     waiting.value = [...waiting.value, { key: keys, request, settle: resolve }]
@@ -104,7 +124,9 @@ function finish(entry: Waiting, accept: boolean): void {
   waiting.value = waiting.value.filter((item) => item.key !== entry.key)
   if (accept) {
     // Records first, in the same tick as the outcome.
-    issues.value = applyMove(issues.value, entry.request)
+    if (!optimistic.value) {
+      issues.value = applyMove(issues.value, entry.request)
+    }
     entry.settle({ status: 'accepted' })
   } else {
     entry.settle({
@@ -164,6 +186,10 @@ function moveColumnLeft(id: string): void {
   if (from < 1) return
   next.splice(from - 1, 0, ...next.splice(from, 1))
   columns.value = next
+}
+
+function collapseColumn(id: string): void {
+  collapsedColumns.value = [...collapsedColumns.value, id]
 }
 
 function removeShippedColumn(): void {
@@ -314,6 +340,32 @@ function acceptPerformanceMove(request: BoardMoveRequest): BoardMoveOutcome {
         />
         Column heading controls</label
       >
+      <label
+        >Collapsing
+        <select v-model="collapsing" data-board-collapsing>
+          <option value="off">off</option>
+          <option value="controlled">controlled</option>
+          <option value="uncontrolled">uncontrolled</option>
+        </select></label
+      >
+      <button
+        type="button"
+        data-board-action="collapse-triage"
+        @click="collapseColumn('triage')"
+      >
+        Collapse Triage
+      </button>
+      <button
+        type="button"
+        data-board-action="collapse-todo"
+        @click="collapseColumn('todo')"
+      >
+        Collapse To do
+      </button>
+      <label
+        ><input v-model="optimistic" type="checkbox" data-board-optimistic />
+        Optimistic moves</label
+      >
       <button type="button" data-board-action="reset" @click="reset">
         Reset board
       </button>
@@ -345,6 +397,8 @@ function acceptPerformanceMove(request: BoardMoveRequest): BoardMoveOutcome {
       <div :dir="rtl ? 'rtl' : undefined">
         <GhostBoard
           ref="board"
+          :key="collapsing"
+          v-bind="collapseProps"
           :class="[
             'board-reference__board',
             { 'board-reference__board--constrained': constrained },

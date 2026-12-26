@@ -44,6 +44,14 @@
       "deprecated": false
     },
     {
+      "name": "checkable",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Items are checkboxes, with `aria-checked` in place of `aria-selected`.\nNeeds `selectionMode=\"multiple\"`. Partly checked parents come from\n`indeterminate` on the item; the tree computes none.",
+      "deprecated": false
+    },
+    {
       "name": "defaultExpanded",
       "type": "string[]",
       "default": "[]",
@@ -220,7 +228,8 @@
     "portal": "never"
   },
   "warnings": [
-    "GHOST001"
+    "GHOST001",
+    "GHOST260"
   ],
   "styling": {
     "parts": [
