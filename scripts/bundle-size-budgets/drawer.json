@@ -3,7 +3,7 @@
     "@ghostvue/themes/recipes/drawer.css": 1500,
     "@ghostvue/themes:GhostDrawer": 1400,
     "@ghostvue/vue:GhostDrawer": 1300,
-    "@ghostvue/vue:GhostDrawerClose": 1300,
+    "@ghostvue/vue:GhostDrawerClose": 1400,
     "@ghostvue/vue:GhostDrawerContent": 9300,
     "@ghostvue/vue:GhostDrawerDescription": 1000,
     "@ghostvue/vue:GhostDrawerOverlay": 3700,

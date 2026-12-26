@@ -5,6 +5,7 @@
 >
 import { useTemplateRef } from 'vue'
 
+import { noteEarlyCancellation } from './click-cancellation'
 import { injectDialogPartsContext, useDialogClosePart } from './dialog-shared'
 import {
   ghostDialogContextKey,
@@ -67,6 +68,7 @@ defineExpose<GhostDialogCloseExposed>(exposed)
     :is="as"
     ref="host"
     v-bind="closeAttrs"
+    @click.capture="noteEarlyCancellation"
     @click="onClick"
     @keydown="onKeydown"
   >

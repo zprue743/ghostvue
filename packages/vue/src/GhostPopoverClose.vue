@@ -5,7 +5,10 @@
 >
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
-import { watchClickCancellation } from './click-cancellation'
+import {
+  noteEarlyCancellation,
+  watchClickCancellation,
+} from './click-cancellation'
 import { disabledClickGuard } from './disabled-click-guard'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
@@ -169,6 +172,7 @@ defineExpose<GhostPopoverCloseExposed>({
     :is="as"
     ref="host"
     v-bind="closeAttrs"
+    @click.capture="noteEarlyCancellation"
     @click="handleClick"
     @keydown="handleKeydown"
   >

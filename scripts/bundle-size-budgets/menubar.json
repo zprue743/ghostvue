@@ -6,11 +6,11 @@
     "@ghostvue/vue:GhostMenubarCheckboxItem": 1400,
     "@ghostvue/vue:GhostMenubarContent": 17000,
     "@ghostvue/vue:GhostMenubarGroup": 400,
-    "@ghostvue/vue:GhostMenubarItem": 1000,
+    "@ghostvue/vue:GhostMenubarItem": 1100,
     "@ghostvue/vue:GhostMenubarLabel": 600,
     "@ghostvue/vue:GhostMenubarMenu": 1200,
     "@ghostvue/vue:GhostMenubarRadioGroup": 900,
-    "@ghostvue/vue:GhostMenubarRadioItem": 1100,
+    "@ghostvue/vue:GhostMenubarRadioItem": 1200,
     "@ghostvue/vue:GhostMenubarSeparator": 600,
     "@ghostvue/vue:GhostMenubarTrigger": 1800
   }

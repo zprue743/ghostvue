@@ -1,3 +1,14 @@
+const cancelledEarly = new WeakSet<Event>()
+
+/**
+ * Capture listener of a part that uses {@link watchClickCancellation}. It runs
+ * before the listeners of the `as` target, so a click that is cancelled by now
+ * was cancelled by the application, and a router link will not follow it.
+ */
+export function noteEarlyCancellation(event: Event): void {
+  if (event.defaultPrevented) cancelledEarly.add(event)
+}
+
 /**
  * Starts watching whether the consumer cancels `event`. Call it before running
  * the consumer's listeners, and the returned function after them.
@@ -16,6 +27,7 @@ export function watchClickCancellation(
   const isFollowedLink =
     typeof as !== 'string' &&
     event.defaultPrevented &&
+    !cancelledEarly.has(event) &&
     (event.currentTarget as Element).matches('a[href]')
   if (!isFollowedLink) {
     return () => event.defaultPrevented
