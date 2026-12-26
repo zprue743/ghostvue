@@ -239,9 +239,13 @@ interface GhostSelectStateOptions<Multiple extends boolean> {
   form?: MaybeRefOrGetter<string | undefined>
   placeholder?: MaybeRefOrGetter<string | undefined>
   messages?: MaybeRefOrGetter<GhostSelectMessages | undefined>
+  /** Called with the new value, or a new array of values in multiple mode. */
   onValueChange?: (value: GhostSelectModelValue<Multiple>) => void
+  /** Called when the select opens or closes. */
   onOpenChange?: (open: boolean) => void
+  /** The rendered hidden input, in single mode. */
   getFormInput?: () => HTMLInputElement | null
+  /** The rendered hidden inputs, in multiple mode. */
   getFormInputs?: () => readonly (HTMLInputElement | null)[]
 }
 

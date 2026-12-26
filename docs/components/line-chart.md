@@ -814,10 +814,10 @@ and so does the direction until the chart mounts.
 | `activate` | `LineChartActivation<TSeries, TPoint>` | Once per activation of a measured, activatable observation: Enter on a plot cell, a mouse or pen press inside its 24×24 marker box, a touch tap on the already focused value, a bare click on a cell (screen reader, voice control, element.click()), or a table button. Emitted after focus is on the activated cell or button. Never emitted for a missing or non-activatable observation; those announce messages.noDataToOpen or messages.notOpenable. Repeated activations emit again. |
 | `inspect`  | `LineChartPointRef \| undefined`       | The user pointed at or moved focus to another observation in this chart, or stopped (undefined). When the pointer leaves a plot that has focus, that is the focused observation. Never emitted for linkedPoint, and not when a point that a newer link replaced loses focus or the pointer. Set another chart's linkedPoint from it, in the handler itself.                                                                                                                                 |
 
-| Slot      | Slot props | Description                                                                          |
-| --------- | ---------- | ------------------------------------------------------------------------------------ |
-| `empty`   | —          | Replaces the empty-state content (`messages.empty` by default).                      |
-| `readout` | —          | Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`. |
+| Slot      | Slot props                                                                                  | Description                                                                          |
+| --------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `empty`   | —                                                                                           | Replaces the empty-state content (`messages.empty` by default).                      |
+| `readout` | `activeSeriesKey: string`, `point: TPoint`, `rows: readonly LineChartReadoutRow<TSeries>[]` | Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`. |
 
 <!-- @generated docs-api:vue/ghost-line-chart end -->
 

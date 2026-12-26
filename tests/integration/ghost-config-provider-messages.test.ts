@@ -126,6 +126,12 @@ const rows: Record<Family, Row> = {
     member: 'loading',
     fallback: 'Loading results',
   },
+  copyButton: {
+    render: (part, props) =>
+      h(part('GhostCopyButton'), { text: 'a', ...props }),
+    member: 'copy',
+    fallback: 'Copy',
+  },
   diff: {
     render: (part, props) =>
       h(part('GhostDiff'), { before: 'a\n', after: 'a\n', ...props }),

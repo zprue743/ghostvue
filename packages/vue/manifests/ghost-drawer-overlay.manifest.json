@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDrawerOverlay",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless modal backdrop for GhostDrawer. Renders only when the drawer is open and modal is true; marked aria-hidden=\"true\", carries data-side, and is excluded from inert isolation. After logical close it stays mounted with data-state=\"closed\" and pointer-events: none only while its own CSS exit fade runs, then unmounts.",
   "summary": "Dimmed backdrop behind an open drawer.",
+  "relations": {
+    "family": "drawer",
+    "root": "GhostDrawer"
+  },
   "props": [
     {
       "name": "as",
@@ -36,6 +40,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional backdrop content."
     }
@@ -59,6 +64,28 @@
       "type": "(options?: FocusOptions) => void",
       "description": "Focuses the resolved overlay element when mounted."
     }
+  ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDrawer"
+        ],
+        "required": true,
+        "description": "Open state, side and the accessible name."
+      }
+    ],
+    "portal": "default"
+  },
+  "warnings": [
+    "GHOST123"
   ],
   "styling": {
     "parts": [

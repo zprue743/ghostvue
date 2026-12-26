@@ -280,8 +280,11 @@ export interface UseGhostDatePickerReturn {
   requestedOpen: WritableComputedRef<boolean>
   /** Effective open state. */
   isOpen: ComputedRef<boolean>
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
+  /** Whether it is read-only. */
   isReadonly: ComputedRef<boolean>
+  /** Whether a value is required. */
   isRequired: ComputedRef<boolean>
   /** `true` while text is uncommitted or a calendar range is in progress. */
   pending: ComputedRef<boolean>

@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCopyButton",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless button that copies one text and reports the result. It writes inside the user's press through useGhostClipboard, shows idle, copied or failed on data-state, and announces the result in a visually hidden status element beside the button, without moving focus or changing the button's name. Pressing again after a failure retries, an older write cannot change newer feedback, and a changed text clears it.",
   "summary": "Button that copies a text and announces whether it worked.",
+  "relations": {
+    "family": "copy-button",
+    "root": "GhostCopyButton"
+  },
   "props": [
     {
       "name": "copiedDuration",
@@ -50,6 +54,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostCopyButtonSlotProps",
       "props": [
         {
           "name": "state",
@@ -85,6 +91,20 @@
       "type": "(options?: FocusOptions) => void",
       "description": "Moves focus to the button when it is mounted and enabled."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "button"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST161"
   ],
   "styling": {
     "parts": [

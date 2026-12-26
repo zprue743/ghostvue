@@ -24,7 +24,9 @@ export interface UseControllableStateOptions<Value> {
    */
   allowControlledUndefined?: boolean
   /**
-   * @deprecated Has no effect. A parent that applies this state's own write to
+   * Has no effect. It is kept so that existing calls compile.
+   *
+   * @deprecated A parent that applies this state's own write to
    * an empty `v-model` no longer reports GHOST001 for any state.
    */
   allowControlledAdoption?: boolean

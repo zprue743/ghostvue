@@ -29,12 +29,19 @@ export interface GhostInputRootProps {
  * form-reset seed, not a live prop.
  */
 export function useGhostInput(options: UseGhostInputOptions = {}): {
+  /** The current value. Set it to change the value. */
   value: WritableComputedRef<string>
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
+  /** Whether it is read-only. */
   isReadonly: ComputedRef<boolean>
+  /** Whether it is marked as invalid. */
   isInvalid: ComputedRef<boolean>
+  /** Whether a value is required. */
   isRequired: ComputedRef<boolean>
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostInputRootProps>
 } {
   // Captured once so later defaultValue writes cannot retarget form reset.

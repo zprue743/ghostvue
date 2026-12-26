@@ -17,6 +17,7 @@ export interface GhostSkeletonRootProps {
  * `aria-hidden-focus` if a consumer slotted a control.
  */
 export function useGhostSkeleton(): {
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostSkeletonRootProps>
 } {
   const rootProps = computed((): GhostSkeletonRootProps => ({

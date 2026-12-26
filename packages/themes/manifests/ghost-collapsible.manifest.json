@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostCollapsible",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostCollapsible, GhostCollapsibleTrigger, and GhostCollapsibleContent. Importing from @ghostvue/themes loads default disclosure surface styles.",
   "summary": "Styled show-and-hide section.",
+  "relations": {
+    "family": "collapsible",
+    "root": "GhostCollapsible",
+    "wraps": {
+      "name": "GhostCollapsible",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "open",
@@ -43,6 +51,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
       "props": [
         {
           "name": "open",

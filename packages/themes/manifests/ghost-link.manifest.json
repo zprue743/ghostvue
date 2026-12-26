@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostLink",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostLink. Same navigation contract plus variant and tone. Importing it loads the default stylesheet and scopes link styles to this instance.",
   "summary": "Styled link with variants and tones.",
+  "relations": {
+    "family": "link",
+    "root": "GhostLink",
+    "wraps": {
+      "name": "GhostLink",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "as",
@@ -76,11 +84,13 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Link text forwarded to the unstyled GhostLink."
     },
     {
       "name": "externalIndicator",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional external icon content inside data-part=external-icon."
     }

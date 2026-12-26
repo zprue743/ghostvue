@@ -76,11 +76,17 @@ function detachProbeHandlers(image: ProbeImage): void {
  * `data-state="loading"` and no `<img>`.
  */
 export function useGhostAvatar(options: UseGhostAvatarOptions = {}): {
+  /** Loading state of the image. */
   imageStatus: Ref<GhostAvatarImageStatus>
+  /** Whether to render the image. */
   showImage: ComputedRef<boolean>
+  /** Whether to render the fallback. */
   showFallback: ComputedRef<boolean>
+  /** Initials taken from the name. */
   initials: ComputedRef<string>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostAvatarRootProps>
+  /** Attributes and listeners for the image, or null without a source. */
   imageProps: ComputedRef<GhostAvatarImageProps | null>
 } {
   const imageStatus = ref<GhostAvatarImageStatus>(

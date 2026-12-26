@@ -172,6 +172,7 @@ export interface GhostScrollSpyLinkExposed {
 export interface UseGhostScrollSpyOptions {
   modelValue?: MaybeRefOrGetter<string | undefined>
   defaultValue?: MaybeRefOrGetter<string | undefined>
+  /** Called with the id of the new active section. */
   onValueChange?: (id: string | undefined) => void
   orientation?: MaybeRefOrGetter<GhostScrollSpyOrientation | undefined>
   container?: MaybeRefOrGetter<GhostScrollSpyContainer>
@@ -182,6 +183,7 @@ export interface UseGhostScrollSpyOptions {
   focusTarget?: MaybeRefOrGetter<boolean | undefined>
   travelSettleMs?: MaybeRefOrGetter<number | undefined>
   beforeFirst?: MaybeRefOrGetter<GhostScrollSpyBeforeFirst | undefined>
+  /** Called when a link is activated, before the page scrolls. Prevent the default of its event to stop the scroll. */
   onActivate?: (detail: GhostScrollSpyActivateDetail) => void
 }
 

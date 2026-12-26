@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostSelectGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Groups related options. A GhostSelectLabel inside it names the group.",
   "summary": "Labelled group of related options.",
+  "relations": {
+    "family": "select",
+    "root": "GhostSelect"
+  },
   "props": [
     {
       "name": "as",
@@ -21,11 +25,32 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "A label and the options in the group."
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostSelect"
+        ],
+        "required": true,
+        "description": "Options, selection and open state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [],
     "states": [],

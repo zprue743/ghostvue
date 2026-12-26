@@ -61,36 +61,62 @@ export interface GhostSelectFormInputProps {
 
 export interface UseGhostSelectBaseReturn {
   multiple: ComputedRef<boolean>
+  /** Changes whenever the text of a registered option changes. */
   labelVersion: Ref<number>
+  /** The selected values. */
   selectedValues: ComputedRef<readonly string[]>
+  /** Whether it is open. */
   isOpen: Ref<boolean>
   open: () => void
+  /** Closes it. */
   close: () => void
+  /** Opens it when closed and closes it when open. */
   toggleOpen: () => void
+  /** Id for the trigger element. */
   triggerId: ComputedRef<string>
+  /** Id for the list element. */
   contentId: ComputedRef<string>
   disabled: ComputedRef<boolean>
   required: ComputedRef<boolean>
   invalid: ComputedRef<boolean>
   placeholder: ComputedRef<string | undefined>
   messages: ComputedRef<GhostSelectMessages | undefined>
+  /** Option values in document order. */
   optionOrder: ComputedRef<string[]>
+  /** Adds an option. Call it when the option mounts. */
   registerOption: GhostSelectContextRegisterOption
+  /** Removes an option. Call it when the option unmounts. */
   unregisterOption: (value: string) => void
+  /** Updates whether a registered option is disabled. */
   setOptionDisabled: (value: string, disabled: boolean) => void
+  /** Updates the text of a registered option. */
   setOptionTextValue: (value: string, textValue: string) => void
+  /** Selects the option with this value. */
   select: (value: string) => void
+  /** Whether the option with this value is selected. */
   isSelected: (value: string) => boolean
+  /** Whether the option with this value is disabled. */
   isOptionDisabled: (value: string) => boolean
+  /** Text of the option with this value. */
   getOptionText: (value: string) => string | undefined
-  /** Returns whether the key belongs to the query, and prevents it if so. */
+  /**
+   * Moves to the option whose text starts with the typed letters. Returns
+   * whether the key belongs to the query, and prevents its default if so.
+   */
   handleTypeahead: (event: KeyboardEvent) => boolean
+  /** Moves focus to the option with this value. */
   focusOptionByValue: (value: string) => void
+  /** Moves focus to the first enabled option, or to the last one with `fromEnd`. */
   focusFirstEnabledOption: (fromEnd?: boolean) => void
+  /** Attributes for the hidden input of a single selection. */
   formInputProps: ComputedRef<GhostSelectFormInputProps>
+  /** Attributes for each hidden input. Empty without a name. */
   formInputs: ComputedRef<GhostSelectFormInputProps[]>
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
+  /** Updates native form validation from the current value. */
   syncFormValidity: () => void
+  /** Handles the native `invalid` event of the hidden input. */
   handleFormInputInvalid: () => void
 }
 
@@ -98,6 +124,7 @@ export type UseGhostSelectReturn<Multiple extends boolean = false> =
   UseGhostSelectBaseReturn &
     (Multiple extends true
       ? {
+          /** The selected value, or values with `multiple`. */
           selectedValue: Readonly<Ref<readonly string[]>>
           replaceSelection: (values: readonly string[]) => void
         }

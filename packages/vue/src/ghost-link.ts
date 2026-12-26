@@ -38,8 +38,11 @@ export interface GhostLinkProps extends /* @vue-ignore */ AnchorHTMLAttributes {
 export interface UseGhostLinkOptions {
   disabled?: MaybeRefOrGetter<boolean | undefined>
   external?: MaybeRefOrGetter<boolean | undefined>
+  /** Address to open. */
   href?: MaybeRefOrGetter<string | undefined>
+  /** Browsing context to open the address in, such as `_blank`. */
   target?: MaybeRefOrGetter<string | undefined>
+  /** Value of the `rel` attribute. */
   rel?: MaybeRefOrGetter<string | undefined>
   as?: MaybeRefOrGetter<GhostLinkElement | undefined>
 }
