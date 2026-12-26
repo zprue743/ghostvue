@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { GhostBadge, GhostTable } from '@ghostvue/themes'
 import {
+  GhostBadge,
+  GhostTable,
   GhostTableBody,
   GhostTableCaption,
   GhostTableCell,
   GhostTableHead,
   GhostTableHeaderCell,
   GhostTableRow,
-} from '@ghostvue/vue'
+} from '@ghostvue/themes'
 
 type Health = 'healthy' | 'degraded' | 'down'
 

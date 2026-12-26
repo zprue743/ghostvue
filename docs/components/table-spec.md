@@ -178,9 +178,9 @@ Other parts expose `element` as their native host (`HTMLTableCaptionElement`,
 Wraps the unstyled root in a block `div.ghost-themed-scope` and loads default
 table CSS. It declares `containHorizontal` and `scrollLabel` with the same
 contract, forwards fallthrough attributes to the `<table>`, and exposes the
-same `element`. Sub-parts remain unstyled imports from `@ghostvue/vue`;
-recipes target `data-part` under `.ghost-themed-scope`. No extra behavioral
-props.
+same `element`. The sub-parts are the unstyled components, which
+`@ghostvue/themes` [also exports](../plans/themed-exports.md#added); recipes
+target `data-part` under `.ghost-themed-scope`. No extra behavioral props.
 
 ## State model
 
