@@ -11,6 +11,18 @@ export type GhostComponentPackage = '@ghostvue/vue' | '@ghostvue/themes'
 export interface GhostComponentContract {
   readonly props: readonly string[]
   readonly models: readonly string[]
+  /** Emitted events, with the `update:*` event of each model. */
+  readonly events: readonly string[]
+  /**
+   * Accepted values by prop, as TypeScript writes them: `'sm'`, `2`,
+   * `boolean`, `number`. A prop whose type holds anything else is left out.
+   */
+  readonly values: Readonly<Record<string, readonly string[]>>
+  /** Deprecated API with the text that names its replacement. */
+  readonly deprecated?: {
+    readonly component: string | null
+    readonly props: Readonly<Record<string, string>>
+  }
   /**
    * `null` when slot names come from consumer data (for example one slot per
    * DataTable column id), so they cannot be checked statically.

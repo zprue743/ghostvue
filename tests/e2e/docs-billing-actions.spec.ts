@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
-import { docsTest as test, expect } from '../support/docs'
+import { docsTest as test, expect, waitForHydration } from '../support/docs'
 
 /*
  * The billing screen's action rows are GhostToolbars. Both builds share the
@@ -22,6 +22,7 @@ async function openBilling(page: Page, docsUrl: string, path: string) {
   await page.goto(`${docsUrl}${path}`)
   const table = page.getByRole('table', { name: 'Invoices', exact: true })
   await expect(table).toBeVisible()
+  await waitForHydration(page)
   return table
 }
 
