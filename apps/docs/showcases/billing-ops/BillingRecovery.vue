@@ -125,18 +125,21 @@ function changeStatus(next: unknown): void {
 const pausing = ref(false)
 const pauseProblem = ref<ChangeProblem>()
 
+function deselect(ids: readonly string[]): void {
+  const now = selection.value
+  if (now.mode !== 'ids') return
+  const gone = new Set<string | number>(ids)
+  selection.value = {
+    mode: 'ids',
+    ids: now.ids.filter((id) => !gone.has(id)),
+  }
+}
+
 /** Drops what was sent and keeps anything selected since. */
 function clearSent(sent: DataTableSelection): void {
-  const now = selection.value
-  if (sent.mode === 'ids' && now.mode === 'ids') {
-    const done = new Set(sent.ids)
-    selection.value = {
-      mode: 'ids',
-      ids: now.ids.filter((id) => !done.has(id)),
-    }
-  } else if (JSON.stringify(now) === JSON.stringify(sent)) {
+  if (sent.mode === 'ids') deselect(sent.ids.map(String))
+  else if (JSON.stringify(selection.value) === JSON.stringify(sent))
     table.value?.resetRowSelection()
-  }
 }
 
 async function pauseReminders(
@@ -164,10 +167,15 @@ async function pauseReminders(
       result.undoToken,
     )
   } else {
-    // The selection stays, so the same button tries again.
+    // The selection stays, so the same button tries again. Invoices that are
+    // gone have no checkbox left to clear, so they leave it here.
+    const missing = result.reason === 'conflict' ? result.missingIds : undefined
+    if (missing) deselect(missing)
     pauseProblem.value = problemFor(
       result,
-      'The list no longer matches what you selected, so nothing was changed. Check the new total, then try again.',
+      missing
+        ? `Nothing was changed. ${invoiceCount(missing.length)} you selected ${missing.length === 1 ? 'was settled and is' : 'were settled and are'} no longer selected. Check the rest, then try again.`
+        : 'Nothing was changed, because the list no longer matches what you selected. Check the new total, then try again.',
     )
     if (result.reason !== 'conflict') return
   }

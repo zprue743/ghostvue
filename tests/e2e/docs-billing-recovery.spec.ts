@@ -210,6 +210,31 @@ test.describe('Billing recovery section', () => {
     ).toBeVisible()
   })
 
+  test('an invoice that is gone leaves the selection, so the retry works', async ({
+    page,
+    docsUrl,
+  }) => {
+    const section = await openRecovery(page, docsUrl)
+    await chooseNextChange(page, section, 'A colleague gets there first')
+    for (const id of ['INV-2001', 'INV-2002'])
+      await section
+        .getByRole('checkbox', { name: `Select invoice ${id}` })
+        .press('Space')
+    const pause = section.getByRole('button', { name: 'Pause reminders' })
+    await pause.focus()
+    await page.keyboard.press('Enter')
+    await expect(section.getByRole('alert')).toContainText(
+      '1 invoice you selected was settled',
+    )
+    await expect(section.getByText('1 selected', { exact: true })).toBeVisible()
+    await expect(section.getByRole('row', { name: /INV-2002/ })).toHaveCount(0)
+    await expect(pause).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(
+      notifications(page).getByText('Reminders paused for 1 invoice'),
+    ).toBeVisible()
+  })
+
   test('a failed save is retried inside the dialog by keyboard @cross-browser', async ({
     page,
     docsUrl,
@@ -227,6 +252,7 @@ test.describe('Billing recovery section', () => {
     const save = dialog.getByRole('button', { name: 'Save email' })
     await expect(save).toBeFocused()
     await page.keyboard.press('Enter')
+    await expect(field).not.toBeEditable()
     await page.keyboard.press('Enter')
 
     const retry = dialog.getByRole('button', { name: 'Try again' })

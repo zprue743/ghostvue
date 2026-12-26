@@ -46,11 +46,18 @@ export type InvoiceTargets =
       expectedCount: number
     }
 
+/** Someone else changed the record first. */
+interface Conflict {
+  /** The invoice as it is now, when the change was about one. */
+  current?: ServerInvoice | undefined
+  /** Invoices asked for by id that no longer exist. */
+  missingIds?: readonly string[]
+}
+
 export type ChangeResult<T> =
   | { ok: true; value: T; undoToken: string }
   | { ok: false; reason: 'unavailable' | 'refused' }
-  /** `current` is the invoice as it is now, unless many were involved. */
-  | { ok: false; reason: 'conflict'; current?: ServerInvoice }
+  | ({ ok: false; reason: 'conflict' } & Conflict)
 
 export interface ServerLogEntry {
   id: number
@@ -161,8 +168,7 @@ export function createBillingServer(latency = 400): BillingServer {
     steps: {
       colleague: () => void
       apply: () =>
-        | { value: T; before: ServerInvoice[] }
-        | { conflict: ServerInvoice | undefined }
+        { value: T; before: ServerInvoice[] } | { conflict: Conflict }
       holdable?: boolean
     },
   ): Promise<ChangeResult<T>> {
@@ -177,13 +183,8 @@ export function createBillingServer(latency = 400): BillingServer {
         if (next === 'conflicts') steps.colleague()
         const result = steps.apply()
         if ('conflict' in result) {
-          const current = result.conflict
           return {
-            answer: {
-              ok: false,
-              reason: 'conflict',
-              ...(current && { current }),
-            },
+            answer: { ok: false, reason: 'conflict', ...result.conflict },
             outcome: 'Out of date',
           }
         }
@@ -259,7 +260,7 @@ export function createBillingServer(latency = 400): BillingServer {
         },
         apply: () => {
           const row = invoices.get(id)
-          if (row?.version !== version) return { conflict: row }
+          if (row?.version !== version) return { conflict: { current: row } }
           return { value: write(row, { email }), before: [row] }
         },
       })
@@ -277,9 +278,12 @@ export function createBillingServer(latency = 400): BillingServer {
         },
         apply: () => {
           const before = resolveTargets(targets)
-          const expected =
-            'ids' in targets ? targets.ids.length : targets.expectedCount
-          if (before.length !== expected) return { conflict: undefined }
+          if ('ids' in targets) {
+            const missingIds = targets.ids.filter((id) => !invoices.has(id))
+            if (missingIds.length > 0) return { conflict: { missingIds } }
+          } else if (before.length !== targets.expectedCount) {
+            return { conflict: {} }
+          }
           for (const row of before) write(row, { remindersPaused: true })
           return { value: before.length, before }
         },
@@ -297,7 +301,9 @@ export function createBillingServer(latency = 400): BillingServer {
             (row) => invoices.get(row.id)?.version !== row.version + 1,
           )
           if (before.length === 0 || changed)
-            return { conflict: changed && invoices.get(changed.id) }
+            return {
+              conflict: { current: changed && invoices.get(changed.id) },
+            }
           undoable.delete(token)
           for (const { id, email, remindersPaused } of before) {
             const row = invoices.get(id)

@@ -53,12 +53,14 @@ const saveLabel = computed(() => (props.problem ? 'Try again' : 'Save email'))
       <GhostField>
         <GhostFieldLabel>Billing email</GhostFieldLabel>
         <GhostFieldControl v-slot="field">
+          <!-- Read-only while saving, so nothing typed then is lost. -->
           <GhostInput
             v-bind="field"
             v-model="email"
             type="email"
             autocomplete="off"
             required
+            :readonly="saving"
           />
         </GhostFieldControl>
       </GhostField>
