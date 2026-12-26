@@ -126,19 +126,21 @@ function importsFor(
 /**
  * Stylesheets of a family. A themed family without a recipe needs only the
  * base, and its parts take the styles of the component around them. The
- * recipes do not style headless parts, except the opt-in ones.
+ * recipes do not style headless parts, except the opt-in ones. An opt-in recipe
+ * beside one of `default.css` restyles the same component, like the progress
+ * ring, and only an app that wants that look loads it, so it is left out.
  */
 function stylesOf(
   { stylesheets }: ComponentCatalog,
   pkg: ComponentPackage,
   family: string,
 ): Styles | undefined {
-  const recipes = stylesheets.recipes.filter(
-    (recipe) =>
-      recipe.family === family &&
-      (pkg === '@ghostvue/themes' || !recipe.includedInDefault),
-  )
-  if (recipes.length === 0 && pkg === '@ghostvue/vue') return undefined
+  const own = stylesheets.recipes.filter((recipe) => recipe.family === family)
+  const inDefault = own.filter((recipe) => recipe.includedInDefault)
+  const recipes = inDefault.length > 0 ? inDefault : own
+  if (pkg === '@ghostvue/vue' && (inDefault.length > 0 || own.length === 0)) {
+    return undefined
+  }
   return {
     includedInDefault: recipes.every((recipe) => recipe.includedInDefault),
     scope: recipes.some(({ scope }) => scope === 'host') ? 'host' : 'self',

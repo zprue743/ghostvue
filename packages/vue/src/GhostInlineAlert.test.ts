@@ -155,11 +155,31 @@ describe('GhostInlineAlert', () => {
       expect(parts).toEqual(['root', 'title', 'message', 'actions'])
     })
 
+    it('renders the icon slot first and hides it from assistive technology', () => {
+      const wrapper = mount(GhostInlineAlert, {
+        slots: {
+          icon: () => h('svg', { role: 'img', 'aria-label': 'Warning' }),
+          title: 'T',
+          message: 'M',
+          actions: 'A',
+        },
+      })
+
+      const root = wrapper.get('[data-part="root"]').element
+      expect(
+        Array.from(root.children, (node) => node.getAttribute('data-part')),
+      ).toEqual(['icon', 'title', 'message', 'actions'])
+      const icon = wrapper.get('[data-part="icon"]')
+      expect(icon.attributes('aria-hidden')).toBe('true')
+      expect(icon.find('svg').exists()).toBe(true)
+    })
+
     it('omits absent slot wrappers', () => {
       const wrapper = mount(GhostInlineAlert, {
         slots: { message: 'Only message' },
       })
 
+      expect(wrapper.find('[data-part="icon"]').exists()).toBe(false)
       expect(wrapper.find('[data-part="title"]').exists()).toBe(false)
       expect(wrapper.find('[data-part="actions"]').exists()).toBe(false)
     })

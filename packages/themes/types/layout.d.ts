@@ -18,7 +18,7 @@
  */
 
 /** Values of the `data-layout` utility attribute. */
-export type GhostLayoutUtility = 'stack' | 'inline' | 'grid'
+export type GhostLayoutUtility = 'stack' | 'inline' | 'grid' | 'corner'
 
 /**
  * Values of `data-layout-gap`, mapped to `--ghost-space-stack-sm`, `-md` and
@@ -33,6 +33,13 @@ export type GhostLayoutGap = 'sm' | 'md' | 'lg'
  */
 export type GhostLayoutFit = boolean | '' | 'true' | 'false'
 
+/**
+ * Values of `data-layout-corner`, the block side of a `corner` layout: `start`
+ * is the top corner and the default, `end` the bottom corner. Both are at the
+ * inline end.
+ */
+export type GhostLayoutCorner = 'start' | 'end'
+
 // Plain elements are checked against Vue's `HTMLAttributes`; GhostVue
 // components against `GhostCustomAttributes`, which uses the camelized names
 // the template checker matches component props with (see
@@ -42,12 +49,15 @@ declare module 'vue' {
     'data-layout'?: GhostLayoutUtility
     'data-layout-gap'?: GhostLayoutGap
     'data-layout-fit'?: GhostLayoutFit
+    'data-layout-corner'?: GhostLayoutCorner
   }
 
   // Vue's `CSSProperties` has no custom-property index signature, so a
-  // `:style` object needs the key declared. A CSS length, such as `12rem`.
+  // `:style` object needs the key declared. A CSS length, such as `12rem`; the
+  // corner inset also takes a percentage of the wrapper, such as `15%`.
   interface CSSProperties {
     '--ghost-layout-min'?: string
+    '--ghost-layout-corner-inset'?: string
   }
 }
 
@@ -56,5 +66,6 @@ declare module '@ghostvue/vue' {
     dataLayout?: GhostLayoutUtility
     dataLayoutGap?: GhostLayoutGap
     dataLayoutFit?: GhostLayoutFit
+    dataLayoutCorner?: GhostLayoutCorner
   }
 }

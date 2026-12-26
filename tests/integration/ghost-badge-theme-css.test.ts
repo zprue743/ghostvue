@@ -7,7 +7,19 @@ import { describe, expect, it } from 'vitest'
 
 const cssPath = resolve(process.cwd(), 'packages/themes/src/ghost-badge.css')
 
-const allowedExact = new Set(['0', '0px', '0ms', '0s', '0%', '50%', '100%'])
+// The two dot sizes are fixed at 8px and 10px by the badge specification: a dot
+// is a mark, so it follows neither density nor the type scale.
+const dotSizes = ['0.5rem', '0.625rem']
+const allowedExact = new Set([
+  '0',
+  '0px',
+  '0ms',
+  '0s',
+  '0%',
+  '50%',
+  '100%',
+  ...dotSizes,
+])
 
 function stripComments(css: string) {
   return css.replace(/\/\*[\s\S]*?\*\//g, '')

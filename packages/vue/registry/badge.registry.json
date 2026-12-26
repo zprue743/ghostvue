@@ -43,6 +43,12 @@
       "layer": "themed"
     },
     {
+      "id": "badge/corner",
+      "title": "Corner count and dot",
+      "description": "An unread count on the corner of a notification button, and a status dot whose words are read but not shown.",
+      "layer": "themed"
+    },
+    {
       "id": "badge/icon",
       "title": "Icon",
       "description": "Optional decorative icon marked data-part=icon.",

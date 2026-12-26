@@ -292,8 +292,9 @@ test.describe('GhostVueThemesResolver', () => {
       recipes.filter(
         (file) => !visited.has(`@ghostvue/themes/recipes/${file}`),
       ),
-      // Utility classes that belong to no component.
-    ).toEqual(['layout.css', 'prose.css'])
+      // Styles that an application imports by hand: utility classes, and the ring
+      // shape of a progress bar, which the tag alone does not ask for.
+    ).toEqual(['layout.css', 'progress-ring.css', 'prose.css'])
   })
 
   test('notices a date picker without the calendar recipe', async ({

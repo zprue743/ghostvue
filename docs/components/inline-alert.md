@@ -96,6 +96,39 @@ swaps the status foreground and background and has no gradient. Outline and
 ghost buttons in `#actions` take the alert's text color, as they do in a
 danger alert. There is no `info` tone; use `neutral`.
 
+## Icon and close button {#icon-and-close}
+
+<GhostExample id="inline-alert/icon-and-close" />
+
+Put artwork in `#icon` to give it its own column. The title, the message and the
+actions line up beside it, and long text does not wrap under it. The icon is
+always hidden from assistive technology, even when it has a name of its own, so
+the title or the message has to say what it means. No tone has a default icon.
+
+For a close button in the corner, add `data-part="close"` to a button in
+`#actions`:
+
+```vue
+<GhostButton
+  data-part="close"
+  icon-only
+  variant="ghost"
+  size="sm"
+  aria-label="Dismiss storage notice"
+  @click="dismiss"
+>
+  <GhostIcon :path="close" />
+</GhostButton>
+```
+
+- The themed recipe places it and keeps the text clear of it. Write it as the last
+  action, so it also comes last in reading and Tab order.
+- The corner has room for an icon-only button of size `sm` or `md`. Leave a button
+  with a text label in the row with the other actions.
+- The alert hides nothing by itself and emits no event. Hide it with your own
+  `v-if`, and move focus to an element that stays before the button is gone, as
+  the example does with **Show all notices**.
+
 ## Table and mutation failures
 
 Use above or inside a table region for load and mutation failures. Keep actions
@@ -146,8 +179,8 @@ The alert mounts with `announce="alert"` after a simulated save failure.
 ### Styling
 
 The unstyled root uses class `ghost-inline-alert`, `data-part="root"`, and
-`data-ghost-inline-alert`. Slot wrappers use `data-part="title"`, `message`, and
-`actions`. There is no `data-state` hook.
+`data-ghost-inline-alert`. Slot wrappers use `data-part="icon"`, `title`,
+`message`, and `actions`. There is no `data-state` hook.
 
 <!-- @generated docs-api:styling/ghost-inline-alert begin -->
 
@@ -155,12 +188,13 @@ The unstyled root uses class `ghost-inline-alert`, `data-part="root"`, and
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component          | Hook                  | Description                   |
-| ------------------ | --------------------- | ----------------------------- |
-| `GhostInlineAlert` | `data-part="root"`    | Outer inline alert container. |
-| `GhostInlineAlert` | `data-part="title"`   | Heading for the title slot.   |
-| `GhostInlineAlert` | `data-part="message"` | Message copy wrapper.         |
-| `GhostInlineAlert` | `data-part="actions"` | Optional action controls.     |
+| Component          | Hook                  | Description                                                                 |
+| ------------------ | --------------------- | --------------------------------------------------------------------------- |
+| `GhostInlineAlert` | `data-part="root"`    | Outer inline alert container.                                               |
+| `GhostInlineAlert` | `data-part="icon"`    | Decorative icon before the title. Rendered only when the icon slot is used. |
+| `GhostInlineAlert` | `data-part="title"`   | Heading for the title slot.                                                 |
+| `GhostInlineAlert` | `data-part="message"` | Message copy wrapper.                                                       |
+| `GhostInlineAlert` | `data-part="actions"` | Optional action controls.                                                   |
 
 <!-- @generated docs-api:styling/ghost-inline-alert end -->
 
@@ -176,15 +210,16 @@ Select on these attributes instead of element structure. They are stable public 
 | `as`           | `GhostInlineAlertElement`      | `"div"` | Root element. Prefer `div` inside table cells.                                                                                         |
 | `headingLevel` | `GhostInlineAlertHeadingLevel` | `3`     | Heading level wrapping the `title` slot.                                                                                               |
 
-| Slot      | Slot props | Description                                                            |
-| --------- | ---------- | ---------------------------------------------------------------------- |
-| `actions` | —          | Optional action controls such as GhostButton. Children stay focusable. |
-| `message` | —          | Primary supporting copy.                                               |
-| `title`   | —          | Optional heading. Rendered as h1–h6 from headingLevel.                 |
+| Slot      | Slot props | Description                                                                                                            |
+| --------- | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `actions` | —          | Optional action controls such as GhostButton. Children stay focusable.                                                 |
+| `icon`    | —          | Decorative artwork before the title, always hidden from assistive technology. The title or message says what it means. |
+| `message` | —          | Primary supporting copy.                                                                                               |
+| `title`   | —          | Optional heading. Rendered as h1–h6 from headingLevel.                                                                 |
 
 <!-- @generated docs-api:vue/ghost-inline-alert end -->
 
-Slots: `#title`, `#message`, `#actions`. Native attributes fall through to the
+Slots: `#icon`, `#title`, `#message`, `#actions`. Native attributes fall through to the
 root. A template ref exposes `element: HTMLElement | null`.
 
 When `#title` is present, `as` is `section`, and `announce` is `off`, the root
