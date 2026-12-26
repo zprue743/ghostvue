@@ -3,6 +3,8 @@ import ts from 'typescript'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, type Component, type VNode } from 'vue'
 
+import { GhostColorPicker } from '@ghostvue/vue'
+
 import defaultThemeDoc from '../../../docs/themes/default.md?raw'
 import { GhostDataTable } from './ghost-data-table'
 import { GhostPromptComposer } from './ghost-prompt-composer'
@@ -52,6 +54,10 @@ const bypassAllowlist: Record<string, string> = {
     'The headless root renders no element, so there is no inner root for `class` or the scope id.',
   './ghost-date-picker-content.ts':
     'The scope node wraps the content slot inside the portaled content root, which forwards the scope id itself.',
+  './ghost-color-picker-trigger.ts':
+    'The headless trigger is the scope node: it gets `class` and the scope id itself.',
+  './ghost-tree-select-content.ts':
+    'The headless content is the scope node: it gets `class` and forwards the scope id itself.',
 }
 
 interface ScannedWrapper {
@@ -194,6 +200,7 @@ const mountContext: Record<
   },
   GhostCheckbox: { props: { 'aria-label': 'Agree' } },
   GhostCodeBlock: { props: { code: 'pnpm add ghostvue' } },
+  GhostColorPickerPanel: { wrap: (child) => h(GhostColorPicker, null, child) },
   GhostDiff: { props: { before: 'a', after: 'b' } },
   GhostToolCall: { props: { callId: 'call-1', name: 'read_file' } },
   GhostDataTablePreset: { props: { columns: [] }, wrap: insideDataTable },

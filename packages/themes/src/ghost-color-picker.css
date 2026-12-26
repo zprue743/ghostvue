@@ -1,0 +1,352 @@
+/*
+ * Themed GhostColorPicker. The trigger, the sliders and the text field use the
+ * recipes of GhostSelect, GhostSlider and GhostInput, and the content that of
+ * GhostPopover. This one comes after them. It reads --ghost-color-picker-hue
+ * and --ghost-color-picker-color, which the panel sets. Marks that lie on an
+ * unknown color are black and white, not tokens: one of the two always shows.
+ */
+@layer ghostvue-theme {
+  :where(.ghost-color-picker-trigger[data-themed])
+    > :where([data-part='swatch']) {
+    display: inline-flex;
+  }
+
+  :where(.ghost-color-picker-trigger[data-themed])
+    > :where([data-part='value'][data-placeholder]) {
+    color: var(--ghost-text-muted);
+  }
+
+  /* The popover grows with the panel, and scrolls in a low window. */
+  :where(.ghost-color-picker-content[data-themed]) {
+    max-block-size: calc(100dvh - 2 * var(--ghost-space-inset-sm));
+    max-inline-size: calc(100vw - 2 * var(--ghost-space-inset-sm));
+    overflow: auto;
+  }
+
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-color-picker-panel) {
+    --_ghost-color-picker-target: var(--ghost-track-target);
+    --_ghost-color-picker-end: right;
+    --_ghost-color-picker-hue: hsl(var(--ghost-color-picker-hue) 100% 50%);
+    /* Shows through transparent colors. */
+    --_ghost-color-picker-checker: repeating-conic-gradient(
+        var(--ghost-border-default) 0% 25%,
+        var(--ghost-surface-bg) 0% 50%
+      )
+      50% / 0.5rem 0.5rem;
+
+    box-sizing: border-box;
+    color: var(--ghost-text-default);
+    display: flex;
+    flex-direction: column;
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--ghost-type-size-sm);
+    gap: var(--ghost-space-gap-sm);
+    inline-size: 16rem;
+    max-inline-size: 100%;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel[data-dir='rtl']
+  ) {
+    --_ghost-color-picker-end: left;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      > [data-part='swatches']
+  ) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ghost-space-gap-xs);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      [data-part='swatch-option']
+  ) {
+    --ghost-color-swatch-size: 1.75rem;
+
+    cursor: pointer;
+    display: grid;
+    min-block-size: var(--_ghost-color-picker-target);
+    min-inline-size: var(--_ghost-color-picker-target);
+    place-items: center;
+    position: relative;
+  }
+
+  /* The radio covers its swatch, so it takes the press and the focus ring. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      [data-part='swatch-option']
+      > input
+  ) {
+    appearance: none;
+    block-size: 100%;
+    border-radius: var(--ghost-radius-sm);
+    cursor: inherit;
+    inline-size: 100%;
+    inset: 0;
+    margin: 0;
+    position: absolute;
+    z-index: 1;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      [data-part='swatch-option']
+      > input:focus-visible
+  ) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: 1px;
+  }
+
+  /* A white check on a black disc with a white edge. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      [data-part='swatch-option'][data-state='checked']
+  )::before,
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      [data-part='swatch-option'][data-state='checked']
+  )::after {
+    block-size: 1rem;
+    border-radius: 50%;
+    box-sizing: border-box;
+    content: '';
+    forced-color-adjust: none;
+    grid-area: 1 / 1;
+    inline-size: 1rem;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      [data-part='swatch-option'][data-state='checked']
+  )::before {
+    background: #000;
+    border: 1px solid #fff;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      [data-part='swatch-option'][data-state='checked']
+  )::after {
+    background: #fff;
+    border-radius: 0;
+    clip-path: polygon(28% 48%, 21% 56%, 43% 76%, 79% 35%, 71% 28%, 42% 61%);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      .ghost-color-swatch
+  ) {
+    grid-area: 1 / 1;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      > [data-part='area']
+  ) {
+    background:
+      linear-gradient(to top, #000, transparent),
+      linear-gradient(to var(--_ghost-color-picker-end), #fff, transparent),
+      var(--_ghost-color-picker-hue);
+    block-size: 9rem;
+    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    border-radius: var(--ghost-radius-sm);
+    cursor: crosshair;
+    forced-color-adjust: none;
+  }
+
+  /* A white ring between two black ones, visible on every color. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      :is([data-part='area-thumb'], .ghost-slider [data-part='thumb'])
+  ) {
+    background: transparent;
+    block-size: 1.25rem;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 1px #000,
+      inset 0 0 0 1px #000;
+    box-sizing: border-box;
+    forced-color-adjust: none;
+    inline-size: 1.25rem;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      [data-part='area-thumb']
+  ) {
+    margin: -0.625rem;
+    pointer-events: none;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      > .ghost-slider
+  ) {
+    --_ghost-slider-track-size: 0.75rem;
+    --_ghost-slider-thumb-size: 1.25rem;
+
+    block-size: var(--_ghost-color-picker-target);
+    display: block;
+    /* The thumb stays inside the panel at both ends. */
+    margin-inline: 0.625rem;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      > .ghost-slider
+      [data-part='range']
+  ) {
+    background: none;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      > .ghost-slider
+      [data-part='track']
+  ) {
+    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    /* The rail reaches under the thumb at both ends. */
+    box-shadow: none;
+    forced-color-adjust: none;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      > [data-part='hue']
+      [data-part='track']
+  ) {
+    background: linear-gradient(
+      to var(--_ghost-color-picker-end),
+      #f00,
+      #ff0,
+      #0f0,
+      #0ff,
+      #00f,
+      #f0f,
+      #f00
+    );
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      > [data-part='saturation']
+      [data-part='track']
+  ) {
+    background: linear-gradient(
+      to var(--_ghost-color-picker-end),
+      #fff,
+      var(--_ghost-color-picker-hue)
+    );
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      > [data-part='brightness']
+      [data-part='track']
+  ) {
+    background: linear-gradient(
+      to var(--_ghost-color-picker-end),
+      #000,
+      var(--_ghost-color-picker-hue)
+    );
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      > [data-part='opacity']
+      [data-part='track']
+  ) {
+    background:
+      linear-gradient(
+        to var(--_ghost-color-picker-end),
+        transparent,
+        var(--ghost-color-picker-color)
+      ),
+      var(--_ghost-color-picker-checker);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      > [data-part='hex']
+  ) {
+    inline-size: 100%;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      > [data-part='error']
+  ) {
+    color: var(--ghost-status-danger-fg);
+    margin: 0;
+  }
+
+  /* Without an error, the live region takes no room, also not the gap. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel
+      > [data-part='error']:empty
+  ) {
+    margin-block-start: calc(-1 * var(--ghost-space-gap-sm));
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel[data-disabled]
+      > :is([data-part='swatches'], [data-part='area'])
+  ) {
+    cursor: not-allowed;
+    opacity: var(--ghost-action-disabled-opacity);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-color-picker-panel[data-disabled]
+      [data-part='swatch-option']
+  ) {
+    cursor: not-allowed;
+  }
+
+  @media (pointer: coarse) {
+    :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-color-picker-panel) {
+      --_ghost-color-picker-target: var(--ghost-control-touch-min);
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-color-picker-panel
+        :is([data-part='area'], [data-part='track'])
+    ) {
+      border-color: CanvasText;
+    }
+  }
+}

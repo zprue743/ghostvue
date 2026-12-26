@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "tree-select",
+  "docs": {
+    "title": "GhostTreeSelect",
+    "specStatus": "approved",
+    "link": "/components/tree-select",
+    "specLink": "/specs/tree-select",
+    "category": "forms",
+    "sidebarLabel": "Tree select"
+  },
+  "vueBarrel": [
+    "export { default as GhostTreeSelect } from './GhostTreeSelect.vue'",
+    "export { default as GhostTreeSelectTrigger } from './GhostTreeSelectTrigger.vue'",
+    "export { default as GhostTreeSelectValue } from './GhostTreeSelectValue.vue'",
+    "export { default as GhostTreeSelectContent } from './GhostTreeSelectContent.vue'",
+    "export type {\n  GhostTreeSelectContentProps,\n  GhostTreeSelectExposed,\n  GhostTreeSelectItem,\n  GhostTreeSelectItemOf,\n  GhostTreeSelectItemSlotProps,\n  GhostTreeSelectMessages,\n  GhostTreeSelectPartExposed,\n  GhostTreeSelectProps,\n  GhostTreeSelectSlots,\n  GhostTreeSelectTriggerElement,\n  GhostTreeSelectTriggerProps,\n  GhostTreeSelectValueSlotProps,\n} from './ghost-tree-select'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostTreeSelectTrigger,\n  type GhostTreeSelectTriggerSize,\n} from './ghost-tree-select-trigger'",
+    "export { GhostTreeSelectContent } from './ghost-tree-select-content'",
+    "export {\n  GhostTreeSelect,\n  GhostTreeSelectValue,\n  type GhostTreeSelectContentProps,\n  type GhostTreeSelectExposed,\n  type GhostTreeSelectItem,\n  type GhostTreeSelectItemOf,\n  type GhostTreeSelectItemSlotProps,\n  type GhostTreeSelectMessages,\n  type GhostTreeSelectPartExposed,\n  type GhostTreeSelectProps,\n  type GhostTreeSelectSlots,\n  type GhostTreeSelectTriggerElement,\n  type GhostTreeSelectTriggerProps,\n  type GhostTreeSelectValueSlotProps,\n} from '@ghostvue/vue'"
+  ],
+  "themes": {
+    "shared": ["GhostTreeSelect", "GhostTreeSelectValue"]
+  },
+  "examples": [
+    {
+      "id": "tree-select/category-field",
+      "title": "Category field",
+      "description": "A labelled, required field in a form, with search.",
+      "layer": "themed"
+    },
+    {
+      "id": "tree-select/path-display",
+      "title": "Path to the choice",
+      "description": "The value slot shows the whole path, for names that repeat.",
+      "layer": "themed"
+    },
+    {
+      "id": "tree-select/leaf-only",
+      "title": "Only the last level",
+      "description": "Branches open and close, and only teams can be chosen.",
+      "layer": "themed"
+    },
+    {
+      "id": "tree-select/load-children",
+      "title": "Children on demand",
+      "description": "A simulated server returns the folders of a branch when it opens.",
+      "layer": "themed"
+    },
+    {
+      "id": "tree-select/server-search",
+      "title": "Server search",
+      "description": "A simulated search replaces the items and drops late results.",
+      "layer": "themed"
+    },
+    {
+      "id": "tree-select/headless",
+      "title": "Headless tree select",
+      "description": "The unstyled parts with your own CSS.",
+      "layer": "headless"
+    }
+  ]
+}

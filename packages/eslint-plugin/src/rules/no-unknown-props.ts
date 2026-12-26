@@ -1,10 +1,21 @@
 import type { Rule } from 'eslint'
 import type { AST } from 'vue-eslint-parser'
 
-import { componentDocsUrl } from '../component-index.js'
+import {
+  componentDocsUrl,
+  lookupComponentContract,
+} from '../component-index.js'
 import { camelize, isAllowedNonPropAttribute } from '../native-attributes.js'
 import { createGhostTemplateVisitor, formatNames } from '../template.js'
 import { ruleDocsUrl } from './docs-url.js'
+
+/**
+ * Component that a polymorphic part renders when `as` is omitted. The part
+ * passes its attributes on, so the props of that component are valid too.
+ */
+const DEFAULT_HOSTS: Readonly<Record<string, string>> = {
+  GhostMentionInput: 'GhostTextarea',
+}
 
 function hasBoundArgument(element: AST.VElement, name: string): boolean {
   return element.startTag.attributes.some(
@@ -46,6 +57,11 @@ export const noUnknownProps: Rule.RuleModule = {
       // RouterLink) that receives the fallthrough attributes as its own props,
       // so no attribute on this element is evidence of a mistake.
       if (props.has('as') && hasBoundArgument(element, 'as')) return
+      const host = DEFAULT_HOSTS[component.name]
+      if (host) {
+        const contract = lookupComponentContract(component.packageName, host)
+        for (const name of contract?.props ?? []) props.add(name)
+      }
       for (const attribute of element.startTag.attributes) {
         let name: string
         if (attribute.directive) {
@@ -76,7 +92,7 @@ export const noUnknownProps: Rule.RuleModule = {
             name,
             component: component.name,
             packageName: component.packageName,
-            props: formatNames(component.contract.props),
+            props: formatNames([...props]),
             docs: componentDocsUrl(component.contract),
           },
         })

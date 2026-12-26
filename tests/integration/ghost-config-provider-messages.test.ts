@@ -168,6 +168,14 @@ const rows: Record<Family, Row> = {
     member: 'copy',
     fallback: 'Copy',
   },
+  colorPicker: {
+    render: (part, props) =>
+      h(part('GhostColorPicker'), props, () => [
+        h(part('GhostColorPickerTrigger'), { 'aria-label': 'Label color' }),
+      ]),
+    member: 'empty',
+    fallback: 'No color',
+  },
   combobox: {
     render: (part, props) =>
       h(
@@ -290,6 +298,34 @@ const rows: Record<Family, Row> = {
     fallback: 'No data to chart',
     headlessOnly: true,
   },
+  mention: {
+    render: (part, props) =>
+      h(
+        part('GhostMention'),
+        {
+          defaultValue: '@',
+          // The list opens once the caret is behind the `@`.
+          onVnodeMounted: () => {
+            const field = document.querySelector('textarea')
+            if (!field) throw new Error('The text field is missing')
+            field.focus()
+            field.setSelectionRange(1, 1)
+            document.dispatchEvent(new Event('selectionchange'))
+          },
+          ...props,
+        },
+        () => [
+          h(part('GhostMentionInput'), {
+            'aria-label': 'Note',
+          }),
+          h(part('GhostMentionContent'), () =>
+            h(part('GhostMentionOption'), { value: 'ada', textValue: 'ada' }),
+          ),
+        ],
+      ),
+    member: 'listLabel',
+    fallback: 'Suggestions',
+  },
   promptComposer: {
     render: (part, props) =>
       h(part('GhostPromptComposer'), props, () => [
@@ -407,6 +443,16 @@ const rows: Record<Family, Row> = {
       }),
     member: 'empty',
     fallback: 'No items',
+  },
+  treeSelect: {
+    render: (part, props) =>
+      h(
+        part('GhostTreeSelect'),
+        { items: [], required: true, name: 'folder', ...props },
+        () => [h(part('GhostTreeSelectTrigger'), { 'aria-label': 'Folder' })],
+      ),
+    member: 'required',
+    fallback: 'Select a value.',
   },
 }
 
