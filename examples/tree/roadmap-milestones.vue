@@ -613,6 +613,7 @@ const laneIdPrefix = useId()
 
 <style scoped>
 .roadmap {
+  container: roadmap / inline-size;
   display: grid;
   gap: var(--ghost-space-stack-md);
   min-inline-size: 0;
@@ -623,7 +624,7 @@ const laneIdPrefix = useId()
   gap: var(--ghost-space-stack-md);
 }
 
-@container ghost-demo (min-width: 40rem) {
+@container roadmap (min-width: 40rem) {
   .roadmap__top {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   }

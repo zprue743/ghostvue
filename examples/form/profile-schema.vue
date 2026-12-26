@@ -306,6 +306,7 @@ function handleReset(): void {
 
 <style scoped>
 .profile-schema-form {
+  container: profile-schema-form / inline-size;
   max-inline-size: 32rem;
 }
 
@@ -356,7 +357,7 @@ function handleReset(): void {
   inline-size: 100%;
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container profile-schema-form (min-width: 30rem) {
   .profile-schema-form__actions {
     align-items: center;
     display: flex;
