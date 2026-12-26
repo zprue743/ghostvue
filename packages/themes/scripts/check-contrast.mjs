@@ -4,15 +4,16 @@ import { fileURLToPath } from 'node:url'
 import { compileThemeTokens } from './lib/token-files.js'
 import {
   evaluateContrast,
+  evaluatePlainContrast,
   evaluateSoftContrast,
   formatContrastReport,
 } from './lib/contrast.js'
 import { defineTheme, FLAGSHIP_THEME_INPUTS } from './lib/define-theme.js'
 
 const tokensDir = resolve(dirname(fileURLToPath(import.meta.url)), '../tokens')
-// Brand colors at the light end of what passes the token pairs. Soft text on
-// its own tint has the least room there.
-const brandSeeds = ['#0f766e', '#767676']
+// Brand colors at the light end of what passes the token pairs. Soft, outline
+// and ghost text has the least room there, because state layers tint its fill.
+const brandSeeds = ['#0f766e', '#767676', '#e11d48']
 const catalogs = [
   { name: 'default', tokens: (await compileThemeTokens(tokensDir)).tokens },
   ...FLAGSHIP_THEME_INPUTS.map((input) => ({
@@ -30,6 +31,7 @@ for (const catalog of catalogs) {
   const results = [
     ...evaluateContrast(catalog.tokens),
     ...evaluateSoftContrast(catalog.tokens),
+    ...evaluatePlainContrast(catalog.tokens),
   ]
   const failures = results.filter((result) => !result.passesWcagAa)
   console.log(`\n# ${catalog.name}`)

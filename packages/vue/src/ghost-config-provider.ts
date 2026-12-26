@@ -12,7 +12,57 @@ import {
   type Ref,
 } from 'vue'
 
+import type { BarChartMessages } from './ghost-bar-chart'
+import type { BoardMessages } from './ghost-board'
+import type { GhostCodeBlockMessages } from './ghost-code-block'
+import type { GhostComboboxMessages } from './ghost-combobox'
+import type { GhostDataTablePresetMessages } from './ghost-data-table-preset'
+import type { GhostDiffMessages } from './ghost-diff'
+import type { GhostFileUploadMessages } from './ghost-file-upload'
+import type { GanttMessages } from './ghost-gantt'
+import type { LineChartMessages } from './ghost-line-chart'
+import type { GhostLinkElement } from './ghost-link'
 import type { GhostPortalTarget } from './ghost-portal'
+import type { GhostQueryBuilderMessages } from './ghost-query-builder'
+import type { SchedulerMessages } from './ghost-scheduler'
+import type { GhostSelectMessages } from './ghost-select'
+import type { GhostSliderMessages } from './ghost-slider'
+import type { GhostTagsInputMessages } from './ghost-tags-input'
+
+/**
+ * Turns the `href` of a {@link GhostLink} into the application's router link: the
+ * component to render as `as`, and its props. `undefined` keeps the plain
+ * anchor. Called during render, so it must be fast and change no state.
+ *
+ * GhostVue passes every plain same-tab `href`, including addresses of other
+ * sites. The application decides which ones its router owns.
+ */
+export type GhostLinkResolver = (
+  href: string,
+) => { as: GhostLinkElement; [prop: string]: unknown } | undefined
+
+/**
+ * Built-in strings by component family, as in the `messages` prop of its root.
+ * A key is the root's name without `Ghost`. Every member is optional: a member
+ * left out keeps the string of the next provider out, then the English default.
+ */
+export interface GhostConfigMessages {
+  barChart?: Partial<BarChartMessages> | undefined
+  board?: Partial<BoardMessages> | undefined
+  codeBlock?: Partial<GhostCodeBlockMessages> | undefined
+  combobox?: Partial<GhostComboboxMessages> | undefined
+  commandPalette?: Partial<GhostComboboxMessages> | undefined
+  dataTablePreset?: Partial<GhostDataTablePresetMessages> | undefined
+  diff?: Partial<GhostDiffMessages> | undefined
+  fileUpload?: Partial<GhostFileUploadMessages> | undefined
+  gantt?: Partial<GanttMessages> | undefined
+  lineChart?: Partial<LineChartMessages> | undefined
+  queryBuilder?: Partial<GhostQueryBuilderMessages> | undefined
+  scheduler?: Partial<SchedulerMessages> | undefined
+  select?: Partial<GhostSelectMessages> | undefined
+  slider?: Partial<GhostSliderMessages> | undefined
+  tagsInput?: Partial<GhostTagsInputMessages> | undefined
+}
 
 /**
  * Defaults a {@link GhostConfigProvider} states for the components below it. A
@@ -33,6 +83,13 @@ export interface GhostConfigOptions {
    * them inline.
    */
   portalTo?: GhostPortalTarget | undefined
+  /** Built-in strings by family. Nested providers merge member by member. */
+  messages?: GhostConfigMessages | undefined
+  /**
+   * Renders plain `GhostLink`s through the application's router. A link with its
+   * own `as` keeps it.
+   */
+  resolveLink?: GhostLinkResolver | undefined
 }
 
 /** Props for the {@link GhostConfigProvider} component. */
@@ -44,6 +101,30 @@ const configKey: InjectionKey<ResolvedConfig> = Symbol('ghostConfig')
 
 const noConfig: Readonly<GhostConfigOptions> = {}
 
+/**
+ * `own` over `outer`, where an `undefined` member is not set and is left out, so
+ * spreading the result over built-in strings keeps them. Returns one of the two
+ * unchanged when it alone decides, so a family that a nested provider does not
+ * mention keeps its identity and re-renders nothing.
+ */
+function mergeMembers<T extends object>(
+  outer: T | undefined,
+  own: T | undefined,
+  merge: (outer: unknown, own: unknown) => unknown = (_outer, value) => value,
+): T | undefined {
+  if (!outer || !own) {
+    const only = own ?? outer
+    if (!only || !Object.values(only).includes(undefined)) return only
+  }
+  const merged: Partial<Record<string, unknown>> = {}
+  for (const members of [outer, own]) {
+    for (const [key, value] of Object.entries<unknown>(members ?? {})) {
+      if (value !== undefined) merged[key] = merge(merged[key], value)
+    }
+  }
+  return merged as T
+}
+
 function mergeConfig(
   outer: Readonly<GhostConfigOptions>,
   own: Readonly<GhostConfigOptions>,
@@ -53,6 +134,10 @@ function mergeConfig(
     dir: own.dir ?? outer.dir,
     // `null` is a value here: it renders overlays inline.
     portalTo: own.portalTo === undefined ? outer.portalTo : own.portalTo,
+    messages: mergeMembers(outer.messages, own.messages, (family, strings) =>
+      mergeMembers(family as object | undefined, strings as object),
+    ),
+    resolveLink: own.resolveLink ?? outer.resolveLink,
   }
 }
 
@@ -117,6 +202,20 @@ export function useConfigLocale(props: {
 }): ComputedRef<string> {
   const locale = useConfigField('locale', () => props.locale)
   return computed(() => locale.value ?? 'en-US')
+}
+
+/**
+ * The strings of one family: the root's own `messages`, then the providers',
+ * member by member. `undefined` when neither is set. Internal.
+ */
+export function useConfigMessages<K extends keyof GhostConfigMessages>(
+  family: K,
+  own: () => GhostConfigMessages[K],
+): ComputedRef<GhostConfigMessages[K]> {
+  const messages = useConfigField('messages')
+  // Its own computed, so another family's change stops here.
+  const provided = computed(() => messages.value?.[family])
+  return computed(() => mergeMembers(provided.value, own()))
 }
 
 /**

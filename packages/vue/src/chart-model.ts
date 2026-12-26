@@ -483,7 +483,13 @@ export function summaryText(
 
 /** English defaults that read the same in both charts. */
 export const sharedChartMessages: Readonly<
-  Omit<LineChartMessages, 'summary' | 'referenceLineSummary'>
+  Omit<
+    LineChartMessages,
+    | 'summary'
+    | 'referenceLineSummary'
+    | 'referenceBandSummary'
+    | 'referencePointSummary'
+  >
 > = {
   noData: 'No data',
   cellName: (observation, valueText) =>
@@ -501,6 +507,9 @@ export const sharedChartMessages: Readonly<
     `, ${observation.series.label}, ${observation.point.label}`,
   legendLabel: 'Series',
   empty: 'No data to chart',
+  hiddenSummary: (hidden) =>
+    `Hidden: ${hidden.map(({ label }) => label).join(', ')}.`,
+  allHidden: 'No series shown',
 }
 
 /**

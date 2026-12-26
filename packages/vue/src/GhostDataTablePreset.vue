@@ -46,6 +46,7 @@ import {
   sameSelection,
 } from './data-table-query-selection'
 import { logGhostCode } from './dev-codes'
+import { useConfigMessages } from './ghost-config-provider'
 import {
   defaultSortAnnouncementLabel,
   defaultSortDescriptionLabel,
@@ -289,6 +290,11 @@ const rowIdsInState = (selected: boolean): DataTableRowId[] =>
       ),
   )
 
+const configMessages = useConfigMessages(
+  'dataTablePreset',
+  () => props.messages,
+)
+
 async function toggleRow(row: PresetRowExtra, value: boolean): Promise<void> {
   if (!props.enableRangeSelection || !rangeActivation.takeHeld()) {
     row.toggleSelected(value)
@@ -306,7 +312,7 @@ async function toggleRow(row: PresetRowExtra, value: boolean): Promise<void> {
       selection.mode === 'ids'
         ? { mode: 'ids', ids: [...selection.ids] }
         : { ...selection, excludedIds: [...selection.excludedIds] },
-    text: (props.messages?.rangeSelected ?? defaultRangeSelectedMessage)(
+    text: (configMessages.value?.rangeSelected ?? defaultRangeSelectedMessage)(
       count,
       value,
     ),

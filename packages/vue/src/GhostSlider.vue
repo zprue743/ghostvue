@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="Range extends boolean = false">
 import { computed, normalizeStyle, useAttrs, useTemplateRef } from 'vue'
 
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostSliderExposed,
@@ -54,6 +55,8 @@ const props = withDefaults(
     messages: undefined,
   },
 )
+
+const configMessages = useConfigMessages('slider', () => props.messages)
 
 const emit = defineEmits<{
   'update:modelValue': [value: GhostSliderModelValue<Range>]
@@ -138,7 +141,7 @@ const {
   label: () => thumbNamingAttrs.value.label,
   ariaLabelledby: () => thumbNamingAttrs.value.ariaLabelledby,
   rangeEndLabelIds: () => rangeEndLabelHints.value,
-  messages: () => props.messages,
+  messages: () => configMessages.value,
   root,
   onChange: (next) => {
     // Sound narrowing: every emitted value passes through `normalizeModel`,
@@ -297,10 +300,10 @@ defineExpose<GhostSliderExposed>({
     <div aria-hidden="true" :style="sizerInlineStyle" />
     <template v-if="rangeEndLabelHints">
       <GhostVisuallyHidden :id="minimumEndLabelId">{{
-        props.messages?.minimum ?? 'minimum'
+        configMessages?.minimum ?? 'minimum'
       }}</GhostVisuallyHidden>
       <GhostVisuallyHidden :id="maximumEndLabelId">{{
-        props.messages?.maximum ?? 'maximum'
+        configMessages?.maximum ?? 'maximum'
       }}</GhostVisuallyHidden>
     </template>
     <input v-if="inputProps[0]" ref="formInput0" v-bind="inputProps[0]" />

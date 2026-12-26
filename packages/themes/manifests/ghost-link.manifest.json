@@ -10,9 +10,8 @@
     {
       "name": "as",
       "type": "GhostLinkElement",
-      "default": "a",
       "required": false,
-      "description": "Host element or router component forwarded to the unstyled GhostLink.",
+      "description": "Host element or router component forwarded to the unstyled GhostLink. Unset renders a native `a`, or what the `resolveLink` of a config provider returns.",
       "deprecated": false
     },
     {
@@ -198,6 +197,6 @@
   "spec": {
     "path": "docs/components/link-spec.md",
     "status": "approved",
-    "evidence": "zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation."
+    "evidence": "zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. On 2026-12-25 zprue743 approved the provider link resolver amendment, recorded with its implementation. Design approval only; not merge approval of any implementation."
   }
 }

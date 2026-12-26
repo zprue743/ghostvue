@@ -11,7 +11,7 @@ import {
 
 import { readConsumerDataAttrs } from './consumer-data-attrs'
 import { logGhostCode } from './dev-codes'
-import { useConfigLocale } from './ghost-config-provider'
+import { useConfigLocale, useConfigMessages } from './ghost-config-provider'
 import type {
   GhostDatePickerError,
   GhostDatePickerSlotProps,
@@ -122,6 +122,8 @@ const props = withDefaults(
   },
 )
 
+const configMessages = useConfigMessages('scheduler', () => props.messages)
+
 const emit = defineEmits<GhostSchedulerEmits>()
 
 defineSlots<GhostSchedulerSlots<TEvent>>()
@@ -173,7 +175,7 @@ const scheduler = useSchedulerController<TEvent>({
   locale: () => resolvedLocale.value,
   parseTime: () => props.parseTime,
   formatTime: () => props.formatTime,
-  messages: () => props.messages,
+  messages: () => configMessages.value,
   root,
   surface,
   onUpdateSelected: (next) => {

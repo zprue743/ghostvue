@@ -702,7 +702,9 @@ checkbox and select-all still reach every row.
   from `excludedIds`.
 - **Announcements.** A polite live region says how many rows changed: "3 more
   rows selected" or "3 rows cleared". Localize it with
-  `:messages="{ rangeSelected: (count, selected) => … }"`.
+  `:messages="{ rangeSelected: (count, selected) => … }"`, or for the whole
+  application with `dataTablePreset` in the [config
+  provider](./config-provider.md#messages).
 
 In your own composition, pass `{ range: true }` yourself. Read `Shift` from the
 `Space` keydown when there is one, because the click comes on keyup, when `Shift`
