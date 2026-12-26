@@ -95,6 +95,7 @@ useGhostHotkeys([
 
     <div class="issue-keys__body">
       <GhostInput
+        class="issue-keys__comment"
         aria-label="Comment"
         placeholder="Type n here: no new issue"
       />
@@ -126,6 +127,10 @@ useGhostHotkeys([
   display: grid;
   gap: 1rem;
   justify-items: start;
+}
+
+.issue-keys__comment {
+  inline-size: 100%;
 }
 
 .issue-keys__setting {
