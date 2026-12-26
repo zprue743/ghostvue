@@ -17,7 +17,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "zprue743 approved the specification on 2026-12-17, together with the rest of the menus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 the long menus amendment was approved on behalf of zprue743, under the maintainer's delegation of pull request decisions for 0.8.0, in PR #1034: https://github.com/zprue743/ghostvue/pull/1034."
+  evidence: "zprue743 approved the specification on 2026-12-17, together with the rest of the menus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 the long menus amendment was approved on behalf of zprue743, under the maintainer's delegation of pull request decisions for 0.8.0, in PR #1034: https://github.com/zprue743/ghostvue/pull/1034. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only."
 manifests:
   - packages/vue/manifests/ghost-dropdown-menu.manifest.json
   - packages/vue/manifests/ghost-dropdown-menu-trigger.manifest.json
@@ -74,7 +74,7 @@ The approved [nested-menu contract](/specs/submenu) covers child menus opened fr
 > **Amendment (approved 2026-12-24):** menus longer than the room beside
 > their trigger are specified in the [Long menus amendment](#long-menus-amendment).
 
-> **Proposed for 0.9.0, not approved:** marks for checked items and submenus,
+> **Approved on 2026-12-26 for 0.9.0, not built yet:** marks for checked items and submenus,
 > and danger items, in all three menus. See
 > [Additions for 0.9.0](#additions-0-9-0).
 
@@ -517,11 +517,11 @@ Browser cases use 50 items (`tests/e2e/menu-overflow.spec.ts`).
   content. Markup, props, events and types do not change.
 - `@ghostvue/themes`, minor. Only a menu taller than its room looks different.
 
-## Additions for 0.9.0 (proposed) {#additions-0-9-0}
+## Additions for 0.9.0 {#additions-0-9-0}
 
 > [!IMPORTANT]
-> **Proposed, not approved and not implemented.** Nothing in this section ships
-> today. It covers `GhostDropdownMenu`, `GhostContextMenu`, `GhostMenubar` and
+> **Approved by @zprue743 on 2026-12-26 for 0.9.0**, as written in
+> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). **Not implemented yet.** It covers `GhostDropdownMenu`, `GhostContextMenu`, `GhostMenubar` and
 > the [submenus](/specs/submenu) inside them. Default marks are a contract
 > change under [ADR 0013](../adr/0013-icon-strategy.md) rule 6, and they replace
 > "Decorative menu icons" in the [non-goals](#non-goals) for these three marks

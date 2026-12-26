@@ -1226,11 +1226,15 @@ function genericExposedMembers(program, filePath) {
     .getProperties()
     .map((member) => ({
       name: member.name,
-      type: checker.typeToString(
-        checker.getTypeOfSymbolAtLocation(member, source),
-        source,
-        ts.TypeFormatFlags.NoTruncation,
-      ),
+      type: checker
+        .typeToString(
+          checker.getTypeOfSymbolAtLocation(member, source),
+          source,
+          ts.TypeFormatFlags.NoTruncation,
+        )
+        // TypeScript names the engine's source file, which consumers cannot
+        // import. `@ghostvue/vue` exports the type under the same name.
+        .replaceAll(/import\(["']@ghostvue\/core\/[^"']+["']\)\./g, ''),
       description: ts.displayPartsToString(
         member.getDocumentationComment(checker),
       ),

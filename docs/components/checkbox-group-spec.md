@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Design sign-off on the recommended CG1–CG7 decisions at commit 28ae0b6 (28ae0b6efc75f3ad698c84f07fdb3b1180939aa4), recorded by repo admin @zprue743 on 2026-11-28 in PR #504: https://github.com/zprue743/ghostvue/pull/504#issuecomment-7240055885. Design approval only; not merge approval or release inclusion.'
+  evidence: 'Design sign-off on the recommended CG1–CG7 decisions at commit 28ae0b6 (28ae0b6efc75f3ad698c84f07fdb3b1180939aa4), recorded by repo admin @zprue743 on 2026-11-28 in PR #504: https://github.com/zprue743/ghostvue/pull/504#issuecomment-7240055885. Design approval only; not merge approval or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-checkbox-group.manifest.json
   - packages/themes/manifests/ghost-checkbox-group.manifest.json
@@ -60,7 +60,7 @@ unresolvedQuestions: []
 > stays blocked until this approved spec is merged into `master` and the #467
 > implementation criteria are reconciled with it.
 
-> **Amendment (proposed 2026-12-26, not approved):** `required` and `orientation` were
+> **Amendment (approved 2026-12-26, not implemented yet):** `required` and `orientation` were
 > reviewed again and are not added. See [Choose at least one](#checkbox-group-at-least-one).
 
 ## Purpose and user problems
@@ -1223,10 +1223,11 @@ not change any other approved decision. They are not a new approval.
   group-member `GhostCheckbox`. This is a cross-reference only. No approved
   decision changes, and it is not a new approval.
 
-## Choose at least one, and rows (proposed) {#checkbox-group-at-least-one}
+## Choose at least one, and rows (approved) {#checkbox-group-at-least-one}
 
-> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
-> describes what ships today.
+> **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
+> approval only. Everything above describes what ships today.
 
 This confirms the approved [decision](#props-and-configuration) against `required` and
 `orientation`, and adds two examples to the guide.
@@ -1270,4 +1271,4 @@ wrap` wins. The reading and Tab order stay the order in the page.
 | The rule follows checkboxes that come, go or get disabled | The form cannot be submitted, although a day is checked | Browser, on the example: the first checkbox disabled, enabled again and removed, and one inserted before it |
 | Rows wrap at phone width                                  | A label leaves the page                                 | Browser at 320px                                                                                            |
 
-No Changeset and no size. Proposed decision: no new props, two guide examples.
+No Changeset and no size. Approved decision: no new props, two guide examples.

@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the GhostTextarea specification as amended with submit-on-Enter (SE1–SE7) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion.'
+  evidence: 'zprue743 approved the GhostTextarea specification as amended with submit-on-Enter (SE1–SE7) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-textarea.manifest.json
   - packages/themes/manifests/ghost-textarea.manifest.json
@@ -54,7 +54,7 @@ chat composers and comment boxes: `Enter` submits the textarea's form and
 recipe that uses it is in the
 [GhostChatMessage specification](/specs/chat-message).
 
-> **Amendment (proposed 2026-12-26, not approved):** typing with an input method is no longer
+> **Amendment (approved 2026-12-26, implemented):** typing with an input method is no longer
 > garbled when the app changes the text. See [Typing with an input method](#textarea-amendment).
 
 ## Purpose and user problems
@@ -531,11 +531,11 @@ None blocking.
   may be added later as progressive enhancement in themed CSS without
   changing the headless contract.
 
-## Typing with an input method (proposed) {#textarea-amendment}
+## Typing with an input method (approved) {#textarea-amendment}
 
-> **Proposed on 2026-12-26 for `0.9.0`, not approved.** The fix itself ships in `0.9.0` as a bug
-> fix, because it applies the rule already approved for `GhostInput`. The decision to add no
-> props is still open.
+> **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and implemented in
+> [PR #1226](https://github.com/zprue743/ghostvue/pull/1226).
 
 One fix and no new API.
 
@@ -589,7 +589,7 @@ An input method on a real Windows, macOS and Android keyboard is a manual check.
 A patch Changeset for `@ghostvue/vue`. No API changes. During a composition the field can differ
 from the model for a moment, which is the point of the fix. Estimated size: 0.1 kB.
 
-### Proposed decisions {#textarea-amendment-decisions}
+### Approved decisions {#textarea-amendment-decisions}
 
 1. Fix composition as in `GhostInput`.
 2. Add no props.

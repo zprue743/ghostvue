@@ -338,9 +338,9 @@ title, and the message:
 - **Actions.** Transparent action controls in `#actions` (`outline` and
   `ghost` `GhostButton`) take the alert's text color in every variant. The
   recipe rule that does this matches `data-tone="danger"`, `success`, and
-  `warning`. Without it, those buttons would keep their default accent color,
-  which can fall far below 3:1 on a solid status fill. Filled action buttons
-  keep their own tone.
+  `warning`, and every tone of the `solid` variant. Without it, those buttons
+  would keep their default accent color, which can fall far below 3:1 on a solid
+  fill. Filled action buttons keep their own tone.
 - **Forced colors.** Unchanged: every tone resolves to `CanvasText` on
   `Canvas`.
 

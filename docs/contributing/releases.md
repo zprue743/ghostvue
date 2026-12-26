@@ -3,16 +3,17 @@
 Changesets records consumer-visible package changes and drives semantic versions
 and changelogs. Add a Changeset with `pnpm changeset`, select affected publishable
 packages, choose patch/minor/major impact, and write a consumer-focused summary.
-Never name `@ghostvue/core` or `@ghostvue/shared` in a Changeset: they are
+Never name `@ghostvue/shared` in a Changeset: it is
 internal and never released (`tests/integration/release-pipeline.test.ts`
-rejects it).
+rejects it). A change to an engine in `packages/core` names `@ghostvue/core`, and
+also `@ghostvue/vue` when a component behaves differently.
 
 Internal refactors, tests, and documentation that do not affect a package release
 usually need no Changeset. Pre-1.0 versions still require explicit compatibility
 judgment; zero-major status is not permission for surprise breakage.
 
 CI (`scripts/check-pr-changeset.mjs` in `.github/workflows/pr-changeset.yml`) enforces that pull
-requests touching publishable package inputs (`packages/{vue,themes,nuxt,eslint-plugin,mcp}/src/**`,
+requests touching publishable package inputs (`packages/{core,vue,themes,nuxt,eslint-plugin,mcp}/src/**`,
 `packages/themes/tokens/**`, or `packages/*/package.json`, excluding `*.test.*`,
 `*.spec.*`, `manifests/**`, and `AGENTS.md`) either add or update a
 `.changeset/<slug>.md` entry or carry the `no-changeset` label. Use
@@ -26,14 +27,16 @@ bump `devDependencies` (without changing `dependencies`, `peerDependencies`, or
 The [first public release](https://github.com/zprue743/ghostvue/releases/tag/v0.1.0)
 shipped at `0.1.0` on npm with five
 packages under the `@ghostvue` npm scope: `@ghostvue/vue`, `@ghostvue/themes`,
-`@ghostvue/nuxt`, `@ghostvue/eslint-plugin`, and `@ghostvue/mcp`. These are the
+`@ghostvue/nuxt`, `@ghostvue/eslint-plugin`, and `@ghostvue/mcp`.
+`@ghostvue/core` joins them in `0.9.0`
+([ADR 0016](../adr/0016-vue-free-engine.md)). These six are the
 entries with `publishable: true` in `scripts/workspace-packages.mjs`
 (`publishableWorkspacePackages`), which every release script and test reads.
 `ghostvue` (`packages/cli`) is not published yet: see
 [before the first release](../plans/cli.md#first-release).
-`@ghostvue/core` and `@ghostvue/shared` are internal (`publishable: false`): they
-stay in the catalog for boundary and adapter checks, have no `publishConfig`,
-and no published package may depend on them (GHO-217). The maintainer approved
+`@ghostvue/shared` is internal (`publishable: false`): it
+stays in the catalog for boundary checks, has no `publishConfig`,
+and no published package may depend on it (GHO-217). The maintainer approved
 the release candidate in #335. Publication requires separate, explicit
 maintainer authorization (GHO-57).
 
@@ -50,10 +53,10 @@ These invariants are enforced by
   to a caret range such as `^0.1.0`. `workspace:*` and exact versions pack to
   pins that nest duplicate copies or fail installs with ERESOLVE (#345). See
   the [dependency policy](../standards/dependencies.md#internal-ghostvue-ranges-345).
-- `.changeset/config.json` puts the five publishable packages in one `fixed`
+- `.changeset/config.json` puts the six publishable packages in one `fixed`
   group, so they always share a version: a minor Changeset for any one of them
-  bumps all five. `tests/integration/release-dry-run.test.ts` simulates a
-  `@ghostvue/vue`-only minor after 0.1.0 and expects all five at 0.2.0.
+  bumps all six. `tests/integration/release-dry-run.test.ts` simulates a
+  `@ghostvue/vue`-only minor after 0.1.0 and expects all six at 0.2.0.
 - The dry-run workflow has no npm credentials or OIDC permissions. Only the
   approved publish job gets `id-token: write` for provenance. Actions are
   pinned by commit SHA per the [CI policy](./ci.md).
@@ -67,7 +70,7 @@ pnpm release:dry-run --expect-version 0.1.0
 
 `scripts/release-dry-run.mjs` never publishes. It refuses to run without
 `--dry-run` (the root script passes it) and exits with code 2 on flags such as
-`--publish`, `--no-dry-run`, or `--otp`. It covers the five publishable packages
+`--publish`, `--no-dry-run`, or `--otp`. It covers the six publishable packages
 only and refuses an entry marked `publishable: false`. For each package it:
 
 1. checks the source manifest invariants above;
@@ -184,7 +187,7 @@ anything is on npm. The archives are the exact tarballs the dry run staged.
       converting to one is optional and only needed when other maintainers join.
 - [x] **Package names.** `@ghostvue/vue`, `@ghostvue/themes`, `@ghostvue/nuxt`,
       `@ghostvue/eslint-plugin`, and `@ghostvue/mcp` (`publishable: true` in
-      `scripts/workspace-packages.mjs`). `@ghostvue/core`, `@ghostvue/shared`,
+      `scripts/workspace-packages.mjs`). `@ghostvue/shared`
       and the apps (`@ghostvue/docs`, `@ghostvue/playground`,
       `@ghostvue/nuxt-fixture`) stay private and unpublished.
 - [x] **Version plan.** Changesets recorded `0.1.0` in all five manifests and
@@ -251,7 +254,7 @@ minor or major version.
    `master` with its label, or by hand with `git cherry-pick -x` so that its
    Changeset comes with it, and target the backport PR at `release/X.Y.x`.
    After the backport PRs land, run `pnpm changeset version` in a release PR,
-   review all five manifests and changelogs, and commit the lockfile if it
+   review all six manifests and changelogs, and commit the lockfile if it
    changes. Repeat from the same branch for later patches. Keep the version
    commit on the maintenance branch.
 
@@ -323,7 +326,7 @@ The report names what needs attention:
    patch from `release/X.Y.x` is `X.Y.1` or later within that line.
 2. After explicit maintainer authorization, dispatch **Publish npm release**
    on that branch with `expected_version` set to the version approved for
-   all five packages. Review the rehearsal evidence and approve the
+   all six packages. Review the rehearsal evidence and approve the
    `npm-release` deployment when it pauses.
 3. The publish job checks the commit, version, package names, and tarball
    hashes, then publishes with npm provenance. `master` uses npm's `latest`
@@ -333,7 +336,7 @@ The report names what needs attention:
    maintained line with `npm install @ghostvue/vue@0.2`, or opt in to
    `@ghostvue/vue@maintenance` for the most recent maintenance patch of any
    line. Use matching versions for the other packages.
-4. The verification job waits for npm's install index, installs all five
+4. The verification job waits for npm's install index, installs all six
    exact versions, and checks signatures and attestations. On success, the
    workflow creates a GitHub Release and a `vX.Y.Z` tag at the published
    commit. The notes come from the package changelogs and link to npm and the
@@ -390,7 +393,7 @@ version, a plain `npm install` after editing `package.json` can leave
 ### npm credentials
 
 Configure [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
-for each of the five npm packages. Select GitHub Actions and enter
+for each of the six npm packages. Select GitHub Actions and enter
 `zprue743`, `ghostvue`, workflow filename `release-publish.yml`, and
 environment `npm-release`. Allow publishing and wait until the next release
 is ready to configure it. npm requires the first successful publish within
@@ -398,8 +401,17 @@ two days of registration.
 
 The protected publish job has OIDC permission. It can also use a short-lived
 granular `NPM_TOKEN` environment secret during the transition, while npm permits
-direct publishing with tokens. Scope a temporary token to the five packages,
+direct publishing with tokens. Scope a temporary token to the six packages,
 enable bypass 2FA, and revoke it after use. Delete its environment secret.
+
+#### First publication of `@ghostvue/core` {#first-core-publication}
+
+`@ghostvue/vue` depends on `@ghostvue/core`, so the `0.9.0` release cannot go
+out without it, and the name is not on npm yet. Before that release, a
+maintainer who owns the `@ghostvue` scope sets up trusted publishing for the
+new name, or adds it to the temporary token. The publish job uploads
+`@ghostvue/core` first, so a missing permission stops the job before any other
+package changes.
 
 ### Recovery
 

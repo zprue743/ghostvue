@@ -1,8 +1,8 @@
 {
   "name": "@ghostvue/core",
-  "version": "0.0.0",
+  "version": "0.8.0",
   "private": true,
-  "description": "Framework-independent behavior and contracts for GhostVue.",
+  "description": "Vue-free engine for GhostVue: the pure functions behind its components, for servers, workers and tests.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -12,24 +12,70 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+    "./board": {
+      "types": "./dist/board.d.ts",
+      "import": "./dist/board.js"
+    },
+    "./diff": {
+      "types": "./dist/diff.d.ts",
+      "import": "./dist/diff.js"
+    },
+    "./gantt": {
+      "types": "./dist/gantt.d.ts",
+      "import": "./dist/gantt.js"
+    },
+    "./query": {
+      "types": "./dist/query.d.ts",
+      "import": "./dist/query.js"
+    },
+    "./scheduler": {
+      "types": "./dist/scheduler.d.ts",
+      "import": "./dist/scheduler.js"
+    },
+    "./table": {
+      "types": "./dist/table.d.ts",
+      "import": "./dist/table.js"
     },
     "./manifest.schema.json": "./manifest.schema.json",
     "./manifest-collection.schema.json": "./manifest-collection.schema.json"
   },
-  "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "CHANGELOG.md",
     "manifest.schema.json",
     "manifest-collection.schema.json"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@ghostvue/shared": "workspace:*"
+    "@internationalized/date": "^3.12.4"
+  },
+  "typesVersions": {
+    "*": {
+      "board": [
+        "./dist/board.d.ts"
+      ],
+      "diff": [
+        "./dist/diff.d.ts"
+      ],
+      "gantt": [
+        "./dist/gantt.d.ts"
+      ],
+      "query": [
+        "./dist/query.d.ts"
+      ],
+      "scheduler": [
+        "./dist/scheduler.d.ts"
+      ],
+      "table": [
+        "./dist/table.d.ts"
+      ]
+    }
   }
 }

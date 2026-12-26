@@ -1,3 +1,4 @@
+import { getDataTableCellValue } from '@ghostvue/core/table'
 import {
   computed,
   nextTick,
@@ -20,7 +21,6 @@ import {
   intersectDataGridRanges,
   type DataGridVerticalRange,
 } from './data-grid-navigation'
-import { getCellValue } from './data-table-processing'
 import type {
   DataGridCellContext,
   DataGridCellKey,
@@ -958,7 +958,7 @@ export function useDataGridController<TData>(
     entry: DataTableRow<TData>,
     column: DataGridColumnDef<TData>,
   ): string {
-    const value = getCellValue(column, entry.row, entry.rowIndex)
+    const value = getDataTableCellValue(column, entry.row, entry.rowIndex)
     return column.toDraftText
       ? column.toDraftText(value, entry.row)
       : defaultToDraftText(value)
@@ -977,7 +977,7 @@ export function useDataGridController<TData>(
       rowId: entry.rowId,
       rowIndex: entry.rowIndex,
       column,
-      getValue: () => getCellValue(column, entry.row, entry.rowIndex),
+      getValue: () => getDataTableCellValue(column, entry.row, entry.rowIndex),
       editable: model.isEditable(cell),
       error: model.getCellError(cell),
       controlTabindex: getControlTabindex(cell),

@@ -29,6 +29,9 @@ describe('packed consumer smoke', () => {
       ['scripts/consumer-packed-smoke.mjs', '--ensure-built'],
       { cwd: root, encoding: 'utf8' },
     )
+    expect(output).toContain(
+      'Server consumer: @ghostvue/core installed alone without Vue',
+    )
     // Prefix only: each release appends its components to this line.
     expect(output).toContain(
       'Vite + Vue consumer: production build of the documented setup emitted @layer ghostvue-theme base and calm CSS; mounted Field, Input, Select, Dialog, Drawer, and Toast in jsdom; submitted and reset CheckboxGroup, bare-multiple Select, fieldset, and input group forms',
