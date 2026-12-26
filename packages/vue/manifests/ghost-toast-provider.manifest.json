@@ -42,6 +42,14 @@
       "required": false,
       "description": "Maximum number of visible toasts; later toasts wait in FIFO order.",
       "deprecated": false
+    },
+    {
+      "name": "swipeToDismiss",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Lets a sideways swipe with touch or a pen dismiss a toast.",
+      "deprecated": false
     }
   ],
   "models": [],

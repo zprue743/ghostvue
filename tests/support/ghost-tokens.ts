@@ -32,6 +32,8 @@ export const RUNTIME_GHOST_VARS = new Set([
   // Set inline by a virtualized GhostDataTablePreset on its viewport.
   '--ghost-data-table-header-height',
   '--ghost-data-table-row-height',
+  // Set inline by GhostToast during a swipe.
+  '--ghost-toast-swipe-x',
   // Consumer-set offset for prose heading targets; read with a `0` fallback.
   '--ghost-prose-scroll-margin',
   // App-owned overlap share and ring color of GhostAvatarGroup, read with
