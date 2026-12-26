@@ -23,6 +23,7 @@ import {
   type GhostColorPickerExposed,
   type GhostColorPickerProps,
 } from './ghost-color-picker'
+import { useConfigMessages } from './ghost-config-provider'
 import { warnRenderlessRootAttrs } from './renderless-root-attrs'
 import type { ComboboxDialogLabel } from './use-combobox-dialog-trigger'
 import { useControllableState } from './use-controllable-state'
@@ -72,10 +73,11 @@ const model = useControllableState<string | null>({
 })
 const color = computed(() => parseHexColor(model.value))
 const value = computed(() => (color.value === null ? null : model.value))
+const configMessages = useConfigMessages('colorPicker', () => props.messages)
 
-const messages = computed(() => ({
+const allMessages = computed(() => ({
   ...defaultGhostColorPickerMessages,
-  ...props.messages,
+  ...configMessages.value,
 }))
 const formInput = useTemplateRef<HTMLInputElement>('formInput')
 
@@ -89,7 +91,7 @@ const select = useGhostSelect({
   invalid: () => props.invalid,
   name: () => props.name,
   form: () => props.form,
-  messages: () => ({ required: messages.value.required }),
+  messages: () => ({ required: allMessages.value.required }),
   onOpenChange: (open) => {
     emit('update:open', open)
   },
@@ -246,7 +248,7 @@ provide(ghostColorPickerContextKey, {
   color,
   channels,
   alpha: computed(() => props.alpha),
-  messages,
+  messages: allMessages,
   swatches,
   swatchIndex: computed(() =>
     swatches.value.findIndex((swatch) => swatch.value === color.value),

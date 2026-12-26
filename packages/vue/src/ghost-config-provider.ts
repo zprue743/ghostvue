@@ -18,6 +18,7 @@ import type { BarChartMessages } from './ghost-bar-chart'
 import type { BoardMessages } from './ghost-board'
 import type { GhostCitationMessages } from './ghost-citation'
 import type { GhostCodeBlockMessages } from './ghost-code-block'
+import type { GhostColorPickerMessages } from './ghost-color-picker'
 import type { GhostComboboxMessages } from './ghost-combobox'
 import type { GhostCopyButtonMessages } from './ghost-copy-button'
 import type { GhostDiffMessages } from './ghost-diff'
@@ -26,6 +27,7 @@ import type { GhostFileUploadMessages } from './ghost-file-upload'
 import type { GanttMessages } from './ghost-gantt'
 import type { LineChartMessages } from './ghost-line-chart'
 import type { GhostLinkElement } from './ghost-link'
+import type { GhostMentionMessages } from './ghost-mention'
 import type { GhostPasswordInputMessages } from './ghost-password-input'
 import type { GhostPortalTarget } from './ghost-portal'
 import type { GhostPromptComposerMessages } from './ghost-prompt-composer'
@@ -38,6 +40,7 @@ import type { GhostSliderMessages } from './ghost-slider'
 import type { GhostTagsInputMessages } from './ghost-tags-input'
 import type { GhostToolCallMessages } from './ghost-tool-call'
 import type { GhostTransferMessages } from './ghost-transfer'
+import type { GhostTreeSelectMessages } from './ghost-tree-select'
 
 /**
  * Turns the `href` of a {@link GhostLink} into the application's router link: the
@@ -63,6 +66,7 @@ export interface GhostConfigMessages {
   board?: Partial<BoardMessages> | undefined
   citation?: Partial<GhostCitationMessages> | undefined
   codeBlock?: Partial<GhostCodeBlockMessages> | undefined
+  colorPicker?: Partial<GhostColorPickerMessages> | undefined
   combobox?: Partial<GhostComboboxMessages> | undefined
   commandPalette?: Partial<GhostComboboxMessages> | undefined
   copyButton?: Partial<GhostCopyButtonMessages> | undefined
@@ -71,6 +75,7 @@ export interface GhostConfigMessages {
   fileUpload?: Partial<GhostFileUploadMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined
+  mention?: Partial<GhostMentionMessages> | undefined
   passwordInput?: Partial<GhostPasswordInputMessages> | undefined
   promptComposer?: Partial<GhostPromptComposerMessages> | undefined
   queryBuilder?: Partial<GhostQueryBuilderMessages> | undefined
@@ -82,6 +87,7 @@ export interface GhostConfigMessages {
   tagsInput?: Partial<GhostTagsInputMessages> | undefined
   toolCall?: Partial<GhostToolCallMessages> | undefined
   transfer?: Partial<GhostTransferMessages> | undefined
+  treeSelect?: Partial<GhostTreeSelectMessages> | undefined
 }
 
 /**

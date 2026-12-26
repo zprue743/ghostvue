@@ -7,6 +7,7 @@ import {
   type ComputedRef,
 } from 'vue'
 
+import { useConfigMessages } from './ghost-config-provider'
 import type {
   GhostMentionContext,
   GhostMentionField,
@@ -116,9 +117,10 @@ export function useMentionController(
     defaultValue: defaultText,
     onChange: emit.update,
   })
+  const configMessages = useConfigMessages('mention', () => props.messages)
   const messages = computed<GhostMentionMessages>(() => ({
     ...DEFAULT_MESSAGES,
-    ...props.messages,
+    ...configMessages.value,
   }))
   const loading = computed(() => Boolean(props.loading))
 

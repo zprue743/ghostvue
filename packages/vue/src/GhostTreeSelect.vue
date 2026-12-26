@@ -12,6 +12,7 @@ import {
 
 import { logGhostCode } from './dev-codes'
 import { useNativeFormReset } from './form-reset'
+import { useConfigMessages } from './ghost-config-provider'
 import {
   defaultGhostTreeSelectMessages,
   ghostTreeSelectContextKey,
@@ -76,10 +77,11 @@ const emit = defineEmits<{
 }>()
 
 const slots = defineSlots<GhostTreeSelectSlots<TItem>>()
+const configMessages = useConfigMessages('treeSelect', () => props.messages)
 
-const messages = computed(() => ({
+const allMessages = computed(() => ({
   ...defaultGhostTreeSelectMessages,
-  ...props.messages,
+  ...configMessages.value,
 }))
 const formInput = useTemplateRef<HTMLInputElement>('formInput')
 
@@ -93,7 +95,7 @@ const select = useGhostSelect({
   invalid: () => props.invalid,
   name: () => props.name,
   form: () => props.form,
-  messages: () => ({ required: messages.value.required }),
+  messages: () => ({ required: allMessages.value.required }),
   onValueChange: (value) => {
     emit('update:modelValue', value)
   },
@@ -279,7 +281,7 @@ provide(ghostTreeSelectContextKey, {
   chosen,
   chosenLabel,
   placeholder: computed(() => props.placeholder),
-  messages,
+  messages: allMessages,
   searchable: computed(() => props.searchable),
   search,
   query: computed(() => query.value),
