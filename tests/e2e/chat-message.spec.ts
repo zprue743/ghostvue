@@ -786,6 +786,207 @@ test.describe('GhostChatMessage days, groups and versions', () => {
   })
 })
 
+/*
+ * A reply in Markdown that arrives in chunks which also end inside a fence.
+ * The reader itself is checked for every prefix of a reply in
+ * tests/integration/chat-message-markdown-example.test.ts.
+ */
+test.describe('GhostChatMessage Markdown example', () => {
+  const HTML =
+    '<p id="status" role="status"></p>\n' +
+    '<script type="module" src="/status.js"></script>\n'
+  const JS =
+    "const response = await fetch('/api/projects/checkout-api/status')\n" +
+    'const { release, region } = await response.json()\n\n' +
+    "document.querySelector('#status').textContent =\n" +
+    '  `${release} is live in ${region}`\n'
+
+  const EXAMPLE = 'chat-message/markdown'
+
+  function partsOf(preview: Locator) {
+    // By attribute: Firefox crashes when named role queries are repeated here.
+    const reply = preview.locator('.ghost-chat-message[data-side="start"]')
+    const blocks = reply.locator('.ghost-code-block')
+    return {
+      reply,
+      codes: blocks.locator('[data-part="code"]'),
+      copies: blocks.getByRole('button', { name: /^Copy/ }),
+      status: preview.locator('.chat-markdown > [role="status"]'),
+      ask: preview.getByRole('button', { name: 'Ask again' }),
+      stop: preview.getByRole('button', { name: 'Stop' }),
+    }
+  }
+
+  async function openMarkdown(page: Page, playgroundUrl: string) {
+    await page.clock.install()
+    const preview = await waitForExamplePreview(page, playgroundUrl, EXAMPLE)
+    await page.clock.pauseAt(new Date(Date.now() + 60_000))
+    const parts = partsOf(preview)
+    return {
+      ...parts,
+      /** Lets chunks arrive until the condition holds. No fence mark may show. */
+      until: async (condition: () => Promise<boolean>) => {
+        for (let step = 0; step < 400; step++) {
+          if (await condition()) return
+          await page.clock.runFor(20)
+          expect((await parts.reply.allTextContents()).join()).not.toContain(
+            '``',
+          )
+        }
+        throw new Error('The reply ended first')
+      },
+    }
+  }
+
+  test('code grows without fence marks or a jump, keeps focus, and is copied as it was sent @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.addInitScript(() => {
+      const copied: string[] = []
+      Object.assign(window, { copied })
+      Object.defineProperty(Navigator.prototype, 'clipboard', {
+        configurable: true,
+        get: () => ({
+          writeText: (text: string) => Promise.resolve(copied.push(text)),
+        }),
+      })
+    })
+    const { reply, codes, copies, status, ask, stop, until } =
+      await openMarkdown(page, playgroundUrl)
+
+    await ask.focus()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Assistant is replying')
+    await expect(ask).toBeFocused()
+    await expect(ask).toHaveAttribute('aria-disabled', 'true')
+    // A second press while the reply comes in does nothing.
+    await page.keyboard.press('Enter')
+    await expect(reply).toHaveCount(1)
+
+    const link = reply.getByRole('link', { name: 'Status API' })
+    await until(async () => (await link.count()) === 1)
+    await link.focus()
+
+    await until(async () => (await codes.count()) === 1)
+    const codeTop = () =>
+      codes.first().evaluate((code) => code.getBoundingClientRect().top)
+    const top = await codeTop()
+    await expect(copies).toHaveCount(0)
+    await until(async () => {
+      const text = await codes.first().textContent()
+      expect(HTML.startsWith(text ?? '')).toBe(true)
+      return (await copies.count()) === 1
+    })
+    expect(await codeTop()).toBeCloseTo(top, 0)
+
+    await until(
+      async () => (await status.textContent()) === 'Assistant replied',
+    )
+    await expect(link).toBeFocused()
+    await expect(stop).toHaveAttribute('aria-disabled', 'true')
+    expect(await codes.allTextContents()).toEqual([HTML, JS])
+
+    for (const copy of await copies.all()) {
+      await copy.focus()
+      await page.keyboard.press('Enter')
+    }
+    const copied: unknown = await page.evaluate(
+      () => (window as unknown as { copied: string[] }).copied,
+    )
+    expect(copied).toEqual([HTML, JS])
+  })
+
+  test('Stop inside a code block keeps what has arrived, and no late chunk changes it or the next reply @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { reply, codes, copies, status, ask, stop, until } =
+      await openMarkdown(page, playgroundUrl)
+    const paragraph = reply.locator('p').first()
+    const look = () =>
+      paragraph.evaluate((element: HTMLElement) => {
+        const { fontSize, color, margin } = getComputedStyle(element)
+        return { fontSize, color, margin, height: element.offsetHeight }
+      })
+    const finished = await look()
+
+    await ask.click()
+    await until(async () => (await codes.count()) === 2)
+    await page.clock.runFor(300)
+    await stop.focus()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Reply stopped')
+    await expect(stop).toBeFocused()
+    await expect(reply).toContainText('Stopped')
+    await expect(reply).toHaveAttribute('data-status', 'complete')
+    const stopped = (await codes.last().textContent()) ?? ''
+    expect(stopped.length).toBeGreaterThan(0)
+    expect(stopped.length).toBeLessThan(JS.length)
+    expect(JS.startsWith(stopped)).toBe(true)
+    // What has arrived is all there is, so it can be copied.
+    await expect(copies).toHaveCount(2)
+    expect(await look()).toEqual(finished)
+
+    // The chunk that was under way comes in now.
+    await page.clock.runFor(1000)
+    await expect(codes.last()).toHaveText(stopped)
+    await expect(status).toHaveText('Reply stopped')
+
+    // Stop before the first chunk leaves no empty message, and the next reply
+    // gets each chunk once.
+    await ask.click()
+    await stop.click()
+    await expect(reply).toHaveCount(0)
+    await ask.click()
+    await until(
+      async () => (await status.textContent()) === 'Assistant replied',
+    )
+    await expect(reply).toHaveCount(1)
+    expect(await codes.allTextContents()).toEqual([HTML, JS])
+    await expect(reply).not.toContainText('Stopped')
+  })
+
+  for (const mode of ['light', 'dark'] as const) {
+    // On the real clock, because axe waits on timers.
+    test(`markup in a reply stays text, and each state passes axe at 320px in ${mode} mode`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 720 })
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        EXAMPLE,
+        mode,
+      )
+      const { reply, codes, ask, stop } = partsOf(preview)
+      await expect(reply).toContainText(
+        `a release named <img src="x" onerror="alert('hi')"> would run`,
+      )
+      await expect(
+        reply.locator('img, script, [onerror], #status'),
+      ).toHaveCount(0)
+      await scanAxe(page, 'complete')
+
+      await ask.click()
+      await expect(codes).toHaveCount(1)
+      await stop.click()
+      await expect(reply).toContainText('Stopped')
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+      ).toBeLessThanOrEqual(0)
+      await scanAxe(page, 'stopped')
+
+      await ask.click()
+      await expect(codes).toHaveCount(1)
+      await scanAxe(page, 'streaming')
+    })
+  }
+})
+
 test.describe('GhostChatMessage headless example', () => {
   test('styles both sides and a typing reply without a recipe, and passes axe', async ({
     page,

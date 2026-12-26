@@ -118,6 +118,7 @@
     "chat-message/streaming-chat",
     "chat-message/sides",
     "chat-message/typing",
+    "chat-message/markdown",
     "chat-message/history"
   ],
   "spec": {
