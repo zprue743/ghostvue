@@ -41,6 +41,12 @@
       "title": "Button opt-in",
       "description": "Themed GhostButton stays inert until interactive is set.",
       "layer": "themed"
+    },
+    {
+      "id": "interactive-surface/tilt",
+      "title": "Tilt and border glow",
+      "description": "Your own CSS on the pointer variables of a themed card: a slight tilt and a glow along its edge.",
+      "layer": "themed"
     }
   ]
 }
