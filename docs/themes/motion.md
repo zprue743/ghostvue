@@ -98,6 +98,12 @@ times the change of `--ghost-motion-scale`, and springs back as the check lands.
 Only the painted box scales, so the hit target and its neighbors stay still. The
 mixed bar grows from its center. Nothing animates on first render.
 
+## Segmented control
+
+The highlight of a SegmentedControl slides and resizes on the gentle spring,
+which never overshoots, so it stays inside the track. It appears and disappears
+at once when a selection starts or is cleared.
+
 ## Overlay entry and exit
 
 The default theme fades in Dialog, Popover, HoverCard, Select, Combobox,

@@ -58,6 +58,12 @@ describe('GhostBulletChart', () => {
       'Fair: 0 to 30, total is here',
       'Good: 30 to 40',
     ])
+    // A range that starts with a number keeps its order on an RTL page.
+    expect(
+      wrapper
+        .findAll('tfoot td > span')
+        .map((value) => value.attributes('dir')),
+    ).toEqual(Array(5).fill('auto'))
     expect(
       wrapper.findAll('tbody th, tfoot th').map((th) => th.attributes('scope')),
     ).toEqual(Array(7).fill('row'))

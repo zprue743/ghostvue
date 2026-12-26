@@ -217,6 +217,7 @@ test.describe('docs FileUpload guide', () => {
         ['file-upload/folder', 'themed'],
         ['file-upload/camera', 'themed'],
         ['file-upload/preview', 'themed'],
+        ['file-upload/upload-queue', 'themed'],
         ['file-upload/page-drop', 'themed'],
         ['file-upload/basic', 'headless'],
       ])

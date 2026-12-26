@@ -43,6 +43,7 @@ export const ciBuildCoveredIntegrationTestFiles = [
 export const docsCheckTestFiles = [
   'tests/integration/docs-english-copy.test.ts',
   'tests/integration/component-specs.test.ts',
+  'tests/integration/component-maturity.test.ts',
   'tests/integration/ghost-codes-docs.test.ts',
   'tests/integration/docs-hosting.test.ts',
   'tests/integration/docs-links.test.ts',

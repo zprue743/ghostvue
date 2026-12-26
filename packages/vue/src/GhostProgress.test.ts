@@ -37,6 +37,63 @@ describe('GhostProgress', () => {
     expect(indicator.element.getAttribute('style')).toContain('40%')
   })
 
+  it('sets the share of the range on the root, clamped, and not while unknown', async () => {
+    const wrapper = mount(GhostProgress, {
+      props: { value: 30, max: 120, label: 'Uploading photos' },
+    })
+    const root = wrapper.get('[role="progressbar"]').element as HTMLElement
+    const share = () => root.style.getPropertyValue('--ghost-progress-value')
+
+    expect(share()).toBe('0.25')
+    await wrapper.setProps({ value: 500 })
+    expect(share()).toBe('1')
+    await wrapper.setProps({ value: -5 })
+    expect(share()).toBe('0')
+    await wrapper.setProps({ value: null })
+    expect(share()).toBe('')
+    expect(root.hasAttribute('aria-valuenow')).toBe(false)
+    await wrapper.setProps({ value: 60 })
+    expect(share()).toBe('0.5')
+  })
+
+  it('renders the slot after the indicator and hides it from assistive technology', async () => {
+    const wrapper = mount(GhostProgress, {
+      props: { value: 30, max: 120, label: 'Uploading photos' },
+      slots: {
+        default: (props: Record<string, unknown>) => JSON.stringify(props),
+      },
+    })
+    const root = wrapper.get('[role="progressbar"]').element
+
+    expect(
+      Array.from(root.children, (child) => child.getAttribute('data-part')),
+    ).toEqual(['indicator', 'value'])
+    const value = wrapper.get('span[data-part="value"]')
+    expect(value.attributes('aria-hidden')).toBe('true')
+    expect(JSON.parse(value.text())).toEqual({
+      percent: 25,
+      value: 30,
+      max: 120,
+    })
+
+    await wrapper.setProps({ value: undefined })
+    expect(JSON.parse(value.text())).toEqual({
+      percent: null,
+      value: null,
+      max: 120,
+    })
+  })
+
+  it('adds only the custom property without the slot', () => {
+    const wrapper = mount(GhostProgress, {
+      props: { value: 40, label: 'Uploading report' },
+    })
+
+    expect(wrapper.html().replace(/\s+/g, ' ')).toBe(
+      '<div class="ghost-progress" role="progressbar" data-part="root" aria-label="Uploading report" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" aria-valuetext="40%" style="--ghost-progress-value: 0.4;"> <div data-part="indicator" style="inline-size: 40%;"></div> <!--v-if--> </div>',
+    )
+  })
+
   it('uses custom value text when provided', () => {
     const wrapper = mount(GhostProgress, {
       props: {

@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostContextMenu",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrappers around headless GhostContextMenu parts. Importing from @ghostvue/themes loads the default elevation-3 menu surface and item stylesheet.",
   "summary": "Styled right-click menu.",
   "relations": {

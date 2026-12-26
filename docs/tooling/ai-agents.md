@@ -7,13 +7,14 @@ contracts in four forms:
 | Surface                                     | What the agent gets                                                            | Needs                |
 | ------------------------------------------- | ------------------------------------------------------------------------------ | -------------------- |
 | [MCP server](#mcp-server)                   | Component manifests, example source, docs search, and design tokens, on demand | An MCP-capable agent |
-| [`llms.txt`](#llms-txt-and-llms-full-txt)   | An index of every docs page, plus `llms-full.txt` with all pages as Markdown   | Nothing; plain text  |
+| [Text files](#llms-txt-and-llms-full-txt)   | Signatures of every component, and the docs as plain text, on the docs site    | Nothing; plain text  |
 | [Component manifests](#component-manifests) | One JSON contract per component, validated against a published JSON Schema     | Installed GhostVue   |
 | [ESLint plugin](#eslint-plugin)             | Errors for props, slots, and `v-model` names that a component does not declare | ESLint 9 or 10       |
 
-This page shows how to wire each one into a consumer app and gives an
-[instruction block](#instructions-for-your-repository) to paste into your
-repository's `AGENTS.md`.
+This page shows how to wire each one into a consumer app. To teach an agent when
+to use them, copy the [skill](#skill) or paste the
+[instruction block](#instructions-for-your-repository) into your repository's
+`AGENTS.md`.
 
 The snippets pin the current release. If your app has another version of
 `@ghostvue/vue` installed, use that version instead (`npm ls @ghostvue/vue`
@@ -227,7 +228,8 @@ writes an error to stderr and exits non-zero. The rules are in
 
 Do not have an agent read files inside the installed package, such as
 `dist/assets/`. They are internal and can change in any release. If the agent
-cannot run commands either, give it [`llms-full.txt`](#llms-txt-and-llms-full-txt).
+cannot run commands either, give it
+[`llms-components.txt`](#llms-txt-and-llms-full-txt).
 
 ### Discovery sequence
 
@@ -298,24 +300,31 @@ runs the [ESLint plugin](#eslint-plugin) to catch any name it got wrong. Use
 `search_docs` to find a guide, such as theming or SSR, `get_doc` with the link
 of the best hit to read it, and `get_tokens` when a change needs design tokens.
 
-## `llms.txt` and `llms-full.txt`
+## Text files for agents {#llms-txt-and-llms-full-txt}
 
-The docs build writes two [llmstxt.org](https://llmstxt.org/) files to the root
-of the docs site:
+The docs build writes four plain-text files to the root of the docs site, for
+agents that can neither attach an MCP server nor run
+[commands](#without-an-mcp-host). The first follows
+[llmstxt.org](https://llmstxt.org/).
 
-- `/llms.txt` lists every page in the docs sidebar, in sidebar order, with a
-  link and the page description when it has one.
-- `/llms-full.txt` concatenates the Markdown of those pages. Live examples are
-  inlined as `vue` code blocks, and each page records its source path.
+| File                                                                 | Contents                                                                                                              | Size in tokens  |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------- |
+| [`/llms.txt`](https://ghostvue.dev/llms.txt)                         | A link and one line for every page for users                                                                          | About 12,000    |
+| [`/llms-components.txt`](https://ghostvue.dev/llms-components.txt)   | Package, props, `v-model` names, events, slots, exposed members and one small tested example of each public component | About 35,000    |
+| [`/llms-full.txt`](https://ghostvue.dev/llms-full.txt)               | The text of every page for users, with the source of the live examples                                                | About 1,000,000 |
+| [`/llms-contributor.txt`](https://ghostvue.dev/llms-contributor.txt) | Specifications, decision records, the roadmap and the guides for working on GhostVue itself                           | About 1,100,000 |
 
-Use them with agents that can neither attach an MCP server nor run
-[commands](#without-an-mcp-host): add the `llms-full.txt` URL as
-a docs source, or attach the file to the conversation. `search_docs` searches
-the same pages (minus internal planning documents) and `get_doc` returns them
-in parts, so an agent gets the same answers either way. By default the search
-leaves out specifications and contributor guides. The
-files describe the docs as published, which may be ahead of the version you
-have installed; the MCP server and manifests are pinned to your version.
+Start with `llms-components.txt`: add its URL as a docs source, or attach the
+file to the conversation. It is small enough to read whole, and its lines are
+the ones `get_component` returns, without the descriptions. `llms-full.txt` is
+larger than most context windows, so it suits a tool that indexes and searches
+it. An agent that builds an app has no use for `llms-contributor.txt`.
+
+`search_docs` and `get_doc` cover the pages of both long files, minus internal
+planning documents. By default the search leaves out specifications and
+contributor guides. The files describe the docs as published, which may be
+ahead of the version you have installed; the MCP server and manifests are
+pinned to your version.
 
 ## Component manifests
 
@@ -388,6 +397,35 @@ The rules only report what they can prove from a static import of
 template does not show, and a missing error is not proof that a usage is
 correct. Pair the plugin with `vue-tsc`. Details and limits:
 [ESLint plugin](./eslint-plugin.md).
+
+## Skill for agents {#skill}
+
+A skill is a file of instructions that an agent loads only for a task that fits
+it. `@ghostvue/mcp` ships one for apps, from version 0.9.0: how to set up the
+theme, which lookup to run, a tested form to start from, and what to check at the
+end. It takes about 1,300 tokens, and its lookups run as
+[commands](#without-an-mcp-host), so it works with and without an MCP host.
+
+It is opt-in. Install `@ghostvue/mcp` as a dev dependency, then copy the file
+into the skills folder of your agent. For Claude Code:
+
+```bash
+node -e "fs.cpSync('node_modules/@ghostvue/mcp/dist/SKILL.md', '.claude/skills/ghostvue/SKILL.md', { force: false, errorOnExist: true })"
+```
+
+For agents that read `.agents/skills`, such as Codex:
+
+```bash
+node -e "fs.cpSync('node_modules/@ghostvue/mcp/dist/SKILL.md', '.agents/skills/ghostvue/SKILL.md', { force: false, errorOnExist: true })"
+```
+
+The command stops with an error when the file is already there, so it never
+replaces your changes. After an upgrade, delete your copy and run it again to get
+the new text. Commit the file to share it with your team.
+
+Prefer the [instruction block](#instructions-for-your-repository) below when every
+task in the repository should follow the rules, or when your agent has no
+skills.
 
 ## Instructions for your repository
 

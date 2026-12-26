@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostBreadcrumbItem",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "List item (`li`) wrapping a segment and optional separator.",
   "summary": "One step in a breadcrumb trail.",
   "relations": {
@@ -27,7 +27,7 @@
       "name": "default",
       "receivesBindings": false,
       "props": [],
-      "description": "Primary content."
+      "description": "One link or the current page, with an optional separator after it."
     }
   ],
   "exposed": [
@@ -35,7 +35,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     }
   ],
   "host": {

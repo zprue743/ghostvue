@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostBreadcrumbPage",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Current page segment with aria-current=page.",
   "summary": "The current page at the end of the trail.",
   "relations": {
@@ -27,7 +27,7 @@
       "name": "default",
       "receivesBindings": false,
       "props": [],
-      "description": "Primary content."
+      "description": "Name of the current page."
     }
   ],
   "exposed": [
@@ -35,7 +35,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     }
   ],
   "host": {

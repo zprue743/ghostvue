@@ -21,7 +21,8 @@ focus-ring tokens. Panels slide and fade in with `@starting-style`.
 
 `GhostDrawer` defaults to `side="end"` and modal behavior. `Tab` loops inside
 the open panel while the background is inert. `Escape` dismisses the drawer
-and returns focus to **Inspect order**.
+and returns focus to **Inspect order**. In a low window only the order details
+scroll, so the title and the buttons stay in view.
 
 ## Sides and writing direction
 
@@ -36,6 +37,32 @@ The theme maps `data-side` + `data-dir` to physical `left` / `right` edges.
 override it on `GhostDrawerContent`. Every part reports the effective side in
 `data-side`.
 
+## Scrolling body and footer
+
+`data-part="body"` on a direct child of the themed `GhostDrawerContent` makes that
+element scroll while the rest stays in view, and `data-part="footer"` lines up the
+buttons. A `start` or `end` drawer always fills the window, so its footer sits at
+the bottom edge also when the body is short.
+
+```vue
+<GhostDrawerContent>
+  <GhostDrawerTitle>Order #4182</GhostDrawerTitle>
+  <div data-part="body" role="region" aria-label="Order details" tabindex="0">
+    <!-- text -->
+  </div>
+  <div data-part="footer">
+    <GhostDrawerClose :as="GhostButton" variant="soft" tone="neutral">
+      Close
+    </GhostDrawerClose>
+  </div>
+</GhostDrawerContent>
+```
+
+Every body needs a role and a name, and one that holds only text needs
+`tabindex="0"`. See
+[the dialog guide](./dialog.md#scrolling-body-and-footer) for forms and for what
+happens in a low window.
+
 ## Non-modal drawers
 
 <GhostExample id="drawer/non-modal" />
@@ -44,6 +71,32 @@ override it on `GhostDrawerContent`. Every part reports the effective side in
 background `inert`, and the `Tab` trap, so the page stays usable. A non-modal
 drawer open at mount does not steal focus. Clicking another focusable control
 outside closes the drawer and leaves focus on that control.
+
+## Where focus starts and returns
+
+A drawer focuses its first control when it opens and the control that opened it
+when it closes. Three optional props on `GhostDrawerContent` change that. They
+are the ones of [`GhostDialogContent`](./dialog.md#ghostdialogcontent):
+
+- `initialFocus` returns the element to start at. The panel scrolls to it when it
+  is out of view.
+- `returnFocus` returns the element to go to on close. Use it when the control
+  that opened the drawer can be gone, for example after deleting its row.
+- `focusReady` holds focus back while it is `false`, for content that loads
+  late. Focus moves in when it turns `true`.
+
+```vue
+<GhostDrawerContent
+  :focus-ready="loaded"
+  :initial-focus="() => amountInput"
+  :return-focus="() => (rowDeleted ? listHeading : null)"
+>
+  ...
+</GhostDrawerContent>
+```
+
+Return `null` to keep the default. A non-modal drawer that is open on the first
+render does not take focus, so it does not use `initialFocus` then.
 
 ## Nested overlays
 
@@ -174,7 +227,8 @@ Renders only while open and modal. Sets `aria-hidden="true"`,
 ### `GhostDrawerContent`
 
 Props: `as`, `side`, `dir`, `role`, `closeOnEscape`, `closeOnOutsideClick`,
-`portal`, and `portalTo`. Sets `role`, `aria-modal="true"` (when modal),
+`portal`, `portalTo`, and the three
+[focus options](#where-focus-starts-and-returns). Sets `role`, `aria-modal="true"` (when modal),
 `tabindex="-1"`, `data-part="content"`, `data-state="open"`, `data-side`,
 `data-dir`, `aria-labelledby`, and `aria-describedby`.
 

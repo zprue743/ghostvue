@@ -376,7 +376,7 @@ descriptions.
 
 - The status-only mode relies on `aria-current` on a `span`. Its screen reader
   output is part of the manual checks still to be recorded before the
-  component leaves `experimental`.
+  component can become `stable`.
 
 ## See also
 

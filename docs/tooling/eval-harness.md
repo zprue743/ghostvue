@@ -8,7 +8,7 @@ Every run compares two conditions using the same pinned model and generation set
 
 | Condition   | Tools provided to the agent                                                                                                   | Purpose                                                              |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `docs-only` | `docs_search`, `docs_read` over GhostVue's Markdown/`llms-full.txt` corpus                                                    | Baseline with published docs and no MCP manifest/example server      |
+| `docs-only` | `docs_search`, `docs_read` over the Markdown pages bundled with the server                                                    | Baseline with published docs and no MCP manifest/example server      |
 | `docs+mcp`  | Live `@ghostvue/mcp` stdio tools (`list_components`, `get_component`, `get_examples`, `search_docs`, `get_doc`, `get_tokens`) | Measures the incremental value of structured MCP component contracts |
 
 Both conditions can read every page in full. `docs_read` runs the server's own `get_doc` reader over the same bundled pages: it lists a page's headings, returns one section for a link with an `#anchor`, and gives a `nextCursor` while more text follows. The one difference is example source. `get_doc` names an example that `get_examples` serves, and `docs_read` keeps it in the page, because `docs-only` has no `get_examples`.

@@ -67,9 +67,13 @@ including the themed root.
 
 Enforced by `pnpm manifests`:
 
-- **Status.** A part or themed wrapper may not declare a status above its
-  root's. A `beta` part with an `experimental` root, or a `stable` wrapper
-  with a `beta` root, fails.
+- **One label per family.** A part or themed wrapper declares the same status
+  as its root. A status above the root's always fails. A status below it fails
+  unless
+  [`maturity-exceptions.json`](https://github.com/zprue743/ghostvue/blob/master/packages/vue/registry/maturity-exceptions.json)
+  lists the part with the status it keeps and the reason, for example that no
+  example renders it yet. An entry that no longer describes a difference fails
+  too, so the file lists only current ones.
 - **Spec.** `pnpm manifests:write` links each part and themed wrapper to the
   spec that claims it, so it is checked on the same approved contract and
   usage page as its root. A manifest no spec claims has no `spec` and cannot
@@ -84,9 +88,25 @@ Enforced by `pnpm manifests`:
   descriptions for its own component, props, models, events, slots, slot
   props and exposed members, because its page shows them.
 
-Following the root sets a ceiling, not a status: a part stays at its declared
-status until a reviewed pull request changes it, and the root's promotion
-never promotes its parts.
+A root and its parts move together: the pull request that promotes a root also
+promotes its parts and themed wrappers, or records why one stays behind. The
+check never writes a status, and it never raises a part whose own evidence is
+missing.
+
+#### Guides
+
+A page may only state the status the manifests declare. `pnpm manifests` reads
+the usage guide of every approved spec and the
+[manual review scripts](https://github.com/zprue743/ghostvue/tree/master/docs/contributing/reviews),
+and fails on:
+
+- a sentence that names another status, such as "the component is
+  `experimental`" on the guide of a `beta` root;
+- a mention of a status the root has already passed, such as "before it leaves
+  `experimental`". Write what the next level needs instead.
+
+Specifications are not read. They record what was decided when they were
+approved.
 
 Required by review:
 

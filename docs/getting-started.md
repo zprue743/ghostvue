@@ -241,7 +241,7 @@ of a wrapped component.
 | [Date picker](/components/date-picker)                 | Wrapped       | `@ghostvue/themes` |                                                                                                                                                                                                                                                                        |
 | [Date-time picker](/components/date-time-picker)       | Wrapped       | `@ghostvue/themes` |                                                                                                                                                                                                                                                                        |
 | [Dialog](/components/dialog)                           | Wrapped       | `@ghostvue/themes` |                                                                                                                                                                                                                                                                        |
-| [Diff](/components/diff)                               | Wrapped       | `@ghostvue/themes` |                                                                                                                                                                                                                                                                        |
+| [Diff](/components/diff)                               | Wrapped       | `@ghostvue/themes` | Shared: `GhostDiffWords`                                                                                                                                                                                                                                               |
 | [Drawer](/components/drawer)                           | Wrapped       | `@ghostvue/themes` |                                                                                                                                                                                                                                                                        |
 | [Dropdown menu](/components/dropdown-menu)             | Wrapped       | `@ghostvue/themes` | Shared: `GhostSubmenu`                                                                                                                                                                                                                                                 |
 | [Editable](/components/editable)                       | Wrapped       | `@ghostvue/themes` |                                                                                                                                                                                                                                                                        |
@@ -396,8 +396,8 @@ are part of your program:
   file that imports from it brings them in. An app that imports components
   only from `@ghostvue/themes/components` or `@ghostvue/vue` needs the first
   reference below.
-- `data-layout`, `data-layout-gap`, `data-layout-fit` and
-  `--ghost-layout-min` from the
+- `data-layout`, `data-layout-gap`, `data-layout-fit`, `data-layout-corner`,
+  `--ghost-layout-min` and `--ghost-layout-corner-inset` from the
   [layout utilities](/themes/layout#typing) are opt-in and need the second
   reference.
 

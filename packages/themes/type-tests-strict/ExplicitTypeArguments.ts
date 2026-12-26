@@ -6,11 +6,13 @@
 import { h } from 'vue'
 
 import {
+  GhostAccordion,
   GhostCalendar,
   GhostCombobox,
   GhostDatePicker,
   GhostSelect,
   GhostSlider,
+  GhostToggleGroup,
   GhostTree,
 } from '../src/components'
 
@@ -81,6 +83,20 @@ export const people = h(GhostCombobox<true>, {
 // @ts-expect-error `GhostCombobox<true>` needs `multiple`.
 export const personAsPeople = h(GhostCombobox<true>, {})
 
+// `type="multiple"` is what makes a toggle group or an accordion emit an array.
+export const marks = h(GhostToggleGroup<'multiple'>, {
+  type: 'multiple',
+  'onUpdate:modelValue': onLabels,
+})
+// @ts-expect-error `GhostToggleGroup<'multiple'>` needs `type`.
+export const markAsMarks = h(GhostToggleGroup<'multiple'>, {})
+export const panels = h(GhostAccordion<'multiple'>, {
+  type: 'multiple',
+  'onUpdate:modelValue': onLabels,
+})
+// @ts-expect-error `GhostAccordion<'multiple'>` needs `type`.
+export const panelAsPanels = h(GhostAccordion<'multiple'>, {})
+
 // Type arguments that do not narrow the payload add no requirement.
 export const scalar = h(GhostSelect<false>, { name: 'region' })
 export const eitherMode = h(GhostSelect<boolean>, { name: 'labels' })
@@ -98,3 +114,5 @@ export const inferredTree = h(GhostTree, { selectionMode: 'multiple' })
 export const singleTree = h(GhostTree<'single', true>, { allowDeselect: true })
 export const inferredCalendar = h(GhostCalendar, { selectionMode: 'range' })
 export const inferredPicker = h(GhostDatePicker, { selectionMode: 'range' })
+export const inferredToggleGroup = h(GhostToggleGroup, { type: 'multiple' })
+export const inferredAccordion = h(GhostAccordion, { type: 'multiple' })

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTableCaption",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Native caption that names the table. Its id (consumer id or a generated one) also names the GhostTable scroll region when scrollLabel is omitted.",
   "summary": "Title that describes the table.",
   "relations": {

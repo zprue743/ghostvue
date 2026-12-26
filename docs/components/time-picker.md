@@ -140,7 +140,7 @@ The browser blocks a native submit while the text is not committed.
 ## Sizes
 
 The themed input has the sizes of [`GhostInput`](./input.md), and `block` makes it as
-wide as its container:
+wide as its container. The themed button beside it takes the same `size`:
 
 <!-- @generated docs-api:themes/ghost-time-picker begin -->
 
@@ -163,8 +163,21 @@ wide as its container:
 
 <!-- @generated docs-api:themes/ghost-time-picker-input end -->
 
+<!-- @generated docs-api:themes/ghost-time-picker-trigger begin -->
+
+<!-- Source: packages/themes/manifests/ghost-time-picker-trigger.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds these to the headless `GhostTimePickerTrigger` API, which it forwards:
+
+| Prop   | Type                   | Default | Description                                                                      |
+| ------ | ---------------------- | ------- | -------------------------------------------------------------------------------- |
+| `size` | `'sm' \| 'md' \| 'lg'` | `"md"`  | Control size. The default omits data-size so CSS can treat a missing hook as md. |
+
+<!-- @generated docs-api:themes/ghost-time-picker-trigger end -->
+
 ```vue
 <GhostTimePickerInput size="sm" block />
+<GhostTimePickerTrigger size="sm" aria-label="Show times" />
 ```
 
 ## Accessibility

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDialogTrigger",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless trigger control for GhostDialog. Sets aria-haspopup=\"dialog\", aria-expanded, aria-controls, and data-state.",
   "summary": "Button that opens the dialog.",
   "relations": {

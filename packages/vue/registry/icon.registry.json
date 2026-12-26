@@ -34,6 +34,12 @@
       "layer": "themed"
     },
     {
+      "id": "icon/sizes",
+      "title": "Icon sizes and sources",
+      "description": "The same icon in small text, large text and a button, from path data and from a component, with and without a name.",
+      "layer": "themed"
+    },
+    {
       "id": "icon/headless",
       "title": "Headless sources",
       "description": "The unstyled GhostIcon with line paths, a filled path, an icon component and an app's own SVG.",

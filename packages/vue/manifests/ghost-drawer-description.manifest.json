@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDrawerDescription",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Accessible description for GhostDrawerContent. Registers its id on context so Content links via aria-describedby automatically.",
   "summary": "Supporting text that explains the drawer's purpose.",
   "relations": {

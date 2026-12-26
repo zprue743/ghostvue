@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTableCell",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Native td data cell.",
   "summary": "One data cell in a table row.",
   "relations": {

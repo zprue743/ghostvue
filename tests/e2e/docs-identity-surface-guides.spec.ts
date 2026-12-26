@@ -224,6 +224,7 @@ const guides: Guide[] = [
     id: ROSTER_ID,
     order: [
       [ROSTER_ID, 'themed'],
+      ['avatar/presence', 'themed'],
       ['avatar/themed', 'themed'],
       ['avatar/basic', 'headless'],
       ['avatar/image', 'headless'],
@@ -252,6 +253,7 @@ const guides: Guide[] = [
     order: [
       [CHANNELS_ID, 'themed'],
       ['badge/themed', 'themed'],
+      ['badge/corner', 'themed'],
       ['badge/icon', 'themed'],
       ['badge/table', 'themed'],
       ['badge/basic', 'headless'],
@@ -278,6 +280,7 @@ const guides: Guide[] = [
     order: [
       [SUMMARY_ID, 'themed'],
       ['card/themed', 'themed'],
+      ['card/surfaces', 'themed'],
       ['card/basic', 'headless'],
       ['card/actions', 'headless'],
       ['card/link', 'headless'],

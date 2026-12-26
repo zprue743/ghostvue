@@ -1,4 +1,4 @@
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, ref, type PropType } from 'vue'
 
 import {
   GhostDatePickerTrigger as GhostUnstyledDatePickerTrigger,
@@ -7,10 +7,22 @@ import {
 
 import type { GhostThemedComponent } from './themed-component'
 
+/**
+ * Height and minimum width, read from `control.size.*`. Omitting it selects
+ * `md`. The input beside the trigger takes its own `size`.
+ */
+export type GhostDatePickerTriggerSize = 'sm' | 'md' | 'lg'
+
 const GhostDatePickerTriggerComponent = defineComponent({
   name: 'GhostDatePickerTrigger',
   inheritAttrs: false,
-  setup(_props, { attrs, slots, expose }) {
+  props: {
+    size: {
+      type: String as PropType<GhostDatePickerTriggerSize>,
+      default: 'md',
+    },
+  },
+  setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostDatePickerPartExposed | null>(null)
 
     expose({
@@ -28,7 +40,13 @@ const GhostDatePickerTriggerComponent = defineComponent({
     return () =>
       h(
         GhostUnstyledDatePickerTrigger,
-        { ...attrs, ref: inner, 'data-themed': '' },
+        {
+          ...attrs,
+          ref: inner,
+          'data-themed': '',
+          // CSS treats a missing attribute as the default (md).
+          'data-size': props.size === 'md' ? undefined : props.size,
+        },
         slots,
       )
   },

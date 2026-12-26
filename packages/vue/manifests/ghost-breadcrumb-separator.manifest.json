@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostBreadcrumbSeparator",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Decorative separator hidden from assistive technologies.",
   "summary": "Divider drawn between breadcrumb steps.",
   "relations": {
@@ -27,7 +27,7 @@
       "name": "default",
       "receivesBindings": false,
       "props": [],
-      "description": "Primary content."
+      "description": "Mark between two items. Defaults to a slash."
     }
   ],
   "exposed": [
@@ -35,7 +35,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     }
   ],
   "host": {

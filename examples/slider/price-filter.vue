@@ -56,8 +56,7 @@ function showAnyPrice(): void {
         <div class="price-filter__row-head">
           <!--
             Range thumbs take their names from this label plus "minimum" and
-            "maximum". aria-valuetext is single-thumb only, so the label
-            carries the unit and the visible readout spells out the range.
+            "maximum", and read out their own value through format-value.
           -->
           <span id="price-filter-label" class="price-filter__label">
             Nightly price (USD)
@@ -71,6 +70,7 @@ function showAnyPrice(): void {
           :min="MIN_PRICE"
           :max="MAX_PRICE"
           :step="10"
+          :format-value="(value) => usd.format(value)"
           name="price-min"
           name-max="price-max"
           aria-labelledby="price-filter-label"

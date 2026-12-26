@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostFieldControl",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Renderless bridge that hands the control id, state, and ARIA links to the control in its slot.",
   "summary": "Connects a form control to its label, hint, and error.",
   "relations": {

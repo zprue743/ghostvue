@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostListboxGroup",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "role=\"group\" of options named by the GhostListboxLabel inside it (aria-labelledby). Not focusable, cannot be nested, and is supported only with the default div root.",
   "summary": "Labelled group of related options in a list.",
   "relations": {
@@ -35,7 +35,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     }
   ],
   "host": {

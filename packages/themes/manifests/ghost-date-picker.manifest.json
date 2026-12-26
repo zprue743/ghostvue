@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostDatePicker",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostDatePicker root, inputs, trigger, and anchored modal surface using --ghost-* tokens. Sizes follow the shared control scale, which floors to 44px touch targets on coarse pointers.",
   "summary": "Styled date picker with input, button, and calendar popup.",
   "relations": {
@@ -118,7 +118,8 @@
     "date-picker/custom-format",
     "date-picker/rtl",
     "date-picker/nested-dialog",
-    "date-picker/themed"
+    "date-picker/themed",
+    "date-picker/full-width"
   ],
   "spec": {
     "path": "docs/components/date-picker-spec.md",

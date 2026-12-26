@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostListboxLabel",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Visible label of a GhostListboxGroup. Renders a div with an SSR-stable id and no role; it is not focusable.",
   "summary": "Heading for a group of options in a list.",
   "relations": {
@@ -35,7 +35,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     }
   ],
   "host": {

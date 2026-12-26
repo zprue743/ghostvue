@@ -49,7 +49,7 @@ import {
   GhostSegmentedControlItem,
 } from '@ghostvue/themes'
 
-const view = ref('list')
+const view = ref<'list' | 'grid'>('list')
 </script>
 
 <template>
@@ -63,6 +63,22 @@ const view = ref('list')
 By default `deselectable` is `false`, so the active segment stays pressed when
 clicked again (typical view switching). Set `deselectable` to allow clearing the
 selection like `GhostToggleGroup` single mode.
+
+### Model type {#model-type}
+
+The `v-model` type is the type of the values in use, so `view` can be a
+`ref<'list' | 'grid'>`. `undefined` is part of the payload only with
+`deselectable`, because only then can a person clear the selection. The items'
+`value` stays a `string`: a value outside your union is not an error in the
+template. The type is exported as
+`GhostSegmentedControlModelValue<Value, Deselect>`.
+
+### Motion {#motion}
+
+The themed highlight slides to its new place, and takes its new size, on the
+gentle spring, which never overshoots, so it stays inside the track. It moves at
+once under `prefers-reduced-motion: reduce`, and without an animation when it
+appears for the first selection.
 
 ## Advanced: headless composition
 
@@ -81,15 +97,15 @@ and indicator.
 
 <!-- Source: packages/vue/manifests/ghost-segmented-control.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                           | Default        | Description                                                                                                |
-| -------------- | ------------------------------ | -------------- | ---------------------------------------------------------------------------------------------------------- |
-| `as`           | `GhostSegmentedControlElement` | `"div"`        | Root host element.                                                                                         |
-| `defaultValue` | `GhostSegmentedControlValue`   | —              | Initial selection when `modelValue` is omitted.                                                            |
-| `deselectable` | `boolean`                      | `false`        | When false, pressing the active segment keeps it selected (default view switching).                        |
-| `dir`          | `'ltr' \| 'rtl'`               | —              | Explicit text direction for horizontal arrow keys. When omitted, they follow the computed CSS `direction`. |
-| `disabled`     | `boolean`                      | `false`        | Disables every item.                                                                                       |
-| `modelValue`   | `GhostSegmentedControlValue`   | —              | Controlled selection.                                                                                      |
-| `orientation`  | `'horizontal' \| 'vertical'`   | `"horizontal"` | Arrow-key roving layout and indicator slide axis.                                                          |
+| Prop           | Type                           | Default        | Description                                                                                                                                                                                                      |
+| -------------- | ------------------------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`           | `GhostSegmentedControlElement` | `"div"`        | Root host element.                                                                                                                                                                                               |
+| `defaultValue` | `GhostSegmentedControlValue`   | —              | Initial selection when `modelValue` is omitted.                                                                                                                                                                  |
+| `deselectable` | `boolean`                      | —              | Lets the active segment be cleared by pressing it again. Defaults to `false`, for switching views. Sets the `update:modelValue` payload: it can be `undefined` only when this is `true` or bound to a `boolean`. |
+| `dir`          | `'ltr' \| 'rtl'`               | —              | Explicit text direction for horizontal arrow keys. When omitted, they follow the computed CSS `direction`.                                                                                                       |
+| `disabled`     | `boolean`                      | `false`        | Disables every item.                                                                                                                                                                                             |
+| `modelValue`   | `string`                       | —              | Controlled selection.                                                                                                                                                                                            |
+| `orientation`  | `'horizontal' \| 'vertical'`   | `"horizontal"` | Arrow-key roving layout and indicator slide axis.                                                                                                                                                                |
 
 | Slot      | Slot props | Description    |
 | --------- | ---------- | -------------- |
@@ -109,9 +125,11 @@ and indicator.
 
 <!-- @generated docs-api:themes/ghost-segmented-control end -->
 
-**Emits:** `update:modelValue` with `string | undefined`.
+**Emits:** `update:modelValue` with the selected value, or `undefined` when
+`deselectable` lets a person clear it. See [Model type](#model-type).
 
-**Exposed:** `{ element, focus(), blur() }`.
+**Exposed:** `{ element, focus(), blur() }`. Type a template ref with
+`GhostSegmentedControlExposed`.
 
 ### `GhostSegmentedControlItem`
 

@@ -49,6 +49,12 @@
       "layer": "headless"
     },
     {
+      "id": "checkbox/custom-mark",
+      "title": "Custom marks",
+      "description": "Round checkboxes with their own checked and mixed marks, drawn with CSS on the native input.",
+      "layer": "headless"
+    },
+    {
       "id": "checkbox/ref",
       "title": "Component ref",
       "description": "Template refs expose element, focus, and blur.",

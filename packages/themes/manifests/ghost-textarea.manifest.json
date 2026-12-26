@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTextarea",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostTextarea. Same behavioral props plus size. Importing it loads the default stylesheet and scopes styles to this instance. Hand-written until GHO-13 generates manifests.",
   "summary": "Styled multi-line text field with sizes.",
   "relations": {
@@ -244,7 +244,53 @@
       "Tab": "Leave the field. Native tab order.",
       "Shift+Enter": "Insert a newline, with or without submitOnEnter."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-textarea-keyboard.spec.ts",
+              "title": "GhostTextarea keyboard › Enter inserts a newline by default and never submits the form @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-textarea-keyboard.spec.ts",
+              "title": "GhostTextarea keyboard › with submitOnEnter, Enter submits the form and Shift+Enter inserts a newline @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/family-part-keyboard.spec.ts",
+              "title": "Family part keyboard › Tab leaves a themed textarea without typing a tab character",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Enter": [
+            {
+              "spec": "tests/e2e/ghost-textarea-keyboard.spec.ts",
+              "title": "GhostTextarea keyboard › Enter inserts a newline by default and never submits the form @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-textarea-keyboard.spec.ts",
+              "title": "GhostTextarea keyboard › with submitOnEnter, Enter submits the form and Shift+Enter inserts a newline @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "textarea/release-notes",

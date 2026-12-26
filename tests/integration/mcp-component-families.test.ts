@@ -389,7 +389,9 @@ describe('get_component stylesheets', () => {
     for (const pkg of ['@ghostvue/vue', '@ghostvue/themes'] as const) {
       for (const name of exported[pkg]) {
         const [family] = (await get({ name, package: pkg })).families
-        const own = recipes.filter((recipe) => recipe.family === family?.family)
+        const all = recipes.filter((recipe) => recipe.family === family?.family)
+        const inDefault = all.filter((recipe) => recipe.includedInDefault)
+        const own = inDefault.length > 0 ? inDefault : all
         const optIn = own.some((recipe) => !recipe.includedInDefault)
         if (pkg === '@ghostvue/vue' && !optIn) {
           expect(family?.styles, name).toBeUndefined()
@@ -417,6 +419,26 @@ describe('get_component stylesheets', () => {
         )
       }
     }
+  })
+
+  it('leave out a recipe for another look of a component in default.css', async () => {
+    const [progress] = (
+      await get({ name: 'GhostProgress', package: '@ghostvue/themes' })
+    ).families
+    expect(progress?.styles).toMatchObject({
+      includedInDefault: true,
+      imports: [
+        { specifier: '@ghostvue/themes/base.css' },
+        { specifier: '@ghostvue/themes/recipes/progress.css' },
+      ],
+    })
+    expect(progress?.components[0]?.slots).toEqual([
+      expect.stringContaining('recipes/progress-ring.css'),
+    ])
+    const [headless] = (
+      await get({ name: 'GhostProgress', package: '@ghostvue/vue' })
+    ).families
+    expect(headless?.styles).toBeUndefined()
   })
 
   it('say when a link needs the button recipe', async () => {

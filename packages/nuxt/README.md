@@ -43,6 +43,13 @@ export default defineNuxtConfig({
 Dialogs, menus, tooltips and toasts teleport to `<body>`, so they would be
 unstyled with the attributes on an element inside the app.
 
+Two more options, both off by default:
+
+- `theme: { colorMode: true }` hands the color mode to
+  [`@nuxtjs/color-mode`](https://color-mode.nuxtjs.org) 4, an optional peer
+  dependency, so a stored choice applies before the first paint.
+- `links: true` renders each `GhostLink` inside the app as a `NuxtLink`.
+
 ## Documentation
 
 [ghostvue.dev](https://ghostvue.dev): see

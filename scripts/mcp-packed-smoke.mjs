@@ -16,14 +16,15 @@
  *    variable pointed at a closed local port, lists the six tools, and calls
  *    each one once (plan §9), checking that every `ghostvue.manifestSchemaId`
  *    stamp is the hosted schema URL (GHO-217). Then repeats each call as a
- *    one-shot command and requires the same payload.
+ *    one-shot command and requires the same payload, and runs every command
+ *    that the packed skill for agents, `dist/SKILL.md`, shows.
  * 4. Measures the answers for every public component and example against
  *    `packages/mcp/test/contract/response-limits.json`, and runs the
  *    compatibility matrix (docs/plans/mcp-compact-protocol.md §7 and §8).
  *
  * Nothing is published; the package stays `"private": true`.
  */
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import {
   appendFile,
@@ -38,7 +39,13 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 
+import {
+  CONSUMER_SKILL_PATH,
+  PUBLISHED_SKILL_PATH,
+  skillLookups,
+} from './lib/consumer-skill.js'
 import {
   COMPACT_TOOLS,
   checkContractMatrix,
@@ -215,6 +222,23 @@ try {
     results: smoke.results,
   })
   console.log(`One-shot commands match the server: ${commands.join(', ')}.`)
+  const skill = await readFile(join(installed, PUBLISHED_SKILL_PATH), 'utf8')
+  if (skill !== (await readFile(join(root, CONSUMER_SKILL_PATH), 'utf8'))) {
+    throw new Error(`The packed skill is not ${CONSUMER_SKILL_PATH}.`)
+  }
+  const lookups = skillLookups(skill)
+  await Promise.all(
+    lookups.map((words) =>
+      promisify(execFile)(
+        launch.command,
+        [...('args' in launch ? launch.args : []), ...words],
+        { ...launch, maxBuffer: 64 * 1024 * 1024 },
+      ),
+    ),
+  )
+  console.log(
+    `Every command in the packed SKILL.md answered: ${String(lookups.length)}.`,
+  )
 
   // 4. Response limits and compatibility.
   const contractFile = async (/** @type {string} */ name) =>

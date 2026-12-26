@@ -1,8 +1,9 @@
 # Layout utilities
 
-`@ghostvue/themes/recipes/layout.css` adds three `data-layout` utilities for
+`@ghostvue/themes/recipes/layout.css` adds four `data-layout` utilities for
 the layouts most apps write by hand: a vertical **stack**, a wrapping
-**inline** row, and a responsive auto-fill **grid**. They are plain attributes
+**inline** row, a responsive auto-fill **grid**, and a badge on the **corner** of
+another element. They are plain attributes
 with no component and no JavaScript, so they work on any element, including
 the root of a headless or themed GhostVue component, and your
 `<style scoped>` rules still reach the element.
@@ -39,20 +40,21 @@ but have no gap.
 
 ## Utilities
 
-| Attribute              | Layout                                                                           |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `data-layout="stack"`  | Flex column.                                                                     |
-| `data-layout="inline"` | Flex row that wraps, with items centered on the cross axis.                      |
-| `data-layout="grid"`   | Grid that fits as many columns as the track minimum allows, then stretches them. |
+| Attribute              | Layout                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `data-layout="stack"`  | Flex column.                                                                       |
+| `data-layout="inline"` | Flex row that wraps, with items centered on the cross axis.                        |
+| `data-layout="grid"`   | Grid that fits as many columns as the track minimum allows, then stretches them.   |
+| `data-layout="corner"` | Places the second of two children on a corner of the first. See [Corner](#corner). |
 
-The utilities match only these three values. An element whose `data-layout`
+The utilities match only these four values. An element whose `data-layout`
 means something else, such as `GhostLineChart`'s `wide` and `narrow` root, is
 left alone.
 
 ### Gaps
 
-`data-layout-gap` sets the gap on any of the three layouts from the existing
-`space.stack.*` tokens. Without it, every layout uses `md`.
+`data-layout-gap` sets the gap on a stack, an inline row or a grid from the existing
+`space.stack.*` tokens. Without it, each of them uses `md`.
 
 | `data-layout-gap` | Token                    | Compact | Comfortable | Spacious |
 | ----------------- | ------------------------ | ------- | ----------- | -------- |
@@ -102,6 +104,33 @@ items if they would look too wide.
 In Vue you can bind it to a boolean (`:data-layout-fit="isSummary"`); `false`
 turns it off. It has no effect on `stack` or `inline`.
 
+### Corner {#corner}
+
+`data-layout="corner"` puts a small element, such as a
+[badge](../components/badge.md#dots-and-corner-badges), a dot or a spinner, on the
+corner of another. It holds exactly two children: the element, then the
+indicator.
+
+```html
+<span data-layout="corner">
+  <button aria-label="Inbox, 3 unread">…</button>
+  <span class="count" aria-hidden="true">3</span>
+</span>
+```
+
+| Hook                          | Values                              | Effect                                                                    |
+| ----------------------------- | ----------------------------------- | ------------------------------------------------------------------------- |
+| `data-layout-corner`          | `start` (default), `end`            | The top or the bottom corner. Both are at the inline end.                 |
+| `--ghost-layout-corner-inset` | A length or percentage, default `0` | Moves the indicator inward. `15%` puts it on the edge of a round element. |
+
+- The wrapper is as large as the first child, and the middle of the indicator is on
+  the corner. The indicator takes no space, so leave room for the half that sticks
+  out, especially in a container that clips its content.
+- A press on the indicator goes through it, to the element below or to whatever is
+  behind the wrapper. A control does not work as an indicator.
+- A 2px ring in `--ghost-surface-bg` separates the indicator from what it covers.
+- `data-layout-gap` has no effect.
+
 ## Nesting
 
 Layouts nest without leaking into each other:
@@ -111,6 +140,8 @@ Layouts nest without leaking into each other:
 - **Track minimum.** Every child of a layout resets `--ghost-layout-min`, so a
   grid nested in a layout that sets it keeps the `16rem` default. A nested grid
   that sets the property on itself uses its own value.
+- **Corner inset.** The children of a corner reset
+  `--ghost-layout-corner-inset`, so a corner inside a corner starts at `0`.
 
 ```html
 <div data-layout="stack" data-layout-gap="lg">
@@ -128,8 +159,8 @@ page's. See [density and spacing](./density.md).
 
 ## Overriding
 
-Every rule is in the `ghostvue-theme` layer with zero specificity, so any rule
-in your app wins, including one in a media or container query. To turn a
+Every rule is in the `ghostvue-theme` layer, and nearly all have zero
+specificity, so any rule in your app wins, including one in a media or container query. To turn a
 stack into a row on wide screens:
 
 ```css
@@ -150,10 +181,11 @@ no type for. The utilities ship opt-in types in the types-only
 /// <reference types="@ghostvue/themes/layout" />
 ```
 
-It adds `data-layout`, `data-layout-gap` and `data-layout-fit` to plain elements
-and GhostVue components, with completion for their values. Any other value, such as
+It adds `data-layout`, `data-layout-gap`, `data-layout-fit` and
+`data-layout-corner` to plain elements and GhostVue components, with completion for their values. Any other value, such as
 `data-layout="row"`, is a type error, because the stylesheet would not match
-it. It also adds `--ghost-layout-min` to Vue's `CSSProperties`, so
+it. It also adds `--ghost-layout-min` and `--ghost-layout-corner-inset` to Vue's
+`CSSProperties`, so
 `:style="{ '--ghost-layout-min': '12rem' }"` type-checks. Apps that do not
 reference the entry see no new types. See
 [data and utility attributes](../standards/typescript.md#data-and-utility-attributes).

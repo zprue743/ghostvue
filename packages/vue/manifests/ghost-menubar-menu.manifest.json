@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostMenubarMenu",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "One top-level menu. Holds the open state for a trigger and its content.",
   "summary": "One top-level menu in the menubar.",
   "relations": {

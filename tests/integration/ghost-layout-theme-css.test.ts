@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest'
 /*
  * Static guarantees of the opt-in layout utilities
  * (docs/plans/layout-primitives.md#decisions) that screenshots cannot show:
- * one `ghostvue-theme` layer, zero specificity on every selector, gaps read
+ * one `ghostvue-theme` layer, zero specificity on every selector except the
+ * corner indicator, gaps read
  * only the existing `space.stack.*` tokens, `--ghost-layout-min` is only
  * reset, and the attribute values the stylesheet matches are exactly the
  * ones the opt-in `@ghostvue/themes/layout` types accept. Rendering, nesting
@@ -60,8 +61,11 @@ describe('@ghostvue/themes recipes/layout.css', () => {
     expect(rules.length).toBeGreaterThan(0)
   })
 
-  it('keeps every selector at zero specificity', () => {
+  it('keeps every selector at zero specificity, except the corner children', () => {
     for (const { selector } of rules) {
+      // The two children of a corner may bring recipes of their own, which are
+      // zero specificity too, so import order would otherwise decide.
+      if (selector.includes("[data-layout='corner'] >")) continue
       // `:where(…)`, optionally followed by a universal child combinator.
       expect(selector, selector).toMatch(/^:where\(.*\)( > \*)?$/)
       expect(selector.lastIndexOf(':where('), selector).toBe(0)
@@ -91,7 +95,11 @@ describe('@ghostvue/themes recipes/layout.css', () => {
       'stack',
       'inline',
       'grid',
+      'corner',
     ])
+    expect(css).toMatch(/\[data-layout-corner='end'\]/)
+    // `start` is the default and needs no rule of its own.
+    expect(unionMembers('GhostLayoutCorner')).toEqual(['start', 'end'])
     expect(unionMembers('GhostLayoutGap')).toEqual(['sm', 'md', 'lg'])
   })
 
@@ -132,16 +140,28 @@ describe('@ghostvue/themes recipes/layout.css', () => {
     const declaredProperties = rules
       .flatMap((rule) => rule.declarations)
       .filter((declaration) => declaration.startsWith('--'))
-    expect(declaredProperties).toEqual(['--ghost-layout-min: initial'])
+    expect(declaredProperties.sort()).toEqual([
+      '--ghost-layout-corner-inset: initial',
+      '--ghost-layout-min: initial',
+    ])
     const read = new Set(
       [...css.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]),
     )
     expect([...read].sort()).toEqual([
+      '--ghost-layout-corner-inset',
       '--ghost-layout-min',
       '--ghost-space-stack-lg',
       '--ghost-space-stack-md',
       '--ghost-space-stack-sm',
+      '--ghost-surface-bg',
     ])
+  })
+
+  it('gives a corner no gap', () => {
+    const withGap = rules.filter((rule) =>
+      rule.declarations.some((line) => /^(?:row-|column-)?gap:/.test(line)),
+    )
+    for (const { selector } of withGap) expect(selector).not.toContain('corner')
   })
 
   it('resets --ghost-layout-min only on children of a layout', () => {

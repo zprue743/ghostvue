@@ -4,19 +4,61 @@
  */
 @layer ghostvue-theme {
   :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-time-picker-input, .ghost-time-picker-trigger),
+    :is(.ghost-time-picker-input, .ghost-time-picker-trigger)[data-themed]
+  ) {
+    --_ghost-time-picker-min: var(--ghost-control-size-md-min);
+    --_ghost-time-picker-font: var(--ghost-control-size-md-font);
+    --_ghost-time-picker-padding-block: var(
+      --ghost-control-size-md-padding-block
+    );
+    --_ghost-time-picker-padding-inline: var(
+      --ghost-control-size-md-padding-inline
+    );
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-time-picker-input, .ghost-time-picker-trigger)[data-size='sm'],
+    :is(
+        .ghost-time-picker-input,
+        .ghost-time-picker-trigger
+      )[data-themed][data-size='sm']
+  ) {
+    --_ghost-time-picker-min: var(--ghost-control-size-sm-min);
+    --_ghost-time-picker-font: var(--ghost-control-size-sm-font);
+    --_ghost-time-picker-padding-block: var(
+      --ghost-control-size-sm-padding-block
+    );
+    --_ghost-time-picker-padding-inline: var(
+      --ghost-control-size-sm-padding-inline
+    );
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(.ghost-time-picker-input, .ghost-time-picker-trigger)[data-size='lg'],
+    :is(
+        .ghost-time-picker-input,
+        .ghost-time-picker-trigger
+      )[data-themed][data-size='lg']
+  ) {
+    --_ghost-time-picker-min: var(--ghost-control-size-lg-min);
+    --_ghost-time-picker-font: var(--ghost-control-size-lg-font);
+    --_ghost-time-picker-padding-block: var(
+      --ghost-control-size-lg-padding-block
+    );
+    --_ghost-time-picker-padding-inline: var(
+      --ghost-control-size-lg-padding-inline
+    );
+  }
+
+  :where(
     .ghost-theme .ghost-time-picker-input,
     .ghost-themed-scope .ghost-time-picker-input,
     .ghost-time-picker-input[data-themed]
   ) {
-    --_ghost-time-picker-input-min-size: var(--ghost-control-size-md-min);
-    --_ghost-time-picker-input-padding-block: var(
-      --ghost-control-size-md-padding-block
-    );
-    --_ghost-time-picker-input-padding-inline: var(
-      --ghost-control-size-md-padding-inline
-    );
-    --_ghost-time-picker-input-font-size: var(--ghost-control-size-md-font);
-
     appearance: none;
     background-color: var(--ghost-surface-bg);
     border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
@@ -25,49 +67,20 @@
     color: var(--ghost-text-default);
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
-    font-size: var(--_ghost-time-picker-input-font-size);
+    font-size: var(--_ghost-time-picker-font);
     font-variant-numeric: tabular-nums;
     /* Room for "12:30 PM", padding and borders. */
     inline-size: calc(
-      10ch + 2 * var(--_ghost-time-picker-input-padding-inline) + 2 *
+      10ch + 2 * var(--_ghost-time-picker-padding-inline) + 2 *
         var(--ghost-border-hairline-width)
     );
-    line-height: var(--ghost-type-line-normal);
+    /* The normal line height outgrows the `lg` minimum, as on GhostInput. */
+    line-height: var(--ghost-action-label-line);
     margin: 0;
     max-inline-size: 100%;
-    min-block-size: var(--_ghost-time-picker-input-min-size);
-    padding-block: var(--_ghost-time-picker-input-padding-block);
-    padding-inline: var(--_ghost-time-picker-input-padding-inline);
-  }
-
-  :where(
-    .ghost-theme .ghost-time-picker-input[data-size='sm'],
-    .ghost-themed-scope .ghost-time-picker-input[data-size='sm'],
-    .ghost-time-picker-input[data-themed][data-size='sm']
-  ) {
-    --_ghost-time-picker-input-min-size: var(--ghost-control-size-sm-min);
-    --_ghost-time-picker-input-padding-block: var(
-      --ghost-control-size-sm-padding-block
-    );
-    --_ghost-time-picker-input-padding-inline: var(
-      --ghost-control-size-sm-padding-inline
-    );
-    --_ghost-time-picker-input-font-size: var(--ghost-control-size-sm-font);
-  }
-
-  :where(
-    .ghost-theme .ghost-time-picker-input[data-size='lg'],
-    .ghost-themed-scope .ghost-time-picker-input[data-size='lg'],
-    .ghost-time-picker-input[data-themed][data-size='lg']
-  ) {
-    --_ghost-time-picker-input-min-size: var(--ghost-control-size-lg-min);
-    --_ghost-time-picker-input-padding-block: var(
-      --ghost-control-size-lg-padding-block
-    );
-    --_ghost-time-picker-input-padding-inline: var(
-      --ghost-control-size-lg-padding-inline
-    );
-    --_ghost-time-picker-input-font-size: var(--ghost-control-size-lg-font);
+    min-block-size: var(--_ghost-time-picker-min);
+    padding-block: var(--_ghost-time-picker-padding-block);
+    padding-inline: var(--_ghost-time-picker-padding-inline);
   }
 
   :where(
@@ -143,8 +156,8 @@
     cursor: pointer;
     display: inline-flex;
     justify-content: center;
-    min-block-size: var(--ghost-control-size-md-min);
-    min-inline-size: var(--ghost-control-size-md-min);
+    min-block-size: var(--_ghost-time-picker-min);
+    min-inline-size: var(--_ghost-time-picker-min);
     padding: var(--ghost-space-inset-2xs);
   }
 

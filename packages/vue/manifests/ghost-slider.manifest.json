@@ -41,6 +41,13 @@
       "deprecated": false
     },
     {
+      "name": "formatValue",
+      "type": "((value: number) => string)",
+      "required": false,
+      "description": "Text for one value, such as `$80`. Each thumb gets the result for its own value as `aria-valuetext`; an empty result sets none. The model and the submitted values stay numbers.",
+      "deprecated": false
+    },
+    {
       "name": "max",
       "type": "number",
       "default": 100,
@@ -89,7 +96,7 @@
       "type": "'horizontal' | 'vertical'",
       "default": "horizontal",
       "required": false,
-      "description": "Axis and keyboard mapping.",
+      "description": "Axis of the rail. All four arrow keys work on both.",
       "deprecated": false
     },
     {
@@ -111,7 +118,7 @@
       "name": "valueText",
       "type": "string",
       "required": false,
-      "description": "`aria-valuetext` for single-thumb mode.",
+      "description": "`aria-valuetext` for single-thumb mode. Wins over `formatValue`; ignored when `range` is true.",
       "deprecated": false
     }
   ],
@@ -123,7 +130,13 @@
       "description": "Current value: a number, or a `[low, high]` tuple when `range` is on."
     }
   ],
-  "events": [],
+  "events": [
+    {
+      "name": "commit",
+      "payloadType": "GhostSliderModelValue<Range>",
+      "description": "Sent once when the person finishes a change: on release of the pointer or key, or when the thumb loses focus. Carries the value shown after the last update has rendered, and only when it differs from the value at the start of the change."
+    }
+  ],
   "slots": [
     {
       "name": "default",
@@ -226,10 +239,10 @@
     "role": "slider",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/slider/",
     "keyboard": {
-      "ArrowRight": "Increase (horizontal LTR); flips in RTL",
-      "ArrowLeft": "Decrease (horizontal LTR); flips in RTL",
-      "ArrowUp": "Increase on vertical",
-      "ArrowDown": "Decrease on vertical",
+      "ArrowRight": "One step toward the maximum; toward the minimum in RTL",
+      "ArrowLeft": "One step toward the minimum; toward the maximum in RTL",
+      "ArrowUp": "One step toward the maximum",
+      "ArrowDown": "One step toward the minimum",
       "PageUp": "Large step toward maximum",
       "PageDown": "Large step toward minimum",
       "Home": "Minimum",
@@ -254,6 +267,16 @@
               "spec": "tests/e2e/ghost-slider.spec.ts",
               "title": "GhostSlider › centers thumbs and vertical rails across LTR/RTL, sizes, pointer drags, keyboard, and reactive dir @cross-browser",
               "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/slider-commit.spec.ts",
+              "title": "GhostSlider steps with all four arrow keys on both axes in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/slider-commit.spec.ts",
+              "title": "GhostSlider steps with all four arrow keys on both axes in rtl @cross-browser",
+              "package": "@ghostvue/themes"
             }
           ],
           "ArrowLeft": [
@@ -266,6 +289,16 @@
               "spec": "tests/e2e/ghost-slider.spec.ts",
               "title": "GhostSlider › centers thumbs and vertical rails across LTR/RTL, sizes, pointer drags, keyboard, and reactive dir @cross-browser",
               "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/slider-commit.spec.ts",
+              "title": "GhostSlider steps with all four arrow keys on both axes in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/slider-commit.spec.ts",
+              "title": "GhostSlider steps with all four arrow keys on both axes in rtl @cross-browser",
+              "package": "@ghostvue/themes"
             }
           ],
           "ArrowUp": [
@@ -273,12 +306,32 @@
               "spec": "tests/e2e/ghost-slider.spec.ts",
               "title": "GhostSlider › maps vertical pointer drags and arrow keys identically in RTL and LTR @cross-browser",
               "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/slider-commit.spec.ts",
+              "title": "GhostSlider steps with all four arrow keys on both axes in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/slider-commit.spec.ts",
+              "title": "GhostSlider steps with all four arrow keys on both axes in rtl @cross-browser",
+              "package": "@ghostvue/themes"
             }
           ],
           "ArrowDown": [
             {
               "spec": "tests/e2e/ghost-slider.spec.ts",
               "title": "GhostSlider › maps vertical pointer drags and arrow keys identically in RTL and LTR @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/slider-commit.spec.ts",
+              "title": "GhostSlider steps with all four arrow keys on both axes in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/slider-commit.spec.ts",
+              "title": "GhostSlider steps with all four arrow keys on both axes in rtl @cross-browser",
               "package": "@ghostvue/themes"
             }
           ],

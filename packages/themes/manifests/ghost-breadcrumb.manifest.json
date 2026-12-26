@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostBreadcrumb",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrappers for GhostBreadcrumb compound parts. Importing any part loads ghost-breadcrumb.css via default.css.",
   "summary": "Styled breadcrumb trail.",
   "relations": {

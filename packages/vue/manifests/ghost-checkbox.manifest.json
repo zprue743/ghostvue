@@ -165,7 +165,8 @@
     "checkbox/basic",
     "checkbox/composable",
     "checkbox/indeterminate",
-    "checkbox/ref"
+    "checkbox/ref",
+    "checkbox/custom-mark"
   ],
   "spec": {
     "path": "docs/components/checkbox-spec.md",

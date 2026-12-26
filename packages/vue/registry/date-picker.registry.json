@@ -20,8 +20,8 @@
   ],
   "themesBarrel": [
     "export {\n  GhostDatePicker,\n  type GhostDatePickerError,\n  type GhostDatePickerMessages,\n  type GhostDatePickerModelValue,\n  type GhostDatePickerRange,\n  type GhostDatePickerSlotProps,\n  type GhostDatePickerValue,\n} from './ghost-date-picker'",
-    "export {\n  GhostDatePickerInput,\n  type GhostDatePickerInputExposed,\n} from './ghost-date-picker-input'",
-    "export {\n  GhostDatePickerTrigger,\n  type GhostDatePickerPartExposed,\n} from './ghost-date-picker-trigger'",
+    "export {\n  GhostDatePickerInput,\n  type GhostDatePickerInputExposed,\n  type GhostDatePickerInputSize,\n} from './ghost-date-picker-input'",
+    "export {\n  GhostDatePickerTrigger,\n  type GhostDatePickerPartExposed,\n  type GhostDatePickerTriggerSize,\n} from './ghost-date-picker-trigger'",
     "export { GhostDatePickerContent } from './ghost-date-picker-content'",
     "export { GhostDatePickerCalendar } from './ghost-date-picker-calendar'"
   ],
@@ -90,6 +90,12 @@
       "id": "date-picker/themed",
       "title": "Book a trip",
       "description": "Choose departure and return dates with a themed range picker and a labeled field for each endpoint.",
+      "layer": "themed"
+    },
+    {
+      "id": "date-picker/full-width",
+      "title": "Full width",
+      "description": "Date fields as wide as their form: the button keeps its width, and the dates of a range wrap in a narrow form.",
       "layer": "themed"
     }
   ]

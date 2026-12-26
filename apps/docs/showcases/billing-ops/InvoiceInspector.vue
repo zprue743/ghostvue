@@ -117,7 +117,7 @@ function refund(): void {
 
 <template>
   <GhostDrawerOverlay />
-  <GhostDrawerContent class="billing-inspector">
+  <GhostDrawerContent class="billing-inspector" :initial-focus="closeButton">
     <header class="billing-inspector__header">
       <div class="billing-inspector__heading">
         <GhostDrawerTitle class="billing-inspector__title"
@@ -133,106 +133,133 @@ function refund(): void {
       </p>
     </header>
 
-    <section class="billing-inspector__section" :aria-labelledby="ids.customer">
-      <h3 :id="ids.customer">Billed to</h3>
-      <div class="billing-inspector__customer">
-        <GhostAvatar :name="invoice.customer" aria-hidden="true" />
-        <!--
-          Plain text rather than a hover card or mail link: the drawer has room
-          for everything, and keeping the body free of controls leaves Close as
-          the first stop when the drawer opens.
-        -->
-        <div class="billing-inspector__customer-text">
-          <p class="billing-inspector__customer-name">{{ invoice.customer }}</p>
-          <p>Billing contact: {{ invoice.contact }}</p>
-          <p>{{ invoice.email }}</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="billing-inspector__section" :aria-labelledby="ids.lines">
-      <h3 :id="ids.lines">Line items</h3>
-      <GhostTable
-        class="billing-inspector__lines"
-        aria-label="Invoice line items"
+    <!--
+      The body has no controls, so it is a Tab stop itself: the arrow keys scroll
+      a long invoice.
+    -->
+    <div
+      class="billing-inspector__body"
+      data-part="body"
+      role="region"
+      aria-label="Invoice details"
+      tabindex="0"
+    >
+      <section
+        class="billing-inspector__section"
+        :aria-labelledby="ids.customer"
       >
-        <GhostTableHead>
-          <GhostTableRow>
-            <GhostTableHeaderCell scope="col">Description</GhostTableHeaderCell>
-            <GhostTableHeaderCell scope="col" class="billing-amount"
-              >Amount</GhostTableHeaderCell
-            >
-          </GhostTableRow>
-        </GhostTableHead>
-        <GhostTableBody>
-          <GhostTableRow v-for="line in invoice.lines" :key="line.description">
-            <GhostTableCell>
-              <span class="billing-line__description">{{
-                line.description
-              }}</span>
-              <span
-                v-if="formatLineQuantity(line)"
-                class="billing-line__quantity"
-                >{{ formatLineQuantity(line) }}</span
-              >
-            </GhostTableCell>
-            <GhostTableCell class="billing-amount">{{
-              formatAmount(line.amountCents)
-            }}</GhostTableCell>
-          </GhostTableRow>
-        </GhostTableBody>
-        <GhostTableFoot>
-          <GhostTableRow>
-            <GhostTableHeaderCell scope="row">Subtotal</GhostTableHeaderCell>
-            <GhostTableCell class="billing-amount">{{
-              formatAmount(invoice.subtotalCents)
-            }}</GhostTableCell>
-          </GhostTableRow>
-          <GhostTableRow>
-            <GhostTableHeaderCell scope="row">{{
-              formatTaxRate(invoice.taxBasisPoints)
-            }}</GhostTableHeaderCell>
-            <GhostTableCell class="billing-amount">{{
-              formatAmount(invoice.taxCents)
-            }}</GhostTableCell>
-          </GhostTableRow>
-          <GhostTableRow class="billing-line__total">
-            <GhostTableHeaderCell scope="row">Total</GhostTableHeaderCell>
-            <GhostTableCell class="billing-amount">{{
-              formatAmount(invoice.amountCents)
-            }}</GhostTableCell>
-          </GhostTableRow>
-        </GhostTableFoot>
-      </GhostTable>
-    </section>
+        <h3 :id="ids.customer">Billed to</h3>
+        <div class="billing-inspector__customer">
+          <GhostAvatar :name="invoice.customer" aria-hidden="true" />
+          <!--
+            Plain text rather than a hover card or mail link: the drawer has room
+            for everything.
+          -->
+          <div class="billing-inspector__customer-text">
+            <p class="billing-inspector__customer-name">
+              {{ invoice.customer }}
+            </p>
+            <p>Billing contact: {{ invoice.contact }}</p>
+            <p>{{ invoice.email }}</p>
+          </div>
+        </div>
+      </section>
 
-    <section class="billing-inspector__section" :aria-labelledby="ids.payment">
-      <h3 :id="ids.payment">Payment method</h3>
-      <p>{{ paymentMethodLabel(invoice.payment) }}</p>
-      <p class="billing-inspector__note">
-        {{ paymentMethodNote(invoice.payment) }}
-      </p>
-    </section>
-
-    <section class="billing-inspector__section" :aria-labelledby="ids.activity">
-      <h3 :id="ids.activity">Activity</h3>
-      <ol class="billing-activity">
-        <li
-          v-for="(event, index) in activity"
-          :key="`${event.on}-${String(index)}`"
+      <section class="billing-inspector__section" :aria-labelledby="ids.lines">
+        <h3 :id="ids.lines">Line items</h3>
+        <GhostTable
+          class="billing-inspector__lines"
+          aria-label="Invoice line items"
         >
-          <span>{{ event.label }}</span>
-          <time :datetime="event.on">{{ formatIssued(event.on) }}</time>
-        </li>
-      </ol>
-    </section>
+          <GhostTableHead>
+            <GhostTableRow>
+              <GhostTableHeaderCell scope="col"
+                >Description</GhostTableHeaderCell
+              >
+              <GhostTableHeaderCell scope="col" class="billing-amount"
+                >Amount</GhostTableHeaderCell
+              >
+            </GhostTableRow>
+          </GhostTableHead>
+          <GhostTableBody>
+            <GhostTableRow
+              v-for="line in invoice.lines"
+              :key="line.description"
+            >
+              <GhostTableCell>
+                <span class="billing-line__description">{{
+                  line.description
+                }}</span>
+                <span
+                  v-if="formatLineQuantity(line)"
+                  class="billing-line__quantity"
+                  >{{ formatLineQuantity(line) }}</span
+                >
+              </GhostTableCell>
+              <GhostTableCell class="billing-amount">{{
+                formatAmount(line.amountCents)
+              }}</GhostTableCell>
+            </GhostTableRow>
+          </GhostTableBody>
+          <GhostTableFoot>
+            <GhostTableRow>
+              <GhostTableHeaderCell scope="row">Subtotal</GhostTableHeaderCell>
+              <GhostTableCell class="billing-amount">{{
+                formatAmount(invoice.subtotalCents)
+              }}</GhostTableCell>
+            </GhostTableRow>
+            <GhostTableRow>
+              <GhostTableHeaderCell scope="row">{{
+                formatTaxRate(invoice.taxBasisPoints)
+              }}</GhostTableHeaderCell>
+              <GhostTableCell class="billing-amount">{{
+                formatAmount(invoice.taxCents)
+              }}</GhostTableCell>
+            </GhostTableRow>
+            <GhostTableRow class="billing-line__total">
+              <GhostTableHeaderCell scope="row">Total</GhostTableHeaderCell>
+              <GhostTableCell class="billing-amount">{{
+                formatAmount(invoice.amountCents)
+              }}</GhostTableCell>
+            </GhostTableRow>
+          </GhostTableFoot>
+        </GhostTable>
+      </section>
+
+      <section
+        class="billing-inspector__section"
+        :aria-labelledby="ids.payment"
+      >
+        <h3 :id="ids.payment">Payment method</h3>
+        <p>{{ paymentMethodLabel(invoice.payment) }}</p>
+        <p class="billing-inspector__note">
+          {{ paymentMethodNote(invoice.payment) }}
+        </p>
+      </section>
+
+      <section
+        class="billing-inspector__section"
+        :aria-labelledby="ids.activity"
+      >
+        <h3 :id="ids.activity">Activity</h3>
+        <ol class="billing-activity">
+          <li
+            v-for="(event, index) in activity"
+            :key="`${event.on}-${String(index)}`"
+          >
+            <span>{{ event.label }}</span>
+            <time :datetime="event.on">{{ formatIssued(event.on) }}</time>
+          </li>
+        </ol>
+      </section>
+    </div>
 
     <!--
-      Close comes first in the footer, and nothing above it takes focus, so it
-      is where focus lands when the drawer opens. The primary action follows
-      it and depends on the status; a Refunded invoice has none.
+      Close comes first in the footer and is where focus lands when the drawer
+      opens. The primary action follows it and depends on the status; a Refunded
+      invoice has none.
     -->
-    <footer class="billing-inspector__footer">
+    <footer data-part="footer">
       <GhostDrawerClose
         :id="ids.close"
         :as="GhostButton"

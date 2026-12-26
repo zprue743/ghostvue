@@ -388,6 +388,33 @@ describe('GhostSlider', () => {
     },
   )
 
+  it.each([
+    ['horizontal', 'ltr'],
+    ['horizontal', 'rtl'],
+    ['vertical', 'ltr'],
+    ['vertical', 'rtl'],
+  ] as const)(
+    'steps with all four arrow keys, %s in %s',
+    async (orientation, dir) => {
+      const wrapper = mount(GhostSlider, {
+        attrs: { 'aria-label': 'Amount', dir },
+        props: { defaultValue: 50, orientation },
+      })
+      const thumb = wrapper.get('[role="slider"]')
+      const towardMax = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
+      const towardMin = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+      for (const [key, value] of [
+        ['ArrowUp', '51'],
+        [towardMax, '52'],
+        ['ArrowDown', '51'],
+        [towardMin, '50'],
+      ] as const) {
+        await thumb.trigger('keydown', { key })
+        expect(thumb.attributes('aria-valuenow'), key).toBe(value)
+      }
+    },
+  )
+
   it('maps vertical arrow keys to value changes', async () => {
     const model = ref(50)
     const wrapper = mount({

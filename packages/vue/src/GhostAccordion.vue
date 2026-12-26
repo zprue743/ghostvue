@@ -1,10 +1,9 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Type extends GhostAccordionType = 'single'">
 import {
   computed,
   onMounted,
   onUnmounted,
   provide,
-  toRef,
   useTemplateRef,
   watch,
 } from 'vue'
@@ -18,6 +17,7 @@ import {
   resolveAccordionHtmlElement,
   type GhostAccordionExposed,
   type GhostAccordionHeadingLevel,
+  type GhostAccordionModelValue,
   type GhostAccordionType,
   type GhostAccordionValue,
 } from './ghost-accordion'
@@ -28,8 +28,13 @@ import { useGhostAccordion } from './use-ghost-accordion'
 const props = withDefaults(
   defineProps<
     {
-      /** Single or multiple expanded panels. */
-      type?: GhostAccordionType
+      /**
+       * Single or multiple expanded panels. Sets the `update:modelValue`
+       * payload: a `string` or `undefined`, or a `string[]` in multiple mode.
+       */
+      // The SFC compiler reads the runtime type from the union, not from `Type`.
+      // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+      type?: Type & GhostAccordionType
       /** When `type` is `single`, allow closing the active panel. */
       collapsible?: boolean
       /** Controlled expansion value. Omit for uncontrolled mode. */
@@ -43,7 +48,8 @@ const props = withDefaults(
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
-    type: 'single',
+    // The generic default is `'single'` too; only the type needs help.
+    type: 'single' as never,
     collapsible: false,
     modelValue: undefined,
     defaultValue: undefined,
@@ -54,20 +60,23 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   /** Emitted when the expansion value changes. */
-  'update:modelValue': [value: GhostAccordionValue]
+  'update:modelValue': [value: GhostAccordionModelValue<Type>]
 }>()
 
 defineSlots<{
-  default(): unknown
+  default?(): unknown
 }>()
 
 const accordion = useGhostAccordion({
-  type: () => props.type,
+  type: () => props.type ?? 'single',
   collapsible: () => props.collapsible,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
   onValueChange: (next) => {
-    emit('update:modelValue', next)
+    // Sound for the mode: `setItemOpen` builds an array in multiple mode and one
+    // string or `undefined` otherwise.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs the cast; ESLint compares only the constraints
+    emit('update:modelValue', next as GhostAccordionModelValue<Type>)
   },
 })
 
@@ -75,7 +84,7 @@ provide(ghostAccordionContextKey, {
   type: accordion.type,
   collapsible: accordion.collapsible,
   headingLevel: computed(() => props.headingLevel),
-  disabled: toRef(props, 'disabled'),
+  disabled: computed(() => props.disabled),
   isItemOpen: accordion.isItemOpen,
   setItemOpen: accordion.setItemOpen,
   isItemDisabled: () => props.disabled,

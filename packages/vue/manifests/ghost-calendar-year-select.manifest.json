@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCalendarYearSelect",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Native select that shows the year of the calendar and moves it to another year. It lists the years from `minValue` to `maxValue`, and 100 years from today or the first visible month on a side without a bound. If the month has no open date in the chosen year, the nearest month that has one is shown and announced. Named `Year` unless the consumer passes `aria-label` or `aria-labelledby`, and disabled with the calendar.",
   "summary": "Select that moves the calendar to another year.",
   "relations": {

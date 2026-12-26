@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTooltip",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostTooltip, GhostTooltipTrigger, and GhostTooltipContent. Importing from @ghostvue/themes loads the default elevation-2 tooltip surface stylesheet.",
   "summary": "Styled tooltip.",
   "relations": {

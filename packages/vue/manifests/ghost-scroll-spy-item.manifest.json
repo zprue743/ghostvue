@@ -3,8 +3,8 @@
   "source": "generated",
   "name": "GhostScrollSpyItem",
   "package": "@ghostvue/vue",
-  "status": "experimental",
-  "description": "Public GhostScrollSpyItem component.",
+  "status": "beta",
+  "description": "List item (`li` by default) around one section link. With `target` it carries `data-state=\"active\"` while that section is active.",
   "summary": "One entry in the section navigation list.",
   "relations": {
     "family": "scroll-spy",
@@ -16,7 +16,7 @@
       "type": "GhostScrollSpyItemElement",
       "default": "li",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "List item element to render. Defaults to `li`.",
       "deprecated": false
     },
     {
@@ -24,7 +24,7 @@
       "type": "string",
       "default": "",
       "required": false,
-      "description": "Declared prop `target`.",
+      "description": "Id of the section the item marks as active, without `#`. Leave empty for no state on the item.",
       "deprecated": false
     }
   ],
@@ -35,7 +35,7 @@
       "name": "default",
       "receivesBindings": false,
       "props": [],
-      "description": "Primary content."
+      "description": "Section link, and optionally a nested list."
     }
   ],
   "exposed": [
@@ -43,7 +43,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     }
   ],
   "host": {

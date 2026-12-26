@@ -55,6 +55,12 @@
       "layer": "themed"
     },
     {
+      "id": "card/surfaces",
+      "title": "Elevation and materials",
+      "description": "Themed cards with the elevation and material attributes, and tighter padding from a class.",
+      "layer": "themed"
+    },
+    {
       "id": "card/composable",
       "title": "Composable card",
       "description": "useGhostCard bindings on a custom host.",

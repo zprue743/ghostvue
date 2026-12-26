@@ -92,6 +92,9 @@ workspace build, lint, or typecheck; the consumer's own tools check them.
   full sheets and with `palettes/shared.css` plus difference sheets, for one,
   four, and eight palettes, and prints each size; the committed `main.js` is
   the eight-palette shared page.
+  A fourth page, `skill.html`, is not committed: the smoke test writes it and
+  `skill/src/` from the code blocks of the packed `@ghostvue/mcp` skill
+  (`GHOSTVUE_SMOKE_VARIANT=skill`, built into `dist-skill/`).
 - `nuxt-app/`: Nuxt app that relies only on `@ghostvue/nuxt` auto-imports.
 - `eslint/`: flat config with `@ghostvue/eslint-plugin` and one valid and one
   invalid SFC.
