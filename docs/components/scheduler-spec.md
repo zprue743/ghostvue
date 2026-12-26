@@ -68,9 +68,10 @@ unresolvedQuestions: []
 > of the page and of scrolling ancestors, so the event stays under the pointer.
 > See [Dragging](#scheduler-dragging).
 
-> **Additions (approved 2026-12-25, not implemented):** changing an event's length,
-> drawing a new event, shaded times, scrolling to a time and an uncontrolled
-> selection. See [0.9.0 additions](#scheduler-additions).
+> **Additions (approved 2026-12-25, partly implemented):** changing an event's
+> length (`resizable`, implemented), drawing a new event, shaded times,
+> scrolling to a time and an uncontrolled selection (not implemented yet). See
+> [0.9.0 additions](#scheduler-additions).
 
 ## Purpose and user problems
 
@@ -125,10 +126,12 @@ removal, selection, and a comparison with a date-only Gantt move.
   [Overlap predicate and event attributes amendment](#scheduler-overlap-amendment)).
   The scheduler never blocks, rejects or styles an overlap as a conflict. The
   application accepts or rejects each request.
-- **Changing duration, creating, deleting, or copying events.** The first
-  delivery moves whole events and preserves their elapsed duration. Resizing
-  an edge, editing an end time, and drawing a new event on the timeline are
-  later, additive work.
+- **Creating, deleting, or copying events.** The first delivery moved whole
+  events and preserved their elapsed duration. The
+  [`resizable` addition](#scheduler-additions-resize) now changes the length
+  of an allowed event with an end edge and a Duration field; a start edge and
+  an end time field are not offered (S17, S18). Drawing a new event on the
+  timeline is later, additive work.
 - **New range-selection gestures.** The selected interval is app-supplied and
   display-only. Selecting a span by dragging or with the keyboard is deferred.
 - **Recurrence.** A recurring series, its exceptions, and "this or all
@@ -216,7 +219,8 @@ export interface SchedulerEvent extends SchedulerInterval {
  * The single request made for a confirmed, changed move. Both intervals are
  * expressed in the display time zone at the moment of the request, so each
  * `ZonedDateTime` names one instant and its offset unambiguously.
- * `proposed` always has the same elapsed duration as `original`.
+ * `proposed` always has the same elapsed duration as `original`, unless
+ * `resizable` allows this event to change it.
  */
 export interface SchedulerRequest {
   readonly eventId: SchedulerEventId
@@ -624,15 +628,17 @@ their fields, so an event supplied in UTC and the same event supplied in
 
 - **When it is called.** `requestReschedule` is called **at most once** per
   completed move: Save in the editor, or release after an activated drag.
-  It is called only when the proposed start differs, as an instant, from the
-  event's authoritative start at that moment. An unchanged result closes the
+  It is called only when the proposed start or, with
+  [`resizable`](#scheduler-additions-resize), the proposed end differs, as an
+  instant, from the event's authoritative one at that moment. An unchanged result closes the
   editor or ends the drag and calls nothing. Cancel, `Escape`, interruption,
   removal, an external time change during a drag, and any invalid draft
   never call it.
 - **Payload.** `original` is the event's authoritative interval and
   `proposed` the new one, both converted to the display zone with
   `toTimeZone`. `proposed.end` is `proposed.start` plus the authoritative
-  elapsed duration in milliseconds. The editor and dragging produce
+  elapsed duration in milliseconds, or plus the new length when `resizable`
+  allows the event to change it. The editor and dragging produce
   deep-equal payloads for the same proposed start ([S3](#scheduler-decisions)).
   There is no `source` field.
 - **Outcome.** `requestReschedule` returns a `SchedulerOutcome` or a promise
@@ -1023,8 +1029,10 @@ its wording is neutral.
 ### Dragging {#scheduler-dragging}
 
 - **Targets.** Only the timeline offers dragging. An editable, non-pending,
-  shown event with a valid drag range has one target: its whole body. There
-  are no resize edges ([S5](#scheduler-decisions)). Horizontal movement is
+  shown event with a valid drag range has one target: its whole body. With
+  [`resizable`](#scheduler-additions-resize) an allowed event whose end is
+  inside `range` also has an end edge, a second target that changes only the
+  end (S18). Horizontal movement is
   ignored; lanes are presentation.
 - **Pointer (mouse, pen).** A primary-button press becomes active after 4 CSS
   pixels of vertical movement. Less movement is a click, which focuses the
@@ -1958,8 +1966,10 @@ alternatives stay listed as the record of what was considered.
    Alternative: an event plus an app-controlled errors prop, as in Gantt,
    which cannot keep the editor pending or tell an acceptance from an
    unrelated update.
-5. **S5: Whole-event moves only.** Duration is preserved; no resize, end-time
-   editing or creation in the first delivery. Alternative: include resizing,
+5. **S5: Whole-event moves only.** _Replaced by S17 to S20 in the
+   [0.9.0 additions](#scheduler-additions-decisions); `resizable` is built._
+   Duration is preserved; no resize, end-time editing or creation in the
+   first delivery. Alternative: include resizing,
    which needs a second request kind and edge targets on short events.
 6. **S6: Start time as a text field with a replaceable parser.** The default
    parser reads English 12- and 24-hour forms; `parseTime` and `formatTime`
@@ -3297,13 +3307,14 @@ The implementation PR adds:
 ## 0.9.0 additions (approved) {#scheduler-additions}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25, not built yet.** The text merged in
+> **Approved by @zprue743 on 2026-12-25. `resizable` is built; the other
+> additions are not built yet.** The text merged in
 > [PR #1110](https://github.com/zprue743/ghostvue/pull/1110), after an independent
 > review, is accepted as written, with decisions S17 to S22. Where it differs from the
 > [non-goals](#non-goals), types, props and decisions above, this section applies.
 > The text above changes with the build of each addition. This is design approval
-> only and not merge approval of any implementation. Until `resizable`
-> ships, every reschedule keeps its duration.
+> only and not merge approval of any implementation. Without `resizable`,
+> every reschedule keeps its duration.
 
 A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
 scheduler with full calendar products. This section answers each gap. It adds what

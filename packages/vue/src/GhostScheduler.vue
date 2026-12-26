@@ -77,7 +77,9 @@ import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
  * opens a modal editor; Save calls `requestReschedule` once and the
  * application answers with an outcome (spec S4). Editable timeline events
  * can also be dragged with a pointer or touch; a drop makes the same request
- * as the editor. The scheduler never writes `events`.
+ * as the editor. With `resizable`, an allowed event also gets an end edge to
+ * drag and a Duration field in the editor, which change its length through
+ * the same request. The scheduler never writes `events`.
  *
  * `class` and `style` go to the root; every other fallthrough attribute,
  * including the required `aria-label` or `aria-labelledby`, goes to the
@@ -108,6 +110,7 @@ const props = withDefaults(
     countsAsOverlap: undefined,
     eventAttrs: undefined,
     requestReschedule: undefined,
+    resizable: false,
     selectedEvents: undefined,
     selectionMode: 'single',
     selectedInterval: undefined,
@@ -169,6 +172,7 @@ const scheduler = useSchedulerController<TEvent>({
           })
         },
   requestReschedule: () => props.requestReschedule,
+  resizable: () => props.resizable,
   selectedEvents: () => props.selectedEvents,
   selectionMode: () => props.selectionMode,
   snapMinutes: () => props.snapMinutes,
@@ -315,7 +319,7 @@ function rowStyle(entry: SchedulerEntry<TEvent>): Record<string, string> {
  * (spec "Protected attributes").
  */
 const PROTECTED_DATA =
-  /^data-(?:(?:ghost|scheduler)-|(?:part|event-id|editable|selected|pending|reschedule-error|overlapping|clipped-start|clipped-end|state|repeated|direction|view|day)$)/
+  /^data-(?:(?:ghost|scheduler)-|(?:part|event-id|editable|resizable|selected|pending|reschedule-error|overlapping|clipped-start|clipped-end|state|gesture|repeated|direction|view|day)$)/
 
 /*
  * `eventAttrs` for an event's root element. It gets the record as supplied,
@@ -828,6 +832,8 @@ defineExpose<SchedulerExposed>({
           :data-state="
             scheduler.isPreviewing(entry.id) ? 'previewing' : undefined
           "
+          :data-resizable="flag(scheduler.hasEndEdge(entry))"
+          :data-gesture="scheduler.previewGesture(entry.id)"
           :style="rowStyle(entry)"
           v-on="dragListeners(entry)"
           @keydown="scheduler.onRowKeydown(entry, $event)"
@@ -908,6 +914,14 @@ defineExpose<SchedulerExposed>({
               </div>
             </div>
           </div>
+          <!-- A pointer target only, at the end of the block. The keyboard
+               path is the editor's Duration field (spec "Changing the
+               length"), so the edge is not focusable and not exposed. -->
+          <div
+            v-if="scheduler.hasEndEdge(entry)"
+            aria-hidden="true"
+            data-part="end-edge"
+          />
         </div>
       </template>
       <div v-else role="row" aria-rowindex="2" data-part="row">
@@ -1165,6 +1179,36 @@ defineExpose<SchedulerExposed>({
             </GhostFieldControl>
             <GhostFieldError>{{
               scheduler.editor.value.errors.occurrence
+            }}</GhostFieldError>
+          </GhostField>
+          <!-- A length in elapsed minutes, not an end time, because minutes
+               always name one instant (spec S17). Enter submits the form. -->
+          <GhostField
+            v-if="scheduler.editorResizable.value"
+            :invalid="
+              scheduler.editor.value.errors.duration !== undefined
+                ? true
+                : undefined
+            "
+            :disabled="pendingOpen"
+            data-scheduler-part="duration-field"
+          >
+            <GhostFieldLabel>{{ text.fieldDuration }}</GhostFieldLabel>
+            <GhostFieldControl v-slot="field">
+              <GhostInput
+                v-bind="field"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                :model-value="scheduler.editor.value.durationText"
+                @update:model-value="
+                  scheduler.setDraftDurationText(String($event ?? ''))
+                "
+                @blur="scheduler.onDurationBlur()"
+              />
+            </GhostFieldControl>
+            <GhostFieldError>{{
+              scheduler.editor.value.errors.duration
             }}</GhostFieldError>
           </GhostField>
           <GhostInlineAlert

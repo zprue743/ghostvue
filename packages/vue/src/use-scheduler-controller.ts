@@ -38,6 +38,7 @@ import {
   defaultFormatTime,
   defaultParseTime,
   dragBounds,
+  endInRange,
   inZone,
   instantMs,
   isSchedulerOutcome,
@@ -50,6 +51,7 @@ import {
   resolveSchedulerMessages,
   resolveTimeZone,
   snapDragStart,
+  snapResizeEnd,
   startsOutsideRange,
   usesTwentyFourHourClock,
   type SchedulerEntry,
@@ -83,14 +85,20 @@ import { followScreenShift, type ScreenShift } from './screen-shift'
  * GhostGantt uses too; this layer measures the hour size and the zone and
  * turns the reported pixels into a distance. A released drag makes the same
  * request, through the same path, as Save in the editor.
+ *
+ * With `resizable` (spec "Changing the length") a drag of an event's end
+ * edge is the same gesture with another snapped instant, the end, and the
+ * editor holds the length as a second draft beside the start. Both send
+ * their change through the same request.
  */
 
-export type SchedulerEditorField = 'date' | 'time' | 'occurrence'
+export type SchedulerEditorField = 'date' | 'time' | 'occurrence' | 'duration'
 
 export interface SchedulerFieldErrors {
   readonly date?: string | undefined
   readonly time?: string | undefined
   readonly occurrence?: string | undefined
+  readonly duration?: string | undefined
 }
 
 export interface SchedulerEditorState {
@@ -107,6 +115,19 @@ export interface SchedulerEditorState {
   readonly occurrence: 'first' | 'second' | undefined
   /** The draft's classification at the last blur, date commit or zone change. */
   readonly typed: SchedulerTypedTime | undefined
+  /** Duration field text: the event's elapsed whole minutes until edited. */
+  readonly durationText: string
+  /**
+   * The length is a draft of its own (spec "Changing the length"). Until the
+   * planner edits it, it stands for the event's exact elapsed duration, with
+   * its seconds, and follows another cause's change.
+   */
+  readonly durationEdited: boolean
+  /**
+   * The length the previews use, read when the field was left; `undefined`
+   * after an edit to a value Save would refuse. Typing does not change it.
+   */
+  readonly durationMs: number | undefined
   readonly errors: SchedulerFieldErrors
   /** The rejection reason shown in the editor's alert. */
   readonly error: string | undefined
@@ -128,6 +149,8 @@ export interface SchedulerEditorState {
 /** A pointer or touch drag on one timeline event (spec "State model", Dragging). */
 export interface SchedulerDragState {
   readonly eventId: SchedulerEventId
+  /** A press on the end edge changes the end; a press elsewhere moves. */
+  readonly gesture: 'move' | 'resize'
   readonly pointerType: string
   /** Pending until 4 px of movement or a 500 ms touch hold; then active. */
   readonly phase: 'pending' | 'active'
@@ -136,7 +159,10 @@ export interface SchedulerDragState {
   readonly endMs: number
   /** Title last seen, so an announcement can name an event that left. */
   readonly title: string
-  /** The snapped preview start while active, in epoch milliseconds. */
+  /**
+   * The snapped instant while active, in epoch milliseconds: the preview
+   * start of a move, or the preview end of a resize.
+   */
   readonly previewMs: number | undefined
 }
 
@@ -166,6 +192,42 @@ const DRAG_STYLE: Readonly<Record<string, string>> = {
 const SNAP_STEPS: ReadonlySet<number> = new Set([1, 5, 10, 15, 30, 60])
 
 const HOUR_MS = 3_600_000
+const MINUTE_MS = 60_000
+
+/* The longest length the Duration field accepts: 31 days (spec "Changing the length"). */
+const MAX_DURATION_MINUTES = 44_640
+
+/* The digits 0 to 9, with spaces around them. */
+const DURATION_TEXT = /^\s*(\d+)\s*$/
+
+/** The Duration field's minutes in milliseconds, if Save would accept them. */
+function readDuration(text: string): number | undefined {
+  const match = DURATION_TEXT.exec(text)
+  if (!match) return undefined
+  const minutes = Number(match[1])
+  return minutes >= 1 && minutes <= MAX_DURATION_MINUTES
+    ? minutes * MINUTE_MS
+    : undefined
+}
+
+function exactDuration(event: SchedulerEvent): number {
+  return instantMs(event.end) - instantMs(event.start)
+}
+
+/** An unedited length: the event's exact duration, written in whole minutes. */
+function durationFields(
+  event: SchedulerEvent,
+): Pick<
+  SchedulerEditorState,
+  'durationText' | 'durationEdited' | 'durationMs'
+> {
+  const duration = exactDuration(event)
+  return {
+    durationText: String(Math.floor(duration / MINUTE_MS)),
+    durationEdited: false,
+    durationMs: duration,
+  }
+}
 
 interface OutstandingRequest<TEvent extends SchedulerEvent> {
   readonly token: number
@@ -190,6 +252,7 @@ export interface SchedulerControllerOptions<TEvent extends SchedulerEvent> {
         request: SchedulerRequest,
       ) => SchedulerOutcome | PromiseLike<SchedulerOutcome>)
     | undefined
+  resizable: () => boolean | ((event: TEvent) => boolean) | undefined
   selectedEvents: () => readonly SchedulerEventId[] | undefined
   selectionMode: () => SchedulerSelectionMode
   snapMinutes: () => number
@@ -342,6 +405,15 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   /** Reschedule is offered when `requestReschedule` is bound and `editable` is true. */
   function isEditable(event: SchedulerEvent): boolean {
     return bound.value && event.editable === true
+  }
+
+  /** An editable event whose length `resizable` allows to change. */
+  function isResizable(event: TEvent): boolean {
+    if (!isEditable(event)) return false
+    const resizable = options.resizable()
+    return typeof resizable === 'function'
+      ? resizable(event)
+      : resizable === true
   }
 
   const selectedSet = computed(() => {
@@ -693,12 +765,19 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     }
   }
 
+  /*
+   * A draft whose start is the authoritative one. An edited length in `kept`
+   * is kept with its error, because the two drafts are separate (spec
+   * "Changing the length"); otherwise the length is the event's own.
+   */
   function untouchedState(
     base: Pick<SchedulerEditorState, 'eventId' | 'error' | 'title' | 'dateKey'>,
     event: SchedulerEvent,
+    kept?: SchedulerEditorState,
   ): SchedulerEditorState {
     const start = inZone(event.start, timeZone.value)
     const draft = draftFor(start)
+    const keepDuration = kept?.durationEdited === true
     return {
       ...base,
       phase: 'editing',
@@ -707,7 +786,17 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       timeText: draft.timeText,
       occurrence: undefined,
       typed: undefined,
-      errors: {},
+      ...(keepDuration
+        ? {
+            durationText: kept.durationText,
+            durationEdited: true,
+            durationMs: kept.durationMs,
+          }
+        : durationFields(event)),
+      errors:
+        keepDuration && kept.errors.duration !== undefined
+          ? { duration: kept.errors.duration }
+          : {},
       seenStartMs: instantMs(event.start),
       seenEndMs: instantMs(event.end),
       dateKey: base.dateKey + 1,
@@ -727,7 +816,10 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     returnTarget = { kind: 'event', id }
     const request = outstanding.value.get(id)
     if (request) {
-      // One outstanding request per event: reopen it as pending.
+      // One outstanding request per event: reopen it as pending, with the
+      // requested start and length.
+      const { proposed } = request.request
+      const requestedMs = instantMs(proposed.end) - instantMs(proposed.start)
       editor.value = draftAt(
         {
           eventId: id,
@@ -737,6 +829,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
           timeText: '',
           occurrence: undefined,
           typed: undefined,
+          durationText: String(Math.floor(requestedMs / MINUTE_MS)),
+          durationEdited: requestedMs !== entry.endMs - entry.startMs,
+          durationMs: requestedMs,
           errors: {},
           error: undefined,
           seenStartMs: entry.startMs,
@@ -884,6 +979,29 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     commitDraft(classify(state, event), 'field')
   }
 
+  function setDraftDurationText(text: string): void {
+    const state = editor.value
+    if (state?.phase !== 'editing' || state.durationText === text) return
+    // Typing does not update the previews; leaving the field does.
+    editor.value = { ...state, durationEdited: true, durationText: text }
+  }
+
+  /** Leaving the Duration field updates the end preview and the overlap note. */
+  function onDurationBlur(): void {
+    const state = editor.value
+    if (state?.phase !== 'editing' || !state.durationEdited) return
+    const durationMs = readDuration(state.durationText)
+    // A usable value clears an earlier error, as a readable time does; an
+    // unusable one is reported only on Save.
+    const errors =
+      durationMs !== undefined && state.errors.duration !== undefined
+        ? { ...state.errors, duration: undefined }
+        : state.errors
+    if (durationMs !== state.durationMs || errors !== state.errors) {
+      commitDraft({ ...state, durationMs, errors }, 'field')
+    }
+  }
+
   function setOccurrence(value: unknown): void {
     const state = editor.value
     if (state?.phase !== 'editing') return
@@ -924,10 +1042,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       announce(messages.value.noLongerEditable(entry.event.title))
       return
     }
-    if (state.untouched && dateProblem === undefined) {
+    // The length counts only while `resizable` allows this event.
+    const durationEdited = state.durationEdited && isResizable(entry.event)
+    // Date text the picker could not commit is an edit too, even though the
+    // picker emitted no value for it, so it is validated below.
+    const startUntouched = state.untouched && dateProblem === undefined
+    if (startUntouched && !durationEdited) {
       // The draft is the authoritative instant itself: nothing to request.
-      // Date text the picker could not commit is an edit too, even though
-      // the picker emitted no value for it, so it is validated below.
       closeEditor({ kind: 'event', id: state.eventId })
       return
     }
@@ -936,34 +1057,45 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       date?: string
       time?: string
       occurrence?: string
+      duration?: string
     } = {}
-    if (dateProblem === 'unreadable') errors.date = text.dateUnreadable
-    else if (dateProblem === 'unconfirmed') errors.date = text.dateUnconfirmed
-    else if (state.date === null) errors.date = text.dateRequired
-    const timeText = state.timeText.trim()
-    const time = timeText.length > 0 ? parseTime(timeText) : undefined
-    if (timeText.length === 0) errors.time = text.timeRequired
-    else if (!time) errors.time = text.timeUnreadable
-    // Without a readable date and time the draft names no reading, so no
-    // earlier classification (occurrence field, previews) is kept.
-    let classified: SchedulerEditorState = {
-      ...state,
-      typed: undefined,
-      occurrence: undefined,
-    }
-    if (errors.date === undefined && time && state.date !== null) {
-      classified = classify(state, entry.event)
-      const typed = classified.typed
-      if (typed?.kind === 'skipped') {
-        errors.time = text.skippedTime(typed.gap, format.value)
-      } else if (typed?.kind === 'repeated' && !classified.occurrence) {
-        errors.occurrence = text.occurrenceRequired(
-          time.set({ second: 0, millisecond: 0 }),
-          format.value,
-        )
+    // An untouched start is the authoritative instant, with its seconds.
+    let classified: SchedulerEditorState = state
+    let time: Time | undefined
+    if (!startUntouched) {
+      if (dateProblem === 'unreadable') errors.date = text.dateUnreadable
+      else if (dateProblem === 'unconfirmed') errors.date = text.dateUnconfirmed
+      else if (state.date === null) errors.date = text.dateRequired
+      const timeText = state.timeText.trim()
+      time = timeText.length > 0 ? parseTime(timeText) : undefined
+      if (timeText.length === 0) errors.time = text.timeRequired
+      else if (!time) errors.time = text.timeUnreadable
+      // Without a readable date and time the draft names no reading, so no
+      // earlier classification (occurrence field, previews) is kept.
+      classified = { ...state, typed: undefined, occurrence: undefined }
+      if (errors.date === undefined && time && state.date !== null) {
+        classified = classify(state, entry.event)
+        const typed = classified.typed
+        if (typed?.kind === 'skipped') {
+          errors.time = text.skippedTime(typed.gap, format.value)
+        } else if (typed?.kind === 'repeated' && !classified.occurrence) {
+          errors.occurrence = text.occurrenceRequired(
+            time.set({ second: 0, millisecond: 0 }),
+            format.value,
+          )
+        }
       }
     }
-    const first = (['date', 'time', 'occurrence'] as const).find(
+    // Checked last, and only when edited, so an event of 30 seconds or 40
+    // days can still be moved (spec "Changing the length").
+    const durationMs = durationEdited
+      ? readDuration(state.durationText)
+      : exactDuration(entry.event)
+    if (durationEdited) {
+      classified = { ...classified, durationMs }
+      if (durationMs === undefined) errors.duration = text.durationUnreadable
+    }
+    const first = (['date', 'time', 'occurrence', 'duration'] as const).find(
       (field) => errors[field] !== undefined,
     )
     if (first) {
@@ -972,16 +1104,21 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       return
     }
     const typed = classified.typed
-    const instant =
-      typed?.kind === 'unique'
+    const instant = startUntouched
+      ? entry.event.start
+      : typed?.kind === 'unique'
         ? typed.instant
         : typed?.kind === 'repeated'
           ? classified.occurrence === 'second'
             ? typed.second
             : typed.first
           : undefined
-    if (!instant) return
-    if (instant.compare(entry.event.start) === 0) {
+    if (!instant || durationMs === undefined) return
+    // A request is made when the start or the end differs (spec "Requests").
+    if (
+      instant.compare(entry.event.start) === 0 &&
+      durationMs === exactDuration(entry.event)
+    ) {
       closeEditor({ kind: 'event', id: state.eventId })
       return
     }
@@ -991,6 +1128,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       entry.event,
       instant,
       timeZone.value,
+      durationMs,
     )
     // `Enter` in Start time reaches Save without a blur, so this is also the
     // commit that can show the note. The request is never held back for it.
@@ -1103,9 +1241,15 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       if (state) {
         closeEditor(entry ? { kind: 'event', id } : recovery())
       }
+      // A request that kept the start changed only the length.
+      const { original, proposed } = request.request
+      const announcement =
+        proposed.start.compare(original.start) === 0
+          ? messages.value.resized
+          : messages.value.moved
       announce(
         entry
-          ? messages.value.moved(entry.event, entry.overlaps, format.value)
+          ? announcement(entry.event, entry.overlaps, format.value)
           : messages.value.movedOutOfView(request.event.title),
       )
       return
@@ -1193,9 +1337,20 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   /*
    * A dragged event whose row held focus and left the shown set: the focus
    * watcher announces `noLongerShown` with its recovery and appends
-   * `moveCanceled` for it, so the removal is announced once.
+   * `moveCanceled` (`resizeCanceled` for the end edge) for it, so the
+   * removal is announced once.
    */
-  let removedDuringDrag: SchedulerEventId | null = null
+  let removedDuringDrag: {
+    readonly id: SchedulerEventId
+    readonly gesture: SchedulerDragState['gesture']
+  } | null = null
+
+  /** What a discarded drag appends: `moveCanceled`, or `resizeCanceled` for the end edge. */
+  function canceledText(gesture: SchedulerDragState['gesture']): string {
+    return gesture === 'resize'
+      ? messages.value.resizeCanceled
+      : messages.value.moveCanceled
+  }
 
   const snapMinutes = () => {
     const value = options.snapMinutes()
@@ -1221,10 +1376,26 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     return hasDragTarget(entry) ? DRAG_STYLE : undefined
   }
 
-  /** The snapped preview start for the current distance, against the current records. */
-  function snappedStart(state: SchedulerDragState): number | undefined {
+  /*
+   * The end edge (spec "Changing the length"): on an event that could be
+   * dragged, that `resizable` allows, and whose end is inside `range`.
+   */
+  function hasEndEdge(entry: SchedulerEntry<TEvent>): boolean {
+    return (
+      hasDragTarget(entry) &&
+      isResizable(entry.event) &&
+      endInRange(layout.value, entry.endMs)
+    )
+  }
+
+  /**
+   * The snapped instant for the current distance, against the current
+   * records: the start of a move, or the end of a resize.
+   */
+  function snappedPreview(state: SchedulerDragState): number | undefined {
     if (!(dragHourSize > 0)) return undefined
-    return snapDragStart(
+    const snap = state.gesture === 'resize' ? snapResizeEnd : snapDragStart
+    return snap(
       layout.value,
       state.startMs,
       state.endMs,
@@ -1237,7 +1408,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   function updatePreview(): void {
     const state = drag.value
     if (state?.phase !== 'active') return
-    const previewMs = snappedStart(state)
+    const previewMs = snappedPreview(state)
     if (previewMs === undefined) {
       // The range changed under the drag and left the event no target.
       cancelDrag()
@@ -1312,6 +1483,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     if (endStaleDrag(state, layout.value)) return
     const entry = layout.value.entryById.get(state.eventId)
     if (!entry || !hasDragTarget(entry)) return
+    const resize = state.gesture === 'resize'
+    if (resize && !hasEndEdge(entry)) return
     // The request is the preview the planner sees (spec "Release"), reused
     // only while everything it was snapped from except the zone is
     // unchanged: a zone change keeps the preview at the same instant, and
@@ -1321,26 +1494,36 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     dragDistance = distance
     let previewMs = state.previewMs
     if (previewMs === undefined || snapBasis(state) !== previewBasis) {
-      previewMs = snappedStart(state)
+      previewMs = snappedPreview(state)
     }
     // An unchanged result ends the drag and calls nothing (spec "Requests").
-    if (previewMs === undefined || previewMs === entry.startMs) return
+    if (previewMs === undefined) return
+    if (previewMs === (resize ? entry.endMs : entry.startMs)) return
     const requestReschedule = options.requestReschedule()
     if (!requestReschedule) return
     issueRequest(
       entry.event,
-      buildRequest(
-        entry.event,
-        fromAbsolute(previewMs, timeZone.value),
-        timeZone.value,
-      ),
+      resize
+        ? // The start is kept as the exact authoritative instant.
+          buildRequest(
+            entry.event,
+            entry.event.start,
+            timeZone.value,
+            previewMs - entry.startMs,
+          )
+        : buildRequest(
+            entry.event,
+            fromAbsolute(previewMs, timeZone.value),
+            timeZone.value,
+          ),
       requestReschedule,
     )
   }
 
   /**
-   * Primary press on an event body: starts a pending drag. Focus is
-   * unchanged until activation. Presses on the row's buttons are theirs.
+   * Primary press on an event body: starts a pending drag, of the end when
+   * the press is on the end edge. Focus is unchanged until activation.
+   * Presses on the row's buttons are theirs.
    */
   function onRowPointerDown(id: SchedulerEventId, event: PointerEvent): void {
     if (event.button !== 0 || !event.isPrimary) return
@@ -1350,6 +1533,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     const surface = options.surface.value
     const entry = layout.value.entryById.get(id)
     if (!surface || !entry || !hasDragTarget(entry)) return
+    const onEdge =
+      target instanceof Element &&
+      target.closest('[data-part="end-edge"]') !== null
     // A pending press whose release never arrived is replaced.
     cancelDrag()
     // Mouse and pen: no text selection, native drag, or focus on press.
@@ -1360,6 +1546,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     previewBasis = undefined
     drag.value = {
       eventId: id,
+      gesture: onEdge && hasEndEdge(entry) ? 'resize' : 'move',
       pointerType: event.pointerType,
       phase: 'pending',
       startMs: entry.startMs,
@@ -1449,10 +1636,17 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       : undefined
     return event ? isEditable(event) : undefined
   })
+  /* `resizable` is not part of the layout either; only a resize reads it. */
+  const dragResizable = computed(() => {
+    const state = drag.value
+    if (state?.gesture !== 'resize') return undefined
+    const event = layout.value.entryById.get(state.eventId)?.event
+    return event ? isResizable(event) : undefined
+  })
 
   watch(
-    [layout, bound, dragEditable, () => options.view()],
-    ([current, , , view], [previous]) => {
+    [layout, bound, dragEditable, dragResizable, () => options.view()],
+    ([current, , , , view], [previous]) => {
       const state = drag.value
       if (!state) return
       if (view !== 'timeline') {
@@ -1497,10 +1691,10 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       cancelDrag()
       if (!active) return true
       if (heldFocus) {
-        removedDuringDrag = state.eventId
+        removedDuringDrag = { id: state.eventId, gesture: state.gesture }
       } else {
         announce(messages.value.noLongerShown(state.title))
-        announce(messages.value.moveCanceled)
+        announce(canceledText(state.gesture))
       }
       return true
     }
@@ -1508,13 +1702,19 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       cancelDrag()
       if (active) {
         announce(messages.value.changedElsewhere(entry.event, format.value))
-        announce(messages.value.moveCanceled)
+        announce(canceledText(state.gesture))
       }
       return true
     }
     if (!isEditable(entry.event)) {
       cancelDrag()
       if (active) announce(messages.value.noLongerEditable(entry.event.title))
+      return true
+    }
+    if (state.gesture === 'resize' && !isResizable(entry.event)) {
+      // The event can still be moved; only its length is no longer offered.
+      cancelDrag()
+      if (active) announce(messages.value.resizeCanceled)
       return true
     }
     return false
@@ -1536,13 +1736,18 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     }
     const entry = layout.value.entryById.get(state.eventId)
     if (!entry) return undefined
+    // A resize keeps the start and its lane; only the end follows.
+    const resize = state.gesture === 'resize'
+    const startMs = resize ? entry.startMs : state.previewMs
+    const endMs = resize
+      ? state.previewMs
+      : startMs + (entry.endMs - entry.startMs)
     const interval = buildRequest(
       entry.event,
-      fromAbsolute(state.previewMs, timeZone.value),
+      resize ? entry.event.start : fromAbsolute(startMs, timeZone.value),
       timeZone.value,
+      endMs - startMs,
     ).proposed
-    const startMs = state.previewMs
-    const endMs = startMs + (entry.endMs - entry.startMs)
     return {
       id: entry.id,
       interval,
@@ -1584,6 +1789,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   }
 
   const isPreviewing = (id: SchedulerEventId) => previewOf(id) !== undefined
+
+  /** `resize` while the event's end is dragged (`data-gesture`). */
+  function previewGesture(id: SchedulerEventId): 'resize' | undefined {
+    return isPreviewing(id) && drag.value?.gesture === 'resize'
+      ? 'resize'
+      : undefined
+  }
 
   // ---- Record changes ----------------------------------------------------------------
 
@@ -1668,7 +1880,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         entry.startMs !== state.seenStartMs ||
         entry.endMs !== state.seenEndMs
       ) {
-        // Another cause changed the times (spec S14).
+        // Another cause changed the times (spec S14). The start and the
+        // length are separate drafts: each unedited one follows the change,
+        // and each edited one is kept (spec "Changing the length").
         next = { ...next, seenStartMs: entry.startMs, seenEndMs: entry.endMs }
         if (state.untouched) {
           next = classify(
@@ -1680,18 +1894,21 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
                 dateKey: state.dateKey,
               },
               entry.event,
+              state,
             ),
             entry.event,
           )
-          announce(messages.value.changedElsewhere(entry.event, format.value))
-        } else {
-          // An edited draft is kept; when the zone changed in the same
+        } else if (zone !== previousZone) {
+          // An edited start is kept; when the zone changed in the same
           // update, it is rewritten in the new zone like any other change
           // of zone, so its fields never show old-zone readings.
-          if (zone !== previousZone) {
-            next = rewriteForZone(next, entry.event, previousZone)
-          }
-          announce(messages.value.changedElsewhere(entry.event, format.value))
+          next = rewriteForZone(next, entry.event, previousZone)
+        }
+        if (!next.durationEdited) {
+          next = { ...next, ...durationFields(entry.event) }
+        }
+        announce(messages.value.changedElsewhere(entry.event, format.value))
+        if (!state.untouched || state.durationEdited) {
           announce(messages.value.reviewDraft)
         }
       } else if (zone !== previousZone) {
@@ -1730,6 +1947,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
             dateKey: state.dateKey,
           },
           event,
+          state,
         ),
         event,
       )
@@ -1811,7 +2029,34 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     )
   })
 
-  /** The proposed interval while the draft names one instant. */
+  /** Whether the editor shows the Duration field (spec "Changing the length"). */
+  const editorResizable = computed(() => {
+    const event = editorRecord.value
+    return event ? isResizable(event) : false
+  })
+
+  /*
+   * When `resizable` stops allowing the event, the field and any edit in it
+   * go away and the start is kept. Focus in the field moves to Start time,
+   * so it is not left on a removed control.
+   */
+  watch(editorResizable, (resizable) => {
+    const state = editor.value
+    const event = editorRecord.value
+    if (resizable || !state || !event || state.phase !== 'editing') return
+    const active = activeDocument()?.activeElement
+    const inField =
+      active instanceof HTMLElement &&
+      active.closest('[data-scheduler-part="duration-field"]') !== null
+    editor.value = {
+      ...state,
+      ...durationFields(event),
+      errors: { ...state.errors, duration: undefined },
+    }
+    if (inField) focusField('time')
+  })
+
+  /** The proposed interval while the draft names one instant and a usable length. */
   const draftProposal = computed<SchedulerInterval | undefined>(() => {
     const state = editor.value
     const event = editorRecord.value
@@ -1823,7 +2068,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       ? inZone(event.start, timeZone.value)
       : draftInstantFromTyped(state)
     if (!instant) return undefined
-    return buildRequest(event, instant, timeZone.value).proposed
+    // An unedited length is the event's exact one, which follows changes.
+    const durationMs =
+      state.durationEdited && editorResizable.value
+        ? state.durationMs
+        : exactDuration(event)
+    if (durationMs === undefined) return undefined
+    return buildRequest(event, instant, timeZone.value, durationMs).proposed
   })
 
   function draftInstantFromTyped(
@@ -2063,7 +2314,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       }
       announce(messages.value.noLongerShown(title))
       // A drag of that event was discarded (spec "Removal mid-drag").
-      if (removedDrag === focus.id) announce(messages.value.moveCanceled)
+      if (removedDrag?.id === focus.id) {
+        announce(canceledText(removedDrag.gesture))
+      }
     },
     { flush: 'post' },
   )
@@ -2139,6 +2392,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     editor,
     editorEntry,
     editorRecord,
+    editorResizable,
     draftProposal,
     draftOverlapTitles,
     draftNote,
@@ -2159,10 +2413,14 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     positionOf,
     overlapsOf,
     isPreviewing,
+    previewGesture,
+    hasEndEdge,
     openReschedule,
     setDraftDate,
     setDraftTimeText,
     onTimeBlur,
+    setDraftDurationText,
+    onDurationBlur,
     setOccurrence,
     save,
     dismissEditor,

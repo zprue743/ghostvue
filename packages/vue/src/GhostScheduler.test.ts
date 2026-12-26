@@ -36,6 +36,8 @@ import type {
   SchedulerView,
 } from './ghost-scheduler'
 
+const instantOf = (value: ZonedDateTime) => value.toDate().getTime()
+
 /** The value, or a thrown error naming what is missing. */
 function must<T>(value: T | null | undefined): T {
   if (value === null || value === undefined) throw new Error('missing value')
@@ -121,6 +123,7 @@ interface HarnessOptions {
   selectedEvents?: string[]
   selectionMode?: SchedulerSelectionMode
   selectedInterval?: SchedulerInterval
+  resizable?: Resizable
   snapMinutes?: SchedulerSnapMinutes
   now?: ZonedDateTime
   locale?: string
@@ -131,8 +134,11 @@ interface HarnessOptions {
   slots?: Record<string, (props: never) => unknown>
 }
 
+type Resizable = boolean | ((event: Appointment) => boolean)
+
 interface Harness {
   wrapper: VueWrapper
+  resizable: ShallowRef<Resizable | undefined>
   events: ShallowRef<readonly Appointment[]>
   view: ShallowRef<SchedulerView>
   timeZone: ShallowRef<string>
@@ -162,6 +168,7 @@ function mountScheduler(options: HarnessOptions = {}): Harness {
   const timeZone = shallowRef(options.timeZone ?? CHICAGO)
   const range = shallowRef(options.range ?? DAY)
   const snap = shallowRef(options.snapMinutes)
+  const resizable = shallowRef<Resizable | undefined>(options.resizable)
   const selected = shallowRef<string[] | undefined>(options.selectedEvents)
   const bound = shallowRef(options.requestReschedule !== null)
   const deferred: Deferred[] = []
@@ -201,6 +208,9 @@ function mountScheduler(options: HarnessOptions = {}): Harness {
                 : {}),
               selectedInterval: options.selectedInterval,
               ...(snap.value ? { snapMinutes: snap.value } : {}),
+              ...(resizable.value === undefined
+                ? {}
+                : { resizable: resizable.value }),
               now: options.now,
               ...(options.locale ? { locale: options.locale } : {}),
               messages: options.messages,
@@ -221,6 +231,7 @@ function mountScheduler(options: HarnessOptions = {}): Harness {
   mounted.push(wrapper)
   return {
     wrapper,
+    resizable,
     events,
     view,
     timeZone,
@@ -1243,10 +1254,10 @@ describe('GhostScheduler', () => {
         await openEditor('workshop')
         await typeTime('11:00 AM')
         await save()
-        expect(editorStatus()).toBe('Workshop was not moved. Try again.')
+        expect(editorStatus()).toBe('Workshop was not changed. Try again.')
         expect(
           q('[data-scheduler-part="reschedule-error"]')?.textContent,
-        ).toContain('Workshop was not moved. Try again.')
+        ).toContain('Workshop was not changed. Try again.')
         must(cancelButton()).click()
         await settle()
       }
@@ -1431,7 +1442,7 @@ describe('GhostScheduler', () => {
       expect(must(timeInput()).value).toBe('12:00 PM')
       // The day range spans two New York dates, so the times carry dates.
       expect(editorStatus()).toMatch(
-        /^Workshop changed to .*11:00 AM to .*12:30 PM\. Review the new start and save again\.$/,
+        /^Workshop changed to .*11:00 AM to .*12:30 PM\. Review your changes and save again\.$/,
       )
       await save()
       const request = must(harness.deferred[0]).request
@@ -2025,7 +2036,7 @@ describe('GhostScheduler', () => {
       await settle()
       expect(note()).not.toBeNull()
       expect(editorStatus()).toBe(
-        'Batch run changed to Wednesday, June 9 at 3:15 AM to Wednesday, June 9 at 4:15 AM. Review the new start and save again.',
+        'Batch run changed to Wednesday, June 9 at 3:15 AM to Wednesday, June 9 at 4:15 AM. Review your changes and save again.',
       )
     })
 
@@ -2435,7 +2446,7 @@ describe('GhostScheduler', () => {
       await settle()
       expect(timeInput()?.value).toBe('11:00 AM')
       expect(editorStatus()).toBe(
-        'Workshop changed to 10:00 AM to 11:30 AM. Review the new start and save again.',
+        'Workshop changed to 10:00 AM to 11:30 AM. Review your changes and save again.',
       )
       expect(q('[data-scheduler-part="ends-at"]')?.textContent).toContain(
         'Ends 12:30 PM. 1 hour 30 minutes.',
@@ -3942,5 +3953,649 @@ describe('GhostScheduler direct dragging', () => {
     }
     await release(pointerId, 120)
     expect(harness.requestReschedule).not.toHaveBeenCalled()
+  })
+  /*
+   * Changing the length (spec "0.9.0 additions", "Changing the length"):
+   * the end edge and the Duration field, on the worked fixtures in
+   * America/Chicago.
+   */
+  describe('resizing', () => {
+    const NIGHT_DEPLOY: Appointment = {
+      id: 'deploy',
+      title: 'Night deploy',
+      start: chicago('2027-03-14T00:00', '-06:00'),
+      end: chicago('2027-03-14T01:30', '-06:00'),
+      editable: true,
+    }
+    const BACKUP: Appointment = {
+      id: 'backup',
+      title: 'Backup',
+      start: chicago('2027-11-07T00:30', '-05:00'),
+      end: chicago('2027-11-07T01:30', '-05:00'),
+      editable: true,
+    }
+
+    const edge = (id: string) => q('[data-part="end-edge"]', body(id))
+    const durationInput = () =>
+      document.querySelector<HTMLInputElement>(
+        '[data-scheduler-part="duration-field"] input',
+      )
+    const endsAt = () =>
+      q('[data-scheduler-part="ends-at"]')?.textContent.trim()
+    const fieldError = (field: string) =>
+      q(
+        `[data-scheduler-part="${field}-field"] [data-part="error"]`,
+      )?.textContent.trim() ?? ''
+
+    /** Presses the end edge, passes the threshold, moves `minutes`, waits a frame. */
+    async function startResize(
+      id: string,
+      minutes: number,
+      pointerType = 'mouse',
+    ): Promise<number> {
+      nextPointerId += 1
+      const pointerId = nextPointerId
+      pointer('pointerdown', must(edge(id)), {
+        pointerId,
+        pointerType,
+        clientY: START_Y,
+      })
+      pointer('pointermove', window, {
+        pointerId,
+        pointerType,
+        clientY: START_Y + (minutes < 0 ? -5 : 5),
+      })
+      await moveTo(pointerId, minutes, pointerType)
+      return pointerId
+    }
+
+    function pressEscape(): void {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    }
+
+    async function typeDuration(text: string): Promise<void> {
+      const input = must(durationInput())
+      input.focus()
+      input.value = text
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+      input.dispatchEvent(new FocusEvent('blur'))
+      input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      await settle()
+    }
+
+    it('adds no edge, field, attribute or length change without resizable', async () => {
+      const harness = mountForDrag()
+      expect(qa('[data-part="end-edge"]')).toHaveLength(0)
+      expect(qa('[data-resizable]')).toHaveLength(0)
+      // A press at the last pixel of the block moves the event.
+      const pointerId = await startDrag('workshop', 60)
+      expect(body('workshop').hasAttribute('data-gesture')).toBe(false)
+      await release(pointerId, 60)
+      const request = must(harness.deferred[0]).request
+      expect(describeRequest(request).proposed).toEqual([
+        '2027-06-08T10:00:00-05:00[America/Chicago]',
+        '2027-06-08T11:00:00-05:00[America/Chicago]',
+      ])
+      must(harness.deferred[0]).resolve({ status: 'accepted' })
+      await settle()
+      await openEditor('review')
+      expect(q('[data-scheduler-part="duration-field"]')).toBeNull()
+    })
+
+    it('puts the edge on allowed, draggable events whose end is in range, and protects its attributes', () => {
+      mountForDrag({
+        events: [
+          ...dayFixture(),
+          {
+            id: 'late',
+            title: 'Late shift',
+            start: june8('22:00'),
+            end: chicago('2027-06-09T02:00', '-05:00'),
+            editable: true,
+          },
+        ],
+        resizable: (event) => event.id !== 'review',
+        attrs: {
+          eventAttrs: () => ({
+            'data-resizable': 'app',
+            'data-gesture': 'app',
+          }),
+        },
+      })
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      expect(
+        qa('[data-part="row"][data-resizable]').map(
+          (element) => element.dataset['eventId'],
+        ),
+      ).toEqual(['workshop', 'standup', 'call'])
+      // Read-only, not allowed, and ending after the range: no edge.
+      expect(edge('lunch')).toBeNull()
+      expect(edge('review')).toBeNull()
+      expect(edge('late')).toBeNull()
+      expect(must(edge('workshop')).getAttribute('aria-hidden')).toBe('true')
+      expect(must(edge('workshop')).hasAttribute('tabindex')).toBe(false)
+      expect(body('review').hasAttribute('data-resizable')).toBe(false)
+      expect(body('review').hasAttribute('data-gesture')).toBe(false)
+    })
+
+    it('trace 1: drags the spring end one elapsed hour and requests the new end', async () => {
+      const harness = mountForDrag({
+        events: [NIGHT_DEPLOY],
+        range: SPRING,
+        resizable: true,
+      })
+      const outside = document.createElement('button')
+      document.body.append(outside)
+      outside.focus()
+      const pointerId = await startResize('deploy', 60)
+      expect(document.activeElement).toBe(body('deploy'))
+      expect(body('deploy').getAttribute('data-state')).toBe('previewing')
+      expect(body('deploy').getAttribute('data-gesture')).toBe('resize')
+      expect(timeText('deploy')).toBe(
+        '12:00 AM (UTC-6) to 3:30 AM (UTC-5), 2 hours 30 minutes',
+      )
+      // The start does not move; 150 elapsed minutes long.
+      expect(
+        body('deploy').style.getPropertyValue('--ghost-scheduler-offset'),
+      ).toBe('0')
+      expect(
+        body('deploy').style.getPropertyValue('--ghost-scheduler-length'),
+      ).toBe('150')
+      await release(pointerId, 60)
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+      expect(describeRequest(must(harness.deferred[0]).request)).toEqual({
+        eventId: 'deploy',
+        original: [
+          '2027-03-14T00:00:00-06:00[America/Chicago]',
+          '2027-03-14T01:30:00-06:00[America/Chicago]',
+        ],
+        proposed: [
+          '2027-03-14T00:00:00-06:00[America/Chicago]',
+          '2027-03-14T03:30:00-05:00[America/Chicago]',
+        ],
+      })
+      // The proposal is not shown as booked.
+      expect(body('deploy').hasAttribute('data-gesture')).toBe(false)
+      expect(timeText('deploy')).toBe('12:00 AM to 1:30 AM, 1 hour 30 minutes')
+      expect(body('deploy').hasAttribute('data-pending')).toBe(true)
+      // Acceptance after the app stores the proposed end announces resized.
+      const { proposed } = must(harness.deferred[0]).request
+      harness.events.value = [{ ...NIGHT_DEPLOY, end: proposed.end }]
+      must(harness.deferred[0]).resolve({ status: 'accepted' })
+      await settle()
+      expect(rootStatus()).toBe(
+        'Night deploy is now 12:00 AM (UTC-6) to 3:30 AM (UTC-5), 2 hours 30 minutes.',
+      )
+      // The stored instant and the displayed end agree.
+      expect(instantOf(must(harness.events.value[0]).end)).toBe(
+        Date.parse('2027-03-14T08:30:00Z'),
+      )
+      expect(timeText('deploy')).toBe(
+        '12:00 AM (UTC-6) to 3:30 AM (UTC-5), 2 hours 30 minutes',
+      )
+    })
+
+    it('trace 2 and the fall change: the edge and the Duration field send equal requests', async () => {
+      const dragged = mountForDrag({
+        events: [NIGHT_DEPLOY],
+        range: SPRING,
+        resizable: true,
+      })
+      const pointerId = await startResize('deploy', 60)
+      await release(pointerId, 60)
+      const fromEdge = describeRequest(must(dragged.deferred[0]).request)
+      dragged.wrapper.unmount()
+      mounted.length = 0
+      document.body.innerHTML = ''
+
+      const edited = mountScheduler({
+        events: [NIGHT_DEPLOY],
+        range: SPRING,
+        resizable: true,
+      })
+      await openEditor('deploy')
+      expect(must(durationInput()).value).toBe('90')
+      expect(must(durationInput()).getAttribute('inputmode')).toBe('numeric')
+      await typeDuration('150')
+      expect(endsAt()).toBe(
+        'Starts 12:00 AM (UTC-6), ends 3:30 AM (UTC-5). 2 hours 30 minutes.',
+      )
+      await save()
+      expect(describeRequest(must(edited.deferred[0]).request)).toEqual(
+        fromEdge,
+      )
+      edited.wrapper.unmount()
+      mounted.length = 0
+      document.body.innerHTML = ''
+
+      // Fall: 120 minutes from the first 12:30 AM ends at the second 1:30 AM.
+      const fall = mountForDrag({
+        events: [BACKUP],
+        range: FALL,
+        resizable: true,
+      })
+      const fallPointer = await startResize('backup', 60)
+      expect(timeText('backup')).toBe(
+        '12:30 AM (UTC-5) to 1:30 AM (UTC-6, second), 2 hours',
+      )
+      await release(fallPointer, 60)
+      const fallEdge = describeRequest(must(fall.deferred[0]).request)
+      expect(fallEdge.proposed).toEqual([
+        '2027-11-07T00:30:00-05:00[America/Chicago]',
+        '2027-11-07T01:30:00-06:00[America/Chicago]',
+      ])
+      fall.wrapper.unmount()
+      mounted.length = 0
+      document.body.innerHTML = ''
+
+      const fallEdited = mountScheduler({
+        events: [BACKUP],
+        range: FALL,
+        resizable: true,
+      })
+      await openEditor('backup')
+      await typeDuration('120')
+      // No occurrence question for a length.
+      expect(q('[data-scheduler-part="occurrence-field"]')).toBeNull()
+      await save()
+      expect(describeRequest(must(fallEdited.deferred[0]).request)).toEqual(
+        fallEdge,
+      )
+    })
+
+    it('snaps the end after the start, at range.end, and back to an end off the grid', async () => {
+      const harness = mountForDrag({
+        events: [
+          ...dayFixture(),
+          {
+            id: 'odd',
+            title: 'Odd end',
+            start: june8('15:00'),
+            end: june8('16:07'),
+            editable: true,
+          },
+          {
+            id: 'evening',
+            title: 'Evening',
+            start: june8('23:00'),
+            end: june8('23:30'),
+            editable: true,
+          },
+        ],
+        resizable: true,
+      })
+      // Above the start: the first target after it, never zero or inverted.
+      let pointerId = await startResize('workshop', -180)
+      expect(timeText('workshop')).toBe('9:00 AM to 9:15 AM, 15 minutes')
+      await moveTo(pointerId, -60)
+      expect(timeText('workshop')).toBe('9:00 AM to 9:15 AM, 15 minutes')
+      pressEscape()
+      await release(pointerId, -60)
+      // Past range.end: the end stays at the end of the range.
+      pointerId = await startResize('evening', 600)
+      expect(timeText('evening')).toBe(
+        '11:00 PM to Wednesday, June 9 at 12:00 AM, 1 hour',
+      )
+      pressEscape()
+      await release(pointerId, 600)
+      // An end off the grid is its own candidate, so a return is no change.
+      pointerId = await startResize('odd', 3)
+      expect(timeText('odd')).toBe('3:00 PM to 4:07 PM, 1 hour 7 minutes')
+      await moveTo(pointerId, 10)
+      expect(timeText('odd')).toBe('3:00 PM to 4:15 PM, 1 hour 15 minutes')
+      await moveTo(pointerId, 1)
+      await release(pointerId, 1)
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+    })
+
+    it('trace 4: a rejected longer Workshop shows its times again with the reason, keeps focus and both gestures', async () => {
+      const harness = mountForDrag({ resizable: true })
+      const pointerId = await startResize('workshop', 90)
+      expect(timeText('workshop')).toBe(
+        '9:00 AM to 11:30 AM, 2 hours 30 minutes',
+      )
+      expect(overlapsCell('workshop')).toBe(
+        'Overlaps Standup and Design review',
+      )
+      await release(pointerId, 90)
+      must(harness.deferred[0]).resolve({
+        status: 'rejected',
+        message: 'The room is taken at 11:00 AM.',
+      })
+      await settle()
+      expect(rootStatus()).toBe('The room is taken at 11:00 AM.')
+      expect(timeText('workshop')).toBe('9:00 AM to 10:00 AM, 1 hour')
+      expect(body('workshop').hasAttribute('data-reschedule-error')).toBe(true)
+      expect(
+        q('[data-part="event-status"]', body('workshop'))?.textContent.trim(),
+      ).toBe('The room is taken at 11:00 AM.')
+      expect(document.activeElement).toBe(body('workshop'))
+      expect(edge('workshop')).not.toBeNull()
+      // Moving still works as before, and keeps the duration.
+      const move = await startDrag('workshop', 60)
+      await release(move, 60)
+      expect(
+        describeRequest(must(harness.deferred[1]).request).proposed,
+      ).toEqual([
+        '2027-06-08T10:00:00-05:00[America/Chicago]',
+        '2027-06-08T11:00:00-05:00[America/Chicago]',
+      ])
+    })
+
+    it('cancels on Escape and on every change during the drag with resizeCanceled', async () => {
+      const harness = mountForDrag({ resizable: true })
+      let pointerId = await startResize('workshop', 60)
+      const escape = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      })
+      window.dispatchEvent(escape)
+      expect(escape.defaultPrevented).toBe(true)
+      await settle()
+      expect(body('workshop').hasAttribute('data-state')).toBe(false)
+      expect(timeText('workshop')).toBe('9:00 AM to 10:00 AM, 1 hour')
+      expect(document.activeElement).toBe(body('workshop'))
+      expect(rootStatus()).toBe('')
+      await release(pointerId, 60)
+
+      // Another cause changes the times.
+      pointerId = await startResize('review', 60)
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'review' ? { ...event, end: june8('12:00') } : event,
+      )
+      await settle()
+      expect(rootStatus()).toBe(
+        'Design review changed to 11:00 AM to 12:00 PM. Resize canceled.',
+      )
+      await release(pointerId, 60)
+
+      // A reorder and a title change continue on the same ID.
+      pointerId = await startResize('call', 30)
+      harness.events.value = [...harness.events.value]
+        .reverse()
+        .map((event) =>
+          event.id === 'call' ? { ...event, title: 'Planning' } : event,
+        )
+      await settle()
+      expect(body('call').getAttribute('data-gesture')).toBe('resize')
+      await release(pointerId, 30)
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+      expect(
+        describeRequest(must(harness.deferred[0]).request).proposed,
+      ).toEqual([
+        '2027-06-08T14:00:00-05:00[America/Chicago]',
+        '2027-06-08T15:15:00-05:00[America/Chicago]',
+      ])
+
+      // `resizable` stops allowing the event: canceled, and it can still move.
+      pointerId = await startResize('standup', 30)
+      harness.resizable.value = (event) => event.id !== 'standup'
+      await settle()
+      expect(rootStatus()).toBe('Resize canceled.')
+      expect(edge('standup')).toBeNull()
+      expect(body('standup').style.getPropertyValue('touch-action')).toBe(
+        'pan-x pan-y',
+      )
+      await release(pointerId, 30)
+
+      // Removal of the focused, resized event.
+      harness.resizable.value = true
+      await settle()
+      pointerId = await startResize('standup', 30)
+      harness.events.value = harness.events.value.filter(
+        (event) => event.id !== 'standup',
+      )
+      await settle()
+      expect(rootStatus()).toBe('Standup is no longer shown. Resize canceled.')
+      await release(pointerId, 30)
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+    })
+
+    it('combines resize outcomes that settle out of order, in settle order', async () => {
+      const harness = mountForDrag({ resizable: true })
+      let pointerId = await startResize('workshop', 30)
+      await release(pointerId, 30)
+      pointerId = await startResize('call', 15)
+      await release(pointerId, 15)
+      const [workshop, call] = harness.deferred
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'call'
+          ? { ...event, end: must(call).request.proposed.end }
+          : event.id === 'workshop'
+            ? { ...event, end: must(workshop).request.proposed.end }
+            : event,
+      )
+      must(call).resolve({ status: 'accepted' })
+      must(workshop).resolve({ status: 'accepted' })
+      await settle()
+      expect(rootStatus()).toBe(
+        'Planning call is now 2:00 PM to 3:00 PM, 1 hour. Workshop is now 9:00 AM to 10:30 AM, 1 hour 30 minutes. Overlaps Standup.',
+      )
+    })
+
+    it('opens the Duration field with whole elapsed minutes and keeps an unedited length exact', async () => {
+      const harness = mountScheduler({
+        events: [
+          {
+            id: 'ping',
+            title: 'Ping',
+            start: june8('09:00'),
+            end: june8('09:01:30'),
+            editable: true,
+          },
+          {
+            id: 'tick',
+            title: 'Tick',
+            start: june8('10:00'),
+            end: june8('10:00:30'),
+            editable: true,
+          },
+          {
+            id: 'sabbatical',
+            title: 'Sabbatical',
+            start: june8('11:00'),
+            end: chicago('2027-07-18T11:00', '-05:00'),
+            editable: true,
+          },
+        ],
+        resizable: true,
+      })
+      await openEditor('ping')
+      expect(must(durationInput()).value).toBe('1')
+      // Untouched: nothing to request.
+      await save()
+      expect(harness.requestReschedule).not.toHaveBeenCalled()
+      // A move of a 90-second event keeps its 90 seconds.
+      await openEditor('ping')
+      await typeTime('9:30 AM')
+      await save()
+      expect(
+        describeRequest(must(harness.deferred[0]).request).proposed,
+      ).toEqual([
+        '2027-06-08T09:30:00-05:00[America/Chicago]',
+        '2027-06-08T09:31:30-05:00[America/Chicago]',
+      ])
+      must(harness.deferred[0]).resolve({ status: 'rejected', message: 'No.' })
+      await settle()
+      await save()
+      cancelButton()?.click()
+      await settle()
+      // 30 seconds shows 0 and 40 days more than 44,640, yet both still move.
+      await openEditor('tick')
+      expect(must(durationInput()).value).toBe('0')
+      await typeTime('10:30 AM')
+      await save()
+      expect(fieldError('duration')).toBe('')
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(3)
+      must(harness.deferred[2]).resolve({ status: 'rejected', message: 'No.' })
+      await settle()
+      cancelButton()?.click()
+      await settle()
+      await openEditor('sabbatical')
+      expect(must(durationInput()).value).toBe(String(40 * 24 * 60))
+      await typeTime('11:30 AM')
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(4)
+      expect(
+        describeRequest(must(harness.deferred[3]).request).proposed[1],
+      ).toBe('2027-07-18T11:30:00-05:00[America/Chicago]')
+    })
+
+    it('refuses an edited length that is missing, unreadable, 0 or over 31 days, last and with focus', async () => {
+      const harness = mountScheduler({ resizable: true })
+      await openEditor('workshop')
+      for (const text of ['', 'abc', '1.5', '0', '44641', '１２']) {
+        await typeDuration(text)
+        await save()
+        expect(fieldError('duration')).toBe(
+          'Enter a whole number of minutes from 1 to 44640, such as 90.',
+        )
+        expect(document.activeElement).toBe(durationInput())
+        expect(must(durationInput()).getAttribute('aria-invalid')).toBe('true')
+        // No end preview while the length cannot be used.
+        expect(endsAt()).toBeUndefined()
+      }
+      // A start error is reported, and focused, first.
+      await typeTime('25:00')
+      await save()
+      expect(fieldError('time')).not.toBe('')
+      expect(document.activeElement).toBe(timeInput())
+      await typeTime('9:00 AM')
+      // Spaces around the digits are accepted; 44,640 is the longest.
+      await typeDuration(' 44640 ')
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+      expect(
+        describeRequest(must(harness.deferred[0]).request).proposed[1],
+      ).toBe('2027-07-09T09:00:00-05:00[America/Chicago]')
+    })
+
+    it('keeps an edited length when a colleague moves the event, and follows an unedited one', async () => {
+      const harness = mountScheduler({ resizable: true })
+      await openEditor('workshop')
+      await typeDuration('90')
+      expect(endsAt()).toBe('Ends 10:30 AM. 1 hour 30 minutes.')
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'workshop'
+          ? { ...event, start: june8('10:00'), end: june8('11:00') }
+          : event,
+      )
+      await settle()
+      // The unedited start follows the move; the edited length stays.
+      expect(must(timeInput()).value).toBe('10:00 AM')
+      expect(must(durationInput()).value).toBe('90')
+      expect(editorStatus()).toBe(
+        'Workshop changed to 10:00 AM to 11:00 AM. Review your changes and save again.',
+      )
+      await save()
+      expect(describeRequest(must(harness.deferred[0]).request)).toEqual({
+        eventId: 'workshop',
+        original: [
+          '2027-06-08T10:00:00-05:00[America/Chicago]',
+          '2027-06-08T11:00:00-05:00[America/Chicago]',
+        ],
+        proposed: [
+          '2027-06-08T10:00:00-05:00[America/Chicago]',
+          '2027-06-08T11:30:00-05:00[America/Chicago]',
+        ],
+      })
+      must(harness.deferred[0]).resolve({ status: 'rejected', message: 'No.' })
+      await settle()
+      cancelButton()?.click()
+      await settle()
+
+      // An edited start and an unedited length: the length follows.
+      await openEditor('review')
+      await typeTime('1:00 PM')
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'review' ? { ...event, end: june8('12:00') } : event,
+      )
+      await settle()
+      expect(must(timeInput()).value).toBe('1:00 PM')
+      expect(must(durationInput()).value).toBe('60')
+      expect(endsAt()).toBe('Ends 2:00 PM. 1 hour.')
+      await save()
+      expect(
+        describeRequest(must(harness.deferred[1]).request).proposed,
+      ).toEqual([
+        '2027-06-08T13:00:00-05:00[America/Chicago]',
+        '2027-06-08T14:00:00-05:00[America/Chicago]',
+      ])
+    })
+
+    it('announces resized after an editor acceptance that kept the start, and moved otherwise', async () => {
+      const harness = mountScheduler({
+        resizable: true,
+        requestReschedule: (request) => {
+          harness.events.value = harness.events.value.map((event) =>
+            event.id === request.eventId
+              ? {
+                  ...event,
+                  start: request.proposed.start,
+                  end: request.proposed.end,
+                }
+              : event,
+          )
+          return { status: 'accepted' }
+        },
+      })
+      await openEditor('workshop')
+      await typeDuration('90')
+      await save()
+      expect(rootStatus()).toBe(
+        'Workshop is now 9:00 AM to 10:30 AM, 1 hour 30 minutes. Overlaps Standup.',
+      )
+      expect(document.activeElement).toBe(row('workshop'))
+      await openEditor('workshop')
+      await typeTime('12:30 PM')
+      await typeDuration('30')
+      await save()
+      expect(rootStatus()).toBe(
+        'Workshop moved to 12:30 PM to 1:00 PM. Overlaps Lunch.',
+      )
+    })
+
+    it('removes the field and its edit when resizable stops allowing the event, moving focus to Start time', async () => {
+      const harness = mountScheduler({ resizable: true })
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await typeDuration('90')
+      must(durationInput()).focus()
+      harness.resizable.value = false
+      await settle()
+      expect(durationInput()).toBeNull()
+      expect(document.activeElement).toBe(timeInput())
+      expect(must(timeInput()).value).toBe('11:00 AM')
+      expect(endsAt()).toBe('Ends 12:00 PM. 1 hour.')
+      await save()
+      expect(
+        describeRequest(must(harness.deferred[0]).request).proposed,
+      ).toEqual([
+        '2027-06-08T11:00:00-05:00[America/Chicago]',
+        '2027-06-08T12:00:00-05:00[America/Chicago]',
+      ])
+    })
+
+    it('reopens a pending resize with its requested length, disabled', async () => {
+      const harness = mountScheduler({ resizable: true })
+      await openEditor('workshop')
+      await typeDuration('45')
+      await save()
+      cancelButton()?.click()
+      await settle()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+      await openEditor('workshop')
+      expect(must(durationInput()).value).toBe('45')
+      expect(must(durationInput()).disabled).toBe(true)
+      expect(endsAt()).toBe('Ends 9:45 AM. 45 minutes.')
+    })
   })
 })

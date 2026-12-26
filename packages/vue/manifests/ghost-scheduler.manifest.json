@@ -93,6 +93,14 @@
       "deprecated": false
     },
     {
+      "name": "resizable",
+      "type": "((event: TEvent) => boolean) | boolean",
+      "default": false,
+      "required": false,
+      "description": "Which editable events can also change their length: `true` for all of\nthem, or a function that answers for one record. Synchronous, without\nside effects. An allowed event gets an end edge to drag on the timeline\nand a Duration field in the editor, and its requests can change\n`proposed.end`, so an application that turns this on must save\n`proposed.end` as well as `proposed.start`.",
+      "deprecated": false
+    },
+    {
       "name": "selectedEvents",
       "type": "readonly string[]",
       "required": false,
@@ -237,6 +245,10 @@
         "description": "The visual event block inside a timeline row."
       },
       {
+        "name": "end-edge",
+        "description": "aria-hidden pointer target at the end of a timeline row's block, rendered when resizable allows an editable, draggable event whose end is inside the range. A press on it drags the end; the editor's Duration field is the keyboard path. Not focusable."
+      },
+      {
         "name": "title",
         "description": "The event slot content: the row header in the timeline, the first line of an agenda item."
       },
@@ -362,6 +374,18 @@
         "description": "Present on events that offer Reschedule."
       },
       {
+        "name": "data-resizable",
+        "values": [],
+        "description": "Present on a timeline row that has an end edge."
+      },
+      {
+        "name": "data-gesture",
+        "values": [
+          "resize"
+        ],
+        "description": "On a timeline row whose end edge is dragged, beside data-state=\"previewing\"."
+      },
+      {
         "name": "data-selected",
         "values": [],
         "description": "Present on selected events when selectedEvents is bound."
@@ -416,6 +440,7 @@
           "date-field",
           "time-field",
           "occurrence-field",
+          "duration-field",
           "ends-at",
           "draft-overlaps",
           "draft-outside-range",
@@ -446,10 +471,10 @@
       "Ctrl+End": "Timeline: last row.",
       "PageDown": "Timeline: the first row whose start is at least one visible timeline height of elapsed time later, else the last row.",
       "PageUp": "Timeline: the nearest earlier row whose start is at least one visible timeline height of elapsed time earlier, else the first row.",
-      "Enter": "Timeline: on an editable row, opens Reschedule with focus in the Date field; otherwise nothing. On a Reschedule or Select button, activates it. In Start time, the Date input with its calendar closed, or the occurrence group, commits the field and saves.",
+      "Enter": "Timeline: on an editable row, opens Reschedule with focus in the Date field; otherwise nothing. On a Reschedule or Select button, activates it. In Start time, Duration in minutes, the Date input with its calendar closed, or the occurrence group, commits the field and saves.",
       "F2": "Timeline: same as Enter on a row.",
       "Space": "Timeline: when selectedEvents is bound, toggles the row's selection (single mode selects it, or clears it when it is the selected event). On a button, activates it.",
-      "Escape": "During an active drag on the timeline: cancels it without a request (default-prevented only then). In the editor: an open date picker closes first; otherwise Cancel while editing and Close while a request is outstanding, with focus back on the event. Otherwise not handled on a row, so an enclosing dialog may close."
+      "Escape": "During an active drag on the timeline, of an event or its end edge: cancels it without a request (default-prevented only then). In the editor: an open date picker closes first; otherwise Cancel while editing and Close while a request is outstanding, with focus back on the event. Otherwise not handled on a row, so an enclosing dialog may close."
     },
     "requiredAriaAttributes": [
       "aria-label",
@@ -680,7 +705,8 @@
     "scheduler/overnight-shift",
     "scheduler/two-resources",
     "scheduler/read-only-day",
-    "scheduler/clock-change-week"
+    "scheduler/clock-change-week",
+    "scheduler/resize-events"
   ],
   "spec": {
     "path": "docs/components/scheduler-spec.md",

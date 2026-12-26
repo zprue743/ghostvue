@@ -1,0 +1,6 @@
+---
+'@ghostvue/vue': minor
+'@ghostvue/themes': minor
+---
+
+`GhostScheduler` gains the optional `resizable` prop: `true`, or a function that says which editable events can change their length. An allowed event gets an end edge to drag on the timeline (part `end-edge`) and a Duration in minutes field in the editor (`data-scheduler-part="duration-field"`), and its request can change `proposed.end`, so save `proposed.end` when you turn it on. Lengths are elapsed time, so an end dragged across a clock change follows it. A row with an edge carries `data-resizable`, and a row whose end is dragged carries `data-gesture="resize"` beside `data-state="previewing"`; both join the protected `data-*` names that `eventAttrs` cannot set. New `SchedulerMessages` members: `fieldDuration`, `durationUnreadable`, `resized` (announced after an accepted request that kept the start) and `resizeCanceled`. Two English defaults change because they named only a move: `requestFailed` now reads "Workshop was not changed. Try again." and `reviewDraft` "Review your changes and save again." Applications that set their own texts are not affected. Without `resizable`, markup and requests do not change. The scheduler recipe styles the end edge, hides it in blocks shorter than 48 pixels, and draws it in forced colors.
