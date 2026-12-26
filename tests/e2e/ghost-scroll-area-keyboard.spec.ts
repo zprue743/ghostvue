@@ -147,6 +147,8 @@ playgroundTest.describe('GhostScrollArea keyboard', () => {
 
       await root.press('Home')
       await expect(root).toHaveAttribute('data-stuck', 'false')
+      // Firefox animates the key scroll and can undo a jump made during it.
+      await settle(page, root)
       const jump = preview.getByRole('button', { name: 'Jump to latest' })
       await jump.press('Enter')
       await expect(jump).toHaveCount(0)

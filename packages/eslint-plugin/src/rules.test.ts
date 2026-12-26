@@ -30,8 +30,7 @@ const headlessButton = "import { GhostButton } from '@ghostvue/vue'"
 const themedButton = "import { GhostButton } from '@ghostvue/themes'"
 // The opt-in theme CSS entry (#386) re-exports the themed wrappers unchanged.
 const optInButton = "import { GhostButton } from '@ghostvue/themes/components'"
-const BUTTON_DOCS =
-  'https://github.com/zprue743/ghostvue/blob/master/docs/components/button.md'
+const BUTTON_DOCS = 'https://ghostvue.dev/components/button'
 
 describe('plugin shape', () => {
   it('registers the recommended config under the ghostvue namespace', ({
@@ -322,7 +321,7 @@ export default { components: { GhostButton } }
             component: 'GhostTabsTrigger',
             packageName: '@ghostvue/themes',
             props: 'as, disabled, value',
-            docs: 'https://github.com/zprue743/ghostvue/blob/master/docs/components/tabs.md',
+            docs: 'https://ghostvue.dev/components/tabs',
           },
         },
       ],
@@ -458,7 +457,7 @@ export default { components: { GhostButton } }
       errors: [
         {
           message:
-            "'foo-bar' is not a prop of GhostDialogContent from @ghostvue/vue and is not a native, ARIA, or data attribute. Declared props: as, closeOnEscape, closeOnOutsideClick, focusReady, initialFocus, portal, portalTo, returnFocus, role. See https://github.com/zprue743/ghostvue/blob/master/docs/components/dialog.md",
+            "'foo-bar' is not a prop of GhostDialogContent from @ghostvue/vue and is not a native, ARIA, or data attribute. Declared props: as, closeOnEscape, closeOnOutsideClick, focusReady, initialFocus, portal, portalTo, returnFocus, role. See https://ghostvue.dev/components/dialog",
         },
       ],
     },
@@ -546,7 +545,7 @@ ruleTester.run('no-unknown-slots', rules['no-unknown-slots'], {
             slot: 'heading',
             hint: '',
             slots: 'default, footer, header',
-            docs: 'https://github.com/zprue743/ghostvue/blob/master/docs/components/card.md',
+            docs: 'https://ghostvue.dev/components/card',
           },
         },
       ],
@@ -572,7 +571,7 @@ ruleTester.run('no-unknown-slots', rules['no-unknown-slots'], {
       errors: [
         {
           message:
-            "GhostInput from @ghostvue/vue has no 'default' slot. Declared slots: (none). See https://github.com/zprue743/ghostvue/blob/master/docs/components/input.md",
+            "GhostInput from @ghostvue/vue has no 'default' slot. Declared slots: (none). See https://ghostvue.dev/components/input",
         },
       ],
     },
@@ -653,7 +652,7 @@ ruleTester.run('no-undeclared-v-model', rules['no-undeclared-v-model'], {
       errors: [
         {
           message:
-            "GhostDialog from @ghostvue/themes does not declare v-model (model prop 'modelValue'). Declared models: open. See https://github.com/zprue743/ghostvue/blob/master/docs/components/dialog.md",
+            "GhostDialog from @ghostvue/themes does not declare v-model (model prop 'modelValue'). Declared models: open. See https://ghostvue.dev/components/dialog",
         },
       ],
     },
@@ -764,7 +763,7 @@ ruleTester.run('no-unknown-events', rules['no-unknown-events'], {
             component: 'GhostDialog',
             packageName: '@ghostvue/themes',
             events: 'update:open',
-            docs: 'https://github.com/zprue743/ghostvue/blob/master/docs/components/dialog.md',
+            docs: 'https://ghostvue.dev/components/dialog',
           },
         },
       ],
@@ -992,7 +991,7 @@ ruleTester.run('require-accessible-name', rules['require-accessible-name'], {
           data: {
             component: 'GhostMeter',
             packageName: '@ghostvue/vue',
-            docs: 'https://github.com/zprue743/ghostvue/blob/master/docs/components/meter.md',
+            docs: 'https://ghostvue.dev/components/meter',
           },
         },
       ],

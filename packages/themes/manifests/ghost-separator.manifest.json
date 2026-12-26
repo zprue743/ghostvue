@@ -4,7 +4,7 @@
   "name": "GhostSeparator",
   "package": "@ghostvue/themes",
   "status": "beta",
-  "description": "Themed wrapper around headless GhostSeparator. Same behavioral props; no extra visual props. Importing it loads the default stylesheet and scopes styles to this instance. Hand-written until GHO-13 generates manifests.",
+  "description": "Themed wrapper around headless GhostSeparator. Same behavioral props; no extra visual props. Importing it loads the default stylesheet and scopes styles to this instance.",
   "summary": "Styled divider line.",
   "relations": {
     "family": "separator",
