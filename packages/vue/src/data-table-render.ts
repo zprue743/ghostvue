@@ -302,3 +302,36 @@ export function createDataTableSortActivation(): {
     },
   }
 }
+
+/**
+ * Listeners that tell whether `Shift` was held when a row checkbox was
+ * activated (spec "Shift range selection"). The change that follows the click
+ * takes the answer with `takeHeld`. As for sort buttons, the `Space` keydown decides,
+ * because the click comes on keyup, when `Shift` may already be up.
+ */
+export function createDataTableRangeActivation(): {
+  listeners: Record<string, (event: never) => void>
+  takeHeld: () => boolean
+} {
+  let pressed: boolean | undefined
+  let held = false
+  return {
+    listeners: {
+      keydown(event: KeyboardEvent) {
+        if (event.key === ' ' && !event.repeat) pressed = event.shiftKey
+      },
+      click(event: MouseEvent) {
+        held = pressed ?? event.shiftKey
+        pressed = undefined
+      },
+      blur() {
+        pressed = undefined
+      },
+    },
+    takeHeld() {
+      const taken = held
+      held = false
+      return taken
+    },
+  }
+}

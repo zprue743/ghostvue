@@ -66,12 +66,33 @@ interface Row {
   /** The member is a function that returns the text. */
   callable?: boolean
   fallback: string
+  /** Makes the family show the member, when it is not there from the start. */
+  act?: () => Promise<void>
   /** No wrapper in `@ghostvue/themes`; its recipe styles the headless parts. */
   headlessOnly?: boolean
 }
 
 const chicago = (local: string) =>
   parseZonedDateTime(`2027-06-08T${local}-05:00[America/Chicago]`)
+
+/** Selects rows 1 to 3 as a range, from any selection. */
+async function selectRowRange(): Promise<void> {
+  const click = async (index: number, shiftKey = false) => {
+    const boxes = document.querySelectorAll('tbody input')
+    boxes[index]?.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, shiftKey }),
+    )
+    await nextTick()
+    await nextTick()
+  }
+  const first = document.querySelector<HTMLInputElement>('tbody input')
+  if (first?.checked) {
+    await click(0)
+    await click(2, true)
+  }
+  await click(0)
+  await click(2, true)
+}
 
 const rows: Record<Family, Row> = {
   alertDialog: {
@@ -167,6 +188,29 @@ const rows: Record<Family, Row> = {
       h(part('GhostCopyButton'), { text: 'a', ...props }),
     member: 'copy',
     fallback: 'Copy',
+  },
+  dataTablePreset: {
+    render: (part, props) =>
+      h(
+        part('GhostDataTable'),
+        {
+          ariaLabel: 'Invoices',
+          columns: [{ id: 'id', header: 'Invoice', accessorKey: 'id' }],
+          data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+          getRowId: (row: { id: string }) => row.id,
+          enableRowSelection: true,
+        },
+        () =>
+          h(part('GhostDataTablePreset'), {
+            enableRangeSelection: true,
+            ...props,
+          }),
+      ),
+    member: 'rangeSelected',
+    callable: true,
+    fallback: '2 more rows selected',
+    // An announcement keeps its words until the next one.
+    act: selectRowRange,
   },
   diff: {
     render: (part, props) =>
@@ -399,36 +443,40 @@ describe.each(layers)('messages, %s', (layer, library) => {
     const provider = ref<Props>({
       messages: { [family]: strings('From provider') },
     })
+    const update = async () => {
+      await nextTick()
+      await row.act?.()
+    }
     show(() => [
       h(GhostConfigProvider, provider.value, () => [
         row.render(part, own.value),
       ]),
     ])
-    await nextTick()
+    await update()
     expect(read()).toContain('From provider')
 
     own.value = { messages: { [row.member]: undefined } }
-    await nextTick()
+    await update()
     expect(read()).toContain('From provider')
 
     own.value = { messages: strings('From prop') }
-    await nextTick()
+    await update()
     expect(read()).toContain('From prop')
     expect(read()).not.toContain('From provider')
 
     own.value = {}
     provider.value = {}
-    await nextTick()
+    await update()
     expect(read()).toContain(row.fallback)
     expect(read()).not.toContain('From')
 
     // An unset string from either side alone must not hide the built-in one.
     provider.value = { messages: { [family]: { [row.member]: undefined } } }
-    await nextTick()
+    await update()
     expect(read()).toContain(row.fallback)
     provider.value = {}
     own.value = { messages: { [row.member]: undefined } }
-    await nextTick()
+    await update()
     expect(read()).toContain(row.fallback)
   })
 })

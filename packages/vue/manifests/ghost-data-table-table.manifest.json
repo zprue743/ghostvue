@@ -137,7 +137,14 @@
       }
     ],
     "states": [],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-column-id",
+        "values": [],
+        "description": "On each data column's header cell: the column's id, exactly as given. With a fixed table layout, a width set on it applies to the whole column."
+      }
+    ]
   },
   "accessibility": {
     "role": "table",

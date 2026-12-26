@@ -340,6 +340,36 @@ describe('GhostDataTablePreset virtualization', () => {
     vi.unstubAllGlobals()
   })
 
+  it('publishes the row height, its mode and the measured header height', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: Element) {
+        const height = this.closest('thead') ? 37.5 : ROW_HEIGHT
+        return new DOMRect(0, 0, 100, height)
+      },
+    )
+    const harness = mountPreset()
+    const viewport = harness.viewportElement()
+    // Without a flush: a scroll in the same tick as the mount reads it.
+    await nextTick()
+    expect(
+      viewport?.style.getPropertyValue('--ghost-data-table-header-height'),
+    ).toBe('37.5px')
+    expect(viewport?.dataset['rowHeightMode']).toBe('fixed')
+    // The app's own style stays beside it.
+    expect(viewport?.style.blockSize).toBe('32rem')
+
+    harness.virtualization.value = { rowHeight: 24, rowHeightMode: 'measured' }
+    await settle()
+    expect(
+      viewport?.style.getPropertyValue('--ghost-data-table-row-height'),
+    ).toBe('24px')
+    expect(viewport?.dataset['rowHeightMode']).toBe('measured')
+    expect(
+      viewport?.style.getPropertyValue('--ghost-data-table-header-height'),
+    ).toBe('37.5px')
+  })
+
   it('does not warn in production builds', async () => {
     vi.stubEnv('NODE_ENV', 'production')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)

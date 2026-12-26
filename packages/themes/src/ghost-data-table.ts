@@ -121,8 +121,8 @@ const DataTable = Object.assign(
         },
         toggleAllRowsSelected: (value) =>
           inner.value?.toggleAllRowsSelected(value),
-        toggleRowSelected: (id, value) =>
-          inner.value?.toggleRowSelected(id, value),
+        toggleRowSelected: (id, value, options) =>
+          inner.value?.toggleRowSelected(id, value, options),
         toggleRowExpanded: (id, value) =>
           inner.value?.toggleRowExpanded(id, value),
         resetRowSelection: () => inner.value?.resetRowSelection(),

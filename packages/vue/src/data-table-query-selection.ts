@@ -250,6 +250,16 @@ function formatCount(count: number): string {
   return new Intl.NumberFormat().format(count)
 }
 
+/** Default `messages.rangeSelected` (English) of the preset. */
+export function defaultRangeSelectedMessage(
+  count: number,
+  selected: boolean,
+): string {
+  return selected
+    ? `${formatCount(count)} more rows selected`
+    : `${formatCount(count)} rows cleared`
+}
+
 /**
  * Default `selectionAnnouncementLabel` (English). Matches the worked trace in
  * the spec: "25 rows selected. All 2,300 matching rows can be selected.",
