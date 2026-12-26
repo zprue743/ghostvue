@@ -21,7 +21,8 @@ focus-ring tokens. Panels slide and fade in with `@starting-style`.
 
 `GhostDrawer` defaults to `side="end"` and modal behavior. `Tab` loops inside
 the open panel while the background is inert. `Escape` dismisses the drawer
-and returns focus to **Inspect order**.
+and returns focus to **Inspect order**. In a low window only the order details
+scroll, so the title and the buttons stay in view.
 
 ## Sides and writing direction
 
@@ -35,6 +36,32 @@ The theme maps `data-side` + `data-dir` to physical `left` / `right` edges.
 `top` and `bottom` open as full-width sheets. Set `side` on `GhostDrawer`, or
 override it on `GhostDrawerContent`. Every part reports the effective side in
 `data-side`.
+
+## Scrolling body and footer
+
+`data-part="body"` on a direct child of the themed `GhostDrawerContent` makes that
+element scroll while the rest stays in view, and `data-part="footer"` lines up the
+buttons. A `start` or `end` drawer always fills the window, so its footer sits at
+the bottom edge also when the body is short.
+
+```vue
+<GhostDrawerContent>
+  <GhostDrawerTitle>Order #4182</GhostDrawerTitle>
+  <div data-part="body" role="region" aria-label="Order details" tabindex="0">
+    <!-- text -->
+  </div>
+  <div data-part="footer">
+    <GhostDrawerClose :as="GhostButton" variant="soft" tone="neutral">
+      Close
+    </GhostDrawerClose>
+  </div>
+</GhostDrawerContent>
+```
+
+Every body needs a role and a name, and one that holds only text needs
+`tabindex="0"`. See
+[the dialog guide](./dialog.md#scrolling-body-and-footer) for forms and for what
+happens in a low window.
 
 ## Non-modal drawers
 

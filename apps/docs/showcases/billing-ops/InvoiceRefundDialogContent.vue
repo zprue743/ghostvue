@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useId } from 'vue'
 import {
   GhostButton,
   GhostDialogClose,
@@ -24,6 +25,7 @@ defineProps<{
   returnFocus?: (() => HTMLElement | null) | undefined
 }>()
 const emit = defineEmits<{ confirm: [] }>()
+const formId = useId()
 const reason = defineModel<string>('reason', { required: true })
 </script>
 
@@ -35,21 +37,30 @@ const reason = defineModel<string>('reason', { required: true })
       Refund {{ formatAmount(invoice.amountCents) }} to
       {{ invoice.customer }} in this demo.
     </GhostDialogDescription>
-    <form @submit.prevent="emit('confirm')">
+    <form
+      :id="formId"
+      data-part="body"
+      aria-label="Refund details"
+      @submit.prevent="emit('confirm')"
+    >
       <GhostField>
         <GhostFieldLabel>Refund reason</GhostFieldLabel>
         <GhostFieldControl v-slot="field">
           <GhostTextarea v-bind="field" v-model="reason" :rows="3" required />
         </GhostFieldControl>
       </GhostField>
-      <div class="billing-refund__actions">
-        <GhostDialogClose :as="GhostButton" variant="ghost"
-          >Cancel</GhostDialogClose
-        >
-        <GhostButton type="submit" tone="danger" :disabled="!reason.trim()"
-          >Confirm refund</GhostButton
-        >
-      </div>
     </form>
+    <div data-part="footer">
+      <GhostDialogClose :as="GhostButton" variant="ghost"
+        >Cancel</GhostDialogClose
+      >
+      <GhostButton
+        type="submit"
+        :form="formId"
+        tone="danger"
+        :disabled="!reason.trim()"
+        >Confirm refund</GhostButton
+      >
+    </div>
   </GhostDialogContent>
 </template>

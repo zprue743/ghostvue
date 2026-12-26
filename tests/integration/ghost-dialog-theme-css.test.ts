@@ -51,7 +51,8 @@ describe('GhostDialog theme CSS tokens', () => {
     // Exit motion is a transition on [data-state='closed'] (see
     // overlay-exit-theme-css.test.ts); keyframe animations stay out.
     expect(stripComments(css)).not.toMatch(/\banimation\b/)
-    expect(findHardcodedVisuals(css)).toEqual([])
+    // The window height and the body height of the scrolling body layout.
+    expect(findHardcodedVisuals(css)).toEqual(['30rem', '6rem'])
   })
 
   it('centers with physical offsets so the translate() matches in RTL', async () => {

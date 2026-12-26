@@ -11,9 +11,10 @@ afterEach(() => {
 /**
  * jsdom has no layout, so the boxes are computed from `scrollTop` the way a
  * browser would paint them: a 100px tall scroller of 20px rows, `border` wide
- * edges, and the whole surface painted at `scale`.
+ * edges, and the whole surface painted at `scale`. `fraction` is the part of a
+ * pixel that `offsetHeight` and `clientHeight` round away.
  */
-function list({ scale = 1, border = 0 } = {}) {
+function list({ scale = 1, border = 0, fraction = 0 } = {}) {
   const page = document.createElement('div')
   const container = document.createElement('div')
   const listbox = document.createElement('div')
@@ -33,7 +34,7 @@ function list({ scale = 1, border = 0 } = {}) {
     offsetHeight: 100 + 2 * border,
     scrollHeight: 50 * ROW,
     getBoundingClientRect: () =>
-      new DOMRect(0, top, 100, (100 + 2 * border) * scale),
+      new DOMRect(0, top, 100, (100 + 2 * border + fraction) * scale),
   })
   // Taller than the page's own box, so a careless walk would scroll the page.
   define(page, { clientHeight: 300, scrollHeight: 2000 })
@@ -84,6 +85,12 @@ describe('revealInContainer', () => {
     expect(container.scrollTop).toBe(6 * ROW - 100)
     revealInContainer(row(0), container, 'nearest')
     expect(container.scrollTop).toBe(0)
+  })
+
+  it('does not take a rounded height for a scale', () => {
+    const { container, row } = list({ fraction: 0.4 })
+    revealInContainer(row(49), container, 'nearest')
+    expect(container.scrollTop).toBe(50 * ROW - 100)
   })
 
   it('treats a fraction of a pixel as shown and scrolls whole pixels past it', () => {

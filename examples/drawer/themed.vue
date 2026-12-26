@@ -44,26 +44,34 @@ function issueRefund(): void {
               Shipped to Lisbon on November 12. Two items, paid by card.
             </GhostDrawerDescription>
 
-            <dl class="order-details">
-              <div class="order-details__row">
-                <dt>Destination</dt>
-                <dd>Lisbon, PT</dd>
-              </div>
-              <div class="order-details__row">
-                <dt>Carrier</dt>
-                <dd>EuroParcel Express</dd>
-              </div>
-              <div class="order-details__row">
-                <dt>Total</dt>
-                <dd>€148.00</dd>
-              </div>
-              <div class="order-details__row">
-                <dt>Status</dt>
-                <dd>{{ refunded ? 'Refunded' : 'Shipped' }}</dd>
-              </div>
-            </dl>
+            <!-- Only text, so the body is a Tab stop and scrolls with the keys. -->
+            <div
+              data-part="body"
+              role="region"
+              aria-label="Order details"
+              tabindex="0"
+            >
+              <dl class="order-details">
+                <div class="order-details__row">
+                  <dt>Destination</dt>
+                  <dd>Lisbon, PT</dd>
+                </div>
+                <div class="order-details__row">
+                  <dt>Carrier</dt>
+                  <dd>EuroParcel Express</dd>
+                </div>
+                <div class="order-details__row">
+                  <dt>Total</dt>
+                  <dd>€148.00</dd>
+                </div>
+                <div class="order-details__row">
+                  <dt>Status</dt>
+                  <dd>{{ refunded ? 'Refunded' : 'Shipped' }}</dd>
+                </div>
+              </dl>
+            </div>
 
-            <div class="drawer-actions">
+            <div data-part="footer">
               <GhostDrawerClose
                 :as="GhostButton"
                 variant="soft"
@@ -127,7 +135,7 @@ function issueRefund(): void {
 .order-details {
   display: grid;
   gap: var(--ghost-space-gap-xs);
-  margin: var(--ghost-space-gap-md) 0;
+  margin: 0;
 }
 
 .order-details__row {
@@ -150,13 +158,5 @@ function issueRefund(): void {
   font-size: var(--ghost-type-size-sm);
   font-weight: var(--ghost-type-weight-medium);
   margin: 0;
-}
-
-.drawer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ghost-space-gap-sm);
-  justify-content: flex-end;
-  margin-block-start: var(--ghost-space-gap-md);
 }
 </style>

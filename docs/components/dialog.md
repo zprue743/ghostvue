@@ -15,8 +15,8 @@ closes; focus returns to **Edit profile**. If a field is invalid, the dialog
 stays open and focus moves to the first field that needs attention. **Cancel**,
 `Escape`, and a backdrop click close without saving and the card stays as it
 was. Focus enters on the first field, the default when no `initialFocus` is
-set. The form keeps a 36rem width, the name row stacks when it gets narrow,
-and on short screens the whole dialog scrolls so the actions stay reachable.
+set. The name row stacks when it gets narrow. When the window is too low for the
+form, only the form scrolls, so the title and **Save changes** stay in view.
 
 While the modal is open, `Tab` stays inside, the background is inert, and body
 scroll is locked. The overlay and surface render through `GhostPortal` by
@@ -35,6 +35,58 @@ Importing from `@ghostvue/themes` loads `default.css`, styling
 `.ghost-dialog-content` with `--ghost-elevation-4-*`, border, hairline width,
 radius, inset padding, typography, and focus-ring `--ghost-*` tokens. Composing
 `:as="GhostButton"` delegates trigger and close styling cleanly.
+
+## Scrolling body and footer
+
+In a long themed dialog, keep the title and the buttons in view with two
+attributes on your own elements. They work on direct children of
+`GhostDialogContent` and [`GhostDrawerContent`](./drawer.md#scrolling-body-and-footer).
+
+- `data-part="body"` takes the free height and scrolls. Everything else in the
+  dialog keeps its size and stays in view.
+- `data-part="footer"` puts buttons in a row at the end that wraps. It also works
+  without a body.
+
+```vue
+<GhostDialogContent>
+  <GhostDialogTitle>Edit profile</GhostDialogTitle>
+  <form
+    id="profile"
+    data-part="body"
+    aria-label="Profile details"
+    @submit.prevent="save"
+  >
+    <!-- fields -->
+  </form>
+  <div data-part="footer">
+    <GhostDialogClose :as="GhostButton" variant="soft" tone="neutral">
+      Cancel
+    </GhostDialogClose>
+    <GhostButton type="submit" form="profile">Save changes</GhostButton>
+  </div>
+</GhostDialogContent>
+```
+
+The footer is outside the form, so the submit button names the form with the
+native `form` attribute. `Enter` in a field still submits.
+
+The body scrolls on its own, so give it a role and a name. A `form` with an
+`aria-label` has both. Any other element needs `role="region"`. A body that holds
+only text also needs `tabindex="0"`, or the keyboard can't scroll it:
+
+```vue
+<div data-part="body" role="region" aria-label="Terms" tabindex="0">
+  <!-- text -->
+</div>
+```
+
+Such a body is a `Tab` stop, so focus starts there when it is the first one. Use
+[`initialFocus`](#ghostdialogcontent) to start at another element.
+
+In a window lower than `30rem`, for example a phone on its side or a page zoomed
+to 400%, the dialog scrolls as a whole. The same happens when a long description
+leaves less than `6rem` for the body. Leave the attributes out when the content
+always fits.
 
 ## Nested dialogs
 
