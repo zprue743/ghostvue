@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDropdownMenuTrigger",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Menu button that opens the menu and positions it.",
   "summary": "Button that opens the menu.",
   "relations": {

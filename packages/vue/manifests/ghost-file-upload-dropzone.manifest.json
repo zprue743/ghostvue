@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostFileUploadDropzone",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Drop target for file drags (div, no role, not a tab stop). A click on a non-interactive area opens the picker as a pointer convenience, unless clickToOpen is false; the trigger stays the keyboard control. Cancels file drags even when disabled so a drop never navigates the page, and installs the shared document drop guard while mounted and enabled.",
   "summary": "Area where people can drop files to add them.",
   "relations": {
@@ -42,7 +42,7 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     }
   ],
   "host": {

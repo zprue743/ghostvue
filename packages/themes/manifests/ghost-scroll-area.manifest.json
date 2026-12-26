@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostScrollArea",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed native scroll container. Adds data-themed, scrollbar containment, and scrollbar clearance (inline-end padding for vertical, block-end for horizontal, both for both) so overlay scrollbars never cover content; behavior matches @ghostvue/vue GhostScrollArea, including stickToBottom, v-model:stuck, and the exposed element and scrollToBottom().",
   "summary": "Styled scroll area whose scrollbars never cover content.",
   "relations": {

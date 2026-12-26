@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostSelectContent",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostSelectContent with the ghost-select-content surface. The list opens under the trigger, lined up with its start edge, and is at least as wide as the trigger.",
   "summary": "Styled popup list of options for the select.",
   "relations": {

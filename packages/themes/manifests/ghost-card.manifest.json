@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostCard",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostCard with elevation-1 chrome and optional interactive spotlight. Sets data-themed on the inner root.",
   "summary": "Styled card with a raised surface and optional hover glow.",
   "relations": {

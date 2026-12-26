@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostInteractiveSurface",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostInteractiveSurface. Same as/effects props; importing it loads the default stylesheet and scopes recipes to this instance. Spotlight tokens come from defineTheme interactivity. Hand-written because the wrapper is a .ts defineComponent.",
   "summary": "Styled surface with a theme-colored pointer glow.",
   "relations": {

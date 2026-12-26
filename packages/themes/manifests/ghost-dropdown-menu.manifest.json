@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostDropdownMenu",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrappers around headless GhostDropdownMenu parts. Importing from @ghostvue/themes loads the default elevation-3 menu surface and item stylesheet.",
   "summary": "Styled dropdown menu.",
   "relations": {
@@ -36,7 +36,7 @@
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for the open state."
     }
   ],
   "events": [],

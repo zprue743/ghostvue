@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostAccordionContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "In-flow panel for one accordion item. Renders a `GhostCollapsibleContent` that is `hidden` while collapsed and labelled by its trigger.",
   "summary": "Panel that shows an accordion section's content when open.",
   "relations": {
