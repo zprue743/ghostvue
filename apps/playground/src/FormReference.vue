@@ -169,12 +169,12 @@ function handleReset(): void {
       <GhostField name="region" required>
         <GhostFieldLabel>Region</GhostFieldLabel>
         <GhostFieldControl v-slot="field">
-          <GhostSelect v-model="values.region">
+          <GhostSelect v-model="values.region" placeholder="Choose region">
             <GhostSelectTrigger
               v-bind="field"
               data-testid="form-region-trigger"
             >
-              <GhostSelectValue placeholder="Choose region" />
+              <GhostSelectValue />
             </GhostSelectTrigger>
             <GhostSelectContent>
               <GhostSelectOption value="us-east">US East</GhostSelectOption>

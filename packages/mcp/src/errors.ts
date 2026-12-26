@@ -58,6 +58,11 @@ export class GhostvueToolError extends Error {
   }
 }
 
+/** Client text repeated in an error, which has a size limit of its own. */
+export function shorten(text: string, length = 100): string {
+  return text.length > length ? `${text.slice(0, length)}…` : text
+}
+
 /** Fixed `INTERNAL` message: unexpected errors may carry paths or stacks. */
 export function internalErrorMessage(tool: string): string {
   return `Unexpected internal error in ${tool}. See the server's stderr log for details.`
