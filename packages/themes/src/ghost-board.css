@@ -158,6 +158,103 @@
       font-weight: var(--ghost-type-weight-regular);
     }
 
+    /*
+     * With `collapsedColumns`, the heading shares its row with the toggle. The
+     * pseudo-element is the sticky background of that row, because the toggle
+     * is smaller than the row and cards would show above and below it.
+     */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column']:has(> [data-part='column-toggle'])) {
+      column-gap: var(--ghost-space-gap-sm);
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column']:has(> [data-part='column-toggle']))
+      > :where(*) {
+      grid-column: 1 / -1;
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where(
+        [data-part='column']:has(> [data-part='column-toggle'])
+      )::before {
+      background-color: var(--ghost-surface-muted-bg);
+      content: '';
+      grid-area: 1 / 1 / 2 / -1;
+      inset-block-start: 0;
+      position: sticky;
+      z-index: 1;
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column']:has(> [data-part='column-toggle']))
+      > :where([data-part='column-heading']) {
+      /* Centers the text on the toggle, which sets the height of the row. */
+      align-content: center;
+      grid-area: 1 / 1;
+      padding-block: var(--ghost-space-inset-2xs);
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='column-toggle']) {
+      align-self: start;
+      grid-area: 1 / 2;
+      inset-block-start: var(--ghost-space-inset-2xs);
+      margin-block: var(--ghost-space-inset-2xs);
+      position: sticky;
+      z-index: 1;
+    }
+
+    /*
+     * A collapsed column is as wide as its heading, with the count and the
+     * toggle below the title. Tracks of the region's grid share one size, so
+     * the columns become flex items of the same minimum width meanwhile.
+     */
+    & > :where([data-part='region']:has(> [data-collapsed])) {
+      display: flex;
+    }
+
+    &
+      > :where([data-part='region']:has(> [data-collapsed]))
+      > :where([data-part='column']) {
+      flex: 1 0 var(--_ghost-board-column);
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'][data-collapsed]) {
+      flex: none;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      max-inline-size: var(--_ghost-board-column);
+      row-gap: 0;
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'][data-collapsed])
+      > :where([data-part='column-heading']) {
+      align-items: start;
+      flex-direction: column;
+      padding-block: var(--ghost-space-inset-sm) var(--ghost-space-inset-xs);
+    }
+
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'][data-collapsed])
+      > :where([data-part='column-toggle']) {
+      grid-area: 2 / 1;
+      /* Scrolls under the sticky heading, whose height only layout knows. */
+      position: static;
+    }
+
     &
       > :where([data-part='region'])
       > :where([data-part='column'])
@@ -268,12 +365,17 @@
     }
 
     /*
-     * Move to… repeats on every card, so it takes the neutral outline look
-     * (the tokens of a themed outline GhostButton) instead of the solid
-     * default and never outweighs the page's primary action. Set only
+     * Move to… repeats on every card and the toggle on every column, so they
+     * take the neutral outline look (the tokens of a themed outline
+     * GhostButton) instead of the solid default and never outweigh the page's
+     * primary action. Set only
      * through the button recipe's inputs: hover, focus, disabled and forced
      * colors stay the button recipe's, and a consumer rule still wins.
      */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='column-toggle']),
     &
       > :where([data-part='region'])
       > :where([data-part='column'])
@@ -392,6 +494,13 @@
       border-color: var(--_ghost-board-drop-color);
       border-style: solid;
       color: var(--ghost-text-default);
+    }
+
+    /* Nor has a collapsed column: the frame of the column itself does. */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'][data-collapsed][data-drop-end]) {
+      border-color: var(--_ghost-board-drop-color);
     }
 
     /*

@@ -31,7 +31,13 @@ const cards: BoardCard[] = [
 
 const requestMove = (): BoardMoveOutcome => ({ status: 'accepted' })
 
-const board = (pointerDrag?: boolean) =>
+const board = (
+  pointerDrag?: boolean,
+  collapse: {
+    collapsedColumns?: readonly string[]
+    defaultCollapsedColumns?: readonly string[]
+  } = {},
+) =>
   defineComponent({
     setup() {
       return () =>
@@ -44,6 +50,7 @@ const board = (pointerDrag?: boolean) =>
             requestMove,
             headingLevel: 2,
             ...(pointerDrag === undefined ? {} : { pointerDrag }),
+            ...collapse,
           }),
         ])
     },
@@ -73,6 +80,41 @@ describe('GhostBoard SSR hydration', () => {
         expect(document.querySelector('[data-board-part="dialog"]')).toBeNull()
       },
     })
+  })
+
+  it('renders the same collapsed and expanded columns on the server and the client', async () => {
+    for (const prop of [
+      'collapsedColumns',
+      'defaultCollapsedColumns',
+    ] as const) {
+      for (const [ids, collapsed] of [
+        [['todo', 'gone'], ['todo']],
+        [['gone'], []],
+        [[], []],
+      ] as const) {
+        await expectSsrHydration(board(undefined, { [prop]: ids }), {
+          assertServerHtml: (html) => {
+            expect(html.match(/data-part="column-toggle"/g)).toHaveLength(3)
+            expect(html.match(/data-collapsed/g) ?? []).toHaveLength(
+              collapsed.length,
+            )
+            expect(html.includes('data-card-id="login"')).toBe(
+              collapsed.length === 0,
+            )
+            expect(html).toContain('data-card-id="crash"')
+          },
+          assertHydrated: (container) => {
+            expect(document.activeElement).toBe(document.body)
+            expect(
+              Array.from(
+                container.querySelectorAll('[data-collapsed]'),
+                (column) => column.getAttribute('data-column-id'),
+              ),
+            ).toEqual(collapsed)
+          },
+        })
+      }
+    }
   })
 
   it('renders only the behavioral styles of movable cards with pointerDrag, and no drag state', async () => {

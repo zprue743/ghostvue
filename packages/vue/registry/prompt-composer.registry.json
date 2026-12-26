@@ -42,6 +42,12 @@
       "layer": "themed"
     },
     {
+      "id": "prompt-composer/mentions",
+      "title": "Mentions and commands",
+      "description": "Name a document with @ or run a command with /, next to attachments and a model menu. The sent message lists what was chosen.",
+      "layer": "themed"
+    },
+    {
       "id": "prompt-composer/failed-draft",
       "title": "Restore a failed draft",
       "description": "A request fails. The draft comes back if the field is still empty, and the log offers Retry if it is not.",
