@@ -19,7 +19,10 @@ import {
 const entry = (name: string): string =>
   resolve(`packages/${name}/src/.registries/public-api.generated.ts`)
 
-function rewrite(code: string): string | null {
+function rewrite(
+  code: string,
+  packageOf?: (path: string) => string,
+): string | null {
   const packages = new Map([
     [
       '@ghostvue/vue',
@@ -41,6 +44,7 @@ function rewrite(code: string): string | null {
     packages,
     (source) =>
       parseSync('module.js', source).program as unknown as ParsedModule,
+    packageOf,
   )
 }
 
@@ -78,6 +82,20 @@ describe('direct package imports in the docs build', () => {
     expect(rewrite("export { GhostTag } from '@ghostvue/vue'")).toBe(
       'export { default as GhostTag } from "/pkg/src/GhostTag.vue";',
     )
+  })
+
+  it('keeps the line numbers of the code after an import', () => {
+    const code =
+      "import {\n  GhostTag,\n  useTag,\n} from '@ghostvue/vue'\nuseTag(GhostTag)"
+    expect(rewrite(code)?.split('\n').indexOf('useTag(GhostTag)')).toBe(4)
+  })
+
+  it('follows an entry imported by its path', () => {
+    expect(
+      rewrite("import { GhostTag } from '../src/index'", (path) =>
+        path === '../src/index' ? '@ghostvue/vue' : path,
+      ),
+    ).toBe('import { default as GhostTag } from "/pkg/src/GhostTag.vue";')
   })
 
   it('leaves alone what it cannot follow', () => {

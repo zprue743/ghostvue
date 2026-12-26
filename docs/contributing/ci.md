@@ -166,6 +166,12 @@ The `changes` job classifies pull request diffs via
   all others. CI has no earlier timings, so Vitest starts large files first, and
   a small file that takes long would start last and hold up the whole job. Add a
   small test file there when it takes about 15 seconds or more in CI.
+- Every test file starts with an empty module graph, so what it imports is
+  loaded again for that file. `tests/direct-entry-imports.ts` makes a named
+  import from `@ghostvue/vue` or `@ghostvue/themes`, or from their `src/index`,
+  load only the files behind those names. `import * as` loads every component,
+  so use it only in a test that looks at all of them. Start a test that needs no
+  DOM with `/** @vitest-environment node */`, which saves starting jsdom.
 - `tests/integration/new-component.test.ts` scaffolds a default component and a
   `--headless-only` component into one copy of the repository. By default it
   runs targeted verification over the files both scaffolds touch; CI runs it

@@ -66,13 +66,26 @@ function toResult(payload: Record<string, unknown>) {
   }
 }
 
+const answers = new Map<string, ReturnType<CallMcpTool>>()
+
+/**
+ * The same answers, asked for once. The tests that break one answer repeat
+ * every request, and nothing they check depends on asking again.
+ */
+const recall: CallMcpTool = (name, args) => {
+  const request = JSON.stringify([name, args])
+  const answer = answers.get(request) ?? call(name, args)
+  answers.set(request, answer)
+  return answer
+}
+
 /** The real server, with one answer changed on its way out. */
 function changing(
   applies: (name: string, args: Record<string, unknown>) => boolean,
   change: (payload: Record<string, unknown>) => Record<string, unknown>,
 ): CallMcpTool {
   return async (name, args) => {
-    const result = await call(name, args)
+    const result = await recall(name, args)
     return applies(name, args) && result.structuredContent
       ? toResult(change(result.structuredContent))
       : result
@@ -81,7 +94,7 @@ function changing(
 
 describe('checkResponseLimits', () => {
   it('finds every answer within its limit', async () => {
-    const { problems, measured } = await checkResponseLimits(call, limits, {
+    const { problems, measured } = await checkResponseLimits(recall, limits, {
       tools: bundle.tools.map(({ descriptor }) => descriptor),
       docsLinks,
     })
@@ -121,7 +134,7 @@ describe('checkResponseLimits', () => {
   it('measures the whole result with its text block', async () => {
     const { problems } = await checkResponseLimits(
       async (name, args) => {
-        const result = await call(name, args)
+        const result = await recall(name, args)
         return args['component'] === 'GhostSelect'
           ? Object.assign({}, result, { _meta: { note: 'x'.repeat(9300) } })
           : result
@@ -140,7 +153,7 @@ describe('checkResponseLimits', () => {
   it('reports text that is not the structured result', async () => {
     const { problems } = await checkResponseLimits(
       async (name, args) => {
-        const result = await call(name, args)
+        const result = await recall(name, args)
         return args['component'] === 'GhostSelect'
           ? { ...result, content: [{ type: 'text', text: '3 examples.' }] }
           : result
@@ -162,7 +175,7 @@ describe('checkResponseLimits', () => {
   }, 60_000)
 
   it('names a tool that takes too much of the tool list', async () => {
-    const { problems } = await checkResponseLimits(call, limits, {
+    const { problems } = await checkResponseLimits(recall, limits, {
       ...few,
       tools: [{ name: `chatty${'x'.repeat(1800)}` }],
     })
@@ -176,7 +189,7 @@ describe('checkResponseLimits', () => {
 
   it('fails for a limit without a measurement', async () => {
     const { problems } = await checkResponseLimits(
-      call,
+      recall,
       {
         ...limits,
         responses: { ...limits.responses, 'get_nothing page': 10 },
