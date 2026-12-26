@@ -392,37 +392,72 @@ version, a plain `npm install` after editing `package.json` can leave
 
 ### npm credentials
 
-Configure [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
-for each of the six npm packages. Select GitHub Actions and enter
-`zprue743`, `ghostvue`, workflow filename `release-publish.yml`, and
-environment `npm-release`. Allow publishing and wait until the next release
-is ready to configure it. npm requires the first successful publish within
-two days of registration.
+Each of the six npm packages uses
+[npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) with GitHub
+Actions: repository `zprue743/ghostvue`, workflow filename `release-publish.yml`,
+environment `npm-release`, and direct publishing (`npm publish`) allowed. npm does
+not check these values when you save them, so a typing error shows up only when
+the publish job runs.
+
+A new configuration expires after 48 hours unless a release publishes with it
+([npm change of October 2, 2026](https://github.blog/changelog/2026-10-02-unvalidated-npm-trusted-publishing-configurations-now-expire/)).
+Create it on the day of the release. Once a release has used it, it stays valid.
 
 The protected publish job has OIDC permission. It can also use a short-lived
-granular `NPM_TOKEN` environment secret during the transition, while npm permits
-direct publishing with tokens. Scope a temporary token to the six packages,
-enable bypass 2FA, and revoke it after use. Delete its environment secret.
+granular `NPM_TOKEN` environment secret, but only until February 28, 2027, when
+npm [stops direct publishing with tokens that bypass 2FA](https://github.blog/changelog/2026-12-14-npm-ending-bypass-2fa-direct-publishing-feb-28-2027-whats-next-ga/).
+Scope a temporary token to the six packages, enable bypass 2FA, and revoke it
+after use. Delete its environment secret.
 
 #### First publication of `@ghostvue/core` {#first-core-publication}
 
 `@ghostvue/vue` depends on `@ghostvue/core`, so the `0.9.0` release cannot go
-out without it, and the name is not on npm yet. Before that release, a
-maintainer who owns the `@ghostvue` scope sets up trusted publishing for the
-new name, or adds it to the temporary token. The publish job uploads
-`@ghostvue/core` first, so a missing permission stops the job before any other
-package changes.
+out without it, and the name is not on npm yet. npm accepts a trusted publisher
+only for a [package that already exists](https://docs.npmjs.com/cli/v11/commands/npm-trust/),
+so the owner of the `@ghostvue` scope creates the name first. Do this once the
+version pull request is merged and its **Release dry run** has passed, on a
+computer that is signed in to npm with 2FA and has npm 11.15 or later:
+
+1. Publish an empty placeholder from a new folder outside this repository:
+
+   ```bash
+   mkdir ghostvue-core-placeholder && cd ghostvue-core-placeholder
+   echo '{"name":"@ghostvue/core","version":"0.0.0","description":"Placeholder. Use 0.9.0 or later.","license":"MIT"}' > package.json
+   npm publish --access public
+   ```
+
+2. Add the trusted publisher, then check it:
+
+   ```bash
+   npm trust github @ghostvue/core --file release-publish.yml --repo zprue743/ghostvue --env npm-release --allow-publish
+   npm trust list @ghostvue/core
+   ```
+
+3. [Publish the approved version](#publish-an-approved-version) within 48 hours.
+   It moves `latest` from the placeholder to `0.9.0`.
+4. Afterwards, mark the placeholder:
+
+   ```bash
+   npm deprecate @ghostvue/core@0.0.0 "Placeholder. Use 0.9.0 or later."
+   ```
+
+The publish job uploads `@ghostvue/core` first, so a missing permission stops the
+job before any other package changes.
 
 ### Recovery
 
 - If only part of the release uploads, rerun the failed publish job in the same
   run to reuse the exact tarballs. The job skips an existing package version
-  only when the registry integrity and provenance match the evidence.
+  only when the registry integrity and provenance match the evidence. npm can
+  take a few minutes to show a new version. If the rerun fails with "cannot
+  publish over the previously published versions", wait and rerun it again.
+- If finishing the release needs a code change, the version cannot be completed,
+  because the new tarballs differ from the ones on npm. Release all six packages
+  as the next patch version instead.
 - If verification or GitHub release creation fails after upload, retry that
   job in the same run. Check an existing tag or draft before retrying if it
   conflicts with the published commit. Record the run and package links in
   the release issue.
-
 - If the docs deployment fails, rerun the failed job or run `publish-latest`
   from [Deploy GhostVue docs](./ci.md#docs-deployment). A retry of an older
   release job skips publishing once npm `latest` has moved on.

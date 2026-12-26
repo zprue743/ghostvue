@@ -48,9 +48,11 @@ program serves MCP and waits for a client.
 ## Command-line lookups
 
 For scripts, and for agents whose host cannot attach an MCP server, each tool
-is also a command that prints its result as JSON and exits:
+is also a command that prints its result as JSON and exits. Install the package in
+your project first:
 
 ```bash
+npm install --save-dev @ghostvue/mcp@0.8.0
 npx ghostvue-mcp get-component GhostSelect --package @ghostvue/themes
 npx ghostvue-mcp get-examples --component select
 npx ghostvue-mcp get-examples --id select/billing-preferences
