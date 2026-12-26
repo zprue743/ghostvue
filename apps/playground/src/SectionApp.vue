@@ -12,7 +12,10 @@ import { defineAsyncComponent, type Component } from 'vue'
 const sections = import.meta.glob<{ default: Component }>('./*Reference.vue')
 
 const name = new URLSearchParams(window.location.search).get('name') ?? ''
-const load = sections[`./${name}Reference.vue`]
+// Compared, not used as a key, so the address can only pick a section.
+const load = Object.entries(sections).find(
+  ([file]) => file === `./${name}Reference.vue`,
+)?.[1]
 const Section = load
   ? defineAsyncComponent(async () => (await load()).default)
   : undefined
