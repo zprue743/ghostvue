@@ -21,10 +21,10 @@
     "@ghostvue/vue/resolver": 1300
   },
   "sizes": {
-    "@ghostvue/themes": 204757,
-    "@ghostvue/themes/components": 204757,
-    "@ghostvue/themes/default.css": 43999,
-    "@ghostvue/vue": 256723,
+    "@ghostvue/themes": 206621,
+    "@ghostvue/themes/components": 206621,
+    "@ghostvue/themes/default.css": 44089,
+    "@ghostvue/vue": 257815,
     "@ghostvue/vue/resolver": 1217
   }
 }
