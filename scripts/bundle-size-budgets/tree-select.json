@@ -4,7 +4,7 @@
     "@ghostvue/themes:GhostTreeSelect": 5400,
     "@ghostvue/themes:GhostTreeSelectTrigger": 1800,
     "@ghostvue/vue:GhostTreeSelect": 5300,
-    "@ghostvue/vue:GhostTreeSelectContent": 21700,
+    "@ghostvue/vue:GhostTreeSelectContent": 21800,
     "@ghostvue/vue:GhostTreeSelectTrigger": 1560,
     "@ghostvue/vue:GhostTreeSelectValue": 530
   }

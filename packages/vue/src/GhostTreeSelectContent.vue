@@ -11,7 +11,7 @@ import {
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import { fitAvailableHeight } from './fit-available-height'
-import { getTabbableElements, isFocusable } from './get-tabbable-elements'
+import { getTabbableElements } from './get-tabbable-elements'
 import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
 import { usePortalDirection } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
@@ -34,6 +34,10 @@ import GhostPortal from './GhostPortal.vue'
 import GhostTree from './GhostTree.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { isImeComposing } from './is-ime-composing'
+import {
+  hasFocusableAncestor,
+  keepFocusAfterPress,
+} from './outside-press-focus'
 import { useContentPartId } from './registration-owner'
 import { revealInContainer } from './reveal-in-container'
 import TreeSelectRows from './TreeSelectRows.vue'
@@ -151,17 +155,6 @@ watch(isOpen, (open) => {
   else openedAtMount.value = false
 })
 
-function hasFocusableAncestor(target: EventTarget | null): boolean {
-  for (
-    let element = target instanceof Element ? target : null;
-    element && element !== document.body;
-    element = element.parentElement
-  ) {
-    if (element instanceof HTMLElement && isFocusable(element)) return true
-  }
-  return false
-}
-
 /** Closes without moving focus, and once only when the parent refuses. */
 function closeAndKeepFocus(): void {
   shouldRestoreFocus.value = false
@@ -179,6 +172,9 @@ useDismissableLayer(surface, {
       closeAndKeepFocus()
     } else {
       context.close()
+      if (reason === 'outside-pointer') {
+        keepFocusAfterPress(() => isOpen.value)
+      }
     }
   },
 })

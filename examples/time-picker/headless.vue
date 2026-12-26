@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef, useId } from 'vue'
+import { shallowRef, useId, useTemplateRef } from 'vue'
 
 import {
   GhostTimePicker,
@@ -11,6 +11,13 @@ import {
 
 const id = useId()
 const wakeUp = shallowRef<Time | null>(new Time(6, 45))
+const input = useTemplateRef<{ focus: () => void }>('input')
+
+// The button turns itself off, so focus moves to the field.
+function turnOff(clear: () => void): void {
+  clear()
+  input.value?.focus()
+}
 </script>
 
 <template>
@@ -23,14 +30,14 @@ const wakeUp = shallowRef<Time | null>(new Time(6, 45))
     >
       <label class="alarm__label" :for="id">Wake me at</label>
       <div class="alarm__control">
-        <GhostTimePickerInput :id="id" class="alarm__input" />
+        <GhostTimePickerInput :id="id" ref="input" class="alarm__input" />
         <GhostTimePickerTrigger class="alarm__trigger" />
       </div>
       <GhostTimePickerContent class="alarm__times" :offset="4" />
       <p v-for="error in errors" :key="error.code" class="alarm__error">
         {{ error.message }}
       </p>
-      <button type="button" :disabled="!value" @click="clear">
+      <button type="button" :disabled="!value" @click="turnOff(clear)">
         Turn the alarm off
       </button>
     </GhostTimePicker>

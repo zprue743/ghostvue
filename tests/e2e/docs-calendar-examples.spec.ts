@@ -151,6 +151,8 @@ async function walkStudioBooking(page: Page, root: Locator) {
     root.locator('[role="gridcell"][aria-selected="true"]'),
   ).toHaveCount(0)
   await expect(request).toBeDisabled()
+  // The button is off now, so focus went on to the calendar.
+  await expect(root.locator('[role="gridcell"]:focus')).toHaveCount(1)
 }
 
 async function walkOfficeLocale(root: Locator) {
