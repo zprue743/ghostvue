@@ -93,7 +93,10 @@
     "reasoning",
     "citation",
     "tool-call",
-    "prompt-composer"
+    "prompt-composer",
+    "sparkline",
+    "bullet-chart",
+    "pie-chart"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",

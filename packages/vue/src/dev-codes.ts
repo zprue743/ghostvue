@@ -1013,6 +1013,61 @@ export const ghostCodes = {
       'Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.',
     relatedDocs: './hotkeys.md#one-handler',
   },
+  // Reserved range GHOST232–GHOST259: Small and single-purpose charts
+  GHOST232: {
+    level: 'warn',
+    title: 'GhostBulletChart ignores part of its data',
+    message: 'GhostBulletChart ignores {issue}.',
+    relatedDocs: './components/bullet-chart.md#data',
+  },
+  GHOST233: {
+    level: 'warn',
+    title: 'GhostBulletChart amount beyond max',
+    message:
+      'The {amount} of GhostBulletChart is above max ({max}), which is the end of its scale, so the bar cannot show it. The table still states it. Raise max, or leave it out so that the scale fits the data. To compare with a limit, pass the limit as target.',
+    relatedDocs: './components/bullet-chart.md#scale',
+  },
+  GHOST234: {
+    level: 'warn',
+    title: 'GhostBulletChart cannot draw a negative segment',
+    message:
+      'GhostBulletChart draws no bar, because segment "{key}" is negative and lengths would no longer add up to the total. Only the first such segment is reported.',
+    relatedDocs: './components/bullet-chart.md#data',
+  },
+  GHOST235: {
+    level: 'warn',
+    title: 'GhostPieChart ignores part of its data',
+    message: 'GhostPieChart ignores {issue}.',
+    relatedDocs: './components/pie-chart.md#data',
+  },
+  GHOST236: {
+    level: 'warn',
+    title: 'GhostPieChart cannot draw a negative slice',
+    message:
+      'GhostPieChart draws no slices and states no shares, because slice "{key}" is negative and cannot be a part of a whole. Only the first such slice is reported. For amounts below 0, use GhostBarChart.',
+    relatedDocs: './components/pie-chart.md#data',
+  },
+  GHOST237: {
+    level: 'warn',
+    title: 'GhostPieChart repeats its patterns',
+    message:
+      'GhostPieChart has {count} slices and six fill patterns, so some slices look alike without color. Group the smallest parts, or use GhostBarChart with one row for each part.',
+    relatedDocs: './components/pie-chart.md#pie-or-bars',
+  },
+  GHOST257: {
+    level: 'warn',
+    title: 'GhostSparkline value is not a finite number',
+    message:
+      'GhostSparkline values[{position}] is {value}, which is not a finite number, so it is treated as missing. Pass null for a missing value. Only the first such value is reported.',
+    relatedDocs: './components/sparkline.md#missing-values',
+  },
+  GHOST258: {
+    level: 'warn',
+    title: 'GhostSparkline valueDomain ignored',
+    message:
+      'GhostSparkline ignores valueDomain [{domain}]: both ends must be finite numbers, and the first must be below the second.',
+    relatedDocs: './components/sparkline.md#compare',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1113,6 +1168,12 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     component: 'Layout and feedback components',
     first: 'GHOST210',
     last: 'GHOST229',
+  },
+  // Sparkline, bullet, pie, scatter, heatmap and combo charts.
+  {
+    component: 'Small and single-purpose charts',
+    first: 'GHOST232',
+    last: 'GHOST259',
   },
 ]
 

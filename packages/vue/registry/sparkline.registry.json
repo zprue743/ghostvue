@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "sparkline",
+  "docs": {
+    "title": "GhostSparkline",
+    "specStatus": "approved",
+    "link": "/components/sparkline",
+    "specLink": "/specs/sparkline",
+    "category": "utilities",
+    "sidebarLabel": "Sparkline"
+  },
+  "vueBarrel": [
+    "export { default as GhostSparkline } from './GhostSparkline.vue'",
+    "export type {\n  GhostSparklineMessages,\n  GhostSparklineProps,\n  GhostSparklineSummary,\n} from './ghost-sparkline'"
+  ],
+  "themes": {
+    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/sparkline#styling)."
+  },
+  "examples": [
+    {
+      "id": "sparkline/tiles",
+      "title": "Trends in tiles",
+      "description": "Three tiles with a current value and its trend over twelve weeks. Reply times have no values for two weeks, so that line has a gap and the summary says how many are missing. No sparkline is a Tab stop.",
+      "layer": "headless"
+    },
+    {
+      "id": "sparkline/table",
+      "title": "A trend column in a table",
+      "description": "One sparkline for each team, all on the same scale so the lines can be compared. Design has gaps, with one value alone drawn as a dot, and its summary says that the latest value is missing.",
+      "layer": "headless"
+    }
+  ]
+}

@@ -157,6 +157,50 @@ const localeAdopters: Record<string, LocaleAdopter> = {
     fallback: '10,000',
     headlessOnly: true,
   },
+  GhostBulletChart: {
+    render: (library, props) =>
+      h(part(library, 'GhostBulletChart'), {
+        label: 'Budget used',
+        segments: [{ key: 'used', label: 'Used', value: 6000 }],
+        max: 10_000,
+        ...props,
+      }),
+    read: bodyText,
+    german: '6.000',
+    french: '6\u202f000',
+    fallback: '6,000',
+    headlessOnly: true,
+  },
+  GhostPieChart: {
+    render: (library, props) =>
+      h(part(library, 'GhostPieChart'), {
+        label: 'Open findings',
+        slices: [
+          { key: 'high', label: 'High', value: 6000 },
+          { key: 'low', label: 'Low', value: 2000 },
+        ],
+        ...props,
+      }),
+    read: bodyText,
+    german: '6.000',
+    french: '6\u202f000',
+    fallback: '6,000',
+    headlessOnly: true,
+  },
+  GhostSparkline: {
+    render: (library, props) =>
+      h(part(library, 'GhostSparkline'), {
+        label: 'Requests',
+        values: [4000, 6000],
+        ...props,
+      }),
+    read: () =>
+      document.querySelector('[role="img"]')?.getAttribute('aria-label'),
+    german: '6.000',
+    french: '6\u202f000',
+    fallback: '6,000',
+    headlessOnly: true,
+  },
   GhostGantt: {
     render: (library, props) =>
       h(part(library, 'GhostGantt'), {

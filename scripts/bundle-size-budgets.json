@@ -1,7 +1,7 @@
 {
   "@ghostvue/shared": 100,
   "@ghostvue/core": 100,
-  "@ghostvue/vue": 260600,
+  "@ghostvue/vue": 264000,
   "@ghostvue/vue/resolver": 1300,
   "@ghostvue/vue:GhostAccordion": 1800,
   "@ghostvue/vue:GhostAccordionContent": 1900,
@@ -426,5 +426,8 @@
   "@ghostvue/vue:GhostTag": 1200,
   "@ghostvue/vue:GhostTagGroup": 1100,
   "@ghostvue/themes:GhostTag": 45900,
-  "@ghostvue/themes/recipes/tag.css": 1400
+  "@ghostvue/themes/recipes/tag.css": 1400,
+  "@ghostvue/vue:GhostSparkline": 1820,
+  "@ghostvue/vue:GhostBulletChart": 3950,
+  "@ghostvue/vue:GhostPieChart": 3450
 }

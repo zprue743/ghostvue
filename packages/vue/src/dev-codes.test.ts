@@ -283,6 +283,15 @@ describe('ghost diagnostic codes', () => {
       // Reserved range GHOST230–GHOST231: useGhostHotkeys
       | 'GHOST230'
       | 'GHOST231'
+      // Reserved range GHOST232–GHOST259: Small and single-purpose charts
+      | 'GHOST232'
+      | 'GHOST233'
+      | 'GHOST234'
+      | 'GHOST235'
+      | 'GHOST236'
+      | 'GHOST237'
+      | 'GHOST257'
+      | 'GHOST258'
     >()
   })
 

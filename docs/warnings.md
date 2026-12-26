@@ -1153,6 +1153,72 @@ Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but the
 
 Related: [./hotkeys.md#one-handler](./hotkeys.md#one-handler)
 
+<!-- Reserved range GHOST232–GHOST259: Small and single-purpose charts -->
+
+## GHOST232
+
+**Warning:** GhostBulletChart ignores part of its data
+
+GhostBulletChart ignores {issue}.
+
+Related: [./components/bullet-chart.md#data](./components/bullet-chart.md#data)
+
+## GHOST233
+
+**Warning:** GhostBulletChart amount beyond max
+
+The {amount} of GhostBulletChart is above max ({max}), which is the end of its scale, so the bar cannot show it. The table still states it. Raise max, or leave it out so that the scale fits the data. To compare with a limit, pass the limit as target.
+
+Related: [./components/bullet-chart.md#scale](./components/bullet-chart.md#scale)
+
+## GHOST234
+
+**Warning:** GhostBulletChart cannot draw a negative segment
+
+GhostBulletChart draws no bar, because segment "{key}" is negative and lengths would no longer add up to the total. Only the first such segment is reported.
+
+Related: [./components/bullet-chart.md#data](./components/bullet-chart.md#data)
+
+## GHOST235
+
+**Warning:** GhostPieChart ignores part of its data
+
+GhostPieChart ignores {issue}.
+
+Related: [./components/pie-chart.md#data](./components/pie-chart.md#data)
+
+## GHOST236
+
+**Warning:** GhostPieChart cannot draw a negative slice
+
+GhostPieChart draws no slices and states no shares, because slice "{key}" is negative and cannot be a part of a whole. Only the first such slice is reported. For amounts below 0, use GhostBarChart.
+
+Related: [./components/pie-chart.md#data](./components/pie-chart.md#data)
+
+## GHOST237
+
+**Warning:** GhostPieChart repeats its patterns
+
+GhostPieChart has {count} slices and six fill patterns, so some slices look alike without color. Group the smallest parts, or use GhostBarChart with one row for each part.
+
+Related: [./components/pie-chart.md#pie-or-bars](./components/pie-chart.md#pie-or-bars)
+
+## GHOST257
+
+**Warning:** GhostSparkline value is not a finite number
+
+GhostSparkline values[{position}] is {value}, which is not a finite number, so it is treated as missing. Pass null for a missing value. Only the first such value is reported.
+
+Related: [./components/sparkline.md#missing-values](./components/sparkline.md#missing-values)
+
+## GHOST258
+
+**Warning:** GhostSparkline valueDomain ignored
+
+GhostSparkline ignores valueDomain [{domain}]: both ends must be finite numbers, and the first must be below the second.
+
+Related: [./components/sparkline.md#compare](./components/sparkline.md#compare)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.
