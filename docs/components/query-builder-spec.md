@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the public API on 2026-12-04, choosing the recommended option for each of Q1–Q7 (Q7: read-only renders static text with no form controls); recorded in PR #768: https://github.com/zprue743/ghostvue/pull/768. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the public API on 2026-12-04, choosing the recommended option for each of Q1–Q7 (Q7: read-only renders static text with no form controls); recorded in PR #768: https://github.com/zprue743/ghostvue/pull/768. Design approval only; not merge approval of any implementation. zprue743 approved the duplicate and move amendment, with what it leaves out, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-query-builder.manifest.json
 sections:
@@ -55,6 +55,11 @@ unresolvedQuestions: []
 > rules on a record's list of labels. All three are implemented, and each is
 > opt-in per field. See the
 > [Query value additions amendment](#query-values-amendment).
+
+> **Amendment (approved 2026-12-27, not implemented):** duplicating and moving
+> conditions and groups through a slot, and what stays out: turning conditions off,
+> collapsing, and adapters. See the
+> [Duplicate and move amendment](#query-item-actions-amendment).
 
 ## Purpose and user problems
 
@@ -2332,3 +2337,182 @@ Resolved 2026-12-25: accepted as written.
 5. **QV5: separate operators for lists.** Not chosen: letting `isAnyOf` accept
    lists, because saved filters would start to match records they do not match
    today.
+
+## Duplicate and move amendment {#query-item-actions-amendment}
+
+> [!NOTE]
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. Not implemented yet. It replaces the non-goal about reordering and [Q4](#open-architectural-questions),
+> and it decides the matching rows of the
+> [ideas left on hold](#query-values-on-hold). The other rows there stay on hold.
+
+### What was considered {#query-item-actions-considered}
+
+| Idea                                                       | Decision                                                                   |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Duplicate a condition or group                             | **Add**, through a slot. See the [contract](#query-item-actions-contract). |
+| Move a condition or group                                  | **Add**, through the same slot, also into another group. No drag.          |
+| A shared link and removable chips                          | **An example.** The guide has the code; nothing is missing in the package. |
+| Filters suggested from plain language                      | **An example.** The existing methods cover it.                             |
+| Turn a condition off, collapse a group                     | [Left out](#query-item-actions-left-out).                                  |
+| Adapters for SQL, Prisma, Drizzle, MongoDB, OData and RSQL | [Left out](#query-adapters-left-out).                                      |
+
+### Problem
+
+A user who needs a second condition like the first one enters all of it again. A
+user who sees that a condition belongs in a group has to remove it and enter it
+again there. An app cannot help: the builder has no place for a button on a
+condition, and `restore` checks a whole filter and drops unapplied editor text.
+
+### Contract {#query-item-actions-contract}
+
+One new slot on `GhostQueryBuilder`, `item-actions`. The builder renders it for
+every condition and nested group, before its Remove button, inside an element with
+`data-part="item-actions"`. Without the slot nothing is rendered and nothing
+changes. The app brings its own buttons or `GhostDropdownMenu`, so the builder
+loads no menu.
+
+```ts
+interface GhostQueryItemActionsSlotProps {
+  kind: 'rule' | 'group'
+  id: string
+  /** From the existing messages, such as `Condition 2` or `Group 2`. */
+  name: string
+  /** Such as `Priority is High`, or `Any condition (OR)` for a group. */
+  summary: string
+  disabled: boolean
+  duplicate(): void
+  canMoveUp: boolean
+  canMoveDown: boolean
+  /** One place up (`-1`) or down (`1`) in its group. */
+  move(by: -1 | 1): void
+  /** Groups the item can move to, in document order, without its own. The name
+   * is the visible heading, such as `Group 2: Any condition (OR)`. */
+  groups: readonly { id: string; name: string }[]
+  /** To the end of that group. */
+  moveTo(groupId: string): void
+}
+```
+
+`useGhostQueryBuilder` gains the two edits behind it:
+
+```ts
+/** Id of the copy, or `null` when nothing was inserted. */
+duplicateNode(nodeId: string): string | null
+/** `index` counts without the moved node. Default: the end. */
+moveNode(nodeId: string, groupId: string, index?: number): boolean
+```
+
+- **Draft only.** Both change the draft and make it `dirty`. The applied filter and
+  the results stay until Apply. Order inside a group never changes the results.
+  Another group can, so that move is an edit like any other.
+- **Duplicate** inserts a copy right after the original. It copies the whole group
+  with fresh ids from `createId`, incomplete and stored values included. Editor text
+  that is not committed yet is not copied. Issues shown on the original show on the
+  copy.
+- **Move** keeps the item's ids and values. Moving to another group rebuilds its
+  editors, so uncommitted editor text is dropped and the last committed value shows.
+- **Refused moves.** A group cannot move into itself or a group inside it. No move
+  may nest deeper than `maxDepth`, unless it leaves the item no deeper than it was.
+  `groups` does not offer such a target, and `moveNode` returns `false` and changes
+  nothing.
+- **An emptied group** stays and reports `group-empty` on Apply. Its NOT turns off,
+  as after removing the last child.
+- **The root group** has no item actions. `duplicateNode` and `moveNode` on it, or on
+  an unknown id, do nothing and warn in development, as `removeNode` does.
+- **Disabled and read-only.** Edits do nothing. The slot gets `disabled: true`, and
+  it is not rendered while `readonly`.
+- **Saved filters** keep their format and `version`.
+
+### Keyboard, focus and announcements {#query-item-actions-accessibility}
+
+The builder handles no key. The app's controls are ordinary Tab stops before Remove,
+and the same buttons serve keyboard, touch and mouse.
+
+- After **duplicate**, focus goes to the first Field control of the copy, as after Add.
+- After a **move**, the button that was used keeps focus, so several moves in a row
+  need no search. When it is gone or disabled, or was an entry of a menu that closed,
+  focus goes to the first focusable element in the moved item's `item-actions`, and
+  without one to the item's Remove button.
+- Both hold with a `GhostDropdownMenu`, which returns focus to its own button when it
+  closes: the builder's target wins.
+- The status region announces each result once. Three messages are new:
+  `announceDuplicated(kind)` ("Condition duplicated."),
+  `announceMoved(kind, position, groupName)` ("Condition moved to position 3 in
+  Group 2: Any condition (OR).", with the numbers after the move) and `rootName` ("Top level"), the root's name in
+  `groups` and announcements.
+- The app names its controls. The guide builds the label of the menu button from `name`
+  and `summary`, such as "Actions for Condition 2: Priority is High".
+
+### Left out {#query-item-actions-left-out}
+
+- **Dragging.** The menu does the same with every input. A drag needs drop targets
+  between nested groups, scrolling and a cancel rule, and would still need the menu
+  for the keyboard. It can be added over `moveNode` later.
+- **Turning a condition off.** If the mark is part of the applied filter, a server
+  that does not know it runs the condition anyway and returns wrong records. If it
+  stays in the draft, a saved filter loses the condition without a word. Neither is
+  safe by default. It needs a new expression version, and a request from an app that
+  is ready to handle it.
+- **Collapsing groups.** It hides conditions and their issues. `maxDepth` keeps
+  filters short, and `readonly` already gives a compact view.
+
+#### Adapters {#query-adapters-left-out}
+
+No adapter for SQL, Prisma, Drizzle, MongoDB, OData or RSQL, in this package or in one
+of its own.
+
+- **They are security code.** Quoting, column maps and escaping decide what a filter
+  may read. Each database version and ORM release can change that, and the app's
+  server has to own it.
+- **They differ exactly where it matters:** missing values under NOT, case, patterns
+  and dates. An adapter that is nearly right returns wrong records without an error.
+- **A translation is short,** because the expression is a small typed tree. The guide
+  has a [worked SQL example](/components/query-builder#server-translation), and
+  `matchQueryExpression` checks its results on the same records.
+
+Reading a query language back into the builder is left out for the same reasons. An app
+stores the expression, not its translation. Look again when an app shares a
+translation that it runs in production.
+
+### Two examples {#query-item-actions-examples}
+
+- **`query-builder/shared-filter`**: applying writes the filter to the address, and a
+  chip in a `GhostTagGroup` for each top-level condition can be removed by keyboard. A
+  damaged link leaves the current filter alone and says so. It uses choices that load
+  later and a relative date, so the round trip covers both.
+- **`query-builder/suggested-filter`**: a stand-in for the app's own model returns a
+  filter for a sentence. `validateQueryExpression` checks it, a read-only builder
+  previews it, and "Use this filter" passes it to `restore`. An unknown field is
+  explained and nothing changes. A late answer to an older sentence is ignored.
+
+The themed saved-filter example gains the `item-actions` menu.
+
+### Size {#query-item-actions-size}
+
+Estimated at 0.6 kB gzip for `GhostQueryBuilder` (59.5 kB today, limit 59.9 kB), so the
+limit has to be raised to about 60.6 kB. Every app with the builder pays it, because
+the edits are part of the component. The recipe stylesheet needs a place for the new
+part, about 0.05 kB. The examples add nothing to a package.
+
+### Invariants and evidence {#query-item-actions-evidence}
+
+| Must hold                                                           | Broken if                                                                 | Evidence                                                                                   |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A copy shares nothing with its original                             | Editing the copy of a nested group changes the original, or an id repeats | Unit test: nested group, stored and incomplete values, a `createId` that repeats           |
+| A move inside a group never changes the results                     | `matchQueryExpression` differs before and after                           | Unit test over generated filters and records                                               |
+| A move to another group is the filter the user sees                 | A condition is lost, doubled or keeps its old place                       | Unit test: every item to every offered group, count and order of all nodes                 |
+| No refused target is offered, and none is accepted                  | A group moves into its own child, or past `maxDepth`                      | Unit test, also for a restored filter that is already too deep                             |
+| The applied filter waits for Apply                                  | `applied` or `revision` changes, or `apply` is emitted                    | Vue test                                                                                   |
+| Focus stays with the item                                           | Focus falls to the page after a menu closes, or after a second move       | Browser (`@cross-browser`): menu and plain buttons, in and between groups, `toBeFocused()` |
+| Each action is announced once                                       | Silence, or the whole filter is read                                      | Browser test of the status region; axe with the menu open and closed                       |
+| Without the slot nothing changes                                    | A new element, Tab stop or text                                           | Existing tests and screenshots, unchanged                                                  |
+| A link round trip keeps the meaning, and a bad link changes nothing | A wrong filter is applied from a cut-off link                             | Browser test of `shared-filter`, with results compared before and after                    |
+| A suggestion never replaces the filter by itself                    | A late or invalid answer changes the draft                                | Browser test of `suggested-filter` with answers out of order                               |
+
+### Compatibility {#query-item-actions-compatibility}
+
+Minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`. New: one slot, two
+methods, three messages, one `data-part` and one exported type. An app that translates
+all messages adds three. The build updates the non-goals, the slots, the composable,
+the messages and the styling hooks above.
