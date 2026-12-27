@@ -55,18 +55,35 @@ menus, and overlays.
 ## In development
 
 0.9.0 works through the
-[product audit](https://github.com/zprue743/ghostvue/issues/1061), in this
-order:
+[product audit](https://github.com/zprue743/ghostvue/issues/1061): fixes first,
+then the additions whose contract a maintainer approved.
+[Upgrade to 0.9.0](./upgrade-to-0-9.md) lists what an app has to change.
 
-- **Fixes first**: the audit's correctness, accessibility, and theme bugs in
-  the components GhostVue already has.
-- **New components and packages** from the audit. Each one starts as a written
-  contract under the [component gate](./contributing/component-gate.md), is
-  built only after a maintainer approves that contract, and ships as
-  experimental.
-
-A candidate in the audit is not a promise for 0.9.0: one that is not approved
-or not ready stays out of the release.
+- **Fixes**: lost or changed values and focus in forms, lists, tables, and
+  overlays, text input in Japanese, Chinese, and Korean, reduced motion, and
+  clearer borders, placeholders, and selected states in the themes.
+- **New components**, almost all experimental: form fields such as the
+  [color picker](./components/color-picker.md),
+  [time picker](./components/time-picker.md),
+  [PIN input](./components/pin-input.md), and
+  [tree select](./components/tree-select.md), more
+  [charts](./components/pie-chart.md), an
+  [alert dialog](./components/alert-dialog.md), a
+  [navigation menu](./components/navigation-menu.md), a
+  [tour](./components/tour.md), parts for AI chat such as the
+  [prompt composer](./components/prompt-composer.md), and a
+  [config provider](./components/config-provider.md) that sets the locale,
+  texts, and router links of a whole app.
+- **Existing components**: column layout in the
+  [DataTable](./components/data-table.md), time scales in the
+  [Gantt chart](./components/gantt.md), and resizing in the
+  [Scheduler](./components/scheduler.md).
+- **New package**: [`@ghostvue/core`](./tooling/core.md), the rules behind the
+  components as plain functions for servers.
+- **Setup and tools**: [auto-import](./auto-imports.md) that loads only the CSS
+  an app uses, an [inspector](./tooling/x-ray.md) and a
+  [Vue DevTools](./tooling/devtools.md) panel, and more checks in the
+  [ESLint plugin](./tooling/eslint-plugin.md).
 
 ## Component implementation history
 

@@ -1,5 +1,64 @@
 # @ghostvue/mcp
 
+## 0.9.0
+
+### Minor Changes
+
+- a89f90f: `list_components` finds a component however its name is written, such as
+  `file upload`, `file-upload` or `GhostFileUpload`, with the best match first. It
+  has one short row per component, which says which packages export it.
+
+  `get_examples` lists a component's examples without source, and accepts
+  `GhostSelect`, `ghost-select` and `select` for the same component. Fetch one
+  example by `id` for its exact `.vue` file, or pass `includeSource: true`.
+
+  The new `get_doc` tool reads one docs page, or one `#section` of it, in parts of
+  at most 8 KB. `search_docs` now leaves out specifications and contributor guides
+  unless you pass `audience: "contributor"` or `"all"`.
+
+  `get_tokens` without a name or prefix lists the prefixes with their token counts,
+  and suggests close prefixes when one has no tokens.
+
+  Every answer repeats its data as text, for hosts that forward only text. The
+  commands print one line of JSON, and `--pretty` indents it. Descriptions and
+  output schemas in the tool list are shorter.
+
+  The tool contract is now `2.0.0`: programs written for `1.0.0` can pass
+  `detail: "full"` to keep the old answers.
+
+- 25cf115: `get_component` answers with a component and all its parts in one request, or with up to ten components when you pass `names`. Props, events and slots are one line each, a themed component includes the headless props it forwards, and the answer has the import to copy and the stylesheets the component needs. `detail: "styling"` adds the styling hooks. Pass `detail: "full"` for the complete manifest, which is the old answer.
+
+### Patch Changes
+
+- b237c56: `GhostBoard` can collapse its columns. With `v-model:collapsedColumns` or `defaultCollapsedColumns`, every column gets a toggle after its heading, and a collapsed column renders only its heading, count and toggle. It stays a destination for Move to… and dragging, nothing expands by itself, and focus that would be on a hidden card goes to the toggle. `messages.columnToggle` and `messages.columnToggleContext` name the toggle. They are new required members of `BoardMessages`: the `messages` prop takes any part of it, but code that builds the whole object has to add them. Without either prop, the markup does not change. The opt-in `recipes/board.css` styles the toggle, makes a collapsed column as narrow as its heading, and shows a drop on its frame. A new `board/columns` example, also served by `get_examples`, collapses columns and changes their order with buttons in the column footer.
+- ebaf293: `GhostBoard` has a `columnFooter` slot. It renders in a new `column-footer` part after the cards of every column, also an empty one, and outside the card list, so the list count stays the card count. Put a quick-add form or a load-more button there: the board creates nothing, keeps focus on footer controls through updates, and a card dropped over a footer goes to the end of that column. Without the slot, the markup does not change. A new `board/quick-add` example, also served by `get_examples`, adds cards from the footer and moves them with the app's own shortcut, and shows a refused add and move that leave the records and focus as they were.
+- 5970d35: Two new examples, also served by `get_examples`. `board/limits` adds a card limit, a move shortcut and moving several cards around `GhostBoard`. `gantt/undo` adds undo and redo around `GhostGantt`. No API changes.
+- a337d00: New example `chat-message/markdown`: a reply in Markdown that arrives in small chunks. Code blocks never show half a fence and copy exactly what was sent, and markup in the reply stays text.
+- f56497d: The tooling guides state the measured size of the server's bundled data (about
+  14 MiB on disk) and of `llms-full.txt` (about 1,100,000 tokens).
+- 173eb5d: New examples for the MCP server and the docs: a combobox that creates options and has a clear button (`combobox/create-option`), chosen people as removable tags (`combobox/removable-choices`), a capped list over 2,000 records (`combobox/capped-list`), a select with a "none" option and a clear button (`select/optional-choice`), and a command palette with nested pages (`command-palette/nested-pages`). The large command palette example now caps two groups and puts their counts in the group labels.
+- 3ab9ee5: `search_docs` and `get_doc` no longer return HTML comments that are notes for the scripts that write parts of a docs page.
+- 4bb724e: `GhostFileUpload` has `addFiles(files)` in its slot and on its template ref. It adds pasted files, a folder or photos through the same checks and announcement as the file picker. The guide shows an example for each, and one for previews that free their memory.
+- 468a598: The File Upload guide has an example that uploads each file on its own, with progress, cancel and retry.
+- b237c56: Two new examples, also served by `get_examples`, for apps that already use a form library. `form/vee-validate` shows VeeValidate errors on `GhostField`, and `form/formkit` turns GhostVue controls into FormKit inputs. Both cover focus after a failed submit, server errors and reset. No API changes.
+- 514f777: The component data in `@ghostvue/vue/manifest.json` and the MCP server now says how each component behaves in a page: which element it renders and where native attributes land, what it submits in a form and what a reset does, which components it needs around it, when it renders in a portal, and which development warnings it can report.
+- 514f777: The component data in `@ghostvue/vue/manifest.json`, `@ghostvue/themes/manifest.json` and the MCP server now says which components belong together, which headless component a themed one wraps, and what every slot receives. Slots with generic bindings, such as the Board card, the Stepper step and the DataTable default slot, used to look empty, and column slots were not listed at all. The new fields are optional, so older component data stays valid.
+
+  A prop typed by a type parameter now shows what it accepts, such as `boolean` for
+  `multiple` on `GhostSelect`, instead of the parameter's name.
+
+- 026d216: `get_examples` and `get_tokens` suggest close ids and token names when the one you ask for does not exist, and the error stays short for a very long value. `get_component` no longer suggests a part that no package exports.
+- e7cdcb1: The setup and agent guides, which `search_docs` also serves, now tell agents to fetch one example by its id, or list descriptions without source when unsure, instead of loading every example for a component. They also say how to check that the server version matches the app.
+- bfc33b9: Two query builder examples, for a person picker and an issue report, now also compile with TypeScript 5.
+
+  The guides name the lowest TypeScript version that works well, the setting that server rendering with Vite needs, and a Content Security Policy for server-rendered pages.
+
+- ebaf293: Add `GhostPromptComposer`, `GhostPromptComposerInput`, `GhostPromptComposerSubmit` and `GhostPromptComposerStop`, a chat input that owns one draft of text and files. It sends each draft once, keeps the next draft while a reply is on its way, and shows Stop as a button of its own. Files can be chosen, dropped or pasted, and the existing file upload parts work inside it. The `prompt-composer/mentions` example, also served by `get_examples`, suggests documents and commands while someone writes.
+- 8247365: The examples that `get_examples` returns no longer rely on a container of the documentation site. 41 examples adapted to their width only there; they now bring their own container and lay out the same in an app.
+- 591a5a3: The package ships a short skill for coding agents, `dist/SKILL.md`: how to set up a theme, look components up and check the result, with a tested form to start from. Copying it into your project is opt-in, and the documented command never replaces a file of yours.
+- 7f5af78: The component data for the themed `GhostSelectContent` now gives its real default placement, `bottom-start`. The MCP `get_component` lookup and the reference pages used to show the headless default, `bottom`.
+- 64faf40: A themed app can import the table parts, `GhostDataTableViewport`, `GhostForm` with `useGhostForm`, and `GhostTooltipProvider` from `@ghostvue/themes`, next to the themed components they belong with. They are the same components as in `@ghostvue/vue`, so existing imports keep working and both can be mixed. In the themed mode of `@ghostvue/nuxt`, these names now come from `@ghostvue/themes`, and the ESLint plugin and the MCP server know the new imports.
+
 ## 0.8.0
 
 ### Minor Changes

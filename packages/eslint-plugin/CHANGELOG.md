@@ -1,5 +1,18 @@
 # @ghostvue/eslint-plugin
 
+## 0.9.0
+
+### Minor Changes
+
+- fc706aa: The rules now offer corrections. A misspelled prop, slot, event, `v-model` or value gets the closest declared name, in the message and as an editor suggestion. A themed prop on a component from `@ghostvue/vue` gets a suggestion that imports the component from `@ghostvue/themes`. `eslint --fix` corrects `loading="false"` to `:loading="false"` and `@keyDown` to `@keydown`; both change what the app does, so look through the result.
+- 5d1b7f7: Four new rules in `configs.recommended`. `ghostvue/no-unknown-events` reports a listener for an event that the component does not emit, such as `@open-change` on `GhostDialog`. `ghostvue/no-invalid-literals` reports a value that the prop does not accept, such as `variant="primary"` or `disabled="false"`. `ghostvue/require-accessible-name` reports an icon-only button without a name and components such as `GhostMeter` without a label. `ghostvue/no-deprecated` warns about deprecated components and props; there are none in this release. Existing apps can get new reports after the update.
+- 25cf115: `ghostvue/no-unknown-props` now checks native attributes against the element that a component renders, so `checked` or `color` on `GhostButton` is reported. A component with a bound `as`, or whose element depends on its props, is still checked loosely. A prop that only the themed component has gets a message that names `@ghostvue/themes`.
+
+### Patch Changes
+
+- fda0f97: Links in lint messages open the page on [ghostvue.dev](https://ghostvue.dev/tooling/eslint-plugin) instead of a file on GitHub. The themed `GhostSelectTrigger` and `GhostComboboxTrigger` show the pointer cursor, like the date picker trigger. A disabled trigger keeps `not-allowed`.
+- 64faf40: A themed app can import the table parts, `GhostDataTableViewport`, `GhostForm` with `useGhostForm`, and `GhostTooltipProvider` from `@ghostvue/themes`, next to the themed components they belong with. They are the same components as in `@ghostvue/vue`, so existing imports keep working and both can be mixed. In the themed mode of `@ghostvue/nuxt`, these names now come from `@ghostvue/themes`, and the ESLint plugin and the MCP server know the new imports.
+
 ## 0.8.0
 
 ### Patch Changes

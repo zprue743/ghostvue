@@ -50,7 +50,7 @@ Windows, a host that spawns `npx` without a shell cannot start it; see
 #### Claude Code
 
 ```bash
-claude mcp add ghostvue -- npx -y -p @ghostvue/mcp@0.8.0 ghostvue-mcp
+claude mcp add ghostvue -- npx -y -p @ghostvue/mcp@0.9.0 ghostvue-mcp
 ```
 
 Add `--scope project` to write the server to `.mcp.json` and share it with
@@ -61,7 +61,7 @@ your team. You can also write `.mcp.json` by hand:
   "mcpServers": {
     "ghostvue": {
       "command": "npx",
-      "args": ["-y", "-p", "@ghostvue/mcp@0.8.0", "ghostvue-mcp"]
+      "args": ["-y", "-p", "@ghostvue/mcp@0.9.0", "ghostvue-mcp"]
     }
   }
 }
@@ -77,7 +77,7 @@ project:
   "mcpServers": {
     "ghostvue": {
       "command": "npx",
-      "args": ["-y", "-p", "@ghostvue/mcp@0.8.0", "ghostvue-mcp"]
+      "args": ["-y", "-p", "@ghostvue/mcp@0.9.0", "ghostvue-mcp"]
     }
   }
 }
@@ -94,7 +94,7 @@ Add to `.vscode/mcp.json` in the workspace. VS Code uses `servers`, not
     "ghostvue": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "-p", "@ghostvue/mcp@0.8.0", "ghostvue-mcp"]
+      "args": ["-y", "-p", "@ghostvue/mcp@0.9.0", "ghostvue-mcp"]
     }
   }
 }
@@ -109,7 +109,7 @@ Add to `~/.codeium/windsurf/mcp_config.json`:
   "mcpServers": {
     "ghostvue": {
       "command": "npx",
-      "args": ["-y", "-p", "@ghostvue/mcp@0.8.0", "ghostvue-mcp"]
+      "args": ["-y", "-p", "@ghostvue/mcp@0.9.0", "ghostvue-mcp"]
     }
   }
 }
@@ -122,7 +122,7 @@ Add to `~/.codex/config.toml`:
 ```toml
 [mcp_servers.ghostvue]
 command = "npx"
-args = ["-y", "-p", "@ghostvue/mcp@0.8.0", "ghostvue-mcp"]
+args = ["-y", "-p", "@ghostvue/mcp@0.9.0", "ghostvue-mcp"]
 ```
 
 #### Claude Desktop
@@ -135,7 +135,7 @@ restart Claude Desktop:
   "mcpServers": {
     "ghostvue": {
       "command": "npx",
-      "args": ["-y", "-p", "@ghostvue/mcp@0.8.0", "ghostvue-mcp"]
+      "args": ["-y", "-p", "@ghostvue/mcp@0.9.0", "ghostvue-mcp"]
     }
   }
 }
@@ -147,7 +147,7 @@ Install the package as a dev dependency so the host does not resolve it on
 every start:
 
 ```bash
-pnpm add -D @ghostvue/mcp@0.8.0
+pnpm add -D @ghostvue/mcp@0.9.0
 ```
 
 Then point the host at the installed bin, for example in `.mcp.json`:
@@ -215,7 +215,7 @@ line. Install it as a dev dependency, at the same version as your GhostVue
 packages, and call it from the project:
 
 ```bash
-pnpm add -D @ghostvue/mcp@0.8.0
+pnpm add -D @ghostvue/mcp@0.9.0
 pnpm exec ghostvue-mcp list-components --query collapsible
 pnpm exec ghostvue-mcp get-component GhostCollapsible --package @ghostvue/themes
 pnpm exec ghostvue-mcp get-examples --id collapsible/release-notes
