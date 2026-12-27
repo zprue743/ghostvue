@@ -2373,7 +2373,9 @@ export function findGanttSlack(
   of working days. A task whose links hold does not move, also when it starts on a day off. One with no
   working day keeps its calendar length.
 - **Slack** counts from the task's finish to the latest finish that keeps `finish` and the current
-  length of all tasks after it. It is negative when the dates already break a link.
+  length of all tasks after it. It is negative when the task
+  already finishes after that. A broken link alone does not make it negative, because there can be room before
+  `finish`. `pushGanttSuccessors` finds broken links: it then returns changes.
 - **Parents.** Only tasks without children move or have slack. A link from a parent uses the
   dates of the tasks below it, whatever the parent's own say. `finish-to-start` works
   both from and to a parent, `start-to-start` to one and `finish-to-finish` from one. The others
@@ -2450,22 +2452,22 @@ const rowWindow = useGhostGanttRowWindow()
 
 Each line is a test the build must bring.
 
-| Invariant                                                             | A violation                                        | Evidence                                                                                               |
-| --------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Without the new props, markup and text do not change                  | Handles or `aria-rowcount` in every chart          | Unit: the existing fixtures before and after                                                           |
-| A handle never moves or resizes a bar, and an edge never draws a link | Both start on a one-day bar                        | Browser: mouse and touch on one-day bars and milestones, each scale, RTL                               |
-| The link's type matches the two ends that were used                   | A drop on the right half says `finish-to-start`    | Unit for all four types; browser: LTR and RTL                                                          |
-| A canceled gesture calls nothing and leaves nothing                   | The dashed line stays                              | Browser: each cancellation, and either task removed                                                    |
-| Everything drawn can be done by keyboard in the example               | No form for a link                                 | Browser: the example's form by keyboard                                                                |
-| Drawn dates and **Edit dates** emit equal requests                    | A drag to the left has its finish before its start | Browser: both directions, both ends of `range`                                                         |
-| A tap or swipe on an empty row emits nothing                          | Scrolling on a phone schedules a task              | Browser: touch                                                                                         |
-| Connectors meet their bars with any columns                           | Lines are off by the width of a column             | Browser: none, one and three columns, narrow, in print                                                 |
-| A hidden Dependencies column still describes the row                  | A screen reader no longer hears what blocks a task | Unit: `aria-describedby`; axe                                                                          |
-| After a push no counted link is broken and no task is earlier         | A lead pulls a task back                           | Unit: random plans with all types, lag, days off and parents; a second push changes nothing            |
-| Slack is exact                                                        | A task slips by its slack and the last date moves  | Unit: random plans, slipping each task by its slack and by one day more                                |
-| Circles end and are reported                                          | The page hangs                                     | Unit: circles of one, two and three, and through a parent                                              |
-| The window follows the shared contract                                | Focus falls to the page                            | The [shared cases](/plans/shared-row-virtualization#contract-evidence) in three engines, with collapse |
-| Charts without a window do not carry its code                         | The size of `GhostGantt` grows by 2 kB             | Its size budget                                                                                        |
+| Invariant                                                             | A violation                                        | Evidence                                                                                                                      |
+| --------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Without the new props, markup and text do not change                  | Handles or `aria-rowcount` in every chart          | Unit: the existing fixtures before and after                                                                                  |
+| A handle never moves or resizes a bar, and an edge never draws a link | Both start on a one-day bar                        | Browser: mouse and touch on one-day bars and milestones, each scale, RTL                                                      |
+| The link's type matches the two ends that were used                   | A drop on the right half says `finish-to-start`    | Unit for all four types; browser: LTR and RTL                                                                                 |
+| A canceled gesture calls nothing and leaves nothing                   | The dashed line stays                              | Browser: each cancellation, and either task removed                                                                           |
+| Everything drawn can be done by keyboard in the example               | No form for a link                                 | Browser: the example's form by keyboard                                                                                       |
+| Drawn dates and **Edit dates** emit equal requests                    | A drag to the left has its finish before its start | Browser: both directions, both ends of `range`                                                                                |
+| A tap or swipe on an empty row emits nothing                          | Scrolling on a phone schedules a task              | Browser: touch                                                                                                                |
+| Connectors meet their bars with any columns                           | Lines are off by the width of a column             | Browser: none, one and three columns, narrow, in print                                                                        |
+| A hidden Dependencies column still describes the row                  | A screen reader no longer hears what blocks a task | Unit: `aria-describedby`; axe                                                                                                 |
+| After a push no counted link is broken and no task is earlier         | A lead pulls a task back                           | Unit: random plans with all types, lag, days off and parents; a second push changes nothing                                   |
+| Slack is exact                                                        | A task slips by its slack and the last date moves  | Unit: random plans after a push, slipping each task by its slack and by one day more; a broken link with room before `finish` |
+| Circles end and are reported                                          | The page hangs                                     | Unit: circles of one, two and three, and through a parent                                                                     |
+| The window follows the shared contract                                | Focus falls to the page                            | The [shared cases](/plans/shared-row-virtualization#contract-evidence) in three engines, with collapse                        |
+| Charts without a window do not carry its code                         | The size of `GhostGantt` grows by 2 kB             | Its size budget                                                                                                               |
 
 Manual screen reader checks of the added columns and of a long chart are planned. None is recorded.
 
