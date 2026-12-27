@@ -1,6 +1,6 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/breadcrumb.css": 900,
+    "@ghostvue/themes/recipes/breadcrumb.css": 800,
     "@ghostvue/themes:GhostBreadcrumb": 1000,
     "@ghostvue/vue:GhostBreadcrumb": 900,
     "@ghostvue/vue:GhostBreadcrumbEllipsis": 15400,

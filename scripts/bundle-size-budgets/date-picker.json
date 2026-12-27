@@ -9,11 +9,5 @@
     "@ghostvue/vue:GhostDatePickerContent": 26800,
     "@ghostvue/vue:GhostDatePickerInput": 1800,
     "@ghostvue/vue:GhostDatePickerTrigger": 5000
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 157,
-    "@ghostvue/themes/components": 157,
-    "@ghostvue/themes/default.css": 390,
-    "@ghostvue/vue": 150
   }
 }

@@ -2,6 +2,6 @@
   "limits": {
     "@ghostvue/themes/recipes/kbd.css": 700,
     "@ghostvue/themes:GhostKbd": 1900,
-    "@ghostvue/vue:GhostKbd": 1500
+    "@ghostvue/vue:GhostKbd": 1400
   }
 }

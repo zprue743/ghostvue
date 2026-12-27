@@ -3,10 +3,5 @@
     "@ghostvue/themes/recipes/tags-input.css": 900,
     "@ghostvue/themes:GhostTagsInput": 4400,
     "@ghostvue/vue:GhostTagsInput": 4200
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 135,
-    "@ghostvue/themes/components": 135,
-    "@ghostvue/vue": 118
   }
 }
