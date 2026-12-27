@@ -53,7 +53,12 @@ defineExpose<GhostInteractiveSurfaceExposed>({
 
 <template>
   <component :is="as" ref="element" v-bind="rootProps">
-    <span data-part="glow" aria-hidden="true" />
+    <!-- Keep the stable hook without taking a grid cell or flex gap when Spotlight is absent. -->
+    <span
+      data-part="glow"
+      aria-hidden="true"
+      :hidden="!active.includes('spotlight')"
+    />
     <!-- Keep real content outside moving and inert artwork, even during live effect changes. -->
     <div v-if="hasFace" data-part="face" aria-hidden="true" inert>
       <div v-if="active.includes('holographic')" data-part="foil" />

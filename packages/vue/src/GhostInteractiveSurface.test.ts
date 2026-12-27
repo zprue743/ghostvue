@@ -56,6 +56,9 @@ describe('GhostInteractiveSurface', () => {
           effects.length ? 'tracking' : 'off',
         )
         expect(wrapper.attributes('data-interactive')).toBe(effects.join(' '))
+        expect(
+          wrapper.get('[data-part="glow"]').element.hasAttribute('hidden'),
+        ).toBe(!effects.includes('spotlight'))
         expect(wrapper.find('[data-part="edge"]').exists()).toBe(
           effects.includes('edge-light'),
         )

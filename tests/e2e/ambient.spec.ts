@@ -133,6 +133,14 @@ test.describe('ambient interactivity', { tag }, () => {
         playground.url,
         'interactive-surface/collection',
       )
+      // A transparent empty grid item still adds a gap before the first label.
+      const glows = preview.locator('[data-part="glow"]')
+      await expect(glows).toHaveCount(4)
+      expect(
+        await glows.evaluateAll((nodes) =>
+          nodes.every((node) => node.getClientRects().length === 0),
+        ),
+      ).toBe(true)
       const lens = preview.locator('[data-part="lens"]')
       const art = preview.locator(
         '[data-part="face"] > [data-part="foreground"]',
