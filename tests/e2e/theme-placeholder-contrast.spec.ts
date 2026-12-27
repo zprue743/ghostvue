@@ -34,6 +34,14 @@ const emptyValues = {
   editable: '.editable [data-part="display"]',
 } as const
 
+/** The same controls with a choice, which must not look like a hint. */
+const chosenValues = {
+  select: '[data-control="chosen-select"] [data-part="value"]',
+  'tree select': '[data-control="chosen-tree-select"] [data-part="value"]',
+  'color picker': '[data-control="chosen-color-picker"] [data-part="value"]',
+  editable: '.chosen-editable [data-part="display"]',
+} as const
+
 /** The painted hint, a value's text in its place, and the fill behind both. */
 async function hintColors(control: Locator, pseudo: '::placeholder' | null) {
   const style = await control.evaluate((element, pseudoElement) => {
@@ -102,6 +110,12 @@ for (const palette of palettes) {
           Object.keys(hints).map((name) => [name, hints['input']]),
         ),
       )
+      for (const [name, selector] of Object.entries(chosenValues)) {
+        const control = form.locator(selector)
+        await expect(control).toHaveText(/\S/)
+        const { hint: painted, value } = await hintColors(control, null)
+        expect.soft(painted, `chosen ${name}`).toBe(value)
+      }
     })
   }
 }
@@ -123,5 +137,9 @@ test('empty fields show the system gray in forced colors', async ({
   for (const [name, selector] of Object.entries(emptyValues)) {
     const { hint } = await hintColors(form.locator(selector), null)
     expect.soft(hint, name).toBe(gray)
+  }
+  for (const [name, selector] of Object.entries(chosenValues)) {
+    const { hint: painted } = await hintColors(form.locator(selector), null)
+    expect.soft(painted, `chosen ${name}`).not.toBe(gray)
   }
 })

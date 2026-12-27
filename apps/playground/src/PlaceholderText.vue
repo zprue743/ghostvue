@@ -116,6 +116,35 @@ const modes = ['light', 'dark'] as const
           />
         </GhostColorPicker>
         <GhostEditable label="Title" placeholder="Untitled" class="editable" />
+        <GhostSelect default-value="Mail" placeholder="Choose a contact">
+          <GhostSelectTrigger aria-label="Reply" data-control="chosen-select">
+            <GhostSelectValue />
+          </GhostSelectTrigger>
+        </GhostSelect>
+        <GhostTreeSelect
+          default-value="docs"
+          :items="[{ value: 'docs', label: 'Docs' }]"
+          placeholder="Choose a category"
+        >
+          <GhostTreeSelectTrigger
+            aria-label="Folder"
+            data-control="chosen-tree-select"
+          >
+            <GhostTreeSelectValue />
+          </GhostTreeSelectTrigger>
+        </GhostTreeSelect>
+        <GhostColorPicker default-value="#be123c">
+          <GhostColorPickerTrigger
+            aria-label="Highlight"
+            data-control="chosen-color-picker"
+          />
+        </GhostColorPicker>
+        <GhostEditable
+          default-value="Release notes"
+          label="Heading"
+          placeholder="Untitled"
+          class="chosen-editable"
+        />
         <GhostEditable
           default-editing
           label="Subtitle"
