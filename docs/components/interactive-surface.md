@@ -42,6 +42,10 @@ Tune the lens with `--ghost-interactive-lens-size`, the pull with
 dimensions as the decorative face springs back. The foreground moves over
 the background, behind your content.
 
+If you [import recipes one by one](../themes/default.md#recipe-imports), add
+`@ghostvue/themes/recipes/interactive-surface.css` for every effect except
+Spotlight, which is in `base.css`. The default stylesheet has all of them.
+
 Gravity Well and Digital Decay are playground experiments. They are absent
 from the published effect list and require no rendering library in your app.
 
