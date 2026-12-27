@@ -1,5 +1,416 @@
 # @ghostvue/vue
 
+## 0.9.0
+
+### Minor Changes
+
+- ebaf293: Add `GhostAlertDialog`, a confirmation that runs its own action: `<GhostAlertDialog title="Delete workspace?" description="This cannot be undone." confirm-label="Delete workspace" :action="deleteWorkspace">`. It waits for the promise your action returns, ignores a second press, and can't be closed by the user meanwhile. When the action fails, the dialog stays open, says so and can be retried. Focus starts on Cancel, and `returnFocus` sends it somewhere useful when the action removed the button that opened the dialog. `GhostDialogContent` with `role="alertdialog"` works as before.
+- 1acd766: Added an `icon` slot to `GhostInlineAlert`. The icon gets its own column, so long text does not wrap under it, and it is hidden from assistive technology. In the themed alert, a button in `actions` with `data-part="close"` now sits in the top corner.
+- ebaf293: New composable `useGhostHotkeys` for application keyboard shortcuts. Pass the same `keys` as to `GhostKbd` and a handler. One key press runs at most one handler: the one closest to focus, never one behind an open dialog. Shortcuts stay silent while someone types, while an input method composes text, and where a menu, list, tree, grid, button or open layer uses the key itself.
+- ebaf293: Add `GhostAvatarGroup`, a short row of overlapping avatars with a count of the rest: `<GhostAvatarGroup aria-label="Project members" :items="members" :max="4" />`. Screen readers get a list with every shown person's full name and "3 more" instead of initials and "+3". Pass `total` when only some of the people are loaded, and use the `item` and `overflow` slots for links or a popover with everyone else. Adding or removing someone keeps the others in place, so their photos don't load again.
+- b237c56: `GhostBarChart` can print values at the ends of its bars and mark targets and ranges.
+
+  - `valueLabels` prints the value of each bar, or the total of each stack, past its end. All labels are left out when one would touch a bar or another label or leave the plot.
+  - `referenceLines` and `referenceBands` take the same entries as in `GhostLineChart`. Lines are drawn over the bars and bands behind them. Both are named in the summary and the table caption, and their labels stand outside the bars.
+
+  If you type a complete `BarChartMessages` object, add `referenceLineSummary` and `referenceBandSummary`. If your stylesheet sets the color of the drawing, set the `stroke` of `reference-line-casing` and `value-label` to your surface color.
+
+- b237c56: `GhostBarChart` can draw series side by side or as shares.
+
+  - `layout="grouped"` draws one bar for each series at each point, from zero. A series keeps its place when a value is zero or missing. `totals` is off by default in this layout.
+  - `layout="percent"` draws one full bar for each point and states values with their share, such as "6 (33%)". The axis runs from 0% to 100%, so `valueDomain` is ignored.
+
+  The default is still `stacked`, and the arrow keys are the same in every layout. The root has the layout in `data-bar-layout`. If you type a complete `BarChartMessages` object, add `valueWithShare` and `valueWithoutShare`. `BarChartReadoutRow` gains `share`, and the context of `messages.summary` gains `layout`.
+
+- b237c56: `GhostBoard` can collapse its columns. With `v-model:collapsedColumns` or `defaultCollapsedColumns`, every column gets a toggle after its heading, and a collapsed column renders only its heading, count and toggle. It stays a destination for Move to… and dragging, nothing expands by itself, and focus that would be on a hidden card goes to the toggle. `messages.columnToggle` and `messages.columnToggleContext` name the toggle. They are new required members of `BoardMessages`: the `messages` prop takes any part of it, but code that builds the whole object has to add them. Without either prop, the markup does not change. The opt-in `recipes/board.css` styles the toggle, makes a collapsed column as narrow as its heading, and shows a drop on its frame. A new `board/columns` example, also served by `get_examples`, collapses columns and changes their order with buttons in the column footer.
+- ebaf293: `GhostBoard` has a `columnFooter` slot. It renders in a new `column-footer` part after the cards of every column, also an empty one, and outside the card list, so the list count stays the card count. Put a quick-add form or a load-more button there: the board creates nothing, keeps focus on footer controls through updates, and a card dropped over a footer goes to the end of that column. Without the slot, the markup does not change. A new `board/quick-add` example, also served by `get_examples`, adds cards from the footer and moves them with the app's own shortcut, and shows a refused add and move that leave the records and focus as they were.
+- 3eb1d92: `GhostBreadcrumbLink` goes through the `resolveLink` of `GhostConfigProvider`, like `GhostLink`. It applies to a link with a plain `href` and no own `as`, also inside `GhostBreadcrumbEllipsis`; `as="a"` keeps one link native. An ancestor is never marked as the current page unless you set `aria-current` on it. Following a link in the ellipsis list now closes the list and returns focus to the ellipsis.
+- 173eb5d: `GhostCalendarMonthSelect` and `GhostCalendarYearSelect` go in the calendar header in place of the heading, so a date many years back is two choices away. Both are native selects, follow `minValue`, `maxValue` and `locale`, and also work inside `GhostDatePickerCalendar`.
+- 173eb5d: `GhostCalendar` has `selection-mode="multiple"` for several single dates, such as days off. Activating a day adds or removes it, and `v-model` holds a sorted `CalendarDate[]`. The slot and `useGhostCalendar` report an array in this mode only. `GhostCalendarSelectionMode` gains `'multiple'`, so an exhaustive `switch` or a `Record` over it needs the new case.
+- 173eb5d: Add `GhostCarousel`, which shows one slide of a set at a time with buttons and native swiping. Slides out of view cannot take focus, the current one is kept by its value when the list changes, and optional autoplay has a pause button and stops as soon as someone uses the carousel.
+- b237c56: `chartToSvg` and `chartToPng` turn a line, bar, combo or scatter chart into an SVG string or a PNG file, for a report or a message.
+
+  - The picture is the chart as it looks now: size, theme and shown series, with an optional title and the legend above it.
+  - The SVG needs nothing from the page: colors and text styles are written into it, and labels are escaped.
+  - Both take the chart's template ref or its root element. An app that does not use them does not download them.
+  - The line chart guide also shows how to write the same numbers as CSV.
+
+- 5382555: `GhostLineChart` and `GhostBarChart` can hide series and can be linked.
+
+  **Hide series.** With `interactiveLegend` the legend becomes a toolbar with a toggle button for each series. A hidden series leaves the drawing, the grid, the readout, the exact values table and the automatic range, and bar totals add up what is shown. The other series keep their colors, markers and patterns. Bind `v-model:hiddenSeries` to own the list of hidden keys, or start from `defaultHiddenSeries`. With every series hidden the plot shows `messages.allHidden`.
+
+  **Link charts.** Charts emit `inspect` when the reader points at or moves to a value, and show the point named by `linkedPoint`. Pass the key from one to the other to compare two units without a second axis.
+
+  A chart that uses none of these keeps its markup. If you type a complete `LineChartMessages` or `BarChartMessages` object, add `hiddenSummary` and `allHidden`. `LineChartReadoutRow` and `BarChartReadoutRow` gain `seriesIndex`, the position in the full series list.
+
+- ebaf293: Add `GhostCitation`, an inline marker such as `[1]` that links to a source and previews its title, description and site on hover and keyboard focus. Every link is named after its source. Only `http:`, `https:`, relative and fragment addresses are linked; anything else, such as `javascript:`, renders as text.
+- b8d75c2: `GhostCodeBlock` gets line numbers, wrapping and keyboard access to a limited height.
+
+  - **Fixed:** a code block whose height is limited with CSS is now a named tab stop when its lines do not fit, so a keyboard user can reach the last one. `data-overflow` and `viewportOverflow` can therefore also be `vertical` or `both`. CSS for `[data-overflow='horizontal']` does not match when both directions overflow.
+  - **New:** `GhostCodeLines` in the default slot shows line numbers from any `startLine`, and marks `highlightedLines` with a tint, a bar and the hidden word "Highlighted". Numbers are never copied. Its `line` slot takes highlighted tokens.
+  - **New:** `wrap` breaks long lines instead of scrolling sideways. The root then has `data-wrap`.
+  - `GhostCodeBlockMessages` has a new required member, `highlighted`. The `messages` prop takes any part of it, so templates do not change. Code that builds the whole object has to add it.
+
+- ae6cb10: `GhostCombobox` (headless and themed) emits a type that follows `multiple`: `string[]` with it, `string | undefined` without it. `v-model` now binds to a `ref<string[]>` under strict templates. `modelValue` and `defaultValue` accept what they did, so a `ref<string | string[] | undefined>` and handlers that take the wide type keep compiling. The new type is `GhostComboboxModelValue<Multiple>`.
+
+  - **Type break:** the headless `GhostCombobox` is now a generic component, so `InstanceType<typeof GhostCombobox>` from `@ghostvue/vue` no longer resolves. Type template refs with `GhostComboboxExposed`, and read props with `Parameters<typeof GhostCombobox>[0]`. `InstanceType` of the themed `GhostCombobox` still works.
+  - In `h()`, pass a type argument to get the narrowed payload, for example `h(GhostCombobox<true>, { multiple: true, … })`.
+  - A form reset no longer emits a `defaultValue` of the wrong shape, such as a string with `multiple`. That default never selected anything; a reset now emits the empty selection the form started with.
+
+- 173eb5d: The themed `GhostComboboxInput` and `GhostComboboxTrigger` accept `size` (`sm`, `md` or `lg`, exported as `GhostComboboxSize`), so a combobox lines up with small and large buttons and inputs. Set it on both parts.
+
+  An open themed combobox list is now at least as wide as its input and lines up with its start edge, instead of being centered at the width of its longest option. Pass `placement="bottom"` to `GhostComboboxContent` to center it again. The unstyled `GhostComboboxContent` keeps its placement and sets `--ghost-combobox-input-width` while open, for your own CSS.
+
+  - **Type break:** `size` on the themed `GhostComboboxInput` no longer sets the native width in characters, so `:size="20"` is a type error. The themed input fills its container, so the native width had no visible effect.
+
+- 78482ce: `GhostConfigProvider` takes `resolveLink`: a function that turns the `href` of every plain `GhostLink` below it into your router's link component, so in-app links no longer need `:as="RouterLink"` one by one. Links with their own `as`, and external, disabled, download and new-tab links keep the native anchor. Nothing changes without a provider.
+
+  The `as` prop of `GhostLink` now defaults to `undefined` and renders `a` last, so code that reads the default from the component's props object sees `undefined`.
+
+- 78482ce: `GhostConfigProvider` takes `messages`, so an application states its translated strings once for every chart, board, code block, combobox, command palette, copy button, date-time picker, diff, file upload, form error summary, gantt, password input, query builder, scheduler, select, slider, tags input and time picker. Strings merge one by one over nested providers, and a component's own `messages` still win.
+- 0257f5d: New `GhostConfigProvider`: set the locale, the writing direction and the portal target once for a part of the application. `provideGhostConfig` does the same from a script, also for a whole application, and `useGhostConfig` reads the merged values.
+
+  - `locale` reaches Calendar, Date picker, Number input, Gantt, Scheduler and both charts.
+  - `portalTo` reaches every overlay, headless and themed, and the toast viewport.
+  - `dir` is used for server markup and for overlays that teleport out of a right-to-left region. Arrow keys still follow the direction on screen.
+
+  A component's own prop always wins, and nothing changes without a provider. The `locale` and `portalTo` props now default to `undefined` and apply `'en-US'` and `'body'` last, so code that reads those defaults from a component's props object sees `undefined`.
+
+- ef56d32: Add `GhostCopyButton`, a button that copies one text and tells everyone whether it worked: `<GhostCopyButton :text="inviteLink">Copy invite link</GhostCopyButton>`. Screen readers announce the result while focus stays on the button, pressing again after a failure retries, and a slow older copy can't overwrite newer feedback. Pass a function as `text` for values that are expensive to build, and use `copySettled` to react to the result. The themed version takes the button's `variant`, `tone`, `size`, `block` and `iconOnly`, and draws a copy, check or cross mark for the current state.
+- e818865: Data grid cells can hold buttons, links, selects, checkboxes and other controls. Set `controls: true` on a column, render the controls in `cell`, and bind the new `controlTabindex` from its context as the `tabindex` of each one. `Enter` or `F2` moves focus into the cell, `Escape` moves it back, and the grid stays one `Tab` stop. `useGhostDataGrid` returns `getControlTabindex` for custom markup. `controlTabindex` is a required member of `DataGridCellContext`, so a test that builds such a context by hand needs to add it.
+- 3f9148d: `GhostDataGrid` and `useGhostDataGrid` take `editOnType`. With it, typing on an editable cell opens the editor with that character in place of the text, and `Delete` or `Backspace` opens an empty editor. `Enter` or `Tab` still proposes the edit and `Escape` still brings the value back. It is off by default. If your app uses single letters as shortcuts on the active row, skip `defaultPrevented` events before you turn it on.
+- 173eb5d: Add `useGhostDataTableColumnLayout`, which lets people hide, show and reorder
+  the columns of a `GhostDataTable`. It keeps a small JSON layout that the app can
+  store, matches a saved layout to columns that were added or removed since, and
+  returns the columns to pass to the renderer. A virtualized
+  `GhostDataTablePreset` now measures its rows again when the columns it shows
+  change.
+- 173eb5d: Add `enableRangeSelection` to `GhostDataTablePreset`. `Shift`+click or `Shift+Space` on a row checkbox then gives every displayed row since the last toggled one the same state, in one update, and a polite live region says how many rows changed. Localize that text with the new `messages` prop, or for the whole application with `messages.dataTablePreset` on `GhostConfigProvider`.
+
+  `toggleRowSelected` on `useGhostDataTable`, the root slot and the template ref, and `toggleSelected` on a slot row, take `{ range: true }` for the same result in your own composition.
+
+- 173eb5d: `GhostDatePicker` has a `commit` slot function for preset buttons such as "Last 7 days". It applies the rules of the calendar, clears typed drafts and closes the dialog, or returns `false` and changes nothing. The themed dialog makes room for buttons above the calendar.
+- 2a1d766: Themed date pickers, time pickers and tags inputs line up with the other controls:
+
+  - `GhostDatePickerInput`, `GhostDatePickerTrigger`, `GhostTimePickerTrigger` and `GhostTagsInput` accept `size` (`sm`, `md` or `lg`), exported as `GhostDatePickerInputSize`, `GhostDatePickerTriggerSize`, `GhostTimePickerTriggerSize` and `GhostTagsInputSize`. Set it on both the input and the trigger of a picker.
+  - `GhostDatePickerInput` accepts `block` to take the width that is left in its container. It never gets narrower than a date.
+  - **Visual change:** a themed `GhostTagsInput` with one row of tags, or none, is now as tall as a `GhostInput`, 36px instead of 48px, and its text has the size of an input's text.
+  - **Type break:** `size` on the themed `GhostDatePickerInput` no longer sets the native width in characters, so `:size="20"` is a type error. The theme sets the width, so the native width had no visible effect. The same goes for a number as `size` on the themed `GhostTagsInput`, whose text input fills the rest of its row.
+
+  `data-elevation` and `data-material` now work on a themed `GhostCard`, as they do on a plain element. Before, the card's own background, border and shadow won. The noise of the `glass` and `grain` materials now follows rounded corners.
+
+  A `data-size` attribute on `GhostTagsInput` is now set on its root instead of its text input.
+
+- 173eb5d: Add `GhostDateTimePicker`, a date field and a time field that hold one value. The parts of `GhostDatePicker` and `GhostTimePicker` work inside it. With `time-zone` the value is a `ZonedDateTime`, without it a `CalendarDateTime`. When clocks go back, `GhostDateTimePickerOccurrence` asks which of the two times is meant, and when they go forward the picker explains that the time does not occur. It never picks one silently. `CalendarDateTime`, `parseDateTime` and `ZonedDateTime` are now exported as values from both packages, and `parseZonedDateTime` also from `@ghostvue/themes`.
+- f244047: New entry point `@ghostvue/vue/devtools`: `connectGhostDevtools(app)` adds a "GhostVue" group to the state of a component in Vue DevTools, with its parts, theme tokens and warnings. It needs `@vue/devtools-api` 8 in the application, and a production build contains none of it. It is experimental in this release.
+- 5b56be6: New function `onGhostDiagnostic` hands development warnings to your code, so a test can fail on them. Each one has its `code`, `level`, `message` and `url`. The console still shows every warning, and in production the function does nothing.
+
+  The link in a console warning now opens the entry on the documentation site, such as `https://ghostvue.dev/warnings#ghost001`, not on GitHub. If a tool of yours looks for the GitHub address in the console text, change it. Match on the code, because the wording of a message can change.
+
+- 7fde6f0: `GhostDiff` can mark changed words and show your content below a line.
+
+  **Changed words.** Render the new `GhostDiffWords` in the `line` slot to mark the words that changed inside a line. The themed diff gives them a stronger tint and an underline.
+
+  **Content below a line.** The new `belowLine` slot adds a row below a line, for example with Accept and Reject for one change, or with comments. Its `hunk` describes the change that ends with that line.
+
+  `GhostDiffLine` gains `counterpart`, the text a changed line is compared with. If you build such objects yourself, for example in a test, add it. A diff that uses none of this renders as before.
+
+- c6f3774: `GhostDrawerContent` gets the three focus props of `GhostDialogContent`. `initialFocus` returns the element to start at, `returnFocus` the element to go to on close, for example after the drawer deleted the row it was opened from, and `focusReady` holds focus back until late content is there. A drawer without them works as before.
+- eb39272: Give the parts and themed versions of `beta` components the same `beta` label as the component they belong to: 202 manifests, for example `GhostSelectTrigger`, `GhostDialogContent`, `GhostToast` and the themed `GhostButton`. From now on a breaking change to one of them comes with migration notes, as for the component itself. Six parts stay `experimental` until an example shows them: `GhostCalendarCell`, `GhostContextMenuGroup`, `GhostMenubarGroup`, `GhostSegmentedControlIndicator`, `GhostSelectGroup` and `GhostSelectLabel`. Their manifests, like all others, also ship in `manifest.json` and through the MCP server. Descriptions that were still generated placeholders, such as those of the breadcrumb, command palette and scroll spy parts, are now written out.
+- ebaf293: Write a labelled `GhostField` in one step: `label`, `description` and `error` are now props, and the new `control` slot prop connects the control without a `GhostFieldControl`. The `labelId` slot prop names a radio group, checkbox group or slider. The parts keep working as before.
+
+  A stray `label`, `description` or `error` attribute on `GhostField` used to land on the root element. It now shows as text in the field.
+
+- ebaf293: Add `GhostFieldset`, a native fieldset with a legend, a hint and a group error that are linked for you. Inside `GhostForm`, `name` shows an issue on an object path, such as `path: ['billing']`, which had nowhere to appear before.
+- 4bb724e: `GhostFileUpload` has `addFiles(files)` in its slot and on its template ref. It adds pasted files, a folder or photos through the same checks and announcement as the file picker. The guide shows an example for each, and one for previews that free their memory.
+- 173eb5d: Add `GhostFloatingActionBar`, a bar of actions for a selection that stays in view while a card grid, file list or board scrolls: `<GhostFloatingActionBar :open="selected.length > 0" label="File actions">`. It announces itself without moving focus, never covers the item that has focus, and returns focus to your list when the selection ends, also after a confirmation dialog or a menu action. For a table, keep using the `#bulkActions` slot of `GhostDataTablePreset`.
+- 173eb5d: Add `GhostFormErrorSummary`, which lists every error of a `GhostForm` after a failed submit, takes focus, and links each entry to its field. A form without a summary still focuses its first invalid control.
+- d92db7b: `GhostForm` and `useGhostForm` add `validateFields(paths, options?)` to check a wizard step in one schema pass. It resolves with `valid`, `invalid` (with the step's issues) or `superseded`, which never means valid. An edit, a blur or `validateField()` during the check makes it wait for that newer check instead of answering for old values, and `{ focusInvalid: true }` moves the focus to the first invalid control of the step only. It is on the composable, the default slot and the template ref, with the new types `GhostFormValidateFieldsResult` and `GhostFormValidateFieldsOptions`. Nothing existing changes.
+- e86bcf9: `schema` is optional on `GhostForm` and `useGhostForm`. A form without one hands over its `values` as `output`, with their type, and lets the browser apply its own rules such as `required`. `novalidate` now defaults to `true` only with a schema.
+- 27df64d: `GhostGantt` shows all four dependency types: `finish-to-start`, `start-to-start`, `finish-to-finish` and `start-to-finish`. The text of each row and the connector name the same two edges. The new `lagDays` on a dependency adds "2 days lag" or "1 day lead" to the text; the chart never checks or moves a date by it.
+
+  `GanttDependencyType` grows from one member to four, so a `switch` or `Record` that must cover every member no longer compiles until you add the others. If you replace the `dependencyBefore` or `dependencyAfter` message, read `dependency.type` before you supply other types. A dependency with an unknown `type` was described as finish-to-start; now it is left out, with a warning in development. Connectors have a `data-type` attribute, and the Gantt recipe draws each type.
+
+- 303d1b6: `GhostGantt` gains three optional props. `portalTo` opens the Edit dates dialog and its calendars in an element you choose, so they keep a nested theme. `defaultSelected` turns on row selection without `v-model:selected`, and the chart keeps it. `taskAttrs`, with the new type `GanttTaskAttrs`, puts a `class` and `data-*` attributes on a task's row for your CSS. Without them, nothing changes.
+- 27df64d: `GhostGantt` can show weeks, months and quarters. Set the new `timeScale` prop (type `GanttTimeScale`) from your own control; the default stays `day`. The bar of the focused row, or the date in the middle, keeps its place when the scale changes. Bars can be dragged by days and weeks; in the month and quarter scales, use Edit dates.
+
+  The root now has a `data-time-scale` attribute, and `messages.quarter` sets the quarter labels. It is a new required member of `GanttMessages`: the `messages` prop takes any part of it, but code that builds the whole object has to add it. The Gantt recipe has a day width for each scale. If you set `--ghost-gantt-day-width`, your width applies at every scale.
+
+- 27df64d: `GhostGantt` shows non-working days, progress and baseline dates.
+
+  - `isNonWorkingDay` answers for one date. The chart shades those days in the day and week scales and counts the working days of each span. Dragging and Edit dates still accept every date.
+  - `progress` (0 to 100) and `baseline` on a task are drawn with its bar.
+  - The row's description starts with the three as text, such as "3 working days. 40% complete. Baseline June 3 to June 4, 2 days." The new `taskDetails` message (context type `GanttTaskDetailsContext`) replaces it.
+
+  The chart now reads `progress` and `baseline` from your task records. If a record already has a field with one of these names, the chart starts to show it: a `progress` of 0.4 reads as "0% complete". A type that extends `GanttTask` with another type for one of them no longer compiles. Rename your field, or map your records before you pass them.
+
+- 173eb5d: `GhostBulletChart` shows one amount against a target, whole or in parts. It is a bullet chart with one segment and a stacked meter with several.
+
+  - One bar with a mark for the target and up to three shaded ranges behind it. A table below has every number and the difference in words, such as "13 remaining" or "3 over".
+  - A missing part is "No data" and marks the total incomplete. It is never drawn or counted as 0.
+  - Pass a capacity as `target`. `max` only ends the scale, and the same `max` makes several charts comparable.
+  - `details="hidden"` keeps the table for assistive technology when your app shows the numbers itself.
+
+- 173eb5d: New component: `GhostColorPicker` is a form field for one color. People pick a named swatch, move sliders or a color area, or type a hex value, and your app always gets the same lowercase hex text. It works fully with the keyboard, submits and resets like a `GhostSelect`, can add an opacity slider with `alpha`, and can stay visible without a trigger.
+- ebaf293: New component: `GhostColorSwatch`, a small chip that shows one color. It takes a CSS color or a custom property name, so it can follow the theme. With an `aria-label` it is announced as a named image. Without one it is hidden from screen readers, for use beside visible text. The themed swatch comes in three sizes and shows a checkerboard behind transparent colors.
+- b237c56: `GhostComboChart` draws bars and lines over the same row of points, such as sales and their plan.
+
+  - With `line-axis` the lines get their own axis for another unit. Both axes include 0, and both zeros are at the same height.
+  - Bars and then lines are one grid with one Tab stop, one readout and one table. Totals add up the bars only.
+  - `formatValue` of each axis puts the unit in every name, readout and table cell.
+  - `kind`, `'bar'` or `'line'`, narrows the series in events, callbacks and slots.
+  - For two units, the guide recommends two linked charts first.
+
+- ebaf293: New component: `GhostEditable` shows a short text, such as a page title, that turns into a text field in place. `Enter` or leaving the field saves, `Escape` restores the text, and focus returns to where it was. With `commitOn="action"` it waits for Save and Cancel buttons instead. `validate` can refuse a draft, and `cancel` reports a draft that was lost, for example because the value changed elsewhere. It fits inside a heading and submits in native forms.
+- b237c56: `GhostHeatmap` shows a number for each pair of two things, such as weekday and hour, as a table of shaded cells.
+
+  - It is a real table with one Tab stop. The arrow keys go to every cell, and each one says its row, its column and its number.
+  - Two to five levels with round ends cover the numbers, and the legend says what each one stands for. `valueDomain` fixes the range, and `thresholds` sets your own levels.
+  - A value that nobody measured has a dashed border and says "No data". It never looks like a 0.
+  - `showValues` off is for many small cells: a line above the grid shows the number of the inspected one.
+  - It takes the `points` and `series` of the other charts. The colors are the heatmap shades of `@ghostvue/themes`.
+
+- 173eb5d: New component: `GhostMention` offers suggestions while someone writes in a text field, such as people after `@`, topics after `#` or commands after `/`. Choosing one replaces only the trigger text at the caret, and one undo restores it. `Enter` does not send a chat message while a suggestion is highlighted, and results that arrive late cannot be chosen by key. The field is a `GhostTextarea`, a `GhostInput` or your own component.
+- 173eb5d: `GhostPieChart` draws one whole split into a few parts, as a donut or a full pie, next to a table that names every part with its value and share.
+
+  - The table is always there. It is the legend, the exact values and the accessible version, and there is nothing to hover or focus.
+  - The total is in the middle of a donut. The `center` slot replaces it.
+  - A missing part is "No data" and marks the total incomplete. Shares never read "0%" for a part that is above 0.
+  - For more than about six parts, or parts of similar size, use `GhostBarChart` in rows.
+
+- ebaf293: New component: `GhostRating` collects a score on a scale of up to ten steps, or shows one, including an average such as 3.5. Each step is a native radio, so arrow keys, forms, `required` and reset work as in a radio group. `clearable` lets people take a score back, and `readonly` turns the control into one named image that still submits. The themed rating draws stars in three sizes, and the `item` slot takes your own mark.
+- b237c56: `GhostScatterChart` places every record by two of its numbers, to show a pattern and the records that break it. With `size-label` a third number sets the area of the mark, which makes it a bubble chart.
+
+  - Left and Right follow the x axis within a group. Up and Down go to the nearest x in another group, and back to the same point.
+  - The readout says how many more points are at the same place, and the arrow keys and the table reach each of them.
+  - `activate` hands back your own record, with its type.
+  - The axes fit the points and need not include 0. `x-domain` and `y-domain` fix them.
+  - Up to 500 points in up to 8 groups.
+
+- 173eb5d: `GhostSparkline` draws a trend at the size of a word, for a tile, a table cell or a sentence.
+
+  - It takes a plain list of numbers. `null` is a missing value: a gap in the line, never a 0.
+  - Its accessible name is a text summary of the first, last, lowest and highest value, and of how many are missing. Change the words with `messages.summary`.
+  - It is not a Tab stop and has no hover. CSS sets its size, and it takes the text color around it.
+  - Pass the same `valueDomain` to several sparklines to compare them.
+
+- 3f0da77: New component: `GhostTag`, a short label with an optional remove button, for applied filters, selected recipients and assigned topics. The button is named after the tag's text, and Enter, Space, Delete and Backspace each ask for one removal, however long the key is held. `GhostTagGroup` puts the tags in a named list and moves keyboard focus to the next tag when the focused one is removed. The themed tag takes the variants and tones of `GhostBadge`.
+- ebaf293: New component: `GhostTransfer` assigns items by moving them between two visible lists, such as available and granted permissions. People mark items with the keys of `GhostListbox` and move them with `Enter` or the Add and Remove buttons. Focus stays in place, a screen reader hears the result, and a filter never moves items it hides. The target values work with `v-model`, native forms and `fieldset disabled`.
+- 173eb5d: New component: `GhostTreeSelect` is a form field for one choice from a hierarchy, such as a category, a folder or a team. The closed field looks and submits like a `GhostSelect`. The open one has a search field and a tree. A search finds items in closed branches and then puts the tree back as it was. Branches can load their children when they are opened, results can come from a server, and `leaf-only` limits the choice to items without children.
+- e0c4cd8: `GhostTooltip` and `GhostHoverCard` take `disabled`. It turns off the tooltip or card and leaves its triggers alone, so buttons still click and links still navigate: `<GhostTooltip :disabled="!collapsed">` for a navigation rail that shows its labels when open. Turning it on closes an open one at once, and focus inside a hover card goes back to its trigger.
+- ebaf293: Add `GhostInputGroup` and `GhostInputGroupText`, which put a prefix, a unit or a button in the same frame as a text input. The input's description lists the texts before the hint and the error, and pressing a text focuses the input. `GhostInput` is unchanged.
+- 59254d5: Add `lazy` to `GhostTabsContent`, `GhostCollapsibleContent` and `GhostAccordionContent`: `<GhostTabsContent value="usage" lazy>`. The panel's content is created when the panel is first selected or opened and kept after that, so a dashboard with a chart on each tab builds only the charts that are looked at. The panel element is always rendered. Without `lazy` nothing changes. The Tabs guide has two new examples: tabs that open and close, and tabs in the address.
+- 5382555: `GhostLineChart` can fill the area between each line and zero with the new `area` prop, and draw steps that hold each value until the next point with `curve="step"`. A missing value leaves the fill empty from top to bottom. Areas of several series overlap and do not add up. Markers, dashes, cells, names, keys and the exact values table are unchanged, and so are charts that use neither prop. `area` draws no fill when a fixed `yDomain` leaves zero out, and development builds warn (GHOST120). The filled shapes have `data-part="area"` and `data-series-index` for styling.
+- 5382555: `GhostLineChart` can draw a horizontal band between two y values with `referenceBands`, such as a normal range, and a vertical line at a point with `referencePoints`, such as an incident: `:reference-bands="[{ from: 100, to: 250, label: 'Normal' }]"` and `:reference-points="[{ pointKey: 'week-5', label: 'Outage' }]"`. They follow the rules of `referenceLines`: behind the series, not in the legend, the keyboard path or the table body, and stated once in the summary and once in the table caption. The automatic y axis covers every band, and a fixed `yDomain` cuts a band to the part inside it. Entries that cannot be used are dropped with a warning (GHOST121).
+
+  `LineChartMessages` has two new members, `referenceBandSummary` and `referencePointSummary`. An app that types a complete `LineChartMessages` object has to add them; a partial `messages` object needs no change. New parts for styling: `reference-band`, `reference-band-label`, `reference-point`, `reference-point-label`, `caption-reference-bands` and `caption-reference-points`. New types: `LineChartReferenceBand`, `LineChartReferenceBandText`, `LineChartReferencePoint` and `LineChartReferencePointText`.
+
+- 5c1f18b: `GhostLineChart` can space points by date or any other number with the new optional `pointPosition` prop: `:point-position="(point) => Date.parse(point.date)"`. Use it for measurements at irregular dates, such as one count per release. Only the drawing changes: keys, labels, order, arrow keys, readout and the exact values table stay the same, and ticks are still the points' own labels. The numbers must be finite and grow from each point to the next. If they do not, the points are evenly spaced, as without the prop, and development builds warn (GHOST119).
+- ebaf293: Select and combobox lists now fade out when they close, like popovers and menus. The value, form data, focus and ARIA still change right away. A combobox list keeps the options it showed while it fades, so it no longer changes length when a choice changes the query. A test that expects a list to be hidden right after it closes must wait for it. Without exit motion in your CSS nothing changes.
+- 20292f6: Dropdown menus, context menus, menubars and submenus now fade out when they close, like popovers. Focus, events and ARIA still change right away, and a closing menu can no longer be clicked. Moving to the next menu in a menubar, or to a sibling submenu, swaps them without a fade. A test that expects a menu to be gone right after it closes must wait for it. Without exit motion in your CSS nothing changes.
+- b237c56: `GhostBreadcrumb`, `GhostDatePicker`, `GhostNavigationShell`, `GhostNumberInput`, `GhostPagination` and `GhostStepper` take `messages` for their built-in names and texts, and `GhostConfigProvider` has a key for each of them. Their single-string props, such as `next-label`, still work and win over the same message. A date picker error that is already on screen now follows a new language.
+- ebaf293: Add `GhostMeter` and `useGhostMeter` for a measurement inside a known range, such as storage used or a battery level: `<GhostMeter :value="47" :max="50" :low="35" :high="45" :optimum="0" aria-labelledby="storage" />`. `low`, `high` and `optimum` work as on the native `<meter>` and pick the color of the themed bar. `valueText` can be a function, so the announced text can say the real number and the level. A value that can't be measured shows an empty track instead of a wrong `0`. Use `GhostProgress` for tasks that finish.
+- b237c56: Add `GhostNavigationMenu`, a row of site links in which some items open a panel with more links. Panels open on hover, click and with the keyboard, the pointer can cross other items on its way to a panel, and links stay links for screen readers. With `orientation="vertical"` it fits a drawer on narrow screens.
+- 3eb1d92: `GhostNavigationShell` takes `defaultOpen`, the initial state of its drawer when `open` is omitted. It opens after the shell mounts in the narrow layout and does nothing in the wide one.
+- ebaf293: Improve `GhostNumberInput`:
+
+  - Set `out-of-range="keep"` to keep a typed number beyond `min` or `max`, so that your form can explain it. The default still commits the nearest bound.
+  - Use the `decrement` and `increment` slots for your own icons in the buttons.
+  - Holding a button repeats the step.
+  - A step no longer moves a value the wrong way. With `max` at 100 and a value of 150, Increase gave 100; now it does nothing, and Decrease gives 100.
+
+- 3eb1d92: `GhostPagination` can show your own icons and can be made of links. The `first`, `previous`, `next` and `last` slots replace the arrow glyphs and keep the accessible names. `getPageHref` takes a page number and returns its address: every control is then a link that opens in a new tab, can be shared and works with Back. Links go through the `resolveLink` of `GhostConfigProvider` where one is set, emit no `update:modelValue`, and mark only the current page. Without these the pager renders the same buttons as before. If your own CSS selects `button` inside the pager, add `a` when you use links.
+- ebaf293: Add `GhostPasswordInput`, a password field with a button that shows and hides the text. The value and the caret stay in place, and the text is hidden again before the form's own `submit` listeners run. `useGhostPasswordInput` gives the same behavior for your own markup.
+- ebaf293: Add `GhostPinInput`, a field for a sign-in code or PIN that is one native input drawn as a row of cells. Pasting `123-456` and phone autofill fill the whole code, and `complete` fires once when the person fills it. `useGhostPinInput` gives the same behavior for your own markup.
+- 1acd766: Added a ring shape for `GhostProgress`. Import `@ghostvue/themes/recipes/progress-ring.css` and set `data-shape="ring"`. `GhostProgress` also has a default slot for text inside such a shape, with `percent`, `value` and `max`, and sets `--ghost-progress-value` on its root for shapes you draw yourself.
+- ebaf293: Add `GhostPromptComposer`, `GhostPromptComposerInput`, `GhostPromptComposerSubmit` and `GhostPromptComposerStop`, a chat input that owns one draft of text and files. It sends each draft once, keeps the next draft while a reply is on its way, and shows Stop as a button of its own. Files can be chosen, dropped or pasted, and the existing file upload parts work inside it. The `prompt-composer/mentions` example, also served by `get_examples`, suggests documents and commands while someone writes.
+- ea644e4: Query builder choice fields accept choices the app loads later. Set `partialOptions: true` on a choice field and `options` may start empty: any non-empty id applies, restores and saves, and its label appears once the app adds the option. Use it with a `GhostCombobox` in the `value` slot to search a long list of people or projects. The server that runs the filter has to check the ids.
+- ea644e4: Query builder conditions can test a list on a record, such as the labels of an issue. Add `includesAny`, `includesAll` or `includesNone` to the `operators` of a choice field, and the builder offers "includes any of", "includes all of" and "includes none of" with a multiple select. `matchQueryExpression` compares them with an array of strings. Schemas that do not list these operators are unchanged.
+- ea644e4: Query builder date fields accept relative dates such as "this week" or "the last 7 days". Add `during` to the `operators` of a date field, and choose the periods with `periods`. The filter stores the period, and the new `resolveQueryPeriod` gives its dates for the day you call today. `matchQueryExpression` needs the new `resolvePeriod` option to match such a rule. Schemas that do not list `during` are unchanged.
+- 1140a35: New package `@ghostvue/core`: the rules behind GhostVue components as plain functions, without Vue. Each part has its own import: `query`, `table`, `board`, `scheduler`, `gantt`, `diff` and `chart`. With `@ghostvue/core/query`, an API route can check a `GhostQueryBuilder` filter with `validateQueryExpression` and filter records with `matchQueryExpression`, and give the same answer as the screen. `@ghostvue/vue` now depends on this package and still exports everything it did.
+- ebaf293: Add `GhostReasoning`, a disclosure for the short progress summaries an assistant shows while it works. It is open while they stream in, closes when the work is complete, and leaves the open state alone once the reader has opened or closed it. It never hides content that has keyboard focus. `useGhostReasoning` gives custom markup the same rules.
+- 173eb5d: `GhostScheduler` gains three optional additions. `shadedIntervals` draws labeled spans behind the events, such as closed hours, lunch or holidays (part `shaded-interval`), and lists them as text after the zone label (part `shaded-list`), visible with the agenda and visually hidden with the timeline. They are display only, so events can still be moved there. New `SchedulerMessages` members: `shadedIntervals` and `shadedInterval`. The exposed `scrollToTime(instant)` puts an instant at the top of the timeline, or its day at the top of the agenda, without scrolling the page or moving focus; an app that implements `SchedulerExposed` itself, for example in a test double, needs the new method. `defaultSelectedEvents` turns selection on without binding `selectedEvents`. A new development warning, GHOST111, reports a shaded interval that does not end after its start. Without the new props, markup does not change. The scheduler recipe draws shaded times as a hatch, in forced colors too.
+- 2864a4d: `GhostScheduler` gains the optional `resizable` prop: `true`, or a function that says which editable events can change their length. An allowed event gets an end edge to drag on the timeline (part `end-edge`) and a Duration in minutes field in the editor (`data-scheduler-part="duration-field"`), and its request can change `proposed.end`, so save `proposed.end` when you turn it on. Lengths are elapsed time, so an end dragged across a clock change follows it. A row with an edge carries `data-resizable`, and a row whose end is dragged carries `data-gesture="resize"` beside `data-state="previewing"`; both join the protected `data-*` names that `eventAttrs` cannot set. New `SchedulerMessages` members: `fieldDuration`, `durationUnreadable`, `resized` (announced after an accepted request that kept the start) and `resizeCanceled`. Two English defaults change because they named only a move: `requestFailed` now reads "Workshop was not changed. Try again." and `reviewDraft` "Review your changes and save again." Applications that set their own texts are not affected. Without `resizable`, markup and requests do not change. The scheduler recipe styles the end edge, hides it in blocks shorter than 48 pixels, and draws it in forced colors.
+- b237c56: `GhostScheduler` gains `startCreate`. With it, people can draw a time span on an empty part of the timeline, with a mouse, a pen or a touch hold, and the app is called once with the snapped `SchedulerInterval` to open its own form. The scheduler still creates nothing. Drawing needs a pointer, so an app that passes `startCreate` must also have a control, such as a New appointment button, that opens the same form. The span is shown while it is drawn as a new part, `draft-interval`, which the scheduler recipe draws with a dashed outline, in forced colors too. Without the new prop, markup and behavior do not change.
+- e378f1d: `GhostSlider` and `useGhostSlider` gain keys, value text and an event for finished changes.
+
+  - **Keys (behavior change):** all four arrow keys work in both orientations. `ArrowUp` and `ArrowDown` now move a focused horizontal slider, where they used to scroll the page, and `ArrowLeft` and `ArrowRight` move a vertical one, swapped in right-to-left. The channel sliders of `GhostColorPicker` get all four too.
+  - **`formatValue`:** a function from a value to its text. Each thumb reads out the result for its own value, so a price range says "$80" and "$240". The model and the submitted values stay numbers.
+  - **`commit`:** sent once when the person finishes a change, on release of the pointer or the key, with the value the slider shows then. `useGhostSlider` takes `onCommit`, and its thumb bindings now also contain `onKeyup` and `onBlur`.
+
+- 173eb5d: Add `GhostSplitter`, `GhostSplitterPanel` and `GhostSplitterHandle`: two panels, side by side or stacked, with a line between them that resizes with a drag or the arrow keys. The primary panel's size is a percent, its limits can be pixels, and it can collapse and come back to its last size.
+- 9b2fb62: Vite apps can auto-import themed components with only the CSS they need. `GhostVueThemesResolver()` from `@ghostvue/themes/resolver` works with `unplugin-vue-components`: a `<GhostDatePicker>` in a template also loads the dialog and calendar styles it is built from, in the right order. A page with one badge then ships about 7 kB of compressed CSS instead of 52 kB. `ghostVueImports` from `@ghostvue/vue/resolver` does the same for composables with `unplugin-auto-import`.
+
+  If you import `@ghostvue/themes/base.css` and single recipes, a component no longer changes its look when lazy pages load those files in another order.
+
+- 173eb5d: `virtualization` now works fully on the themed `GhostDataTablePreset`. The theme styles the virtualized table like any other, sizes fixed rows to `rowHeight`, and keeps a `stickyHeader` inside the viewport without covering a focused row. The preset's template ref exposes `scrollToRow`, `scrollToOffset`, `getScrollOffset` and `invalidateTabbableCache`, as the headless one does.
+
+  If your app styled the themed preset's viewport and rows itself, your rules still win, and most of them can go.
+
+  `GhostDataTablePreset` and `GhostDataTableTable` put `data-column-id` on each data column's header cell, so a column's width can follow it when columns are hidden or moved.
+
+- 173eb5d: Add `GhostTimePicker`, a field to type a time of day or pick it from a list. It reads times the way people write them, such as `230p` or `14:30`, in 12-hour and 24-hour locales, and asks for AM or PM instead of guessing. Bounds can run through midnight, `step` and `isTimeDisabled` limit the times, and the form entry is always `HH:mm`. `Time` and `parseTime` are now exported as values from both packages.
+- 782805f: Toasts now fade out when they are dismissed, back toward the edge they came from. The dismissal is still complete at once: `toasts`, `onDismiss`, focus and the next waiting toast do not wait for the fade. A themed toast stays in the document for about 120 ms after that, so a test that expects it to be gone right away must wait. Toasts have a new `data-state` of `open` or `closed`. A headless toast fades out if your CSS gives `[data-state='closed']` a transition or an animation. With reduced motion a toast is removed at once, as before.
+- ebaf293: The themed `GhostToastViewport` takes a `placement`, so the stack can sit in any corner or centered at the top or bottom. The default stays the bottom-end corner. Both viewports take `portalTo`, which mounts the visible toasts in another element, such as a nested theme. The two hidden announcers stay in `<body>`.
+- ebaf293: `toast()` accepts `type: 'success'` and `type: 'warning'`. The themed toast picks the matching color, so you no longer need a `toast` slot for it. Both dismiss themselves like a default toast. An explicit `tone` still wins. The solid `accent` and `danger` toasts now show their gradient inside `.ghost-theme` too. Code that handles every `GhostToastType` sees two new values.
+- 782805f: `GhostToastProvider` takes `swipe-to-dismiss`. With it on, a sideways swipe with a finger or a pen dismisses a toast, and the countdown waits while the toast is moved. It is off by default. `pauseReasons` can now contain `'swipe'`, so code that handles every reason sees a new value.
+- ebaf293: A toast with an action can now dismiss itself: pass `duration` with the action, for example 10 seconds for an Undo. Without one it still stays on screen, and it never takes a time from `GhostToastProvider` or `useGhostToast()`. If you already pass a `duration` with an action, that toast stayed until now and logged `GHOST007`; it now times out. Error toasts still stay until dismissed.
+- e378f1d: `GhostToggleGroup`, `GhostSegmentedControl` and `GhostAccordion` (headless and themed) emit a type that follows their props, so `v-model` binds to an ordinary ref under strict templates.
+
+  - `GhostToggleGroup`: one value or `undefined` for `single`, an array for `multiple`. `GhostAccordion`: `string | undefined` or `string[]`. `GhostSegmentedControl`: `undefined` only with `deselectable`.
+  - A toggle group or segmented control bound to a union such as `'list' | 'grid'` emits that union.
+  - Wide refs and handlers keep compiling. The new types are `GhostToggleGroupModelValue`, `GhostSegmentedControlModelValue` and `GhostAccordionModelValue`.
+  - **Type break:** the headless components are now generic, so `InstanceType<typeof GhostToggleGroup>` from `@ghostvue/vue` no longer resolves, and the same goes for the other two. Type template refs with `GhostToggleGroupExposed`, `GhostSegmentedControlExposed` and `GhostAccordionExposed`. `InstanceType` of the themed components still works.
+
+- ebaf293: Add `GhostToolCall`, one tool call of an assistant with its name, status, input and result. While the app asks for approval it shows Approve and Reject, opens the input, and emits one `decide` event for that call, also after a double click or a held key. Payloads render as text with invisible characters written out. Your server must still check every approval.
+- b237c56: Add `GhostTour`, which introduces an interface in a few steps next to the parts they describe. A step whose target is missing is shown in the middle of the screen and moves to the target when it appears, so a tour can go across pages. New steps are announced, and focus ends on something that can be used.
+- 173eb5d: `GhostTree`, `GhostCalendar` and `GhostDatePicker` emit a `v-model` type that follows the mode. `<GhostTree v-model="paths" selection-mode="multiple">` now binds to a `ref<string[]>`, and a range calendar to `{ start, end }`. The new types `GhostTreeModelValue`, `GhostCalendarModelValue` and `GhostDatePickerModelValue` name what is emitted. A ref with the wide type still works. A ref that does not fit the mode, or that cannot hold the `null` a cleared date picker emits, is now a type error.
+
+  The three headless components are generic, so `InstanceType<typeof GhostTree>` no longer resolves for them. Type a template ref with `GhostTreeExposed` or `GhostCalendarExposed` instead. The date picker exposes no members. The themed components keep `InstanceType`.
+
+- b237c56: `GhostTree` can show checkbox rows. Set `checkable` with `selection-mode="multiple"`, and `indeterminate` on a `GhostTreeItem` that is partly checked. Items then have `aria-checked` with `true`, `false` or `mixed` in place of `aria-selected`, and triggers get `data-checked` for the box, which the theme draws. The application decides what a check on a parent covers; the `tree/checkboxes` example has a `cascade` to copy.
+- 173eb5d: `GhostTree` keeps focus on a row that your application reorders or moves to another branch, as long as its `value` stays the same and it moves in one update. Before, focus could fall to the page or to a neighbor. If the row lands in a closed branch, focus goes to the closest visible ancestor. Focus outside the tree is not touched, and nothing is emitted.
+- b237c56: More parts check the props of the element or component you pass to `as`, headless and themed, when `vueCompilerOptions.strictTemplates` is on. `<GhostDropdownMenuItem :as="RouterLink" to="/billing">` and `<GhostCard as="a" href="/runbook">` type-check without `v-bind`, and a missing or wrong prop of the target is a compile-time error.
+
+  New in this release: the items, checkbox items and radio items of the dropdown menu, context menu and menubar; tab triggers, toggle group items and segmented control items; select, combobox, command palette and listbox options; the select, combobox, tree select, color picker and command palette triggers; the combobox and command palette inputs; the calendar's previous and next buttons; `GhostTreeTrigger`, `GhostScrollSpyLink` and `GhostCard`.
+
+  Nothing changes at runtime. Three things can show up as new type errors:
+
+  - An attribute that the target does not have is rejected, such as `type` on an item with `as="a"`.
+  - The headless versions of these components are now generic. For them, replace `InstanceType<typeof GhostTabsTrigger>` with `GhostTabsTriggerExposed` for a template ref, or with `Parameters<typeof GhostTabsTrigger>[0]` for the props. From `@ghostvue/themes`, the same applies to `GhostSelectOption`, `GhostComboboxOption`, `GhostCommandPaletteInput`, `GhostCommandPaletteItem` and `GhostCommandPaletteTrigger`, whose exposed types are in `@ghostvue/vue`. The previous and next buttons of the calendar use `GhostCalendarPartExposed`. The other themed versions are not affected.
+  - The themed `GhostCard` no longer lists `effects`, which it always ignored. Use `interactive="spotlight"`.
+
+  A headless part used as the target of another part keeps its required props checked, for example a `GhostToggleGroupItem` without `value` inside a `GhostTooltipTrigger`.
+
+- bfc33b9: The lowest supported Vue version is now 3.5.30. The range was `^3.5.0`, but older 3.5 releases log warnings, report type errors, and can fail to unmount a dialog that the server rendered open. Update Vue together with GhostVue, for example `npm install vue@^3.5.30` or `pnpm add vue@^3.5.30`. A Nuxt app gets Vue from Nuxt: Nuxt 4.6.0 and newer already bring a supported version. [Upgrade to 0.9.0](https://ghostvue.dev/upgrade-to-0-9) lists every change that needs work in an app.
+- e305401: New entry point `@ghostvue/vue/xray`: an inspector for development. `startGhostXray()` outlines and names the parts of every GhostVue component on the page, also in dialogs, menus and shadow roots. A panel shows the states, theme tokens and warnings of the part under the pointer or with focus. Alt+Shift+G turns it on and off. The API is experimental in this release.
+
+  Nothing starts by itself, and a production build contains none of it.
+
+### Patch Changes
+
+- cf716aa: Arrow keys, `Home` and `End` in `GhostAccordion` now skip items that your app hides, for example with `v-show`. Before, focus stayed on the header in front of a hidden item. `focus()` on the accordion skips hidden items too.
+- 94394b4: Avatar initials now skip punctuation inside a word, so "(John) Smith" gives "JS" instead of "(S" and "O'Brien" gives "OB". Flags, joined emoji, skin tones and accents stay whole. The initials are uppercased the same way everywhere, so a server and a browser with different languages no longer disagree. This applies to `GhostAvatar`, `useGhostAvatar` and `deriveGhostAvatarInitials`.
+- 5970d35: Two new examples, also served by `get_examples`. `board/limits` adds a card limit, a move shortcut and moving several cards around `GhostBoard`. `gantt/undo` adds undo and redo around `GhostGantt`. No API changes.
+- 8f8a7af: Keep both classes when you pass a `class` to a breadcrumb part. `GhostBreadcrumb`, its list, items, separators and current page lost their own `ghost-breadcrumb-*` class and with it their theme styles, and `GhostBreadcrumbLink` ignored yours.
+- ea46d7a: Two calendar and date picker fixes:
+
+  - Dates are named by the days the calendar shows. In a locale with a calendar of its own, such as `fa-IR` or a `-u-ca-hebrew` tag, the month heading, day names and date picker trigger used that calendar's month and day beside a Gregorian grid. They now use Gregorian names. Locales that only count years differently, such as `th-TH`, keep their own year.
+  - The themed date picker shows all seven days of the week on narrow touch screens. At 320px the last columns were cut off and had to be scrolled to. Days keep their 44px touch target. A themed calendar in a space narrower than a month now narrows its columns instead of overflowing.
+
+- 173eb5d: `GhostCalendar` emits `CalendarDate` for both ends of a range, also when the bound range holds a `CalendarDateTime`. A `GhostCalendarGrid` without a heading, `aria-label` or `aria-labelledby` takes the visible month, such as "June 2024", as its name. An uncontrolled `GhostDatePicker` whose `defaultValue` has the shape of the other mode resets to empty instead of emitting that value.
+- f2e772f: Two chart fixes for phones and large text:
+
+  - `GhostLineChart`: a first or last point without a value no longer reaches past the plot, which could make a narrow page scroll sideways.
+  - `GhostLineChart` and `GhostBarChart`: a short chart with a fixed domain always has two ticks. When its height leaves no room for two regular ones, an end of the domain is a tick too. It could show one tick, or none.
+
+- b237c56: The line, bar and combo charts warn once in development when they get more values than they are made for: 8 series of 260 points for lines, and 8 of 60 for bars. They still draw every value. The guides state the element count, the render time and the time of a key press at half the supported size, at it and at double.
+- 94394b4: Two chart fixes, in `GhostLineChart` and `GhostBarChart`:
+
+  - Axis labels no longer overlap when a reader enlarges the browser's text. The room for ticks, axis titles, direct labels and the readout now follows the font size of the tick labels. A chart whose tick labels are larger than 12 pixels at the default text size gets larger axis areas; charts with 12-pixel labels look the same. The `--ghost-line-chart-*` and `--ghost-bar-chart-*` lengths also accept `rem`. A length you set is used as written, so change it from `px` to `rem` to make it follow the text size.
+  - A chart without a `dir` prop now flips at once when the page's `dir` attribute changes. It used to wait for the next resize.
+
+- f440346: Fix two keyboard paths. In a `GhostSelect` whose options were all replaced while it was open, the first arrow key now lands on the first option instead of skipping it. `GhostComboboxInput` and `GhostCommandPaletteInput` leave Shift+Home and Shift+End to the browser, so typed text can be selected.
+- f440346: Stop `GhostSelect` and `GhostCombobox` from remembering the label of every option that was ever listed. A long remote search kept them all in memory. The labels of selected options and of `defaultValue` still survive any number of searches, and the last 100 other removed labels are kept.
+- 173eb5d: New examples for the MCP server and the docs: a combobox that creates options and has a clear button (`combobox/create-option`), chosen people as removable tags (`combobox/removable-choices`), a capped list over 2,000 records (`combobox/capped-list`), a select with a "none" option and a clear button (`select/optional-choice`), and a command palette with nested pages (`command-palette/nested-pages`). The large command palette example now caps two groups and puts their counts in the group labels.
+- 16505d0: Stop `GhostCombobox` and `GhostCommandPalette` from choosing an option that is no longer on the page. An app that replaced its options right after they first rendered, for example from local storage in `onMounted`, kept the old ones in the list: they were counted and Enter could choose them. `GhostSelect` had the same leftover entry, without a visible effect.
+- f440346: Keep `aria-controls` pointing at the list when `GhostSelectContent` or `GhostComboboxContent` with its own `id` is re-created while it is open.
+- c8b9b2c: Closing a `GhostCollapsible` or `GhostAccordion` panel while focus is inside it, for example with a "Show less" button in the panel, now moves focus to the panel's trigger. Before, the browser dropped it to the page and a keyboard user started again from the top. Focus outside the panel is never moved. `GhostReasoning` and `GhostToolCall` do the same when your app closes them from code.
+- be9cbb0: Enter in a `GhostComboboxInput` now submits the form named by the combobox's `form` prop. Before, only the submitted value belonged to that form, and Enter submitted the form around the field.
+- ba9c713: The first arrow key in a closed `GhostCombobox` now opens the list and highlights an option, as documented: the first one for `ArrowDown`, the last one for `ArrowUp`. Before, that key only opened the list, and a second press was needed. A test that presses `ArrowDown` twice to reach the first option now lands on the second one.
+- 0c48796: A server data table no longer offers to select every matching row while the rows on screen belong to the previous filter. Before, choosing all matches while a new filter was loading, or after that request failed, could pair the new filter with the old total: a "disputed" filter sent with the count of unpaid invoices. `canSelectAllMatching` is now `false` after a filter change until `data` or `rowCount` changes.
+- 7cbddd8: `GhostDataTable` keeps focus on a control when its row changes place, for example when live data reorders the rows or a virtual table scrolls past the focused row. Before, focus could fall to the page.
+
+  In a virtual table with `rowHeightMode: 'measured'`, or with open detail rows, `scrollToRow` now ends on the row. Rows that turned out taller than their estimate could push it out of view, and a smooth scroll stopped soon after its start.
+
+- 58e32f9: A disabled part that renders as a router link no longer navigates. `<GhostDropdownMenuItem :as="RouterLink" to="/billing" disabled>` changed the route on click, because `RouterLink` reacts before the part does. The same is fixed for the other menu items, tab triggers, toggle group and segmented control items, select and combobox options, command palette items, the tree trigger, the calendar buttons, and the triggers and close buttons of dialogs, drawers, popovers, menus and fields. A middle click no longer opens the address of a disabled part either.
+
+  The tooltip, hover card and context menu triggers are unchanged: `disabled` turns off the overlay there, and a link still works.
+
+- 94394b4: A `v-model` that starts `undefined` no longer logs `GHOST001` in development
+  when the user makes the first choice. This covers every component that can start
+  without a value, such as Select, Listbox, Tabs, RadioGroup and CheckboxGroup.
+  The warning still appears when your code sets a first value the component did not
+  report, or sets a value back to `undefined` where the component does not support
+  that. The `allowControlledAdoption` option of `useControllableState` has no
+  effect anymore and is deprecated.
+- 468a598: The File Upload guide has an example that uploads each file on its own, with progress, cancel and retry.
+- 51fd222: A popover, select, tree select, or non-modal dialog or drawer that closes on a press on plain page content now returns focus to its trigger. The browser moved it to the page again. Pressing a day of the previous or next month in a calendar keeps focus on that day when its month opens. With large text on a narrow screen, the month buttons of the themed date picker no longer lie over its close button, and the themed command palette stays on the screen.
+- 7790384: Small fixes for forms:
+
+  - `GhostForm` now emits `reset` after its controls have gone back to their defaults. Values that you write in a `@reset` handler stay. Before, a control with `v-model` and no `default-value` replaced them with an empty value.
+  - The box of a themed `GhostCheckbox` grows with the text size of the page.
+  - A disabled themed `GhostNumberInput` looks disabled, like the other text fields.
+
+- 7154187: `GhostForm` no longer shows a server error on a value the user typed after submitting. The submit event's `setFieldErrors` does nothing once that field has changed, or its list row has moved or been removed. Errors for unchanged fields now also stay when another field is still being checked.
+- b237c56: Two new examples, also served by `get_examples`, for apps that already use a form library. `form/vee-validate` shows VeeValidate errors on `GhostField`, and `form/formkit` turns GhostVue controls into FormKit inputs. Both cover focus after a failed submit, server errors and reset. No API changes.
+- 850b412: Keep errors, touched state and focus with their list row in a `GhostForm`. Before, they belonged to the index, so moving or removing a row left its error on another one. A row is recognized by its object, so nothing changes for lists of plain strings or for rows that you replace with copies. An error from a save that is still running now follows a row that moved, instead of being dropped.
+- bdc34c7: Keep the errors you set with `setFieldErrors` and `setFormErrors` in a `GhostForm` until they are answered. Before, any edit after a submit replaced them, so "This email is taken" disappeared when the user corrected another field first. A field error now stays until a check runs after that field has changed, and a form error until the next submit or `validate()`. If your app relied on any edit clearing them, call `clearErrors()` in your own handler.
+- c6f3774: A dialog or drawer that opens at an `initialFocus` element below its visible part now scrolls to that element. Before, focus was on a control out of sight. The page behind does not scroll.
+- ebaf293: Fix typing Japanese, Chinese or Korean text in a `GhostInput` whose text the app changes, for example to uppercase or to a maximum length. The field now leaves the text alone while an input method composes it, and shows the app's version once the composition ends. `v-model` still updates with each step.
+- c002a0b: Pressing `Tab` on the last control of a long dialog or drawer, or `Shift+Tab` on the first, now scrolls the control that takes focus into view. Focus used to land on a control above or below the visible part.
+- c7ac5ec: Long trees mount faster. While a `GhostTree` with many items mounts, it no longer checks every item again for each new one: a tree with 1,000 items takes less than half the script time.
+- 514f777: The component data in `@ghostvue/vue/manifest.json` and the MCP server now says how each component behaves in a page: which element it renders and where native attributes land, what it submits in a form and what a reset does, which components it needs around it, when it renders in a portal, and which development warnings it can report.
+- 514f777: `@ghostvue/vue/manifest.json` now lists every public composable with its signature, options and result, and both packages list the components they export and the paths to import them from. The options and results of the composables also have descriptions in your editor, and five option and result types you could not import before are exported: `UseGhostBreadcrumbOptions`, `UseGhostFileUploadReturn`, `UseGhostMenubarOptions`, `UseGhostSelectReturn` and `UseGhostSliderOptions`.
+- 514f777: The component data in `@ghostvue/vue/manifest.json`, `@ghostvue/themes/manifest.json` and the MCP server now says which components belong together, which headless component a themed one wraps, and what every slot receives. Slots with generic bindings, such as the Board card, the Stepper step and the DataTable default slot, used to look empty, and column slots were not listed at all. The new fields are optional, so older component data stays valid.
+
+  A prop typed by a type parameter now shows what it accepts, such as `boolean` for
+  `multiple` on `GhostSelect`, instead of the parameter's name.
+
+- d97fec4: Leave Control and Command with an up or down arrow to the browser on closed dropdown menu and menubar triggers. Alt with an arrow still opens the menu.
+- 27742e0: `GhostDataTable` sorts a column that mixes value types in one consistent order. Before, `2`, `10` and `'15'` had no fixed order, so the same rows could sort differently, or move between pages, when the data arrived in another order. Values are now grouped by type first: numbers and bigints, then dates, text, booleans and anything else.
+
+  Two kinds of column change. Numbers with a few strings such as `'n/a'` keep their numeric order, with the strings after them. In a column that mixes numbers with numbers written as text, the text now comes after every number; return a number from the column's `accessorFn` to sort them together. Columns with one type, columns with a `sortFn` and server-sorted tables are unchanged.
+
+- d97fec4: Keep keyboard focus in the parent dialog when a nested dialog that was open on the first render closes. Focus goes to the nested dialog's trigger, or to a control in the parent when that trigger is missing or disabled. Before, it dropped to the page.
+- 7154187: `GhostNumberInput` with a `form` attribute now validates, submits on Enter, and resets with that form instead of the form around it.
+- 7154187: Shift+Home and Shift+End in a `GhostNumberInput` with `min` or `max` select text instead of changing the value.
+- b02373b: Menus, toasts and steppers fit small screens and large text. A submenu with no room on either side now covers its menu instead of leaving the screen. A themed toast in a very narrow space puts its action below the text. A themed horizontal stepper with five or more steps shortens its lines, so five steps fit a 320px screen. The search field of a themed data table shrinks with its toolbar.
+- 94c68ab: A drag in `GhostScheduler` and `GhostGantt` follows scrolling of the page and of scrolling containers around the component. Scrolling the page with a wheel or trackpad during a drag used to leave the event or bar behind the pointer by the scrolled distance, and the drop used the position it had fallen back to. The event or bar now stays under the pointer, the drop requests the time or dates there, and scrolling at the edges starts where the edges are after the page has moved.
+- 1dff37f: List the styling hooks that were missing from the component manifests: `group` of `GhostContextMenuGroup`, `GhostMenubarGroup` and `GhostSelectGroup`, `label` of `GhostSelectLabel`, `group-inner` of `GhostTreeGroup`, `toolbar-start` of `GhostDataTablePreset`, and the sort and selection parts of `GhostDataTableTable`.
+- d97fec4: Keep triggers linked to their panel when the app re-creates content that has its own `id` while it is open. This covers popovers, hover cards, tooltips, dialogs, drawers, the command palette, collapsibles, accordions and menus.
+- c6f3774: Lists and dialogs with a height that is not a whole number of pixels no longer stop a few pixels short when they scroll to a far option or field.
+- d6b827d: A menu item, `GhostDialogClose`, `GhostDrawerClose` or `GhostPopoverClose` that renders a router link, such as `<GhostDropdownMenuItem :as="RouterLink" to="/billing">`, now closes its menu or dialog when the link is followed. It navigated but stayed open. Calling `event.preventDefault()` in your own `select` or `click` listener still keeps it open.
+- ebaf293: Stop reporting `GHOST124` during server rendering for the id of a `<style scoped>` block. Vue passes it to a component's root, for example when a scoped component has a `GhostDialog` as its only root.
+- 94394b4: Typing an option name with a space, such as "new york", now works in an open `GhostSelect`. `Space` used to select the focused option in the middle of the name and close the list. It now continues the typed text when an option matches it, and selects otherwise, so pressing a letter and then `Space` is still a quick way to select. Moving focus with the arrow keys, `Home` or `End` starts a new search.
+- a42ab86: Two `GhostSlider` fixes:
+
+  - Range thumbs that share a value can be pulled apart in either direction. A press or drag above the shared value moves the high thumb and one below it moves the low thumb. Before, the low thumb took every press, so two thumbs at the same value could get stuck.
+  - A slider inside a disabled `<fieldset>` now looks and reads as disabled: its thumbs leave the tab order and get `aria-disabled="true"`, as with the `disabled` prop. It already ignored the pointer and keys there.
+
+- b0f64a2: The pointer glow of `GhostInteractiveSurface`, `GhostCard` and `GhostButton` costs less and leaves smoothly.
+
+  - When the pointer leaves, the glow fades out where it was. It used to jump to the center, and its opacity could bounce back.
+  - `--ghost-pointer-x` and `--ghost-pointer-y` keep their last values after the pointer leaves. `--ghost-pointer-nx` and `--ghost-pointer-ny` still return to 0.
+  - Moving the pointer moves a painted layer instead of painting the gradient again. The gradient is now on `[data-part='glow']::before`; if you replaced the `background` of `[data-part='glow']`, set it there.
+  - A surface listens to scrolling, resizing and tab changes only while the pointer is over it. The glow also follows when the page scrolls under a still pointer.
+
+- 20bc8ca: A submenu now stays open while the mouse moves toward it, however slowly or diagonally, and submenu triggers the pointer passes over on the way do not open. The same holds on the way back to its trigger. This applies to `GhostSubmenu` in `GhostDropdownMenu`, `GhostContextMenu` and `GhostMenubar`. Two timings change: a mouse that stops inside the path switches or closes up to 300 ms later than before, so up to 390 ms instead of 90 ms on another trigger and up to 520 ms instead of 220 ms elsewhere. Off the path, keys, presses, touch and pen behave as before. No API changes.
+- 0c48796: Visually hidden text in a table cell no longer makes the page scroll. In a themed `GhostTable` with `contain-horizontal`, a hidden "Actions" header past the visible columns widened the page on a phone. In `GhostDataTableViewport`, hidden text in the rows could make the page as tall as the whole virtual table. Both scroll regions now contain it. A headless `GhostTable` has no stylesheet, so add `position: relative` next to your `overflow-x: auto`.
+- 039ebaf: A local `GhostDataTable` now drops a removed row from `selectedRowIds` and `expandedRowIds` when the row leaves the reactive `data` array in place, for example with `splice`. Only a new array did this before, so a bulk action could still receive the id of a deleted row.
+
+  If you refresh rows by emptying the array in place, loading, and then pushing the new rows, the selection is now cleared when the array is emptied, as it is when you assign `[]`. Assign the new array once it has loaded to keep the selection. Tables with `manualPagination` or `manualFiltering` still never drop ids.
+
+- a4c0281: Three fixes in `GhostTagsInput`:
+
+  - Tags that load after the field show up. `const labels = ref<string[]>()` with an array set later left the field empty for good.
+  - When your update handler changes an entry, for example to lowercase or to five tags at most, the field clears the entry and announces the tag you kept. Before, the typed text stayed next to the new tag and nothing was announced.
+  - Pasting a list with one tag per line adds one tag for each line, also without `delimiters`. Before, the lines became one entry.
+
+- 8f8a7af: Fix typing Japanese, Chinese or Korean text in a `GhostTextarea` whose text the app changes, for example to uppercase or to a maximum length. The field now leaves the text alone while an input method composes it, and shows the app's version once the composition ends. `v-model` still updates with each step.
+- 8f8a7af: Fix the height of a `GhostTextarea` with `auto-resize` when the app sets the text, for example when it clears the field after sending. The field was measured before the new text was in it.
+- da79f27: `GhostTree` stays reachable with Tab when the application hides its active item in place, for example with `v-show`, `hidden` or `inert`. The Tab stop moves to a visible item and returns when the hidden one is shown again. If the hidden item had focus, focus moves to the next visible item. `focusNode` no longer reports success for an item that cannot take focus.
+- e42f467: `GhostSelectTrigger`, `GhostPopoverTrigger`, `GhostDialogTrigger`, `GhostDrawerTrigger` and `GhostCollapsibleTrigger` keep a `tabindex` you pass. They dropped it on their default `<button>` and on a component host, so a grid or toolbar that moves focus itself could not take them out of the Tab order. Tab out of an open popover or select list now also continues from the trigger's place when the trigger is not a Tab stop.
+- Updated dependencies [1140a35]
+- Updated dependencies [f2e772f]
+- Updated dependencies [83bb226]
+- Updated dependencies [1140a35]
+- Updated dependencies [1140a35]
+- Updated dependencies [1140a35]
+- Updated dependencies [1140a35]
+- Updated dependencies [1140a35]
+  - @ghostvue/core@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes

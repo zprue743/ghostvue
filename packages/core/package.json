@@ -1,6 +1,6 @@
 {
   "name": "@ghostvue/core",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "Vue-free engine for GhostVue: the pure functions behind its components, for servers, workers and tests.",
   "license": "MIT",
