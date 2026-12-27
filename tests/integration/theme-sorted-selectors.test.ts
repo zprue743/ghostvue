@@ -1,0 +1,86 @@
+/** @vitest-environment node */
+
+import { describe, expect, it } from 'vitest'
+
+import {
+  sortStylesheet,
+  sortedSelectors,
+} from '../../packages/themes/scripts/lib/sorted-selectors.js'
+
+/*
+ * That the result matches the same elements is tested in a browser, for every
+ * recipe: tests/e2e/published-theme-selectors.spec.ts.
+ */
+describe('selectors that a browser can sort by class', () => {
+  it.each([
+    [
+      'puts the shared class first',
+      ':where(.t .a:hover, .s .a:hover, .a[data-themed]:hover)',
+      [':where(.a:hover):where(.t *, .s *, [data-themed])'],
+    ],
+    [
+      'does the same for the shared ancestor of a part',
+      ':where(.t .a > [data-part="x"], .s .a > [data-part="x"]):hover::before',
+      [':where(.a):where(.t *, .s *) > :where([data-part="x"]):hover::before'],
+    ],
+    [
+      'writes one selector for each class',
+      ':where(.t :is(.a, .b), :is(.a, .b)[data-themed])',
+      [
+        ':where(.a):where(.t *, [data-themed])',
+        ':where(.b):where(.t *, [data-themed])',
+      ],
+    ],
+    [
+      'drops alternatives that a wider one includes',
+      ':where(.a, .t .a, .a:hover)',
+      [':where(.a)'],
+    ],
+  ])('%s', (_, selector, expected) => {
+    expect(sortedSelectors(selector)).toEqual(expected)
+  })
+
+  it.each([
+    ['a class', '.a .b:hover'],
+    ['a list without a shared class', ':where(p, ul)'],
+    // `:is()` counts as much as its strongest selector, `:where()` does not.
+    ['a list that has specificity', ':is(.t .a, .s .a)'],
+    // The ancestors of the part are not the element that `:has()` starts from.
+    [
+      'an ancestor inside :has()',
+      ':where(.a):has(:where(.t .b > [data-part="x"], .s .b > [data-part="y"]))',
+    ],
+    ['a comma or bracket in a value', '[data-a="),("]:where(:hover, .c)'],
+  ])('leaves %s alone', (_, selector) => {
+    expect(sortedSelectors(selector)).toEqual([selector])
+  })
+
+  it('keeps an ancestor together with what stands before it', () => {
+    expect(
+      sortedSelectors('.p > :where(.t .a > [data-x], .s .a > [data-x])'),
+    ).toEqual(['.p > :where([data-x]):where(.t .a > *, .s .a > *)'])
+    expect(
+      sortedSelectors(
+        ':where(.p):has(:where(.t .a > [data-x], .s .a > [data-x]))',
+      ),
+    ).toEqual([':where(.p):has(:where([data-x]):where(.t .a > *, .s .a > *))'])
+  })
+
+  it('changes only the rules of a stylesheet that it can', () => {
+    const rule = ':where(.t .a, .s .a)'
+    const sorted = ':where(.a):where(.t *, .s *)'
+    const sheet = (selector: string) => `/* ${rule} { */
+@layer theme {
+  /* The box. */
+  ${selector} {
+    content: '} ${rule} {';
+    & ${rule} { color: red }
+  }
+  @media print { ${selector} { color: red } }
+  @scope (.x) { ${rule} { color: red } }
+  @keyframes spin { from, to { rotate: 0deg } }
+}
+`
+    expect(sortStylesheet(sheet(rule))).toBe(sheet(sorted))
+  })
+})
