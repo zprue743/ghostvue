@@ -12,6 +12,7 @@ import {
   compileTokenDocuments,
   computeSharedPaletteSheet,
   cssVariableName,
+  forcedColorForToken,
   PALETTE_LAYER_ORDER,
   readPaletteSheetStamp,
   renderPaletteDifferenceSheet,
@@ -479,6 +480,22 @@ describe('token pipeline', () => {
     expect(compiled.css).toContain(
       `  @media screen and (prefers-color-scheme: dark) {\n    ${systemHost} {\n      ${darkOn.replaceAll('\n', '\n  ')}\n    }\n  }`,
     )
+  })
+
+  it('keeps GrayText for disabled parts, not for muted text, in forced colors', () => {
+    const forced = (name: string) =>
+      forcedColorForToken({
+        name,
+        tier: 'semantic',
+        type: 'color',
+      } as Parameters<typeof forcedColorForToken>[0])
+
+    expect(forced('text.muted')).toBe('CanvasText')
+    expect(forced('text.subtle')).toBe('CanvasText')
+    // defineTheme writes its sheet through the same compiler.
+    const { css } = defineTheme({ name: 'muted', primary: '#0f766e' })
+    expect(css).toContain('--ghost-text-muted: CanvasText;')
+    expect(css).not.toMatch(/--ghost-[\w-]+: GrayText;/)
   })
 
   it('targets nested mode hosts for reduced-motion and forced-colors overrides', () => {

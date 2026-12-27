@@ -202,7 +202,19 @@ advisory and never fails the build.
 
 `@media (forced-colors: active)` maps semantic color variables to system
 colors (`Canvas`, `CanvasText`, `ButtonFace`, `ButtonText`, `GrayText`,
-`Highlight`). GhostButton keeps its own forced-colors rules so the control
+`Highlight`):
+
+| Text                                                | System color |
+| --------------------------------------------------- | ------------ |
+| All text tokens, including muted and subtle text    | `CanvasText` |
+| Inverse text                                        | `Canvas`     |
+| Text on an action (`action.*.fg`)                   | `ButtonText` |
+| Disabled parts, placeholders and empty field values | `GrayText`   |
+
+`GrayText` is the system's color for disabled text, so no token maps to it:
+recipes set it on the disabled parts, placeholders and empty values
+themselves. Secondary text differs from other text by size and weight.
+`defineTheme` themes follow the same rule. GhostButton keeps its own forced-colors rules so the control
 stays usable when palettes are discarded.
 
 Unset `data-ghost-mode` follows `prefers-color-scheme` in CSS. No JavaScript

@@ -112,6 +112,11 @@
         color: var(--ghost-text-muted);
         cursor: not-allowed;
         opacity: var(--ghost-action-disabled-opacity);
+
+        @media (forced-colors: active) {
+          color: GrayText;
+          opacity: 1;
+        }
       }
     }
 
