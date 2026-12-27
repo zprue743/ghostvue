@@ -128,7 +128,6 @@ describe('theme CSS forced-colors recipes', () => {
  */
 const disabledMutedText: [file: string, selector: string][] = [
   ['ghost-calendar.css', '.ghost-calendar-prev:disabled'],
-  ['ghost-calendar.css', '.ghost-calendar-cell[data-outside-month]'],
   ['ghost-context-menu.css', '&:where([data-disabled])'],
   ['ghost-date-time-picker.css', '.ghost-date-time-picker-occurrence:disabled'],
   ['ghost-dropdown-menu.css', '&:where([data-disabled])'],
@@ -140,6 +139,7 @@ const disabledMutedText: [file: string, selector: string][] = [
   ['ghost-stepper.css', '> .ghost-stepper-description'],
   ['ghost-tabs.css', '.ghost-tabs-trigger:is(:disabled'],
   ['ghost-toggle-group.css', '.ghost-toggle-group-item:is(:disabled'],
+  ['ghost-tree-select.css', '.ghost-tree-trigger[data-disabled]'],
 ]
 
 /** Every rule inside a forced-colors block that sets GrayText, with its path. */

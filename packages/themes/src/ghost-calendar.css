@@ -404,10 +404,7 @@
       .ghost-calendar-month-select[data-themed]:disabled,
       :is(.ghost-theme, .ghost-themed-scope)
         .ghost-calendar-year-select:disabled,
-      .ghost-calendar-year-select[data-themed]:disabled,
-      :is(.ghost-theme, .ghost-themed-scope)
-        .ghost-calendar-cell[data-outside-month],
-      .ghost-calendar-cell[data-themed][data-outside-month]
+      .ghost-calendar-year-select[data-themed]:disabled
     ) {
       color: GrayText;
       opacity: 1;
