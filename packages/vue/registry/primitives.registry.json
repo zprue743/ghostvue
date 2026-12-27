@@ -480,7 +480,8 @@
     "ghost-color-picker.css",
     "ghost-form-error-summary.css",
     "ghost-time-picker.css",
-    "ghost-date-time-picker.css"
+    "ghost-date-time-picker.css",
+    "ghost-interactive-surface.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-bar-chart.css",

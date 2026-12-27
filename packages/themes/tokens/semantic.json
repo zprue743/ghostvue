@@ -1581,6 +1581,27 @@
     }
   },
   "interactive": {
+    "tilt": {
+      "max": {
+        "$type": "number",
+        "$value": 5,
+        "$description": "Maximum decorative face rotation in degrees."
+      }
+    },
+    "magnetic": {
+      "distance": {
+        "$type": "dimension",
+        "$value": "4px",
+        "$description": "Maximum movement of the decorative face along each axis."
+      }
+    },
+    "lens": {
+      "size": {
+        "$type": "dimension",
+        "$value": "5rem",
+        "$description": "Radius of the X-Ray reveal."
+      }
+    },
     "spotlight": {
       "size": {
         "$type": "dimension",
@@ -1590,7 +1611,7 @@
       "opacity": {
         "$type": "number",
         "$value": 0.28,
-        "$description": "Peak spotlight opacity before --ghost-motion-intensity. 0 hides the glow."
+        "$description": "Peak spotlight opacity. Other effects use four times this value clamped to 0–1. Motion intensity scales both. Zero hides all effects and custom artwork."
       },
       "color": {
         "$type": "color",

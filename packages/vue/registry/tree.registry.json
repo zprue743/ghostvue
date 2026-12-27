@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/tree",
     "specLink": "/specs/tree",
-    "category": "navigation-disclosure",
+    "category": "tables-data",
     "sidebarLabel": "Tree"
   },
   "vueBarrel": [

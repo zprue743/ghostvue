@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/choice-card",
     "specLink": "/specs/choice-card",
-    "category": "forms",
+    "category": "choices-values",
     "sidebarLabel": "Choice cards"
   },
   "examples": [

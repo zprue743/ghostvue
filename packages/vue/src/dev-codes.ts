@@ -1410,6 +1410,14 @@ export const ghostCodes = {
       'GhostCodeLines startLine is {value}, which is not a whole number of 0 or more, so the lines count from 1.',
     relatedDocs: './components/code-block.md#line-numbers',
   },
+  // Reserved range GHOST270–GHOST270: GhostInteractiveSurface
+  GHOST270: {
+    level: 'warn',
+    title: 'Multiple GhostInteractiveSurface showcases',
+    message:
+      'GhostInteractiveSurface uses the first showcase. Choose only one of holographic, x-ray and deep-space. Accents still apply.',
+    relatedDocs: './components/interactive-surface.md#combining-effects',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1527,6 +1535,7 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     first: 'GHOST265',
     last: 'GHOST269',
   },
+  { component: 'GhostInteractiveSurface', first: 'GHOST270', last: 'GHOST270' },
 ]
 
 /**

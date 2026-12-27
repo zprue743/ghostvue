@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved with ADR 0009 (accepted 2026-11-11). v1 ships spotlight only; tilt and magnetic are follow-ups. zprue743 approved the 0.9.0 review on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
+  evidence: 'ADR 0009 and PR #1210 cover Spotlight through 0.9.0. The maintainer approved the GhostInteractiveSurface variants implementation plan for 0.10.0 on 2026-12-27, including six built-ins, one showcase at a time and optional artwork slots.'
 manifests:
   - packages/vue/manifests/ghost-interactive-surface.manifest.json
   - packages/themes/manifests/ghost-interactive-surface.manifest.json
@@ -45,12 +45,8 @@ unresolvedQuestions: []
 
 # GhostInteractiveSurface specification
 
-**Status:** Approved with ADR 0009 (accepted 2026-11-11). v1 ships
-spotlight only; tilt and magnetic are follow-ups.
-
-> **Reviewed for `0.9.0` (approved 2026-12-26):** tilt, magnetic pull and a
-> border glow are not added. See
-> [Tilt, magnetic pull and border glow](#interactive-surface-0-9-0-review).
+**Status:** Approved for 0.10.0. The [0.9.0 review](#interactive-surface-0-9-0-review)
+remains the basis for keeping action targets stationary.
 
 ## Purpose and user problems
 
@@ -60,7 +56,7 @@ Focus, selection, and status stay on the host's existing semantics.
 
 ## Non-goals
 
-- Tilt and magnetic pull. Same composable later; not in v1.
+- Moving the pointer target or applying movement to buttons and links.
 - Canvas, WebGL, or particle fields. Playground-only; a future particle
   background would be a separate opt-in package.
 - A JS spring integrator. Leave uses the existing CSS `linear()` spring.
@@ -74,16 +70,36 @@ Focus, selection, and status stay on the host's existing semantics.
 
 Headless `@ghostvue/vue` `GhostInteractiveSurface` / `useGhostInteractiveSurface`:
 
-| Prop / option    | Type                                         | Default         | Contract                                                                                                |
-| ---------------- | -------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------- |
-| `as`             | `'div' \| 'article' \| 'section' \| 'aside'` | `'div'`         | Root tag on the unstyled SFC. Not an option on the composable.                                          |
-| `effects`        | `InteractiveEffect[]`                        | `['spotlight']` | Recipes on `data-interactive`. v1 is `'spotlight'` only. An empty list is an explicit off.              |
-| `stateAttribute` | `'data-state' \| 'data-interactive-state'`   | `'data-state'`  | Composable-only. Hosts that already own `data-state` (themed GhostButton) use `data-interactive-state`. |
+| Prop / option    | Type                                         | Default         | Contract                                                                                                  |
+| ---------------- | -------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------- |
+| `as`             | `'div' \| 'article' \| 'section' \| 'aside'` | `'div'`         | Root tag on the unstyled SFC. Not an option on the composable.                                            |
+| `effects`        | `InteractiveEffect[]`                        | `['spotlight']` | Recipes on `data-interactive`. Combine accents with up to one showcase. An empty list is an explicit off. |
+| `stateAttribute` | `'data-state' \| 'data-interactive-state'`   | `'data-state'`  | Composable-only. Hosts that already own `data-state` (themed GhostButton) use `data-interactive-state`.   |
 
 ```ts
-export type InteractiveEffect = 'spotlight'
+export type InteractiveEffect =
+  | 'spotlight'
+  | 'edge-light'
+  | 'magnetic'
+  | 'tilt'
+  | 'holographic'
+  | 'x-ray'
+  | 'deep-space'
 export type InteractiveSurfaceState = 'off' | 'idle' | 'tracking'
 ```
+
+The first showcase wins. Ignore repeated names and warn in development
+once per distinct conflict until the conflict changes or clears. Preserve every distinct accent and leave
+the caller's list unchanged. Switching enabled effects preserves the pointer
+sample, content identity and focus.
+
+- Spotlight follows the pointer. Edge Light illuminates only the rim.
+- Tilt rotates and Magnetic translates the decorative face. They share a
+  stationary host and settle with the theme spring. Content and controls
+  stay outside the moving face.
+- Holographic sweeps spectral bands across the artwork. X-Ray reveals a
+  blueprint inside a lens. Deep Space shifts two layers of stars at different
+  speeds, with more travel on the near layer.
 
 Named ESM exports: `GhostInteractiveSurface`, `useGhostInteractiveSurface`, and
 the types above. Native attributes fall through to the root. There is no
@@ -91,8 +107,17 @@ the types above. Native attributes fall through to the root. There is no
 
 Themed `@ghostvue/themes` `GhostInteractiveSurface` wraps the unstyled
 component in `.ghost-themed-scope` and re-exports `as` and `effects`. Visual
-values come from `interactive.spotlight.*` tokens and the
-`data-interactive='spotlight'` recipe.
+values come from `interactive.*` tokens and scoped recipes.
+
+Spotlight uses `--ghost-interactive-spotlight-opacity` directly. The other
+effects multiply it by four and clamp to 0–1. Both then scale by
+`--ghost-motion-intensity`. Zero opacity or `interactivity: 'none'` hides
+all effects, including artwork slots. Omitting Spotlight leaves the other
+effects enabled.
+
+Spotlight is in `base.css`, because `GhostButton` and `GhostCard` use it. The
+other effects are in `recipes/interactive-surface.css`, which `default.css`
+includes and an app that lists its recipes imports.
 
 Themed `GhostButton` gains `interactive?: 'spotlight'`. Omitting it leaves
 markup identical to today. The glow color of a solid button, and an app's own
@@ -108,6 +133,9 @@ accuracy.
 
 The default slot is the content. The unstyled SFC always renders an
 `aria-hidden` `data-part="glow"` sibling; that layer is not a public slot.
+Optional decorative slots replace the X-Ray grid (`reveal`) or independent
+Deep Space layers (`background`, `foreground`). Render only the active
+showcase's artwork. Mark wrappers inert and hidden from assistive technology.
 No component events. A template ref exposes `element: HTMLElement | null`.
 
 `useGhostInteractiveSurface` returns `rootProps` for `data-part`,
@@ -132,10 +160,10 @@ disabled stay on `data-state`; spotlight uses `data-interactive-state`.
 
 ## Accessibility contract
 
-Spotlight is never the sole carrier of information. The glow is
+Decoration is never the sole carrier of information. The glow is
 `aria-hidden`. `prefers-reduced-motion: reduce` turns the effect fully
 off, not a fade. Coarse pointers are fully off — no static centered glow.
-Forced colors drop the glow. Keyboard focus is unchanged.
+Forced colors drop all decoration. Keyboard focus is unchanged.
 
 ## Rendering and customization
 
@@ -168,10 +196,10 @@ CSS. Themed `GhostButton` opts in with `interactive="spotlight"`.
 
 ## Test plan
 
-- Vue tests: state transitions, reduced motion, coarse pointer, empty
+- Vue tests: all 63 active combinations, conflicts, reactive changes, slot identity, state transitions, reduced motion, coarse pointer, empty
   effects, cleanup, SSR, button opt-in vs default.
 - Browser tests: pointer CSS variables, reduced-motion off, opted-in
-  snapshot.
+  snapshot. Check focus, rapid re-entry, nested surfaces and custom art.
 - `defineTheme` tests for `interactivity: 'none' | 'subtle' | 'expressive'`.
 
 ## Documentation plan
@@ -198,8 +226,7 @@ omitted.
 | Border glow   | Not added. It is a few lines of CSS on `--ghost-pointer-x` and `--ghost-pointer-y`, and each brand wants another one.                                                                                   |
 
 [ADR 0009](../adr/0009-ambient-interactivity.md) named tilt and magnetic pull as
-follow-ups. This closes that for `0.9.0` without ruling them out later. The
-spotlight stays the only value of `effects`.
+follow-ups. This closes that for `0.9.0` without ruling them out later. Spotlight remained the only value of `effects` in 0.9.0.
 
 The documentation gains one example, a
 `<GhostCard class="plan" interactive="spotlight">` with a border glow and a slight tilt

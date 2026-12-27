@@ -478,7 +478,7 @@ async function scaffoldDefaultProbe(root: string) {
   expect(familyRegistry).toMatchObject({
     docs: {
       title: 'GhostScaffoldProbe',
-      category: 'utilities',
+      category: 'building-blocks',
       sidebarLabel: 'Scaffold probe',
       specLink: '/specs/scaffold-probe',
     },

@@ -5,7 +5,7 @@
     "title": "GhostAvatar",
     "specStatus": "approved",
     "link": "/components/avatar",
-    "category": "feedback",
+    "category": "display",
     "sidebarLabel": "Avatar"
   },
   "vueBarrel": [

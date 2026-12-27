@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/listbox",
     "specLink": "/specs/listbox",
-    "category": "forms",
+    "category": "choices-values",
     "sidebarLabel": "Listbox"
   },
   "vueBarrel": [

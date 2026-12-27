@@ -1,9 +1,14 @@
 import type { MaybeRefOrGetter } from 'vue'
 
-/**
- * v1 ships spotlight only. Tilt and magnetic are ADR 0009 follow-ups.
- */
-export type InteractiveEffect = 'spotlight'
+/** Combine any accents with one showcase (first one wins). */
+export type InteractiveEffect =
+  | 'spotlight'
+  | 'edge-light'
+  | 'tilt'
+  | 'magnetic'
+  | 'holographic'
+  | 'x-ray'
+  | 'deep-space'
 
 export type InteractiveSurfaceState = 'off' | 'idle' | 'tracking'
 
@@ -24,7 +29,7 @@ export interface GhostInteractiveSurfaceProps {
    */
   as?: InteractiveSurfaceElement
   /**
-   * Recipes advertised on `data-interactive`. v1 supports `spotlight` only.
+   * Combine accents with at most one showcase. An empty list disables tracking.
    * @default ['spotlight']
    */
   effects?: InteractiveEffect[]

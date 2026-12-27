@@ -1,6 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 
-/** The rail and the split-flap display share the page's section order. */
+/** The rail lists the page's sections in this order. */
 export const landingSections = [
   { id: 'hero', label: 'Overview' },
   { id: 'layers', label: 'Headless or themed' },
@@ -18,7 +18,7 @@ export function landingSectionNumber(index: number): string {
 }
 
 /**
- * The hero and section number can animate after mount when the reader allows
+ * The hero can animate after mount when the reader allows
  * motion. Section content stays visible in both modes, including during SSR.
  */
 export type LandingMotionMode = 'static' | 'hero'

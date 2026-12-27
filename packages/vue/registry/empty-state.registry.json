@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/empty-state",
     "specLink": "/specs/empty-state",
-    "category": "feedback",
+    "category": "status-feedback",
     "sidebarLabel": "Empty state"
   },
   "vueBarrel": [

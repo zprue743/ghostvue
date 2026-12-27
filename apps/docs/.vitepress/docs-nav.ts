@@ -199,10 +199,17 @@ const examplesSidebar: LlmsSidebarGroup['items'] = [
   { text: 'Deploy console', link: '/examples/deploy-console' },
 ]
 
+const componentsOverview: LlmsSidebarGroup['items'] = [
+  { text: 'Overview', link: '/components/' },
+]
+
 /** Path-keyed VitePress sidebars aligned with top nav sections. */
 export const docsSidebars: Record<string, LlmsSidebarGroup[] | undefined> = {
   '/': [{ text: 'Docs', items: docsMainSidebar }],
-  '/components/': [{ text: 'Components', items: generatedComponentSidebar }],
+  '/components/': [
+    { text: 'Components', items: componentsOverview },
+    ...generatedComponentSidebar,
+  ],
   '/themes/': [{ text: 'Theming', items: themingSidebar }],
   '/examples/': [{ text: 'Examples', items: examplesSidebar }],
   '/contributing/': contributeSidebar,
@@ -218,7 +225,10 @@ export const docsSidebars: Record<string, LlmsSidebarGroup[] | undefined> = {
  */
 export const docsSidebar: LlmsSidebarGroup[] = [
   { text: 'Docs', items: docsMainSidebar },
-  { text: 'Components', items: generatedComponentSidebar },
+  {
+    text: 'Components',
+    items: [...componentsOverview, ...generatedComponentSidebar],
+  },
   { text: 'Theming', items: themingSidebar },
   { text: 'Examples', items: examplesSidebar },
   {

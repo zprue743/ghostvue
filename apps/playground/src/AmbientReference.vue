@@ -6,6 +6,10 @@ import {
   GhostInteractiveSurface,
 } from '@ghostvue/themes'
 
+import SurfaceExperiment from './SurfaceExperiment.vue'
+
+const selected = ref('')
+const showcases = ['holographic', 'x-ray', 'deep-space'] as const
 const intensity = ref(1)
 const flagships = ['calm', 'vibrant', 'mono'] as const
 </script>
@@ -18,8 +22,8 @@ const flagships = ['calm', 'vibrant', 'mono'] as const
   >
     <h2 id="ambient-reference-heading">Ambient interactivity</h2>
     <p>
-      Published spotlight recipe from ADR 0009. Tilt and magnetic are
-      follow-ups. Effects are decoration and turn fully off under
+      Combine accents and one showcase. Effects are decoration and turn fully
+      off under
       <code>prefers-reduced-motion</code> and coarse pointers.
     </p>
 
@@ -92,6 +96,30 @@ const flagships = ['calm', 'vibrant', 'mono'] as const
           </div>
         </article>
       </div>
+      <h3>Showcases with all four accents</h3>
+      <div class="demo-grid">
+        <GhostInteractiveSurface
+          v-for="look in showcases"
+          :key="look"
+          :effects="[look, 'spotlight', 'edge-light', 'magnetic', 'tilt']"
+          :data-testid="look"
+          class="host specimen"
+          data-elevation="2"
+        >
+          <strong>{{ look }}</strong>
+          <button type="button" @click="selected = look">
+            Select {{ look }}
+          </button>
+        </GhostInteractiveSurface>
+      </div>
+      <p role="status">
+        {{ selected ? 'Selected ' + selected : 'Choose a surface' }}
+      </p>
+      <h3>Playground experiments</h3>
+      <div class="demo-grid">
+        <SurfaceExperiment effect="gravity" :intensity="intensity" />
+        <SurfaceExperiment effect="decay" :intensity="intensity" />
+      </div>
     </div>
 
     <h3>Flagship tuning</h3>
@@ -151,6 +179,12 @@ const flagships = ['calm', 'vibrant', 'mono'] as const
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
 }
 
+:deep(.specimen) {
+  display: grid;
+  align-content: space-between;
+  justify-items: start;
+  border-radius: 1rem;
+}
 :deep(.host) {
   min-block-size: 12rem;
   padding: var(--ghost-space-inset-md);

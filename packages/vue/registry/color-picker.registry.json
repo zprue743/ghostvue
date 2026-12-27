@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/color-picker",
     "specLink": "/specs/color-picker",
-    "category": "forms",
+    "category": "choices-values",
     "sidebarLabel": "Color picker"
   },
   "vueBarrel": [

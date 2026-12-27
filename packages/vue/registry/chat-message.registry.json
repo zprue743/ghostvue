@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/chat-message",
     "specLink": "/specs/chat-message",
-    "category": "utilities",
+    "category": "ai-chat",
     "sidebarLabel": "Chat message"
   },
   "vueBarrel": [
