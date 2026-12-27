@@ -6,6 +6,6 @@
     "@ghostvue/vue:GhostFieldControl": 500,
     "@ghostvue/vue:GhostFieldDescription": 1300,
     "@ghostvue/vue:GhostFieldError": 1400,
-    "@ghostvue/vue:GhostFieldLabel": 1000
+    "@ghostvue/vue:GhostFieldLabel": 900
   }
 }

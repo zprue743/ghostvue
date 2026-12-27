@@ -8,10 +8,5 @@
     "@ghostvue/vue:GhostFileUploadItemRemove": 1300,
     "@ghostvue/vue:GhostFileUploadList": 500,
     "@ghostvue/vue:GhostFileUploadTrigger": 800
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 20,
-    "@ghostvue/themes/components": 20,
-    "@ghostvue/vue": 10
   }
 }

@@ -3,11 +3,5 @@
     "@ghostvue/themes/recipes/progress.css": 1000,
     "@ghostvue/themes:GhostProgress": 1500,
     "@ghostvue/vue:GhostProgress": 880
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 149,
-    "@ghostvue/themes/components": 149,
-    "@ghostvue/themes/default.css": 284,
-    "@ghostvue/vue": 115
   }
 }

@@ -16,11 +16,5 @@
     "@ghostvue/vue:GhostSubmenu": 3200,
     "@ghostvue/vue:GhostSubmenuContent": 12400,
     "@ghostvue/vue:GhostSubmenuTrigger": 900
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 301,
-    "@ghostvue/themes/components": 301,
-    "@ghostvue/themes/default.css": 571,
-    "@ghostvue/vue": 244
   }
 }

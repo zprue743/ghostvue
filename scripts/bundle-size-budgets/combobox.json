@@ -10,7 +10,7 @@
     "@ghostvue/vue:GhostComboboxEmpty": 500,
     "@ghostvue/vue:GhostComboboxGroup": 600,
     "@ghostvue/vue:GhostComboboxInput": 1900,
-    "@ghostvue/vue:GhostComboboxLabel": 600,
+    "@ghostvue/vue:GhostComboboxLabel": 500,
     "@ghostvue/vue:GhostComboboxOption": 1300,
     "@ghostvue/vue:GhostComboboxTrigger": 1200
   }
