@@ -122,7 +122,7 @@
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/",
     "keyboard": {
       "Escape": "Closes the open card when closeOnEscape is true. Focus stays where it is.",
-      "Tab": "Portaled or inline, the card takes the place right after the trigger in the Tab order. On the trigger of an open card with stops, moves to the card's first stop; on the card's last stop, moves to the stop after the trigger. The card closes after closeDelay once focus and pointer leave both trigger and card.",
+      "Tab": "Portaled or inline, the card takes the place right after the trigger in the Tab order. On the trigger of an open card with stops, moves to the card's first stop; on the card's last stop, moves to the stop after the trigger. The card closes after closeDelay once focus and pointer leave both trigger and card. A card that scrolls is a stop itself, before its controls.",
       "Shift+Tab": "On the card's first stop, moves to the trigger. The card stays open."
     },
     "requiredAriaAttributes": [
@@ -152,12 +152,22 @@
               "spec": "tests/e2e/ghost-hover-card-tab-order.spec.ts",
               "title": "GhostHoverCard Tab order (portaled) › Tab from the last stop reaches the stop after the trigger and the card closes after closeDelay @cross-browser",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/popover-overflow.spec.ts",
+              "title": "long hover cards › Tab and Shift+Tab stop at the card, portaled @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Shift+Tab": [
             {
               "spec": "tests/e2e/ghost-hover-card-tab-order.spec.ts",
               "title": "GhostHoverCard Tab order (portaled) › Shift+Tab from the first stop returns to the trigger with the card open @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/popover-overflow.spec.ts",
+              "title": "long hover cards › Tab and Shift+Tab stop at the card, portaled @cross-browser",
               "package": "@ghostvue/vue"
             }
           ]
@@ -180,6 +190,6 @@
   "spec": {
     "path": "docs/components/hover-card-spec.md",
     "status": "approved",
-    "evidence": "Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. The link tap amendment was approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by zprue743, after a separate review; recorded in PR #1033: https://github.com/zprue743/ghostvue/pull/1033. Implemented. The closing focus amendment was approved on 2026-12-25 under the delegation of 0.8.0 pull request decisions by zprue743; recorded in PR #1047: https://github.com/zprue743/ghostvue/pull/1047. Implemented. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long cards amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only."
+    "evidence": "Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. The link tap amendment was approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by zprue743, after a separate review; recorded in PR #1033: https://github.com/zprue743/ghostvue/pull/1033. Implemented. The closing focus amendment was approved on 2026-12-25 under the delegation of 0.8.0 pull request decisions by zprue743; recorded in PR #1047: https://github.com/zprue743/ghostvue/pull/1047. Implemented. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long cards amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Implemented in PR #NNNN: https://github.com/zprue743/ghostvue/pull/NNNN."
   }
 }

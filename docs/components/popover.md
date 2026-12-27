@@ -26,7 +26,8 @@ flips above the trigger near the bottom of the viewport, and shifts to stay
 inside narrow screens, keeping an 8px gap from the viewport edges through the
 `flip` and `shift` padding options. Its width is the smaller of 20rem and the
 viewport minus 4rem. The themed surface follows the page's light and dark
-appearance.
+appearance, and scrolls when large text makes it
+[taller than its room](#long-popovers).
 
 ## Themed use
 
@@ -37,6 +38,29 @@ Importing from `@ghostvue/themes` loads `default.css`, styling
 radius, inset padding, and focus-ring `--ghost-*` tokens. Composing
 `:as="GhostButton"` delegates trigger and close styling to themed buttons while
 keeping anchor measurement on the inner `<button>` element.
+
+### Long popovers {#long-popovers}
+
+A popover with more content than fits on its side of the trigger is capped to
+that room and scrolls, for example on a phone with large text. While it scrolls
+it is a `Tab` stop, so the arrow keys, `Page Down` and `End` can reach text after
+the last control.
+
+Without a theme, the content gives your CSS the same two hooks:
+
+```css
+.my-popover[data-overflow='vertical'] {
+  max-block-size: var(--ghost-popover-available-height);
+  overflow: auto;
+}
+```
+
+- To keep a gap to the window edge, subtract it:
+  `calc(var(--ghost-popover-available-height) - 8px)`.
+- Pick a trigger that leaves room beside it. For content that needs most of the
+  window, use a [dialog](./dialog.md).
+- A popover that scrolls cuts off a menu or list rendered inside it with
+  `:portal="false"`. Keep the default portal, or set `strategy="fixed"` on it.
 
 ## Advanced: headless composition
 
@@ -65,6 +89,8 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostPopoverContent` | `data-state="open"`                                                                                                                                            | Applied on data-state while mounted and open.                                                                                                                    |
 | `GhostPopoverContent` | `data-state="closed"`                                                                                                                                          | Applied on data-state while the surface plays its exit motion after logical close; the surface is also inert with inline pointer-events: none until it unmounts. |
 | `GhostPopoverContent` | `data-placement`: `top`, `top-start`, `top-end`, `right`, `right-start`, `right-end`, `bottom`, `bottom-start`, `bottom-end`, `left`, `left-start`, `left-end` | Resolved placement after flip and shift. Written in the browser once the surface is positioned, so it is absent during SSR and before the first position.        |
+| `GhostPopoverContent` | `data-overflow`: `none`, `vertical`                                                                                                                            | Set while open and positioned: vertical when the content needs more room than --ghost-popover-available-height. Scroll the popover only then.                    |
+| `GhostPopoverContent` | `--ghost-popover-available-height`                                                                                                                             | Set by the component while open: room in pixels for the popover on the side it opened on. Cap a long one's max-block-size with it.                               |
 | `GhostPopoverTrigger` | `data-part="trigger"`                                                                                                                                          | Trigger element marked with data-part="trigger".                                                                                                                 |
 | `GhostPopoverTrigger` | `data-state="open"`                                                                                                                                            | Popover is open.                                                                                                                                                 |
 | `GhostPopoverTrigger` | `data-state="closed"`                                                                                                                                          | Popover is closed.                                                                                                                                               |
@@ -127,8 +153,8 @@ grid or toolbar moves focus itself.
 
 Keeps `visibility: hidden` until `useFloating().isPositioned` resolves so
 first-paint layout never flashes at `(0, 0)`. Sets `role="dialog"`,
-`tabindex="-1"`, `data-part="content"`, `data-state="open"`, `data-placement`,
-and `aria-labelledby` (pointing to the trigger unless `aria-label` or
+`tabindex="-1"` (`0` while it [scrolls](#long-popovers)), `data-part="content"`,
+`data-state="open"`, `data-placement`, `data-overflow`, and `aria-labelledby` (pointing to the trigger unless `aria-label` or
 `aria-labelledby` is provided). Exposes `{ element, focus, blur }`.
 
 ### `GhostPopoverClose`
@@ -145,7 +171,9 @@ exposes `{ element, focus, blur }`.
   `Tab` order, whether it is portaled (the default) or inline with
   `portal=false`. `Tab` from the open trigger enters the content, `Tab` from
   its last stop continues to the control after the trigger, and `Shift+Tab`
-  walks the same path back. Content with no tabbable controls is skipped.
+  walks the same path back. Content with no tabbable controls is skipped,
+  unless it [scrolls](#long-popovers): then it is a stop itself, before its
+  controls.
   Leaving with `Tab` keeps the popover open; `Escape` still closes it from
   anywhere and returns focus to the trigger. Inside a modal `GhostDialog` the
   dialog's own wrap rule applies at its edges.

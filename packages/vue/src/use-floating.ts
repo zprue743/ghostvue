@@ -14,6 +14,7 @@ import {
 } from '@floating-ui/dom'
 import {
   computed,
+  onBeforeUnmount,
   onMounted,
   onUnmounted,
   shallowRef,
@@ -130,6 +131,7 @@ export function useFloatingWithMiddleware(
   let latestCallId = 0
   let currentUpdate: (() => Promise<void>) | undefined
   let stopWatch: (() => void) | undefined
+  let isUnmounting = false
 
   onMounted(() => {
     stopWatch = watch(
@@ -206,20 +208,28 @@ export function useFloatingWithMiddleware(
           }
           stopAutoUpdate()
           floatingEl.removeAttribute('data-placement')
-          additional?.cleanup(floatingEl)
           // Reset readiness on close or target swap so reopened/retarged
           // layers hide until new coordinates resolve, without flickering on
-          // option-only updates for the same active targets.
+          // option-only updates for the same active targets. Those also keep
+          // what `additional` set: the surface is measured again at once, and
+          // dropping its height limit would lose its scroll position.
           if (
+            isUnmounting ||
             toValue(anchor) !== anchorEl ||
             toValue(floating) !== floatingEl
           ) {
+            additional?.cleanup(floatingEl)
             internalPositioned.value = false
           }
         })
       },
       { immediate: true },
     )
+  })
+
+  // Before Vue stops the watcher above, which runs its cleanup.
+  onBeforeUnmount(() => {
+    isUnmounting = true
   })
 
   onUnmounted(() => {

@@ -149,13 +149,29 @@
         "description": "Applied on data-state while the surface plays its exit motion after logical close; the surface is also inert with inline pointer-events: none until it unmounts."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [
+      {
+        "name": "--ghost-hover-card-available-height",
+        "description": "Set by the component while open: room in pixels for the card on the side it opened on. Cap a long one's max-block-size with it."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-overflow",
+        "values": [
+          "none",
+          "vertical"
+        ],
+        "description": "Set while open and positioned: vertical when the content needs more room than --ghost-hover-card-available-height. Scroll the card only then."
+      }
+    ]
   },
   "accessibility": {
     "role": "dialog",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/",
     "keyboard": {
-      "Escape": "Dismisses the hover card via useDismissableLayer."
+      "Escape": "Dismisses the hover card via useDismissableLayer.",
+      "Tab": "From the trigger, moves to the card itself while it scrolls, else to its first control."
     },
     "requiredAriaAttributes": []
   },
@@ -163,6 +179,6 @@
   "spec": {
     "path": "docs/components/hover-card-spec.md",
     "status": "approved",
-    "evidence": "Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. The link tap amendment was approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by zprue743, after a separate review; recorded in PR #1033: https://github.com/zprue743/ghostvue/pull/1033. Implemented. The closing focus amendment was approved on 2026-12-25 under the delegation of 0.8.0 pull request decisions by zprue743; recorded in PR #1047: https://github.com/zprue743/ghostvue/pull/1047. Implemented. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long cards amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only."
+    "evidence": "Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. The link tap amendment was approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by zprue743, after a separate review; recorded in PR #1033: https://github.com/zprue743/ghostvue/pull/1033. Implemented. The closing focus amendment was approved on 2026-12-25 under the delegation of 0.8.0 pull request decisions by zprue743; recorded in PR #1047: https://github.com/zprue743/ghostvue/pull/1047. Implemented. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long cards amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Implemented in PR #NNNN: https://github.com/zprue743/ghostvue/pull/NNNN."
   }
 }

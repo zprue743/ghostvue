@@ -262,7 +262,7 @@
     grid-template-columns: minmax(0, 1fr);
     inline-size: max-content;
     max-block-size: var(
-      --_ghost-date-picker-available-height,
+      --ghost-date-picker-available-height,
       calc(100dvh - 2 * var(--ghost-space-inset-md))
     );
     max-inline-size: max(
