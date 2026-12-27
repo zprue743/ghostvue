@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 import { generatedComponentCatalog } from '../../apps/docs/.vitepress/docs-nav'
@@ -44,8 +45,19 @@ test.describe('docs IA sidebars', () => {
       ).toBeVisible()
       const button = sidebar.getByRole('link', { name: 'Button', exact: true })
       await expect(button).toBeHidden()
-      await sidebar.getByRole('heading', { name: 'Actions' }).click()
+      // One keyboard control per group, which says whether the group is open.
+      const actions = sidebar.getByRole('button', {
+        name: 'Actions',
+        exact: true,
+      })
+      await expect(actions).toHaveAttribute('aria-expanded', 'false')
+      await actions.press('Space')
+      await expect(actions).toHaveAttribute('aria-expanded', 'true')
       await expect(button).toBeVisible()
+      await actions.press('Enter')
+      await expect(button).toBeHidden()
+      const axe = await new AxeBuilder({ page }).include('.VPSidebar').analyze()
+      expect(axe.violations).toEqual([])
     } finally {
       await docs.close()
     }

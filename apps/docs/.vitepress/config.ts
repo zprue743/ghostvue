@@ -26,6 +26,7 @@ import {
 import { renderLocalSearchDocument } from './search-local'
 import { DEMO_CSS_LAYER_PRELUDE, demoCssLayersPlugin } from './demo-css-layers'
 import { directPackageImportsPlugin } from './direct-package-imports'
+import { sidebarItemA11yPlugin } from './sidebar-item-a11y'
 
 function packageSrc(relative: string): string {
   return fileURLToPath(
@@ -91,6 +92,7 @@ export default {
   vite: {
     plugins: [
       demoCssLayersPlugin(),
+      sidebarItemA11yPlugin(),
       directPackageImportsPlugin({
         '@ghostvue/themes': packageSrc(
           'themes/src/.registries/public-api.generated.ts',
