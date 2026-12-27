@@ -488,9 +488,11 @@ prop, event or slot.
 
 ### Keyboard {#long-popovers-keyboard}
 
-While `data-overflow` is `vertical`, the content element is a Tab stop
-(`tabindex="0"`), placed before the controls inside it. While it has focus, the
-arrow keys, `Page Up`, `Page Down`, `Home`, `End` and `Space` scroll it. That is
+While the content element itself scrolls, it is a Tab stop (`tabindex="0"`),
+placed before the controls inside it. It scrolls when its CSS lets it and its
+content is taller than its box: with the recipe that is `data-overflow="vertical"`,
+and a popover that an app limits with its own CSS counts too. This is checked each
+time the popover is positioned or changes size. While it has focus, the arrow keys, `Page Up`, `Page Down`, `Home`, `End` and `Space` scroll it. That is
 native scrolling; the component handles none of these keys.
 
 | Key         | Where                        | Behavior while the popover scrolls                                    |
@@ -534,7 +536,8 @@ raised. The build stays within 0.1 kB of this table, or explains why not.
 
 ### Left out {#long-popovers-left-out}
 
-- **A `maxHeight` prop.** CSS already does it, and a smaller limit of the app wins.
+- **A `maxHeight` prop.** CSS already does it. A smaller limit of the app wins, and
+  `data-overflow` stays `none` as long as that smaller box fits.
 - **A gap to the window edge.** The room ends at the edge, as for menus and
   lists. An app subtracts its own gap with `calc()`.
 - **A minimum height.** When the trigger itself fills the window there is little
@@ -547,23 +550,24 @@ raised. The build stays within 0.1 kB of this table, or explains why not.
 
 ### Tests {#long-popovers-tests}
 
-| Must hold                                                                    | Broken if                                                  | Evidence                                                                                                               |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Everything in `popover/share-settings` can be reached at 375px and 200% text | A control or line stays outside the window                 | Browser: Tab through every control, scroll to both ends by wheel, touch and keys, box inside the window at two heights |
-| Text after the last control can be reached with the keyboard                 | Only a text field precedes it, and Firefox does not scroll | Browser (`@cross-browser`): `Shift+Tab` to the content, then `End`, for no controls, a button and a text field         |
-| The Tab table above                                                          | Focus skips the content or leaves the popover              | Browser (`@cross-browser`): both directions, portaled, inline and in a modal dialog, `toBeFocused()`                   |
-| Focus on open does not change                                                | The content takes focus instead of the first control       | Vue and browser test, with and without `[data-autofocus]`                                                              |
-| The side with more room is used, also after a resize                         | The popover stays capped on a side that became smaller     | Browser: shrink and grow the window while it is open                                                                   |
-| A short popover is unchanged                                                 | It scrolls, clips an inline menu or gains a Tab stop       | Existing screenshots and Tab order tests unchanged; browser test with an inline menu                                   |
-| The hooks are gone after close                                               | A stale height on the next open                            | Vue test                                                                                                               |
-| No axe violation                                                             | `scrollable-region-focusable`                              | axe with a long popover open, with and without controls                                                                |
+| Must hold                                                                    | Broken if                                                                          | Evidence                                                                                                               |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Everything in `popover/share-settings` can be reached at 375px and 200% text | A control or line stays outside the window                                         | Browser: Tab through every control, scroll to both ends by wheel, touch and keys, box inside the window at two heights |
+| Text after the last control can be reached with the keyboard                 | Only a text field precedes it, and Firefox does not scroll                         | Browser (`@cross-browser`): `Shift+Tab` to the content, then `End`, for no controls, a button and a text field         |
+| The Tab table above                                                          | Focus skips the content or leaves the popover                                      | Browser (`@cross-browser`): both directions, portaled, inline and in a modal dialog, `toBeFocused()`                   |
+| Focus on open does not change                                                | The content takes focus instead of the first control                               | Vue and browser test, with and without `[data-autofocus]`                                                              |
+| The side with more room is used, also after a resize                         | The popover stays capped on a side that became smaller                             | Browser: shrink and grow the window while it is open                                                                   |
+| A short popover is unchanged                                                 | It scrolls, clips an inline menu or gains a Tab stop                               | Existing screenshots and Tab order tests unchanged; browser test with an inline menu                                   |
+| The hooks are gone after close                                               | A stale height on the next open                                                    | Vue test                                                                                                               |
+| Only a content element that scrolls is a stop                                | A long headless popover without CSS gains one, or one that the app limits does not | Browser: both cases, headless                                                                                          |
+| No axe violation                                                             | `scrollable-region-focusable`                                                      | axe with a long popover open, with and without controls                                                                |
 
 ### Compatibility
 
 Minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`. An open popover gains
 one inline custom property and one attribute, which tests that compare whole
-markup will notice. Only a popover longer than its room looks or behaves
-differently. The guide and the manifest list both hooks. The build updates
+markup will notice. Only a popover longer than its room looks different. A popover
+that already scrolls through the app's own CSS gains the Tab stop. The guide and the manifest list both hooks. The build updates
 [Keyboard interaction](#keyboard-interaction).
 
 ## Open architectural questions

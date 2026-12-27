@@ -809,10 +809,11 @@ name: `--ghost-hover-card-available-height`, and `data-overflow` as `none` or
 
 These points differ or need saying:
 
-- **Keyboard.** Opening still never moves focus. While the card scrolls, `Tab`
+- **Keyboard.** Opening still never moves focus. While the card itself scrolls, `Tab`
   from the trigger moves focus to the card itself, also when it has no controls.
   Today `Tab` skips such a card, and then nobody without a pointer could scroll
-  it. The other rows are the popover's. The card stays open while it has focus,
+  it. Inside the card, `Tab`
+  and `Shift+Tab` follow the popover's table. The card stays open while it has focus,
   and `Escape` returns focus to the trigger, as today.
 - **[Shared cards](#shared-card-amendment).** A card that moves to another trigger
   starts at its top, because it now shows another record. Scroll areas inside the
