@@ -754,7 +754,6 @@ export function forcedColorForToken(token) {
   }
   if (name === 'surface.inverse.bg') return 'CanvasText'
   if (name === 'surface.inverse.fg' || name === 'text.inverse') return 'Canvas'
-  if (name === 'text.muted' || name === 'text.subtle') return 'GrayText'
   if (
     (name.startsWith('surface.') && name.includes('.bg')) ||
     (name.startsWith('status.') && name.includes('.bg')) ||

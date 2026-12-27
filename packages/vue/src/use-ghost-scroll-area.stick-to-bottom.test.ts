@@ -595,6 +595,91 @@ describe('GhostScrollArea stickToBottom', () => {
       expect(distance(root)).toBe(0)
     })
 
+    describe('while the browser still animates an upward scroll', () => {
+      let now = 0
+      /** Scrolls up, waits, then returns with a consumer write of `true`. */
+      async function returnAfter(pause: number) {
+        now = 1000
+        vi.spyOn(performance, 'now').mockImplementation(() => now)
+        const area = mountArea({ stuck: true })
+        scroll(area.root, 700)
+        await area.wrapper.setProps({ stuck: false })
+        now += pause
+        await area.wrapper.setProps({ stuck: true })
+        expect(area.root.scrollTop).toBe(800)
+        return area
+      }
+
+      it('undoes the rest of that scroll', async () => {
+        const { wrapper, root } = await returnAfter(16)
+        for (const top of [600, 750, 790]) {
+          now += 16
+          scroll(root, top)
+          expect(root.scrollTop).toBe(800)
+        }
+        expect(stuckEvents(wrapper.emitted('update:stuck'))).toEqual([false])
+
+        // Later, an upward scroll without input counts as the reader's again.
+        now += 400
+        scroll(root, 700)
+        expect(root.scrollTop).toBe(700)
+        expect(stuckEvents(wrapper.emitted('update:stuck'))).toEqual([
+          false,
+          false,
+        ])
+      })
+
+      it('does the same for scrollToBottom', () => {
+        now = 1000
+        vi.spyOn(performance, 'now').mockImplementation(() => now)
+        const { wrapper, root } = mountArea()
+        scroll(root, 700)
+        ;(wrapper.vm as unknown as GhostScrollAreaExposed).scrollToBottom()
+        scroll(root, 600)
+        expect(root.scrollTop).toBe(800)
+        expect(root.getAttribute('data-stuck')).toBe('true')
+      })
+
+      it('undoes a key scroll that has not moved the view yet', () => {
+        now = 1000
+        vi.spyOn(performance, 'now').mockImplementation(() => now)
+        const { wrapper, root } = mountArea()
+        scroll(root, 700)
+        now += 1000
+        root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }))
+        ;(wrapper.vm as unknown as GhostScrollAreaExposed).scrollToBottom()
+        scroll(root, 600)
+        expect(root.scrollTop).toBe(800)
+        expect(root.getAttribute('data-stuck')).toBe('true')
+      })
+
+      it.each([
+        new KeyboardEvent('keydown', { key: 'Home' }),
+        new WheelEvent('wheel', { deltaY: -10 }),
+        new Event('touchstart'),
+        new MouseEvent('pointerdown'),
+      ])('releases at once after new input: $type', async (input) => {
+        const { wrapper, root } = await returnAfter(16)
+        root.dispatchEvent(input)
+        scroll(root, 600)
+        expect(root.scrollTop).toBe(600)
+        expect(stuckEvents(wrapper.emitted('update:stuck'))).toEqual([
+          false,
+          false,
+        ])
+      })
+
+      it('releases for a scripted scroll after a return from rest', async () => {
+        const { wrapper, root } = await returnAfter(250)
+        scroll(root, 600)
+        expect(root.scrollTop).toBe(600)
+        expect(stuckEvents(wrapper.emitted('update:stuck'))).toEqual([
+          false,
+          false,
+        ])
+      })
+    })
+
     it('falls back to an instant return under reduced motion (ST12)', () => {
       vi.stubGlobal(
         'matchMedia',

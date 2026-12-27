@@ -16,6 +16,7 @@ type Chart = 'line' | 'bar' | 'rows'
 interface Host {
   theme?: 'default' | 'calm' | 'vibrant' | 'mono'
   mode?: 'light' | 'dark'
+  density?: 'compact' | 'comfortable' | 'spacious'
   dir?: 'rtl'
 }
 
@@ -27,7 +28,7 @@ async function openRecipe(
 ): Promise<Locator> {
   const url = new URL('/chart-recipe.html', playgroundUrl)
   url.searchParams.set('chart', chart)
-  for (const key of ['theme', 'mode', 'dir'] as const) {
+  for (const key of ['theme', 'mode', 'density', 'dir'] as const) {
     const value = host[key]
     if (value) url.searchParams.set(key, value)
   }
@@ -111,6 +112,59 @@ for (const [component, chart] of [
       await expect(
         root.locator('[data-part="series"][data-series-index="1"]'),
       ).toHaveCSS('color', 'rgb(0, 0, 0)')
+    })
+
+    test('swatches stand clear of names, and legend rows of each other, in every density', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 900 })
+      for (const [density, gap] of [
+        ['compact', 4],
+        ['comfortable', 8],
+        ['spacious', 12],
+      ] as const) {
+        const root = await openRecipe(page, playgroundUrl, chart, { density })
+        await inspect(root)
+        const gaps = await root.evaluate((element) => {
+          const items = [
+            ...element.querySelectorAll('[data-part="legend-item"]'),
+          ].map((item) => {
+            const swatch = item.querySelector('svg')
+            const name = item.querySelector('span')
+            if (!swatch || !name) throw new Error('incomplete legend item')
+            const { top, bottom } = item.getBoundingClientRect()
+            return {
+              top,
+              bottom,
+              gap:
+                name.getBoundingClientRect().left -
+                swatch.getBoundingClientRect().right,
+            }
+          })
+          const first = items[0]
+          const wrapped = items.find((item) => first && item.top > first.top)
+          const row = element.querySelector('[data-part="readout-row"]')
+          if (!first || !wrapped || !row) {
+            throw new Error('expected a wrapped legend and a readout')
+          }
+          const swatch = getComputedStyle(row, '::before')
+          return {
+            legend: items.map((item) => item.gap),
+            rows: wrapped.top - first.bottom,
+            // The line chart's readout has no swatch: its text has the color.
+            readout:
+              swatch.content === 'none'
+                ? null
+                : Number.parseFloat(swatch.marginInlineEnd),
+          }
+        })
+        for (const item of gaps.legend) {
+          expect(item, density).toBeCloseTo(gap, 1)
+        }
+        expect(gaps.rows, density).toBeCloseTo(gap, 1)
+        expect(gaps.readout, density).toBe(chart === 'bar' ? gap : null)
+      }
     })
 
     for (const width of [1000, 390]) {

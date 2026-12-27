@@ -335,4 +335,20 @@
       outline-offset: var(--ghost-focus-ring-offset);
     }
   }
+
+  @media (forced-colors: active) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-segmented-control-item:is(:disabled, [aria-disabled='true']):not(
+          [data-state='on']
+        ),
+      .ghost-segmented-control-item[data-themed]:is(
+          :disabled,
+          [aria-disabled='true']
+        ):not([data-state='on'])
+    ) {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
 }

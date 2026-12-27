@@ -121,3 +121,56 @@ describe('theme CSS forced-colors recipes', () => {
     })
   }
 })
+
+/*
+ * Muted and subtle text is CanvasText in forced colors, so a disabled part that
+ * reads one of them has to set GrayText itself.
+ */
+const disabledMutedText: [file: string, selector: string][] = [
+  ['ghost-calendar.css', '.ghost-calendar-prev:disabled'],
+  ['ghost-context-menu.css', '&:where([data-disabled])'],
+  ['ghost-date-time-picker.css', '.ghost-date-time-picker-occurrence:disabled'],
+  ['ghost-dropdown-menu.css', '&:where([data-disabled])'],
+  ['ghost-field.css', "[data-state='disabled'] > [data-part='label']"],
+  ['ghost-fieldset.css', ".ghost-fieldset:disabled > [data-part='legend']"],
+  ['ghost-menubar.css', '&:where([data-disabled])'],
+  ['ghost-segmented-control.css', '.ghost-segmented-control-item:is(:disabled'],
+  ['ghost-stepper.css', '> .ghost-stepper-indicator'],
+  ['ghost-stepper.css', '> .ghost-stepper-description'],
+  ['ghost-tabs.css', '.ghost-tabs-trigger:is(:disabled'],
+  ['ghost-toggle-group.css', '.ghost-toggle-group-item:is(:disabled'],
+  ['ghost-tree-select.css', '.ghost-tree-trigger[data-disabled]'],
+]
+
+/** Every rule inside a forced-colors block that sets GrayText, with its path. */
+function grayRules(css: string): string {
+  const rules: string[] = []
+  const open: string[] = []
+  let text = ''
+  for (const token of css.split(/([{}])/)) {
+    if (token === '{') {
+      open.push(text.slice(text.lastIndexOf(';') + 1).trim())
+    } else if (token === '}') {
+      const path = open.join(' ')
+      if (
+        path.includes('(forced-colors: active)') &&
+        text.includes('color: GrayText')
+      )
+        rules.push(path)
+      open.pop()
+    }
+    text = token === '{' || token === '}' ? '' : token
+  }
+  return rules.join('\n')
+}
+
+describe('disabled parts that show muted text', () => {
+  for (const [file, selector] of disabledMutedText) {
+    it(`${file} sets GrayText on ${selector}`, async () => {
+      // Prettier wraps long selectors, so compare without that whitespace.
+      const tidy = (value: string) =>
+        value.replace(/\( /g, '(').replace(/ \)/g, ')')
+      expect(tidy(grayRules(await readCss(file)))).toContain(selector)
+    })
+  }
+})

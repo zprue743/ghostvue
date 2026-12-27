@@ -45,6 +45,15 @@ export interface GhostScrollAreaRootProps {
  */
 const BOTTOM_TOLERANCE = 2
 
+/** An upward scroll this many milliseconds ago may still be animating. */
+const MOVING_WINDOW = 200
+
+/**
+ * How long, in milliseconds, the rest of that animation can arrive after a
+ * return. Key scrolls take up to about 200; the rest is for a busy page.
+ */
+const LEFTOVER_WINDOW = 400
+
 /** Keys on the focused root that scroll up natively (ST5 item 1). */
 const UPWARD_KEYS = new Set(['ArrowUp', 'PageUp', 'Home'])
 
@@ -215,6 +224,13 @@ export function useGhostScrollArea(
   /** Hold from a wheel or key that is about to scroll up (ST5 item 1). */
   let holdActive = false
   let holdFrame = 0
+  /** Time of the last upward scroll, or of input about to cause one. */
+  let movedUpAt = -Infinity
+  /**
+   * Until then, an upward scroll is the rest of an animation from before a
+   * return to the bottom (ST8). Any new input on the area ends it.
+   */
+  let leftoverUntil = 0
   /** Pointer and touch suspension (ST9). */
   let suspendedPointerId: number | null = null
   let touchSuspended = false
@@ -263,6 +279,19 @@ export function useGhostScrollArea(
       writeScrollTop(el, target, 'instant')
     }
     recordedTop = el.scrollTop
+  }
+
+  /**
+   * ST8: the instant return somebody asked for. Chromium and Firefox go on
+   * with a key or wheel scroll they were animating, from the new position, and
+   * nothing a script writes stops it in both. So `onScroll` undoes what is
+   * left of it, but only where the view was moving up at the time: an upward
+   * scroll that a script starts after a return from rest still releases.
+   */
+  function returnToBottom(el: HTMLElement): void {
+    const now = performance.now()
+    leftoverUntil = now - movedUpAt < MOVING_WINDOW ? now + LEFTOVER_WINDOW : 0
+    jumpToBottom(el)
   }
 
   /**
@@ -363,6 +392,9 @@ export function useGhostScrollArea(
 
   function startHold(el: HTMLElement): void {
     if (el.scrollTop <= 0) return
+    movedUpAt = performance.now()
+    // A released view has nothing to hold.
+    if (!stuckModel.value) return
     clearHold()
     holdActive = true
     // ST5 item 3: two animation frames without an upward scroll end the hold.
@@ -377,17 +409,19 @@ export function useGhostScrollArea(
   }
 
   function onWheel(event: WheelEvent): void {
+    leftoverUntil = 0
     const el = element.value
-    if (!el || !stuckModel.value) return
+    if (!el) return
     // Ctrl+wheel zooms the page rather than scrolling.
     if (event.deltaY < 0 && !event.ctrlKey) startHold(el)
   }
 
   function onKeydown(event: KeyboardEvent): void {
+    leftoverUntil = 0
     const el = element.value
     // Keys on focused descendants are not inspected; their scrolling reaches
     // the root as `scroll` events instead.
-    if (!el || event.target !== el || !stuckModel.value) return
+    if (!el || event.target !== el) return
     const upward =
       UPWARD_KEYS.has(event.key) || (event.key === ' ' && event.shiftKey)
     if (upward) startHold(el)
@@ -398,6 +432,10 @@ export function useGhostScrollArea(
     if (!el) return
     const top = el.scrollTop
     const movedUp = top < recordedTop
+    if (movedUp && stuckModel.value && performance.now() < leftoverUntil) {
+      jumpToBottom(el)
+      return
+    }
     const changed = top !== recordedTop
     recordedTop = top
     const distance = distanceFromBottom(el)
@@ -406,6 +444,7 @@ export function useGhostScrollArea(
       // ST5 item 2: any upward scroll that leaves the bottom releases,
       // whatever caused it, and also during a hold or suspension.
       clearHold()
+      movedUpAt = performance.now()
       setStuck(false)
       return
     }
@@ -474,6 +513,7 @@ export function useGhostScrollArea(
   }
 
   function onPointerdown(event: PointerEvent): void {
+    leftoverUntil = 0
     if (!event.isPrimary || event.button !== 0) return
     suspendedPointerId = event.pointerId
     if (!pointerWindowListeners) {
@@ -490,6 +530,7 @@ export function useGhostScrollArea(
   }
 
   function onTouchstart(): void {
+    leftoverUntil = 0
     touchSuspended = true
     if (!touchWindowListeners) {
       window.addEventListener('touchend', onWindowTouchEnd, { passive: true })
@@ -560,7 +601,7 @@ export function useGhostScrollArea(
       // Intermediate scroll events move down and never release (ST8).
       writeScrollTop(el, maxScrollTop(el), 'smooth')
     } else {
-      jumpToBottom(el)
+      returnToBottom(el)
     }
   }
 
@@ -740,7 +781,7 @@ export function useGhostScrollArea(
       // Setting `true` returns to the bottom instantly and resumes following;
       // `false` leaves the position where it is.
       clearHold()
-      jumpToBottom(el)
+      returnToBottom(el)
     },
     { flush: 'post' },
   )

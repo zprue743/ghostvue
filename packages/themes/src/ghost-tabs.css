@@ -219,4 +219,20 @@
       forced-color-adjust: none;
     }
   }
+
+  @media (forced-colors: active) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-tabs-trigger:is(:disabled, [aria-disabled='true']):not(
+          [data-state='active']
+        ),
+      .ghost-tabs-trigger[data-themed]:is(
+          :disabled,
+          [aria-disabled='true']
+        ):not([data-state='active'])
+    ) {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
 }
