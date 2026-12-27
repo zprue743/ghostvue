@@ -5,7 +5,7 @@
     "title": "GhostConfig Provider",
     "specStatus": "approved",
     "link": "/components/config-provider",
-    "category": "utilities",
+    "category": "building-blocks",
     "sidebarLabel": "Config provider",
     "specLink": "/specs/config-provider"
   },

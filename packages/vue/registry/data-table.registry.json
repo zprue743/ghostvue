@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/data-table",
     "specLink": "/specs/data-table",
-    "category": "utilities",
+    "category": "tables-data",
     "sidebarLabel": "Data table"
   },
   "vueBarrel": [

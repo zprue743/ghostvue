@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/link",
     "specLink": "/specs/link",
-    "category": "navigation-disclosure",
+    "category": "navigation",
     "sidebarLabel": "Link"
   },
   "vueBarrel": [

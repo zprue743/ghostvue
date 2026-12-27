@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/scroll-area",
     "specLink": "/specs/scroll-area",
-    "category": "utilities",
+    "category": "layout",
     "sidebarLabel": "Scroll area"
   },
   "vueBarrel": [

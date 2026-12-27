@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/combobox",
     "specLink": "/specs/combobox",
-    "category": "forms",
+    "category": "choices-values",
     "sidebarLabel": "Combobox"
   },
   "vueBarrel": [

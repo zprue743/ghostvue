@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/collapsible",
     "specLink": "/specs/collapsible",
-    "category": "navigation-disclosure",
+    "category": "layout",
     "sidebarLabel": "Collapsible"
   },
   "vueBarrel": [

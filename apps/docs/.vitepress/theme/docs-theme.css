@@ -665,6 +665,12 @@ html[data-ghost-theme='mono'] {
   letter-spacing: -0.01em;
 }
 
+.ghost-component-catalog__subheading {
+  margin: 1.25rem 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 .ghost-component-catalog__cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));

@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/fieldset",
     "specLink": "/specs/fieldset",
-    "category": "forms",
+    "category": "form-structure",
     "sidebarLabel": "Fieldset"
   },
   "vueBarrel": [

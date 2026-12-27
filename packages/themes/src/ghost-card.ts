@@ -4,7 +4,6 @@ import {
   GhostCard as GhostUnstyledCard,
   type GhostCardExposed,
   type GhostCardElement,
-  type InteractiveEffect,
 } from '@ghostvue/vue'
 
 import type { GhostThemedPolymorphicComponent } from './themed-component'
@@ -34,7 +33,7 @@ const GhostCardComponent = defineComponent({
       },
     } satisfies GhostCardExposed)
 
-    const effects = (): InteractiveEffect[] =>
+    const effects = (): GhostCardInteractive[] =>
       props.interactive === 'spotlight' ? ['spotlight'] : []
 
     return () =>

@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/dropdown-menu",
     "specLink": "/specs/dropdown-menu",
-    "category": "overlays",
+    "category": "menus",
     "sidebarLabel": "Dropdown menu"
   },
   "vueBarrel": [

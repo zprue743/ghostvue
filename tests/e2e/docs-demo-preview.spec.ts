@@ -272,6 +272,11 @@ test.describe('docs DemoPreview frame', () => {
         route.fulfill({ status: 404, body: 'Not found' }),
       )
 
+      // Actions is closed while the page shown is in another group.
+      await page
+        .locator('.VPSidebar')
+        .getByRole('heading', { name: 'Actions', exact: true })
+        .click()
       await page
         .locator('.VPSidebar a[href="/components/button"]')
         .first()
