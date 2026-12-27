@@ -81,7 +81,11 @@
     .ghost-themed-scope .ghost-combobox-input,
     .ghost-combobox-input[data-themed]
   )::placeholder {
-    color: var(--ghost-text-muted);
+    color: color-mix(
+      in oklab,
+      var(--ghost-text-default) 65%,
+      var(--ghost-surface-bg)
+    );
     opacity: 1;
   }
 

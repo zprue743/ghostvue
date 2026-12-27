@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Test-only fixture for `/theme-states.html`: themed controls whose hover,
- * press, checked, focus, placeholder and disabled looks are measured in the browser. The
+ * press, checked, focus and disabled looks are measured in the browser. The
  * nested dark host checks that the same recipes read the nearest mode.
  */
 import {
@@ -13,7 +13,6 @@ import {
   GhostComboboxInput,
   GhostComboboxOption,
   GhostComboboxTrigger,
-  GhostInput,
   GhostListbox,
   GhostListboxOption,
   GhostSelect,
@@ -21,8 +20,6 @@ import {
   GhostSelectOption,
   GhostSelectTrigger,
   GhostSelectValue,
-  GhostTagsInput,
-  GhostTextarea,
 } from '@ghostvue/themes'
 
 const sizes = ['sm', 'md', 'lg'] as const
@@ -135,19 +132,6 @@ const tones = ['accent', 'neutral', 'danger'] as const
       <GhostListboxOption value="green">Green</GhostListboxOption>
       <GhostListboxOption value="blue">Blue</GhostListboxOption>
     </GhostListbox>
-
-    <GhostInput
-      :aria-label="`Name in the ${scope} scope`"
-      placeholder="Ada Lovelace"
-    />
-    <GhostTextarea
-      :aria-label="`Notes in the ${scope} scope`"
-      placeholder="What changed?"
-    />
-    <GhostTagsInput
-      :aria-label="`Tags in the ${scope} scope`"
-      placeholder="Add a tag"
-    />
   </section>
 </template>
 

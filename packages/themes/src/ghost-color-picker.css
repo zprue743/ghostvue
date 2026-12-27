@@ -13,7 +13,11 @@
 
   :where(.ghost-color-picker-trigger[data-themed])
     > :where([data-part='value'][data-placeholder]) {
-    color: var(--ghost-text-muted);
+    color: color-mix(
+      in oklab,
+      var(--ghost-text-default) 65%,
+      var(--ghost-surface-bg)
+    );
   }
 
   /* The popover grows with the panel, and scrolls in a low window. */
@@ -341,6 +345,12 @@
   }
 
   @media (forced-colors: active) {
+    /* A mix is no system color, so it would paint like a value. */
+    :where(.ghost-color-picker-trigger[data-themed])
+      > :where([data-part='value'][data-placeholder]) {
+      color: GrayText;
+    }
+
     :where(
       :is(.ghost-theme, .ghost-themed-scope)
         .ghost-color-picker-panel

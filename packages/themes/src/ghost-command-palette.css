@@ -125,7 +125,11 @@
     .ghost-themed-scope .ghost-command-palette-input,
     .ghost-command-palette-content[data-themed] .ghost-command-palette-input
   )::placeholder {
-    color: var(--ghost-text-muted);
+    color: color-mix(
+      in oklab,
+      var(--ghost-text-default) 65%,
+      var(--ghost-surface-bg)
+    );
     opacity: 1;
   }
 

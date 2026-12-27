@@ -48,7 +48,11 @@
     .ghost-theme .ghost-textarea,
     .ghost-themed-scope .ghost-textarea
   )::placeholder {
-    color: var(--ghost-text-muted);
+    color: color-mix(
+      in oklab,
+      var(--ghost-text-default) 65%,
+      var(--ghost-surface-bg)
+    );
     opacity: 1;
   }
 

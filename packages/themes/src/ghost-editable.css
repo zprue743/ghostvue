@@ -72,7 +72,11 @@
 
   :where(.ghost-editable[data-themed][data-empty])
     :where([data-part='display']) {
-    color: var(--ghost-text-muted);
+    color: color-mix(
+      in oklab,
+      var(--ghost-text-default) 65%,
+      var(--ghost-surface-bg)
+    );
   }
 
   /* A pencil that is always visible, because touch has no hover. */
@@ -135,7 +139,11 @@
 
   :where(.ghost-editable[data-themed])
     > :where([data-part='input'])::placeholder {
-    color: var(--ghost-text-muted);
+    color: color-mix(
+      in oklab,
+      var(--ghost-text-default) 65%,
+      var(--ghost-surface-bg)
+    );
     opacity: 1;
   }
 
@@ -207,6 +215,12 @@
   }
 
   @media (forced-colors: active) {
+    /* A mix is no system color, so it would paint like a value. */
+    :where(.ghost-editable[data-themed][data-empty])
+      :where([data-part='display']) {
+      color: GrayText;
+    }
+
     :where(.ghost-editable[data-themed])
       > :where([data-part='trigger'])::after {
       background: ButtonText;

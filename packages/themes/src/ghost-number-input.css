@@ -120,6 +120,19 @@
     inline-size: calc(8ch + 2 * var(--_ghost-number-input-padding-inline));
   }
 
+  /* A pseudo-element is not allowed inside :where(), so it follows the list. */
+  :where(
+    .ghost-theme .ghost-number-input > .ghost-number-input__input,
+    .ghost-themed-scope .ghost-number-input > .ghost-number-input__input
+  )::placeholder {
+    color: color-mix(
+      in oklab,
+      var(--ghost-text-default) 65%,
+      var(--ghost-surface-bg)
+    );
+    opacity: 1;
+  }
+
   :where(
     .ghost-theme .ghost-number-input > .ghost-number-input__button,
     .ghost-themed-scope .ghost-number-input > .ghost-number-input__button

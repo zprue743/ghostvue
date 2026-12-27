@@ -111,15 +111,25 @@
     flex: none;
   }
 
-  /* Placeholder text reads as a hint, like a native input placeholder. */
+  /*
+   * Placeholder text reads as a hint, like a native input placeholder. The
+   * color picker shares this recipe, but marks an empty value in its own way.
+   */
   :where(
-    .ghost-theme .ghost-select-trigger > [data-part='value']:not([data-state]),
-    .ghost-themed-scope
-      .ghost-select-trigger
+    .ghost-theme
+      .ghost-select-trigger:not(.ghost-color-picker-trigger)
       > [data-part='value']:not([data-state]),
-    .ghost-select-trigger[data-themed] > [data-part='value']:not([data-state])
+    .ghost-themed-scope
+      .ghost-select-trigger:not(.ghost-color-picker-trigger)
+      > [data-part='value']:not([data-state]),
+    .ghost-select-trigger:not(.ghost-color-picker-trigger)[data-themed]
+      > [data-part='value']:not([data-state])
   ) {
-    color: var(--ghost-text-muted);
+    color: color-mix(
+      in oklab,
+      var(--ghost-text-default) 65%,
+      var(--ghost-surface-bg)
+    );
   }
 
   /* Hover only changes color, so the control never shifts. */
@@ -415,6 +425,20 @@
    * opts out of adjustment) and disabled parts in GrayText.
    */
   @media (forced-colors: active) {
+    /* A mix is no system color, so it would paint like a value. */
+    :where(
+      .ghost-theme
+        .ghost-select-trigger:not(.ghost-color-picker-trigger)
+        > [data-part='value']:not([data-state]),
+      .ghost-themed-scope
+        .ghost-select-trigger:not(.ghost-color-picker-trigger)
+        > [data-part='value']:not([data-state]),
+      .ghost-select-trigger:not(.ghost-color-picker-trigger)[data-themed]
+        > [data-part='value']:not([data-state])
+    ) {
+      color: GrayText;
+    }
+
     :where(
       .ghost-theme .ghost-select-trigger:is(:disabled, [aria-disabled='true']),
       .ghost-themed-scope
