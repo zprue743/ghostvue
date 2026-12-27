@@ -1338,15 +1338,15 @@ function compileTheme(input) {
     },
   ]
 
-  // Bundled presets shorten interaction feedback. Use their design-time
-  // intensity as the reference for progress so explicit overrides still scale it.
-  const preset = FLAGSHIP_THEME_INPUTS.find(
-    (theme) => theme.name === input.name,
-  )
+  // A theme with less motion shortens its interaction feedback, but a shorter
+  // loop only spins faster. Its own intensity is the reference for progress
+  // timing, so every theme starts at the default pace and a later
+  // `--ghost-motion-intensity` still scales it. At 0 the loops already stop;
+  // 1 keeps the division valid.
   const compileOptions = {
     themeName: input.name,
     defaultDensity: density,
-    progressIntensityBaseline: preset?.motionIntensity ?? 1,
+    progressIntensityBaseline: motionIntensity || 1,
     // Both modes can end up with one color: an override may set it, and a
     // button glow may be picked. Keep these tokens in the mode rules, where
     // the shared palette sheet declares them too; moved to the once-per-host
