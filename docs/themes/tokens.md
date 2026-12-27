@@ -277,15 +277,18 @@ tokens that alias them.
 
 ### interactive
 
-::: details Show 5 interactive tokens
+::: details Show 8 interactive tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
 | `interactive.leave.spring` | `--ghost-interactive-leave-spring` | spring | `linear(0, 0.0043 0.8264%, 0.036 2.4793%, 0.1271 4.9587%, 0.6578 14.876%, 0.8392 19.0083%, 0.9867 23.9669%, 1.0328 26.4463%, 1.063 28.9256%, 1.0832 32.2314%, 1.0853 36.3636%, 1.0164 52.8926%, 0.9952 62.8099%, 1)` | `linear(0, 0.0043 0.8264%, 0.036 2.4793%, 0.1271 4.9587%, 0.6578 14.876%, 0.8392 19.0083%, 0.9867 23.9669%, 1.0328 26.4463%, 1.063 28.9256%, 1.0832 32.2314%, 1.0853 36.3636%, 1.0164 52.8926%, 0.9952 62.8099%, 1)` | Leave-settle easing for pointer-reactive surfaces. |
 | `interactive.leave.spring.duration` | `--ghost-interactive-leave-spring-duration` | duration | `504ms` | `504ms` | Settle duration when a pointer-reactive surface returns to rest. |
+| `interactive.lens.size` | `--ghost-interactive-lens-size` | dimension | `5rem` | `5rem` | Radius of the X-Ray reveal. |
+| `interactive.magnetic.distance` | `--ghost-interactive-magnetic-distance` | dimension | `4px` | `4px` | Maximum movement of the decorative face along each axis. |
 | `interactive.spotlight.color` | `--ghost-interactive-spotlight-color` | color | `#1d4ed8` | `#60a5fa` | App-set spotlight glow color, used unchanged everywhere. Unset, the glow is action.primary.bg, and action.*.spotlight on a solid button. Not declared by the stylesheets. |
-| `interactive.spotlight.opacity` | `--ghost-interactive-spotlight-opacity` | number | `0.28` | `0.28` | Peak spotlight opacity before --ghost-motion-intensity. 0 hides the glow. |
+| `interactive.spotlight.opacity` | `--ghost-interactive-spotlight-opacity` | number | `0.28` | `0.28` | Peak spotlight opacity. Other effects use four times this value clamped to 0–1. Motion intensity scales both. Zero hides all effects and custom artwork. |
 | `interactive.spotlight.size` | `--ghost-interactive-spotlight-size` | dimension | `10rem` | `10rem` | Spotlight glow diameter. Subtle default; defineTheme interactivity resizes it. |
+| `interactive.tilt.max` | `--ghost-interactive-tilt-max` | number | `5` | `5` | Maximum decorative face rotation in degrees. |
 
 :::
 

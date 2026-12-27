@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/presence",
     "specLink": "/specs/presence",
-    "category": "utilities",
+    "category": "building-blocks",
     "sidebarLabel": "Presence"
   },
   "vueBarrel": [

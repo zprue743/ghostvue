@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/progress",
     "specLink": "/specs/progress",
-    "category": "feedback",
+    "category": "status-feedback",
     "sidebarLabel": "Progress"
   },
   "vueBarrel": [

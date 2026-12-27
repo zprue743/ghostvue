@@ -411,11 +411,11 @@
   }
 }
 
-/* Leave the compact section number above the first marker in landscape. */
+/* Smaller markers, so the whole rail fits under the nav in landscape. */
 @media (max-height: 479px) {
   .ghost-landing-rail {
     --_rail-marker: 1.5rem;
-    inset-block: calc(var(--_landing-nav) + 2.25rem) 0.25rem;
+    inset-block: calc(var(--_landing-nav) + 0.25rem) 0.25rem;
     margin-block: auto;
     transform: none;
   }

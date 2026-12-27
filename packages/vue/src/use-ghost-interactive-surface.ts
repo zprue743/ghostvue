@@ -9,12 +9,20 @@ import {
   type MaybeRefOrGetter,
 } from 'vue'
 
+import { logGhostCode } from './dev-codes'
 import type {
   InteractiveEffect,
   InteractiveStateAttribute,
   InteractiveSurfaceState,
   UseGhostInteractiveSurfaceOptions,
 } from './ghost-interactive-surface'
+
+const accents: readonly InteractiveEffect[] = [
+  'spotlight',
+  'tilt',
+  'magnetic',
+  'edge-light',
+]
 
 export interface GhostInteractiveSurfaceRootProps {
   'data-part': 'root'
@@ -42,11 +50,45 @@ export function useGhostInteractiveSurface(
   rootProps: ComputedRef<GhostInteractiveSurfaceRootProps>
 } {
   const state = ref<InteractiveSurfaceState>('off')
+  let previousConflict = ''
   const effects = computed((): readonly InteractiveEffect[] => {
     const value = toValue(options?.effects)
     // `undefined` means the dedicated surface default. An empty list is an
     // explicit off (themed GhostButton with no interactive prop).
-    return value ?? ['spotlight']
+    if (!value) {
+      if (process.env.NODE_ENV !== 'production') previousConflict = ''
+      return ['spotlight']
+    }
+    const selected = new Set<InteractiveEffect>()
+    let showcase = false
+    const looks =
+      process.env.NODE_ENV !== 'production'
+        ? new Set<InteractiveEffect>()
+        : undefined
+    for (const effect of value) {
+      if (selected.has(effect)) continue
+      if (
+        effect === 'holographic' ||
+        effect === 'x-ray' ||
+        effect === 'deep-space'
+      ) {
+        looks?.add(effect)
+        if (showcase) continue
+        showcase = true
+      } else if (!accents.includes(effect)) {
+        // Untyped consumers can pass an experimental or unknown name.
+        continue
+      }
+      selected.add(effect)
+    }
+    if (process.env.NODE_ENV !== 'production' && looks) {
+      // Inline arrays change identity on unrelated renders. Only the
+      // competing showcases matter, including which one came first.
+      const conflict = looks.size > 1 ? [...looks].join(' ') : ''
+      if (conflict && conflict !== previousConflict) logGhostCode('GHOST270')
+      previousConflict = conflict
+    }
+    return [...selected]
   })
   const stateAttribute = computed(
     (): InteractiveStateAttribute =>
@@ -74,9 +116,10 @@ export function useGhostInteractiveSurface(
 
   onMounted(() => {
     stopWatch = watch(
-      () => [toValue(target), effects.value.join(' ')] as const,
-      ([element], _previous, onCleanup) => {
-        if (!element || !effects.value.includes('spotlight')) {
+      // A new combination on the same enabled host keeps its pointer sample.
+      [() => toValue(target), () => effects.value.length > 0],
+      ([element, enabled], _previous, onCleanup) => {
+        if (!element || !enabled) {
           state.value = 'off'
           return
         }
@@ -88,11 +131,7 @@ export function useGhostInteractiveSurface(
         const coarsePointer = window.matchMedia('(pointer: coarse)')
 
         function canTrack(): boolean {
-          return (
-            effects.value.includes('spotlight') &&
-            !reducedMotion.matches &&
-            !coarsePointer.matches
-          )
+          return !reducedMotion.matches && !coarsePointer.matches
         }
 
         let rect: DOMRect | null = null
@@ -285,6 +324,7 @@ export function useGhostInteractiveSurface(
         onCleanup(() => {
           stopTracking()
           unbindPointer()
+          writeNeutralOffset()
           reducedMotion.removeEventListener('change', syncCapability)
           coarsePointer.removeEventListener('change', syncCapability)
           state.value = 'off'

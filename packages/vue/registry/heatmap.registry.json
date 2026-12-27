@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/heatmap",
     "specLink": "/specs/heatmap",
-    "category": "utilities",
+    "category": "charts",
     "sidebarLabel": "Heatmap"
   },
   "vueBarrel": [

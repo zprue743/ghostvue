@@ -191,9 +191,7 @@
   max-inline-size: 78rem;
   padding-inline: var(--_landing-gutter);
   padding-inline-end: max(var(--_landing-gutter), var(--_landing-rail-gutter));
-  /* Interactive content paints in front of the decorative numeral. */
   position: relative;
-  z-index: 1;
 }
 
 .ghost-landing__split {

@@ -56,9 +56,10 @@ describe('GhostVueThemesResolver', () => {
     })
   })
 
-  it('loads only the base for a themed component without a recipe', () => {
+  it('loads a recipe for the surface and only the base without one', () => {
+    expect(resolve('GhostTooltipProvider')?.sideEffects).toEqual(stylesheets())
     expect(resolve('GhostInteractiveSurface')?.sideEffects).toEqual(
-      stylesheets(),
+      stylesheets('interactive-surface'),
     )
   })
 

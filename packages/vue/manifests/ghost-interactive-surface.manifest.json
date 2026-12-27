@@ -4,8 +4,8 @@
   "name": "GhostInteractiveSurface",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless pointer-reactive surface. useGhostInteractiveSurface owns rAF-batched CSS variable writes, cached layout, and off/idle/tracking; GhostInteractiveSurface is the thin unstyled element with a decorative glow layer. Themed visual tokens live on @ghostvue/themes. v1 is spotlight only.",
-  "summary": "Surface with a soft glow that follows the pointer.",
+  "description": "Headless pointer tracking and decorative layers. Combine accents with one showcase. An empty list disables tracking.",
+  "summary": "Combine pointer effects with foil, a reveal lens or layered scenery.",
   "relations": {
     "family": "interactive-surface",
     "root": "GhostInteractiveSurface"
@@ -21,10 +21,10 @@
     },
     {
       "name": "effects",
-      "type": "'spotlight'[]",
+      "type": "InteractiveEffect[]",
       "default": "[\"spotlight\"]",
       "required": false,
-      "description": "Recipes advertised on data-interactive. v1 supports spotlight only. An empty list is an explicit off.",
+      "description": "Combine any accents and one showcase. Omit for Spotlight or pass [] to disable.",
       "deprecated": false
     }
   ],
@@ -32,10 +32,28 @@
   "events": [],
   "slots": [
     {
+      "name": "background",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Distant Deep Space artwork."
+    },
+    {
       "name": "default",
       "receivesBindings": false,
       "props": [],
       "description": "Surface content. The glow layer is rendered by the component, not this slot."
+    },
+    {
+      "name": "foreground",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Near Deep Space artwork."
+    },
+    {
+      "name": "reveal",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Decorative artwork under the X-Ray lens."
     }
   ],
   "exposed": [
@@ -57,7 +75,9 @@
     "providers": [],
     "portal": "never"
   },
-  "warnings": [],
+  "warnings": [
+    "GHOST270"
+  ],
   "styling": {
     "parts": [
       {
@@ -67,6 +87,30 @@
       {
         "name": "glow",
         "description": "Decorative spotlight overlay. aria-hidden. Not a public slot."
+      },
+      {
+        "name": "face",
+        "description": "Decorative layer that moves independently of content."
+      },
+      {
+        "name": "edge",
+        "description": "Light along the rim."
+      },
+      {
+        "name": "lens",
+        "description": "X-Ray reveal layer."
+      },
+      {
+        "name": "foil",
+        "description": "Holographic bands."
+      },
+      {
+        "name": "background",
+        "description": "Distant scenery."
+      },
+      {
+        "name": "foreground",
+        "description": "Near scenery."
       }
     ],
     "states": [
@@ -114,6 +158,6 @@
   "spec": {
     "path": "docs/components/interactive-surface-spec.md",
     "status": "approved",
-    "evidence": "Approved with ADR 0009 (accepted 2026-11-11). v1 ships spotlight only; tilt and magnetic are follow-ups. zprue743 approved the 0.9.0 review on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only."
+    "evidence": "ADR 0009 and PR #1210 cover Spotlight through 0.9.0. The maintainer approved the GhostInteractiveSurface variants implementation plan for 0.10.0 on 2026-12-27, including six built-ins, one showcase at a time and optional artwork slots."
   }
 }

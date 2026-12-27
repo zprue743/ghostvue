@@ -236,6 +236,11 @@ test.describe('example source after startup', () => {
       await page.goto(`${docsUrl}/components/input`)
       expect(await copied('input/themed')).toBe(exampleFile('input/themed'))
 
+      // Actions is closed while the page shown is in another group.
+      await page
+        .locator('.VPSidebar')
+        .getByRole('heading', { name: 'Actions', exact: true })
+        .click()
       await page
         .locator('.VPSidebar a[href="/components/button"]')
         .first()
@@ -277,6 +282,11 @@ test.describe('example source after startup', () => {
         )
       })
       await page.route('**/assets/chunks/*.js', (route) => route.abort())
+      // Actions is closed while the page shown is in another group.
+      await page
+        .locator('.VPSidebar')
+        .getByRole('heading', { name: 'Actions', exact: true })
+        .click()
       await page
         .locator('.VPSidebar a[href="/components/button"]')
         .first()

@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/scroll-spy",
     "specLink": "/specs/scroll-spy",
-    "category": "navigation-disclosure",
+    "category": "navigation",
     "sidebarLabel": "Scroll spy"
   },
   "vueBarrel": [

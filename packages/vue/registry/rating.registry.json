@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/rating",
     "specLink": "/specs/rating",
-    "category": "forms",
+    "category": "choices-values",
     "sidebarLabel": "Rating"
   },
   "vueBarrel": [

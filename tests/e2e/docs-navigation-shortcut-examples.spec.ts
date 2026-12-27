@@ -351,6 +351,7 @@ const guides: Guide[] = [
     id: TILES_ID,
     order: [
       [TILES_ID, 'themed'],
+      ['interactive-surface/collection', 'themed'],
       ['interactive-surface/basic', 'themed'],
       ['interactive-surface/button', 'themed'],
       ['interactive-surface/tilt', 'themed'],
@@ -359,6 +360,7 @@ const guides: Guide[] = [
     headless: ['interactive-surface/composable'],
     anchors: [
       'feature-tiles',
+      'combining-effects',
       'basic-use',
       'api',
       'themed-ghostbutton-opt-in',

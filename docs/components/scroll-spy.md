@@ -213,9 +213,8 @@ Use the root scoped slot (`activeId`, `scrollTo`, `travelDirection`,
 `itemCount`) or `useGhostScrollSpy` when the default list markup is not enough.
 
 The [docs homepage](/) uses `--ghost-scroll-spy-section-progress` to move a
-ghost between markers on the right-hand rail. The active section also drives
-the split-flap number. With reduced motion, the active ring and number update
-immediately and the traveling ghost is hidden.
+ghost between markers on the right-hand rail. With reduced motion, the active
+ring updates immediately and the traveling ghost is hidden.
 
 ## Styling hooks
 

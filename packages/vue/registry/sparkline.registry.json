@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/sparkline",
     "specLink": "/specs/sparkline",
-    "category": "utilities",
+    "category": "charts",
     "sidebarLabel": "Sparkline"
   },
   "vueBarrel": [

@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/radio-group",
     "specLink": "/specs/radio-group",
-    "category": "forms",
+    "category": "choices-values",
     "sidebarLabel": "Radio group"
   },
   "vueBarrel": [
