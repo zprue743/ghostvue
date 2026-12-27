@@ -8,16 +8,28 @@ function scrollOffset(
 ): number {
   const outer = scroller.getBoundingClientRect()
   const rect = item.getBoundingClientRect()
+  const {
+    boxSizing,
+    height: styleHeight,
+    scrollPaddingBlockStart,
+  } = getComputedStyle(scroller)
   // Rects are painted sizes and `scrollTop` is a layout length. They differ
   // while an enter transition scales the surface, by enough to miss the item
   // in a long list. `offsetHeight` is rounded, so less than a pixel between
-  // them is no scale.
+  // them is no scale. The style height of a border box has the fraction, which
+  // also shows the last steps of a transition: under a pixel for the surface,
+  // but up to two for an item at its far end.
   const { offsetHeight } = scroller
+  const exact = boxSizing === 'border-box' ? parseFloat(styleHeight) : NaN
+  // They disagree where the style height leaves out a scrollbar.
+  const isExact = Math.abs(exact - offsetHeight) < 1
+  const layoutHeight = isExact ? exact : offsetHeight
   const scale =
-    Math.abs(outer.height - offsetHeight) < 1 ? 1 : outer.height / offsetHeight
+    Math.abs(outer.height - layoutHeight) < (isExact ? 0.01 : 1)
+      ? 1
+      : outer.height / layoutHeight
   // `scroll-padding` keeps an outline drawn outside the item clear of the edge.
-  const inset =
-    parseFloat(getComputedStyle(scroller).scrollPaddingBlockStart) || 0
+  const inset = parseFloat(scrollPaddingBlockStart) || 0
   const top = (rect.top - outer.top) / scale - scroller.clientTop - inset
   const height = rect.height / scale
   const room = scroller.clientHeight - 2 * inset - height

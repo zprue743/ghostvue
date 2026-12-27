@@ -109,6 +109,15 @@ describe('revealInContainer', () => {
     expect(container.scrollTop).toBeCloseTo(40 * ROW - (100 - ROW) / 2)
   })
 
+  it('undoes the last steps of a scale, which rounding would hide', () => {
+    // Painted 99.9px tall: less than a pixel short of `offsetHeight`.
+    const { container, row } = list({ scale: 0.995, fraction: 0.4 })
+    container.style.boxSizing = 'border-box'
+    container.style.height = '100.4px'
+    revealInContainer(row(40), container, 'nearest')
+    expect(container.scrollTop).toBe(41 * ROW - 100)
+  })
+
   it('leaves the scroll padding of the list free around the item', () => {
     const { container, row } = list()
     container.style.setProperty('scroll-padding-block-start', '4px')

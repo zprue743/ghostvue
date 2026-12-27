@@ -112,8 +112,12 @@ for (const dir of ['ltr', 'rtl'] as const) {
       ['Level', 25],
     ] as const) {
       const thumb = page.getByRole('slider', { name })
-      await thumb.focus()
+      // WebKit scrolls a focused element into view after `focus()` returns, so
+      // bring the thumb in first: the focus and the keys then move nothing.
+      await thumb.scrollIntoViewIfNeeded()
+      await expect(thumb).toBeInViewport({ ratio: 1 })
       const scrolled = await page.evaluate(() => window.scrollY)
+      await thumb.focus()
       for (const [key, value] of [
         ['ArrowUp', start + 1],
         [more, start + 2],
@@ -125,8 +129,12 @@ for (const dir of ['ltr', 'rtl'] as const) {
           'aria-valuenow',
           String(value),
         )
+        // After every key: a page that scrolls up and down again ends level.
+        expect(
+          await page.evaluate(() => window.scrollY),
+          `${name} ${key}`,
+        ).toBe(scrolled)
       }
-      expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
     }
   })
 
