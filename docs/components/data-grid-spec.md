@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #649: https://github.com/zprue743/ghostvue/pull/649. Design approval only; not merge approval of any implementation or release inclusion.'
+  evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #649: https://github.com/zprue743/ghostvue/pull/649. Design approval only; not merge approval of any implementation or release inclusion. On 2026-12-27 zprue743 approved the spreadsheet work amendment with GS1–GS6 as written, for 0.10.0; recorded in PR #1322: https://github.com/zprue743/ghostvue/pull/1322. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-data-grid.manifest.json
 sections:
@@ -76,7 +76,9 @@ unresolvedQuestions: []
 > selects and other controls without adding `Tab` stops (implemented). Both are
 > opt-in. See the [Cell entry amendment](#grid-cell-entry-amendment).
 
-> **Amendment (proposed for 0.10.0, not approved):** cell ranges with copy and
+> **Amendment** ([approved
+> 2026-12-27](https://github.com/zprue743/ghostvue/pull/1322) by @zprue743,
+> for 0.10.0, not implemented yet): cell ranges with copy and
 > paste, controls in headers, column widths and pins, and grids with thousands of
 > rows, all opt-in. See the [Spreadsheet work amendment](#grid-spreadsheet-amendment).
 
@@ -2588,11 +2590,13 @@ Resolved 2026-12-25: accepted as written.
 5. **GC5: no new editor types.** Choices, dates and checkboxes are controls that
    the app renders.
 
-## Spreadsheet work amendment (proposed) {#grid-spreadsheet-amendment}
+## Spreadsheet work amendment (approved) {#grid-spreadsheet-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.10.0. Not approved and not built.** Until @zprue743 approves
-> it, the text above describes the component. It answers the
+> **Approved 2026-12-27** by @zprue743 in
+> [PR #1322](https://github.com/zprue743/ghostvue/pull/1322), for 0.10.0.
+> **Not implemented yet.** Each part ships as its own change. Until then, the text
+> above describes the component. It answers the
 > [ideas left on hold](#grid-cell-entry-on-hold) by the last amendment.
 
 ### What was considered {#grid-spreadsheet-considered}
@@ -2969,7 +2973,9 @@ guide says so.
 - When a part ships, its [non-goals](#non-goals), G3, G5, the deferral and the [list of ideas on hold](#grid-cell-entry-on-hold)
   point here.
 
-### Decisions for maintainer review {#grid-spreadsheet-decisions}
+### Approved decisions {#grid-spreadsheet-decisions}
+
+@zprue743 approved these on 2026-12-27.
 
 1. **GS1: ranges and the row window are imports that the app passes in.** Not chosen: plain props such as
    `rangeSelection`. They would add about 4.5 kB to every grid.

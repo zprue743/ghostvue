@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: '@zprue743 approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 @zprue743 approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0). On 2026-12-04 zprue743 approved the query-wide server selection amendment with the proposed option for each of QS1–QS10, recorded in PR #771: https://github.com/zprue743/ghostvue/pull/771; design approval only, no target release yet. On 2026-12-16 zprue743 approved the default expand mark amendment as written, including the `data-part="expand-glyph"` hook and the opt-in `#expandIndicator` preset layout slot; the text merged in PR #754: https://github.com/zprue743/ghostvue/pull/754, and the approval is recorded in PR #882: https://github.com/zprue743/ghostvue/pull/882. Design approval only; not merge approval of any implementation, and no target release is assigned by this approval.'
+  evidence: '@zprue743 approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 @zprue743 approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0). On 2026-12-04 zprue743 approved the query-wide server selection amendment with the proposed option for each of QS1–QS10, recorded in PR #771: https://github.com/zprue743/ghostvue/pull/771; design approval only, no target release yet. On 2026-12-16 zprue743 approved the default expand mark amendment as written, including the `data-part="expand-glyph"` hook and the opt-in `#expandIndicator` preset layout slot; the text merged in PR #754: https://github.com/zprue743/ghostvue/pull/754, and the approval is recorded in PR #882: https://github.com/zprue743/ghostvue/pull/882. Design approval only; not merge approval of any implementation, and no target release is assigned by this approval. On 2026-12-27 zprue743 approved the report and layout amendment with TR1–TR6 as written, which also assigns 0.10.0 to the header filter-control amendment, recorded in PR #1322: https://github.com/zprue743/ghostvue/pull/1322. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-data-table.manifest.json
   - packages/vue/manifests/ghost-data-table-preset.manifest.json
@@ -49,9 +49,6 @@ unresolvedQuestions:
   - question: 'Promote informational 10k-row bench thresholds to verify gates after CI variance is known.'
     blocking: false
     reviewer: zprue743
-  - question: 'Assign a target release to the approved header filter-control amendment.'
-    blocking: false
-    reviewer: zprue743
 ---
 
 # GhostDataTable specification
@@ -73,7 +70,7 @@ approved in chat on 2026-11-23; recorded in
 > which stays deferred to `0.3.0`). @zprue743 recorded approval in
 > [PR #374](https://github.com/zprue743/ghostvue/pull/374).
 
-> **Approved amendment, no target release yet:** an opt-in header control
+> **Approved amendment, for 0.10.0, not implemented yet:** an opt-in header control
 > beside the label and sort button of both default renderers is specified in
 > the [Header filter-control amendment](#header-filter-control-amendment).
 
@@ -105,7 +102,9 @@ approved in chat on 2026-11-23; recorded in
 > [Table additions amendment](#table-additions-amendment), which also lists the
 > ideas left on hold. All three are implemented.
 
-> **Amendment (proposed for 0.10.0, not approved):** column widths and pins,
+> **Amendment** ([approved
+> 2026-12-27](https://github.com/zprue743/ghostvue/pull/1322) by @zprue743,
+> for 0.10.0, not implemented yet): column widths and pins,
 > filter choices with counts, nested rows and a total row, all opt-in. See the
 > [Report and layout amendment](#report-layout-amendment).
 
@@ -2547,10 +2546,11 @@ When `enableMultiSort` is `true`:
 ## Header filter-control amendment (approved) {#header-filter-control-amendment}
 
 > [!IMPORTANT]
-> **Approved, no target release yet.** On 2026-12-01, zprue743 approved the
+> **Approved for 0.10.0, not implemented yet.** On 2026-12-01, zprue743 approved the
 > recommended option for each
-> [contract decision](#header-filter-control-contract-decision). Implementation
-> waits for a maintainer to assign a target release. Until it ships, neither
+> [contract decision](#header-filter-control-contract-decision). On 2026-12-27
+> @zprue743 assigned it to 0.10.0 with the
+> [Report and layout amendment](#report-layout-amendment). Until it ships, neither
 > renderer changes. The contract and its test plan are below. Runtime code, a
 > public table context, and exported matcher or comparator functions stay out
 > of scope.
@@ -2877,8 +2877,8 @@ zprue743 approved these on 2026-12-01.
    only. Filter state stays with the consumer's `v-model:column-filters` and
    template-ref actions, and no table context becomes public. Not chosen:
    passing the column's filter value and a bound setter.
-4. **Q4 — Release.** No target release yet. A maintainer assigns one before
-   implementation starts.
+4. **Q4 — Release.** 0.10.0, assigned on 2026-12-27 with the
+   [Report and layout amendment](#report-layout-decisions).
 
 ## Default expand mark amendment (approved) {#default-expand-mark-amendment}
 
@@ -4296,11 +4296,13 @@ The approval of this amendment does not cover these. Each needs its own decision
 5. **TA5: locked rows.** No per-row selection lock now, so a range can select any
    row between its ends.
 
-## Report and layout amendment (proposed) {#report-layout-amendment}
+## Report and layout amendment (approved) {#report-layout-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.10.0. Not approved and not built.** Until @zprue743 approves
-> it, the text above describes the component. It answers the
+> **Approved 2026-12-27** by @zprue743 in
+> [PR #1322](https://github.com/zprue743/ghostvue/pull/1322), for 0.10.0.
+> **Not implemented yet.** Each part ships as its own change. Until then, the text
+> above describes the component. It answers the
 > [ideas left on hold](#table-additions-on-hold) by the last amendment.
 
 ### What was considered {#report-layout-considered}
@@ -4510,7 +4512,7 @@ No status 3", picks one, and sees the choices under "Region" shrink to what is l
 #### Contract {#filter-choices-contract}
 
 1. The approved [header filter-control amendment](#header-filter-control-amendment) is
-   built as written, in 0.10.0. That gives it its missing target release.
+   built as written, in 0.10.0.
 2. A function in `@ghostvue/core/table`, beside `filterDataTableRows`, reads the choices for one column:
 
 ```ts
@@ -4741,7 +4743,9 @@ interface DataTableFooterCellContext<TData> {
 - When a part ships, the [non-goals](#non-goals) for frozen columns, drag handles, grouping and
   aggregation point here, and so does the [list of ideas on hold](#table-additions-on-hold).
 
-### Decisions for maintainer review {#report-layout-decisions}
+### Approved decisions {#report-layout-decisions}
+
+@zprue743 approved these on 2026-12-27.
 
 1. **TR1: the resizer is a part of its own** in the header slot. Not chosen: a
    `resizable` prop on the renderers, which about 2 kB in every table would pay for.
