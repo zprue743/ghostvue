@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Direction (Option A) approved by zprue743 in chat on 2026-11-17; recorded in the GHO-105 Linear document and the "Approval and readiness update - November 17, 2026" note on GHO-105. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only.'
+  evidence: 'Direction (Option A) approved by zprue743 in chat on 2026-11-17; recorded in the GHO-105 Linear document and the "Approval and readiness update - November 17, 2026" note on GHO-105. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only. zprue743 approved the long trees amendment on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-tree.manifest.json
   - packages/vue/manifests/ghost-tree-item.manifest.json
@@ -58,6 +58,9 @@ and per @zprue743's instructions GHO-105 was marked `ready` in the
 "Approval and readiness update — November 17, 2026" note on
 [GHO-105](https://linear.app/ghost-vue/issue/GHO-105).
 **Predecessor:** [GhostCollapsible specification](/specs/collapsible) (GHO-86).
+
+> **Amendment (approved 2026-12-27, not implemented):** trees with thousands of items. See
+> [Very long trees](#long-trees-amendment).
 
 > **Amendment (approved 2026-12-25, implemented):** a moved row keeps focus,
 > `v-model` types follow the mode, and rows can be checkboxes. See the
@@ -585,3 +588,159 @@ Each becomes a runnable example with a browser test. None adds an export.
 1. The tree shows checkboxes, and the cascade stays in the application.
 2. Loading, filtering and moving are examples and not props.
 3. Dragging and windowing wait for contracts of their own.
+
+## Very long trees (approved) {#long-trees-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
+
+### Problem
+
+A tree mounts every item that the app renders. Mounting a branch only when it opens helps
+while most branches are closed. A file tree with everything open, or one folder with
+10,000 files, still mounts all of it.
+
+### Contract {#long-trees-contract}
+
+A new part, `GhostTreeVirtualItems`, takes the items as data and mounts only the rows near
+the visible ones. Nested `GhostTreeItem`s stay the way to write every other tree.
+
+```vue
+<GhostTree
+  v-model="file"
+  v-model:expanded="open"
+  aria-label="Files"
+  class="files"
+>
+  <GhostTreeVirtualItems v-slot="{ item, expanded }" :items="files">
+    <GhostTreeTrigger>
+      <GhostIcon :icon="iconFor(item, expanded)" /> {{ item.label }}
+    </GhostTreeTrigger>
+  </GhostTreeVirtualItems>
+</GhostTree>
+
+<style scoped>
+.files {
+  max-block-size: 30rem;
+  overflow: auto;
+}
+</style>
+```
+
+```ts
+interface GhostTreeVirtualItem {
+  /** Unique in the whole tree. */
+  readonly value: string
+  /** Shown by default, and used when typing to find an item. */
+  readonly label: string
+  readonly disabled?: boolean
+  readonly children?: readonly GhostTreeVirtualItem[]
+  /** The item has children that are not in `children` yet. */
+  readonly hasChildren?: boolean
+  /** Its children are being loaded. */
+  readonly loading?: boolean
+}
+```
+
+This is the shape of [`GhostTreeSelect`](/specs/tree-select) items, so the same data works in both.
+
+| Prop            | Type                                         | Default      | Contract                                                                                                                        |
+| --------------- | -------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `items`         | `readonly TItem[]`, extending the type above | **required** | The root items in order. The part does not change the array.                                                                    |
+| `indeterminate` | `readonly string[]`                          | `[]`         | Values of partly checked items in a [`checkable`](#tree-checkbox-rows) tree. It takes the place of the prop on `GhostTreeItem`. |
+| `overscan`      | `number`                                     | `5`          | Rows mounted past each edge of the visible ones. A whole number of at least 1.                                                  |
+
+- **Slot.** The default slot gets the slot props of `GhostTreeItem` and `item`, typed as the
+  app's own item. It fills the row and should hold a `GhostTreeTrigger`. Without the slot
+  the row is a `GhostTreeTrigger` with `label`. The part renders the `GhostTreeItem`.
+- **Only content.** The part is the only content of its `GhostTree`. An ordinary
+  `GhostTreeItem` or a second such part beside it gives a development warning.
+- **Branches.** An item is a branch if it has `children` with items or `hasChildren`. The tree's `expanded` model
+  decides which are open. To load children, the app handles `toggle`, sets `loading`, and
+  then fills `children`, as in the [recipe](#tree-recipes). A row with `loading` has `aria-busy="true"`.
+- **Heights** are measured, so rows may wrap and differ in height.
+
+The part follows the [shared contract for long lists](../plans/shared-row-virtualization.md#shared-contract).
+What it decides or narrows:
+
+| Subject           | Rule                                                                                                                                                                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Structure         | Rows are siblings in the DOM, not nested groups. Each carries `aria-level`, and `aria-posinset` and `aria-setsize` among its own siblings. Branches keep `aria-expanded`. There is no `GhostTreeGroup` and no `aria-controls`.                                                       |
+| Keys              | The [keyboard table](#keyboard-interaction) applies to all rows in open branches, mounted or not: arrows, `Home`, `End`, `*`, and typing, which searches `label`. One key press is enough.                                                                                           |
+| Focus             | The Tab stop stays mounted when it is scrolled away. If it had focus it keeps it, and the next key starts from it.                                                                                                                                                                   |
+| First Tab stop    | As today: a selected item in an open branch, else the first enabled item. It is mounted even if it is far down. The tree does not scroll to it by itself. Tab into the tree does.                                                                                                    |
+| Removed or closed | The [existing order](#focus-behavior-and-recovery) stays: the parent after a collapse, and after a removal the next item, the previous one, then an ancestor. The target may be one that was not mounted.                                                                            |
+| Moved items       | [Moved items keep focus](#tree-moved-items) also when their new row was not mounted.                                                                                                                                                                                                 |
+| Place             | Opening or closing a branch, and any change of `items`, leaves the first visible row where it is, within 1px. If that row is inside the closed branch, the branch's own row takes its place. Filtering keeps the place too, since the tree cannot tell a filter from another change. |
+| Scrolling         | The part uses its closest scrolling ancestor, which can be the tree itself. Without one it mounts every row and warns in development. The page itself does not count.                                                                                                                |
+| Animation         | Opening and closing is not animated.                                                                                                                                                                                                                                                 |
+| Server            | The HTML has the first 20 rows, and the row with the Tab stop if it comes later. The rest follows after mount.                                                                                                                                                                       |
+| Duplicate values  | A development warning names the first one. The behavior is undefined, as with duplicate items today.                                                                                                                                                                                 |
+
+The part exposes `scrollToItem(value: string): boolean`. It scrolls the least distance that shows
+the row and moves no focus. It returns `false` if the item is not in `items` or is inside a closed
+branch. After an app opens the branches above an item, it calls the method after `nextTick`. An app needs it because it cannot scroll to a row that is not mounted. The name follows
+`scrollToRow` of the data table.
+
+`GhostTree.focus()` works as before, also when the Tab stop is out of sight. The root's
+slot functions `select`, `toggleExpanded` and `expandAllSiblings` accept the value of any item in `items`.
+
+This replaces the first [non-goal](#non-goals), the bullets "A tree from an `items` prop" (for
+this part only) and "Windowing" under [Not now](#tree-not-now), and the word "windowing" in the
+third of the earlier [approved choices](#approved-choices).
+
+### Not included {#long-trees-not-included}
+
+- **Focusing an item from code.** `focusItem(value)` is a separate open idea for every
+  tree, not only long ones.
+- **Mixing nested and windowed branches.** One huge folder in an ordinary tree means using
+  the part for the whole tree.
+- **Attributes on each row element.** The slot fills the row. A context menu goes around the
+  tree or inside the slot.
+- **`GhostTreeSelect`.** It could use the same code later. Its contract does not change here.
+- **Dragging rows.** Still [not now](#tree-not-now).
+- **Find in page and printing** reach only the mounted rows. The docs say so.
+
+### Cost {#long-trees-cost}
+
+Trees without the part pay only for the hook that lets the tree know rows that are not mounted.
+The same hook costs `GhostCombobox` [about 0.3 kB](/specs/combobox#long-lists-prototype). For `GhostTree` and
+`GhostTreeItem` this is an estimate, not a measurement: at most 0.4 kB each, compressed. If the
+build needs more, it stops and asks. The window code is shared with the combobox part.
+
+No prototype was made for the tree. The [grid prototype](../plans/shared-row-virtualization.md#contract-trace)
+covers roving focus over rows that are not mounted. What is new here is rows that open and close.
+
+### Evidence {#long-trees-evidence}
+
+The build supplies the [shared cases](../plans/shared-row-virtualization.md#contract-evidence) in three engines and these:
+
+| Must hold                                                                                          | Would break it                                         | Evidence                               |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------- |
+| The same key sequence ends on the same item in a nested tree and a windowed one with the same data | `collapseKey` cannot find a parent that is not mounted | Playwright, both trees side by side    |
+| Level, position and count match the data for every mounted row                                     | A child counts all rows and not its siblings           | Vue test and Playwright                |
+| Typing a label finds a row 5,000 rows away and focuses it                                          | Only mounted rows are searched                         | Playwright, keyboard                   |
+| Closing a branch with 5,000 open rows from its first child focuses the branch, which is visible    | Focus on `body`, or a blank viewport                   | Playwright, keyboard and pointer       |
+| Loading children above the visible rows does not move them                                         | The reader loses the place when a request ends         | Playwright                             |
+| `scrollToItem` shows a row 5,000 rows away without moving focus                                    | The app opens a file and the tree does not show it     | Playwright                             |
+| Tab enters a tree whose Tab stop is out of sight, and shows it                                     | Tab skips the tree                                     | Playwright                             |
+| Server HTML and first client render match                                                          | A hydration warning                                    | SSR test                               |
+| A `checkable` tree shows checked, partly checked and unchecked rows                                | `aria-checked` is wrong after a row is mounted again   | Vue test                               |
+| A tree without the part renders as today                                                           | `aria-level` appears on nested items                   | Existing tests, unchanged              |
+| The slot's `item` has the app's type, also for nested types                                        | `item.size` is an error                                | Strict-template fixture, both packages |
+| Level, position and state are spoken correctly                                                     | "1 of 24" in a folder of 10,000                        | Manual: NVDA and VoiceOver             |
+
+### Compatibility {#long-trees-compatibility}
+
+Minor for `@ghostvue/vue` and `@ghostvue/themes`. New: the part, its props type and
+`GhostTreeVirtualItem`. Trees without the part keep their markup and behavior.
+The docs get an example with 10,000 files, with checkboxes and loading in the text beside it.
+
+### Approved choices {#long-trees-choices}
+
+1. Long trees are their own part that takes data, and it is the only content of its tree.
+2. Rows are flat with levels, and opening is not animated.
+3. Every change keeps the reader's place, filtering too.
+4. The part has one method, `scrollToItem`, and it does not move focus.
