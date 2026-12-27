@@ -112,4 +112,9 @@ function answerAgain() {
   margin: 0;
   padding-inline-start: 1.5em;
 }
+
+/* Room to tap one link and not the next. */
+.cited-reply__sources :deep(a) {
+  padding-block: 0.25rem;
+}
 </style>
