@@ -176,18 +176,9 @@ through `apps/playground > vue`. After: 11 findings (1 high, 9 moderate, 1 low);
 
 Residual advisories, all development-only and absent from `pnpm audit --prod`:
 
-- **vite 5.4.21 and esbuild 0.21.5 through `vitepress` 1.6.4** (8 Vite
-  advisories: 1 high, 6 moderate, 1 low, plus the esbuild finding below).
-  VitePress 1.6.4 is the latest stable release and pins Vite 5; the patched
-  Vite 6.4.4 is a major the 1.x line does not support, so an override would ship
-  an untested graph. Most advisories target the Vite dev
-  server (`fs.allow`/`fs.deny` bypass, cross-origin requests) or Windows-only
-  launch-editor paths; `docs:build` does not start a server. Run `pnpm docs:dev`
-  only on loopback. Follow-up: move to VitePress 2 once it is stable.
-- **esbuild 0.21.5 in `@ghostvue/themes`** (moderate, GHSA-67mh-4wv8-2f99). The
-  advisory affects esbuild's `serve` API; `scripts/bundle-define.mjs` only calls
-  `esbuild.build`. The same version is still required by VitePress 1.6.4, so a
-  bump would not clear the finding. Follow-up: bump with the VitePress upgrade.
+- **vite 5.4.21 and esbuild 0.21.5 through `vitepress` 1.6.4**, cleared in
+  December 2026 by the `vitepress>vite` entry under
+  [security overrides](#security-overrides).
 - **minimatch 9.0.9 and glob 10.5.0 through `@vue/test-utils` > `js-beautify` 1.x**
   (moderate). Test-only HTML formatting with no user-controlled patterns; glob's
   advisory is a timeout-cancellation bypass. Rechecked in the minimatch recheck
@@ -263,10 +254,22 @@ once its condition is met, then refresh the lockfile.
 | `js-beautify>glob: ^14.0.6`        | glob 13.0.7, 1 alert                                         | js-beautify uses glob only in its CLI; `@vue/test-utils` calls the `html` formatter.                                                                                                                                                          | js-beautify depends on glob 14.0.6+ inside `@vue/test-utils`' range. |
 | `editorconfig>minimatch: ^11.0.8`  | minimatch 10.2.6 on the test-utils path (alerts 12 and 16)   | editorconfig calls `Minimatch` and `escape`, unchanged in 11. editorconfig 4 makes the same move.                                                                                                                                             | js-beautify depends on editorconfig 4+.                              |
 | `readdir-glob>minimatch: ^11.0.8`  | minimatch 10.2.6 on the Nuxt `archiver` path (alerts 12, 16) | readdir-glob 4.0.0 differs from 3.0.0 only by this minimatch major and its Node 20 floor; GhostVue requires Node 22.                                                                                                                          | archiver accepts readdir-glob 4 inside nitropack's range.            |
+| `vitepress>vite: ^6.4.6`           | vite 5.4.21, 9 alerts (1 critical, 1 high); esbuild 0.21.5   | Only `apps/docs` uses this copy, and no published package depends on Vite. VitePress 1.6.4's Vue plugin accepts Vite 6, and Vite 6.4.6 brings esbuild 0.25. See the notes below.                                                              | VitePress 2 is stable: upgrade VitePress and delete the entry.       |
 
-Still open: the 9 Vite and esbuild alerts through `vitepress` 1.6.4, recorded in
-the November 2026 audit above. Overriding Vite 5 to 6 under VitePress 1.x is
-the untested graph that entry rules out.
+#### Vite under VitePress
+
+VitePress 1.6.4 is the latest stable release and asks for Vite `^5.4.14`, which
+has no patched version. The critical advisory
+([GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7), remote
+code execution through a dev server that is open to the network) is fixed from
+6.4.6 on the 6.x line. Do not raise this entry to Vite 7 or 8: VitePress 1.6.4
+uses `@vitejs/plugin-vue` 5, which supports Vite 5 and 6 only. The root `vite`
+version (library builds, tests and the playground) is separate and does not
+change this copy.
+
+After changing this entry, build the docs, run `pnpm docs:links`, open a component
+page with `pnpm docs:dev`, and let CI run the docs browser tests. Keep running
+`pnpm docs:dev` on loopback only.
 
 ## `@ghostvue/mcp` (GHO-17)
 

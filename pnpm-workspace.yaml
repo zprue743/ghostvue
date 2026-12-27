@@ -24,3 +24,4 @@ overrides:
   'js-beautify>glob': ^14.0.6
   'editorconfig>minimatch': ^11.0.8
   'readdir-glob>minimatch': ^11.0.8
+  'vitepress>vite': ^6.4.6

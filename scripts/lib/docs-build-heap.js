@@ -7,10 +7,11 @@
  * memory". This is a floor, not a fixed size: a machine whose default is
  * already larger keeps it, so CI never builds with less headroom than before.
  *
- * With about 80 component guides the build needs more than 4 GiB, which is
- * Node's own default on a 16 GB CI runner. It grows with every page.
+ * With 716 pages on Vite 6 the build's heap peaks near 6.7 GiB, above Node's
+ * own 4 GiB default on a 16 GB CI runner. It grows with every page. To measure it,
+ * run the VitePress build with `node --trace-gc`.
  */
-export const DOCS_BUILD_HEAP_MB = 6144
+export const DOCS_BUILD_HEAP_MB = 8192
 
 // Node accepts `-` or `_` between the words of a V8 flag, NODE_OPTIONS can
 // pass the value after `=` or as the next word, and a token may be wrapped in
