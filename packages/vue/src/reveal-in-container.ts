@@ -11,22 +11,20 @@ function scrollOffset(
   const style = getComputedStyle(scroller)
   // Rects are painted sizes and `scrollTop` is a layout length. They differ
   // while an enter transition scales the surface, by enough to miss the item
-  // in a long list. The style height is the exact layout height, which even
-  // shows the last steps of a transition: under a pixel for the surface, but
-  // up to two for an item at its far end. Where it leaves out padding or a
-  // scrollbar, `offsetHeight` stands in. That one is rounded, so less than a
-  // pixel between it and the painted height is no scale.
+  // in a long list. The style height of a border box is the exact layout
+  // height, which even shows the last steps of a transition: under a pixel for
+  // the surface, but up to two for an item at its far end. For a content box,
+  // or where it leaves out a scrollbar, `offsetHeight` stands in. That one is
+  // rounded, so less than a pixel between it and the painted height is no scale.
   const { offsetHeight } = scroller
   const height =
-    [parseFloat(style.height), outer.height].find(
-      (value) => Math.abs(value - offsetHeight) < 1,
-    ) ?? offsetHeight
-  const scale = outer.height / height
+    style.boxSizing === 'border-box' ? parseFloat(style.height) : outer.height
+  const scale =
+    outer.height / (Math.abs(height - offsetHeight) < 1 ? height : offsetHeight)
   // `scroll-padding` keeps an outline drawn outside the item clear of the edge.
   const inset = parseFloat(style.scrollPaddingBlockStart) || 0
   const top = (rect.top - outer.top) / scale - scroller.clientTop - inset
-  const itemHeight = rect.height / scale
-  const room = scroller.clientHeight - 2 * inset - itemHeight
+  const room = scroller.clientHeight - 2 * inset - rect.height / scale
   // Engines snap `scrollTop` to whole or device pixels, so an item can stay
   // clipped by a fraction of one after a reveal. That counts as shown.
   if (top > -1 && top < room + 1) {
@@ -40,24 +38,6 @@ function scrollOffset(
   return top < 0 || room < 0 ? Math.floor(top) : Math.ceil(top - room)
 }
 
-/** Scroll containers between `item` and `container`, innermost first. */
-function scrollersWithin(
-  item: HTMLElement,
-  container: HTMLElement,
-): HTMLElement[] {
-  const scrollers: HTMLElement[] = []
-  for (
-    let element = item.parentElement;
-    element && container.contains(element);
-    element = element.parentElement
-  ) {
-    if (element.scrollHeight > element.clientHeight) {
-      scrollers.push(element)
-    }
-  }
-  return scrollers
-}
-
 /**
  * Scrolls `item` into view inside `container`, whichever element between them
  * scrolls. Unlike `scrollIntoView`, it never moves an ancestor of `container`,
@@ -68,9 +48,11 @@ export function revealInContainer(
   container: HTMLElement,
   align: RevealAlignment,
 ): void {
-  for (const scroller of scrollersWithin(item, container)) {
-    // A box that overflows without scrolling ignores the write.
-    scroller.scrollTop += scrollOffset(item, scroller, align)
+  let box = item.parentElement
+  while (box && container.contains(box)) {
+    // A box that does not scroll ignores the write.
+    box.scrollTop += scrollOffset(item, box, align)
+    box = box.parentElement
   }
 }
 
@@ -79,7 +61,11 @@ export function isRevealedInContainer(
   item: HTMLElement,
   container: HTMLElement,
 ): boolean {
-  return scrollersWithin(item, container).every(
-    (scroller) => scrollOffset(item, scroller, 'nearest') === 0,
-  )
+  let box = item.parentElement
+  while (box && container.contains(box)) {
+    const scrolls = box.scrollHeight > box.clientHeight
+    if (scrolls && scrollOffset(item, box, 'nearest') !== 0) return false
+    box = box.parentElement
+  }
+  return true
 }

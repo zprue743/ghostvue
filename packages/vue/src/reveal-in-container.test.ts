@@ -112,7 +112,17 @@ describe('revealInContainer', () => {
   it('undoes the last steps of a scale, which rounding would hide', () => {
     // Painted 99.9px tall: less than a pixel short of `offsetHeight`.
     const { container, row } = list({ scale: 0.995, fraction: 0.4 })
+    container.style.boxSizing = 'border-box'
     container.style.height = '100.4px'
+    revealInContainer(row(40), container, 'nearest')
+    expect(container.scrollTop).toBe(41 * ROW - 100)
+  })
+
+  it('does not take the border of a content box for a scale', () => {
+    // 99.4px of content and a 1px border: 100.4px painted, 100 rounded.
+    const { container, row } = list({ fraction: 0.4 })
+    container.style.boxSizing = 'content-box'
+    container.style.height = '99.4px'
     revealInContainer(row(40), container, 'nearest')
     expect(container.scrollTop).toBe(41 * ROW - 100)
   })
