@@ -680,7 +680,7 @@ What it decides or narrows:
 
 The part exposes `scrollToItem(value: string): boolean`. It scrolls the least distance that shows
 the row and moves no focus. It returns `false` if the item is not in `items` or is inside a closed
-branch. An app needs it because it cannot scroll to a row that is not mounted. The name follows
+branch. After an app opens the branches above an item, it calls the method after `nextTick`. An app needs it because it cannot scroll to a row that is not mounted. The name follows
 `scrollToRow` of the data table.
 
 `GhostTree.focus()` works as before, also when the Tab stop is out of sight. The root's

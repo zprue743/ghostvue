@@ -1031,9 +1031,13 @@ interface GhostDiffSourceLine {
 - **One or the other.** The types ask for either both texts or `hunks`. If an app passes both
   anyway, `hunks` wins, with a development warning. `contextLines` has no effect with `hunks`: every
   line that is given is shown, and the server decides how many there are around a change.
-- **Line numbers** are counted from the two starts. A hunk without lines on one side, such as
-  a pure insertion, takes the number on that side from the other one. The start that Git writes for that
-  case is one lower than the rule above, and this way both work.
+- **Line numbers** are counted from the two starts. The two sides are counted apart, because
+  earlier changes can have moved them. If a hunk has no lines on one side, such as an insertion
+  without context, its start on that side is not read. The lines skipped since the hunk before it
+  are the same on both sides, so the position follows: the end of the hunk before it on that side,
+  plus the number of lines that the other side skipped. Example: `a b c d e` becomes
+  `X a b c Y d e`. After the first insertion, `Y` is at new line 5, and three lines were skipped,
+  so it goes before old line 4. Git writes 3 for that start, and an app may pass either.
 - **Skipped lines.** Between two hunks, and before the first, the numbers tell how many lines
   were skipped, and the usual marker shows it. After the last hunk they do not. With
   `afterLineCount` there is a marker if lines follow. Without it there is none, and the
