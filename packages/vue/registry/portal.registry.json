@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/portal",
     "specLink": "/specs/portal",
-    "category": "utilities",
+    "category": "building-blocks",
     "sidebarLabel": "Portal"
   },
   "vueBarrel": [

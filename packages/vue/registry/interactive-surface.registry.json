@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/interactive-surface",
     "specLink": "/specs/interactive-surface",
-    "category": "utilities",
+    "category": "building-blocks",
     "sidebarLabel": "Interactive surface"
   },
   "vueBarrel": [

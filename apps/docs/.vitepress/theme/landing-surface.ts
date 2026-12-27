@@ -33,21 +33,57 @@ export interface LandingCatalogGroup {
 }
 
 /*
- * One live example per catalog category. Keyed by the generated
- * `categoryKey`, so a renamed or new category fails the docs build here
- * instead of silently rendering a group with no showcase.
+ * One live example and a few components per catalog area; `/components/` lists
+ * the rest. Keyed by the generated `areaKey`, so a renamed or new area fails
+ * the docs build here instead of silently rendering without a showcase.
  */
-const featuredExamples = {
-  actions: 'button/action-bar',
-  forms: 'switch/workspace-security',
-  'navigation-disclosure': 'accordion/deployment-faq',
-  overlays: 'popover/share-settings',
-  feedback: 'inline-alert/billing-notices',
-  utilities: 'scroll-area/activity-feed',
-} as const satisfies Record<string, `${string}/${string}`>
+const showcases = {
+  interface: {
+    example: 'button/action-bar',
+    slugs: ['button', 'tabs', 'dropdown-menu', 'dialog', 'toast', 'card'],
+  },
+  forms: {
+    example: 'switch/workspace-security',
+    slugs: ['form', 'input', 'select', 'combobox', 'date-picker', 'switch'],
+  },
+  'data-charts': {
+    example: 'sparkline/tiles',
+    slugs: [
+      'line-chart',
+      'bar-chart',
+      'sparkline',
+      'data-table',
+      'data-grid',
+      'gantt',
+    ],
+  },
+  'ai-chat': {
+    example: 'chat-message/sides',
+    slugs: [
+      'chat-message',
+      'prompt-composer',
+      'reasoning',
+      'tool-call',
+      'citation',
+    ],
+  },
+  'building-blocks': {
+    example: 'presence/basic',
+    slugs: [
+      'config-provider',
+      'interactive-surface',
+      'portal',
+      'presence',
+      'visually-hidden',
+    ],
+  },
+} as const satisfies Record<
+  string,
+  { example: `${string}/${string}`; slugs: readonly string[] }
+>
 
-function isFeaturedKey(key: string): key is keyof typeof featuredExamples {
-  return key in featuredExamples
+function isShowcaseKey(key: string): key is keyof typeof showcases {
+  return key in showcases
 }
 
 /**
@@ -56,22 +92,32 @@ function isFeaturedKey(key: string): key is keyof typeof featuredExamples {
  * docs do not publish.
  */
 export function landingCatalog(): LandingCatalogGroup[] {
-  return generatedComponentCatalog.map((group) => {
-    if (!isFeaturedKey(group.categoryKey)) {
+  const areas = new Map(
+    generatedComponentCatalog.map((group) => [group.areaKey, group.area]),
+  )
+  return [...areas].map(([key, label]) => {
+    if (!isShowcaseKey(key)) {
       throw new Error(
-        `Landing page has no featured example for the "${group.categoryKey}" catalog category. Add one in landing-surface.ts.`,
+        `Landing page has no showcase for the "${key}" catalog area. Add one in landing-surface.ts.`,
       )
     }
+    const { example, slugs } = showcases[key]
+    const items = generatedComponentCatalog
+      .filter((group) => group.areaKey === key)
+      .flatMap((group) => group.items)
     return {
-      key: group.categoryKey,
-      label: group.category,
-      featuredExample: featuredExamples[group.categoryKey],
-      items: group.items.map((item) => ({
-        label: item.label,
-        link: item.link,
-        summary: item.summary,
-        status: item.status,
-      })),
+      key,
+      label,
+      featuredExample: example,
+      items: slugs.map((slug) => {
+        const item = items.find(({ link }) => link === `/components/${slug}`)
+        if (!item) {
+          throw new Error(
+            `Landing page shows "${slug}" under "${label}", but the catalog has no such page there.`,
+          )
+        }
+        return item
+      }),
     }
   })
 }

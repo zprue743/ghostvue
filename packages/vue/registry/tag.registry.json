@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/tag",
     "specLink": "/specs/tag",
-    "category": "feedback",
+    "category": "display",
     "sidebarLabel": "Tag"
   },
   "vueBarrel": [

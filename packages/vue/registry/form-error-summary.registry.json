@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/form-error-summary",
     "specLink": "/specs/form-error-summary",
-    "category": "forms",
+    "category": "form-structure",
     "sidebarLabel": "Form error summary"
   },
   "vueBarrel": [

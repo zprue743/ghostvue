@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/inline-alert",
     "specLink": "/specs/inline-alert",
-    "category": "feedback",
+    "category": "status-feedback",
     "sidebarLabel": "Inline alert"
   },
   "vueBarrel": [

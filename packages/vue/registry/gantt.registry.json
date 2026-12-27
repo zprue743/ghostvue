@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/gantt",
     "specLink": "/specs/gantt",
-    "category": "utilities",
+    "category": "planning",
     "sidebarLabel": "Gantt"
   },
   "vueBarrel": [

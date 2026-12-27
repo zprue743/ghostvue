@@ -53,6 +53,7 @@ framework-independent behavior to put in `core` or `shared`.
 The generated component passes the repository verification gate as a neutral,
 non-interactive content container. It does **not** implement switch semantics,
 state or keyboard behavior. Follow the [component gate](./component-gate.md):
+set `docs.category` in the family registry to the docs group it belongs in,
 complete the draft specification using the [template](../components/spec-template.md),
 obtain design approval, then replace the scaffolding with the approved contract
 and behavior tests. Keep the headless component thin and behavior in its composable.
