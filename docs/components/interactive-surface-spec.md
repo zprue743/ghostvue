@@ -115,6 +115,10 @@ effects multiply it by four and clamp to 0–1. Both then scale by
 all effects, including artwork slots. Omitting Spotlight leaves the other
 effects enabled.
 
+Spotlight is in `base.css`, because `GhostButton` and `GhostCard` use it. The
+other effects are in `recipes/interactive-surface.css`, which `default.css`
+includes and an app that lists its recipes imports.
+
 Themed `GhostButton` gains `interactive?: 'spotlight'`. Omitting it leaves
 markup identical to today. The glow color of a solid button, and an app's own
 color, follow the [ADR 0009

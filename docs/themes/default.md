@@ -133,7 +133,9 @@ loads until you import them.
   components in your templates and the stylesheets below, and nothing else. In
   Nuxt, [`css: 'auto'`](../auto-imports.md#nuxt-css-auto) does the same.
 - **Families that need more recipes.** Some components render others, so they
-  need those recipes too. `GhostInteractiveSurface` needs only `base.css`.
+  need those recipes too. The Spotlight of `GhostInteractiveSurface`,
+  `GhostButton` and `GhostCard` is in `base.css`. The other effects of
+  `GhostInteractiveSurface` need `recipes/interactive-surface.css`.
 
   | Recipe                 | Also import, before it                                                                                                                          |
   | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -678,8 +680,8 @@ Elevation, materials, and gradients are semantic `--ghost-*` variables plus
 documented `data-elevation`, `data-material`, and `data-gradient` recipes.
 See [elevation, materials, and gradients](./elevation.md). Motion durations,
 easing, and springs are `--ghost-motion-*` plus `data-motion` recipes; see
-[motion](./motion.md). Pointer spotlight is `--ghost-interactive-*` plus a
-`data-interactive='spotlight'` recipe; see
+[motion](./motion.md). Pointer effects are `--ghost-interactive-*` plus
+`data-interactive` recipes; see
 [GhostInteractiveSurface](../components/interactive-surface.md). Density, type,
 and roundness nest through `data-ghost-density` and `--ghost-roundness`; see
 [density, type, and roundness](./density.md).

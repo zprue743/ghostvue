@@ -54,8 +54,5 @@
       "description": "Combine accents and showcases on a foil pass, a pricing panel, a blueprint and a layered landscape.",
       "layer": "themed"
     }
-  ],
-  "themes": {
-    "noRecipeReason": "Surface recipes are part of base.css."
-  }
+  ]
 }
