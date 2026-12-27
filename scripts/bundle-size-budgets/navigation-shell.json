@@ -4,13 +4,7 @@
     "@ghostvue/themes:GhostNavigationShell": 3000,
     "@ghostvue/vue:GhostNavigationShell": 2300,
     "@ghostvue/vue:GhostNavigationShellContent": 570,
-    "@ghostvue/vue:GhostNavigationShellPanel": 11900,
+    "@ghostvue/vue:GhostNavigationShellPanel": 10800,
     "@ghostvue/vue:GhostNavigationShellTrigger": 1800
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 109,
-    "@ghostvue/themes/components": 109,
-    "@ghostvue/themes/default.css": 6,
-    "@ghostvue/vue": 105
   }
 }

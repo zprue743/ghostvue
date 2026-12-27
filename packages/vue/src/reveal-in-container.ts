@@ -11,19 +11,17 @@ function scrollOffset(
   const style = getComputedStyle(scroller)
   // Rects are painted sizes and `scrollTop` is a layout length. They differ
   // while an enter transition scales the surface, by enough to miss the item
-  // in a long list. `offsetHeight` is rounded, so less than a pixel between
-  // them is no scale. The style height has the fraction, which also shows the
-  // last steps of a transition: under a pixel for the surface, but up to two
-  // for an item at its far end. It is another box, and further off, where it
-  // leaves out padding or a scrollbar.
-  let height = parseFloat(style.height)
-  let rounding = 0.01
-  if (!(Math.abs(height - scroller.offsetHeight) < 1)) {
-    height = scroller.offsetHeight
-    rounding = 1
-  }
-  const scale =
-    Math.abs(outer.height - height) < rounding ? 1 : outer.height / height
+  // in a long list. The style height is the exact layout height, which even
+  // shows the last steps of a transition: under a pixel for the surface, but
+  // up to two for an item at its far end. Where it leaves out padding or a
+  // scrollbar, `offsetHeight` stands in. That one is rounded, so less than a
+  // pixel between it and the painted height is no scale.
+  const { offsetHeight } = scroller
+  const height =
+    [parseFloat(style.height), outer.height].find(
+      (value) => Math.abs(value - offsetHeight) < 1,
+    ) ?? offsetHeight
+  const scale = outer.height / height
   // `scroll-padding` keeps an outline drawn outside the item clear of the edge.
   const inset = parseFloat(style.scrollPaddingBlockStart) || 0
   const top = (rect.top - outer.top) / scale - scroller.clientTop - inset
