@@ -60,6 +60,10 @@ unresolvedQuestions: []
 > **Approved on 2026-12-26 for 0.9.0, implemented:** a root `disabled` that turns off only
 > the card. See [Additions for 0.9.0](#additions-0-9-0).
 
+> **Amendment (proposed 2026-12-27, not implemented):** a card taller than its room
+> can be scrolled, also with the keyboard. See the
+> [Long cards amendment](#long-cards-amendment).
+
 ## Purpose and user problems
 
 `GhostHoverCard` shows a rich preview panel on pointer hover or keyboard focus of a
@@ -790,6 +794,43 @@ addition:
 
 About 0.1 kB for the root. Minor Changeset for both packages. Arrows are
 [not added](/specs/tooltip#not-added-0-9-0).
+
+## Long cards amendment (proposed) {#long-cards-amendment}
+
+> [!NOTE]
+> **Proposed 2026-12-27, not approved.** Nothing changes until @zprue743 approves
+> it.
+
+A hover card has the popover's problem: with large text or a small window, the
+part outside the window cannot be reached. It gets the contract of the popover's
+[Long popovers amendment](/specs/popover#long-popovers-amendment), under its own
+name: `--ghost-hover-card-available-height`, and `data-overflow` as `none` or
+`vertical`. The themed recipe limits and scrolls only a `vertical` card.
+
+These points differ or need saying:
+
+- **Keyboard.** Opening still never moves focus. While the card scrolls, `Tab`
+  from the trigger moves focus to the card itself, also when it has no controls.
+  Today `Tab` skips such a card, and then nobody without a pointer could scroll
+  it. The other rows are the popover's. The card stays open while it has focus,
+  and `Escape` returns focus to the trigger, as today.
+- **[Shared cards](#shared-card-amendment).** A card that moves to another trigger
+  starts at its top, because it now shows another record. Scroll areas inside the
+  slot keep their position, as today.
+- **Essential content.** The advice does not change: what people need belongs on
+  the page. A long card is a sign that a popover fits better.
+
+**Cost.** About 0.7 kB for `GhostHoverCardContent` (13.35 kB today, limit
+13.80 kB), estimated from the popover prototype, since both parts share the code.
+The limit has to be raised.
+
+**Tests.** The popover's table applies, without focus on open. In addition, in the browser
+(`@cross-browser`): `Tab` into a long card without controls, `End` shows its last
+line and the card stays open past `closeDelay`; `Escape` then focuses the trigger;
+a shared card scrolled to its end shows the top of the next record.
+
+**Compatibility.** Minor Changesets for both packages. A card that fits changes
+only by the inline property and the attribute.
 
 ## Open architectural questions
 

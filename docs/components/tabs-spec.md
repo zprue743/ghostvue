@@ -74,6 +74,9 @@ amendments below were approved separately.
 > closable tabs and tabs in the address, are specified in the
 > [Panel loading amendment](#panel-loading-amendment).
 
+> **Decision (proposed 2026-12-27):** a parent cannot clear the selection with
+> `undefined`, on purpose. See [Clearing the selection](#always-selected).
+
 ## Purpose and user problems
 
 `GhostTabs` groups related views behind a shared tab list so users can switch
@@ -693,3 +696,19 @@ its pending state stay with the app.
 
 A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. The default keeps today's
 behavior. Estimate: about 50 B gzip for `GhostTabsContent`.
+
+## Clearing the selection (proposed) {#always-selected}
+
+> [!NOTE]
+> **Proposed 2026-12-27, not approved.** It changes no code.
+
+`GhostTabs` does not treat `undefined` as "nothing selected", and this is an
+exception to the [shared conventions](../standards/public-api.md#convention-models),
+not a gap. Tabs show one of several panels. With none selected the page has an
+empty area and no tab that says so. A root without a value therefore selects its
+first tab, and a parent that sets `undefined` after a value keeps the last tab and
+gets GHOST001, as today.
+
+For sections that can all be closed, use `GhostAccordion` or `GhostCollapsible`.
+When there is no tab left to select, set `''`, as the
+[closable tabs recipe](#tabs-recipes) does.

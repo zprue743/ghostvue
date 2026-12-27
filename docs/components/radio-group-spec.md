@@ -53,6 +53,10 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the roving-focus family, after an independent review of the reconciliation (2026-12-16) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
+> **Amendment (proposed 2026-12-27, not implemented):** a parent can clear the group
+> with `undefined`. See
+> [Clearing by the parent](#parent-clear-amendment).
+
 ## Purpose and user problems
 
 `GhostRadioGroup` is a native-first single-choice control for settings, filters,
@@ -272,6 +276,87 @@ field, form, themed), playground section with unique copy.
 ## Compatibility and release impact
 
 Additive minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
+
+## Clearing by the parent amendment (proposed) {#parent-clear-amendment}
+
+> [!NOTE]
+> **Proposed 2026-12-27, not approved.** Nothing changes until @zprue743 approves
+> it. It covers `GhostRadioGroup` with `GhostRadioGroupItem` and `GhostRadioCard`,
+> and `useGhostRadioGroup`.
+
+### Problem
+
+An app with a "Clear answer" button sets its model to `undefined`. Today the
+radio stays checked, the form still submits it, and development reports GHOST001.
+The [shared conventions](../standards/public-api.md#convention-models) list this
+as a gap. They already say what a control that picks an option by its key does:
+`undefined` means no choice, as on `GhostSelect`.
+
+### Contract {#parent-clear-contract}
+
+Once `modelValue` has held a value, `undefined` means that nothing is chosen.
+There is no new prop, and no type changes.
+
+| Topic               | After the parent sets `undefined`                                                                                                                                             |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Radios              | None is checked. `data-state` is gone from the items. Nothing is emitted, because the parent made the change.                                                                 |
+| Focus               | Does not move. A focused radio keeps focus, unchecked.                                                                                                                        |
+| Keyboard            | As in a group that starts with no choice: one Tab stop, `Space` checks the focused radio, an arrow key checks the next one.                                                   |
+| `focus()`           | Goes to the first enabled item.                                                                                                                                               |
+| Form submission     | The group adds no entry.                                                                                                                                                      |
+| `required`          | The group is invalid again, so the browser blocks a native submit.                                                                                                            |
+| Form reset          | The rules do not change. With a `defaultValue` the group emits it. Without one it emits nothing, and the parent clears its own model in its `reset` handler, which now works. |
+| `update:modelValue` | Still always carries a `string`.                                                                                                                                              |
+| Screen readers      | A radio reports its state when it is read. Nothing is announced at the moment of clearing, so an app that clears from a button elsewhere says so in its own status message.   |
+
+- **`null` is not accepted.** It would be a second spelling of the same thing.
+- **An empty string keeps working.** `''` matches no radio, so an app that clears
+  its group that way today does not have to change.
+- **[GHOST001](../warnings.md#ghost001)** is no longer reported when a value becomes
+  `undefined`. It is still reported when a group that started without a value gets
+  one that the user did not pick, for example when saved data arrives late. That is
+  the [shared rule](../architecture/component-state.md#empty-v-model), and
+  `GhostSelect` does the same. Such an app starts with `''`.
+
+### What changes for an app that does this today
+
+| The app                                                     | Today                                  | After               |
+| ----------------------------------------------------------- | -------------------------------------- | ------------------- |
+| Sets the model to `undefined` after a value                 | The last radio stays checked, GHOST001 | No radio is checked |
+| Then sets a value again                                     | It is checked, GHOST001 again          | It is checked       |
+| Omits `modelValue`, or its `v-model` has never held a value | Uncontrolled, `defaultValue` applies   | The same            |
+
+An app that relied on the first row has a visible change. It contradicts what the
+app asked for and already logs a warning, so this is a fix in a minor release,
+named in the Changeset.
+
+### Left out {#parent-clear-left-out}
+
+A radio that a second click clears. Native radios do not do that, and keyboard
+and screen reader users do not expect it. Offer a "None" option or a button. The
+guide gets an example with a button.
+
+### Tests {#parent-clear-tests}
+
+| Must hold                                   | Broken if                                          | Evidence                                                                                                                   |
+| ------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `undefined` clears a group that had a value | A radio stays checked, or an update is emitted     | Vue test: value from the parent, value the user picked, with and without `defaultValue`, items and cards                   |
+| A cleared group submits nothing             | `FormData` has the old value                       | Vue test with `FormData` and `checkValidity()` with `required`                                                             |
+| Reset after a clear follows the rules above | A group without `defaultValue` shows an old choice | Vue test: the parent clears in its `reset` handler, with and without `defaultValue`                                        |
+| Clearing and choosing again logs nothing    | GHOST001                                           | Vue test over value, `undefined`, value. A value the user did not pick, set on a group that started empty, still logs once |
+| Focus stays and the keys work after a clear | Focus falls to the page, or two Tab stops          | Browser (`@cross-browser`): clear while a radio has focus, then `Tab`, `Shift+Tab`, `Space` and an arrow key               |
+
+The first four rows were tried with a prototype that adds one line to
+`use-ghost-radio-group.ts`, and the existing tests of the group and the cards still
+passed. The size grows by less than 0.05 kB.
+
+### Shared conventions
+
+The same build changes the list of gaps in
+[Models and defaults](../standards/public-api.md#convention-models). It drops
+"`GhostRadioGroup` and `GhostTabs` cannot be cleared by their parent" and adds an
+exception: "`GhostTabs` always has a selected tab" with a link to its
+[decision](/specs/tabs#always-selected).
 
 ## Open architectural questions
 

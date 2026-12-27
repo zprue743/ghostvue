@@ -73,6 +73,10 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-26 for `0.9.0`, implemented):** themed `size` and `block`.
 > See [Size and width](#date-picker-size-amendment).
 
+> **Amendment (proposed 2026-12-27, not implemented):** a public name for the height
+> the open calendar has. See the
+> [Available height amendment](#available-height-amendment).
+
 > **Anchored-modal interpretation:** GHO-103's "built on Popover" requirement is satisfied by reusing `GhostPopover`'s floating positioning and overlay infrastructure (`useFloating`, portal, dismissable layer) on `GhostDialog`/`GhostDialogContent`, while preserving `GhostPopover`'s existing non-modal public contract.
 
 ## Purpose and user problems
@@ -876,3 +880,55 @@ The cost is about 0.25 kB, script and CSS, gzipped (estimate).
 | The error text of the field and the trigger stay visible with `block`                                                                          | The row clips them                                                                          | The same test inside `GhostField` with an error                                           |
 | `YYYY-MM-DD` is not cut off at any size without `block`                                                                                        | `lg` text in an `md` width                                                                  | The existing placeholder width test, at each size                                         |
 | Without the props, nothing changes                                                                                                             | A new attribute or width                                                                    | Wrapper unit test and the current screenshots                                             |
+
+## Available height amendment (proposed) {#available-height-amendment}
+
+> [!NOTE]
+> **Proposed 2026-12-27, not approved.** Nothing changes until @zprue743 approves
+> it. It covers `GhostDatePickerContent` and `GhostTimePickerContent`, also inside
+> `GhostDateTimePicker`.
+
+**Problem.** Both parts measure how much room they have beside the input, but only
+the themed recipe may use it: the custom property has a private name. An app that
+styles the picker itself has no way to limit its height. At 375px wide with 200%
+text, `examples/date-picker/basic.vue` opens 104px above the top of the window,
+with the close button and "Previous month" out of reach, and
+`examples/date-picker/range.vue` about 230px above.
+
+**Contract.** The property gets a public name. What it measures does not change.
+
+| Part                     | Public name                            | Private name today                      |
+| ------------------------ | -------------------------------------- | --------------------------------------- |
+| `GhostDatePickerContent` | `--ghost-date-picker-available-height` | `--_ghost-date-picker-available-height` |
+| `GhostTimePickerContent` | `--ghost-time-picker-available-height` | `--_ghost-time-picker-available-height` |
+
+```css
+.my-picker-popup {
+  max-block-size: var(--ghost-date-picker-available-height);
+  overflow: auto;
+}
+```
+
+- **The private names go away, without an alias.** Names that start with `--_` are
+  not public API. `@ghostvue/vue` and `@ghostvue/themes` are released together with
+  the same version, so the recipe and the part always agree on the name.
+- **Themed pickers** look and scroll as they do now. They read the new name.
+- **Keyboard.** Nothing changes, and no Tab stop is added. The date picker is a
+  modal dialog that starts with its close button and has the month buttons and the
+  days, and it already scrolls the focused one into view. In the time picker focus
+  stays in the input, and the arrow keys scroll the list to the active time.
+- **`data-overflow`** is not added. Both parts are complete surfaces that an app
+  can always give `overflow: auto`.
+
+**Cost.** None: two names change.
+
+**Tests.** Browser tests at 375px with 200% text for `date-picker/basic` and
+`date-picker/range`, which gain the CSS above: the surface is inside the window,
+and the close button, both month buttons and the last day can be reached by
+touch, wheel and keyboard. The same for the list of `time-picker/headless`. Vue
+tests that both names are set while open and gone after close. The screenshots of
+the themed pickers stay as they are.
+
+**Compatibility.** Minor Changesets for both packages. The guides and the manifests
+list the names. An app that copied the private name from the recipe has to rename
+it; the Changeset says so.

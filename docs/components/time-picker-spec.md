@@ -60,6 +60,11 @@ unresolvedQuestions: []
 > [Size and width](/specs/date-picker#date-picker-size-amendment) in the date picker's
 > specification.
 
+> **Amendment (proposed 2026-12-27, not implemented):** a public name,
+> `--ghost-time-picker-available-height`, for the height the open list has. See the
+> [Available height amendment](/specs/date-picker#available-height-amendment) in the
+> date picker's specification.
+
 **Related:** [GhostDatePicker](/specs/date-picker),
 [GhostCombobox](/specs/combobox) and
 [GhostDateTimePicker](/specs/date-time-picker).
