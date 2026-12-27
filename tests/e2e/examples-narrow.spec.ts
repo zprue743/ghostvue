@@ -143,6 +143,7 @@ const largeTextExamples = [
   'input-group/headless',
   'input-group/unit',
   'input/character-count',
+  'line-chart/zoom',
   'password-input/headless',
   'password-input/new-password',
   'password-input/sign-in',
