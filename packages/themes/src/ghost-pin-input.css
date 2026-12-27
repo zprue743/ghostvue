@@ -145,8 +145,19 @@
     block-size: 1.25em;
     border-inline-start: var(--ghost-border-hairline-width) solid currentcolor;
     content: '';
+  }
 
-    @media (prefers-reduced-motion: no-preference) {
+  /* Not nested in the rule above: Vite 5's minifier drops the selector of an
+     at-rule inside a pseudo-element rule. */
+  @media (prefers-reduced-motion: no-preference) {
+    :where(
+      .ghost-theme
+        .ghost-pin-input
+        > [data-part='cell'][data-active]:not([data-filled]),
+      .ghost-themed-scope
+        .ghost-pin-input
+        > [data-part='cell'][data-active]:not([data-filled])
+    )::after {
       animation: ghost-pin-input-caret 1s steps(1) infinite;
     }
   }
