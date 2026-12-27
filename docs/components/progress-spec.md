@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 zprue743 approved the active motion amendment, merged in PR #1015, in a general go-ahead that took the recommended option on open decisions: https://github.com/zprue743/ghostvue/pull/1015. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 zprue743 approved the active motion amendment, merged in PR #1015, in a general go-ahead that took the recommended option on open decisions: https://github.com/zprue743/ghostvue/pull/1015. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only. zprue743 approved the pace of loops amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-progress.manifest.json
   - packages/themes/manifests/ghost-progress.manifest.json
@@ -54,7 +54,7 @@ unresolvedQuestions: []
 > middle, and a readable pulse under reduced motion. See
 > [Ring and reduced motion](#progress-0-9-0-amendment).
 
-> **Amendment (proposed 2026-12-27, not approved):** loops keep their pace when an app
+> **Amendment (approved 2026-12-27, not implemented):** loops keep their pace when an app
 > lowers the motion intensity, and the `active` band moves evenly. See
 > [Pace of loops](#loop-pace-amendment).
 
@@ -799,11 +799,12 @@ inside, so text for a bar goes beside it, as today.
 - **A ring for [`GhostMeter`](/specs/meter).** Nobody asked. The same style could
   serve it later.
 
-## Pace of loops (proposed) {#loop-pace-amendment}
+## Pace of loops (approved) {#loop-pace-amendment}
 
 > [!NOTE]
-> **Proposed on 2026-12-27 for `0.10.0`** in [PR #1327](https://github.com/zprue743/ghostvue/pull/1327), not approved
-> and not implemented. Until it is, the text above describes the component.
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
 
 **Problem.** `--ghost-motion-intensity` shortens durations, so that a change on screen is
 over sooner. A loop is never over. A shorter loop only turns faster, so an app that asks

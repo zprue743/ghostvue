@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied. The specification was merged in PR #967: https://github.com/zprue743/ghostvue/pull/967. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
+  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied. The specification was merged in PR #967: https://github.com/zprue743/ghostvue/pull/967. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. zprue743 approved the own close button amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-navigation-shell.manifest.json
   - packages/vue/manifests/ghost-navigation-shell-trigger.manifest.json
@@ -59,7 +59,7 @@ unresolvedQuestions: []
 > specified in the
 > [Default open state and rail recipe amendment](#default-open-amendment).
 
-> **Amendment (proposed 2026-12-27, not approved):** `closeAs` makes the drawer's close
+> **Amendment (approved 2026-12-27, not implemented):** `closeAs` makes the drawer's close
 > button the app's own button. See [Own close button](#close-as-amendment).
 
 ## Purpose and user problems
@@ -591,11 +591,12 @@ to be known to the server, for example in a cookie. Tried in Chromium, Firefox a
 
 A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. Estimate: 15 B gzip.
 
-## Own close button (proposed) {#close-as-amendment}
+## Own close button (approved) {#close-as-amendment}
 
 > [!NOTE]
-> **Proposed on 2026-12-27 for `0.10.0`** in [PR #1327](https://github.com/zprue743/ghostvue/pull/1327), not approved
-> and not implemented. Until it is, the text above describes the component.
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
 
 **Problem.** The panel renders the drawer's close button itself. An app can change its
 content, but not use its own button component, so it looks unlike the rest of the app or

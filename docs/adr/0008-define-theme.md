@@ -24,8 +24,8 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue
 > specified in
 > [Amendment (approved): shared palette sheet](#shared-palette-sheet-amendment).
 >
-> **Proposed amendment (2026-12-27), not approved:** a theme that always prints
-> light. See [Amendment (proposed): `print` input](#print-amendment).
+> **Approved amendment (2026-12-27), not implemented:** a theme that always prints
+> light. See [Amendment (approved): `print` input](#print-amendment).
 
 ## Context
 
@@ -1140,17 +1140,18 @@ as the record of what was considered.
   equivalence check, with negative controls for a missing shared sheet and a
   missing order statement.
 
-## Amendment (proposed): `print` input (2026-12-27) {#print-amendment}
+## Amendment (approved): `print` input (2026-12-27) {#print-amendment}
 
 > [!NOTE]
-> **Proposed for `0.10.0`** in [PR #1327](https://github.com/zprue743/ghostvue/pull/1327), not approved and not implemented.
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet.
 
 A page prints light when no mode is set, but an explicit `data-ghost-mode="dark"` is kept
 in print. An app with a mode switch always sets the attribute, so its dark pages print
 dark: light gray text on white paper, because browsers leave backgrounds out. The app has
 to switch the mode before printing and back after it.
 
-Proposed: **`print?: 'mode' | 'light'`** for `defineTheme`, default `'mode'`. The CLI takes
+Decision: **`print?: 'mode' | 'light'`** for `defineTheme`, default `'mode'`. The CLI takes
 `--print light`.
 
 - **`'mode'`** is what themes do today. The generated CSS stays the same, byte for byte.

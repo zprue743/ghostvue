@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-25, accepting each of the decisions O1–O5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099, with a correction in PR #1102: https://github.com/zprue743/ghostvue/pull/1102. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-25, accepting each of the decisions O1–O5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099, with a correction in PR #1102: https://github.com/zprue743/ghostvue/pull/1102. Design approval only; not merge approval of any implementation. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-combo-chart.manifest.json
 sections:
@@ -49,7 +49,7 @@ unresolvedQuestions: []
 > on the [line](/specs/line-chart#line-chart-additions) and
 > [bar chart additions](/specs/bar-chart#bar-chart-additions) and is built after them.
 
-> **Amendment (proposed 2026-12-27, not approved):** `valuesTable="none"`, links in the
+> **Amendment (approved 2026-12-27, not implemented):** `valuesTable="none"`, links in the
 > table, and a legend for one series when it is interactive. See
 > [Values table, links and legend](/specs/line-chart#values-table-amendment) in the line
 > chart, which covers this chart too.

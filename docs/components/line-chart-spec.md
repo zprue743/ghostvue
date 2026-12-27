@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-line-chart.manifest.json
 sections:
@@ -75,7 +75,7 @@ unresolvedQuestions: []
 > and a period that survives new data. See
 > [Zoom, pan and brush review](#zoom-review).
 
-> **Amendment (proposed 2026-12-27, not approved):** a chart without its values table,
+> **Amendment (approved 2026-12-27, not implemented):** a chart without its values table,
 > for a page that has its own, a table that starts open, links in the table, and no legend
 > for a single series, for the line, bar, combo and scatter charts. See
 > [Values table, links and legend](#values-table-amendment).
@@ -2465,11 +2465,12 @@ screenshots change.
 gets. In a scatter chart the app passes the points of the period with a matching
 `xDomain` and `yDomain`, because marks outside a fixed domain stay at its edge.
 
-## Values table, links and legend (proposed) {#values-table-amendment}
+## Values table, links and legend (approved) {#values-table-amendment}
 
 > [!NOTE]
-> **Proposed on 2026-12-27 for `0.10.0`** in [PR #1327](https://github.com/zprue743/ghostvue/pull/1327), not approved
-> and not implemented. Until it is, the text above describes the component.
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
 
 Four small changes for a page that is built around its charts. They apply like this:
 

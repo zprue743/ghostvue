@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "zprue743 approved the whole specification on 2026-12-01, on the condition that every change recommended by the first spec review is applied; this PR applies all of them, including the three review decisions (value type `TStep['value']`, no uncontrolled programmatic move in 0.4.0, the GhostForm superseded-result follow-up as non-blocking). Recorded in PR #707: https://github.com/zprue743/ghostvue/pull/707. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only."
+  evidence: "zprue743 approved the whole specification on 2026-12-01, on the condition that every change recommended by the first spec review is applied; this PR applies all of them, including the three review decisions (value type `TStep['value']`, no uncontrolled programmatic move in 0.4.0, the GhostForm superseded-result follow-up as non-blocking). Recorded in PR #707: https://github.com/zprue743/ghostvue/pull/707. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. zprue743 approved the no current step amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only."
 manifests:
   - packages/vue/manifests/ghost-stepper.manifest.json
   - packages/themes/manifests/ghost-stepper.manifest.json
@@ -53,7 +53,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-26 and implemented):** two wizard recipes, with no change to the component,
 > are specified in the [Wizard recipes amendment](#wizard-recipes-amendment).
 
-> **Amendment (proposed 2026-12-27, not approved):** a read-only stepper can say that no
+> **Amendment (approved 2026-12-27, not implemented):** a read-only stepper can say that no
 > step is current. See [No current step](#no-current-step-amendment).
 
 ## Purpose and user problems
@@ -970,11 +970,12 @@ is not left.
 | The helper skips disabled steps and stops at ends | Next lands on a disabled step, or throws on the last one   | Browser test of the guide example with disabled first, middle and last steps |
 | A failed check stays and a valid one moves once   | A double press moves two steps, or an invalid step is left | Existing booking example tests, unchanged                                    |
 
-## No current step (proposed) {#no-current-step-amendment}
+## No current step (approved) {#no-current-step-amendment}
 
 > [!NOTE]
-> **Proposed on 2026-12-27 for `0.10.0`** in [PR #1327](https://github.com/zprue743/ghostvue/pull/1327), not approved
-> and not implemented. Until it is, the text above describes the component.
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
 
 **Problem.** A stepper with `navigation="none"` shows the progress of a job. When the job is
 done, or has not started, no step is current. Without `modelValue` the first step

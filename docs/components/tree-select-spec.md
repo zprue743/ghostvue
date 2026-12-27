@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion.'
+  evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the available height amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only.'
 manifests:
   - packages/themes/manifests/ghost-tree-select-trigger.manifest.json
   - packages/themes/manifests/ghost-tree-select.manifest.json
@@ -57,7 +57,7 @@ screen reader checks are open.
 **Related:** [GhostTree](/specs/tree), [GhostSelect](/specs/select),
 [GhostPopover](/specs/popover) and [GhostCombobox](/specs/combobox).
 
-> **Amendment (proposed 2026-12-27, not approved):** the free height of the popup gets a
+> **Amendment (approved 2026-12-27, not implemented):** the free height of the popup gets a
 > public name. See [Available height](#tree-select-available-height).
 
 ## Purpose and user problems
@@ -409,11 +409,12 @@ None blocking. The approval of 2026-12-25 covers these choices:
    the left and right arrows cannot serve both a text field and a tree.
 3. This contract replaces a separate cascader.
 
-## Available height (proposed) {#tree-select-available-height}
+## Available height (approved) {#tree-select-available-height}
 
 > [!NOTE]
-> **Proposed on 2026-12-27 for `0.10.0`** in [PR #1327](https://github.com/zprue743/ghostvue/pull/1327), not approved
-> and not implemented. Until it is, the text above describes the component.
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
 
 **Problem.** A headless app has to keep the popup inside the window itself. The number it needs is
 there, but under a private name. The select, the combobox and the menus have public
