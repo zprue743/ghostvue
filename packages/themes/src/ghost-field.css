@@ -60,4 +60,15 @@
   ) {
     color: var(--ghost-text-muted);
   }
+
+  @media (forced-colors: active) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-field[data-state='disabled']
+        > [data-part='label']
+    ) {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
 }

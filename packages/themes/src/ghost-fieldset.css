@@ -82,4 +82,15 @@
   ) {
     color: var(--ghost-text-muted);
   }
+
+  @media (forced-colors: active) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-fieldset:disabled
+        > [data-part='legend']
+    ) {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
 }

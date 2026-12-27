@@ -173,4 +173,20 @@
       border-color: Highlight;
     }
   }
+
+  @media (forced-colors: active) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-toggle-group-item:is(:disabled, [aria-disabled='true']):not(
+          [data-state='on']
+        ),
+      .ghost-toggle-group-item[data-themed]:is(
+          :disabled,
+          [aria-disabled='true']
+        ):not([data-state='on'])
+    ) {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
 }
