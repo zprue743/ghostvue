@@ -43,7 +43,7 @@ import {
 </template>
 ```
 
-**`InstanceType` no longer works on components that became generic:** the headless `GhostCombobox`, `GhostToggleGroup`, `GhostSegmentedControl`, `GhostAccordion`, `GhostTree` and `GhostCalendar`, and the parts that now check `as` (tab, toggle group and segmented control items, menu items, options, several triggers and inputs). Themed components keep it, except `GhostSelectOption`, `GhostComboboxOption`, `GhostCommandPaletteTrigger`, `GhostCommandPaletteInput` and `GhostCommandPaletteItem`.
+**`InstanceType` no longer works on components that became generic:** the headless `GhostCombobox`, `GhostToggleGroup`, `GhostSegmentedControl`, `GhostAccordion`, `GhostTree`, `GhostCalendar`, `GhostCard` and `GhostDatePicker`, and the parts that now check `as` (tab, toggle group and segmented control items, menu items, options, several triggers and inputs). Themed components keep it, except `GhostSelectOption`, `GhostComboboxOption`, `GhostCommandPaletteTrigger`, `GhostCommandPaletteInput` and `GhostCommandPaletteItem`.
 
 ```ts
 import { useTemplateRef } from 'vue'
@@ -73,23 +73,10 @@ const day = ref<CalendarDate | null>() // a cleared date picker emits null
 
 ```vue
 <script setup lang="ts">
-import {
-  GhostCard,
-  GhostDropdownMenu,
-  GhostDropdownMenuContent,
-  GhostDropdownMenuItem,
-  GhostDropdownMenuTrigger,
-} from '@ghostvue/themes'
+import { GhostCard } from '@ghostvue/themes'
 </script>
 
 <template>
-  <GhostDropdownMenu>
-    <GhostDropdownMenuTrigger>Help</GhostDropdownMenuTrigger>
-    <GhostDropdownMenuContent>
-      <!-- 0.8.0 allowed type="button" on a link -->
-      <GhostDropdownMenuItem as="a" href="/docs">Docs</GhostDropdownMenuItem>
-    </GhostDropdownMenuContent>
-  </GhostDropdownMenu>
   <!-- 0.8.0: :effects="['spotlight']", which did nothing -->
   <GhostCard interactive="spotlight">Runbook</GhostCard>
 </template>
