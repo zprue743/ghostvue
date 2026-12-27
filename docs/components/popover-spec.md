@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the 0.9.0 review, which adds nothing, on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only.'
+  evidence: 'Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the 0.9.0 review, which adds nothing, on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long popovers amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-popover.manifest.json
   - packages/vue/manifests/ghost-popover-trigger.manifest.json
@@ -56,6 +56,10 @@ unresolvedQuestions: []
 > 2026-12-25](https://github.com/zprue743/ghostvue/pull/1092) by @zprue743,
 > implemented): the surface [arrives on the snappy
 > spring](/specs/presence#rendering-and-customization) from 96% scale.
+
+> **Amendment (approved 2026-12-27, not implemented):** a popover taller than its
+> room can be scrolled, also with the keyboard. See the
+> [Long popovers amendment](#long-popovers-amendment).
 
 ## Purpose and user problems
 
@@ -433,6 +437,138 @@ shared neighbor helper.
   [their own prop](/specs/tooltip#root-disabled).
 - **Arrows** are not added, for the
   [reasons in the tooltip specification](/specs/tooltip#not-added-0-9-0).
+
+## Long popovers amendment {#long-popovers-amendment}
+
+> [!NOTE]
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. Not implemented yet. It covers `GhostPopoverContent` in `@ghostvue/vue` and `@ghostvue/themes`,
+> and through it the content of `GhostColorPicker` and `GhostBreadcrumbEllipsis`.
+> The [hover card](/specs/hover-card#long-cards-amendment) follows the same rules.
+
+### Problem
+
+A popover has no height limit. If it is taller than the room beside its trigger,
+the rest is outside the window and cannot be scrolled to. The sharing panel in
+`examples/popover/share-settings.vue` does that at 375px wide with 200% text, so
+someone who enlarges text cannot reach its first or last controls (WCAG 2.2
+[1.4.4 Resize Text](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html)
+and [1.4.10 Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)).
+
+An app cannot fix this in its own CSS, because only the component knows how much
+room the popover has on the side it opened on.
+
+### Contract {#long-popovers-contract}
+
+The size rules are those of the
+[long menus amendment](/specs/dropdown-menu#long-menus-amendment). There is no new
+prop, event or slot.
+
+| Hook on the open content           | Value                                                                                                                             |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `--ghost-popover-available-height` | Pixels from the popover's edge at the trigger to the end of the window, or of the clipping ancestor, on its side. Never negative. |
+| `data-overflow`                    | `vertical` when the content is taller than that, else `none`.                                                                     |
+
+- **When they are set.** From the first position until the content leaves the
+  page, exit motion included. They follow scroll, resize and changes of the
+  content's size. A popover left or right of its trigger may shift, so it has the
+  whole window height. Content without a trigger is not positioned and gets neither.
+- **Side.** `flip` still chooses by the full height: the preferred side if the
+  popover fits, else the other side if it fits there, else the side with more
+  room.
+- **Headless.** The part sets no size and no overflow itself. An app adds
+  `max-block-size: var(--ghost-popover-available-height); overflow: auto`.
+- **Themed.** The recipe applies that only to `data-overflow="vertical"`, with
+  `scroll-padding-block` so that a focus ring is not cut off. Any other popover
+  looks as before, and its inline menus and lists are not clipped. The color
+  picker's recipe uses the property in place of the window height it uses today.
+- **Scroll position.** A focused control that was visible stays visible when the
+  room changes. A popover the user scrolled stays where it is. The page never
+  scrolls for this.
+
+### Keyboard {#long-popovers-keyboard}
+
+While the content element itself scrolls, it is a Tab stop (`tabindex="0"`),
+placed before the controls inside it. It scrolls when its CSS lets it and its
+content is taller than its box: with the recipe that is `data-overflow="vertical"`,
+and a popover that an app limits with its own CSS counts too. This is checked each
+time the popover is positioned or changes size. While it has focus, the arrow keys, `Page Up`, `Page Down`, `Home`, `End` and `Space` scroll it. That is
+native scrolling; the component handles none of these keys.
+
+| Key         | Where                        | Behavior while the popover scrolls                                    |
+| ----------- | ---------------------------- | --------------------------------------------------------------------- |
+| `Tab`       | `GhostPopoverTrigger`        | Moves focus to the content, also when it has no controls.             |
+| `Tab`       | The content                  | Moves focus to its first control, else to the stop after the trigger. |
+| `Shift+Tab` | First control in the content | Moves focus to the content.                                           |
+| `Shift+Tab` | The content                  | Moves focus to the trigger.                                           |
+| `Shift+Tab` | The stop after the trigger   | Moves focus to the last control, else to the content.                 |
+
+- **Focus on open does not change:** `[data-autofocus]`, else the first control,
+  else the content.
+- **Why always, and not only without controls.** Text can follow the last
+  control. With focus in a text field, no key scrolls the popover in Firefox, so
+  that text would stay out of reach. Chromium and WebKit scroll it with
+  `Page Down` only.
+- **Screen readers.** The content already has the role `dialog` and a name, so the
+  new stop announces what focus on open announces today.
+- **When it fits again,** the content stops being a Tab stop. Focus that is on it
+  stays there.
+- A `tabindex` that the app sets on the content still wins.
+- **Modal use.** `GhostPopover` is never modal. Inside a modal `GhostDialog` the
+  content joins the dialog's Tab cycle like any other stop. The modal date picker
+  needs no such stop, see its
+  [amendment](/specs/date-picker#available-height-amendment).
+
+### What it costs
+
+Measured in a prototype, gzip:
+
+| Entry                     | Today    | Prototype | Limit today |
+| ------------------------- | -------- | --------- | ----------- |
+| `GhostPopoverContent`     | 13.66 kB | 14.34 kB  | 13.70 kB    |
+| `GhostBreadcrumbEllipsis` | 15.30 kB | 16.01 kB  | 15.40 kB    |
+| `GhostColorPickerContent` | 14.07 kB | 14.75 kB  | 14.10 kB    |
+| All of `@ghostvue/vue`    | 332.2 kB | 332.3 kB  | 335.6 kB    |
+
+The code is the one that menus and lists already use. An app that has one of them
+pays about 0.15 kB, and any other app 0.7 kB. The three part limits have to be
+raised. The build stays within 0.1 kB of this table, or explains why not.
+
+### Left out {#long-popovers-left-out}
+
+- **A `maxHeight` prop.** CSS already does it. A smaller limit of the app wins, and
+  `data-overflow` stays `none` as long as that smaller box fits.
+- **A gap to the window edge.** The room ends at the edge, as for menus and
+  lists. An app subtracts its own gap with `calc()`.
+- **A minimum height.** When the trigger itself fills the window there is little
+  room on any side. The guide says to pick a trigger that leaves room, or a
+  dialog.
+- **Clipping of inline content.** A long popover that scrolls cuts off a menu or
+  list rendered inside it with `:portal="false"`. The default portal, or
+  `strategy="fixed"`, avoids that. The guide says so.
+- **Tooltips.** They hold a short text and cannot take focus.
+
+### Tests {#long-popovers-tests}
+
+| Must hold                                                                    | Broken if                                                                          | Evidence                                                                                                               |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Everything in `popover/share-settings` can be reached at 375px and 200% text | A control or line stays outside the window                                         | Browser: Tab through every control, scroll to both ends by wheel, touch and keys, box inside the window at two heights |
+| Text after the last control can be reached with the keyboard                 | Only a text field precedes it, and Firefox does not scroll                         | Browser (`@cross-browser`): `Shift+Tab` to the content, then `End`, for no controls, a button and a text field         |
+| The Tab table above                                                          | Focus skips the content or leaves the popover                                      | Browser (`@cross-browser`): both directions, portaled, inline and in a modal dialog, `toBeFocused()`                   |
+| Focus on open does not change                                                | The content takes focus instead of the first control                               | Vue and browser test, with and without `[data-autofocus]`                                                              |
+| The side with more room is used, also after a resize                         | The popover stays capped on a side that became smaller                             | Browser: shrink and grow the window while it is open                                                                   |
+| A short popover is unchanged                                                 | It scrolls, clips an inline menu or gains a Tab stop                               | Existing screenshots and Tab order tests unchanged; browser test with an inline menu                                   |
+| The hooks are gone after close                                               | A stale height on the next open                                                    | Vue test                                                                                                               |
+| Only a content element that scrolls is a stop                                | A long headless popover without CSS gains one, or one that the app limits does not | Browser: both cases, headless                                                                                          |
+| No axe violation                                                             | `scrollable-region-focusable`                                                      | axe with a long popover open, with and without controls                                                                |
+
+### Compatibility
+
+Minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`. An open popover gains
+one inline custom property and one attribute, which tests that compare whole
+markup will notice. Only a popover longer than its room looks different. A popover
+that already scrolls through the app's own CSS gains the Tab stop. The guide and the manifest list both hooks. The build updates
+[Keyboard interaction](#keyboard-interaction).
 
 ## Open architectural questions
 

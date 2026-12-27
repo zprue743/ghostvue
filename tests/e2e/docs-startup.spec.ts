@@ -28,23 +28,50 @@ const DIST = 'apps/docs/.vitepress/dist'
  */
 const STARTUP_BUDGET = { decoded: 660_000, gzip: 224_000 }
 
+/*
+ * Startup stylesheet budgets, counted the same way. Measured 2026-12-27 on the
+ * home page and Getting Started, which load the same files: 1,565,627 decoded
+ * and 177,439 gzipped, plus about 10%. Every page carries every recipe and every
+ * example's styles, so both new recipes and new examples count.
+ */
+const STYLE_BUDGET = { decoded: 1_722_000, gzip: 195_000 }
+
+function sizes(files: readonly { body: Buffer }[]) {
+  return {
+    decoded: files.reduce((sum, { body }) => sum + body.length, 0),
+    gzip: files.reduce((sum, { body }) => sum + gzipSync(body).length, 0),
+  }
+}
+
+/** The measures that are over their budget. */
+function overBudget(
+  files: readonly { body: Buffer }[],
+  budget: { decoded: number; gzip: number },
+): ('decoded' | 'gzip')[] {
+  const size = sizes(files)
+  return (['decoded', 'gzip'] as const).filter(
+    (measure) => size[measure] > budget[measure],
+  )
+}
+
 /** Opens every example SFC, and never survives compilation or highlighting. */
 const RAW_SFC_MARKER = '<script setup'
 
 /**
- * Loads a page in a fresh context and returns its startup scripts: everything
- * fetched for this page, without the `<link rel="prefetch">` requests
- * VitePress makes for the pages it links to.
+ * Loads a page in a fresh context and returns its startup files of one type:
+ * everything fetched for this page, without the `<link rel="prefetch">`
+ * requests VitePress makes for the pages it links to.
  */
-async function startupScripts(
+async function startupFiles(
   page: Page,
   url: string,
+  type: 'script' | 'stylesheet',
 ): Promise<{ url: string; body: Buffer }[]> {
   const responses: Response[] = []
   page.on('response', (response) => {
     const request = response.request()
     if (
-      request.resourceType() === 'script' &&
+      request.resourceType() === type &&
       request.headers()['sec-purpose'] !== 'prefetch'
     ) {
       responses.push(response)
@@ -99,30 +126,48 @@ test.describe('docs startup', () => {
       page,
       docsUrl,
     }) => {
-      const scripts = await startupScripts(page, `${docsUrl}${path}`)
+      const scripts = await startupFiles(page, `${docsUrl}${path}`, 'script')
       // The entry, the framework, the theme and the page itself at least.
       expect(scripts.length).toBeGreaterThanOrEqual(4)
 
-      const decoded = scripts.reduce((sum, { body }) => sum + body.length, 0)
-      const gzip = scripts.reduce(
-        (sum, { body }) => sum + gzipSync(body).length,
-        0,
-      )
+      const { decoded, gzip } = sizes(scripts)
       test.info().annotations.push({
         type: 'startup-js',
         description: `${path}: ${String(decoded)} B decoded, ${String(gzip)} B gzipped`,
       })
-      expect(decoded).toBeLessThanOrEqual(STARTUP_BUDGET.decoded)
-      expect(gzip).toBeLessThanOrEqual(STARTUP_BUDGET.gzip)
+      expect(overBudget(scripts, STARTUP_BUDGET)).toEqual([])
+    })
+
+    test(`${path} stays inside the startup stylesheet budget`, async ({
+      page,
+      docsUrl,
+    }) => {
+      const styles = await startupFiles(page, `${docsUrl}${path}`, 'stylesheet')
+      const { decoded, gzip } = sizes(styles)
+      // The site's own sheet is far above this, so an empty list cannot pass.
+      expect(decoded).toBeGreaterThan(500_000)
+      test.info().annotations.push({
+        type: 'startup-css',
+        description: `${path}: ${String(decoded)} B decoded, ${String(gzip)} B gzipped`,
+      })
+      expect(overBudget(styles, STYLE_BUDGET)).toEqual([])
     })
   }
+
+  test('a sample over a budget is reported', () => {
+    const sample = [{ body: Buffer.from('a'.repeat(1_000)) }]
+    expect(overBudget(sample, { decoded: 999, gzip: 1_000 })).toEqual([
+      'decoded',
+    ])
+    expect(overBudget(sample, { decoded: 1_000, gzip: 1 })).toEqual(['gzip'])
+  })
 
   test('raw example files reach only the page that prints them', async ({
     page,
     docsUrl,
   }) => {
     const rawFiles = async (path: string): Promise<number> => {
-      const scripts = await startupScripts(page, `${docsUrl}${path}`)
+      const scripts = await startupFiles(page, `${docsUrl}${path}`, 'script')
       page.removeAllListeners('response')
       return scripts.reduce(
         (count, { body }) =>
