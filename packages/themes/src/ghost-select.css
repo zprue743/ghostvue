@@ -419,6 +419,19 @@
    * opts out of adjustment) and disabled parts in GrayText.
    */
   @media (forced-colors: active) {
+    /* A mix is no system color, so it would paint like a value. */
+    :where(
+      .ghost-theme
+        .ghost-select-trigger
+        > [data-part='value']:not([data-state]),
+      .ghost-themed-scope
+        .ghost-select-trigger
+        > [data-part='value']:not([data-state]),
+      .ghost-select-trigger[data-themed] > [data-part='value']:not([data-state])
+    ) {
+      color: GrayText;
+    }
+
     :where(
       .ghost-theme .ghost-select-trigger:is(:disabled, [aria-disabled='true']),
       .ghost-themed-scope

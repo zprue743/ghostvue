@@ -105,3 +105,23 @@ for (const palette of palettes) {
     })
   }
 }
+
+test('empty fields show the system gray in forced colors', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.goto(`${playgroundUrl}/placeholder-text.html`)
+  const form = page.getByTestId('default-light')
+  await expect(form).toBeVisible()
+  const gray = await paintedColor(form, [{ color: 'GrayText' }])
+
+  for (const [name, selector] of Object.entries(placeholders)) {
+    const { hint } = await hintColors(form.locator(selector), '::placeholder')
+    expect.soft(hint, name).toBe(gray)
+  }
+  for (const [name, selector] of Object.entries(emptyValues)) {
+    const { hint } = await hintColors(form.locator(selector), null)
+    expect.soft(hint, name).toBe(gray)
+  }
+})

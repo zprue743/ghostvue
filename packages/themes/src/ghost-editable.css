@@ -215,6 +215,12 @@
   }
 
   @media (forced-colors: active) {
+    /* A mix is no system color, so it would paint like a value. */
+    :where(.ghost-editable[data-themed][data-empty])
+      :where([data-part='display']) {
+      color: GrayText;
+    }
+
     :where(.ghost-editable[data-themed])
       > :where([data-part='trigger'])::after {
       background: ButtonText;

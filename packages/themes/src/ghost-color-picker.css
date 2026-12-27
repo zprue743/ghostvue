@@ -345,6 +345,12 @@
   }
 
   @media (forced-colors: active) {
+    /* A mix is no system color, so it would paint like a value. */
+    :where(.ghost-color-picker-trigger[data-themed])
+      > :where([data-part='value'][data-placeholder]) {
+      color: GrayText;
+    }
+
     :where(
       :is(.ghost-theme, .ghost-themed-scope)
         .ghost-color-picker-panel
