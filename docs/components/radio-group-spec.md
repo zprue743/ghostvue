@@ -9,7 +9,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the amendment for clearing by the parent on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the amendment for clearing by the parent on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321; implemented in PR #NNNN: https://github.com/zprue743/ghostvue/pull/NNNN.'
 manifests:
   - packages/vue/manifests/ghost-radio-group.manifest.json
   - packages/vue/manifests/ghost-radio-group-item.manifest.json
@@ -53,7 +53,7 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the roving-focus family, after an independent review of the reconciliation (2026-12-16) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment (approved 2026-12-27, not implemented):** a parent can clear the group
+> **Amendment (approved 2026-12-27, implemented):** a parent can clear the group
 > with `undefined`. See
 > [Clearing by the parent](#parent-clear-amendment).
 
@@ -114,7 +114,7 @@ Themed `@ghostvue/themes`:
 
 | Prop           | Type                         | Default      | Contract                                                                                                                                                                                                  |
 | -------------- | ---------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modelValue`   | `string`                     | `undefined`  | Controlled selected value. `undefined` is uncontrolled.                                                                                                                                                   |
+| `modelValue`   | `string`                     | `undefined`  | Controlled selected value. `undefined` is uncontrolled until it has held a value, and [no choice](#parent-clear-contract) after that.                                                                     |
 | `defaultValue` | `string`                     | `undefined`  | Initial value when `modelValue` is omitted. Ignored after mount. Form reset restores this captured seed.                                                                                                  |
 | `name`         | `string`                     | `undefined`  | Shared native `name` on item inputs for submit. When omitted, the group generates a stable `useGhostId` name so items still form a native group (pass an explicit `name` for forms you intend to submit). |
 | `disabled`     | `boolean`                    | `false`      | Disables the group: native `disabled` on a `fieldset` root, `aria-disabled="true"` on any other root, and native `disabled` on every item.                                                                |
@@ -167,7 +167,10 @@ generated). Optional fallthrough `id` (else `useGhostId('ghost-radio-group-item'
   emits nothing and keeps the parent's value, so the parent must clear its own
   model on reset. DOM reconciliation is deferred until after the full `reset`
   dispatch via `useNativeFormReset` on the group root's owning form.
-- Switching controlled ↔ uncontrolled after setup is unsupported ([GHOST001](../warnings.md#ghost001)).
+- **Clearing:** once `modelValue` has held a value, `undefined` means no choice. See
+  [Clearing by the parent](#parent-clear-contract). Setting a value the user did not
+  pick on a group that started without one is unsupported
+  ([GHOST001](../warnings.md#ghost001)).
 
 ### Events, slots, and exposed methods
 
@@ -281,8 +284,10 @@ Additive minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. Not implemented yet. It covers `GhostRadioGroup` with `GhostRadioGroupItem` and `GhostRadioCard`,
-> and `useGhostRadioGroup`.
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Implemented in
+> [PR #NNNN](https://github.com/zprue743/ghostvue/pull/NNNN). It covers
+> `GhostRadioGroup` with `GhostRadioGroupItem` and `GhostRadioCard`, and
+> `useGhostRadioGroup`.
 
 ### Problem
 

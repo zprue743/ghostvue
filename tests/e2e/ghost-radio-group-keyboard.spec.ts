@@ -97,4 +97,62 @@ playgroundTest.describe('GhostRadioGroup keyboard', () => {
       await expect(enterprise).toBeChecked()
     },
   )
+
+  playgroundTest(
+    'a group cleared while a radio has focus keeps focus and its keys @cross-browser',
+    async ({ browserName, page, playgroundUrl }) => {
+      await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'radio-group/clear-answer',
+      )
+      const { before } = await addFocusSentinels(page)
+      const yes = page.getByRole('radio', { name: 'Yes' })
+      const partly = page.getByRole('radio', { name: 'Partly' })
+      const no = page.getByRole('radio', { name: 'No' })
+      const clear = page.getByRole('button', { name: 'Clear answer' })
+      const checked = page.getByRole('radio', { checked: true })
+      /** The app clears the model, and focus is not on its button. */
+      const clearWithoutFocus = async () => {
+        await clear.evaluate((button: HTMLElement) => {
+          button.click()
+        })
+        await expect(checked).toHaveCount(0)
+      }
+
+      await before.focus()
+      await page.keyboard.press('Tab')
+      await expect(partly).toBeFocused()
+      await clearWithoutFocus()
+      await expect(partly).toBeFocused()
+
+      // One Tab stop in both directions. When a native radio is unchecked while
+      // it has focus, Chromium stops once more, at the next radio.
+      await page.keyboard.press('Tab')
+      if (browserName === 'chromium') {
+        await expect(no).toBeFocused()
+        await page.keyboard.press('Tab')
+      }
+      await expect(clear).toBeFocused()
+      await page.keyboard.press('Shift+Tab')
+      await expect(page.locator('input[type="radio"]:focus')).toHaveCount(1)
+      await page.keyboard.press('Shift+Tab')
+      await expect(before).toBeFocused()
+      await expect(checked).toHaveCount(0)
+
+      await partly.focus()
+      await page.keyboard.press('Space')
+      await expect(partly).toBeChecked()
+      await clearWithoutFocus()
+      await page.keyboard.press('ArrowDown')
+      await expect(no).toBeFocused()
+      await expect(no).toBeChecked()
+      await expect(yes).not.toBeChecked()
+
+      await clear.click()
+      await expect(checked).toHaveCount(0)
+      await expect(page.getByRole('status')).toHaveText('Answer cleared.')
+      await expectNoAxeViolations(page)
+    },
+  )
 })

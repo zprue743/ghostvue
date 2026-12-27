@@ -14,7 +14,8 @@ export type GhostRadioGroupElement = string | Component
 /** Props for {@link GhostRadioGroup}. */
 export interface GhostRadioGroupProps {
   /**
-   * Controlled selected value. Omit for uncontrolled mode.
+   * Controlled selected value. Omit for uncontrolled mode. Once it has held a
+   * value, `undefined` means that nothing is chosen.
    * @default undefined
    */
   modelValue?: string | undefined
