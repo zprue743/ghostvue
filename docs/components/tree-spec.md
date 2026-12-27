@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Direction (Option A) approved by zprue743 in chat on 2026-11-17; recorded in the GHO-105 Linear document and the "Approval and readiness update - November 17, 2026" note on GHO-105. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only.'
+  evidence: 'Direction (Option A) approved by zprue743 in chat on 2026-11-17; recorded in the GHO-105 Linear document and the "Approval and readiness update - November 17, 2026" note on GHO-105. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only. zprue743 approved the long trees amendment on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-tree.manifest.json
   - packages/vue/manifests/ghost-tree-item.manifest.json
@@ -59,7 +59,7 @@ and per @zprue743's instructions GHO-105 was marked `ready` in the
 [GHO-105](https://linear.app/ghost-vue/issue/GHO-105).
 **Predecessor:** [GhostCollapsible specification](/specs/collapsible) (GHO-86).
 
-> **Amendment (proposed for 0.10.0, not approved):** trees with thousands of items. See
+> **Amendment (approved 2026-12-27, not implemented):** trees with thousands of items. See
 > [Very long trees](#long-trees-amendment).
 
 > **Amendment (approved 2026-12-25, implemented):** a moved row keeps focus,
@@ -589,11 +589,12 @@ Each becomes a runnable example with a browser test. None adds an export.
 2. Loading, filtering and moving are examples and not props.
 3. Dragging and windowing wait for contracts of their own.
 
-## Very long trees (proposed) {#long-trees-amendment}
+## Very long trees (approved) {#long-trees-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.10.0. Not approved and not built.** Until it is approved, the text
-> above describes the component.
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
 
 ### Problem
 
@@ -737,7 +738,7 @@ Minor for `@ghostvue/vue` and `@ghostvue/themes`. New: the part, its props type 
 `GhostTreeVirtualItem`. Trees without the part keep their markup and behavior.
 The docs get an example with 10,000 files, with checkboxes and loading in the text beside it.
 
-### Choices to approve {#long-trees-choices}
+### Approved choices {#long-trees-choices}
 
 1. Long trees are their own part that takes data, and it is the only content of its tree.
 2. Rows are flat with levels, and opening is not animated.

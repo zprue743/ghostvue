@@ -9,7 +9,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only.'
+  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only. zprue743 approved the side by side and server changes amendments on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-diff.manifest.json
   - packages/vue/manifests/ghost-diff-words.manifest.json
@@ -55,10 +55,10 @@ unresolvedQuestions: []
 > import, and a slot for a row below a line. See the
 > [amendment](#diff-0-9-0-amendment), which also says what waits.
 
-> **Amendment (proposed for 0.10.0, not approved):** old and new text next to each other. See
+> **Amendment (approved 2026-12-27, not implemented):** old and new text next to each other. See
 > [Side by side](#diff-side-by-side-amendment).
 
-> **Amendment (proposed for 0.10.0, not approved):** changes that a server already computed, in
+> **Amendment (approved 2026-12-27, not implemented):** changes that a server already computed, in
 > place of two whole texts. See [Changes from a server](#diff-hunks-amendment).
 
 ## Purpose and user problems
@@ -841,11 +841,12 @@ as `before` and `after` do.
    threads and requests stay in the application.
 3. Side by side, patches, white space, expanding and windowing wait.
 
-## Side by side amendment (proposed) {#diff-side-by-side-amendment}
+## Side by side amendment (approved) {#diff-side-by-side-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.10.0. Not approved and not built.** Until it is approved, the text
-> above describes the component.
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
 
 ### Problem
 
@@ -976,17 +977,18 @@ fields are required in `GhostDiffMessages`, so an app that builds a complete obj
 adds them. The `messages` prop takes any part of it and needs no change. The [non-goal](#non-goals) "Side-by-side layout",
 [D4](#design-decisions) and the "Side by side" bullet of [Not now](#diff-not-now) then apply to `GhostDiff` only.
 
-### Choices to approve {#diff-side-by-side-choices}
+### Approved choices {#diff-side-by-side-choices}
 
 1. Side by side is a component of its own, so other diffs do not get larger.
 2. Lines always wrap, and below 720 px it turns into one column by itself.
 3. A row reads the old line, then the new one.
 
-## Changes from a server amendment (proposed) {#diff-hunks-amendment}
+## Changes from a server amendment (approved) {#diff-hunks-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.10.0. Not approved and not built.** Until it is approved, the text
-> above describes the component.
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
 
 ### Problem
 
@@ -1089,7 +1091,7 @@ extend it still compile.
 [D2](#design-decisions), "the input is two texts", then reads: two texts, or the lines of a
 computed diff. Its reasons against patch text stay.
 
-### Choices to approve {#diff-hunks-choices}
+### Approved choices {#diff-hunks-choices}
 
 1. `hunks` is a prop of the existing component and not a component of its own.
 2. Without `afterLineCount`, nothing is shown after the last hunk.

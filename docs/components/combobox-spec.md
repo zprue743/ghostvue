@@ -15,7 +15,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defect was fixed, which PR #894 (https://github.com/zprue743/ghostvue/pull/894) did for a required multiple combobox inside a field. Design approval only; not merge approval of any implementation. On 2026-12-24 the list height amendment was approved on behalf of zprue743, under the maintainer's delegation of pull request decisions for 0.8.0, in PR #1034: https://github.com/zprue743/ghostvue/pull/1034. On 2026-12-25 zprue743 approved the types, size and list width amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation."
+  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defect was fixed, which PR #894 (https://github.com/zprue743/ghostvue/pull/894) did for a required multiple combobox inside a field. Design approval only; not merge approval of any implementation. On 2026-12-24 the list height amendment was approved on behalf of zprue743, under the maintainer's delegation of pull request decisions for 0.8.0, in PR #1034: https://github.com/zprue743/ghostvue/pull/1034. On 2026-12-25 zprue743 approved the types, size and list width amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation. zprue743 approved the long lists amendment on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only."
 manifests:
   - packages/vue/manifests/ghost-combobox.manifest.json
   - packages/vue/manifests/ghost-combobox-input.manifest.json
@@ -75,7 +75,7 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > [Types, size and list width](#types-size-width-amendment), which wins where it
 > differs from the text above it.
 
-> **Amendment (proposed for 0.10.0, not approved):** lists with thousands of options. See
+> **Amendment (approved 2026-12-27, not implemented):** lists with thousands of options. See
 > [Very long lists](#long-lists-amendment).
 
 ## Purpose and user problems
@@ -930,11 +930,12 @@ change. The types, and the reset of a default of the wrong shape, are fixes that
 can notice. The Changeset describes them. The size and the list width are additive in
 the API. The list width changes how every themed combobox looks when it is open.
 
-## Very long lists (proposed) {#long-lists-amendment}
+## Very long lists (approved) {#long-lists-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.10.0. Not approved and not built.** Until it is approved, the text
-> above describes the component.
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
 
 ### Problem
 
@@ -1071,7 +1072,7 @@ Minor for `@ghostvue/vue` and `@ghostvue/themes`. New: the part, its props type 
 `GhostComboboxVirtualItem`. Comboboxes without the part keep their markup and behavior.
 The docs get an example with 10,000 options and say when to use which list.
 
-### Choices to approve {#long-lists-choices}
+### Approved choices {#long-lists-choices}
 
 1. Long lists are their own part that takes data. The `options` prop stays declined.
 2. After typing, the list goes to its start, or to the highlighted option if that is still there.
