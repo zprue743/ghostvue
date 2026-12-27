@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. The link tap amendment was approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by zprue743, after a separate review; recorded in PR #1033: https://github.com/zprue743/ghostvue/pull/1033. Implemented. The closing focus amendment was approved on 2026-12-25 under the delegation of 0.8.0 pull request decisions by zprue743; recorded in PR #1047: https://github.com/zprue743/ghostvue/pull/1047. Implemented. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only.'
+  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. The link tap amendment was approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by zprue743, after a separate review; recorded in PR #1033: https://github.com/zprue743/ghostvue/pull/1033. Implemented. The closing focus amendment was approved on 2026-12-25 under the delegation of 0.8.0 pull request decisions by zprue743; recorded in PR #1047: https://github.com/zprue743/ghostvue/pull/1047. Implemented. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long cards amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-hover-card.manifest.json
   - packages/vue/manifests/ghost-hover-card-trigger.manifest.json
@@ -60,7 +60,7 @@ unresolvedQuestions: []
 > **Approved on 2026-12-26 for 0.9.0, implemented:** a root `disabled` that turns off only
 > the card. See [Additions for 0.9.0](#additions-0-9-0).
 
-> **Amendment (proposed 2026-12-27, not implemented):** a card taller than its room
+> **Amendment (approved 2026-12-27, not implemented):** a card taller than its room
 > can be scrolled, also with the keyboard. See the
 > [Long cards amendment](#long-cards-amendment).
 
@@ -795,11 +795,11 @@ addition:
 About 0.1 kB for the root. Minor Changeset for both packages. Arrows are
 [not added](/specs/tooltip#not-added-0-9-0).
 
-## Long cards amendment (proposed) {#long-cards-amendment}
+## Long cards amendment {#long-cards-amendment}
 
 > [!NOTE]
-> **Proposed 2026-12-27, not approved.** Nothing changes until @zprue743 approves
-> it.
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. Not implemented yet.
 
 A hover card has the popover's problem: with large text or a small window, the
 part outside the window cannot be reached. It gets the contract of the popover's

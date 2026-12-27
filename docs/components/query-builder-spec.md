@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the public API on 2026-12-04, choosing the recommended option for each of Q1–Q7 (Q7: read-only renders static text with no form controls); recorded in PR #768: https://github.com/zprue743/ghostvue/pull/768. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the public API on 2026-12-04, choosing the recommended option for each of Q1–Q7 (Q7: read-only renders static text with no form controls); recorded in PR #768: https://github.com/zprue743/ghostvue/pull/768. Design approval only; not merge approval of any implementation. zprue743 approved the duplicate and move amendment, with what it leaves out, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-query-builder.manifest.json
 sections:
@@ -56,7 +56,7 @@ unresolvedQuestions: []
 > opt-in per field. See the
 > [Query value additions amendment](#query-values-amendment).
 
-> **Amendment (proposed 2026-12-27, not implemented):** duplicating and moving
+> **Amendment (approved 2026-12-27, not implemented):** duplicating and moving
 > conditions and groups through a slot, and what stays out: turning conditions off,
 > collapsing, and adapters. See the
 > [Duplicate and move amendment](#query-item-actions-amendment).
@@ -2338,17 +2338,17 @@ Resolved 2026-12-25: accepted as written.
    lists, because saved filters would start to match records they do not match
    today.
 
-## Duplicate and move amendment (proposed) {#query-item-actions-amendment}
+## Duplicate and move amendment {#query-item-actions-amendment}
 
 > [!NOTE]
-> **Proposed 2026-12-27, not approved.** Nothing changes until @zprue743 approves
-> it. It replaces the non-goal about reordering and [Q4](#open-architectural-questions),
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. Not implemented yet. It replaces the non-goal about reordering and [Q4](#open-architectural-questions),
 > and it decides the matching rows of the
 > [ideas left on hold](#query-values-on-hold). The other rows there stay on hold.
 
 ### What was considered {#query-item-actions-considered}
 
-| Idea                                                       | Proposal                                                                   |
+| Idea                                                       | Decision                                                                   |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Duplicate a condition or group                             | **Add**, through a slot. See the [contract](#query-item-actions-contract). |
 | Move a condition or group                                  | **Add**, through the same slot, also into another group. No drag.          |

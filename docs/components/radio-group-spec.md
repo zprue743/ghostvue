@@ -9,7 +9,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the amendment for clearing by the parent on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-radio-group.manifest.json
   - packages/vue/manifests/ghost-radio-group-item.manifest.json
@@ -53,7 +53,7 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the roving-focus family, after an independent review of the reconciliation (2026-12-16) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment (proposed 2026-12-27, not implemented):** a parent can clear the group
+> **Amendment (approved 2026-12-27, not implemented):** a parent can clear the group
 > with `undefined`. See
 > [Clearing by the parent](#parent-clear-amendment).
 
@@ -277,11 +277,11 @@ field, form, themed), playground section with unique copy.
 
 Additive minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
-## Clearing by the parent amendment (proposed) {#parent-clear-amendment}
+## Clearing by the parent amendment {#parent-clear-amendment}
 
 > [!NOTE]
-> **Proposed 2026-12-27, not approved.** Nothing changes until @zprue743 approves
-> it. It covers `GhostRadioGroup` with `GhostRadioGroupItem` and `GhostRadioCard`,
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. Not implemented yet. It covers `GhostRadioGroup` with `GhostRadioGroupItem` and `GhostRadioCard`,
 > and `useGhostRadioGroup`.
 
 ### Problem

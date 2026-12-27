@@ -12,7 +12,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the short form amendment (label, description and error props; control and labelId slot props) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the short form amendment (label, description and error props; control and labelId slot props) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation. zprue743 approved the 0.10.0 review, which adds nothing, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-field.manifest.json
   - packages/vue/manifests/ghost-field-label.manifest.json
@@ -64,7 +64,7 @@ slot props below; this spec records them so the Field contract is complete.
 > without `GhostFieldControl`. See [Short form](#field-short-form), which wins where
 > it differs from the text above it.
 
-> **Review (proposed 2026-12-27):** controls still do not connect to a field by
+> **Review (approved 2026-12-27):** controls still do not connect to a field by
 > themselves. See [Review for 0.10.0](#review-0-10-0).
 
 ## Purpose and user problems
@@ -493,13 +493,14 @@ app that already uses the parts pays almost nothing.
 1. Three props on `GhostField`, with the parts for everything else.
 2. The control is bound with `v-bind="control"`. Controls do not connect themselves.
 
-## Review for 0.10.0 (proposed) {#review-0-10-0}
+## Review for 0.10.0 {#review-0-10-0}
 
 > [!NOTE]
-> **Proposed 2026-12-27, not approved.** It adds nothing.
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. It adds nothing.
 
 Controls that connect to a field by themselves were looked at again, for single
-controls and for groups and composite controls. The proposal is to keep the approved
+controls and for groups and composite controls. The decision is to keep the approved
 decision: the app binds `control`, and controls do not connect themselves.
 
 - **The reason has not changed.** A field with two controls would give both the same ID
