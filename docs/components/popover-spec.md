@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the 0.9.0 review, which adds nothing, on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long popovers amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Implemented in PR #NNNN: https://github.com/zprue743/ghostvue/pull/NNNN.'
+  evidence: 'Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the 0.9.0 review, which adds nothing, on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long popovers amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Implemented in PR #1326: https://github.com/zprue743/ghostvue/pull/1326.'
 manifests:
   - packages/vue/manifests/ghost-popover.manifest.json
   - packages/vue/manifests/ghost-popover-trigger.manifest.json
@@ -449,7 +449,7 @@ shared neighbor helper.
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Implemented in [PR #NNNN](https://github.com/zprue743/ghostvue/pull/NNNN). It covers `GhostPopoverContent` in `@ghostvue/vue` and `@ghostvue/themes`,
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Implemented in [PR #1326](https://github.com/zprue743/ghostvue/pull/1326). It covers `GhostPopoverContent` in `@ghostvue/vue` and `@ghostvue/themes`,
 > and through it the content of `GhostColorPicker` and `GhostBreadcrumbEllipsis`.
 > The [hover card](/specs/hover-card#long-cards-amendment) follows the same rules.
 

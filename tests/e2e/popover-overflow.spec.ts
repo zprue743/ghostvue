@@ -213,22 +213,25 @@ test.describe('long popovers', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
   })
 
-  test('new positioning options keep the scroll position', async ({
-    page,
-    playgroundUrl,
-  }) => {
-    await openPage(page, playgroundUrl, 'control=text')
-    await openByKey(page)
-    const content = surface(page)
-    await expect(content).toHaveAttribute('data-overflow', 'vertical')
-    await content.evaluate((node) => {
-      node.scrollTop = 20
+  // `room`: the app's own CSS uses the property, without `data-overflow`.
+  for (const css of ['', '&css=room']) {
+    test(`new positioning options keep the scroll position${css}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await openPage(page, playgroundUrl, `control=text${css}`)
+      await openByKey(page)
+      const content = surface(page)
+      await expect(content).toHaveAttribute('data-overflow', 'vertical')
+      await content.evaluate((node) => {
+        node.scrollTop = 20
+      })
+      const before = (await box(content)).y
+      await page.keyboard.type('far')
+      await expect.poll(async () => (await box(content)).y).toBe(before + 4)
+      expect(await scrollTop(content)).toBe(20)
     })
-    const before = (await box(content)).y
-    await page.keyboard.type('far')
-    await expect.poll(async () => (await box(content)).y).toBe(before + 4)
-    expect(await scrollTop(content)).toBe(20)
-  })
+  }
 
   test('content that fits again keeps its focus and stops being a Tab stop', async ({
     page,
