@@ -32,23 +32,59 @@ const GENERATED_BANNER =
  * }} PrimitivesRegistry
  */
 
-const DOC_CATEGORY_ORDER = [
-  'actions',
-  'forms',
-  'navigation-disclosure',
-  'overlays',
-  'feedback',
-  'utilities',
+/**
+ * The areas of the docs components section, in sidebar order, and the
+ * categories in each. A family's `docs.category` names one of these keys.
+ * There is no catch-all: a component that fits nowhere needs its own category.
+ */
+const DOC_AREAS = [
+  {
+    key: 'interface',
+    label: 'Interface',
+    categories: [
+      { key: 'actions', label: 'Actions' },
+      { key: 'navigation', label: 'Navigation' },
+      { key: 'menus', label: 'Menus' },
+      { key: 'overlays', label: 'Overlays' },
+      { key: 'status-feedback', label: 'Status & feedback' },
+      { key: 'display', label: 'Display' },
+      { key: 'layout', label: 'Layout' },
+    ],
+  },
+  {
+    key: 'forms',
+    label: 'Forms',
+    categories: [
+      { key: 'form-structure', label: 'Form structure' },
+      { key: 'text-numbers', label: 'Text & numbers' },
+      { key: 'choices-values', label: 'Choices & values' },
+      { key: 'dates-times', label: 'Dates & times' },
+    ],
+  },
+  {
+    key: 'data-charts',
+    label: 'Data & charts',
+    categories: [
+      { key: 'charts', label: 'Charts' },
+      { key: 'tables-data', label: 'Tables & data' },
+      { key: 'planning', label: 'Planning' },
+    ],
+  },
+  {
+    key: 'ai-chat',
+    label: 'AI chat',
+    categories: [{ key: 'ai-chat', label: 'AI chat' }],
+  },
+  {
+    key: 'building-blocks',
+    label: 'Building blocks',
+    categories: [{ key: 'building-blocks', label: 'Building blocks' }],
+  },
 ]
 
-const DOC_CATEGORY_LABELS = {
-  actions: 'Actions',
-  forms: 'Forms',
-  'navigation-disclosure': 'Navigation & disclosure',
-  overlays: 'Overlays',
-  feedback: 'Feedback',
-  utilities: 'Utilities',
-}
+const DOC_CATEGORY_KEYS = new Set(
+  DOC_AREAS.flatMap((area) => area.categories.map(({ key }) => key)),
+)
 
 /** @typedef {{
  *   schemaVersion: string
@@ -526,6 +562,12 @@ function componentFamiliesByCategory(families) {
         `packages/vue/registry/${family.slug}.registry.json is missing docs.category`,
       )
     }
+    // An unknown category would drop the page from the sidebar and overview.
+    if (!DOC_CATEGORY_KEYS.has(category)) {
+      throw new Error(
+        `packages/vue/registry/${family.slug}.registry.json docs.category "${category}" is not one of: ${[...DOC_CATEGORY_KEYS].join(', ')}`,
+      )
+    }
     const bucket = byCategory.get(category) ?? []
     bucket.push(family)
     byCategory.set(category, bucket)
@@ -545,32 +587,50 @@ function componentFamiliesByCategory(families) {
  */
 function buildDocsNavComponents(families) {
   const byCategory = componentFamiliesByCategory(families)
-  const lines = [
-    "      { text: 'Overview', link: '/components/' },",
-    ...DOC_CATEGORY_ORDER.flatMap((categoryKey) => {
-      const members = byCategory.get(categoryKey) ?? []
-      if (members.length === 0) return []
-      return [
-        '      {',
-        `        text: '${escapeTsString(DOC_CATEGORY_LABELS[categoryKey])}',`,
-        '        items: [',
-        ...members.map(
-          (family) =>
-            `          { text: '${escapeTsString(family.docs.sidebarLabel)}', link: '${family.docs.link}' },`,
-        ),
-        '        ],',
-        '      },',
-      ]
-    }),
-  ]
+  /**
+   * @param {FamilyRegistry[]} members
+   * @param {string} indent
+   */
+  const itemLines = (members, indent) =>
+    members.map(
+      (family) =>
+        `${indent}{ text: '${escapeTsString(family.docs.sidebarLabel)}', link: '${family.docs.link}' },`,
+    )
+  // Categories start closed; VitePress opens the one that holds the page being
+  // read. An area with one category lists its pages directly.
+  const areaLines = DOC_AREAS.flatMap((area) => {
+    const categories = area.categories.filter(({ key }) => byCategory.has(key))
+    if (categories.length === 0) return []
+    const only = area.categories.length === 1 ? categories[0] : undefined
+    return [
+      '  {',
+      `    text: '${escapeTsString(area.label)}',`,
+      ...(only ? ['    collapsed: true,'] : []),
+      '    items: [',
+      ...(only
+        ? itemLines(byCategory.get(only.key) ?? [], '      ')
+        : categories.flatMap(({ key, label }) => [
+            '      {',
+            `        text: '${escapeTsString(label)}',`,
+            '        collapsed: true,',
+            '        items: [',
+            ...itemLines(byCategory.get(key) ?? [], '          '),
+            '        ],',
+            '      },',
+          ])),
+      '    ],',
+      '  },',
+    ]
+  })
   const flatLinks = documentedComponentFamilies(families)
     .sort((left, right) => left.docs.link.localeCompare(right.docs.link))
     .map((family) => `  '${family.docs.link}',`)
   return `${GENERATED_BANNER}
 import type { LlmsSidebarGroup } from '../generate-llms-txt'
 
-export const generatedComponentSidebar: LlmsSidebarGroup['items'] = [
-${lines.join('\n')}
+/** One group per area of the components section. */
+export const generatedComponentSidebar: LlmsSidebarGroup[] = [
+${areaLines.join('\n')}
 ]
 
 export const generatedComponentPageLinks = [
@@ -586,8 +646,11 @@ ${flatLinks.join('\n')}
 async function buildDocsNavCatalog(repositoryRoot, families) {
   const byCategory = componentFamiliesByCategory(families)
   const categoryBlocks = []
-  for (const categoryKey of DOC_CATEGORY_ORDER) {
-    const members = byCategory.get(categoryKey) ?? []
+  const groups = DOC_AREAS.flatMap((area) =>
+    area.categories.map((category) => ({ area, category })),
+  )
+  for (const { area, category } of groups) {
+    const members = byCategory.get(category.key) ?? []
     if (members.length === 0) continue
     const itemLines = []
     for (const family of members) {
@@ -620,8 +683,10 @@ async function buildDocsNavCatalog(repositoryRoot, families) {
     }
     categoryBlocks.push(
       '    {',
-      `      category: '${escapeTsString(DOC_CATEGORY_LABELS[categoryKey])}',`,
-      `      categoryKey: '${categoryKey}',`,
+      `      area: '${escapeTsString(area.label)}',`,
+      `      areaKey: '${area.key}',`,
+      `      category: '${escapeTsString(category.label)}',`,
+      `      categoryKey: '${category.key}',`,
       '      items: [',
       ...itemLines,
       '      ],',
@@ -639,6 +704,9 @@ export interface GeneratedComponentCatalogEntry {
 }
 
 export interface GeneratedComponentCatalogGroup {
+  /** The area the category sits in; groups of one area are adjacent. */
+  area: string
+  areaKey: string
   category: string
   categoryKey: string
   items: GeneratedComponentCatalogEntry[]

@@ -82,19 +82,17 @@ guards for action roots, and token-driven themed defaults.
 
 Headless `@ghostvue/vue` `GhostCard` / `useGhostCard`:
 
-| Prop      | Type                  | Default     | Contract                                                                                                                                 |
-| --------- | --------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `as`      | `GhostCardElement`    | `'article'` | Root element. Native `article` suits self-contained summaries; use `div` inside foreign contexts; `a` / `button` for whole-card actions. |
-| `effects` | `InteractiveEffect[]` | `[]`        | Spotlight recipes on `data-interactive`. Empty array keeps the card inert (no glow, no pointer listeners).                               |
+| Prop      | Type               | Default     | Contract                                                                                                                                 |
+| --------- | ------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`      | `GhostCardElement` | `'article'` | Root element. Native `article` suits self-contained summaries; use `div` inside foreign contexts; `a` / `button` for whole-card actions. |
+| `effects` | `'spotlight'[]`    | `[]`        | Spotlight recipes on `data-interactive`. Empty array keeps the card inert (no glow, no pointer listeners).                               |
 
 ```ts
 type GhostCardElement = 'div' | 'article' | 'section' | 'aside' | 'a' | 'button'
-
-type InteractiveEffect = 'spotlight' // from ghost-interactive-surface
 ```
 
-Named ESM exports: `GhostCard`, `useGhostCard`, spotlight types re-exported
-from `ghost-interactive-surface`, and the types above.
+The package exports `GhostCard`, `useGhostCard` and `GhostCardElement`.
+Only `GhostInteractiveSurface` accepts the full `InteractiveEffect[]` list.
 
 Native attributes and listeners fall through to the root (`href`, `type`,
 `aria-*`, `class`, and so on). Consumer `class` is merged with `ghost-card`.

@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { expectNoAxeViolations } from '../support/axe'
+import { waitForExamplePreview } from '../support/examples'
 import { wcagContrastRatio } from '../support/wcag-contrast'
 import { startStaticServer } from './static-server'
 
@@ -43,6 +45,204 @@ test.describe('ambient interactivity', { tag }, () => {
   test.use({
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 1,
+  })
+
+  test('showcases move behind stable, keyboard-accessible actions', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      const scope = { include: '[data-testid="ambient-stage"]' }
+      await expectNoAxeViolations(page, scope)
+      for (const name of ['holographic', 'x-ray', 'deep-space']) {
+        const host = page.getByTestId(name)
+        await host.scrollIntoViewIfNeeded()
+        const action = host.getByRole('button')
+        const box = await action.boundingBox()
+        const face = host.locator('[data-part="face"]')
+        await host.hover({ position: { x: 18, y: 15 } })
+        await expect(host).toHaveAttribute('data-state', 'tracking')
+        await expect(face).toHaveCSS('opacity', '1')
+        await expect(host.locator('[data-part="edge"]')).toHaveCSS(
+          'opacity',
+          '1',
+        )
+        expect(await action.boundingBox()).toEqual(box)
+        if (name === 'x-ray')
+          await expect(host.locator('[data-part="lens"]')).not.toHaveCSS(
+            'mask-image',
+            'none',
+          )
+        if (name === 'deep-space') {
+          const travel = await face
+            .locator(':scope > *')
+            .evaluateAll((nodes) =>
+              nodes.map((n) =>
+                Math.abs(
+                  new DOMMatrixReadOnly(getComputedStyle(n).transform).m41,
+                ),
+              ),
+            )
+          expect(travel[1]).toBeGreaterThan(travel[0] ?? 0)
+        }
+        const transform = await face.evaluate(
+          (n) => getComputedStyle(n).transform,
+        )
+        await host.hover({ position: { x: 120, y: 84 } })
+        await expect(face).not.toHaveCSS('transform', transform)
+        // An accidental link in custom artwork must never become a tab stop.
+        await face.evaluate((layer) => {
+          const link = document.createElement('a')
+          link.href = '#decoration'
+          link.textContent = 'Decorative'
+          layer.append(link)
+        })
+        await action.focus()
+        await page.keyboard.press('Shift+Tab')
+        await expect(face.locator('a')).not.toBeFocused()
+        await page.keyboard.press('Tab')
+        await expect(action).toBeFocused()
+        await page.keyboard.press('Enter')
+        await expect(
+          page.getByTestId('ambient-stage').getByRole('status'),
+        ).toHaveText('Selected ' + name)
+      }
+      await expectNoAxeViolations(page, scope)
+      await page.getByTestId('ambient-intensity-off').click()
+      const host = page.getByTestId('x-ray')
+      await host.hover()
+      await expect(host.locator('[data-part="face"]')).toHaveCSS('opacity', '0')
+      await page.emulateMedia({ forcedColors: 'active' })
+      await expect(host.locator('[data-part="lens"]')).toBeHidden()
+      await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'reduce' })
+      await expect(host).toHaveAttribute('data-state', 'off')
+      await expect(host.locator('[data-part="edge"]')).toBeHidden()
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('the closest theme controls foil color and moving artwork settles on leave', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      await page.getByTestId('ambient-stage').evaluate((node) => {
+        node.setAttribute('data-ghost-theme', 'mono')
+      })
+      const hologram = page.getByTestId('holographic')
+      const foil = hologram.locator('[data-part="foil"]')
+      await expect(foil).toHaveCSS('filter', 'grayscale(1)')
+      await hologram.evaluate((node) => {
+        node.setAttribute('data-ghost-theme', 'vibrant')
+      })
+      await expect(foil).toHaveCSS('filter', 'none')
+
+      for (const name of ['holographic', 'deep-space']) {
+        const host = page.getByTestId(name)
+        await host.hover({ position: { x: 30, y: 35 } })
+        await expect(host).toHaveAttribute('data-state', 'tracking')
+        const layers = host.locator('[data-part="face"] > *')
+        await expect(layers).toHaveCount(name === 'holographic' ? 1 : 2)
+        for (const layer of await layers.all()) {
+          await expect(layer).toHaveCSS('transition-duration', '0s')
+        }
+        await host.dispatchEvent('pointerleave')
+        const settling = await layers.evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const motion = node
+              .getAnimations()
+              .find(
+                (animation) =>
+                  animation instanceof CSSTransition &&
+                  animation.transitionProperty === 'transform',
+              )
+            if (!motion) return false
+            motion.pause()
+            motion.currentTime = 16
+            const pose = getComputedStyle(node).transform
+            motion.finish()
+            return getComputedStyle(node).transform !== pose
+          }),
+        )
+        expect(settling.every(Boolean)).toBe(true)
+      }
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('custom illustrations replace only their own decorative layers', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      const preview = await waitForExamplePreview(
+        page,
+        playground.url,
+        'interactive-surface/collection',
+      )
+      // A transparent empty grid item still adds a gap before the first label.
+      const glows = preview.locator('[data-part="glow"]')
+      await expect(glows).toHaveCount(4)
+      expect(
+        await glows.evaluateAll((nodes) =>
+          nodes.every((node) => node.getClientRects().length === 0),
+        ),
+      ).toBe(true)
+      const lens = preview.locator('[data-part="lens"]')
+      const art = preview.locator(
+        '[data-part="face"] > [data-part="foreground"]',
+      )
+      await expect(lens.locator(':scope > *')).toHaveCount(1)
+      await expect(art.locator(':scope > *')).toHaveCount(1)
+      await expect(preview.locator('[data-part="background"] > *')).toHaveCount(
+        1,
+      )
+      await preview.locator('[data-interactive="x-ray"]').hover()
+      await expect(lens).toHaveCSS('opacity', '1')
+      await expect(lens).toHaveCSS('background-image', 'none')
+      await preview.locator('[data-interactive="deep-space"]').hover()
+      await expect(art).toHaveCSS('background-image', 'none')
+      await expectNoAxeViolations(page, {
+        include: '[data-testid="ghost-example-stage"]',
+      })
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('playground drawings recover after fast strokes and stay still with reduced motion', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      for (const kind of ['gravity', 'decay']) {
+        const art = page.getByTestId(kind)
+        await art.scrollIntoViewIfNeeded()
+        await expect(art).toBeInViewport()
+        const picture = () =>
+          art.evaluate((node) =>
+            node instanceof HTMLCanvasElement ? node.toDataURL() : '',
+          )
+        const rest = await picture()
+        expect(rest.length).toBeGreaterThan(100)
+        await art.hover({ position: { x: 20, y: 40 } })
+        await art.hover({ position: { x: 160, y: 60 } })
+        await expect.poll(async () => (await picture()) !== rest).toBe(true)
+        await page.mouse.move(0, 0)
+        await expect.poll(async () => (await picture()) === rest).toBe(true)
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await art.hover()
+        expect((await picture()) === rest).toBe(true)
+        await page.emulateMedia({ reducedMotion: 'no-preference' })
+      }
+    } finally {
+      await playground.close()
+    }
   })
 
   test('spotlight writes pointer CSS variables on hover', async ({ page }) => {
@@ -169,6 +369,89 @@ test.describe('ambient interactivity', { tag }, () => {
   })
 
   for (const mode of ['light', 'dark'] as const) {
+    test(`default and muted text clear 4.5:1 over foil, ${mode}`, async ({
+      page,
+    }) => {
+      const playground = await startStaticServer('apps/playground/dist')
+      try {
+        await page.goto(playground.url)
+        await page.getByTestId('ambient-stage').evaluate((node, value) => {
+          node.setAttribute('data-ghost-mode', value)
+        }, mode)
+        const host = page.getByTestId('holographic')
+        const colors = await host.evaluate((node) => {
+          node.setAttribute('data-elevation', '1')
+          // Sample the painted background without any glyphs or controls.
+          node
+            .querySelectorAll<HTMLElement>('strong,button')
+            .forEach((child) => {
+              child.style.visibility = 'hidden'
+            })
+          const style = getComputedStyle(node)
+          node.style.color = 'var(--ghost-text-default)'
+          return ['default', 'muted'].map((key) =>
+            style.getPropertyValue('--ghost-text-' + key).trim(),
+          )
+        })
+        await host.hover()
+        await expect(host).toHaveAttribute('data-state', 'tracking')
+        const box = await host.boundingBox()
+        if (!box) throw new Error('missing foil surface')
+        for (const effects of [
+          'holographic',
+          'holographic spotlight edge-light magnetic tilt',
+        ]) {
+          await host.evaluate((node, value) => {
+            node.setAttribute('data-interactive', value)
+          }, effects)
+          // Gradients are invisible to axe. Check every color across a line of copy.
+          const strip = await page.screenshot({
+            clip: {
+              x: box.x + 20,
+              y: box.y + box.height / 2 - 12,
+              width: box.width - 40,
+              height: 24,
+            },
+          })
+          const pixels = await page.evaluate(
+            async (source) => {
+              const image = await createImageBitmap(
+                await (await fetch(source)).blob(),
+              )
+              const { width, height } = image
+              const ctx = new OffscreenCanvas(width, height).getContext('2d')
+              if (!ctx) throw new Error('missing context')
+              ctx.drawImage(image, 0, 0)
+              const { data } = ctx.getImageData(0, 0, width, height)
+              const values = new Set<string>()
+              for (let i = 0; i < data.length; i += 4) {
+                values.add(
+                  '#' +
+                    [...data.slice(i, i + 3)]
+                      .map((v) => v.toString(16).padStart(2, '0'))
+                      .join(''),
+                )
+              }
+              return [...values]
+            },
+            'data:image/png;base64,' + strip.toString('base64'),
+          )
+          expect(pixels.length).toBeGreaterThan(10)
+          for (const color of colors) {
+            expect(color).toMatch(/^#[a-f0-9]{6}$/i)
+            const minimum = Math.min(
+              ...pixels.map((bg) => wcagContrastRatio(color, bg)),
+            )
+            expect(minimum, effects + ' with ' + color).toBeGreaterThanOrEqual(
+              4.5,
+            )
+          }
+        }
+      } finally {
+        await playground.close()
+      }
+    })
+
     test(`the glow shows on a solid button of every tone, ${mode}`, async ({
       page,
     }) => {

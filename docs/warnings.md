@@ -1618,6 +1618,16 @@ GhostCodeLines startLine is {value}, which is not a whole number of 0 or more, s
 
 Related: [./components/code-block.md#line-numbers](./components/code-block.md#line-numbers)
 
+<!-- Reserved range GHOST270–GHOST270: GhostInteractiveSurface -->
+
+## GHOST270
+
+**Warning:** Multiple GhostInteractiveSurface showcases
+
+GhostInteractiveSurface uses the first showcase. Choose only one of holographic, x-ray and deep-space. Accents still apply.
+
+Related: [./components/interactive-surface.md#combining-effects](./components/interactive-surface.md#combining-effects)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.

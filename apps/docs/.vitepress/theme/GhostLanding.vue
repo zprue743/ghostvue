@@ -36,7 +36,6 @@ import { defineDemoPreview } from './demo-preview-async'
 import { catalogStatusLabel } from './catalog-status'
 import LandingHeadlessPreview from './LandingHeadlessPreview.vue'
 import LandingHeroMark from './LandingHeroMark.vue'
-import LandingSectionNumber from './LandingSectionNumber.vue'
 import LandingSectionRail from './LandingSectionRail.vue'
 import { landingConsumerCss } from './landing-consumer-css'
 import {
@@ -911,7 +910,6 @@ onUnmounted(() => {
         </div>
       </section>
     </main>
-    <LandingSectionNumber :active-id="activeId" :motion-mode="motionMode" />
   </div>
 </template>
 

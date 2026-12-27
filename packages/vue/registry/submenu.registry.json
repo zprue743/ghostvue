@@ -5,7 +5,7 @@
     "title": "GhostSubmenu",
     "specStatus": "approved",
     "link": "/components/submenu",
-    "category": "overlays",
+    "category": "menus",
     "sidebarLabel": "Submenu"
   }
 }

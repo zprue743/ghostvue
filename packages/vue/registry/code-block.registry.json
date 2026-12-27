@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/code-block",
     "specLink": "/specs/code-block",
-    "category": "utilities",
+    "category": "display",
     "sidebarLabel": "Code block"
   },
   "vueBarrel": [

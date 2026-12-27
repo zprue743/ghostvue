@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/field",
     "specLink": "/specs/field",
-    "category": "forms",
+    "category": "form-structure",
     "sidebarLabel": "Field"
   },
   "vueBarrel": [

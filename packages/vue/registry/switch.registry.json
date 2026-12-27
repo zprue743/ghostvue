@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/switch",
     "specLink": "/specs/switch",
-    "category": "forms",
+    "category": "choices-values",
     "sidebarLabel": "Switch"
   },
   "vueBarrel": [

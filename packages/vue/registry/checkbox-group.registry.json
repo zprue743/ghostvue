@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/checkbox-group",
     "specLink": "/specs/checkbox-group",
-    "category": "forms",
+    "category": "choices-values",
     "sidebarLabel": "Checkbox group"
   },
   "vueBarrel": [

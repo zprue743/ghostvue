@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/query-builder",
     "specLink": "/specs/query-builder",
-    "category": "forms",
+    "category": "tables-data",
     "sidebarLabel": "Query builder"
   },
   "vueBarrel": [

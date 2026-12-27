@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/pagination",
     "specLink": "/specs/pagination",
-    "category": "navigation-disclosure",
+    "category": "navigation",
     "sidebarLabel": "Pagination"
   },
   "vueBarrel": [

@@ -1,7 +1,5 @@
 import type { MaybeRefOrGetter } from 'vue'
 
-import type { InteractiveEffect } from './ghost-interactive-surface'
-
 /**
  * Closed union: widening later is additive; narrowing is breaking. Interactive
  * hosts must not nest other interactive descendants in header, content, or footer.
@@ -20,7 +18,7 @@ export interface GhostCardProps {
    * Ambient spotlight recipes. Empty list keeps the card inert.
    * @default []
    */
-  effects?: InteractiveEffect[]
+  effects?: 'spotlight'[]
 }
 
 /** Options for {@link useGhostCard}. */

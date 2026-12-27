@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/transfer",
     "specLink": "/specs/transfer",
-    "category": "forms",
+    "category": "choices-values",
     "sidebarLabel": "Transfer"
   },
   "vueBarrel": [
