@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #649: https://github.com/zprue743/ghostvue/pull/649. Design approval only; not merge approval of any implementation or release inclusion.'
+  evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #649: https://github.com/zprue743/ghostvue/pull/649. Design approval only; not merge approval of any implementation or release inclusion. On 2026-12-27 zprue743 approved the spreadsheet work amendment with GS1–GS6 as written, for 0.10.0; recorded in PR #1322: https://github.com/zprue743/ghostvue/pull/1322. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-data-grid.manifest.json
 sections:
@@ -75,6 +75,12 @@ unresolvedQuestions: []
 > typing on a cell starts its editor (implemented), and a cell can hold buttons,
 > selects and other controls without adding `Tab` stops (implemented). Both are
 > opt-in. See the [Cell entry amendment](#grid-cell-entry-amendment).
+
+> **Amendment** ([approved
+> 2026-12-27](https://github.com/zprue743/ghostvue/pull/1322) by @zprue743,
+> for 0.10.0, not implemented yet): cell ranges with copy and
+> paste, controls in headers, column widths and pins, and grids with thousands of
+> rows, all opt-in. See the [Spreadsheet work amendment](#grid-spreadsheet-amendment).
 
 ## Purpose and user problems
 
@@ -2583,3 +2589,402 @@ Resolved 2026-12-25: accepted as written.
    on the next render.
 5. **GC5: no new editor types.** Choices, dates and checkboxes are controls that
    the app renders.
+
+## Spreadsheet work amendment (approved) {#grid-spreadsheet-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-27** by @zprue743 in
+> [PR #1322](https://github.com/zprue743/ghostvue/pull/1322), for 0.10.0.
+> **Not implemented yet.** Each part ships as its own change. Until then, the text
+> above describes the component. It answers the
+> [ideas left on hold](#grid-cell-entry-on-hold) by the last amendment.
+
+### What was considered {#grid-spreadsheet-considered}
+
+| Idea                                         | Proposal                                                                                                                                                                                   |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cell ranges with copy, cut and paste         | **Add** as a [separate composable](#grid-ranges).                                                                                                                                          |
+| Sorting and filtering in headers             | **Add** [header controls](#grid-header-controls), off by default.                                                                                                                          |
+| Resizing and pinning columns                 | **Add** [with the data table](#grid-widths-and-pins), one design for both.                                                                                                                 |
+| Rows that are not mounted                    | **Add** as a [separate composable](#grid-row-window), by the [shared contract for long lists](/plans/shared-row-virtualization#shared-contract).                                           |
+| Fill handle                                  | **Covered by ranges.** Copy one cell, select a range and paste: every cell gets the value, by keyboard or pointer, as one change.                                                          |
+| Undo and redo                                | **An example.** The app owns the data and so the history. The [guide](/components/data-grid#undo) has undo. It gains redo and the undo of a whole paste.                                   |
+| Sticky header, reordering and hiding columns | **Exists**: CSS in the [guide](/components/data-grid#sticky), and the [column layout helper](/specs/data-table#column-layout-helper).                                                      |
+| Formulas                                     | **Left out.** A formula language, with references, cycles and errors, is a product of its own. `accessorFn` calculates a value from its row, and the app can calculate the rest in `data`. |
+| Rendering only the visible columns           | **Left out**, as for the [data table](/specs/data-table#report-layout-considered). Unmounted rows lower the number of cells first.                                                         |
+
+A grid that uses none of this keeps its markup, keys and events.
+
+**Size.** These are estimates in compressed size, not measurements. Each build
+measures, and stops to ask if it needs more. The two large additions are imports
+of their own, so that a small grid does not carry them.
+
+| Entry                             | Budget today | Estimate                                                                           |
+| --------------------------------- | ------------ | ---------------------------------------------------------------------------------- |
+| `GhostDataGrid`                   | 7.10 kB      | At most 1.6 kB more: header controls, widths, pins and the hooks for the two below |
+| `useGhostDataGridRanges` (new)    | None         | About 2 kB                                                                         |
+| `useGhostDataGridRowWindow` (new) | None         | About 2.5 kB, most of it the window code that the data table's viewport also uses  |
+
+### Cell ranges, copy and paste {#grid-ranges}
+
+#### User task {#grid-ranges-task}
+
+A planner selects twelve estimates, copies them into a spreadsheet, corrects them there
+and pastes them back. The app checks all twelve and saves them together, or none.
+Today every value is typed on its own.
+
+#### Contract {#grid-ranges-contract}
+
+```ts
+const ranges = useGhostDataGridRanges<Task>({
+  onEditRequest: ({ edits }) => saveAll(edits),
+})
+```
+
+```vue
+<GhostDataGrid :ranges="ranges" :data="tasks" :columns="columns" … />
+```
+
+`ranges` is a new optional prop of `GhostDataGrid` and option of `useGhostDataGrid`. One
+object serves one grid.
+
+```ts
+interface UseGhostDataGridRangesOptions {
+  /** A paste or a cut, once, with every cell whose text changes. */
+  onEditRequest?: (request: DataGridRangeEditRequest) => void
+  messages?: MaybeRefOrGetter<Partial<GhostDataGridRangesMessages> | undefined>
+}
+
+interface DataGridRangeEditRequest {
+  readonly source: 'paste' | 'cut'
+  /** Row by row. Each has the shape that `editRequest` has for one cell. */
+  readonly edits: readonly DataGridEditRequest[]
+}
+
+interface DataGridRange {
+  /** Where the selection started, and the active cell, which is its other corner. */
+  readonly anchor: DataGridCellKey
+  readonly active: DataGridCellKey
+  /** What it covers, in display order. */
+  readonly rowIds: readonly DataTableRowId[]
+  readonly columnIds: readonly string[]
+}
+
+interface UseGhostDataGridRangesReturn {
+  /** `null` while no more than the active cell is selected. */
+  range: ComputedRef<DataGridRange | null>
+  /** Selects a rectangle without moving focus. `false` if a corner does not exist. */
+  selectRange: (anchor: DataGridCellKey, active: DataGridCellKey) => boolean
+  clearRange: () => void
+  /** What copying would put on the clipboard. */
+  getText: () => string
+  /** Does what pasting this text would do. `false` if it is rejected. */
+  pasteText: (text: string) => boolean
+}
+
+interface GhostDataGridRangesMessages {
+  rangeSelected: (rows: number, columns: number) => string
+  copied: (cells: number) => string
+  pasteTooLarge: string
+  editProtected: string
+}
+```
+
+**Selecting**
+
+| Input                                                                                    | Behavior                                                                                               |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Shift` + arrow, `Home`, `End`, `Page Up` or `Page Down`, and `Ctrl+Shift+Home` or `End` | Moves the active cell as the key does without `Shift`, and selects from the anchor to it.              |
+| The same keys without `Shift`                                                            | As today. The range is gone.                                                                           |
+| `Shift` + click                                                                          | Selects from the anchor to the pressed cell. Does not open an editor.                                  |
+| Drag with a mouse or pen                                                                 | Selects from the pressed cell to the one under the pointer, and scrolls near an edge.                  |
+| `Escape` with a range                                                                    | Clears it, keeps the active cell, and does not close a dialog around the grid. The next `Escape` does. |
+| `Enter`, `F2` or typing                                                                  | Clears the range and edits the active cell, as today.                                                  |
+
+- Focus moves with the active cell, so the grid scrolls and reads it as always, and there
+  is still one Tab stop.
+- `Cmd` works like `Ctrl` for copy, cut and paste, because the browser decides on those keys.
+- On touch, dragging scrolls. An app that needs ranges there, or for people who cannot drag or press `Shift`,
+  offers buttons that call `selectRange`, `getText` and `pasteText`. The guide has them.
+- **When data changes.** If the rows and columns from corner to corner are no longer the same in the
+  same order, the range is cleared, and the active cell follows its
+  [usual rules](#grid-keyboard-identity-and-recovery). New values in the same cells keep the range, and so does focus that leaves the grid, for example to a Copy button. So a range never covers a cell that the person did not select.
+
+**Copying.** `Ctrl+C` copies the range, or the active cell. The format is text
+with tabs between cells and line breaks between rows, which spreadsheets read and write. A
+cell with a tab, a line break or a quotation mark is quoted as they do it. The text of a cell is what
+its editor would open with (`toDraftText`), also in columns that cannot be edited, so that
+copying and pasting back changes nothing. If the person has selected text on the page, the browser copies
+that instead.
+
+**Pasting.** `Ctrl+V` starts at the range's first cell, or at the active cell.
+
+- A single value fills the whole range. Anything else is pasted once, whatever the size
+  of the range.
+- The grid makes one `onEditRequest` with the cells whose text differs, by the same comparison as
+  [for one cell](#grid-editing-decisions). Without a difference there is no request.
+- If any target cell cannot be edited, or lies past the last row or column, **nothing** is
+  pasted, and the grid says why. It never adds rows.
+- The app parses, checks and stores the values, as for `editRequest`. To reject them it
+  changes nothing and sets `cellErrors`.
+- Afterwards the pasted cells are the range.
+
+**Cutting.** `Ctrl+X` copies and then requests an empty text for every cell. If a cell
+cannot be edited, it copies and changes nothing. If the browser refuses to write to the
+clipboard, nothing is requested, so no value is lost.
+
+In an open editor and in a [control](#grid-cell-controls) all of these keys belong to that field.
+
+#### Accessibility {#grid-ranges-accessibility}
+
+The grid has `aria-multiselectable="true"`, and every body cell has `aria-selected`. It is
+`true` only within a range, so moving around does not say "selected" at every step.
+The status element says the size once the range stops changing, for example "3 rows, 2 columns
+selected", and what was copied or rejected. The recipe marks the range with more than color, also in forced colors.
+
+#### Evidence {#grid-ranges-evidence}
+
+| Must hold                                                                                                     | Would break it                                     | Evidence                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Keys, `Shift` + click and dragging select the same rectangle, growing and shrinking, in both text directions. | A range that shrinks leaves cells marked.          | Browser, three engines                                                                                   |
+| Tabs, quotation marks, line breaks and empty cells survive copy and paste.                                    | One cell becomes two.                              | Unit test in both directions; browser with the real clipboard; manual: Excel, Google Sheets, LibreOffice |
+| Pasting over a protected cell changes nothing.                                                                | The cells before it are changed.                   | Unit test and browser                                                                                    |
+| Cutting without clipboard access keeps the values.                                                            | The cells are empty and nothing was copied.        | Unit test: the clipboard write fails                                                                     |
+| One paste is one request and one undo.                                                                        | Twelve requests.                                   | Browser: the example with undo                                                                           |
+| A sort clears the range and keeps the active cell.                                                            | The range covers other rows.                       | Browser                                                                                                  |
+| Copy, cut and paste reach a cell without selected text.                                                       | A browser sends no event there.                    | Browser, three engines, before anything else is built                                                    |
+| Selecting text in a cell works in a grid without `ranges`.                                                    | Dragging no longer selects text after the upgrade. | Existing tests                                                                                           |
+| The size of the range is spoken once.                                                                         | Every cell on the way is.                          | Manual: NVDA with Firefox and VoiceOver with Safari                                                      |
+
+**Already observed** in a throwaway page: in Chromium the three clipboard events arrive at a
+focused cell without selected text, and the clipboard can be read and written there without a
+question to the person. Firefox and Safari were not tried. If one of them does not send them, that browser
+is limited to the buttons, and the build says so before it goes on.
+
+#### Not included {#grid-ranges-not-included}
+
+- **Several ranges at once**, whole rows or columns by key, and `Ctrl+A`, which selects the page's text.
+- **Clearing a range with `Delete`.** `Ctrl+X` does it and leaves a copy.
+- **A fill handle** and continued series, such as dates. Pasting one value fills a range.
+- **Protection against formulas in copied text.** The app decides, as in the
+  [CSV export](/plans/csv-export), because changed text would not paste back the same. The guide says so.
+
+### Header controls {#grid-header-controls}
+
+#### User task {#grid-header-controls-task}
+
+A planner sorts by estimate or filters by owner from the column's own heading, without
+leaving the grid. Today such a control sits outside ([G5](#grid-keyboard-decisions)).
+
+#### Contract {#grid-header-controls-contract}
+
+```ts
+interface DataGridColumnDef<TData> {
+  // …
+  /** Content of the header cell. Replaces the text of `header`, which stays its name. */
+  headerCell?: (context: DataGridHeaderCellContext<TData>) => VNodeChild
+  /** The current sort, for `aria-sort`. The app orders `data`. */
+  sort?: 'asc' | 'desc' | 'none'
+}
+
+interface DataGridHeaderCellContext<TData> {
+  column: DataGridColumnDef<TData>
+  label: string
+  /** Bind as `tabindex` on every control. */
+  controlTabindex: 0 | -1
+}
+
+interface UseGhostDataGridReturn<TData> {
+  // … for custom markup
+  getHeaderCellProps: (columnId: string) => Record<string, unknown>
+  getHeaderControlTabindex: (columnId: string) => 0 | -1
+}
+```
+
+As soon as one column has a `headerCell`, the header row takes part in the arrow keys:
+
+| Key                                             | Behavior                                                                                                        |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `ArrowUp` in the first row                      | Goes to the header of that column. `ArrowDown` goes back to the first row, or to the empty grid.                |
+| `ArrowLeft`, `ArrowRight`, `Home`, `End`        | Move along the header row, including headers without controls.                                                  |
+| `Enter`, `F2`, `Escape`, `Tab`                  | As for [controls in a cell](#grid-cell-controls): enter, enter, go back, next control and then out of the grid. |
+| `Ctrl+Home`, `Ctrl+End`, `Page Up`, `Page Down` | Stay among the data cells. From a header, `Ctrl+Home` goes to the first data cell.                              |
+
+- The first Tab stop of a grid with rows is still its first data cell.
+- `activeCell` still names the last active data cell while a header has focus. `focusCell`
+  goes to data cells only.
+- The header's name is `header`, whatever the controls are called (`aria-label`).
+- The app sorts with `sortDataTableRows` and `filterDataTableRows` from `@ghostvue/core/table`, so
+  the order is the same as in a data table.
+- Pressing a header control closes an open editor and drops its draft, as leaving it always does.
+- If a filter removes the active row, focus stays on the header control, and the remembered
+  cell moves by the [usual rules](#grid-keyboard-identity-and-recovery). If no row is left, the header
+  stays reachable: it is the Tab stop if it was active, and otherwise `ArrowUp` in the empty grid goes to it.
+- A range never includes headers.
+
+#### Evidence {#grid-header-controls-evidence}
+
+| Must hold                                                      | Would break it                                 | Evidence                                            |
+| -------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| `Tab` crosses the grid in one step at rest.                    | Every sort button is a stop.                   | Browser, three engines                              |
+| Mixed numbers and text have the order of the data table.       | `10` comes before `2`.                         | Browser: sort by keyboard and compare               |
+| Filtering to nothing and back by keyboard never loses focus.   | Focus falls to the page.                       | Browser: a filter in a popover                      |
+| Sorting keeps focus on the button.                             | Focus follows a row.                           | Browser                                             |
+| Without `headerCell`, `ArrowUp` in the first row does nothing. | A plain heading takes focus after the upgrade. | Existing tests                                      |
+| The heading, its sort and its control are spoken.              | "Estimate Sort Filter Estimate" in every cell. | Manual: NVDA with Firefox and VoiceOver with Safari |
+
+**Not included:** built-in sorting. The app already owns the order, and a sorted grid that is
+being edited needs its decision on when a changed row moves.
+
+### Column widths and pins {#grid-widths-and-pins}
+
+`GhostDataGrid` gets `columnWidths` and `pinnedColumns` with the
+[contract of the data table](/specs/data-table#column-widths-and-pins). The same resizer part goes into a
+`headerCell`:
+
+```ts
+{
+  id: 'task',
+  header: 'Task',
+  headerCell: ({ column, label, controlTabindex }) => [
+    label,
+    h(GhostDataTableColumnResizer, {
+      columnId: column.id,
+      label: `Width of ${label}`,
+      tabindex: controlTabindex,
+      widths: layout.value.widths,
+      'onUpdate:widths': setColumnWidths,
+    }),
+  ],
+}
+```
+
+What differs in a grid:
+
+- The handle is a header control and no Tab stop of its own: `ArrowUp` to the header, `Enter`,
+  and then the arrows change the width.
+- Pinned cells are focus targets like all others. `ArrowRight` goes from a pinned cell to the next column and
+  scrolls it into view. The grid sets `scroll-margin-inline` on the other cells, so
+  the active cell is never under a pinned one, whichever element scrolls.
+- "More than half" is measured on the element that scrolls: the [row window's](#grid-row-window),
+  or else the closest ancestor that scrolls sideways.
+- CSS widths and CSS pins by `[data-column-id]` keep working for a grid without the two props.
+
+| Must hold                                                                      | Would break it                                 | Evidence                                        |
+| ------------------------------------------------------------------------------ | ---------------------------------------------- | ----------------------------------------------- |
+| An open editor and its draft survive a resize, a pin and a move of its column. | The draft is lost, or lands in another column. | Browser: change the props while editing         |
+| The active cell is fully visible after every arrow key.                        | It lies under the pinned column.               | Browser: LTR and RTL, both edges, sticky header |
+| At 320 px every cell can be reached and read.                                  | Pinned columns cover the active cell.          | Browser                                         |
+
+**Already observed** in a throwaway page in Chromium: with `scroll-margin-inline-start` a cell that was
+covered comes fully into view. Focus alone did not move it, so the grid's own scrolling, which it does today, is needed.
+
+### Row window {#grid-row-window}
+
+This lifts [Deferred: virtualized rows](#grid-keyboard-deferred-virtualized-rows).
+
+#### User task {#grid-row-window-task}
+
+A planner edits a list of 10,000 tasks with the same keys as in a short one.
+
+#### Contract {#grid-row-window-contract}
+
+```ts
+const rowWindow = useGhostDataGridRowWindow({ rowHeight: 40 })
+```
+
+```vue
+<GhostDataGrid
+  :row-window="rowWindow"
+  :viewport-attrs="{ class: 'tasks' }"
+  :data="tasks"
+  …
+/>
+```
+
+| Option            | Type                    | Default      | Contract                                                        |
+| ----------------- | ----------------------- | ------------ | --------------------------------------------------------------- |
+| `rowHeight`       | `number`                | **required** | Height of a row in pixels, or a guess in `measured` mode.       |
+| `rowHeightMode`   | `'fixed' \| 'measured'` | `'fixed'`    | `measured` for rows that wrap or show an error below the value. |
+| `overscan`        | `number`                | `5`          | Rows mounted past each edge of the visible ones.                |
+| `initialRowCount` | `number`                | `20`         | Rows in the server's HTML.                                      |
+
+The names and meanings are those of the [data table](/specs/data-table-virtualization). The composable
+returns `scrollToRow(rowId, { align })`, which moves no focus and returns `false` for an unknown row.
+
+With a `rowWindow` the grid puts its table into a scrolling element, `[data-part="viewport"]`. The new prop
+`viewportAttrs` gives it a `class` and `style`, and the app gives it a height. All other attributes stay on
+the grid. The row window works in `GhostDataGrid`. Custom markup with `useGhostDataGrid` keeps mounting all rows.
+
+The answers to the open questions:
+
+1. **Keys** reach every row with one press, mounted or not. The grid finds the row in the data, scrolls, mounts and
+   focuses it. A page is the number of fully visible rows less one, counted from the row heights and not from the page's elements.
+2. **The active row stays mounted**, also when it is scrolled away and when focus is elsewhere. `Tab` back
+   into the grid goes to it and shows it.
+3. **Recovery** can choose a row that was not mounted. The grid mounts it before it moves focus.
+4. **Counts.** `aria-rowcount` is all rows and the header, and each row has its `aria-rowindex` in the whole list.
+5. **`Tab`** works as in any grid. The table viewport's own handling of `Tab` is not used.
+6. **An open editor stays** with its draft when it is scrolled away, because its row is the active one. A row
+   that is not mounted is not a removed row.
+
+- **Place.** When rows are added, removed or moved above the visible ones, the first visible row stays where it is. The grid
+  cannot tell a sort from another change, so it keeps the place then too. An app that wants the top after a sort calls `scrollToRow`.
+- **Controls in cells.** Scrolling away from an entered cell keeps its row and its focus. A popup in any other row closes when its row goes.
+- **Ranges** cover unmounted rows. Copying and pasting use the data.
+- **`cellErrors`** of unmounted rows are announced as today. The app can go there with `focusCell`, which mounts the row and then moves focus before the next frame.
+
+The work follows the [shared contract](/plans/shared-row-virtualization#shared-contract), uses the internal window code of the data
+table, and shares the calculation of the place with the other long lists of 0.10.0. Whichever is built first adds it.
+
+#### Evidence {#grid-row-window-evidence}
+
+The [shared cases](/plans/shared-row-virtualization#contract-evidence) in three engines, and:
+
+| Must hold                                                                             | Would break it                                 | Evidence                                             |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------- |
+| The same keys end on the same cell with and without a row window.                     | `Page Down` skips rows.                        | Browser: both grids side by side, fixed and measured |
+| `Ctrl+End` in 10,000 rows focuses the last cell, with few rows mounted.               | Focus falls to the page, or all rows mount.    | Browser: count the rows                              |
+| An editor with a draft survives scrolling away and rows inserted above.               | The draft is dropped or saved.                 | Browser                                              |
+| Removing the active row far from view, without focus in the grid, does not scroll it. | The page jumps.                                | Browser                                              |
+| Server and client render the same first rows.                                         | A hydration warning.                           | SSR test                                             |
+| Without a `rowWindow`, no wrapper and no row counts are added.                        | CSS that expects the table as the root breaks. | Existing snapshots                                   |
+| Position and count are spoken.                                                        | "Row 7 of 20".                                 | Manual: NVDA with Firefox and VoiceOver with Safari  |
+
+**Not included:** loading rows from a server while scrolling. Finding text in the page and printing reach only the mounted rows. The
+guide says so.
+
+### Documentation plan {#grid-spreadsheet-documentation}
+
+- New examples: a grid with ranges, undo and redo, and buttons for copy and paste; one with
+  sort and filter in the headers, widths and a pinned column; and one with 10,000 rows.
+- The guide's keyboard table gains the new rows. Its CSS for a pinned column stays for grids that do not resize.
+
+### Compatibility {#grid-spreadsheet-compatibility}
+
+- Additive. Each of the four parts is its own change with a minor Changeset. Widths need the header controls and the
+  table's resizer first.
+- New exports: the two composables with their option and result types, `DataGridRange`, `DataGridRangeEditRequest`,
+  `GhostDataGridRangesMessages` and `DataGridHeaderCellContext`. `messages` gets the key `dataGridRanges` in
+  `GhostConfigProvider`.
+- `UseGhostDataGridReturn` gains two members, which only matters to code that builds one by hand.
+- `rowWindow` differs from the preset's `virtualization` prop on purpose. The preset always carries the window code. Here
+  only the grids that import it do.
+- When a part ships, its [non-goals](#non-goals), G3, G5, the deferral and the [list of ideas on hold](#grid-cell-entry-on-hold)
+  point here.
+
+### Approved decisions {#grid-spreadsheet-decisions}
+
+@zprue743 approved these on 2026-12-27.
+
+1. **GS1: ranges and the row window are imports that the app passes in.** Not chosen: plain props such as
+   `rangeSelection`. They would add about 4.5 kB to every grid.
+2. **GS2: a paste is all or nothing.** Not chosen: pasting what fits, because the person would have to find
+   out what is missing.
+3. **GS3: a change in order clears the range.** Not chosen: keeping the corners, because the range would
+   then cover other rows, and the next paste would change them.
+4. **GS4: headers join the arrow keys only if a column has header controls**, and the first Tab stop stays the
+   first data cell.
+5. **GS5: the row window keeps the place after every change**, sorting included, like the long trees
+   proposed for the same release.
+6. **GS6: no fill handle, no formulas, no unmounted columns, and undo stays with the app.**
