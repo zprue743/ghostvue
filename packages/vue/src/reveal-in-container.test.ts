@@ -109,6 +109,35 @@ describe('revealInContainer', () => {
     expect(container.scrollTop).toBeCloseTo(40 * ROW - (100 - ROW) / 2)
   })
 
+  it('undoes the last steps of a scale, which rounding would hide', () => {
+    // Painted 99.9px tall: less than a pixel short of `offsetHeight`.
+    const { container, row } = list({ scale: 0.995, fraction: 0.4 })
+    container.style.boxSizing = 'border-box'
+    container.style.height = '100.4px'
+    revealInContainer(row(40), container, 'nearest')
+    expect(container.scrollTop).toBe(41 * ROW - 100)
+  })
+
+  it('does not take the border of a content box for a scale', () => {
+    // 99.4px of content and a 1px border: 100.4px painted, 100 rounded.
+    const { container, row } = list({ fraction: 0.4 })
+    container.style.boxSizing = 'content-box'
+    container.style.height = '99.4px'
+    revealInContainer(row(40), container, 'nearest')
+    expect(container.scrollTop).toBe(41 * ROW - 100)
+  })
+
+  it('leaves a box without a height alone, as in the unit tests of an app', () => {
+    // Plain jsdom: nothing has a layout.
+    const container = document.createElement('div')
+    const item = document.createElement('div')
+    container.append(item)
+    document.body.append(container)
+    revealInContainer(item, container, 'nearest')
+    revealInContainer(item, container, 'center')
+    expect(container.scrollTop).toBe(0)
+  })
+
   it('leaves the scroll padding of the list free around the item', () => {
     const { container, row } = list()
     container.style.setProperty('scroll-padding-block-start', '4px')
