@@ -3596,6 +3596,28 @@ export const tokens = {
       dark: "504ms",
     },
   },
+  "interactive.lens.size": {
+    name: "interactive.lens.size",
+    cssVar: "--ghost-interactive-lens-size",
+    type: "dimension",
+    tier: "semantic",
+    description: "Radius of the X-Ray reveal.",
+    value: {
+      light: "5rem",
+      dark: "5rem",
+    },
+  },
+  "interactive.magnetic.distance": {
+    name: "interactive.magnetic.distance",
+    cssVar: "--ghost-interactive-magnetic-distance",
+    type: "dimension",
+    tier: "semantic",
+    description: "Maximum movement of the decorative face along each axis.",
+    value: {
+      light: "4px",
+      dark: "4px",
+    },
+  },
   "interactive.spotlight.color": {
     name: "interactive.spotlight.color",
     cssVar: "--ghost-interactive-spotlight-color",
@@ -3613,7 +3635,7 @@ export const tokens = {
     cssVar: "--ghost-interactive-spotlight-opacity",
     type: "number",
     tier: "semantic",
-    description: "Peak spotlight opacity before --ghost-motion-intensity. 0 hides the glow.",
+    description: "Peak spotlight opacity. Other effects use four times this value clamped to 0–1. Motion intensity scales both. Zero hides all effects and custom artwork.",
     value: {
       light: "0.28",
       dark: "0.28",
@@ -3628,6 +3650,17 @@ export const tokens = {
     value: {
       light: "10rem",
       dark: "10rem",
+    },
+  },
+  "interactive.tilt.max": {
+    name: "interactive.tilt.max",
+    cssVar: "--ghost-interactive-tilt-max",
+    type: "number",
+    tier: "semantic",
+    description: "Maximum decorative face rotation in degrees.",
+    value: {
+      light: "5",
+      dark: "5",
     },
   },
   "material.glass.bg": {
@@ -5662,9 +5695,12 @@ export const semanticTokens = {
   "gradient.border": tokens["gradient.border"],
   "interactive.leave.spring": tokens["interactive.leave.spring"],
   "interactive.leave.spring.duration": tokens["interactive.leave.spring.duration"],
+  "interactive.lens.size": tokens["interactive.lens.size"],
+  "interactive.magnetic.distance": tokens["interactive.magnetic.distance"],
   "interactive.spotlight.color": tokens["interactive.spotlight.color"],
   "interactive.spotlight.opacity": tokens["interactive.spotlight.opacity"],
   "interactive.spotlight.size": tokens["interactive.spotlight.size"],
+  "interactive.tilt.max": tokens["interactive.tilt.max"],
   "material.glass.bg": tokens["material.glass.bg"],
   "material.glass.blur": tokens["material.glass.blur"],
   "material.glass.border": tokens["material.glass.border"],

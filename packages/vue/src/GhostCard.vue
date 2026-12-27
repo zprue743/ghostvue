@@ -54,7 +54,7 @@ const partTag = computed(() => (isActionRoot.value ? 'span' : 'div'))
 const { rootProps: interactiveRootProps } = useGhostInteractiveSurface(
   element,
   {
-    effects: () => effects,
+    effects: () => (spotlightActive.value ? ['spotlight'] : []),
     stateAttribute: 'data-interactive-state',
   },
 )
