@@ -23,6 +23,9 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue
 > sheet with small per-palette difference sheets, as an additive opt-in, is
 > specified in
 > [Amendment (approved): shared palette sheet](#shared-palette-sheet-amendment).
+>
+> **Proposed amendment (2026-12-27), not approved:** a theme that always prints
+> light. See [Amendment (proposed): `print` input](#print-amendment).
 
 ## Context
 
@@ -1136,3 +1139,46 @@ as the record of what was considered.
 - `tests/e2e/shared-palette-sheet.spec.ts` is the smaller Chromium
   equivalence check, with negative controls for a missing shared sheet and a
   missing order statement.
+
+## Amendment (proposed): `print` input (2026-12-27) {#print-amendment}
+
+> [!NOTE]
+> **Proposed for `0.10.0`, not approved and not implemented.**
+
+A page prints light when no mode is set, but an explicit `data-ghost-mode="dark"` is kept
+in print. An app with a mode switch always sets the attribute, so its dark pages print
+dark: light gray text on white paper, because browsers leave backgrounds out. The app has
+to switch the mode before printing and back after it.
+
+Proposed: **`print?: 'mode' | 'light'`** for `defineTheme`, default `'mode'`. The CLI takes
+`--print light`.
+
+- **`'mode'`** is what themes do today. The generated CSS stays the same, byte for byte.
+- **`'light'`** prints the light palette whatever mode is set, on the theme host, on an
+  element around it, or on an element inside it. This includes colors from `overrides`.
+- **How.** In `@media print` the two private switches that select the light or dark value
+  of every color are set to light on the host and on `[data-ghost-mode]` elements in it,
+  with `!important`. The order in which sheets load then does not matter, and
+  `color-scheme` follows.
+- **Nested themes.** A nested host without a mode follows. A nested host of another theme
+  with its own explicit `dark` keeps it, unless that theme is generated with the option too.
+- **Both outputs.** It works in `css` and in `paletteCss`.
+- **What it cannot change.** CSS of the app that is written for
+  `[data-ghost-mode='dark']`, such as a dark gradient, still applies in print. The guide says so.
+- The screen, the keyboard and what a screen reader reads do not change.
+
+**Not added.** The option for the built-in themes, which are ready-made sheets. An app that uses one
+sets the mode in `beforeprint` and restores it in `afterprint`, which the guide shows. An attribute on the host would do it for
+every sheet, but it is a second public switch that each sheet pays for. A `'dark'` value: nobody
+asked for it.
+
+**Size.** Measured on a prototype, with gzip: 43 bytes more in a full sheet and 146 in
+`paletteCss`, only with `'light'`.
+
+**Tests.** Browser tests in print of the computed colors with the mode on the host, around
+it and inside it, with nested hosts of the same and another theme, in both load orders,
+for both outputs, and with `overrides`. A snapshot that output without the option is the
+same. An unknown value throws. The CLI option writes the same CSS as the input.
+
+**Compatibility.** Minor Changeset for `@ghostvue/themes`. `docs/themes/default.md` and the
+`defineTheme` guide get the option.

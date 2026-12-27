@@ -54,6 +54,10 @@ unresolvedQuestions: []
 > middle, and a readable pulse under reduced motion. See
 > [Ring and reduced motion](#progress-0-9-0-amendment).
 
+> **Amendment (proposed 2026-12-27, not approved):** loops keep their pace when an app
+> lowers the motion intensity, and the `active` band moves evenly. See
+> [Pace of loops](#loop-pace-amendment).
+
 ## Purpose and user problems
 
 `GhostProgress` is a determinate progress indicator. It tells the user how far
@@ -794,3 +798,58 @@ inside, so text for a bar goes beside it, as today.
 - **A value slot for the bar.** Text beside the bar needs no slot.
 - **A ring for [`GhostMeter`](/specs/meter).** Nobody asked. The same style could
   serve it later.
+
+## Pace of loops (proposed) {#loop-pace-amendment}
+
+> [!NOTE]
+> **Proposed on 2026-12-27 for `0.10.0`, not approved and not implemented.** Until it
+> is, the text above describes the component.
+
+**Problem.** `--ghost-motion-intensity` shortens durations, so that a change on screen is
+over sooner. A loop is never over. A shorter loop only turns faster, so an app that asks
+for less motion gets more. Themes already start at the
+[default pace](#rendering-and-customization), but lowering the value on a part of the page still speeds its loops up.
+Also, the band of an [`active`](#active-motion-amendment) bar speeds up and slows down in
+each pass, which reads as stopping and starting.
+
+**Contract.**
+
+1. **Loops turn at 700ms for every intensity above 0, and stop at 0.** This is a change of
+   the token `--ghost-action-spinner-duration`, so it covers everything that uses it:
+   `GhostSpinner`, a loading `GhostButton`, a progress bar or ring without a value, the
+   `active` band, and their pulses under reduced motion.
+2. **The `active` band moves with `linear` easing.** One pass still takes two turns, 1.4s.
+
+What an app sees that sets the intensity today:
+
+| Setting                                   | A turn today | A turn then |
+| ----------------------------------------- | ------------ | ----------- |
+| Nothing, or a built-in theme              | 700ms        | 700ms       |
+| `0.5` on a part of the page               | 350ms        | 700ms       |
+| Calm, lowered from `0.6` to `0.3`         | 350ms        | 700ms       |
+| `0`                                       | Stopped      | Stopped     |
+| Its own `--ghost-action-spinner-duration` | Its own      | Its own     |
+
+- **The update of a bar with a value** still gets shorter with the intensity. It ends, so
+  shorter is less motion.
+- **Values above 1** are outside the documented range. They slow loops down today and no
+  longer do.
+- **Reduced motion, contrast, keyboard and screen reader** do not change.
+
+**Not added.** The shimmer of `GhostSkeleton`, the typing dots of the chat, and the pulses of
+reasoning and tool calls use other tokens and still run faster with a lower intensity.
+Changing them also changes how the built-in Calm and Mono themes look, so they need their
+own proposal. A separate setting for the pace of loops: the token above is one.
+
+**Size.** Measured on a prototype: 7 bytes with gzip for each theme sheet, within the limits.
+
+| Must hold                                          | Broken if                          | Evidence                                                                                                        |
+| -------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Every loop takes 700ms above 0, and none runs at 0 | One of them scales, or still turns | Browser test of the running animations at `0`, `0.3`, `0.5` and `1`, in each built-in theme and a generated one |
+| An app's own duration wins                         | The new rule overrides it          | Browser test, on the host and on a part of the page                                                             |
+| The band moves evenly                              | Its speed changes within a pass    | Browser test of its position at four times, both directions                                                     |
+| The update of a value still scales                 | It takes 120ms at `0.5`            | Browser test                                                                                                    |
+
+**Compatibility.** Minor Changeset for `@ghostvue/themes`. An app that made its theme with
+`defineTheme` has to generate the CSS again. The build also changes the
+[motion guide](../themes/motion.md) and the paragraph on tokens above.

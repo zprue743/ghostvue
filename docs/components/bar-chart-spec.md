@@ -62,6 +62,12 @@ unresolvedQuestions: []
 > copied example CSS. See the
 > [themed recipe amendment](#bar-chart-themed-recipe-amendment).
 
+> **Amendment (proposed 2026-12-27, not approved):** `valuesTable="none"`,
+> `defaultValuesTableOpen`, links in the table, and a legend for one series when
+> it is interactive. See
+> [Values table, links and legend](/specs/line-chart#values-table-amendment) in the line
+> chart, which covers this chart too.
+
 ## Purpose and user problems
 
 A reporting page answers two questions that a line chart answers badly: what a

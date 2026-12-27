@@ -49,6 +49,11 @@ unresolvedQuestions: []
 > on the [line](/specs/line-chart#line-chart-additions) and
 > [bar chart additions](/specs/bar-chart#bar-chart-additions) and is built after them.
 
+> **Amendment (proposed 2026-12-27, not approved):** `valuesTable="none"`, links in the
+> table, and a legend for one series when it is interactive. See
+> [Values table, links and legend](/specs/line-chart#values-table-amendment) in the line
+> chart, which covers this chart too.
+
 ## Purpose and user problems
 
 "We shipped more this month. Did the error rate go up with it?" compares an amount

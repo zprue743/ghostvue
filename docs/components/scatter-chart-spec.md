@@ -47,6 +47,11 @@ unresolvedQuestions: []
 > specification on 2026-12-25, accepting each of the [decisions](#scatter-chart-decisions) as
 > written; see [Approval](#approval).
 
+> **Amendment (proposed 2026-12-27, not approved):** `valuesTable="none"` and links in the
+> table. See
+> [Values table, links and legend](/specs/line-chart#values-table-amendment) in the line
+> chart, which covers this chart too.
+
 ## Purpose and user problems
 
 "Do bigger changes take longer to review?" is a question about two numbers of each
