@@ -26,8 +26,7 @@ flips above the trigger near the bottom of the viewport, and shifts to stay
 inside narrow screens, keeping an 8px gap from the viewport edges through the
 `flip` and `shift` padding options. Its width is the smaller of 20rem and the
 viewport minus 4rem. The themed surface follows the page's light and dark
-appearance, and scrolls when large text makes it
-[taller than its room](#long-popovers).
+appearance, and scrolls when large text makes it taller than its room.
 
 ## Themed use
 
