@@ -341,7 +341,10 @@ Every scroll write the component makes (mount, follow, instant return) uses
   controlled mode, the parent echoing the value the component just emitted is
   not a consumer write and does not scroll (see
   [v-model contracts](#v-model-contracts)), so a smooth return is not cut
-  short.
+  short. A browser can go on with a key or wheel scroll that was still moving
+  the view up when an instant return came. For 400ms, or until new wheel, key,
+  pointer or touch input on the area, that rest of the old scroll is undone
+  instead of releasing.
 - **ST9. Pointer and touch suspension.** A primary `pointerdown` or a
   `touchstart` on the root or any descendant suspends following without
   changing `stuck`. This keeps content from moving under a pressed button
