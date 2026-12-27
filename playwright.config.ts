@@ -22,7 +22,7 @@ export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
   // GitHub's 4-vCPU ubuntu-latest runners handle 3 workers cleanly once static
-  // hosts are worker-scoped. CI splits the Chromium projects across three
+  // hosts are worker-scoped. CI splits the Chromium projects across four
   // duration-balanced shards (scripts/e2e-shard-plan.mjs).
   ...(process.env.CI ? { workers: 3 } : {}),
   forbidOnly: Boolean(process.env.CI),

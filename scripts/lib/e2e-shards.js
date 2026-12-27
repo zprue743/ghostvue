@@ -213,8 +213,12 @@ export function planShards(units, total) {
  * Largest share of measured test time that may come from units the table does
  * not know, and largest gap between the slowest and the fastest shard as a
  * share of the slowest, before the table counts as out of date.
+ *
+ * Runners differ in speed, so the gap is rarely small even with a fresh table:
+ * in 30 full runs in late December 2026 its median was 17% and its maximum
+ * 37%. The limit sits above that, so a warning points at the table.
  */
-export const DRIFT_LIMITS = { unmatchedShare: 0.1, spread: 0.1 }
+export const DRIFT_LIMITS = { unmatchedShare: 0.1, spread: 0.4 }
 
 /**
  * Compares the committed timings with a finished run: replays the plan the

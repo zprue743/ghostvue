@@ -34,7 +34,7 @@ Firefox, and WebKit with their system libraries). On Playwright 1.65.1,
 [upstream accessibility fix](https://github.com/microsoft/playwright/pull/43982).
 The version-specific pnpm patch selects the same browser for local
 `pnpm exec playwright install firefox`. Remove the patch and CI install step
-when the pinned image includes the fix. The `browser-shard` matrix (3 Chromium shards) runs the
+when the pinned image includes the fix. The `browser-shard` matrix (4 Chromium shards) runs the
 Chromium projects. The `browser-cross` matrix runs `firefox-e2e` and
 `webkit-e2e` in one job each, from the same image; see the
 [cross-browser matrix](../standards/testing.md#cross-browser-functional-matrix).
@@ -273,7 +273,7 @@ amounts, so equal counts left one shard doing most of the work. Each
 `browser-shard` job instead runs `scripts/e2e-shard-plan.mjs`, which lists the
 selected tests, groups them into project/spec-file units, costs each unit from
 the mean per-test durations in `scripts/e2e-shard-timings.json`, and packs the
-units onto the three shards heaviest first. The job then runs its share with
+units onto the four shards heaviest first. The job then runs its share with
 `playwright test --test-list`. Every job computes the same plan, so the shards
 never overlap or drop a test. A spec file missing from the timing table is
 costed at its project's median, so new specs only make the balance slightly
@@ -285,9 +285,10 @@ and measured test time per shard, the specs without a recorded timing, and
 their share of the measured time. It never fails the run.
 
 Refresh the table when that step warns, which it does when the slowest and
-fastest shard differ by more than 10%, or when specs without a timing take more
-than 10% of the test time. One slow runner can cause a single warning, so
-check that a second full `master` run warns too. Then download the
+fastest shard differ by more than 40%, or when specs without a timing take more
+than 10% of the test time. Runners alone cause a gap of up to about 37%, so a
+smaller gap says nothing about the table. Check that a second full `master` run
+warns too. Then download the
 `playwright-results-json` artifact from two or three successful full `master`
 runs and run
 `node scripts/e2e-shard-plan.mjs --write-timings=<first.json>,<second.json>`.

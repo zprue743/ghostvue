@@ -600,11 +600,12 @@ jobs:
       PLAYWRIGHT_BLOB_REPORT: '1'
       # Unique per shard so `browser` can merge every blob with merge-multiple.
       PLAYWRIGHT_BLOB_OUTPUT_NAME: report-chromium-${{ matrix.shard }}.zip
-    # Each balanced shard runs about a third of the Chromium suite. Shards grew
-    # to 9-13 min in total in late December 2026, so 25 minutes keeps headroom
-    # until scripts/e2e-shard-timings.json is rebalanced (GHO-254).
+    # Each balanced shard runs about a quarter of the Chromium suite. With three
+    # shards the slowest one took 18 min (median) and up to 20.6 min in late
+    # December 2026. A slow runner needs up to 1.6x the time of a fast one, so
+    # keep the headroom.
     timeout-minutes: 25
-    # Three duration-balanced shards with 3 workers each (GHO-254). Playwright's
+    # Four duration-balanced shards with 3 workers each (GHO-254). Playwright's
     # own --shard splits by test count, and the cheap `chromium` screenshot
     # tests made one of two count-based shards do ~1.6x the other's work.
     # scripts/e2e-shard-plan.mjs packs project/spec-file units by the measured
@@ -612,7 +613,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -637,10 +638,10 @@ jobs:
       # Chromium projects only; Firefox and WebKit run in browser-cross.
       - name: Plan full Chromium e2e shard
         if: needs.changes.outputs.e2e_scope != 'docs'
-        run: node scripts/e2e-shard-plan.mjs --shard=${{ matrix.shard }}/3 --out=.artifacts/e2e-shard-tests.txt -- --project=chromium --project=chromium-e2e
+        run: node scripts/e2e-shard-plan.mjs --shard=${{ matrix.shard }}/4 --out=.artifacts/e2e-shard-tests.txt -- --project=chromium --project=chromium-e2e
       - name: Plan docs and example Chromium e2e shard
         if: needs.changes.outputs.e2e_scope == 'docs'
-        run: node scripts/e2e-shard-plan.mjs --shard=${{ matrix.shard }}/3 --out=.artifacts/e2e-shard-tests.txt --docs-scope -- --project=chromium --project=chromium-e2e
+        run: node scripts/e2e-shard-plan.mjs --shard=${{ matrix.shard }}/4 --out=.artifacts/e2e-shard-tests.txt --docs-scope -- --project=chromium --project=chromium-e2e
       # --pass-with-no-tests: a tiny docs-scoped selection can leave a shard empty.
       - name: Run Chromium e2e shard
         run: pnpm test:e2e:prebuilt --project=chromium --project=chromium-e2e --update-snapshots=none --pass-with-no-tests --test-list .artifacts/e2e-shard-tests.txt
@@ -804,7 +805,7 @@ jobs:
       - name: Report Chromium shard balance and timing drift
         if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_browser != 'false' && needs.changes.outputs.e2e_scope != 'docs'
         continue-on-error: true
-        run: node scripts/e2e-shard-plan.mjs --drift=.artifacts/playwright/results.json --shards=3 >> "$GITHUB_STEP_SUMMARY"
+        run: node scripts/e2e-shard-plan.mjs --drift=.artifacts/playwright/results.json --shards=4 >> "$GITHUB_STEP_SUMMARY"
       # Measured durations for refreshing scripts/e2e-shard-timings.json with
       # `node scripts/e2e-shard-plan.mjs --write-timings=<results.json>` (GHO-254).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
