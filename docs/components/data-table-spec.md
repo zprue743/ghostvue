@@ -105,6 +105,10 @@ approved in chat on 2026-11-23; recorded in
 > [Table additions amendment](#table-additions-amendment), which also lists the
 > ideas left on hold. All three are implemented.
 
+> **Amendment (proposed for 0.10.0, not approved):** column widths and pins,
+> filter choices with counts, nested rows and a total row, all opt-in. See the
+> [Report and layout amendment](#report-layout-amendment).
+
 ## Purpose and user problems
 
 `GhostDataTable` is the interactive data grid for application admin surfaces:
@@ -4291,3 +4295,463 @@ The approval of this amendment does not cover these. Each needs its own decision
    twice, and with a controlled model the second write could undo the first.
 5. **TA5: locked rows.** No per-row selection lock now, so a range can select any
    row between its ends.
+
+## Report and layout amendment (proposed) {#report-layout-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.10.0. Not approved and not built.** Until @zprue743 approves
+> it, the text above describes the component. It answers the
+> [ideas left on hold](#table-additions-on-hold) by the last amendment.
+
+### What was considered {#report-layout-considered}
+
+| Idea                               | Proposal                                                                                                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Resizing and pinning columns       | **Add.** [One design](#column-widths-and-pins) for the table and the data grid.                                                                                                      |
+| Filters in headers, with counts    | **Add.** Build the approved [header filter control](#header-filter-control-amendment) and a [function that counts the choices](#filter-choices).                                     |
+| Groups and nested rows             | **Add**, as a [separate composable](#nested-rows). The table itself does not change.                                                                                                 |
+| Group sums and a total row         | **Add** a [total row](#total-row). A group's sum is ordinary data in the group's row.                                                                                                |
+| Reordering rows                    | **An example.** The app owns the order, so two buttons in a cell that move the record are enough. For dragging there is [`GhostBoard`](/specs/board).                                |
+| Browser history                    | **Exists.** The [server example](/components/data-table#server-data) has it, with late answers from the server covered.                                                              |
+| CSV and JSON export                | **Exists**, as a [recipe](/plans/csv-export). The guide gains a short part for a table with local data, which reads `getPrePaginationRowModel()`.                                    |
+| Excel export                       | **Left out.** It needs a workbook library. Excel opens the CSV file, and an app that needs a real workbook can load a library when the user exports.                                 |
+| Rendering only the visible columns | **Left out.** The [shared contract for long lists](/plans/shared-row-virtualization#shared-contract) declined it. Hidden columns and unmounted rows lower the number of cells first. |
+
+Every addition is opt-in. A table that uses none of them keeps its markup, keys
+and events.
+
+**Size.** These are estimates in compressed size, not measurements. Each build
+measures, and stops to ask if it needs more.
+
+| Entry                                      | Budget today | Estimate                                               |
+| ------------------------------------------ | ------------ | ------------------------------------------------------ |
+| `GhostDataTable`                           | 9.40 kB      | No change                                              |
+| `GhostDataTableTable`                      | 3.80 kB      | At most 1.0 kB more: header slot, widths, pins, totals |
+| `GhostDataTablePreset`                     | 16.40 kB     | At most 1.0 kB more, for the same                      |
+| `GhostDataTableColumnResizer` (new)        | None         | About 2 kB, as `GhostSplitterHandle` (1.90 kB)         |
+| `useGhostDataTableSubRows` (new)           | None         | About 1.5 kB                                           |
+| `getDataTableFilterChoices` (new, in core) | None         | About 0.4 kB beside the filter code it uses            |
+
+### Column widths and pins {#column-widths-and-pins}
+
+#### User task {#column-widths-task}
+
+A person widens "Customer" to read long names, keeps it in view while scrolling
+sideways to "Balance", and finds the same layout tomorrow. Today an app can set
+widths in CSS by column id. It has to write dragging, keys, saving and offsets
+itself.
+
+#### Contract {#column-widths-contract}
+
+`GhostDataTableTable`, `GhostDataTablePreset` and
+[`GhostDataGrid`](/specs/data-grid#grid-widths-and-pins) gain two props that only
+display what the app gives them:
+
+| Prop            | Type                                         | Default     | Contract                                                       |
+| --------------- | -------------------------------------------- | ----------- | -------------------------------------------------------------- |
+| `columnWidths`  | `Readonly<Record<string, number>>`           | `undefined` | Width in CSS pixels by column id, padding and border included. |
+| `pinnedColumns` | `Readonly<Record<string, 'start' \| 'end'>>` | `undefined` | The edge at which a column stays in view, by column id.        |
+
+A new part, `GhostDataTableColumnResizer`, is the handle. It goes in the
+[`#headerControl` slot](#header-filter-control-amendment), beside a filter button if there
+is one, or in a grid's [header cell](/specs/data-grid#grid-header-controls). As a part of
+its own, only tables that let people resize pay for it.
+
+```vue
+<GhostDataTablePreset
+  :columns="visibleColumns"
+  :header-controls="['customer', 'balance']"
+  :column-widths="layout.widths"
+  :pinned-columns="layout.pinned"
+>
+  <template #headerControl="{ columnId, label }">
+    <GhostDataTableColumnResizer
+      :column-id="columnId"
+      :label="`Width of ${label}`"
+      :widths="layout.widths"
+      @update:widths="setColumnWidths"
+    />
+  </template>
+</GhostDataTablePreset>
+```
+
+| Resizer prop | Type                               | Default                           | Contract                                                        |
+| ------------ | ---------------------------------- | --------------------------------- | --------------------------------------------------------------- |
+| `columnId`   | `string`                           | **required**                      | The column whose header holds the handle.                       |
+| `label`      | `string`                           | **required**                      | Its accessible name.                                            |
+| `widths`     | `Readonly<Record<string, number>>` | `undefined`                       | The same record as `columnWidths`. Works with `v-model:widths`. |
+| `min`, `max` | `number`                           | `48`, `1000`                      | Limits in pixels.                                               |
+| `step`       | `number`                           | `16`                              | Pixels for each arrow key.                                      |
+| `valueText`  | `(width: number) => string`        | ``(width) => `${width} pixels` `` | What a screen reader says for the value.                        |
+| `disabled`   | `boolean`                          | `false`                           | Shows the handle without a Tab stop or a reaction.              |
+
+| Resizer event   | Payload                               | When                                                                                                    |
+| --------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `update:widths` | `Record<string, number>`              | A new record for each change, at most once per frame while dragging.                                    |
+| `resizeEnd`     | `{ columnId: string, width: number }` | Once after a finished drag or a key press that changed the width. Not after a canceled drag. Save here. |
+
+**Widths**
+
+- While no rendered column has an entry in either prop, the browser sizes the columns as today.
+- From the first entry on, the renderer adds a `<colgroup>`, sets `table-layout: fixed`, and
+  makes the table as wide as its columns together. A column without an entry gets 160 px. The
+  columns for selection and details take `--ghost-data-table-control-column-size`,
+  48 px by default. Nothing is measured, so the server renders the same.
+- **The first resize does not jump.** The first record that the handle emits holds the
+  drawn width of every rendered column, not only its own.
+- Entries for hidden or unknown columns stay in the record.
+- The table can end up narrower than its container. Other columns never change
+  width to fill the space.
+- Text that does not fit is cut or wrapped by the app's CSS, as today.
+
+**Pins**
+
+- A pinned cell is `position: sticky` with an offset equal to the widths of the
+  pinned columns between it and that edge. It carries `data-pinned="start"` or `"end"`. Start
+  and end follow the text direction. The columns for selection and details pin with the first `start` column.
+- Pins do not reorder. The helper below puts pinned columns at the edges.
+- Focus is never covered. On its own scroll container (`containHorizontal` or
+  the virtual viewport) the renderer sets `scroll-padding-inline` to the pinned
+  widths. When another element scrolls, the app sets it there.
+- **Narrow screens.** While the pinned columns would cover more than half of
+  the scroll container, no column is pinned. Columns keep their order.
+- A pinned cell needs a background that is not see-through, also when its row is
+  hovered or selected. The theme sets it. For a headless table the guide shows the CSS.
+
+**The layout helper** stores both, so one saved object holds the whole layout:
+
+```ts
+interface DataTableColumnLayout {
+  order: string[]
+  hidden: string[]
+  /** Absent until a column has been resized. */
+  widths?: Record<string, number>
+  /** Absent until a column has been pinned. */
+  pinned?: Record<string, 'start' | 'end'>
+}
+
+interface DataTableColumnLayoutItem {
+  // …
+  pinned: 'start' | 'end' | undefined
+}
+
+interface UseGhostDataTableColumnLayoutReturn {
+  // …
+  setColumnWidths: (widths: Record<string, number>) => void
+  /** `undefined` unpins. Returns `false` when nothing was requested. */
+  setColumnPinned: (id: string, side: 'start' | 'end' | undefined) => boolean
+}
+```
+
+- Layouts saved before this version stay valid. Entries for columns that no longer
+  exist are dropped, as in `order`.
+- `items` and `visibleColumns` list `start` columns first and `end` columns last.
+  `moveColumn` stays within the column's own group.
+- `resetLayout` clears widths and pins too.
+
+#### Keyboard and accessibility {#column-widths-accessibility}
+
+The handle has `role="separator"`, `aria-orientation="vertical"`, `aria-valuenow`,
+`aria-valuemin`, `aria-valuemax` and `aria-valuetext`. In a table it is a Tab
+stop after the sort button and any filter button.
+
+| Key                        | Behavior                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `ArrowLeft` / `ArrowRight` | Moves the handle that way on screen by `step`. In RTL, `ArrowLeft` widens a column. |
+| `Home` / `End`             | The narrowest and the widest allowed width.                                         |
+| `Escape`                   | During a drag, returns to the width from before it. Otherwise it is not handled.    |
+
+The handle of an `end` column sits at its inner edge, and the arrows follow the
+handle there too.
+
+- **Pointer.** The hit area is 24 px wide, and 44 px for a coarse pointer. The theme places the handle at the edge of its header cell. For a headless table the guide shows the CSS. Dragging
+  does not sort and does not select text.
+- **Without dragging.** Some people can point but not drag. The column chooser example
+  gains "Narrower", "Wider" and "Pin" buttons that call the helper, and the guide says
+  that every table with handles needs such a way.
+- **Header name.** The renderer keeps the header's name clean with the `aria-label` that
+  the [header control](#header-filter-control-amendment) already specifies.
+- **Tab stops.** Each handle is one. The guide recommends handles only for columns with
+  long or uncertain content.
+
+#### Evidence {#column-widths-evidence}
+
+| Must hold                                                                         | Would break it                                       | Evidence                                                                  |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------- |
+| Resizing one column leaves every other column's width as it was.                  | The first drag makes the table jump.                 | Browser, three engines: measure all headers before and after              |
+| The same drag and the same keys give the same limits, in LTR and RTL.             | In RTL the column shrinks while the handle grows it. | Browser: pointer and keyboard, `start` and `end` pins                     |
+| `Escape` leaves no trace.                                                         | `resizeEnd` fires, or the new width stays.           | Browser: controlled and uncontrolled                                      |
+| Widths and pins stay with their column after a move and after hiding another one. | Pinned cells overlap or leave a gap.                 | Browser: compare header and cell edges; unit test for the helper          |
+| A focused control never lies under a pinned column.                               | `Tab` lands on a button that is covered.             | Browser: `Tab` and `Shift+Tab` through a scrolled table, also virtualized |
+| On a 320 px screen every column can be read.                                      | Two pinned columns cover the screen.                 | Browser                                                                   |
+| A resize never sorts, and `Enter` on the handle does not either.                  | Letting go of the handle toggles the sort.           | Browser                                                                   |
+| A layout saved by 0.9 loads unchanged.                                            | It throws, or it is reset.                           | Unit test                                                                 |
+| Server and client agree.                                                          | A hydration warning.                                 | SSR test                                                                  |
+| Without the two props, markup stays the same.                                     | A `<colgroup>` appears in every table.               | Existing snapshots                                                        |
+| The name and the value are spoken.                                                | "Separator" alone.                                   | Manual: NVDA with Firefox and VoiceOver with Safari                       |
+
+**Already observed** in a throwaway page in Chromium: `<col>` widths include padding
+and border with both border models. `scroll-padding-inline-start` keeps a focused button
+clear of a pinned column that covered it without the padding.
+
+#### Not included {#column-widths-not-included}
+
+- **Fitting a column to its content** on double-click. A virtual table knows only the mounted rows.
+- **Dragging headers to reorder.** The chooser has buttons for it.
+- **Percentages and flexible widths.** An app can calculate pixels.
+
+### Filter choices with counts {#filter-choices}
+
+#### User task {#filter-choices-task}
+
+From the "Status" heading, a person opens a filter that says "Open 12, Paid 48,
+No status 3", picks one, and sees the choices under "Region" shrink to what is left.
+
+#### Contract {#filter-choices-contract}
+
+1. The approved [header filter-control amendment](#header-filter-control-amendment) is
+   built as written, in 0.10.0. That gives it its missing target release.
+2. A function in `@ghostvue/core/table`, beside `filterDataTableRows`, reads the choices for one column:
+
+```ts
+interface DataTableFilterChoices {
+  /** Distinct values with their number of rows, in the table's sort order. */
+  values: readonly { value: unknown; count: number }[]
+  /** Rows whose value is `null` or `undefined`. */
+  missing: number
+  /** Smallest and largest finite number. Absent without numbers. */
+  range?: readonly [min: number, max: number]
+}
+
+function getDataTableFilterChoices<TData>(
+  data: readonly TData[],
+  columns: readonly DataTableDataColumn<TData>[],
+  columnId: string,
+  query: DataTableSelectionQuery,
+): DataTableFilterChoices
+```
+
+- It counts the rows that match the global filter and the filters of **every other**
+  column. The column's own filter does not count, or else choosing "Open" would remove
+  "Paid" from the list.
+- It uses the same matching as the table, including `filterFn`.
+- Values are the same when `Object.is` says so. Dates are compared by their time.
+  An app that wants groups, such as months, gives the column an accessor for them.
+- An unknown column, or one without an accessor, gives no values.
+- It is an ordinary function, so an app puts it in a `computed`, which runs only while the
+  filter is open. A server can run it too. For a table with server data the counts
+  come from the server.
+- The app draws the filter from `GhostPopover` and `GhostCheckbox` and commits with
+  `setColumnFilter`. The column needs a `filterFn` that compares whole values, because the table's own filter finds text inside a value: "Paid" would also match "Unpaid".
+
+Focus, keys and names are those of the header control. The count is part of each choice's
+label, for example "Paid, 48 rows".
+
+#### Evidence {#filter-choices-evidence}
+
+| Must hold                                                                      | Would break it                            | Evidence                                                   |
+| ------------------------------------------------------------------------------ | ----------------------------------------- | ---------------------------------------------------------- |
+| With two filters set, each lists what the other one leaves.                    | A column's own filter hides its choices.  | Unit test against a written-out fixture                    |
+| With such a `filterFn`, picking a choice shows as many rows as its count says. | "Paid 48" shows 47 rows.                  | Unit test: pick every choice and compare with the table    |
+| Clearing by keyboard brings the first choices back.                            | A stale list after the filter is cleared. | Browser: the example, `Escape` returns focus to its button |
+| Missing, `NaN` and mixed values are counted once and in order.                 | `NaN` fills the list with single entries. | Unit test                                                  |
+| The header control works as approved.                                          | See its own test plan.                    | [Its test plan](#header-filter-control-amendment)          |
+
+**Not included:** a ready-made filter menu, because its look and wording belong to the app.
+
+### Nested rows {#nested-rows}
+
+#### User task {#nested-rows-task}
+
+A person reads invoices grouped by customer, opens one customer, and sees its
+invoices sorted by amount. The detail row that exists today holds one free
+panel, not rows with the same columns.
+
+#### Contract {#nested-rows-contract}
+
+A composable turns nested records into the flat list that `GhostDataTable` already
+shows. Like the [column layout helper](#column-layout-helper) it is a separate import.
+
+```ts
+const rows = useGhostDataTableSubRows({
+  data: customers,
+  columns,
+  getRowId: (row) => row.id,
+  getSubRows: (row) => row.invoices,
+  sorting,
+  columnFilters,
+  globalFilter,
+})
+```
+
+```vue
+<GhostDataTable
+  v-model:sorting="sorting"
+  v-model:column-filters="columnFilters"
+  v-model:global-filter="globalFilter"
+  :data="rows.data.value"
+  :columns="columns"
+  :get-row-id="(row) => row.id"
+  manual-sorting
+  manual-filtering
+>
+  <GhostDataTablePreset :columns="columns">
+    <template #name="{ row, rowId }">
+      <span :style="{ paddingInlineStart: `${rows.getRowInfo(rowId).depth}rem` }">
+        <GhostButton
+          v-if="rows.getRowInfo(rowId).hasSubRows"
+          v-bind="rows.getToggleProps(rowId)"
+          :aria-label="`Invoices of ${row.name}`"
+        />
+        {{ row.name }}
+      </span>
+    </template>
+  </GhostDataTablePreset>
+</GhostDataTable>
+```
+
+| Option                                                  | Contract                                                                           |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `data`, `columns`, `getRowId`                           | As on `GhostDataTable`. Ids are unique in the whole tree, groups included.         |
+| `getSubRows`                                            | `(row: TData) => readonly TData[] \| undefined`. Never changed or sorted in place. |
+| `sorting`, `columnFilters`, `globalFilter`              | The same refs that the table is bound to.                                          |
+| `openRowIds`, `defaultOpenRowIds`, `onOpenRowIdsChange` | Which rows are open, controlled or not. Closed by default.                         |
+
+| Result                    | Contract                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------- |
+| `data`                    | The visible rows in order. Give it to the table.                                                  |
+| `leafRows`                | Every matching record without sub-rows, open or not. For sums, so that nothing is counted twice.  |
+| `getRowInfo(rowId)`       | `{ depth, hasSubRows, open }`. `depth` starts at 0. An unknown id gives `0`, `false` and `false`. |
+| `getToggleProps(rowId)`   | `type`, `aria-expanded` and `onClick` for the app's button.                                       |
+| `setRowOpen(rowId, open)` | Opens or closes one row.                                                                          |
+| `openAll()`, `closeAll()` | All rows with sub-rows.                                                                           |
+
+- **Sorting** compares rows only with their siblings, with the table's own order.
+- **Filtering** keeps a row that matches and every row above it. It does not keep the other
+  children of a matching parent. While a filter is active, the rows above a match are open.
+  A person can close them until the filter changes. The saved open rows do not change.
+- **Pages** count visible rows, so a group can continue on the next page. The guide shows
+  the example without pages.
+- **Selection** works on visible rows by id. Closing a group keeps the selection inside it. A
+  parent and its children are selected separately. "Select all" covers the visible rows.
+- **Pruning.** With `manualFiltering` the table never drops the ids of rows that disappear.
+  An app that deletes records removes their ids itself.
+- **Groups.** The app builds the group records, with sums as ordinary fields. A sum has to
+  use `leafRows`, or its own records, to follow a filter.
+- **A deleted or moved record** keeps its open state by id.
+- **Not for server pages.** With `manualPagination` the server has to return the visible rows.
+
+#### Keyboard and accessibility {#nested-rows-accessibility}
+
+The table stays a native table. The toggle is a button with `aria-expanded`, reached with
+`Tab` and pressed with `Enter` or `Space`. Its name says what it opens. Focus stays
+on it, because its own row does not go away. If the app closes a group while focus is inside,
+through `closeAll` for example, it moves focus to the group's button. The guide shows this. Screen
+readers do not hear the depth, so a child row should make sense by its own text.
+
+#### Evidence {#nested-rows-evidence}
+
+| Must hold                                                                 | Would break it                               | Evidence                                       |
+| ------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------- |
+| Opening and closing by keyboard keeps focus on the button.                | Focus falls to the page.                     | Browser: `Enter` and `Space`, also virtualized |
+| Sorting and inserting siblings keeps the open rows and repeats no record. | A closed neighbor opens instead.             | Unit test with random trees; browser           |
+| Siblings have the same order as in a flat table.                          | Mixed values sort differently.               | Unit test: compare with `sortDataTableRows`    |
+| A match deep inside a closed group is visible.                            | "No results" with a match.                   | Unit test                                      |
+| Clearing the filter restores the open rows from before.                   | Everything stays open.                       | Unit test                                      |
+| Sums are the same with groups open and closed.                            | A closed group is missing, or counted twice. | Unit test on `leafRows`                        |
+| Server and client render the same rows.                                   | A hydration warning.                         | SSR test                                       |
+| The slot's `row` has the app's type.                                      | `row.name` is `unknown`.                     | Strict-template fixture                        |
+
+#### Not included {#nested-rows-not-included}
+
+- **A `treegrid` with arrow keys.** It stays deferred. For moving through a hierarchy there is `GhostTree`.
+- **Selecting a parent with its children.** It needs a third state and a rule for filtered children.
+- **Grouping by a column.** One `reduce` in the app does it, and the app decides on the sums.
+- **Loading children when a row opens.** The app can fill them when `onOpenRowIdsChange` reports the row, but an empty
+  group has no toggle before that.
+
+### Total row {#total-row}
+
+#### User task {#total-row-task}
+
+A person filters invoices and reads the sum of what is left under "Amount". A manual table
+can have a `<tfoot>` today. The ready-made renderers cannot.
+
+#### Contract {#total-row-contract}
+
+A column can have a `footerCell`:
+
+```ts
+interface DataTableColumnDef<TData> {
+  // …
+  /** Content of this column's cell in the total row. */
+  footerCell?: (context: DataTableFooterCellContext<TData>) => VNodeChild
+}
+
+interface DataTableFooterCellContext<TData> {
+  column: DataTableColumnDef<TData>
+  /** Every row that matches the filters, on all pages. With server data, the rows in `data`. */
+  rows: readonly DataTableRow<TData>[]
+}
+```
+
+- When a rendered column has one, `GhostDataTableTable` and `GhostDataTablePreset` add a
+  `<tfoot>` with one row and a cell for each column. Cells without a
+  `footerCell` are empty, as are those for selection and details.
+- The app writes the word "Total", usually in the first column. With [nested rows](#nested-rows) it adds up `leafRows` and not `rows`, which holds the groups too.
+- The row cannot be selected, sorted or opened. It has no part in counts of rows, except `aria-rowcount`
+  and `aria-rowindex` in a virtual table, which include it.
+- It follows widths and pins. It stays while the table loads. When no row is shown it is not rendered.
+- In a virtual table it is `position: sticky` at the bottom of the viewport, and the viewport
+  keeps focus clear of it. Elsewhere the guide shows the CSS.
+- It is a hook on the column and not a slot, because a slot name could be the id of
+  a column. The preset's existing `#footer` layout slot is something else, below the table.
+
+#### Evidence {#total-row-evidence}
+
+| Must hold                                             | Would break it                                 | Evidence                                  |
+| ----------------------------------------------------- | ---------------------------------------------- | ----------------------------------------- |
+| The sum covers all matching rows and not one page.    | It changes with the page.                      | Vue test: page and filter                 |
+| In a virtual table the row stays in view and in line. | Cells drift from their columns while resizing. | Browser: scroll both ways, compare edges  |
+| "Select all" and range selection do not include it.   | One row too many is selected.                  | Vue test                                  |
+| The last row can be read and focused above the total. | The total covers it.                           | Browser: `Tab` to the last row's checkbox |
+| A table without `footerCell` has no `<tfoot>`.        | An empty row after the upgrade.                | Existing snapshots                        |
+
+### Documentation plan {#report-layout-documentation}
+
+- `column-chooser.vue` gains widths, pins and saving.
+- New examples: header filters with counts, customers with invoices and a total, and rows with "Move up" and
+  "Move down" buttons.
+- Guide sections for each addition, for the CSS of pinned cells, and for exporting a local
+  table as CSV or JSON.
+- The [out-of-scope list](/components/data-table#api) in the guide drops what ships.
+
+### Compatibility {#report-layout-compatibility}
+
+- Additive. Each part is its own change with a minor Changeset, for `@ghostvue/vue`,
+  `@ghostvue/themes`, and `@ghostvue/core` for the filter choices.
+- New exports: `GhostDataTableColumnResizer` (also themed) with its props and events types,
+  `useGhostDataTableSubRows` with its options and result types, `getDataTableFilterChoices`, `DataTableFilterChoices` and
+  `DataTableFooterCellContext`. The header control brings the types that it lists.
+- `widths` and `pinned` are new optional members of `DataTableColumnLayout`. Code that builds
+  a layout as `{ order, hidden }` in `onLayoutChange` has to copy them, or it drops them.
+- `columnWidths` and `pinnedColumns` are controlled only, without a `default…` twin. The
+  renderers never change them. The resizer's `widths` does work uncontrolled, but then nothing
+  shows the new width, so the guide always binds it.
+- When a part ships, the [non-goals](#non-goals) for frozen columns, drag handles, grouping and
+  aggregation point here, and so does the [list of ideas on hold](#table-additions-on-hold).
+
+### Decisions for maintainer review {#report-layout-decisions}
+
+1. **TR1: the resizer is a part of its own** in the header slot. Not chosen: a
+   `resizable` prop on the renderers, which about 2 kB in every table would pay for.
+2. **TR2: widths are pixels and add up.** Not chosen: other columns that shrink or grow to
+   fill the space, because then one drag changes several saved widths.
+3. **TR3: pins switch off when they cover more than half.** Not chosen: leaving it to each
+   app, because it would be noticed only on a phone.
+4. **TR4: nested rows are a composable, and the table stays a native table.** Not chosen: a
+   row model inside `GhostDataTable`, which every table would pay for.
+5. **TR5: the header filter control gets 0.10.0 as its release**, with a function for the
+   choices and no built-in filter menu.
+6. **TR6: Excel export and rendering only the visible columns are left out.** Moving
+   rows, browser history and CSV stay examples.
