@@ -52,38 +52,41 @@ for the [Scheduler](./components/scheduler.md) and exact brand colors in
 `defineTheme`, and fixed values, focus, and shortcuts across form controls,
 menus, and overlays.
 
+0.9.0 worked through the
+[product audit](https://github.com/zprue743/ghostvue/issues/1061). It fixed
+lost or changed values and focus in forms, lists, tables, and overlays, and text
+input in Japanese, Chinese, and Korean. It added more than 30 components, almost
+all experimental: form fields such as the
+[color picker](./components/color-picker.md),
+[time picker](./components/time-picker.md), and
+[tree select](./components/tree-select.md), more
+[charts](./components/pie-chart.md), an
+[alert dialog](./components/alert-dialog.md), a [tour](./components/tour.md),
+and parts for AI chat such as the
+[prompt composer](./components/prompt-composer.md). It also added a
+[config provider](./components/config-provider.md) for a whole app, the
+[`@ghostvue/core`](./tooling/core.md) package with the rules behind the
+components as plain functions, [auto-import](./auto-imports.md), and an
+[inspector](./tooling/x-ray.md). [Upgrade to 0.9.0](./upgrade-to-0-9.md) lists
+what an app has to change.
+
 ## In development
 
-0.9.0 works through the
-[product audit](https://github.com/zprue743/ghostvue/issues/1061): fixes first,
-then the additions whose contract a maintainer approved.
-[Upgrade to 0.9.0](./upgrade-to-0-9.md) lists what an app has to change.
+0.10.0 improves the components that hold a lot of data, and fixes what turned up
+after 0.9.0. A maintainer approves the contract of each addition before it is
+built, so this list can still change.
 
-- **Fixes**: lost or changed values and focus in forms, lists, tables, and
-  overlays, text input in Japanese, Chinese, and Korean, reduced motion, and
-  clearer borders, placeholders, and selected states in the themes.
-- **New components**, almost all experimental: form fields such as the
-  [color picker](./components/color-picker.md),
-  [time picker](./components/time-picker.md),
-  [PIN input](./components/pin-input.md), and
-  [tree select](./components/tree-select.md), more
-  [charts](./components/pie-chart.md), an
-  [alert dialog](./components/alert-dialog.md), a
-  [navigation menu](./components/navigation-menu.md), a
-  [tour](./components/tour.md), parts for AI chat such as the
-  [prompt composer](./components/prompt-composer.md), and a
-  [config provider](./components/config-provider.md) that sets the locale,
-  texts, and router links of a whole app.
-- **Existing components**: column layout in the
-  [DataTable](./components/data-table.md), time scales in the
-  [Gantt chart](./components/gantt.md), and resizing in the
-  [Scheduler](./components/scheduler.md).
-- **New package**: [`@ghostvue/core`](./tooling/core.md), the rules behind the
-  components as plain functions for servers.
-- **Setup and tools**: [auto-import](./auto-imports.md) that loads only the CSS
-  an app uses, an [inspector](./tooling/x-ray.md) and a
-  [Vue DevTools](./tooling/devtools.md) panel, and more checks in the
-  [ESLint plugin](./tooling/eslint-plugin.md).
+- **Fixes**: small follow-ups from 0.9.0, such as popovers taller than the
+  window and secondary text in Windows contrast themes.
+- **Very long lists** in the [combobox](./components/combobox.md) and the
+  [tree](./components/tree.md).
+- **Side-by-side view** in the [diff](./components/diff.md).
+- **Additions under review** for the [DataTable](./components/data-table.md),
+  [data grid](./components/data-grid.md),
+  [query builder](./components/query-builder.md),
+  [Gantt chart](./components/gantt.md),
+  [Scheduler](./components/scheduler.md), and
+  [board](./components/board.md).
 
 ## Component implementation history
 
