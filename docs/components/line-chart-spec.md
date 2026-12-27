@@ -71,6 +71,10 @@ unresolvedQuestions: []
 > copied example CSS. See the
 > [themed recipe amendment](#line-chart-themed-recipe-amendment).
 
+> **Review (proposed 2026-12-27):** zoom stays a recipe with the slider, with an overview
+> and a period that survives new data. See
+> [Zoom, pan and brush review](#zoom-review).
+
 ## Purpose and user problems
 
 A team lead looks at weekly issue closures for several teams and asks three
@@ -2420,3 +2424,37 @@ points in `pointPosition`, for `ref<string[]>` in `v-model:hiddenSeries` and for
 size, and axe. The keyboard evidence in the manifest gains the legend. Manual
 before the component is `stable`: the toolbar and the "all hidden" text with NVDA
 in Firefox and VoiceOver in Safari.
+
+## Zoom, pan and brush review (proposed) {#zoom-review}
+
+> [!NOTE]
+> **Proposed 2026-12-27, not approved.** It adds no API and no code to a package.
+
+Selecting a period by dragging in the plot, zooming and panning were looked at again,
+for all charts. The proposal is to keep decision
+[L22](#line-chart-additions-decisions): zoom is a recipe with `GhostSlider`. The shipped
+[example](/components/line-chart#zoom) selects a period, moves it to both ends and
+resets it, by keyboard, mouse and touch.
+
+A brush in the plot would do the same thing a second time. On touch a sideways drag
+already moves the readout. In the grid the arrow keys already move between points, so the
+keyboard would need a mode that nobody can see. `GhostLineChart` also has almost
+nothing left under its approved size limit.
+
+The recipe has two gaps, and both are closed in the example and the guide:
+
+- **An overview.** A small `GhostSparkline` of the whole year above the slider shows what
+  the chosen period is part of, which is what a brush strip is good at.
+- **Data that changes during a zoom.** The example keeps the period as two positions, so
+  new weeks at the start would shift it. It keeps the keys of the first and last point
+  instead. When a key is gone, it takes the nearest one that is left and keeps the
+  shortest period. The guide explains why.
+
+**Tests.** Browser: with a period chosen, add weeks at both ends and remove the first
+chosen week; the same dates stay on screen, the active point follows the chart's existing
+rule for changed data, and "Reset" shows the new full range. axe on the example. Its
+screenshots change.
+
+**Other charts.** The bar chart takes the same recipe, because it also draws the points it
+gets. In a scatter chart the app passes the points of the period with a matching
+`xDomain` and `yDomain`, because marks outside a fixed domain stay at its edge.

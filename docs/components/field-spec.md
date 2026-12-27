@@ -64,6 +64,9 @@ slot props below; this spec records them so the Field contract is complete.
 > without `GhostFieldControl`. See [Short form](#field-short-form), which wins where
 > it differs from the text above it.
 
+> **Review (proposed 2026-12-27):** controls still do not connect to a field by
+> themselves. See [Review for 0.10.0](#review-0-10-0).
+
 ## Purpose and user problems
 
 `GhostField` is a composable field primitive that connects a single control with
@@ -489,3 +492,25 @@ app that already uses the parts pays almost nothing.
 
 1. Three props on `GhostField`, with the parts for everything else.
 2. The control is bound with `v-bind="control"`. Controls do not connect themselves.
+
+## Review for 0.10.0 (proposed) {#review-0-10-0}
+
+> [!NOTE]
+> **Proposed 2026-12-27, not approved.** It adds nothing.
+
+Controls that connect to a field by themselves were looked at again, for single
+controls and for groups and composite controls. The proposal is to keep the approved
+decision: the app binds `control`, and controls do not connect themselves.
+
+- **The reason has not changed.** A field with two controls would give both the same ID
+  and read its error twice, and existing pages would change without an edit. See
+  [Not added](#field-not-added).
+- **The cost of forgetting is small now.** With the short form it is one attribute, and
+  development logs `GHOST127` when no element has the control's ID.
+- **Groups** need the label's ID on the group and the messages on each control that
+  takes focus. That differs for each control, so there is no one rule that a field could
+  apply. `labelId` covers it.
+- **Pickers, uploads and tags** already report their own errors to the field around
+  them. That is a message from the control, not an ID from the field, and it stays.
+
+Look again when people report missing names although the warning exists.
