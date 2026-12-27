@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. zprue743 approved the decision that a parent cannot clear the selection on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-tabs.manifest.json
   - packages/vue/manifests/ghost-tabs-list.manifest.json
@@ -73,6 +73,9 @@ amendments below were approved separately.
 > **Amendment (approved 2026-12-26, implemented):** an opt-in `lazy` prop on `GhostTabsContent`, and recipes for
 > closable tabs and tabs in the address, are specified in the
 > [Panel loading amendment](#panel-loading-amendment).
+
+> **Decision (approved 2026-12-27):** a parent cannot clear the selection with
+> `undefined`, on purpose. See [Clearing the selection](#always-selected).
 
 ## Purpose and user problems
 
@@ -693,3 +696,20 @@ its pending state stay with the app.
 
 A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. The default keeps today's
 behavior. Estimate: about 50 B gzip for `GhostTabsContent`.
+
+## Clearing the selection {#always-selected}
+
+> [!NOTE]
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. It changes no code.
+
+`GhostTabs` does not treat `undefined` as "nothing selected", and this is an
+exception to the [shared conventions](../standards/public-api.md#convention-models),
+not a gap. Tabs show one of several panels. With none selected the page has an
+empty area and no tab that says so. A root without a value therefore selects its
+first tab, and a parent that sets `undefined` after a value keeps the last tab and
+gets GHOST001, as today.
+
+For sections that can all be closed, use `GhostAccordion` or `GhostCollapsible`.
+When there is no tab left to select, set `''`, as the
+[closable tabs recipe](#tabs-recipes) does.

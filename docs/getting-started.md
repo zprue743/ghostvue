@@ -380,6 +380,9 @@ Content-Security-Policy: script-src 'self'; style-src 'self'; style-src-attr 'un
 ```
 
 - `img-src data:` is for the noise texture of the palettes.
+- Previews that you make with `URL.createObjectURL`, as in the
+  [file upload preview example](/components/file-upload#previews), also need
+  `img-src blob:`. You only need it for such previews.
 - The [script that restores a theme](/themes/switching#first-paint) needs a nonce
   or hash. So do inline styles of your own, such as the
   [Tailwind layer line](/themes/default#tailwind-css).

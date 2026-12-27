@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval.'
+  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-line-chart.manifest.json
 sections:
@@ -70,6 +70,10 @@ unresolvedQuestions: []
 > `recipes/line-chart.css`, makes a chart match its theme without
 > copied example CSS. See the
 > [themed recipe amendment](#line-chart-themed-recipe-amendment).
+
+> **Review (approved 2026-12-27):** zoom stays a recipe with the slider, with an overview
+> and a period that survives new data. See
+> [Zoom, pan and brush review](#zoom-review).
 
 ## Purpose and user problems
 
@@ -2420,3 +2424,38 @@ points in `pointPosition`, for `ref<string[]>` in `v-model:hiddenSeries` and for
 size, and axe. The keyboard evidence in the manifest gains the legend. Manual
 before the component is `stable`: the toolbar and the "all hidden" text with NVDA
 in Firefox and VoiceOver in Safari.
+
+## Zoom, pan and brush review {#zoom-review}
+
+> [!NOTE]
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. It adds no API and no code to a package.
+
+Selecting a period by dragging in the plot, zooming and panning were looked at again,
+for all charts. This review keeps decision
+[L22](#line-chart-additions-decisions): zoom is a recipe with `GhostSlider`. The shipped
+[example](/components/line-chart#zoom) selects a period, moves it to both ends and
+resets it, by keyboard, mouse and touch.
+
+A brush in the plot would do the same thing a second time. On touch a sideways drag
+already moves the readout. In the grid the arrow keys already move between points, so the
+keyboard would need a mode that nobody can see. `GhostLineChart` also has almost
+nothing left under its approved size limit.
+
+The recipe has two gaps, and both are closed in the example and the guide:
+
+- **An overview.** A small `GhostSparkline` of the whole year above the slider shows what
+  the chosen period is part of, which is what a brush strip is good at.
+- **Data that changes during a zoom.** The example keeps the period as two positions, so
+  new weeks at the start would shift it. It keeps the keys of the first and last point
+  instead. When a key is gone, it takes the nearest one that is left and keeps the
+  shortest period. The guide explains why.
+
+**Tests.** Browser: with a period chosen, add weeks at both ends and remove the first
+chosen week; the same dates stay on screen, the active point follows the chart's existing
+rule for changed data, and "Reset" shows the new full range. axe on the example. Its
+screenshots change.
+
+**Other charts.** The bar chart takes the same recipe, because it also draws the points it
+gets. In a scatter chart the app passes the points of the period with a matching
+`xDomain` and `yDomain`, because marks outside a fixed domain stay at its edge.
