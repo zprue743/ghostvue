@@ -148,8 +148,7 @@
   ) {
     align-items: center;
     background-color: var(--ghost-elevation-1-bg);
-    border: var(--ghost-border-hairline-width) solid
-      var(--ghost-elevation-1-border);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-control-border);
     border-radius: var(--ghost-action-radius);
     box-sizing: border-box;
     color: var(--ghost-surface-fg);
