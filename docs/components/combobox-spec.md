@@ -75,6 +75,9 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > [Types, size and list width](#types-size-width-amendment), which wins where it
 > differs from the text above it.
 
+> **Amendment (proposed for 0.10.0, not approved):** lists with thousands of options. See
+> [Very long lists](#long-lists-amendment).
+
 ## Purpose and user problems
 
 `GhostCombobox` is an accessible **editable** combobox with **list autocomplete**
@@ -926,3 +929,152 @@ Minor for `@ghostvue/vue` and `@ghostvue/themes`. Roles, names, keys and focus d
 change. The types, and the reset of a default of the wrong shape, are fixes that an app
 can notice. The Changeset describes them. The size and the list width are additive in
 the API. The list width changes how every themed combobox looks when it is open.
+
+## Very long lists (proposed) {#long-lists-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.10.0. Not approved and not built.** Until it is approved, the text
+> above describes the component.
+
+### Problem
+
+A combobox mounts every option it is given. With 10,000 options that is slow, so the docs
+recommend a [capped list](#virtualized-wording). A cap hides the rest: a person who does
+not know what to type cannot browse to it, and `End` goes to the last option of the cap.
+A windowed list written by the app breaks the arrow keys and the announced count, because
+the combobox knows only the mounted options.
+
+### Contract {#long-lists-contract}
+
+A new part, `GhostComboboxVirtualOptions`, takes the options as data and mounts only those
+near the visible ones. `v-for` with `GhostComboboxOption` stays the way to write every
+other list.
+
+```vue
+<GhostCombobox v-model="invoiceId" v-model:search="text">
+  <GhostComboboxInput v-bind="field" />
+  <GhostComboboxContent>
+    <GhostComboboxOption value="create">Create an invoice</GhostComboboxOption>
+    <GhostComboboxGroup>
+      <GhostComboboxLabel>Invoices</GhostComboboxLabel>
+      <GhostComboboxVirtualOptions v-slot="{ item }" :items="matches">
+        {{ item.label }} <small>{{ item.customer }}</small>
+      </GhostComboboxVirtualOptions>
+    </GhostComboboxGroup>
+    <GhostComboboxEmpty>No invoices match.</GhostComboboxEmpty>
+  </GhostComboboxContent>
+</GhostCombobox>
+```
+
+```ts
+interface GhostComboboxVirtualItem {
+  /** Stable key, unique in the whole combobox. */
+  readonly value: string
+  /** Shown by default, and in the input after a choice. */
+  readonly label: string
+  readonly disabled?: boolean
+}
+```
+
+| Prop       | Type                                         | Default      | Contract                                                                          |
+| ---------- | -------------------------------------------- | ------------ | --------------------------------------------------------------------------------- |
+| `items`    | `readonly TItem[]`, extending the type above | **required** | The options in order, already filtered. The part does not change the array.       |
+| `overscan` | `number`                                     | `5`          | Options mounted past each edge of the visible ones. A whole number of at least 1. |
+
+- **Slot.** The default slot gets `{ item, index }`, typed as the app's own item. It fills the
+  option. Without it the option shows `label`. The part renders the `GhostComboboxOption`.
+- **Combining.** A list can hold several of these parts, for example one in each group, and
+  ordinary options before, between or after them. All of it is one list in document order.
+- **Filtering and loading** stay with the app, as before.
+- **Heights** are measured, so options may wrap and differ in height. There is no height prop.
+- **Both packages** export the part. The themed one has the styling of other options.
+
+The part follows the [shared contract for long lists](../plans/shared-row-virtualization.md#shared-contract).
+What it decides or narrows:
+
+| Subject            | Rule                                                                                                                                                                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keys               | The [keyboard table](#keyboard) applies to the whole list. `End`, a first `ArrowUp` and wrapping reach options that are not mounted, in one key press.                                                                              |
+| Highlight          | The highlighted option stays mounted when it is scrolled away, so `aria-activedescendant` always names an element. The next arrow key starts from it and scrolls back.                                                              |
+| Typing             | When the items change after the search text did, the list goes to its start. If the highlighted option is still in the list, the list scrolls to show it instead, because `Enter` would choose it.                                  |
+| Other changes      | Items added, removed or moved without typing leave the first visible option where it is, within 1px. Appending a page never moves the list.                                                                                         |
+| Removed highlight  | If the highlighted option leaves the items or becomes disabled, the highlight is cleared, as today. This narrows the shared contract, which moves to a neighbor: here `Enter` would then choose something the person did not pick.  |
+| Position and count | While the list has such a part, every option in it carries `aria-posinset` and `aria-setsize` for the whole list, ordinary options too.                                                                                             |
+| Announcement       | The number of results counts all enabled items.                                                                                                                                                                                     |
+| Empty list         | The listbox role and `GhostComboboxEmpty` follow the items, not the mounted options.                                                                                                                                                |
+| Chosen labels      | The input shows the label of a chosen value whose option was never mounted. After the item leaves `items`, the label is kept, as under [Option removal](#option-removal).                                                           |
+| Closed list        | Nothing of it is mounted. The props are still read, so labels work.                                                                                                                                                                 |
+| Width              | In the themed list, a list with this part is as wide as its input, and long labels wrap. Otherwise the width would jump while scrolling, since a list is as wide as its longest mounted option. An app can set another fixed width. |
+| Scrolling          | The part uses its closest scrolling ancestor, which the themed list has. Without one it mounts every item and warns in development. A headless list needs a limited height and `overflow: auto`.                                    |
+| Duplicate values   | A development warning names the first one. The behavior is undefined, as with duplicate options today.                                                                                                                              |
+
+**The `virtualized` prop** still does nothing. It is marked deprecated, and its description
+names the new part. It is removed no earlier than 1.0.
+
+This replaces the `virtualized` row of the [root props](#ghostcombobox-root), the section
+[Virtualization](#virtualization), "the component does not read arbitrary object arrays" for
+this part only, and the last bullet but one of [Not added](#combobox-not-added). The capped
+list stays documented, for lists where a server sends only the first matches.
+
+### What was checked {#long-lists-prototype}
+
+A prototype that was not kept in the repository ran in Chromium with 10,000 options of mixed height,
+one in ten disabled, next to an ordinary option and a second group:
+
+| Step                                             | Result                                                                              |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Open                                             | 24 options in the DOM, all lists together                                           |
+| `ArrowUp` from the first option                  | The last of 10,003, position 10003, visible, within 50 ms                           |
+| Two items added at the start while at the end    | The same option stays first, and positions move by two                              |
+| Typing "item 99" with an option highlighted      | The option stayed highlighted, out of sight. The rule for typing above answers this |
+| Scrolling a list with labels of different length | The width went from 480px to 499px. The width rule above answers this               |
+
+Not checked: Firefox, WebKit, touch scrolling and screen readers.
+
+**Cost.** Measured with the same prototype: `GhostCombobox` grows by about 0.3 kB
+compressed, from 4.85 kB to 5.14 kB. An app that uses the part adds about 2.7 kB for it,
+besides the option it already has. The limits of `GhostCombobox` go up by at most 0.4 kB in
+each package. If the build needs more, it stops and asks.
+
+### Not included {#long-lists-not-included}
+
+- **Loading more while scrolling, and a total from a server.** The app can append to `items`.
+  An event for reaching the end needs its own contract. Typing narrows a list faster.
+- **Select, listbox, mention and command palette.** They get no such part here. A list too long
+  to mount is a list to search, and that is this component.
+- **Grouping inside `items`.** One part in each group does it.
+- **A public virtualizer.** The window code stays internal.
+- **Find in page.** The browser cannot find options that are not mounted. The input searches them.
+
+### Evidence {#long-lists-evidence}
+
+The build supplies the [shared cases](../plans/shared-row-virtualization.md#contract-evidence) in three engines, the shared helper and
+the unit test for the place calculation, and these:
+
+| Must hold                                                                         | Would break it                                    | Evidence                               |
+| --------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------- |
+| `End`, then `Enter`, chooses item 10,000                                          | `End` stops at the last mounted option            | Playwright, keyboard                   |
+| `ArrowDown` skips a run of 50 disabled items that are not mounted                 | The highlight stops or lands on a disabled option | Playwright, keyboard                   |
+| Order and positions are right with an ordinary option, two groups and a later one | The second group starts again at 1                | Vue test and Playwright                |
+| After typing, the highlighted option is visible or there is none                  | `Enter` chooses an option out of sight            | Playwright                             |
+| A value set at the start shows its label before the list was ever open            | An empty input                                    | Vue test                               |
+| A choice made while other results are shown keeps its label and form value        | The input goes blank when the list is filtered    | Vue test                               |
+| The announced number is the number of enabled items                               | "24 results"                                      | Vue test                               |
+| The list has one width while scrolling, and long labels wrap, at 320px too        | The list changes width under the pointer          | Playwright                             |
+| A combobox without the part renders as today and carries no position attributes   | `aria-setsize` appears on every option            | Existing tests, unchanged              |
+| The slot's `item` has the app's type                                              | `item.customer` is an error                       | Strict-template fixture, both packages |
+| Position is spoken correctly after `End` and after scrolling                      | "24 of 24"                                        | Manual: NVDA and VoiceOver             |
+
+### Compatibility {#long-lists-compatibility}
+
+Minor for `@ghostvue/vue` and `@ghostvue/themes`. New: the part, its props type and
+`GhostComboboxVirtualItem`. Comboboxes without the part keep their markup and behavior.
+The docs get an example with 10,000 options and say when to use which list.
+
+### Choices to approve {#long-lists-choices}
+
+1. Long lists are their own part that takes data. The `options` prop stays declined.
+2. After typing, the list goes to its start, or to the highlighted option if that is still there.
+3. A removed highlight is cleared, not moved to a neighbor.
+4. A themed long list is as wide as its input.
+5. `virtualized` is deprecated and removed no earlier than 1.0.
