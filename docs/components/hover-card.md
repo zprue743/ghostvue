@@ -85,7 +85,23 @@ the card at once.
 For short hints without links or buttons, share a
 [tooltip](./tooltip.md#shared) instead.
 
-## Long cards {#long-cards}
+## Turn a card off {#disabled}
+
+Set `disabled` on `GhostHoverCard` to stop the card and keep its triggers. Links
+still navigate and buttons still click, and a trigger no longer announces a popup. An
+open card closes at once, and focus inside it goes to its trigger. The rules are the
+same as for [a tooltip](./tooltip.md#disabled).
+
+## Advanced: headless composition
+
+### Basic use
+
+<GhostExample id="hover-card/basic" />
+
+Use the headless parts when your application supplies the preview surface and
+focus styling. The same delay, positioning, and dismissal behavior applies.
+
+### Long cards {#long-cards}
 
 A card with more content than fits on its side of the trigger is capped to that
 room and scrolls. While it scrolls, `Tab` from the trigger moves to the card
@@ -105,22 +121,6 @@ card that needs it, because scrolling cuts off a menu rendered inside it with
 
 A long card is a sign that a [popover](./popover.md) fits better, and what people
 need belongs on the page.
-
-## Turn a card off {#disabled}
-
-Set `disabled` on `GhostHoverCard` to stop the card and keep its triggers. Links
-still navigate and buttons still click, and a trigger no longer announces a popup. An
-open card closes at once, and focus inside it goes to its trigger. The rules are the
-same as for [a tooltip](./tooltip.md#disabled).
-
-## Advanced: headless composition
-
-### Basic use
-
-<GhostExample id="hover-card/basic" />
-
-Use the headless parts when your application supplies the preview surface and
-focus styling. The same delay, positioning, and dismissal behavior applies.
 
 ### Styling hooks
 
