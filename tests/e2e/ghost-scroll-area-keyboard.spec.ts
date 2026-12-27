@@ -38,6 +38,28 @@ async function settle(page: Page, root: Locator): Promise<number> {
   return previous
 }
 
+/**
+ * Waits until no `scroll` event has come for 300ms. An animation that goes on
+ * after a jump rests for a few frames first, which `settle` takes for its end.
+ */
+async function scrollingEnded(root: Locator): Promise<void> {
+  await root.evaluate(
+    (element) =>
+      new Promise<void>((resolve) => {
+        let timer = setTimeout(finish, 300)
+        function restart() {
+          clearTimeout(timer)
+          timer = setTimeout(finish, 300)
+        }
+        function finish() {
+          element.removeEventListener('scroll', restart)
+          resolve()
+        }
+        element.addEventListener('scroll', restart)
+      }),
+  )
+}
+
 playgroundTest.describe('GhostScrollArea keyboard', () => {
   playgroundTest(
     'the focused named root scrolls natively from every scroll key while focus stays @cross-browser',
@@ -145,15 +167,39 @@ playgroundTest.describe('GhostScrollArea keyboard', () => {
       })
       await expect(build).toBeFocused()
 
-      await root.press('Home')
-      await expect(root).toHaveAttribute('data-stuck', 'false')
-      // Firefox animates the key scroll and can undo a jump made during it.
-      await settle(page, root)
+      // Chromium and Firefox still animate the upward scroll when the jump
+      // comes. The rest of it must not undo the jump.
       const jump = preview.getByRole('button', { name: 'Jump to latest' })
-      await jump.press('Enter')
-      await expect(jump).toHaveCount(0)
-      await expect(root).toHaveAttribute('data-stuck', 'true')
-      await expect(root).toBeFocused()
+      const scrollUp = [
+        ['Home', () => root.press('Home')],
+        ['PageUp', () => root.press('PageUp')],
+        ['wheel', () => page.mouse.wheel(0, -400)],
+      ] as const
+      await root.hover()
+      for (const [name, scroll] of scrollUp) {
+        await scroll()
+        await expect(root, name).toHaveAttribute('data-stuck', 'false')
+        await jump.press('Enter')
+        await expect(jump, name).toHaveCount(0)
+        await expect(root, name).toBeFocused()
+        await scrollingEnded(root)
+        await expect(root, name).toHaveAttribute('data-stuck', 'true')
+        expect(await top(root), name).toBeGreaterThanOrEqual(
+          (await maxTop(root)) - 1,
+        )
+      }
+
+      // A new upward scroll right after a jump still releases.
+      for (const [name, scroll] of scrollUp) {
+        await root.press('Home')
+        await expect(root, name).toHaveAttribute('data-stuck', 'false')
+        await jump.press('Enter')
+        await expect(root, name).toHaveAttribute('data-stuck', 'true')
+        await scroll()
+        await expect(root, name).toHaveAttribute('data-stuck', 'false')
+        await scrollingEnded(root)
+        await expect(root, name).toHaveAttribute('data-stuck', 'false')
+      }
     },
   )
 })

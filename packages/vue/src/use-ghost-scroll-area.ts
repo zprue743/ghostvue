@@ -266,6 +266,18 @@ export function useGhostScrollArea(
   }
 
   /**
+   * ST8: the instant return somebody asked for. A key or wheel scroll that the
+   * browser still animates survives an instant write in Chromium and Firefox,
+   * and its next step would move the view up and release it again. A smooth
+   * write replaces that animation, and the instant one then ends it in place.
+   */
+  function returnToBottom(el: HTMLElement): void {
+    const target = maxScrollTop(el)
+    if (el.scrollTop !== target) writeScrollTop(el, target, 'smooth')
+    jumpToBottom(el)
+  }
+
+  /**
    * ST6: a keyboard-focused descendant that following would move entirely
    * out of the root's visible box.
    */
@@ -560,7 +572,7 @@ export function useGhostScrollArea(
       // Intermediate scroll events move down and never release (ST8).
       writeScrollTop(el, maxScrollTop(el), 'smooth')
     } else {
-      jumpToBottom(el)
+      returnToBottom(el)
     }
   }
 
@@ -740,7 +752,7 @@ export function useGhostScrollArea(
       // Setting `true` returns to the bottom instantly and resumes following;
       // `false` leaves the position where it is.
       clearHold()
-      jumpToBottom(el)
+      returnToBottom(el)
     },
     { flush: 'post' },
   )
