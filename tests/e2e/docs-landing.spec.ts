@@ -21,9 +21,6 @@ const WIDE = { width: 1600, height: 900 }
 const sectionRail = (page: Page): Locator =>
   page.getByRole('navigation', { name: 'On this page' })
 
-const sectionNumber = (page: Page): Locator =>
-  page.getByTestId('landing-section-number')
-
 const mark = (page: Page): Locator => page.locator('#hero .ghost-landing-mark')
 
 function heroAnimationNames(page: Page): Promise<string[]> {
@@ -973,36 +970,24 @@ test.describe('docs landing page', () => {
   test.describe('section rail', () => {
     test.use({ viewport: WIDE })
 
-    test('tracks the active link and split-flap number in both directions', async ({
-      page,
-    }) => {
+    test('tracks the active link in both directions', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await withLanding(page, async () => {
         const rail = sectionRail(page)
-        const number = sectionNumber(page)
         const overview = rail.getByRole('link', { name: 'Overview' })
         await expect(rail.getByRole('link')).toHaveCount(sectionIds.length)
-        await expect(number).toBeInViewport()
         await overview.focus()
 
-        for (const [id, name, position] of [
-          ['hero', 'Overview', '01'],
-          ['theming', 'Theming', '04'],
-          ['get-started', 'Get started', '07'],
-          ['progression', 'Escape hatches', '03'],
+        for (const [id, name] of [
+          ['hero', 'Overview'],
+          ['theming', 'Theming'],
+          ['get-started', 'Get started'],
+          ['progression', 'Escape hatches'],
         ] as const) {
           await scrollSection(page, id, 'start')
           const activeLink = rail.getByRole('link', { name })
           await expect(activeLink).toHaveAttribute('aria-current', 'location')
           await expect(rail.locator('[aria-current="location"]')).toHaveCount(1)
-          await expect(number).toHaveAttribute('data-value', position)
-          await expect(number).not.toHaveAttribute('data-flip')
-          const digits = await number
-            .locator(
-              '.ghost-landing-number__half--top .ghost-landing-number__glyph',
-            )
-            .allTextContents()
-          expect(digits.join('')).toBe(position)
         }
 
         await expect(overview).toBeFocused()
@@ -1041,7 +1026,6 @@ test.describe('docs landing page', () => {
         await expect.poll(top).toBeGreaterThan(first + 1)
         expect(await top()).toBeLessThan(nextCenter)
         await expect(overview).toHaveAttribute('aria-current', 'location')
-        await expect(sectionNumber(page)).toHaveAttribute('data-value', '01')
       })
     })
 
@@ -1112,33 +1096,6 @@ test.describe('docs landing page', () => {
         })
       })
     }
-
-    test('the changed counter digit flips forward and backward', async ({
-      page,
-    }) => {
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await withLanding(page, async () => {
-        const number = sectionNumber(page)
-        const flaps = number.locator('.ghost-landing-number__flap')
-        // Hold the two faces long enough to observe the direction on a slow run.
-        await page.addStyleTag({
-          content:
-            '.ghost-landing-number__flap { animation-play-state: paused !important; }',
-        })
-        await scrollSection(page, 'layers', 'start')
-        await expect(number).toHaveAttribute('data-flip', 'forward')
-        await expect(flaps).toHaveCount(2)
-        await number.evaluate((element) => {
-          for (const animation of element.getAnimations({ subtree: true })) {
-            animation.finish()
-          }
-        })
-        await expect(number).not.toHaveAttribute('data-flip')
-        await scrollSection(page, 'hero', 'start')
-        await expect(number).toHaveAttribute('data-flip', 'backward')
-        await expect(flaps).toHaveCount(2)
-      })
-    })
 
     test('keyboard navigation focuses the section and replays the hero on Overview', async ({
       page,
@@ -1350,12 +1307,6 @@ test.describe('docs landing page', () => {
         await theming.click()
         expect(await click.jsonValue()).toEqual({ landed: true })
         await expect(theming).toHaveAttribute('aria-current', 'location')
-        const number = sectionNumber(page)
-        await expect(number).toHaveAttribute('data-value', '04')
-        await expect(number).not.toHaveAttribute('data-flip')
-        await expect(number.locator('.ghost-landing-number__flap')).toHaveCount(
-          0,
-        )
         await expect(
           rail.locator('.ghost-landing-rail__traveller'),
         ).toBeHidden()
@@ -1457,48 +1408,27 @@ test.describe('docs landing page', () => {
     })
 
     for (const width of [390, 852, DESKTOP.width]) {
-      test(`rail and number stay in the right gutter at ${String(width)}px`, async ({
+      test(`rail stays in the right gutter at ${String(width)}px`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height: 800 })
         await page.emulateMedia({ reducedMotion: 'no-preference' })
         await withLanding(page, async () => {
           const rail = sectionRail(page)
-          const number = sectionNumber(page)
           await expect(rail).toHaveCSS('position', 'fixed')
           await expect(
             rail.locator('.ghost-landing-rail__ghost'),
           ).toBeInViewport()
-          await expect(number).toBeInViewport()
-          await expect(number).toHaveCSS('position', 'fixed')
-          await expect(number).toHaveCSS('pointer-events', 'none')
-          await expect(
-            page.locator('.ghost-landing-number-layer'),
-          ).toHaveAttribute('aria-hidden', 'true')
-          const [railBox, numberBox] = await Promise.all([
-            rail.boundingBox(),
-            number.boundingBox(),
-          ])
-          if (!railBox || !numberBox)
-            throw new Error('Expected a visible rail and number')
+          const railBox = await rail.boundingBox()
+          if (!railBox) throw new Error('Expected a visible rail')
           expect(railBox.x).toBeGreaterThan(width * 0.75)
           expect(railBox.x + railBox.width).toBeLessThanOrEqual(width)
           expect(railBox.width).toBeLessThan(100)
-          expect(numberBox.x + numberBox.width / 2).toBeGreaterThan(width / 2)
-          expect(numberBox.y).toBeGreaterThan(0)
-          expect(numberBox.y).toBeLessThan(railBox.y)
-          expect(numberBox.height).toBeGreaterThanOrEqual(24)
-          expect(
-            await number.evaluate((element) =>
-              Number(getComputedStyle(element).opacity),
-            ),
-          ).toBeGreaterThan(0)
 
           const theming = rail.getByRole('link', { name: 'Theming' })
           await theming.click()
           await expect(page.locator('#theming')).toBeFocused()
           await expect(theming).toHaveAttribute('aria-current', 'location')
-          await expect(number).toHaveAttribute('data-value', '04')
           expect(await rail.boundingBox()).toEqual(railBox)
           const overflow = await page.evaluate(
             () =>
@@ -1602,7 +1532,7 @@ test.describe('docs landing page', () => {
             // The artwork, current position, and component demos own their
             // motion. Everything else must stay readable while scrolling.
             return !target?.closest(
-              '.ghost-landing-mark, .ghost-example__preview, .ghost-landing-rail, .ghost-landing-number-layer',
+              '.ghost-landing-mark, .ghost-example__preview, .ghost-landing-rail',
             )
           })
           .map((animation) =>
