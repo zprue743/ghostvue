@@ -60,6 +60,10 @@ unresolvedQuestions: []
 > progress and baseline are implemented. See
 > [0.9.0 additions](#gantt-additions).
 
+> **Additions (proposed for 0.10.0, not approved):** drawing links and first
+> dates, application columns, long charts, and functions for slack, cascades and
+> roll-ups. See [0.10.0 additions](#gantt-additions-0-10).
+
 ## Purpose and user problems
 
 A planner needs to see which tasks overlap, what blocks a milestone, and what
@@ -2160,3 +2164,333 @@ others for this component. None is recorded.
    holidays and exceptions. `GhostCalendar` asks for unavailable dates in the same way.
 5. **D13: Details go into the row's description** and not its name, which people hear
    on every arrow key.
+
+## 0.10.0 additions (proposed) {#gantt-additions-0-10}
+
+> [!IMPORTANT]
+> **Proposed for 0.10.0. Not approved and not built.** Until @zprue743 approves
+> it, the text above describes the component. Where this section differs from the
+> [non-goals](#non-goals), [D8 or D9](#gantt-decisions) or the
+> [0.9.0 answers](#gantt-additions-answers), it proposes a change.
+
+The chart still draws the schedule that the application supplies. This section adds
+gestures that ask for a change, columns that the application fills, and long charts. The
+calculations that people expect from a planning tool become plain functions outside the chart.
+
+### Answers {#gantt-additions-0-10-answers}
+
+| Capability                                     | Proposal                                                                                                                                                                                                                   |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creating dependency links on the chart         | **Add** [`startDependency`](#gantt-additions-0-10-links).                                                                                                                                                                  |
+| Dragging an unscheduled task onto the timeline | **Add** [drawing its dates](#gantt-additions-0-10-unscheduled) in its empty row. No new prop.                                                                                                                              |
+| Custom columns                                 | **Add** [`columns`](#gantt-additions-0-10-columns) and a `cell` slot.                                                                                                                                                      |
+| Resizable split between list and timeline      | **Left out.** List and timeline are one scroll surface, which keeps the rows aligned. `--ghost-gantt-task-width` already sets the width, and an application can bind its own control to it.                                |
+| Critical path and slack                        | **Add a function** in [`@ghostvue/core/gantt`](#gantt-additions-0-10-functions). Nothing in the chart.                                                                                                                     |
+| Schedule cascades and parent roll-ups          | **Add two functions** [there](#gantt-additions-0-10-functions). The preview before saving is an example with today's `baseline`.                                                                                           |
+| Resource allocations and conflicts             | **An example is enough.** Each person is a parent row with their tasks below it, and the application adds an "Overloaded" row for each period. Capacity rules, such as part-time weeks, are different in each application. |
+| Thousands of rows                              | **Add** a [separate composable](#gantt-additions-0-10-rows), by the [shared contract for long lists](/plans/shared-row-virtualization#shared-contract).                                                                    |
+
+### API {#gantt-additions-0-10-api}
+
+In `@ghostvue/vue`:
+
+```ts
+/** A link that was drawn. The application gives it an ID. */
+export interface GanttDependencyDraft {
+  /** The task whose handle was pressed. */
+  readonly predecessorId: GanttTaskId
+  readonly successorId: GanttTaskId
+  readonly type: GanttDependencyType
+}
+
+/** A column that the application fills, such as Owner. */
+export interface GanttColumn {
+  /** Unique, and not `dependencies`. */
+  readonly id: string
+  /** Column header. Plain text. */
+  readonly header: string
+  /** The cell's text. An empty string is an empty cell. */
+  readonly text: (task: GanttTask) => string
+}
+
+export interface GanttCellSlotProps extends GanttTaskSlotProps {
+  readonly column: GanttColumn
+}
+
+export interface GanttRowWindowOptions {
+  /** Rows mounted past each edge of the visible ones. A whole number of at least 1. @default 5 */
+  overscan?: MaybeRefOrGetter<number>
+  /** Rows in the server's HTML. @default 20 */
+  initialRowCount?: number
+}
+
+/** The returned value is only for the `rowWindow` prop. */
+export function useGhostGanttRowWindow(
+  options?: GanttRowWindowOptions,
+): GanttRowWindow
+```
+
+| Prop              | Type                                         | Default            | Contract                                                |
+| ----------------- | -------------------------------------------- | ------------------ | ------------------------------------------------------- |
+| `startDependency` | `(link: GanttDependencyDraft) => void`       | `undefined`        | Turns on link handles. Called once for each link drawn. |
+| `columns`         | `readonly ('dependencies' \| GanttColumn)[]` | `['dependencies']` | The columns after Task and Dates, in order.             |
+| `rowWindow`       | `GanttRowWindow`                             | `undefined`        | Mounts only the rows near the visible ones.             |
+
+| Slot   | Props                | Contract                                                                                                         |
+| ------ | -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `cell` | `GanttCellSlotProps` | Content of a cell of an application column. Default: `column.text(task)`. It must not contain focusable content. |
+
+In `@ghostvue/core/gantt`, without Vue: the three
+[functions](#gantt-additions-0-10-functions) and their types.
+
+### Drawing a link {#gantt-additions-0-10-links}
+
+**User task.** A planner drags from the end of Design to Build to say that Build waits for it.
+
+- **Handles.** With `startDependency`, every visible task with dates has two handles outside its bar, parts `link-start` and
+  `link-finish`, beyond the [edge targets](#rendering-and-customization) of a narrow one. A milestone has them beside its marker. An end that `range` cuts off has none. They
+  are `aria-hidden`. The recipe shows them on hover, on the focused row, and always with a coarse
+  pointer, at 24 pixels. Links can be drawn from read-only tasks too, because a link does not
+  move a date by itself. They work at every [time scale](#gantt-additions-scale).
+- **Gesture.** The touch hold, page scrolling and cancellation are those of
+  [the other gestures](#gantt-gestures). 4 pixels in any direction activate it. Auto-scroll also works at the top and bottom edge. A dashed line, part
+  `link-preview`, follows the pointer.
+- **Target.** Any other row with dates. The end of its bar that is nearer to the pointer
+  counts: its start or its finish. The row has `data-link-target="start"` or
+  `"finish"`. For a milestone it is always the start.
+- **Which comes first.** The pressed task is always the predecessor. Its handle and the target's end
+  give the type: finish handle and start half is `finish-to-start`.
+- **Release** on a target calls `startDependency` once. Anywhere else it does nothing. The chart
+  keeps no memory of the link. The application adds it to `dependencies`, or says why not with
+  `announce()`. Links that exist already and circles are its checks.
+- **Focus** goes to the pressed row, as with the other gestures.
+- **Changes.** When one of the two tasks is removed, hidden or loses its dates, or `timeScale`
+  or `range` changes, the gesture ends without a call or an announcement.
+- **Keyboard and screen readers.** As for drawing in the
+  [scheduler](/specs/scheduler#scheduler-additions-create), an application that supplies
+  `startDependency` **must** also have a form that adds a link: two selects for the tasks and one for the
+  type. The guide's example has it, and removing a link too.
+
+### Drawing dates for an unscheduled task {#gantt-additions-0-10-unscheduled}
+
+**User task.** A planner gives Docs its first dates by dragging over June 14 to 16 in its row.
+
+- **Where.** The timeline cell of an editable task without dates, in the `day` and `week` scales. In the
+  wider scales a day is too narrow, as for bars.
+- **Gesture.** A press and 4 pixels sideways, or the touch hold. A click or tap does nothing. The
+  span runs from the day of the press to the day under the pointer, in either direction, inside `range`.
+- **Preview.** The bar and the Dates cell show the span, with `data-state="previewing"`, as in a move.
+- **Release** emits the `edit-request` that **Edit dates** emits today: intent `schedule` with a
+  span. So an application handles it already, and there is no prop. A milestone is not
+  drawn, because the editor does not offer one here either.
+- **Cancellation** leaves the task without dates. A change to its dates or its removal follows the
+  [rules for a move](#gantt-gestures).
+- **Keyboard:** **Edit dates**, as today.
+
+### Columns {#gantt-additions-0-10-columns}
+
+**User task.** A planner reads the owner and status of each task beside its dates.
+
+- Task and Dates always come first. Task names the row, and Dates holds the only visible
+  **Edit dates** button. `columns` gives the rest. `[]` hides Dependencies from view.
+- **Dependencies left out** stays in the accessibility tree, visually hidden, because it describes
+  the row and the connectors are only drawn. A narrow layout does the same today.
+- Each application column is a `columnheader` and a `gridcell`, read with the usual table commands.
+  It is not in the row's name or description, which people hear on every arrow key.
+- `data-column-id` is on header and cells. The recipe gives each `8rem`, from
+  `--ghost-gantt-column-width`, cuts long text off, and hides them visually in the narrow layout.
+  The connectors, the today line and the [print geometry](#gantt-print-block) use the sum of the widths.
+- A duplicate ID or `dependencies` as an ID is left out with a warning.
+- Editing in a cell, sorting and resizing are left out. Editing belongs in the application's form or in
+  [`GhostDataGrid`](/specs/data-grid).
+
+### Slack, cascades and roll-ups {#gantt-additions-0-10-functions}
+
+**User task.** Design will finish two working days late. The planner sees what else moves
+before saving, and which tasks have room.
+
+```ts
+export interface GanttPlanOptions {
+  /** The function that the chart takes. Without it every day is worked. */
+  readonly isNonWorkingDay?: (date: CalendarDate) => boolean
+}
+
+export interface GanttScheduleChange {
+  readonly taskId: GanttTaskId
+  readonly schedule: GanttScheduledDates
+}
+
+/** A link that was not counted. */
+export interface GanttPlanProblem {
+  readonly dependencyId: string
+  readonly reason: 'cycle' | 'missing-task' | 'unscheduled' | 'parent-link'
+}
+
+/** Moves successors later until no link is broken. Never moves a task earlier. */
+export function pushGanttSuccessors(
+  tasks: readonly GanttTask[],
+  dependencies: readonly GanttDependency[],
+  options?: GanttPlanOptions & {
+    /** Look only at successors of these tasks, and at theirs. Omit for all tasks. */
+    readonly from?: readonly GanttTaskId[]
+  },
+): {
+  readonly changes: readonly GanttScheduleChange[]
+  readonly problems: readonly GanttPlanProblem[]
+}
+
+/** The span of each parent, from the earliest start to the latest finish below it. Only those that differ. */
+export function rollUpGanttParents(
+  tasks: readonly GanttTask[],
+): readonly GanttScheduleChange[]
+
+/** Working days that each task can slip. 0 or less is critical. */
+export function findGanttSlack(
+  tasks: readonly GanttTask[],
+  dependencies: readonly GanttDependency[],
+  options?: GanttPlanOptions & {
+    /** The date to keep. Default: the latest finish of all tasks. */
+    readonly finish?: CalendarDate
+  },
+): {
+  readonly slack: ReadonlyMap<GanttTaskId, number>
+  readonly problems: readonly GanttPlanProblem[]
+}
+```
+
+- **What a link asks,** with `lag` as [`lagDays`](#gantt-additions-dependencies) in calendar days:
+
+  | Type               | The successor's                                             |
+  | ------------------ | ----------------------------------------------------------- |
+  | `finish-to-start`  | start is on or after the predecessor's finish + 1 day + lag |
+  | `start-to-start`   | start is on or after the predecessor's start + lag          |
+  | `finish-to-finish` | finish is on or after the predecessor's finish + lag        |
+  | `start-to-finish`  | finish is on or after the predecessor's start + lag         |
+
+- **A pushed task** starts on the first working day that keeps all its links, and keeps its number
+  of working days. A task whose links hold does not move, also when it starts on a day off. One with no
+  working day keeps its calendar length.
+- **Slack** counts from the task's finish to the latest finish that keeps `finish` and the current
+  length of all tasks after it. It is negative when the dates already break a link.
+- **Parents.** Only tasks without children move or have slack. A link from a parent uses the
+  dates of the tasks below it, whatever the parent's own say. `finish-to-start` works
+  both from and to a parent, `start-to-start` to one and `finish-to-finish` from one. The others
+  have no single answer and are reported as `parent-link`.
+- **Circles.** Tasks in a circle, and those after one, do not move and have no slack in the map, like tasks
+  without dates. Each link that was not counted is in `problems`, so the application can say that the result is
+  not complete.
+- **Pure.** They read and never change their input. Read-only tasks are not special: the
+  application sees every change and can refuse the edit.
+- **Not a scheduling engine.** No resources, no pulling tasks earlier, no fixed dates, no calendar for
+  each person, no hours. An application or server with its own rules keeps using them.
+- **Shown with today's API.** Critical tasks get `taskAttrs` and the word "Critical" in the `task`
+  slot. For a preview the application renders the proposed dates with the accepted ones as `baseline`, and its
+  own Accept and Cancel buttons, and says the number of changes with `announce()`. Accepting saves
+  all of them at once.
+
+### Long charts {#gantt-additions-0-10-rows}
+
+**User task.** A planner scrolls through a plan with 5,000 tasks with the same keys as in a short one.
+
+```vue
+<script setup lang="ts">
+const rowWindow = useGhostGanttRowWindow()
+</script>
+
+<template>
+  <GhostGantt :row-window="rowWindow" … />
+</template>
+```
+
+- **It follows all nine rules** of the [shared contract](/plans/shared-row-virtualization#contract-rules)
+  with the window code of the data table. The item is a visible row, and the active row is the pinned one.
+- **Expanding, collapsing and filtering keep the place** (rule 6). Collapse and removal keep the chart's own
+  [focus order](#gantt-focus-recovery) (rule 7).
+- **Rows have one height,** as today, read from the first mounted row. So there is no height option.
+- **`aria-setsize` and `aria-posinset`** count siblings in the data, as today. The treegrid gets `aria-rowcount`
+  and the rows `aria-rowindex` when a window is used.
+- **Descriptions name tasks that are not mounted.** A connector is drawn when its line crosses the
+  mounted rows, also when neither end is mounted.
+- **`focusTask`** reaches every row that is not collapsed. A row that is dragged or edited stays
+  mounted until that ends.
+- **Lost:** finding text in the page and [printing](#gantt-print-amendment) reach only mounted rows. The guide
+  says so first, and leaves the window out of the chart that it prints.
+- **A composable and not a boolean,** as proposed for the
+  [data grid](/specs/data-grid) in this release, so that charts without it do not
+  carry the window code.
+
+### Traces {#gantt-additions-0-10-traces}
+
+1. **Link.** In the [worked fixture](#gantt-fixture) the planner drags from Design's finish handle to the left half of
+   Review's bar. `startDependency` gets
+   `{ predecessorId: 'design', successorId: 'review', type: 'finish-to-start' }`. The application
+   adds the link. Review's row says "After Design finishes (finish-to-start)". Focus is on Design's row.
+2. **First dates.** Docs is dragged from June 16 back to June 14. The chart emits `{ taskId: 'docs', intent: 'schedule', proposed: { kind: 'span', start: 2027-06-14, finish: 2027-06-16 } }`.
+3. **Cascade.** For this trace weekends are off, and the plan in June 2027 is as below. Links are
+   `finish-to-start`: Design to Build and to Docs, Build to Review, Review and Docs to Launch.
+
+   | Task   | Accepted | Slack | Design finishes June 7 | After the push |
+   | ------ | -------- | ----- | ---------------------- | -------------- |
+   | Design | 1 to 3   | 0     | 1 to 7                 | 1 to 7         |
+   | Build  | 4 to 9   | 0     |                        | 8 to 11        |
+   | Docs   | 4 to 7   | 3     |                        | 8 to 9         |
+   | Review | 10       | 0     |                        | 14             |
+   | Launch | 11       | 0     |                        | 15             |
+
+   Resizing Design emits one request. The application calls `pushGanttSuccessors` with that
+   date and `from: ['design']`, gets four changes, and shows them over the baseline. On
+   Accept it saves five tasks. On Cancel it renders the accepted plan again.
+
+4. **Long.** In 5,000 tasks `End` is pressed once. The last row is mounted, visible and focused, and says its
+   position. `Home` goes back, and the first row is the only Tab stop.
+
+### Guardrails {#gantt-additions-0-10-guardrails}
+
+Each line is a test the build must bring.
+
+| Invariant                                                             | A violation                                        | Evidence                                                                                               |
+| --------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Without the new props, markup and text do not change                  | Handles or `aria-rowcount` in every chart          | Unit: the existing fixtures before and after                                                           |
+| A handle never moves or resizes a bar, and an edge never draws a link | Both start on a one-day bar                        | Browser: mouse and touch on one-day bars and milestones, each scale, RTL                               |
+| The link's type matches the two ends that were used                   | A drop on the right half says `finish-to-start`    | Unit for all four types; browser: LTR and RTL                                                          |
+| A canceled gesture calls nothing and leaves nothing                   | The dashed line stays                              | Browser: each cancellation, and either task removed                                                    |
+| Everything drawn can be done by keyboard in the example               | No form for a link                                 | Browser: the example's form by keyboard                                                                |
+| Drawn dates and **Edit dates** emit equal requests                    | A drag to the left has its finish before its start | Browser: both directions, both ends of `range`                                                         |
+| A tap or swipe on an empty row emits nothing                          | Scrolling on a phone schedules a task              | Browser: touch                                                                                         |
+| Connectors meet their bars with any columns                           | Lines are off by the width of a column             | Browser: none, one and three columns, narrow, in print                                                 |
+| A hidden Dependencies column still describes the row                  | A screen reader no longer hears what blocks a task | Unit: `aria-describedby`; axe                                                                          |
+| After a push no counted link is broken and no task is earlier         | A lead pulls a task back                           | Unit: random plans with all types, lag, days off and parents; a second push changes nothing            |
+| Slack is exact                                                        | A task slips by its slack and the last date moves  | Unit: random plans, slipping each task by its slack and by one day more                                |
+| Circles end and are reported                                          | The page hangs                                     | Unit: circles of one, two and three, and through a parent                                              |
+| The window follows the shared contract                                | Focus falls to the page                            | The [shared cases](/plans/shared-row-virtualization#contract-evidence) in three engines, with collapse |
+| Charts without a window do not carry its code                         | The size of `GhostGantt` grows by 2 kB             | Its size budget                                                                                        |
+
+Manual screen reader checks of the added columns and of a long chart are planned. None is recorded.
+
+**Tried so far,** in throwaway code: push and slack on 20,000 random plans with all four types, lag, lead
+and weekends. No link stayed broken, no task moved earlier, and every slack was exact. Parents,
+the gestures and a long chart with real connectors were not tried.
+
+### Compatibility and size {#gantt-additions-0-10-compatibility}
+
+- Everything is optional. One behavior is new without a prop: dragging in the empty row of an editable
+  unscheduled task. Its request exists today. The Changeset says so.
+- **Size.** `GhostGantt` measures 45.9 kB of its 46.0 kB budget. Estimates, compressed: links 1.5 to 2 kB, columns about 0.8 kB,
+  unscheduled tasks 0.5 to 0.8 kB and the hooks for the window about 0.3 kB, so about 3 to 4 kB or 7 to 9% together, and
+  about 0.4 kB in the recipe. Separate imports: the window about 2.5 kB, and the functions about 2 kB in
+  `@ghostvue/core/gantt`. A build that needs more stops and asks.
+- **Build order.** The functions with the examples for cascades, critical path and resources, then columns, then unscheduled tasks, then links, and
+  the window last. It uses the code that the first long list of this release adds.
+
+### Decisions for review {#gantt-additions-0-10-decisions}
+
+1. **D14: Calculations are functions outside the chart.** The chart still calculates no schedule
+   ([D9](#gantt-additions-decisions)). Alternative: leave them out, and each application writes its own calendar arithmetic.
+2. **D15: Push only later.** Alternative: also close gaps, which moves tasks that someone placed on purpose.
+3. **D16: The pressed task is the predecessor.** Alternative: work out the order from the two ends, so
+   that dragging from a start back to a finish also makes `finish-to-start`. It is shorter for one case and
+   leaves no way to draw `start-to-finish`.
+4. **D17: Drawing first dates needs no prop.** Alternative: an opt-in, although the application already accepts the same request.
+5. **D18: Dates cannot be left out or moved.** Alternative: any order, with a second place for
+   the **Edit dates** button.
+6. **D19: The row window is a separate import.** Alternative: a boolean, which adds its code to every chart.

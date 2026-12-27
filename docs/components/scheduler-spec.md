@@ -73,6 +73,10 @@ unresolvedQuestions: []
 > drawing a span for a new event. See
 > [0.9.0 additions](#scheduler-additions).
 
+> **Additions (proposed for 0.10.0, not approved):** day columns, resource
+> columns, all-day events, and an outcome for a request that the user gave up. See
+> [0.10.0 additions](#scheduler-additions-0-10).
+
 ## Purpose and user problems
 
 A planner needs to see when appointments happen, which ones overlap, and what
@@ -3631,3 +3635,368 @@ None is recorded.
    cells ([S9](#scheduler-decisions)).
 6. **S22: Shading is a list of labeled intervals.** Alternative: opening hours for each
    weekday, which needs a rule for holidays, clock changes and a second zone.
+
+## 0.10.0 additions (proposed) {#scheduler-additions-0-10}
+
+> [!IMPORTANT]
+> **Proposed for 0.10.0. Not approved and not built.** Until @zprue743 approves
+> it, the text above describes the component. Where this section differs from the
+> [non-goals](#non-goals), [S2](#scheduler-decisions), S9 or the
+> [0.9.0 answers](#scheduler-additions-answers), it proposes a change.
+
+People who plan a week or several rooms compare columns. This section adds columns for
+days and for resources to the timeline that exists, and answers the other ideas that
+0.9.0 left for later.
+
+### Answers {#scheduler-additions-0-10-answers}
+
+| Capability                          | Proposal                                                                                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Day and week columns                | **Add** the view [`days`](#scheduler-additions-0-10-days).                                                                                                                      |
+| Resource columns                    | **Add** [`resources`](#scheduler-additions-0-10-resources), and moving between them with `reassignable`.                                                                        |
+| All-day and multi-day banners       | **Add** the read-only [`allDayEvents`](#scheduler-additions-0-10-all-day).                                                                                                      |
+| "This one or all" for a series      | **Add** one outcome, [`canceled`](#scheduler-additions-0-10-series). The question itself is the application's dialog, shown in an example.                                      |
+| Month grid                          | **An example is enough.** `GhostCalendar` with titles in its [`cell` slot](/specs/calendar) and the agenda of the chosen day below ([why](#scheduler-additions-0-10-examples)). |
+| Recurrence rules                    | **An example is enough** for a weekly appointment. Full rules stay with the application's server ([why](#scheduler-additions-0-10-examples)).                                   |
+| Days and resources at the same time | **Left out.** Five days with six rooms are 30 columns. The application shows one day with rooms, or a week with the room as text.                                               |
+| Horizontal resource rows            | **Left out.** That is a second axis direction with its own drag, text and print rules.                                                                                          |
+| Resource groups, shared events      | **Left out.** An event is in one resource. An application with a meeting in two rooms supplies two events and changes both when it accepts a request.                           |
+| Dragging all-day events             | **Left out.** They have dates and no instants, so every request would need a second shape. The application's own form changes them.                                             |
+
+### API {#scheduler-additions-0-10-api}
+
+```ts
+/** `days` is new. */
+export type SchedulerView = 'timeline' | 'days' | 'agenda'
+
+export type SchedulerResourceId = string
+
+/** A room, person or machine. */
+export interface SchedulerResource {
+  readonly id: SchedulerResourceId
+  /** Plain text, such as "Room A". */
+  readonly title: string
+}
+
+/** An event with dates and no times. Display only. */
+export interface SchedulerAllDayEvent {
+  /** Unique among the all-day events. */
+  readonly id: string
+  readonly title: string
+  /** Both dates are included. They do not depend on the time zone. */
+  readonly start: CalendarDate
+  readonly end: CalendarDate
+}
+
+export interface SchedulerRequest {
+  // … existing members …
+  /** Present when `resources` is supplied. Equal IDs mean that it does not change. */
+  readonly resource?: {
+    readonly original: SchedulerResourceId
+    readonly proposed: SchedulerResourceId
+  }
+}
+
+export type SchedulerOutcome =
+  // … existing members …
+  /** The user gave up in a dialog of the application. Nothing is announced. */
+  { readonly status: 'canceled' }
+
+/** Where a span was drawn. */
+export interface SchedulerCreateContext {
+  /** Set when it was drawn in a resource column. */
+  readonly resourceId?: SchedulerResourceId
+}
+
+/** The type of `selectedInterval`. `SchedulerShadedInterval` gets the same member. */
+export interface SchedulerSelectedInterval extends SchedulerInterval {
+  /** Only this resource's column shows it. Without it, every column does. */
+  readonly resourceId?: SchedulerResourceId
+}
+
+export interface SchedulerEventSlotProps {
+  // … existing members …
+  readonly resource: SchedulerResource | undefined
+}
+
+export interface SchedulerMessages {
+  // … existing members …
+  /** Heading of a day column. Visual only. "Tue, Jun 8" */
+  dayHeading: (date: CalendarDate, format: SchedulerFormat) => string
+  /** Timeline column header and label of the editor field. "Resource" */
+  columnResource: string
+  /** Accepted, with another resource. "Workshop moved to Room B, 9:00 AM to 10:00 AM. Overlaps Standup." */
+  reassigned: (
+    event: SchedulerEvent,
+    resource: SchedulerResource,
+    overlaps: readonly string[],
+    format: SchedulerFormat,
+  ) => string
+  /** Another cause changed the resource. "Workshop changed to Room B, 9:00 AM to 10:00 AM." */
+  reassignedElsewhere: (
+    event: SchedulerEvent,
+    resource: SchedulerResource,
+    format: SchedulerFormat,
+  ) => string
+  /** Name of the list of all-day events. "All-day events" */
+  allDayEvents: string
+  /** Dates of one. "Tuesday, June 8 to Thursday, June 10" */
+  allDayDates: (event: SchedulerAllDayEvent, format: SchedulerFormat) => string
+}
+```
+
+`selectedInterval` and `shadedInterval` in `SchedulerMessages` get the resource as a third,
+optional argument. Their defaults add it: "Closed, Room B, Tuesday, June 8 at 6:00 PM to …".
+
+| Prop            | Type                                                  | Default     | Contract                                                                                                         |
+| --------------- | ----------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| `resources`     | `readonly SchedulerResource[]`                        | `undefined` | The resources, in column order. Turns the resource into a column in `timeline` and into text in the other views. |
+| `eventResource` | `(event: TEvent) => SchedulerResourceId \| undefined` | `undefined` | The resource of an event. Synchronous, without side effects. Required with `resources`.                          |
+| `reassignable`  | `boolean \| ((event: TEvent) => boolean)`             | `false`     | Which editable events can also change their resource.                                                            |
+| `allDayEvents`  | `readonly SchedulerAllDayEvent[]`                     | `[]`        | Events with dates and no times.                                                                                  |
+| `startCreate`   | `(interval, context: SchedulerCreateContext) => void` | `undefined` | The existing prop with a second argument. A function that takes one still fits.                                  |
+
+| Slot          | Props                             | Contract                                                                                         |
+| ------------- | --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `allDayEvent` | `{ event: SchedulerAllDayEvent }` | The title of an all-day event. Default: `event.title`. It may hold the application's own button. |
+
+### Day columns {#scheduler-additions-0-10-days}
+
+**User task.** A planner sees a work week side by side and moves an appointment from
+Tuesday to Thursday at the same time of day.
+
+- **One column for each local date** that `range` touches, in the display zone. The
+  application chooses a day, a work week or a week by setting `range`. There is no
+  setting for the first day of the week.
+- **One shared time axis.** It holds every clock time that at least one shown day has, in
+  order. So 9:00 AM is at one height in every column, and an hour has one height.
+  This answers the objection in [S2](#scheduler-decisions):
+  - In a day whose clocks skip an hour, that hour is empty and hatched, with the
+    [clock-change marker](#scheduler-semantics) on it. When every shown day skips it,
+    the axis leaves it out.
+  - A repeated hour adds a second one to the axis. The other days have it hatched.
+  - A part `missing-time` draws the hatch. It is `aria-hidden`.
+- **An event's block** runs from its start to its end on that axis. One that crosses a
+  hatched hour is drawn over it, so its block is taller than its duration. The text gives
+  the true duration, with offsets, as today.
+- **An event over midnight is still one row.** Its block is in the first column that
+  shows it. Each later day has an `aria-hidden` part `continuation`. A click on it
+  focuses the row, and a drag from it moves the whole event.
+- **Lanes** are worked out for each column from what that column shows.
+- **Headings.** `dayHeading` stands above each column (part `column-heading`), with
+  `data-today` when the date is that of `now`. They are `aria-hidden`, because each row's
+  time text has its date when `range` covers more than one day.
+- **The markers of today** appear in their columns: `now` in one, and selected and
+  shaded intervals in each day that they meet.
+- **Width.** Columns share the width equally and are at least
+  `--ghost-scheduler-column-min-size` wide, `8rem` in the recipe. Then the timeline
+  scrolls sideways, the axis labels stay in view, and the page does not scroll. For a
+  narrow screen the application uses the agenda, as today ([S1](#scheduler-decisions)).
+- **Changing `view`** keeps the selection, the remembered row, an open editor and its
+  draft. An active drag is canceled.
+
+**Dragging.** Everything in [Dragging](#scheduler-dragging) stays, except:
+
+- 4 pixels in any direction activate it, and auto-scroll works at all four edges.
+- **The column gives the date, the height gives the clock time.** The raw start is the
+  event's start moved by the number of columns between press and pointer, and by the
+  height on the axis. So a move to another day keeps 9:00 AM also across a clock
+  change. In the elapsed view it is still a move by elapsed hours.
+- The candidates are the [snap targets](#scheduler-snapping) of that date inside the range
+  limits of today, plus the event's own start. The nearest on the axis wins, and
+  the earlier in a tie. So a drop on a hatched hour takes the closest time that exists.
+- The elapsed duration never changes. A resized end follows the same two rules, so
+  it can be dragged into the next day.
+- **Drawing** stays in the column of the press and ends at the end of that day.
+
+`scrollToTime` scrolls to the instant's height and to its column.
+
+### Resource columns {#scheduler-additions-0-10-resources}
+
+**User task.** A receptionist sees which room is free at 9:30 and moves the workshop there.
+
+- **In `timeline`** each resource is a column over the same elapsed axis, with its title
+  as heading. Order, minimum width and sideways scrolling are those of day columns.
+- **In `days` and `agenda`** the resource is text. An event's resource is also in
+  the `event` slot. An interval with a `resourceId` is not drawn in `days`, where a band
+  would cover every room, but stays in the text and the list.
+- **Overlap.** Events in different resources do not overlap, in every view. In one
+  resource [`countsAsOverlap`](#scheduler-overlap-amendment) still decides.
+- **Order.** In `timeline` the rows are ordered column by column, and by today's order
+  in each. A screen reader user hears one room's day from start to end.
+- **An event without a known resource** is not shown in any view, and development builds
+  warn once. An application that has such events adds a resource named "Unassigned".
+  `resources` without `eventResource` is ignored with a warning.
+
+**Changing the resource.** Only for events that `reassignable` allows. It is off by default
+because an application written today would lose the change without noticing, and because a
+slightly slanted drag would change the room.
+
+- **By drag** in `timeline`: the pointer's column, or the nearest one, gives the resource. 4 pixels in any
+  direction activate it. Without `reassignable`, sideways movement is ignored as today.
+- **In the editor,** in every view: a **Resource** field, a native `select`, after the
+  duration. It is a third separate [draft](#scheduler-additions-resize): unedited it follows
+  outside changes, edited it is kept. When `reassignable` stops allowing the event, the field
+  goes away and focus in it moves to Start time.
+- **One request.** `requestReschedule` is called once when the start, the end or the
+  resource differs, and can change all three. After an acceptance `reassigned` is
+  announced when the resource changed. An acceptance that leaves everything as it was
+  still warns in development.
+- **Outside changes.** Another resource counts as a change like other times. The
+  scheduler then says `reassignedElsewhere` in place of `changedElsewhere`. When the
+  chosen resource leaves `resources`, the field goes back to the event's own and
+  `reviewDraft` is announced. A new title changes only text. During a drag, a resource
+  that is added, removed or moved cancels the drag, as a change of `range` does.
+
+### Keyboard and screen readers {#scheduler-additions-0-10-accessibility}
+
+- **Keys.** The [keys](#scheduler-keyboard) stay. In a layout with more than one column,
+  `ArrowRight` and `ArrowLeft` move to the next or previous column that has events, to
+  the event whose start is nearest on the axis, the earlier in a tie. They swap in RTL and do not wrap. With
+  one column they are not handled, as today.
+- **`PageDown` and `PageUp`** measure height on the axis and stay in the column. At its
+  end they go to its last or first event.
+- **The grid** still has one row for each event, not a cell for each hour
+  ([S9](#scheduler-decisions)). With `resources`, a **Resource** `columnheader` and
+  `gridcell` follow Time, and the row's description has the resource. In the agenda it follows the time.
+- **Every drag has an editor path:** another day is the Date field, another resource the
+  Resource field.
+- Headings, hatches and continuations are `aria-hidden`. The zone text names each clock
+  change, as today.
+
+### All-day events {#scheduler-additions-0-10-all-day}
+
+**User task.** A planner sees that a conference takes Tuesday to Thursday before putting a
+meeting there.
+
+- **A list** named `messages.allDayEvents`, before the grid, has one item for each event that
+  touches the range's dates, by start and then in array order. Each has the slot and its dates as text.
+- **In `days`** each item is a banner over its columns, in as few lines as fit. The
+  dates are visually hidden, because the place shows them. A banner that goes on outside
+  the range has `data-clipped-start` or `data-clipped-end`.
+- **In `timeline`** the list is above the time axis with its dates visible.
+- **In the agenda** an item comes first on every date that it touches, and no separate list exists.
+  A date with only an all-day event is not empty.
+- **The head.** Column headings and banners are in one part `head` above the grid, because
+  a list cannot be inside `role="grid"`. The head and the grid scroll sideways together,
+  also when focus moves into a banner that is out of view.
+- **They are not events of the grid.** No row, overlap, selection, drag or request.
+  A timed event over several days stays in the grid.
+- An event whose end is before its start is left out with a warning.
+
+### Series and the `canceled` outcome {#scheduler-additions-0-10-series}
+
+**User task.** Someone moves one Monday of a weekly meeting and is asked: only this one,
+this and the following, or all?
+
+The scheduler already waits for `requestReschedule`. So the application opens its own dialog
+in it and saves what the user chose. The only thing missing is an answer for
+"never mind": a rejection needs a reason, shows it as an error and announces it.
+
+- After `canceled` with the editor open, the editor goes back to Editing with its draft.
+  With it closed, the pending text goes away. Nothing is shown or announced. An
+  application that changed its records early restores them first, as for a rejection.
+- When the event is gone or no longer editable, the rules for a rejection apply, without a reason.
+- Focus is the dialog's: it returns to Save in the editor, or to the event's row after a drag.
+- The board does not get this outcome, because no request asks for it there.
+
+### Answered with examples {#scheduler-additions-0-10-examples}
+
+- **Month.** The calendar already has the grid keys, the first day of the week by locale,
+  the days outside the month, and focus. Its `cell` slot shows two titles and "2 more".
+  Choosing a day sets the scheduler's `range`, and the agenda below lists that day with
+  Reschedule. The scheduler already contains the calendar for its date field, so an application that uses
+  both downloads almost nothing more (25 bytes, measured). What it cannot do: a cell's name is its
+  date, so the example says the day's count in a status text, and events cannot be dragged between days. A month in the
+  scheduler would be a second layout with its own keys, estimated at 3 to 4 kB for everyone.
+- **Weekly appointments.** `start.add({ weeks: n })` keeps 9:00 AM when clocks change. The
+  example makes the occurrences in `range`, each with its own ID. It names two
+  traps: a monthly rule from January 31 gives February 28, and 2:30 AM on the
+  day of a skipped hour becomes 3:30 AM. Rules with exceptions and end dates
+  (RFC 5545) must give the same answer on the server, so a partial copy in a component
+  library would be wrong without anyone noticing.
+
+### Styling {#scheduler-additions-0-10-styling}
+
+New parts: `head`, `column-heading`, `missing-time`, `continuation`, `all-day-list`, `all-day-event`.
+New `data-scheduler-part`: `resource-field`. New attributes: `data-today`, `data-clipped-start` and
+`data-clipped-end`. They join the [protected names](#scheduler-overlap-attrs), and the
+Changeset names them. The recipe styles each, in forced colors too, and hatches missing time in
+another direction than shaded time.
+
+### Traces {#scheduler-additions-0-10-traces}
+
+An hour is 48 pixels, the zone is `America/Chicago`, and snapping is 15 minutes.
+
+1. **A week with a skipped hour.** `range` is March 8 to 14, 2027. The axis has 24 hours,
+   1,152 pixels. Sunday, March 14 has 2:00 to 3:00 AM hatched. Release, Saturday 1:00 AM to
+   4:00 AM, is dragged one column to the right at the same height. The preview reads "1:00
+   AM (UTC-6) to 5:00 AM (UTC-5), 3 hours" with its date. Its block is four axis hours high. The
+   request has those instants. In the editor, changing only the Date gives a deep-equal request.
+2. **A week with a repeated hour.** `range` is November 1 to 7, 2027. The axis has 25
+   hours, 1,200 pixels. The second 1:00 AM hour is hatched from Monday to Saturday, and 9:00 AM is
+   at 480 pixels in every column.
+3. **Another room.** Workshop, 9:00 to 10:00 AM, is in Room A, and Standup, 9:30 to 9:45 AM,
+   in Room B. Neither overlaps. Workshop is dragged to Room B at the same height. The
+   Overlaps cell shows Standup. Release requests equal `original` and `proposed` times
+   and `resource: { original: 'a', proposed: 'b' }`. After the acceptance: "Workshop moved to Room B,
+   9:00 AM to 10:00 AM. Overlaps Standup." Focus is on its row, in Room B.
+4. **By keyboard.** `Enter` on Workshop, Room B in Resource, Save. The request is deep-equal.
+5. **Never mind.** The user moves a weekly Standup and presses Save. The
+   application's dialog asks which ones. `Escape` closes it, and the application answers
+   `canceled`. The editor shows the new time, Save has focus, and nothing is announced.
+
+### Guardrails {#scheduler-additions-0-10-guardrails}
+
+Each line is a test the build must bring.
+
+| Invariant                                                                | A violation                                           | Evidence                                                                                        |
+| ------------------------------------------------------------------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Without the new props, markup, requests and text do not change           | A head or a Resource column in every scheduler        | Unit: the existing fixtures before and after                                                    |
+| A clock time has one height in all columns, and each day's times go down | 9:00 AM on Sunday is an hour higher                   | Unit: Chicago, Lord Howe (30 minutes) and Santiago (midnight), both changes, one day and a week |
+| A sideways move keeps the clock time and the duration                    | 9:00 AM becomes 10:00 AM on Sunday                    | Browser: trace 1 by drag and by editor, and a drop on each hatched hour                         |
+| An event over midnight is one row and one drag                           | Two rows, or a drag that moves half                   | Unit for rows; browser: press each piece, resize over midnight                                  |
+| Without `reassignable` the resource never changes                        | A slanted drag moves the event to Room B              | Unit and browser                                                                                |
+| The drag and the Resource field send equal requests                      | One leaves out `resource`                             | Browser: traces 3 and 4                                                                         |
+| An unedited start, length or resource follows outside changes            | Changing the time undoes a colleague's change of room | Unit: each of the three edited alone, with an outside change of each                            |
+| Every shown event can be reached by keyboard, and Left undoes no order   | A column without events stops the arrow key           | Browser: empty first, middle and last columns, LTR and RTL                                      |
+| The head lines up with the columns                                       | Off by the width of a scrollbar                       | Browser: classic and overlay scrollbars, scrolled to the end, and focus on a banner out of view |
+| A calendar date never moves with the zone                                | The conference starts on Monday in Honolulu           | Unit: three display zones                                                                       |
+| `canceled` leaves no trace                                               | "Workshop was not moved."                             | Unit: open and closed editor, a drag, an early change, an event that has gone                   |
+| The page never scrolls sideways                                          | Seven columns widen the page                          | Browser: 320 pixels wide, seven columns                                                         |
+| Server and client render the same                                        | A hydration warning                                   | SSR: `days`, resources and all-day events                                                       |
+
+Manual screen reader checks of rows in columns, the Resource field and the all-day list are
+planned. None is recorded.
+
+**Tried so far,** in throwaway code: the shared axis for all six clock changes named above in 2027, the two
+traps of `add`, and in Chromium a dialog that opens in `requestReschedule` over the
+editor and gives focus back to Save, and calendar cells with titles that keep the date as their name.
+Not tried: the columns themselves.
+
+### Compatibility and size {#scheduler-additions-0-10-compatibility}
+
+- All props are optional. `SchedulerView` and `SchedulerOutcome` each get a member, so a `switch`
+  that must cover every one no longer compiles. The Changeset says so.
+- An application that sets `reassignable` must save `resource.proposed`. The guide says so first.
+- **Size.** `GhostScheduler` measures 58.2 kB of its 58.4 kB budget. Estimates, compressed: day columns 3 to
+  4 kB, resources 2 to 3 kB, all-day events about 1 kB and `canceled` about 0.1 kB, so 6 to 8 kB or 10 to 14%
+  together, and about 0.6 kB in the recipe. Every scheduler carries it. A build that needs more stops and asks.
+- **Build order.** `canceled` with the two examples and the month example, then day columns, then resources,
+  then all-day events. Resources reuse the columns, and banners need them.
+
+### Decisions for review {#scheduler-additions-0-10-decisions}
+
+1. **S23: Day columns share one clock axis,** and `timeline` stays elapsed. Alternative: each day has its own elapsed
+   height, and then 9:00 AM does not line up in a week with a clock change.
+2. **S24: `days` is a view, and resources are not.** Resources divide the timeline when supplied. Alternative: a view
+   for each combination.
+3. **S25: The resource comes from a function.** Alternative: a `resourceId` field on the event. Applications often have
+   a field with that name and another type, and a function can switch from rooms to people.
+4. **S26: Changing the resource is off by default,** like `resizable`. Alternative: on when `resources` is
+   supplied.
+5. **S27: A native `select` for the resource.** Alternative: `GhostSelect`, as in the board, which adds 2.7 kB
+   (measured) to every scheduler.
+6. **S28: All-day events are a separate, read-only list.** Alternative: a second kind of event in `events`, which
+   every callback, slot and request of existing code would have to tell apart.
+7. **S29: Month and recurrence are examples.** Alternative: both in the library, at the cost named above.

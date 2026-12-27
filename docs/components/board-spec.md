@@ -54,6 +54,9 @@ unresolvedQuestions: []
 > **Additions (approved 2026-12-25):** a column footer slot and collapsed
 > columns, both built. See [0.9.0 additions](#board-additions).
 
+> **Additions (proposed for 0.10.0, not approved):** swimlanes. See
+> [0.10.0 additions](#board-additions-0-10).
+
 ## Purpose and user problems
 
 A team member triaging issues needs to move a card to another status, put it
@@ -2268,3 +2271,182 @@ collapsed column are planned. None is recorded.
    the state of their content and also the cost of a long Done column.
 4. **B15: Nothing expands by itself.** Alternative: expand while a drag rests on the
    column, which moves the layout under the pointer.
+
+## 0.10.0 additions (proposed) {#board-additions-0-10}
+
+> [!IMPORTANT]
+> **Proposed for 0.10.0. Not approved and not built.** Until @zprue743 approves
+> it, the text above describes the component. Where this section differs from the
+> [non-goals](#non-goals), types and [drop target](#board-drop-target), it proposes a change.
+
+### Answers {#board-additions-0-10-answers}
+
+| Capability           | Proposal                                                                                                                                                                                                                                                                                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Swimlanes            | **Add** [`lanes`](#board-additions-0-10-lanes).                                                                                                                                                                                                                                                                                                      |
+| Moves between boards | **Not needed.** Two teams on one screen are one board with a lane for each. It then has one request, one status element and one focus order. Two `GhostBoard`s share none of these, so a drag between them would need all three a second time. A board on another page is an action in the card, as [today](#board-additions-answers).               |
+| Cards not in the DOM | **Not now.** Cards have different heights, a drop reads the boxes of the cards around it, and the list count needs its items. [Collapsed columns](#board-additions-collapse), **Load more** in the footer and filters keep a board below the [supported](#performance) 1,000 cards. A report of a real board that these do not help would reopen it. |
+| Collapsible lanes    | **Left out.** They can follow the pattern of collapsed columns later. Until then an application leaves a lane out of `lanes`.                                                                                                                                                                                                                        |
+| Reordering lanes     | **An example is enough,** as for columns: `lanes` is the application's array.                                                                                                                                                                                                                                                                        |
+
+### API {#board-additions-0-10-api}
+
+```ts
+export type BoardLaneId = string
+
+/** One app-owned lane, such as a team or a priority. */
+export interface BoardLane {
+  readonly id: BoardLaneId
+  /** Plain text. The lane's heading and its name in announcements. */
+  readonly title: string
+}
+
+export interface BoardMoveRequest {
+  // … existing members …
+  /** Both are present when `lanes` is supplied. */
+  readonly fromLaneId?: BoardLaneId
+  readonly toLaneId?: BoardLaneId
+}
+
+export interface BoardPosition {
+  // … existing members …
+  /** With lanes, `index` and `count` are those of the column in this lane. */
+  readonly lane?: BoardLane
+}
+
+export interface BoardColumnSlotProps {
+  // … existing members …
+  readonly lane?: BoardLane
+}
+
+export interface BoardPlacementContext {
+  // … existing members …
+  readonly toLane?: BoardLane
+}
+
+export interface BoardMoveInitial {
+  // … existing members …
+  /** Omit to keep the card's lane. */
+  readonly toLaneId?: BoardLaneId
+}
+
+export interface BoardLaneSlotProps {
+  readonly lane: BoardLane
+  /** Cards in the lane. */
+  readonly count: number
+}
+
+export interface BoardMessages {
+  // … existing members …
+  /** Label of the lane field. "Lane" */
+  laneField: string
+  /** Error of the lane field. "Choose a lane." */
+  chooseLane: string
+  /** "Team B is no longer shown. Choose a lane." */
+  laneLeft: (laneTitle: string) => string
+}
+```
+
+| Prop       | Type                                        | Default     | Contract                                                                      |
+| ---------- | ------------------------------------------- | ----------- | ----------------------------------------------------------------------------- |
+| `lanes`    | `readonly BoardLane[]`                      | `undefined` | Turns lanes on. Lane order is array order.                                    |
+| `cardLane` | `(card: TCard) => BoardLaneId \| undefined` | `undefined` | The lane of a card. Synchronous, without side effects. Required with `lanes`. |
+
+| Slot          | Props                | Contract                                              |
+| ------------- | -------------------- | ----------------------------------------------------- |
+| `laneHeading` | `BoardLaneSlotProps` | Content of the lane's heading. Default: `lane.title`. |
+
+Messages that name a place use the lane in their defaults: `currentPosition` and `moved` through
+`position.lane`, and `pending` and `columnToggleContext` through a second, optional argument.
+"Fix login moved to Done in Team B, 1 of 1."
+
+### Lanes {#board-additions-0-10-lanes}
+
+**User task.** A lead sees the work of two teams by status, and gives a card to the other team.
+
+**Structure.**
+
+- Each lane is a `<section>` named by its heading, at `headingLevel`. It holds every column's section, whose headings are
+  one level deeper, 6 at most. The parts are `lane` and `lane-heading`.
+- A column in a lane keeps its heading, count, list, toggle and footer. The section's name
+  is its heading and the lane's: "To do 2 cards Team A". The Move to… button does not change.
+- So a screen reader user goes from lane to lane and then from column to column by heading, and hears "list, 3 items" for
+  one team and one status.
+- An empty cell shows the `columnEmpty` slot. A lane without cards still shows its columns, so cards can move there.
+- **A card without a known lane** is not rendered, and development builds warn once. An application that has such cards
+  adds a lane, such as "No team". `lanes` without `cardLane` is ignored with a warning. With `lanes` as an empty
+  array no lane exists, so no card is shown.
+
+**Order.** The cards of one cell are in `cards` order. `end` means after the last card of that cell, so
+the application inserts after that card and not at the end of the whole column.
+
+**Move to….**
+
+- A **Lane** field comes before Column, a `GhostSelect` like it, and starts with the card's own lane. Focus on opening goes to
+  Lane.
+- Changing the lane keeps the column and chooses the position again, as a change of column does today.
+  `suggestPlacement` gets the lane. `describeMove` finds it in the request.
+- A chosen lane that leaves `lanes` clears the field and shows `laneLeft`, as `columnLeft` does.
+- An unchanged Move is one with the same lane, column and position.
+
+**Dragging.** The pointer gives the lane first: the one whose vertical extent contains it, or else the
+nearest. In that lane the existing [column and placement rules](#board-drop-target)
+apply. `data-drop-target` is on the column in that lane.
+
+**Focus.** [Focus continuity](#board-focus) is by card ID, so it also holds when a card changes lane. After a removal
+the next card in the same cell gets focus, else the previous one, else the cell's section. If the column is
+gone it is the scroll region, as today. If only the lane is gone it is the scroll region too.
+
+**Collapsed columns.** `collapsedColumns` collapses a column in every lane, because statuses
+are the same everywhere. Each lane has the toggle. Focus stays on the one that was pressed, and a card that
+cannot take focus gives it to the toggle in its own lane.
+
+### Styling {#board-additions-0-10-styling}
+
+New parts: `lane` and `lane-heading`. The recipe stacks the lanes, keeps the columns of all lanes in line, and draws a line between lanes. In
+the narrow layout columns stack inside their lane. The root has `data-lanes` when lanes are used.
+
+### Traces {#board-additions-0-10-traces}
+
+These use the [worked fixture](#board-fixture) with the lanes Team A (`a`) and Team B (`b`). Fix login and Update docs are in
+Team A, and Refactor auth is in Team B. All three are in To do.
+
+1. **Move to….** On Fix login the user chooses Team B, keeps To do, chooses Before Refactor auth, and presses Move. The request is
+   `{ cardId: 'login', fromColumnId: 'todo', toColumnId: 'todo', placement: { kind: 'before', cardId: 'auth' }, fromLaneId: 'a', toLaneId: 'b' }`.
+   After the acceptance the board announces "Fix login moved to To do in Team B, 1 of 2." Focus is on its Move to… button.
+2. **Drag.** Update docs is dropped on the empty In progress column of Team B. `placement` is `end`, `toLaneId` is `b`.
+3. **Refused.** The application rejects with "Team B has no room this week." The dialog stays open with the reason, as today.
+
+### Guardrails {#board-additions-0-10-guardrails}
+
+Each line is a test the build must bring.
+
+| Invariant                                                 | A violation                                   | Evidence                                                                           |
+| --------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Without `lanes`, markup, requests and text do not change  | `toLaneId: undefined` in each request         | Unit: the existing fixtures before and after, with deep equality                   |
+| Drag and dialog send equal requests                       | The drag leaves out the lane                  | Browser: traces 1 and 2 both ways                                                  |
+| A drop lands in the lane under the pointer                | It takes the nearest column of the lane above | Browser: lanes of different heights, the gap between them, stacked columns, RTL    |
+| Counts and positions are those of the cell                | "4 of 6" in a list with 2 cards               | Unit: position, heading, dialog, announcement                                      |
+| Focus follows a card into another lane                    | `document.activeElement` is the body          | Browser: outcome, a change by someone else, removal of a card, a column and a lane |
+| Headings go down one level at a time and names are unique | Two regions named "To do"                     | Unit for levels 2 to 6; axe                                                        |
+| Collapsing one status collapses it in all lanes           | Team B still shows Done                       | Browser: the toggle in each lane, focus on it                                      |
+| Server and client render the same                         | A hydration warning                           | SSR: lanes, an empty lane, collapsed columns                                       |
+
+Manual screen reader checks of headings and lists in lanes and of the Lane field are planned. None is recorded. No
+prototype was made.
+
+### Compatibility and size {#board-additions-0-10-compatibility}
+
+- Everything is optional. Code that supplies `lanes` must save `toLaneId`. The guide says so first.
+- An application with its own `moved` or `pending` text keeps it, without the lane, until it reads the new values.
+- **Size.** `GhostBoard` measures 39.2 kB of its 39.5 kB budget. Lanes are estimated at 1.5 to 2.2 kB compressed, 4 to 6%, and
+  about 0.2 kB in the recipe. A build that needs more stops and asks.
+
+### Decisions for review {#board-additions-0-10-decisions}
+
+1. **B16: Lanes hold columns.** Alternative: columns that hold lanes, which puts one status together
+   for a screen reader but splits what people compare, one team's work.
+2. **B17: The lane comes from a function,** as proposed for the scheduler's
+   [resources](/specs/scheduler#scheduler-additions-0-10-resources). A board can then switch from teams to priorities
+   without new records. Alternative: a `laneId` field.
+3. **B18: One board, not two.** Alternative: a group component around several boards, with its own request and status.
