@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/date-time-picker",
     "specLink": "/specs/date-time-picker",
-    "category": "forms",
+    "category": "dates-times",
     "sidebarLabel": "Date-time picker"
   },
   "vueBarrel": [

@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/stepper",
     "specLink": "/specs/stepper",
-    "category": "navigation-disclosure",
+    "category": "navigation",
     "sidebarLabel": "Stepper"
   },
   "vueBarrel": [

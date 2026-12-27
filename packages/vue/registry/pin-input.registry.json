@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/pin-input",
     "specLink": "/specs/pin-input",
-    "category": "forms",
+    "category": "text-numbers",
     "sidebarLabel": "PIN input"
   },
   "vueBarrel": [

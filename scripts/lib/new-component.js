@@ -694,7 +694,8 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
       specStatus: 'draft',
       link: `/components/${slug}`,
       specLink: `/specs/${slug}`,
-      category: 'utilities',
+      // Provisional: the author picks the category that fits.
+      category: 'building-blocks',
       // Sentence case ("Scaffold probe"), which `pnpm registries` enforces.
       sidebarLabel: suffix.replace(
         /([a-z])([A-Z])/g,

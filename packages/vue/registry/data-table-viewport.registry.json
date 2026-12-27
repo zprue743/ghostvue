@@ -5,7 +5,7 @@
     "title": "GhostDataTableViewport",
     "specStatus": "approved",
     "link": "/components/data-table-virtualization",
-    "category": "utilities",
+    "category": "tables-data",
     "sidebarLabel": "Data table virtualization"
   }
 }

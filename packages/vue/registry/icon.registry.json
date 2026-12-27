@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/icon",
     "specLink": "/specs/icon",
-    "category": "utilities",
+    "category": "display",
     "sidebarLabel": "Icon"
   },
   "vueBarrel": [

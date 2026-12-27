@@ -29,6 +29,28 @@ test.describe('docs IA sidebars', () => {
     }
   })
 
+  test('groups start closed except the one with the current page', async ({
+    page,
+  }) => {
+    const docs = await startStaticServer('apps/docs/.vitepress/dist')
+    try {
+      await page.goto(`${docs.url}/components/line-chart`)
+      const sidebar = page.locator('.VPSidebar')
+      await expect(
+        sidebar.getByRole('heading', { name: 'Data & charts', exact: true }),
+      ).toBeVisible()
+      await expect(
+        sidebar.getByRole('link', { name: 'Bar chart', exact: true }),
+      ).toBeVisible()
+      const button = sidebar.getByRole('link', { name: 'Button', exact: true })
+      await expect(button).toBeHidden()
+      await sidebar.getByRole('heading', { name: 'Actions' }).click()
+      await expect(button).toBeVisible()
+    } finally {
+      await docs.close()
+    }
+  })
+
   test('spec page uses the Contribute sidebar with Specifications', async ({
     page,
   }) => {
@@ -58,7 +80,7 @@ test.describe('docs IA sidebars', () => {
       await expect(catalog).toBeVisible()
       for (const category of catalogCategories) {
         await expect(
-          catalog.getByRole('heading', { name: category }),
+          catalog.getByRole('heading', { name: category, exact: true }),
         ).toBeVisible()
       }
     } finally {

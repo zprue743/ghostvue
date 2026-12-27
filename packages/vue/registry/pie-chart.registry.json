@@ -6,7 +6,7 @@
     "specStatus": "approved",
     "link": "/components/pie-chart",
     "specLink": "/specs/pie-chart",
-    "category": "utilities",
+    "category": "charts",
     "sidebarLabel": "Pie chart"
   },
   "vueBarrel": [
