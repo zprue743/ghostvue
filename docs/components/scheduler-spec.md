@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval.'
+  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with S23–S29 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-scheduler.manifest.json
 sections:
@@ -73,7 +73,7 @@ unresolvedQuestions: []
 > drawing a span for a new event. See
 > [0.9.0 additions](#scheduler-additions).
 
-> **Additions (proposed for 0.10.0, not approved):** day columns, resource
+> **Additions (approved 2026-12-27 for 0.10.0, not implemented yet):** day columns, resource
 > columns, all-day events, and an outcome for a request that the user gave up. See
 > [0.10.0 additions](#scheduler-additions-0-10).
 
@@ -3636,13 +3636,15 @@ None is recorded.
 6. **S22: Shading is a list of labeled intervals.** Alternative: opening hours for each
    weekday, which needs a rule for holidays, clock changes and a second zone.
 
-## 0.10.0 additions (proposed) {#scheduler-additions-0-10}
+## 0.10.0 additions (approved) {#scheduler-additions-0-10}
 
 > [!IMPORTANT]
-> **Proposed for 0.10.0. Not approved and not built.** Until @zprue743 approves
-> it, the text above describes the component. Where this section differs from the
+> **Approved 2026-12-27** by @zprue743 in
+> [PR #1323](https://github.com/zprue743/ghostvue/pull/1323), with decisions S23 to S29.
+> **Not implemented yet.** Each addition ships as its own change. Until then, the text
+> above describes the component. Where this section differs from the
 > [non-goals](#non-goals), [S2](#scheduler-decisions), S9 or the
-> [0.9.0 answers](#scheduler-additions-answers), it proposes a change.
+> [0.9.0 answers](#scheduler-additions-answers), this section applies.
 
 People who plan a week or several rooms compare columns. This section adds columns for
 days and for resources to the timeline that exists, and answers the other ideas that
@@ -3650,7 +3652,7 @@ days and for resources to the timeline that exists, and answers the other ideas 
 
 ### Answers {#scheduler-additions-0-10-answers}
 
-| Capability                          | Proposal                                                                                                                                                                        |
+| Capability                          | Answer                                                                                                                                                                          |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Day and week columns                | **Add** the view [`days`](#scheduler-additions-0-10-days).                                                                                                                      |
 | Resource columns                    | **Add** [`resources`](#scheduler-additions-0-10-resources), and moving between them with `reassignable`.                                                                        |

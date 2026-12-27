@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-05, accepting each of the decisions B1–B11 as written, after an independent first review and follow-up whose recommended changes were all applied; recorded in PR #790: https://github.com/zprue743/ghostvue/pull/790. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the pointer drag amendment on 2026-12-13, accepting each of the decisions PD1–PD10 as written, after an independent first review and follow-up whose recommended changes were all applied; the revision merged in PR #840: https://github.com/zprue743/ghostvue/pull/840, and the approval is recorded in PR #854: https://github.com/zprue743/ghostvue/pull/854. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-05, accepting each of the decisions B1–B11 as written, after an independent first review and follow-up whose recommended changes were all applied; recorded in PR #790: https://github.com/zprue743/ghostvue/pull/790. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the pointer drag amendment on 2026-12-13, accepting each of the decisions PD1–PD10 as written, after an independent first review and follow-up whose recommended changes were all applied; the revision merged in PR #840: https://github.com/zprue743/ghostvue/pull/840, and the approval is recorded in PR #854: https://github.com/zprue743/ghostvue/pull/854. Design approval only; not merge approval of any implementation. On 2026-12-27 zprue743 approved the 0.10.0 additions with B16–B18 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-board.manifest.json
 sections:
@@ -54,7 +54,7 @@ unresolvedQuestions: []
 > **Additions (approved 2026-12-25):** a column footer slot and collapsed
 > columns, both built. See [0.9.0 additions](#board-additions).
 
-> **Additions (proposed for 0.10.0, not approved):** swimlanes. See
+> **Additions (approved 2026-12-27 for 0.10.0, not implemented yet):** swimlanes. See
 > [0.10.0 additions](#board-additions-0-10).
 
 ## Purpose and user problems
@@ -2272,16 +2272,18 @@ collapsed column are planned. None is recorded.
 4. **B15: Nothing expands by itself.** Alternative: expand while a drag rests on the
    column, which moves the layout under the pointer.
 
-## 0.10.0 additions (proposed) {#board-additions-0-10}
+## 0.10.0 additions (approved) {#board-additions-0-10}
 
 > [!IMPORTANT]
-> **Proposed for 0.10.0. Not approved and not built.** Until @zprue743 approves
-> it, the text above describes the component. Where this section differs from the
-> [non-goals](#non-goals), types and [drop target](#board-drop-target), it proposes a change.
+> **Approved 2026-12-27** by @zprue743 in
+> [PR #1323](https://github.com/zprue743/ghostvue/pull/1323), with decisions B16 to B18.
+> **Not implemented yet.** Each addition ships as its own change. Until then, the text
+> above describes the component. Where this section differs from the
+> [non-goals](#non-goals), types and [drop target](#board-drop-target), this section applies.
 
 ### Answers {#board-additions-0-10-answers}
 
-| Capability           | Proposal                                                                                                                                                                                                                                                                                                                                             |
+| Capability           | Answer                                                                                                                                                                                                                                                                                                                                               |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Swimlanes            | **Add** [`lanes`](#board-additions-0-10-lanes).                                                                                                                                                                                                                                                                                                      |
 | Moves between boards | **Not needed.** Two teams on one screen are one board with a lane for each. It then has one request, one status element and one focus order. Two `GhostBoard`s share none of these, so a drag between them would need all three a second time. A board on another page is an action in the card, as [today](#board-additions-answers).               |
@@ -2446,7 +2448,7 @@ prototype was made.
 
 1. **B16: Lanes hold columns.** Alternative: columns that hold lanes, which puts one status together
    for a screen reader but splits what people compare, one team's work.
-2. **B17: The lane comes from a function,** as proposed for the scheduler's
+2. **B17: The lane comes from a function,** as for the scheduler's
    [resources](/specs/scheduler#scheduler-additions-0-10-resources). A board can then switch from teams to priorities
    without new records. Alternative: a `laneId` field.
 3. **B18: One board, not two.** Alternative: a group component around several boards, with its own request and status.

@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval.'
+  evidence: 'zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-gantt.manifest.json
 sections:
@@ -60,7 +60,7 @@ unresolvedQuestions: []
 > progress and baseline are implemented. See
 > [0.9.0 additions](#gantt-additions).
 
-> **Additions (proposed for 0.10.0, not approved):** drawing links and first
+> **Additions (approved 2026-12-27 for 0.10.0, not implemented yet):** drawing links and first
 > dates, application columns, long charts, and functions for slack, cascades and
 > roll-ups. See [0.10.0 additions](#gantt-additions-0-10).
 
@@ -2165,13 +2165,15 @@ others for this component. None is recorded.
 5. **D13: Details go into the row's description** and not its name, which people hear
    on every arrow key.
 
-## 0.10.0 additions (proposed) {#gantt-additions-0-10}
+## 0.10.0 additions (approved) {#gantt-additions-0-10}
 
 > [!IMPORTANT]
-> **Proposed for 0.10.0. Not approved and not built.** Until @zprue743 approves
-> it, the text above describes the component. Where this section differs from the
+> **Approved 2026-12-27** by @zprue743 in
+> [PR #1323](https://github.com/zprue743/ghostvue/pull/1323), with decisions D14 to D19.
+> **Not implemented yet.** Each addition ships as its own change. Until then, the text
+> above describes the component. Where this section differs from the
 > [non-goals](#non-goals), [D8 or D9](#gantt-decisions) or the
-> [0.9.0 answers](#gantt-additions-answers), it proposes a change.
+> [0.9.0 answers](#gantt-additions-answers), this section applies.
 
 The chart still draws the schedule that the application supplies. This section adds
 gestures that ask for a change, columns that the application fills, and long charts. The
@@ -2179,7 +2181,7 @@ calculations that people expect from a planning tool become plain functions outs
 
 ### Answers {#gantt-additions-0-10-answers}
 
-| Capability                                     | Proposal                                                                                                                                                                                                                   |
+| Capability                                     | Answer                                                                                                                                                                                                                     |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Creating dependency links on the chart         | **Add** [`startDependency`](#gantt-additions-0-10-links).                                                                                                                                                                  |
 | Dragging an unscheduled task onto the timeline | **Add** [drawing its dates](#gantt-additions-0-10-unscheduled) in its empty row. No new prop.                                                                                                                              |
@@ -2415,7 +2417,7 @@ const rowWindow = useGhostGanttRowWindow()
   mounted until that ends.
 - **Lost:** finding text in the page and [printing](#gantt-print-amendment) reach only mounted rows. The guide
   says so first, and leaves the window out of the chart that it prints.
-- **A composable and not a boolean,** as proposed for the
+- **A composable and not a boolean,** as for the
   [data grid](/specs/data-grid) in this release, so that charts without it do not
   carry the window code.
 
