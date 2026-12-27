@@ -9,11 +9,5 @@
     "@ghostvue/vue:GhostDrawerOverlay": 3700,
     "@ghostvue/vue:GhostDrawerTitle": 1000,
     "@ghostvue/vue:GhostDrawerTrigger": 1700
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 162,
-    "@ghostvue/themes/components": 162,
-    "@ghostvue/themes/default.css": 26,
-    "@ghostvue/vue": 142
   }
 }

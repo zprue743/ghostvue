@@ -3,10 +3,5 @@
     "@ghostvue/themes/recipes/textarea.css": 900,
     "@ghostvue/themes:GhostTextarea": 3400,
     "@ghostvue/vue:GhostTextarea": 2700
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 292,
-    "@ghostvue/themes/components": 292,
-    "@ghostvue/vue": 304
   }
 }

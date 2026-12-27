@@ -1,6 +1,6 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/segmented-control.css": 1400,
+    "@ghostvue/themes/recipes/segmented-control.css": 1300,
     "@ghostvue/themes:GhostSegmentedControl": 4400,
     "@ghostvue/themes:GhostSegmentedControlItem": 1700,
     "@ghostvue/vue:GhostSegmentedControl": 4400,

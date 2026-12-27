@@ -2,11 +2,5 @@
   "limits": {
     "@ghostvue/themes:GhostInteractiveSurface": 2100,
     "@ghostvue/vue:GhostInteractiveSurface": 1700
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 160,
-    "@ghostvue/themes/components": 160,
-    "@ghostvue/themes/default.css": 569,
-    "@ghostvue/vue": 144
   }
 }

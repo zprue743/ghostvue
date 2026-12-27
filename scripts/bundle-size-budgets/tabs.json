@@ -8,10 +8,5 @@
     "@ghostvue/vue:GhostTabsContent": 1200,
     "@ghostvue/vue:GhostTabsList": 2500,
     "@ghostvue/vue:GhostTabsTrigger": 1600
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 130,
-    "@ghostvue/themes/components": 130,
-    "@ghostvue/vue": 84
   }
 }
