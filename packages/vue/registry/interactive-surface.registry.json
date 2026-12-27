@@ -47,9 +47,15 @@
       "title": "Tilt and border glow",
       "description": "Your own CSS on the pointer variables of a themed card: a slight tilt and a glow along its edge.",
       "layer": "themed"
+    },
+    {
+      "id": "interactive-surface/collection",
+      "title": "Surface collection",
+      "description": "Combine accents and showcases on a foil pass, a pricing panel, a blueprint and a layered landscape.",
+      "layer": "themed"
     }
   ],
   "themes": {
-    "noRecipeReason": "Its glow is part of base.css."
+    "noRecipeReason": "Surface recipes are part of base.css."
   }
 }

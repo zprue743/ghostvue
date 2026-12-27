@@ -4,8 +4,8 @@
   "name": "GhostInteractiveSurface",
   "package": "@ghostvue/themes",
   "status": "beta",
-  "description": "Themed wrapper around headless GhostInteractiveSurface. Same as/effects props; importing it loads the default stylesheet and scopes recipes to this instance. Spotlight tokens come from defineTheme interactivity. Hand-written because the wrapper is a .ts defineComponent.",
-  "summary": "Styled surface with a theme-colored pointer glow.",
+  "description": "Themed surface with default artwork and motion tokens. Combine accents with one showcase. An empty list disables tracking.",
+  "summary": "Combine pointer effects with foil, a reveal lens or layered scenery.",
   "relations": {
     "family": "interactive-surface",
     "root": "GhostInteractiveSurface",
@@ -28,7 +28,7 @@
       "type": "InteractiveEffect[]",
       "default": "['spotlight']",
       "required": false,
-      "description": "Recipes advertised on data-interactive. v1 supports spotlight only.",
+      "description": "Combine any accents and one showcase. Omit for Spotlight or pass [] to disable.",
       "deprecated": false
     }
   ],
@@ -40,6 +40,24 @@
       "receivesBindings": false,
       "props": [],
       "description": "Surface content. The glow layer is rendered by the unstyled primitive."
+    },
+    {
+      "name": "reveal",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Decorative artwork under the X-Ray lens."
+    },
+    {
+      "name": "background",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Distant Deep Space artwork."
+    },
+    {
+      "name": "foreground",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Near Deep Space artwork."
     }
   ],
   "exposed": [
@@ -59,6 +77,30 @@
       {
         "name": "glow",
         "description": "Decorative spotlight overlay painted from interactive.spotlight tokens."
+      },
+      {
+        "name": "face",
+        "description": "Decorative layer that moves independently of content."
+      },
+      {
+        "name": "edge",
+        "description": "Light along the rim."
+      },
+      {
+        "name": "lens",
+        "description": "X-Ray reveal layer."
+      },
+      {
+        "name": "foil",
+        "description": "Holographic bands."
+      },
+      {
+        "name": "background",
+        "description": "Distant scenery."
+      },
+      {
+        "name": "foreground",
+        "description": "Near scenery."
       }
     ],
     "states": [
@@ -103,6 +145,18 @@
       {
         "name": "--ghost-pointer-y",
         "description": "Pointer y in CSS pixels."
+      },
+      {
+        "name": "--ghost-interactive-tilt-max",
+        "description": "Maximum tilt in degrees as a number."
+      },
+      {
+        "name": "--ghost-interactive-magnetic-distance",
+        "description": "Maximum pull on each axis."
+      },
+      {
+        "name": "--ghost-interactive-lens-size",
+        "description": "Radius of the X-Ray lens."
       }
     ]
   },
@@ -116,11 +170,15 @@
     "interactive-surface/feature-tiles",
     "interactive-surface/basic",
     "interactive-surface/button",
-    "interactive-surface/tilt"
+    "interactive-surface/tilt",
+    "interactive-surface/collection"
   ],
   "spec": {
     "path": "docs/components/interactive-surface-spec.md",
     "status": "approved",
-    "evidence": "Approved with ADR 0009 (accepted 2026-11-11). v1 ships spotlight only; tilt and magnetic are follow-ups. zprue743 approved the 0.9.0 review on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only."
-  }
+    "evidence": "ADR 0009 and PR #1210 cover Spotlight through 0.9.0. The maintainer approved the GhostInteractiveSurface variants implementation plan for 0.10.0 on 2026-12-27, including six built-ins, one showcase at a time and optional artwork slots."
+  },
+  "warnings": [
+    "GHOST270"
+  ]
 }

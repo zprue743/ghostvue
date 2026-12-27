@@ -1581,6 +1581,27 @@
     }
   },
   "interactive": {
+    "tilt": {
+      "max": {
+        "$type": "number",
+        "$value": 5,
+        "$description": "Maximum decorative face rotation in degrees."
+      }
+    },
+    "magnetic": {
+      "distance": {
+        "$type": "dimension",
+        "$value": "4px",
+        "$description": "Maximum movement of the decorative face along each axis."
+      }
+    },
+    "lens": {
+      "size": {
+        "$type": "dimension",
+        "$value": "5rem",
+        "$description": "Radius of the X-Ray reveal."
+      }
+    },
     "spotlight": {
       "size": {
         "$type": "dimension",

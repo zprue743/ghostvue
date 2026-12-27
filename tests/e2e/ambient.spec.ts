@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { expectNoAxeViolations } from '../support/axe'
+import { waitForExamplePreview } from '../support/examples'
 import { wcagContrastRatio } from '../support/wcag-contrast'
 import { startStaticServer } from './static-server'
 
@@ -43,6 +45,145 @@ test.describe('ambient interactivity', { tag }, () => {
   test.use({
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 1,
+  })
+
+  test('showcases move behind stable, keyboard-accessible actions', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      const scope = { include: '[data-testid="ambient-stage"]' }
+      await expectNoAxeViolations(page, scope)
+      for (const name of ['holographic', 'x-ray', 'deep-space']) {
+        const host = page.getByTestId(name)
+        await host.scrollIntoViewIfNeeded()
+        const action = host.getByRole('button')
+        const box = await action.boundingBox()
+        const face = host.locator('[data-part="face"]')
+        await host.hover({ position: { x: 18, y: 15 } })
+        await expect(host).toHaveAttribute('data-state', 'tracking')
+        await expect(face).toHaveCSS('opacity', '1')
+        await expect(host.locator('[data-part="edge"]')).toHaveCSS(
+          'opacity',
+          '1',
+        )
+        expect(await action.boundingBox()).toEqual(box)
+        if (name === 'x-ray')
+          await expect(host.locator('[data-part="lens"]')).not.toHaveCSS(
+            'mask-image',
+            'none',
+          )
+        if (name === 'deep-space') {
+          const travel = await face
+            .locator(':scope > *')
+            .evaluateAll((nodes) =>
+              nodes.map((n) =>
+                Math.abs(
+                  new DOMMatrixReadOnly(getComputedStyle(n).transform).m41,
+                ),
+              ),
+            )
+          expect(travel[1]).toBeGreaterThan(travel[0] ?? 0)
+        }
+        const transform = await face.evaluate(
+          (n) => getComputedStyle(n).transform,
+        )
+        await host.hover({ position: { x: 120, y: 84 } })
+        await expect(face).not.toHaveCSS('transform', transform)
+        // An accidental link in custom artwork must never become a tab stop.
+        await face.evaluate((layer) => {
+          const link = document.createElement('a')
+          link.href = '#decoration'
+          link.textContent = 'Decorative'
+          layer.append(link)
+        })
+        await action.focus()
+        await page.keyboard.press('Shift+Tab')
+        await expect(face.locator('a')).not.toBeFocused()
+        await page.keyboard.press('Tab')
+        await expect(action).toBeFocused()
+        await page.keyboard.press('Enter')
+        await expect(
+          page.getByTestId('ambient-stage').getByRole('status'),
+        ).toHaveText('Selected ' + name)
+      }
+      await expectNoAxeViolations(page, scope)
+      await page.getByTestId('ambient-intensity-off').click()
+      const host = page.getByTestId('x-ray')
+      await host.hover()
+      await expect(host.locator('[data-part="face"]')).toHaveCSS('opacity', '0')
+      await page.emulateMedia({ forcedColors: 'active' })
+      await expect(host.locator('[data-part="lens"]')).toBeHidden()
+      await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'reduce' })
+      await expect(host).toHaveAttribute('data-state', 'off')
+      await expect(host.locator('[data-part="edge"]')).toBeHidden()
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('custom illustrations replace only their own decorative layers', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      const preview = await waitForExamplePreview(
+        page,
+        playground.url,
+        'interactive-surface/collection',
+      )
+      const lens = preview.locator('[data-part="lens"]')
+      const art = preview.locator(
+        '[data-part="face"] > [data-part="foreground"]',
+      )
+      await expect(lens.locator(':scope > *')).toHaveCount(1)
+      await expect(art.locator(':scope > *')).toHaveCount(1)
+      await expect(preview.locator('[data-part="background"] > *')).toHaveCount(
+        1,
+      )
+      await preview.locator('[data-interactive="x-ray"]').hover()
+      await expect(lens).toHaveCSS('opacity', '1')
+      await expect(lens).toHaveCSS('background-image', 'none')
+      await preview.locator('[data-interactive="deep-space"]').hover()
+      await expect(art).toHaveCSS('background-image', 'none')
+      await expectNoAxeViolations(page, {
+        include: '[data-testid="ghost-example-stage"]',
+      })
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('playground drawings recover after fast strokes and stay still with reduced motion', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      for (const kind of ['gravity', 'decay']) {
+        const art = page.getByTestId(kind)
+        await art.scrollIntoViewIfNeeded()
+        await expect(art).toBeInViewport()
+        const picture = () =>
+          art.evaluate((node) =>
+            node instanceof HTMLCanvasElement ? node.toDataURL() : '',
+          )
+        const rest = await picture()
+        expect(rest.length).toBeGreaterThan(100)
+        await art.hover({ position: { x: 20, y: 40 } })
+        await art.hover({ position: { x: 160, y: 60 } })
+        await expect.poll(async () => (await picture()) !== rest).toBe(true)
+        await page.mouse.move(0, 0)
+        await expect.poll(async () => (await picture()) === rest).toBe(true)
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await art.hover()
+        expect((await picture()) === rest).toBe(true)
+        await page.emulateMedia({ reducedMotion: 'no-preference' })
+      }
+    } finally {
+      await playground.close()
+    }
   })
 
   test('spotlight writes pointer CSS variables on hover', async ({ page }) => {

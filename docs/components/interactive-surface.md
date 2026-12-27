@@ -1,11 +1,8 @@
 # GhostInteractiveSurface
 
-Pointer spotlight for surfaces that should notice the cursor. Import the
-themed `GhostInteractiveSurface` from `@ghostvue/themes`. The spotlight is the only
-built-in effect. For others, use the pointer variables in
-[your own CSS](#tilt). See [ADR 0009](../adr/0009-ambient-interactivity.md). To track the pointer on
-markup you style yourself, see
-[Advanced: headless composition](#advanced-headless-composition).
+Import `GhostInteractiveSurface` from `@ghostvue/themes` for pointer effects with
+built-in artwork. Leave out `effects` for Spotlight or pass `:effects="[]"` to
+disable tracking. For your own styles, see [headless composition](#advanced-headless-composition).
 
 ## Feature tiles
 
@@ -20,6 +17,33 @@ clicks. Each tile's action is a themed `GhostLink` inside it: Tab reaches the
 link, its focus ring shows, and Enter follows it to the matching section of
 this guide. Put buttons or links inside a surface rather than making the
 surface clickable.
+
+## Combining effects
+
+<GhostExample id="interactive-surface/collection" />
+
+Use `:effects="['holographic', 'tilt', 'edge-light']"` to sweep a foil highlight
+across a tilting face and light the rim. An explicit list replaces Spotlight.
+Include `spotlight` in the list if you also want the glow.
+
+- Mix any of `spotlight`, `edge-light`, `tilt` and `magnetic`. Tilt rotates the
+  artwork and Magnetic pulls it toward the pointer. The host and actions stay put.
+- Add one showcase. `holographic` shifts bands of color, `x-ray` reveals a
+  blueprint through a lens, and `deep-space` moves near stars farther than distant ones.
+  The first showcase wins. Conflicts warn in development. Repeated names have no effect.
+- Supply `#reveal` for the hidden illustration or replace either star layer with
+  `#background` or `#foreground`. Omit a slot to use its themed artwork.
+  Keep important text and controls in the default slot. Artwork is decorative,
+  hidden from assistive technology and inert. Use images with empty alt text.
+
+Tune the lens with `--ghost-interactive-lens-size`, the pull with
+`--ghost-interactive-magnetic-distance` and the tilt with
+`--ghost-interactive-tilt-max` (a number in degrees). The host keeps its
+dimensions as the decorative face springs back. The foreground moves over
+the background, behind your content.
+
+Gravity Well and Digital Decay are playground experiments. They are absent
+from the published effect list and require no rendering library in your app.
 
 ## Spotlight a single card {#basic-use}
 
@@ -89,7 +113,7 @@ expressive. `defineTheme` also picks the solid button glows for its palette.
 
 ## Accessibility and environment behavior
 
-Spotlight is decoration. Reduced motion and coarse pointers are fully off.
+All effects are decorative. Forced colors hide artwork. Reduced motion and coarse pointers are fully off.
 SSR markup is `data-state="off"`; capable surfaces become `idle` after
 mount. Setup does not read browser globals.
 
@@ -134,17 +158,23 @@ the pointer is over it, so many idle surfaces on a page add no such listeners.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                 | Hook                    | Description                                                                                                                                          |
-| ------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostInteractiveSurface` | `data-part="root"`      | The element selected by as. Receives data-interactive, data-state, and --ghost-pointer-* variables.                                                  |
-| `GhostInteractiveSurface` | `data-part="glow"`      | Decorative spotlight overlay. aria-hidden. Not a public slot.                                                                                        |
-| `GhostInteractiveSurface` | `data-state="off"`      | Reduced motion, coarse pointer, empty effects, or unmounted. No listeners.                                                                           |
-| `GhostInteractiveSurface` | `data-state="idle"`     | Capable of tracking. At rest; glow opacity is 0.                                                                                                     |
-| `GhostInteractiveSurface` | `data-state="tracking"` | Pointer is over the host. Glow follows --ghost-pointer-x/y.                                                                                          |
-| `GhostInteractiveSurface` | `--ghost-pointer-x`     | Pointer x in CSS pixels from the left edge, written imperatively on the host. Starts at the center and keeps its last value when the pointer leaves. |
-| `GhostInteractiveSurface` | `--ghost-pointer-y`     | Pointer y in CSS pixels from the top edge, written imperatively on the host. Starts at the center and keeps its last value when the pointer leaves.  |
-| `GhostInteractiveSurface` | `--ghost-pointer-nx`    | Unitless pointer x from -0.5 to 0.5. Returns to 0 when the pointer leaves.                                                                           |
-| `GhostInteractiveSurface` | `--ghost-pointer-ny`    | Unitless pointer y from -0.5 to 0.5. Returns to 0 when the pointer leaves.                                                                           |
+| Component                 | Hook                     | Description                                                                                                                                          |
+| ------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostInteractiveSurface` | `data-part="root"`       | The element selected by as. Receives data-interactive, data-state, and --ghost-pointer-* variables.                                                  |
+| `GhostInteractiveSurface` | `data-part="glow"`       | Decorative spotlight overlay. aria-hidden. Not a public slot.                                                                                        |
+| `GhostInteractiveSurface` | `data-part="face"`       | Decorative layer that moves independently of content.                                                                                                |
+| `GhostInteractiveSurface` | `data-part="edge"`       | Light along the rim.                                                                                                                                 |
+| `GhostInteractiveSurface` | `data-part="lens"`       | X-Ray reveal layer.                                                                                                                                  |
+| `GhostInteractiveSurface` | `data-part="foil"`       | Holographic bands.                                                                                                                                   |
+| `GhostInteractiveSurface` | `data-part="background"` | Distant scenery.                                                                                                                                     |
+| `GhostInteractiveSurface` | `data-part="foreground"` | Near scenery.                                                                                                                                        |
+| `GhostInteractiveSurface` | `data-state="off"`       | Reduced motion, coarse pointer, empty effects, or unmounted. No listeners.                                                                           |
+| `GhostInteractiveSurface` | `data-state="idle"`      | Capable of tracking. At rest; glow opacity is 0.                                                                                                     |
+| `GhostInteractiveSurface` | `data-state="tracking"`  | Pointer is over the host. Glow follows --ghost-pointer-x/y.                                                                                          |
+| `GhostInteractiveSurface` | `--ghost-pointer-x`      | Pointer x in CSS pixels from the left edge, written imperatively on the host. Starts at the center and keeps its last value when the pointer leaves. |
+| `GhostInteractiveSurface` | `--ghost-pointer-y`      | Pointer y in CSS pixels from the top edge, written imperatively on the host. Starts at the center and keeps its last value when the pointer leaves.  |
+| `GhostInteractiveSurface` | `--ghost-pointer-nx`     | Unitless pointer x from -0.5 to 0.5. Returns to 0 when the pointer leaves.                                                                           |
+| `GhostInteractiveSurface` | `--ghost-pointer-ny`     | Unitless pointer y from -0.5 to 0.5. Returns to 0 when the pointer leaves.                                                                           |
 
 <!-- @generated docs-api:styling/ghost-interactive-surface end -->
 
@@ -157,14 +187,17 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-interactive-surface.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop      | Type                        | Default             | Description                                                                                           |
-| --------- | --------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------- |
-| `as`      | `InteractiveSurfaceElement` | `"div"`             | Rendered root element. Choose the tag that is valid in the parent context.                            |
-| `effects` | `'spotlight'[]`             | `"[\"spotlight\"]"` | Recipes advertised on data-interactive. v1 supports spotlight only. An empty list is an explicit off. |
+| Prop      | Type                        | Default             | Description                                                                     |
+| --------- | --------------------------- | ------------------- | ------------------------------------------------------------------------------- |
+| `as`      | `InteractiveSurfaceElement` | `"div"`             | Rendered root element. Choose the tag that is valid in the parent context.      |
+| `effects` | `InteractiveEffect[]`       | `"[\"spotlight\"]"` | Combine any accents and one showcase. Omit for Spotlight or pass [] to disable. |
 
-| Slot      | Slot props | Description                                                                  |
-| --------- | ---------- | ---------------------------------------------------------------------------- |
-| `default` | —          | Surface content. The glow layer is rendered by the component, not this slot. |
+| Slot         | Slot props | Description                                                                  |
+| ------------ | ---------- | ---------------------------------------------------------------------------- |
+| `background` | —          | Distant Deep Space artwork.                                                  |
+| `default`    | —          | Surface content. The glow layer is rendered by the component, not this slot. |
+| `foreground` | —          | Near Deep Space artwork.                                                     |
+| `reveal`     | —          | Decorative artwork under the X-Ray lens.                                     |
 
 <!-- @generated docs-api:vue/ghost-interactive-surface end -->
 
@@ -176,5 +209,5 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 <!-- @generated docs-api:themes/ghost-interactive-surface end -->
 
-`InteractiveEffect` is `'spotlight'`. Native attributes fall through to the
+`InteractiveEffect` includes all seven names above. The Card and Button opt-ins remain Spotlight only. Native attributes fall through to the
 root. The default slot is the content. A template ref exposes `element`.

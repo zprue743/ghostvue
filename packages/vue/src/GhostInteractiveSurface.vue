@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
@@ -14,7 +14,7 @@ const props = withDefaults(
     {
       /** Root tag. Default `div`. */
       as?: InteractiveSurfaceElement
-      /** Recipes advertised on `data-interactive`. v1 supports `spotlight` only. */
+      /** Combine any accents and one showcase. Omit for Spotlight or pass [] to disable. */
       effects?: InteractiveEffect[]
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
@@ -24,10 +24,25 @@ const props = withDefaults(
   },
 )
 
+defineSlots<{
+  default?(): unknown
+  reveal?(): unknown
+  background?(): unknown
+  foreground?(): unknown
+}>()
+
 const element = useTemplateRef<HTMLElement>('element')
 const { rootProps } = useGhostInteractiveSurface(element, {
   effects: () => props.effects,
 })
+
+// Read the same resolved list as the host, including its first-showcase rule.
+const active = computed(() => rootProps.value['data-interactive'].split(' '))
+const hasFace = computed(() =>
+  active.value.some(
+    (name) => name && name !== 'spotlight' && name !== 'edge-light',
+  ),
+)
 
 defineExpose<GhostInteractiveSurfaceExposed>({
   get element() {
@@ -39,6 +54,28 @@ defineExpose<GhostInteractiveSurfaceExposed>({
 <template>
   <component :is="as" ref="element" v-bind="rootProps">
     <span data-part="glow" aria-hidden="true" />
+    <!-- Keep real content outside moving and inert artwork, even during live effect changes. -->
+    <div v-if="hasFace" data-part="face" aria-hidden="true" inert>
+      <div v-if="active.includes('holographic')" data-part="foil" />
+      <template v-if="active.includes('deep-space')">
+        <div data-part="background"><slot name="background" /></div>
+        <div data-part="foreground"><slot name="foreground" /></div>
+      </template>
+    </div>
+    <div
+      v-if="active.includes('x-ray')"
+      data-part="lens"
+      aria-hidden="true"
+      inert
+    >
+      <slot name="reveal" />
+    </div>
+    <span
+      v-if="active.includes('edge-light')"
+      data-part="edge"
+      aria-hidden="true"
+      inert
+    />
     <slot />
   </component>
 </template>
