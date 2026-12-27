@@ -9,7 +9,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only.'
+  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only. zprue743 approved the side by side and server changes amendments on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-diff.manifest.json
   - packages/vue/manifests/ghost-diff-words.manifest.json
@@ -54,6 +54,12 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-26, implemented):** changed words as an optional
 > import, and a slot for a row below a line. See the
 > [amendment](#diff-0-9-0-amendment), which also says what waits.
+
+> **Amendment (approved 2026-12-27, not implemented):** old and new text next to each other. See
+> [Side by side](#diff-side-by-side-amendment).
+
+> **Amendment (approved 2026-12-27, not implemented):** changes that a server already computed, in
+> place of two whole texts. See [Changes from a server](#diff-hunks-amendment).
 
 ## Purpose and user problems
 
@@ -834,3 +840,259 @@ as `before` and `after` do.
 2. Review is one slot with a stable description of each change. Decisions,
    threads and requests stay in the application.
 3. Side by side, patches, white space, expanding and windowing wait.
+
+## Side by side amendment (approved) {#diff-side-by-side-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
+
+### Problem
+
+A reviewer who compares two versions of a paragraph or a function reads old and new next to
+each other. `GhostDiff` shows them one above the other, which is harder when many lines
+changed in a row. [D4](#design-decisions) and [Not now](#diff-not-now) left this out
+because every diff would carry the cost, it needs twice the width, and it needs a reading order of its own.
+
+### Contract {#diff-side-by-side}
+
+A new component, `GhostDiffSideBySide`, is used in place of `GhostDiff`. Only an app that
+imports it loads it. `GhostDiff` does not change.
+
+```vue
+<component
+  :is="sideBySide ? GhostDiffSideBySide : GhostDiff"
+  :before="before"
+  :after="after"
+  title="auth.ts"
+/>
+```
+
+- **Props** are those of `GhostDiff` without `wrap`, plus `minWidth`. Lines always wrap, and a
+  `wrap` that is passed anyway has no effect. [`hunks`](#diff-hunks) works too.
+- **Slots and exposed members** are those of `GhostDiff`, so `GhostDiffWords` and a
+  highlighter work without a change.
+- **The comparison**, the skipped lines, the counts and the line-ending note are the same.
+
+| Prop       | Type     | Default | Contract                                                                                                                      |
+| ---------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `minWidth` | `number` | `720`   | The component's own width in pixels from which it shows two sides. Narrower, it shows the one column of `GhostDiff`, wrapped. |
+
+**Rows.** The old text is on the left and the new text on the right. Each side gets half the width.
+
+1. An unchanged line is one row, with the line on both sides.
+2. In a run of changed lines, the first removed line is beside the first added one, and so
+   on. These are the pairs that [`counterpart`](#diff-words) already names. The longer side goes on beside empty cells.
+3. A marker for skipped lines goes across both sides.
+
+**Table.** It is one native table with four columns: old line number, old text, new line
+number, new text. Reading a row gives a line and its replacement: "3, Removed, const a = 1,
+3, Added, const a = 10". Moving down one text column reads one file, with "Removed" or
+"Added" before a changed line. An unchanged line is in both columns, so reading by row says it twice. The
+docs say that one column is the better default for screen readers, and show the switch above.
+The table keeps `dir="ltr"`, so old is on the left on right-to-left pages too.
+
+**Copying.** A selection that starts on one side holds only that side, with its unchanged lines
+and without numbers, signs or the other text. The side stays chosen until a press on the other
+one. Before any press, "select all" takes both sides, row by row.
+
+**Slots.**
+
+- `line` is called for each side, so twice for an unchanged line, with the same `line` object.
+- `belowLine` is called once per shown line. Its content goes under that line's side; under the
+  right side for an unchanged line.
+- `hunk` still comes once per change and with the same values. It comes with the line in the **last row** of the
+  change: the new line there, or the old line if the new side is empty. A button for the change is
+  therefore below all of it. In one column it comes with the last line, as in `GhostDiff`. Apps
+  that key their data by `hunk.index` and by side and line number, as the examples do, need no change.
+
+**Changing width.** The component measures itself after mount and when its width changes. Server
+HTML has two sides, so a narrow screen changes to one column right after mount. While focus is
+inside the table, for example in a comment field, the layout stays and changes once focus has
+left. The header and its controls stay in place in both cases. The root fills its parent.
+
+**Keys.** There are none of its own. Nothing scrolls sideways, so the viewport is never a tab stop.
+
+**Parts.** The hooks of `GhostDiff`, and:
+
+| Hook                  | Values                                                          |
+| --------------------- | --------------------------------------------------------------- |
+| root `data-layout`    | `side-by-side`, `one-column`                                    |
+| content `data-side`   | `before`, `after`                                               |
+| content `data-change` | `added`, `removed`, `unchanged`, on the cell and not on the row |
+| `data-part="empty"`   | The cell across a side that has no line in this row             |
+
+`GhostDiffMessages` gains `beforeContentHeader` (`'Old text'`) and `afterContentHeader`
+(`'New text'`) for the hidden column headers. `GhostDiff` does not use them.
+
+**Theme.** The colors, signs and edges are those of `GhostDiff`, on each cell. A line separates the
+sides. Empty cells have the muted surface, with no hatching. In forced colors, signs and edges stay.
+
+### What was checked {#diff-side-by-side-prototype}
+
+A prototype that was not kept in the repository ran in Chromium:
+
+| Step                                                                                          | Result                                                                                |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 1200, 760, 735, 600, 390, 760 and 1200 px, in four kinds of parent, with short and long lines | At most one change of layout per resize, and the page never scrolled sideways         |
+| The same in a flex or grid parent that shrinks to a short diff                                | It stayed in one column after growing again. "The root fills its parent" answers this |
+| Dragging from the first to the last line of a side                                            | The clipboard held exactly the lines of that side                                     |
+| Three changes: replaced with fewer lines, added, removed                                      | Pairs, empty cells and one button per change as described                             |
+
+Not checked: Firefox, WebKit, keeping the layout while focused, and screen readers.
+
+**Cost.** `GhostDiff` stays at 5.07 kB compressed. The prototype was 6.25 kB **including**
+`GhostDiff`, which it needs for one column, so an app adds about 1.2 kB. The estimate for the finished
+component is up to 1.6 kB, because the prototype left out messages and the note. The styles are estimated at 0.3 kB in the diff recipe,
+which every app with `default.css` loads.
+
+### Not included {#diff-side-by-side-not-included}
+
+- **A `layout` prop on `GhostDiff`.** Every diff would load both layouts.
+- **A built-in switch.** It is one button in the `actions` slot, and the app remembers the choice.
+- **Sides that scroll sideways.** They need two tables, which do not line up or read as pairs.
+- **Matching similar lines within a change.** Pairs go by position, as for changed words.
+- **A draggable divider**, and new text on the left.
+
+### Evidence {#diff-side-by-side-evidence}
+
+| Must hold                                                                             | Would break it                                              | Evidence                                              |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
+| The left column read downward is the shown part of `before`, the right one of `after` | A line is missing when a change has more old than new lines | Unit: many seeded random pairs                        |
+| `hunk` comes once per change, below its last row, with the values `GhostDiff` gives   | The button sits between the lines of a change               | Unit: both components on the same texts               |
+| A selection from either side copies only that side, blank lines included              | Old and new lines alternate in the clipboard                | Browser, three engines, with a comment row in between |
+| One resize changes the layout at most once                                            | The layout flickers in a parent that shrinks to its content | Browser: the widths and parents above                 |
+| Resizing never takes focus or a draft from a field in the table                       | Rotating a tablet closes a comment                          | Browser, three engines                                |
+| At 320 px and at 200% zoom nothing scrolls sideways                                   | Half of a line is out of sight                              | Browser                                               |
+| Server HTML and the first client render match                                         | A hydration warning on a phone                              | SSR and hydration, at 390 px                          |
+| `GhostDiff` renders as today, and does not load the new component                     | Every diff gets larger                                      | Existing tests and screenshots, bundle check          |
+| Sides, signs and empty cells are clear without color                                  | An empty cell looks like a blank line                       | Browser: light, dark and forced colors                |
+| Rows and columns read as described                                                    | An empty cell shifts the column                             | Manual: NVDA and VoiceOver                            |
+
+### Compatibility {#diff-side-by-side-compatibility}
+
+Minor for both packages: one component, its props type, two messages and the hooks above. The two new
+fields are required in `GhostDiffMessages`, so an app that builds a complete object of that type
+adds them. The `messages` prop takes any part of it and needs no change. The [non-goal](#non-goals) "Side-by-side layout",
+[D4](#design-decisions) and the "Side by side" bullet of [Not now](#diff-not-now) then apply to `GhostDiff` only.
+
+### Approved choices {#diff-side-by-side-choices}
+
+1. Side by side is a component of its own, so other diffs do not get larger.
+2. Lines always wrap, and below 720 px it turns into one column by itself.
+3. A row reads the old line, then the new one.
+
+## Changes from a server amendment (approved) {#diff-hunks-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
+
+### Problem
+
+`GhostDiff` needs both texts in full. A page that shows three changed lines of a 5 MB file
+has to download the file twice, although its server already knows which lines changed. An
+app builder keeps a diff view of their own for that page.
+
+### Contract {#diff-hunks}
+
+`GhostDiff` and `GhostDiffSideBySide` take `hunks` in place of `before` and `after`.
+
+```vue
+<GhostDiff
+  :hunks="change.hunks"
+  :after-line-count="change.newLineCount"
+  title="data.csv"
+/>
+```
+
+```ts
+/** A part of a diff: changed lines with the unchanged lines around them. */
+interface GhostDiffSourceHunk {
+  /** Number of its first line in the old text, 1-based. */
+  readonly beforeStart: number
+  /** Number of its first line in the new text, 1-based. */
+  readonly afterStart: number
+  readonly lines: readonly GhostDiffSourceLine[]
+}
+
+interface GhostDiffSourceLine {
+  readonly change: 'added' | 'removed' | 'unchanged'
+  /** Without its line ending. */
+  readonly text: string
+}
+```
+
+| Prop             | Type                                          | Default     | Contract                                                                                          |
+| ---------------- | --------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------- |
+| `hunks`          | `readonly GhostDiffSourceHunk[] \| undefined` | `undefined` | The changes, in order. An empty array means that nothing changed. To change it, pass a new array. |
+| `afterLineCount` | `number \| undefined`                         | `undefined` | Number of lines in the whole new text. Only used with `hunks`, for the marker after the last one. |
+
+- **One or the other.** The types ask for either both texts or `hunks`. If an app passes both
+  anyway, `hunks` wins, with a development warning. `contextLines` has no effect with `hunks`: every
+  line that is given is shown, and the server decides how many there are around a change.
+- **Line numbers** are counted from the two starts. The two sides are counted apart, because
+  earlier changes can have moved them. If a hunk has no lines on one side, such as an insertion
+  without context, its start on that side is not read. The lines skipped since the hunk before it
+  are the same on both sides, so the position follows: the end of the hunk before it on that side,
+  plus the number of lines that the other side skipped. Example: `a b c d e` becomes
+  `X a b c Y d e`. After the first insertion, `Y` is at new line 5, and three lines were skipped,
+  so it goes before old line 4. Git writes 3 for that start, and an app may pass either.
+- **Skipped lines.** Between two hunks, and before the first, the numbers tell how many lines
+  were skipped, and the usual marker shows it. After the last hunk they do not. With
+  `afterLineCount` there is a marker if lines follow. Without it there is none, and the
+  docs say that a reader then cannot tell whether the file goes on.
+- **Counts.** The summary and the exposed `added` and `removed` count the given lines. A server that
+  cuts off a long diff says so on the page, or in `messages.summary`.
+- **Line endings** are unknown, so the note about them does not appear.
+
+| Feature                    | With `hunks`                                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostDiffWords`           | Works. Lines are paired as before.                                                                                                                  |
+| `belowLine`                | Works, with the same `hunk` values for the same change. `index` counts the changes that were given.                                                 |
+| `line` slot                | Works. A highlighter without the whole file can color a line wrongly, for example inside a long comment. The server can send tokens by line number. |
+| Building the accepted text | Not in the browser. The [review example](#diff-below-line) needs both texts. The app sends the decisions to the server.                             |
+
+**Two kinds of hunk.** A `GhostDiffSourceHunk` is what goes in: a piece of a diff as Git cuts it, with unchanged
+lines, and maybe several changes. A `GhostDiffHunk` is what the `belowLine` slot gets: one run
+of changed lines. One source hunk can hold several of them.
+
+**Wrong input.** Hunks out of order, overlapping hunks, a start below 1, and a different number of
+skipped lines on the two sides cannot come from one diff. The component does not throw. It shows
+the lines as given, leaves out a marker whose number it cannot tell, and names the first bad hunk in a development warning.
+
+**Patch text** still needs a parser and stays [out](#diff-not-now). The docs show how to map the output of
+a diff library to `hunks`.
+
+### Cost {#diff-hunks-cost}
+
+An estimate, not a measurement: at most 0.4 kB compressed in `GhostDiff`, now 5.07 kB, for every app that
+uses it. If the build needs more, it stops and asks. The code that compares two texts is loaded with `hunks` as well.
+
+### Evidence {#diff-hunks-evidence}
+
+| Must hold                                                                                    | Would break it                            | Evidence                                             |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------- |
+| Hunks cut from a comparison show the same rows, numbers and markers as the two texts do      | A number is off by one after an insertion | Unit: many seeded random pairs, 0 to 3 context lines |
+| Git's own numbers work, also for a new file, a deleted file and an insertion without context | A new file starts at line 0               | Unit, with recorded Git output                       |
+| `hunk` in the slot has the same values with both inputs                                      | Accepting change 2 sends change 3         | Unit, on the same pairs                              |
+| Wrong input never throws and never shows a negative number                                   | "-4 unchanged lines"                      | Vue test for each case above                         |
+| Neither input and only one text are type errors                                              | A diff that is silently empty             | Strict-template fixture, both packages               |
+| Changing from `hunks` to texts and back shows the right diff                                 | Old rows stay                             | Vue test                                             |
+
+### Compatibility {#diff-hunks-compatibility}
+
+Minor for both packages: two props and the types `GhostDiffSourceHunk`, `GhostDiffSourceLine` and
+`GhostDiffHunksProps`. `GhostDiffProps` stays the type of the props with two texts, so types that
+extend it still compile.
+
+[D2](#design-decisions), "the input is two texts", then reads: two texts, or the lines of a
+computed diff. Its reasons against patch text stay.
+
+### Approved choices {#diff-hunks-choices}
+
+1. `hunks` is a prop of the existing component and not a component of its own.
+2. Without `afterLineCount`, nothing is shown after the last hunk.
+3. Wrong input is shown as well as possible, with a development warning.

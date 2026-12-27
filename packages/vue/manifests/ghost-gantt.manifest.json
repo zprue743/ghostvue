@@ -761,6 +761,6 @@
   "spec": {
     "path": "docs/components/gantt-spec.md",
     "status": "approved",
-    "evidence": "zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval."
+    "evidence": "zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation."
   }
 }
