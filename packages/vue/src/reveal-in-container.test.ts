@@ -127,6 +127,17 @@ describe('revealInContainer', () => {
     expect(container.scrollTop).toBe(41 * ROW - 100)
   })
 
+  it('leaves a box without a height alone, as in the unit tests of an app', () => {
+    // Plain jsdom: nothing has a layout.
+    const container = document.createElement('div')
+    const item = document.createElement('div')
+    container.append(item)
+    document.body.append(container)
+    revealInContainer(item, container, 'nearest')
+    revealInContainer(item, container, 'center')
+    expect(container.scrollTop).toBe(0)
+  })
+
   it('leaves the scroll padding of the list free around the item', () => {
     const { container, row } = list()
     container.style.setProperty('scroll-padding-block-start', '4px')

@@ -6,6 +6,10 @@ function scrollOffset(
   scroller: HTMLElement,
   align: RevealAlignment,
 ): number {
+  const { offsetHeight } = scroller
+  // No height, so nothing to show and no scale: a box without a layout, and
+  // every box in an app's jsdom tests.
+  if (!offsetHeight) return 0
   const outer = scroller.getBoundingClientRect()
   const rect = item.getBoundingClientRect()
   const style = getComputedStyle(scroller)
@@ -16,7 +20,6 @@ function scrollOffset(
   // the surface, but up to two for an item at its far end. For a content box,
   // or where it leaves out a scrollbar, `offsetHeight` stands in. That one is
   // rounded, so less than a pixel between it and the painted height is no scale.
-  const { offsetHeight } = scroller
   const height =
     style.boxSizing === 'border-box' ? parseFloat(style.height) : outer.height
   const scale =
