@@ -4,9 +4,9 @@
     "@ghostvue/vue:GhostInteractiveSurface": 2100
   },
   "sharedGrowth": {
-    "@ghostvue/themes": 467,
-    "@ghostvue/themes/components": 467,
-    "@ghostvue/themes/default.css": 947,
-    "@ghostvue/vue": 308
+    "@ghostvue/themes": 534,
+    "@ghostvue/themes/components": 534,
+    "@ghostvue/themes/default.css": 985,
+    "@ghostvue/vue": 332
   }
 }

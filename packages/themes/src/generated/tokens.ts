@@ -3635,7 +3635,7 @@ export const tokens = {
     cssVar: "--ghost-interactive-spotlight-opacity",
     type: "number",
     tier: "semantic",
-    description: "Peak spotlight opacity before --ghost-motion-intensity. 0 hides the glow.",
+    description: "Peak spotlight opacity. Other effects use four times this value clamped to 0–1. Motion intensity scales both. Zero hides all effects and custom artwork.",
     value: {
       light: "0.28",
       dark: "0.28",

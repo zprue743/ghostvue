@@ -89,7 +89,7 @@ export type InteractiveSurfaceState = 'off' | 'idle' | 'tracking'
 ```
 
 The first showcase wins. Ignore repeated names and warn in development
-when another showcase competes. Preserve every distinct accent and leave
+once per distinct conflict until the conflict changes or clears. Preserve every distinct accent and leave
 the caller's list unchanged. Switching enabled effects preserves the pointer
 sample, content identity and focus.
 
@@ -108,6 +108,12 @@ the types above. Native attributes fall through to the root. There is no
 Themed `@ghostvue/themes` `GhostInteractiveSurface` wraps the unstyled
 component in `.ghost-themed-scope` and re-exports `as` and `effects`. Visual
 values come from `interactive.*` tokens and scoped recipes.
+
+Spotlight uses `--ghost-interactive-spotlight-opacity` directly. The other
+effects multiply it by four and clamp to 0–1. Both then scale by
+`--ghost-motion-intensity`. Zero opacity or `interactivity: 'none'` hides
+all effects, including artwork slots. Omitting Spotlight leaves the other
+effects enabled.
 
 Themed `GhostButton` gains `interactive?: 'spotlight'`. Omitting it leaves
 markup identical to today. The glow color of a solid button, and an app's own

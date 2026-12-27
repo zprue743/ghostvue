@@ -50,13 +50,21 @@ export function useGhostInteractiveSurface(
   rootProps: ComputedRef<GhostInteractiveSurfaceRootProps>
 } {
   const state = ref<InteractiveSurfaceState>('off')
+  let previousConflict = ''
   const effects = computed((): readonly InteractiveEffect[] => {
     const value = toValue(options?.effects)
     // `undefined` means the dedicated surface default. An empty list is an
     // explicit off (themed GhostButton with no interactive prop).
-    if (!value) return ['spotlight']
+    if (!value) {
+      if (process.env.NODE_ENV !== 'production') previousConflict = ''
+      return ['spotlight']
+    }
     const selected = new Set<InteractiveEffect>()
     let showcase = false
+    const looks =
+      process.env.NODE_ENV !== 'production'
+        ? new Set<InteractiveEffect>()
+        : undefined
     for (const effect of value) {
       if (selected.has(effect)) continue
       if (
@@ -64,16 +72,21 @@ export function useGhostInteractiveSurface(
         effect === 'x-ray' ||
         effect === 'deep-space'
       ) {
-        if (showcase) {
-          if (process.env.NODE_ENV !== 'production') logGhostCode('GHOST270')
-          continue
-        }
+        looks?.add(effect)
+        if (showcase) continue
         showcase = true
       } else if (!accents.includes(effect)) {
         // Untyped consumers can pass an experimental or unknown name.
         continue
       }
       selected.add(effect)
+    }
+    if (process.env.NODE_ENV !== 'production' && looks) {
+      // Inline arrays change identity on unrelated renders. Only the
+      // competing showcases matter, including which one came first.
+      const conflict = looks.size > 1 ? [...looks].join(' ') : ''
+      if (conflict && conflict !== previousConflict) logGhostCode('GHOST270')
+      previousConflict = conflict
     }
     return [...selected]
   })

@@ -286,7 +286,7 @@ tokens that alias them.
 | `interactive.lens.size` | `--ghost-interactive-lens-size` | dimension | `5rem` | `5rem` | Radius of the X-Ray reveal. |
 | `interactive.magnetic.distance` | `--ghost-interactive-magnetic-distance` | dimension | `4px` | `4px` | Maximum movement of the decorative face along each axis. |
 | `interactive.spotlight.color` | `--ghost-interactive-spotlight-color` | color | `#1d4ed8` | `#60a5fa` | App-set spotlight glow color, used unchanged everywhere. Unset, the glow is action.primary.bg, and action.*.spotlight on a solid button. Not declared by the stylesheets. |
-| `interactive.spotlight.opacity` | `--ghost-interactive-spotlight-opacity` | number | `0.28` | `0.28` | Peak spotlight opacity before --ghost-motion-intensity. 0 hides the glow. |
+| `interactive.spotlight.opacity` | `--ghost-interactive-spotlight-opacity` | number | `0.28` | `0.28` | Peak spotlight opacity. Other effects use four times this value clamped to 0–1. Motion intensity scales both. Zero hides all effects and custom artwork. |
 | `interactive.spotlight.size` | `--ghost-interactive-spotlight-size` | dimension | `10rem` | `10rem` | Spotlight glow diameter. Subtle default; defineTheme interactivity resizes it. |
 | `interactive.tilt.max` | `--ghost-interactive-tilt-max` | number | `5` | `5` | Maximum decorative face rotation in degrees. |
 

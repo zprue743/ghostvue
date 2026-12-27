@@ -137,6 +137,29 @@ describe('GhostInteractiveSurface', () => {
     }
   })
 
+  it('warns once per conflict even when the parent recreates the array', async () => {
+    stubFinePointer()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const wrapper = mount(GhostInteractiveSurface)
+    try {
+      for (let i = 0; i < 3; i++) {
+        await wrapper.setProps({
+          effects: ['x-ray', 'deep-space', 'deep-space'],
+        })
+      }
+      await wrapper.setProps({ effects: ['tilt', 'x-ray', 'deep-space'] })
+      expect(warn).toHaveBeenCalledTimes(1)
+      await wrapper.setProps({ effects: ['deep-space', 'x-ray'] })
+      expect(warn).toHaveBeenCalledTimes(2)
+      await wrapper.setProps({ effects: [] })
+      await wrapper.setProps({ effects: ['deep-space', 'x-ray'] })
+      expect(warn).toHaveBeenCalledTimes(3)
+    } finally {
+      warn.mockRestore()
+      wrapper.unmount()
+    }
+  })
+
   it('hydrates custom scenery without replacing it', async () => {
     stubFinePointer()
     const app = () =>

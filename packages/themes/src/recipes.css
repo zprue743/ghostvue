@@ -311,7 +311,7 @@
     isolation: isolate;
     position: relative;
     --_surface-strength: calc(
-      clamp(0, var(--ghost-interactive-spotlight-opacity, 0.28) * 4, 1) *
+      clamp(0, var(--ghost-interactive-spotlight-opacity) * 4, 1) *
         var(--ghost-motion-intensity, 1)
     );
     --_surface-x: calc(
@@ -324,10 +324,10 @@
     --_surface-pull: 0px;
   }
   :where([data-interactive~='tilt']) {
-    --_surface-tilt: calc(1deg * var(--ghost-interactive-tilt-max, 5));
+    --_surface-tilt: calc(1deg * var(--ghost-interactive-tilt-max));
   }
   :where([data-interactive~='magnetic']) {
-    --_surface-pull: var(--ghost-interactive-magnetic-distance, 4px);
+    --_surface-pull: var(--ghost-interactive-magnetic-distance);
   }
   :where(
     [data-interactive]
@@ -392,6 +392,13 @@
     translate: calc(var(--ghost-pointer-x, 0px) - 50%)
       calc(var(--ghost-pointer-y, 0px) - 50%);
   }
+  /* Nested palettes start fresh even inside a monochrome host. */
+  :where(.ghost-theme, [data-ghost-theme]) {
+    --_ghost-foil-filter: none;
+  }
+  :where([data-ghost-theme='mono']) {
+    --_ghost-foil-filter: grayscale(1);
+  }
   :where(
     [data-interactive~='holographic'] > [data-part='face'] > [data-part='foil']
   ) {
@@ -401,7 +408,7 @@
       repeating-linear-gradient(
         125deg,
         transparent 0 4px,
-        currentColor 4px 4.5px
+        oklch(94% 0.04 210) 4px 4.5px
       ),
       repeating-linear-gradient(
         115deg,
@@ -416,24 +423,19 @@
       currentColor 14%,
       transparent 25%
     );
-    opacity: 0.36;
+    /* Keep muted copy readable over the brightest bands and Spotlight. */
+    opacity: var(--_ghost-light, 0.3) var(--_ghost-dark, 0.13);
+    filter: var(--_ghost-foil-filter, none);
+    transition: inherit;
     transform: translate(
         calc(var(--_surface-x) * 18%),
         calc(var(--_surface-y) * 14%)
       )
       rotate(calc(var(--_surface-x) * 9deg));
   }
-  :where(
-    [data-ghost-theme='mono']
-      [data-interactive~='holographic']
-      > [data-part='face']
-      > [data-part='foil']
-  ) {
-    filter: grayscale(1);
-  }
   /* Keep the lens in host coordinates even when the face is tilted. */
   :where([data-interactive~='x-ray'] > [data-part='lens']) {
-    --_radius: var(--ghost-interactive-lens-size, 5rem);
+    --_radius: var(--ghost-interactive-lens-size);
     mask-image: radial-gradient(
       circle var(--_radius) at var(--ghost-pointer-x) var(--ghost-pointer-y),
       currentColor 90%,
@@ -450,6 +452,7 @@
   :where([data-interactive~='deep-space'] > [data-part='face'] > *) {
     position: absolute;
     inset: -12px;
+    transition: inherit;
     transform: translate(
       calc(var(--_surface-x) * var(--_travel)),
       calc(var(--_surface-y) * var(--_travel))

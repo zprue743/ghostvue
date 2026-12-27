@@ -106,10 +106,14 @@ an element inside it and draws a glow along its edge with
 
 `defineTheme({ interactivity: 'none' | 'subtle' | 'expressive' })` maps onto
 `interactive.spotlight.size` and `interactive.spotlight.opacity`. The
-authored default is **subtle** (`10rem` / `0.28`). **none** zeros the glow.
-**expressive** enlarges it (`20rem` / `0.75`). Flagships: calm and mono use
-subtle (mono’s chroma-0 primary is the hairline color); vibrant uses
-expressive. `defineTheme` also picks the solid button glows for its palette.
+default is **subtle** (`10rem` / `0.28`). **expressive** enlarges the glow
+(`20rem` / `0.75`). Calm and mono use subtle. Vibrant uses expressive.
+`defineTheme` also picks the solid button glows for its palette.
+
+**none** sets `--ghost-interactive-spotlight-opacity` to zero, hiding every
+effect, including custom artwork. The other effects use four times this
+opacity, clamped to 0–1, then scaled by `--ghost-motion-intensity`.
+To hide only the glow, omit `spotlight` from `effects`.
 
 ## Accessibility and environment behavior
 

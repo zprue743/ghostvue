@@ -123,6 +123,57 @@ test.describe('ambient interactivity', { tag }, () => {
     }
   })
 
+  test('the closest theme controls foil color and moving artwork settles on leave', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      await page.getByTestId('ambient-stage').evaluate((node) => {
+        node.setAttribute('data-ghost-theme', 'mono')
+      })
+      const hologram = page.getByTestId('holographic')
+      const foil = hologram.locator('[data-part="foil"]')
+      await expect(foil).toHaveCSS('filter', 'grayscale(1)')
+      await hologram.evaluate((node) => {
+        node.setAttribute('data-ghost-theme', 'vibrant')
+      })
+      await expect(foil).toHaveCSS('filter', 'none')
+
+      for (const name of ['holographic', 'deep-space']) {
+        const host = page.getByTestId(name)
+        await host.hover({ position: { x: 30, y: 35 } })
+        await expect(host).toHaveAttribute('data-state', 'tracking')
+        const layers = host.locator('[data-part="face"] > *')
+        await expect(layers).toHaveCount(name === 'holographic' ? 1 : 2)
+        for (const layer of await layers.all()) {
+          await expect(layer).toHaveCSS('transition-duration', '0s')
+        }
+        await host.dispatchEvent('pointerleave')
+        const settling = await layers.evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const motion = node
+              .getAnimations()
+              .find(
+                (animation) =>
+                  animation instanceof CSSTransition &&
+                  animation.transitionProperty === 'transform',
+              )
+            if (!motion) return false
+            motion.pause()
+            motion.currentTime = 16
+            const pose = getComputedStyle(node).transform
+            motion.finish()
+            return getComputedStyle(node).transform !== pose
+          }),
+        )
+        expect(settling.every(Boolean)).toBe(true)
+      }
+    } finally {
+      await playground.close()
+    }
+  })
+
   test('custom illustrations replace only their own decorative layers', async ({
     page,
   }) => {
@@ -318,6 +369,89 @@ test.describe('ambient interactivity', { tag }, () => {
   })
 
   for (const mode of ['light', 'dark'] as const) {
+    test(`default and muted text clear 4.5:1 over foil, ${mode}`, async ({
+      page,
+    }) => {
+      const playground = await startStaticServer('apps/playground/dist')
+      try {
+        await page.goto(playground.url)
+        await page.getByTestId('ambient-stage').evaluate((node, value) => {
+          node.setAttribute('data-ghost-mode', value)
+        }, mode)
+        const host = page.getByTestId('holographic')
+        const colors = await host.evaluate((node) => {
+          node.setAttribute('data-elevation', '1')
+          // Sample the painted background without any glyphs or controls.
+          node
+            .querySelectorAll<HTMLElement>('strong,button')
+            .forEach((child) => {
+              child.style.visibility = 'hidden'
+            })
+          const style = getComputedStyle(node)
+          node.style.color = 'var(--ghost-text-default)'
+          return ['default', 'muted'].map((key) =>
+            style.getPropertyValue('--ghost-text-' + key).trim(),
+          )
+        })
+        await host.hover()
+        await expect(host).toHaveAttribute('data-state', 'tracking')
+        const box = await host.boundingBox()
+        if (!box) throw new Error('missing foil surface')
+        for (const effects of [
+          'holographic',
+          'holographic spotlight edge-light magnetic tilt',
+        ]) {
+          await host.evaluate((node, value) => {
+            node.setAttribute('data-interactive', value)
+          }, effects)
+          // Gradients are invisible to axe. Check every color across a line of copy.
+          const strip = await page.screenshot({
+            clip: {
+              x: box.x + 20,
+              y: box.y + box.height / 2 - 12,
+              width: box.width - 40,
+              height: 24,
+            },
+          })
+          const pixels = await page.evaluate(
+            async (source) => {
+              const image = await createImageBitmap(
+                await (await fetch(source)).blob(),
+              )
+              const { width, height } = image
+              const ctx = new OffscreenCanvas(width, height).getContext('2d')
+              if (!ctx) throw new Error('missing context')
+              ctx.drawImage(image, 0, 0)
+              const { data } = ctx.getImageData(0, 0, width, height)
+              const values = new Set<string>()
+              for (let i = 0; i < data.length; i += 4) {
+                values.add(
+                  '#' +
+                    [...data.slice(i, i + 3)]
+                      .map((v) => v.toString(16).padStart(2, '0'))
+                      .join(''),
+                )
+              }
+              return [...values]
+            },
+            'data:image/png;base64,' + strip.toString('base64'),
+          )
+          expect(pixels.length).toBeGreaterThan(10)
+          for (const color of colors) {
+            expect(color).toMatch(/^#[a-f0-9]{6}$/i)
+            const minimum = Math.min(
+              ...pixels.map((bg) => wcagContrastRatio(color, bg)),
+            )
+            expect(minimum, effects + ' with ' + color).toBeGreaterThanOrEqual(
+              4.5,
+            )
+          }
+        }
+      } finally {
+        await playground.close()
+      }
+    })
+
     test(`the glow shows on a solid button of every tone, ${mode}`, async ({
       page,
     }) => {
