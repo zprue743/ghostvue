@@ -356,8 +356,8 @@ loaded. Token values inherit from the nearest `.ghost-theme` /
 Themed visual values use existing semantic tokens only. There are no
 per-component tokens:
 
-- fill `--ghost-surface-bg`, text `--ghost-text-default`, placeholder
-  `--ghost-text-muted`
+- fill `--ghost-surface-bg`, text `--ghost-text-default`, placeholder a mix of
+  both: softer than a value, and at least 4.5:1 on the fill
 - border `--ghost-control-border`, at least 3:1 on the page; hover `--ghost-border-strong`
 - radius `--ghost-action-radius`; control sizes `--ghost-control-size-*`
 - type `--ghost-type-family-sans`, `--ghost-type-weight-regular`,

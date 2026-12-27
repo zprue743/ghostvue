@@ -72,7 +72,11 @@
 
   :where(.ghost-editable[data-themed][data-empty])
     :where([data-part='display']) {
-    color: var(--ghost-text-muted);
+    color: color-mix(
+      in oklab,
+      var(--ghost-text-default) 65%,
+      var(--ghost-surface-bg)
+    );
   }
 
   /* A pencil that is always visible, because touch has no hover. */
@@ -135,7 +139,11 @@
 
   :where(.ghost-editable[data-themed])
     > :where([data-part='input'])::placeholder {
-    color: var(--ghost-text-muted);
+    color: color-mix(
+      in oklab,
+      var(--ghost-text-default) 65%,
+      var(--ghost-surface-bg)
+    );
     opacity: 1;
   }
 

@@ -120,6 +120,20 @@
     min-inline-size: var(--_ghost-date-picker-input-width);
   }
 
+  /* A pseudo-element is not allowed inside :where(), so it follows the list. */
+  :where(
+    .ghost-theme .ghost-date-picker-input,
+    .ghost-themed-scope .ghost-date-picker-input,
+    .ghost-date-picker-input[data-themed]
+  )::placeholder {
+    color: color-mix(
+      in oklab,
+      var(--ghost-text-default) 65%,
+      var(--ghost-surface-bg)
+    );
+    opacity: 1;
+  }
+
   :where(
     .ghost-theme .ghost-date-picker-input:hover:not(:disabled),
     .ghost-themed-scope .ghost-date-picker-input:hover:not(:disabled),

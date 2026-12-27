@@ -119,7 +119,11 @@
       > [data-part='value']:not([data-state]),
     .ghost-select-trigger[data-themed] > [data-part='value']:not([data-state])
   ) {
-    color: var(--ghost-text-muted);
+    color: color-mix(
+      in oklab,
+      var(--ghost-text-default) 65%,
+      var(--ghost-surface-bg)
+    );
   }
 
   /* Hover only changes color, so the control never shifts. */

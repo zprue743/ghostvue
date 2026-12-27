@@ -1,65 +1,107 @@
+import type { Locator } from '@playwright/test'
+
 import { paintedColor } from '../support/painted-color'
 import { expect, playgroundTest as test } from '../support/playground'
 import { wcagContrastRatio } from '../support/wcag-contrast'
 
 /*
- * Placeholder text in the themed text controls. A `::placeholder` inside
- * `:where()` never matches, which leaves the browser's own gray on the text,
- * so these read the color the browser really uses.
+ * The hint of an empty field: `::placeholder` in the text controls, and the
+ * text in place of a value elsewhere. Every control paints the same color, so
+ * fields side by side match. It reads at 4.5:1 on the fill behind it and still
+ * looks different from a value. The fixture shows one form per palette and mode.
  */
-const controls = ['Name', 'Notes', 'Tags'] as const
+const palettes = ['default', 'calm', 'vibrant', 'mono'] as const
+const modes = ['light', 'dark'] as const
 
-test.describe('Themed placeholder color', () => {
-  for (const mode of ['light', 'dark'] as const) {
-    for (const scope of ['page', 'nested'] as const) {
-      test(`uses the muted text token at 4.5:1 in ${mode} mode, ${scope} host`, async ({
-        page,
-        playgroundUrl,
-      }) => {
-        await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
-        await page.goto(`${playgroundUrl}/theme-states.html`)
-        const host = page.getByTestId(`${scope}-lists`)
+const placeholders = {
+  input: '[data-control="input"]',
+  'invalid input': '[data-control="invalid-input"]',
+  textarea: '[data-control="textarea"]',
+  'password input': '.ghost-password-input input',
+  'number input': '.ghost-number-input__input',
+  'tags input': '.tags-input input',
+  combobox: '[data-control="combobox"]',
+  'date picker': '[data-control="date-picker"]',
+  'time picker': '[data-control="time-picker"]',
+  'command palette': '[data-control="command-palette"]',
+  'editable field': '.editing input',
+} as const
 
-        for (const name of controls) {
-          const control = host.getByRole('textbox', {
-            name: `${name} in the ${scope} scope`,
-          })
-          await expect(control).toHaveAttribute('placeholder', /\S/)
-          const style = await control.evaluate((element) => {
-            const placeholder = getComputedStyle(element, '::placeholder')
-            // Every fill from the host inwards; the tags entry has none.
-            const fills: string[] = []
-            for (
-              let part: Element | null = element;
-              part;
-              part = part.parentElement
-            ) {
-              fills.unshift(getComputedStyle(part).backgroundColor)
-            }
-            return {
-              color: placeholder.color,
-              opacity: Number(placeholder.opacity),
-              token:
-                getComputedStyle(element).getPropertyValue(
-                  '--ghost-text-muted',
-                ),
-              fills: fills.map((color) => ({ color })),
-            }
-          })
-          const background = await paintedColor(control, style.fills)
-          const text = await paintedColor(control, [
-            ...style.fills,
-            { color: style.color, opacity: style.opacity },
-          ])
-          expect(text, name).toBe(
-            await paintedColor(control, [{ color: style.token }]),
-          )
-          expect(
-            wcagContrastRatio(text, background),
-            name,
-          ).toBeGreaterThanOrEqual(4.5)
-        }
-      })
+const emptyValues = {
+  select: '[data-control="select"] [data-part="value"]',
+  'tree select': '[data-control="tree-select"] [data-part="value"]',
+  'color picker': '[data-control="color-picker"] [data-part="value"]',
+  editable: '.editable [data-part="display"]',
+} as const
+
+/** The painted hint, a value's text in its place, and the fill behind both. */
+async function hintColors(control: Locator, pseudo: '::placeholder' | null) {
+  const style = await control.evaluate((element, pseudoElement) => {
+    const hint = getComputedStyle(element, pseudoElement)
+    // Every fill from the page inwards; some controls have none of their own.
+    const fills = [getComputedStyle(element).backgroundColor]
+    let part = element.parentElement
+    while (part) {
+      fills.unshift(getComputedStyle(part).backgroundColor)
+      part = part.parentElement
     }
+    return {
+      color: hint.color,
+      opacity: pseudoElement ? Number(hint.opacity) : 1,
+      value: getComputedStyle(element).getPropertyValue('--ghost-text-default'),
+      fills: fills.map((color) => ({ color })),
+    }
+  }, pseudo)
+  return {
+    hint: await paintedColor(control, [
+      ...style.fills,
+      { color: style.color, opacity: style.opacity },
+    ]),
+    value: await paintedColor(control, [{ color: style.value }]),
+    fill: await paintedColor(control, style.fills),
   }
-})
+}
+
+for (const palette of palettes) {
+  for (const mode of modes) {
+    test(`empty fields share one readable hint color in ${palette} ${mode}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.goto(`${playgroundUrl}/placeholder-text.html`)
+      const form = page.getByTestId(`${palette}-${mode}`)
+      await expect(form).toBeVisible()
+
+      const hints: Record<string, string> = {}
+      const measure = async (
+        name: string,
+        selector: string,
+        pseudo: '::placeholder' | null,
+      ) => {
+        const control = form.locator(selector)
+        if (pseudo) await expect(control).toHaveAttribute('placeholder', /\S/)
+        else await expect(control).toHaveText(/\S/)
+        const { hint, value, fill } = await hintColors(control, pseudo)
+        expect
+          .soft(wcagContrastRatio(hint, fill), `${name} on its fill`)
+          .toBeGreaterThanOrEqual(4.5)
+        expect
+          .soft(wcagContrastRatio(value, hint), `${name} beside a value`)
+          .toBeGreaterThanOrEqual(2)
+        hints[name] = hint
+      }
+      for (const [name, selector] of Object.entries(placeholders)) {
+        await measure(name, selector, '::placeholder')
+      }
+      for (const [name, selector] of Object.entries(emptyValues)) {
+        await measure(name, selector, null)
+      }
+
+      expect(hints).toEqual(
+        Object.fromEntries(
+          Object.keys(hints).map((name) => [name, hints['input']]),
+        ),
+      )
+    })
+  }
+}

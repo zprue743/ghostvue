@@ -123,7 +123,7 @@ The themed trigger takes its label's width in a toolbar or table cell, fills a
 children such as an icon keep their size. Like a native `<select>`, a long label
 still counts toward the trigger's minimum width, so give a grid track or flex
 item that holds it a zero minimum (`minmax(0, 1fr)` or `min-inline-size: 0`)
-when the label should truncate. A placeholder is muted. Keyboard focus
+when the label should truncate. A placeholder is softer than a value. Keyboard focus
 and the open state share the focus ring, an `aria-invalid` trigger gets the
 danger border, and a disabled trigger uses the disabled action tokens. Hover
 changes only colors, so the control never shifts. In the list, long option
