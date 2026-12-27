@@ -1143,7 +1143,7 @@ as the record of what was considered.
 ## Amendment (proposed): `print` input (2026-12-27) {#print-amendment}
 
 > [!NOTE]
-> **Proposed for `0.10.0`, not approved and not implemented.**
+> **Proposed for `0.10.0`** in [PR #1327](https://github.com/zprue743/ghostvue/pull/1327), not approved and not implemented.
 
 A page prints light when no mode is set, but an explicit `data-ghost-mode="dark"` is kept
 in print. An app with a mode switch always sets the attribute, so its dark pages print

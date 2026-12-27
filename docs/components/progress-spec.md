@@ -802,8 +802,8 @@ inside, so text for a bar goes beside it, as today.
 ## Pace of loops (proposed) {#loop-pace-amendment}
 
 > [!NOTE]
-> **Proposed on 2026-12-27 for `0.10.0`, not approved and not implemented.** Until it
-> is, the text above describes the component.
+> **Proposed on 2026-12-27 for `0.10.0`** in [PR #1327](https://github.com/zprue743/ghostvue/pull/1327), not approved
+> and not implemented. Until it is, the text above describes the component.
 
 **Problem.** `--ghost-motion-intensity` shortens durations, so that a change on screen is
 over sooner. A loop is never over. A shorter loop only turns faster, so an app that asks

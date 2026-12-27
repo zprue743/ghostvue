@@ -2468,8 +2468,8 @@ gets. In a scatter chart the app passes the points of the period with a matching
 ## Values table, links and legend (proposed) {#values-table-amendment}
 
 > [!NOTE]
-> **Proposed on 2026-12-27 for `0.10.0`, not approved and not implemented.** Until it
-> is, the text above describes the component.
+> **Proposed on 2026-12-27 for `0.10.0`** in [PR #1327](https://github.com/zprue743/ghostvue/pull/1327), not approved
+> and not implemented. Until it is, the text above describes the component.
 
 Four small changes for a page that is built around its charts. They apply like this:
 

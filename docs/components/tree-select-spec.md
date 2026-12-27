@@ -412,8 +412,8 @@ None blocking. The approval of 2026-12-25 covers these choices:
 ## Available height (proposed) {#tree-select-available-height}
 
 > [!NOTE]
-> **Proposed on 2026-12-27 for `0.10.0`, not approved and not implemented.** Until it
-> is, the text above describes the component.
+> **Proposed on 2026-12-27 for `0.10.0`** in [PR #1327](https://github.com/zprue743/ghostvue/pull/1327), not approved
+> and not implemented. Until it is, the text above describes the component.
 
 **Problem.** A headless app has to keep the popup inside the window itself. The number it needs is
 there, but under a private name. The select, the combobox and the menus have public

@@ -594,8 +594,8 @@ A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. Estimate: 15 B gzi
 ## Own close button (proposed) {#close-as-amendment}
 
 > [!NOTE]
-> **Proposed on 2026-12-27 for `0.10.0`, not approved and not implemented.** Until it
-> is, the text above describes the component.
+> **Proposed on 2026-12-27 for `0.10.0`** in [PR #1327](https://github.com/zprue743/ghostvue/pull/1327), not approved
+> and not implemented. Until it is, the text above describes the component.
 
 **Problem.** The panel renders the drawer's close button itself. An app can change its
 content, but not use its own button component, so it looks unlike the rest of the app or

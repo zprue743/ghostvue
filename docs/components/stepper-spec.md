@@ -973,8 +973,8 @@ is not left.
 ## No current step (proposed) {#no-current-step-amendment}
 
 > [!NOTE]
-> **Proposed on 2026-12-27 for `0.10.0`, not approved and not implemented.** Until it
-> is, the text above describes the component.
+> **Proposed on 2026-12-27 for `0.10.0`** in [PR #1327](https://github.com/zprue743/ghostvue/pull/1327), not approved
+> and not implemented. Until it is, the text above describes the component.
 
 **Problem.** A stepper with `navigation="none"` shows the progress of a job. When the job is
 done, or has not started, no step is current. Without `modelValue` the first step
