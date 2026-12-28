@@ -287,4 +287,44 @@ test.describe('GhostTree recipes', { tag: '@component:GhostTree' }, () => {
     await expect.poll(() => tabStops(page)).toEqual(['February'])
     await expect(status).toHaveText('Selected: February')
   })
+
+  test('very long tree: every key reaches all 10,000 files, and a hidden one can be shown', async ({
+    page,
+  }) => {
+    const { item, status, expectNoViolations } = await openExample(
+      page,
+      'long-list',
+    )
+    const rows = page.getByRole('treeitem')
+    const last = 'support/tests/support-500.ts'
+    await item('billing').focus()
+    await page.keyboard.press('End')
+    await expect(item(last)).toBeFocused()
+    await expect(item(last)).toBeInViewport()
+    await expect(item(last)).toHaveAttribute('aria-level', '3')
+    await expect(item(last)).toHaveAttribute('aria-setsize', '500')
+    expect(await rows.count()).toBeLessThan(40)
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('support-500.ts')
+    await expectNoViolations()
+
+    // Typing finds a folder that is not in the page.
+    await page.keyboard.type('catalog')
+    await expect(item('catalog')).toBeFocused()
+    await expect(item('catalog')).toBeInViewport()
+
+    // Close the folders around the selected file, then ask for it.
+    await page.keyboard.press('End')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await expect(item('support')).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect(item('support')).toHaveAttribute('aria-expanded', 'false')
+    await expect(item(last)).toHaveCount(0)
+    const show = page.getByRole('button', { name: 'Show in tree' })
+    await show.click()
+    await expect(item(last)).toBeInViewport()
+    await expect(show).toBeFocused()
+  })
 })

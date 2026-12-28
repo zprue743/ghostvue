@@ -14,16 +14,23 @@
     "export { default as GhostTreeItem } from './GhostTreeItem.vue'",
     "export { default as GhostTreeTrigger } from './GhostTreeTrigger.vue'",
     "export { default as GhostTreeGroup } from './GhostTreeGroup.vue'",
+    "export { default as GhostTreeVirtualItems } from './GhostTreeVirtualItems.vue'",
     "export { useGhostTree } from './use-ghost-tree'",
     "export {\n  ghostTreeContextKey,\n  ghostTreeItemContextKey,\n  resolveTreeDir,\n} from './ghost-tree'",
-    "export type {\n  GhostTreeCheckedState,\n  GhostTreeContext,\n  GhostTreeDirection,\n  GhostTreeElement,\n  GhostTreeExposed,\n  GhostTreeGroupElement,\n  GhostTreeGroupExposed,\n  GhostTreeGroupProps,\n  GhostTreeItemContext,\n  GhostTreeItemElement,\n  GhostTreeItemExposed,\n  GhostTreeItemProps,\n  GhostTreeItemSlotProps,\n  GhostTreeModelValue,\n  GhostTreeNodeRecord,\n  GhostTreeProps,\n  GhostTreeSelectionMode,\n  GhostTreeSelectPayload,\n  GhostTreeSlotProps,\n  GhostTreeTogglePayload,\n  GhostTreeTriggerAction,\n  GhostTreeTriggerElement,\n  GhostTreeTriggerExposed,\n  GhostTreeTriggerProps,\n  GhostTreeTriggerSlotProps,\n  GhostTreeValue,\n  UseGhostTreeOptions,\n  UseGhostTreeReturn,\n} from './ghost-tree'"
+    "export type {\n  GhostTreeCheckedState,\n  GhostTreeContext,\n  GhostTreeDirection,\n  GhostTreeElement,\n  GhostTreeExposed,\n  GhostTreeGroupElement,\n  GhostTreeGroupExposed,\n  GhostTreeGroupProps,\n  GhostTreeItemContext,\n  GhostTreeItemElement,\n  GhostTreeItemExposed,\n  GhostTreeItemProps,\n  GhostTreeItemSlotProps,\n  GhostTreeModelValue,\n  GhostTreeNodeRecord,\n  GhostTreeProps,\n  GhostTreeSelectionMode,\n  GhostTreeSelectPayload,\n  GhostTreeSlotProps,\n  GhostTreeTogglePayload,\n  GhostTreeTriggerAction,\n  GhostTreeTriggerElement,\n  GhostTreeTriggerExposed,\n  GhostTreeTriggerProps,\n  GhostTreeTriggerSlotProps,\n  GhostTreeValue,\n  GhostTreeVirtualItem,\n  GhostTreeVirtualItemsExposed,\n  GhostTreeVirtualItemSlotProps,\n  GhostTreeVirtualItemsProps,\n  UseGhostTreeOptions,\n  UseGhostTreeReturn,\n} from './ghost-tree'"
   ],
   "themesBarrel": [
     "export {\n  GhostTree,\n  type GhostTreeDirection,\n  type GhostTreeExposed,\n  type GhostTreeModelValue,\n  type GhostTreeSelectionMode,\n  type GhostTreeSelectPayload,\n  type GhostTreeSlotProps,\n  type GhostTreeTogglePayload,\n  type GhostTreeValue,\n} from './ghost-tree'",
     "export {\n  GhostTreeItem,\n  type GhostTreeItemElement,\n  type GhostTreeItemExposed,\n  type GhostTreeItemSlotProps,\n} from './ghost-tree-item'",
     "export {\n  GhostTreeTrigger,\n  type GhostTreeTriggerAction,\n  type GhostTreeTriggerElement,\n  type GhostTreeTriggerExposed,\n  type GhostTreeTriggerSlotProps,\n} from './ghost-tree-trigger'",
-    "export {\n  GhostTreeGroup,\n  type GhostTreeGroupElement,\n  type GhostTreeGroupExposed,\n} from './ghost-tree-group'"
+    "export {\n  GhostTreeGroup,\n  type GhostTreeGroupElement,\n  type GhostTreeGroupExposed,\n} from './ghost-tree-group'",
+    "export {\n  GhostTreeVirtualItems,\n  type GhostTreeVirtualItem,\n  type GhostTreeVirtualItemsExposed,\n  type GhostTreeVirtualItemSlotProps,\n  type GhostTreeVirtualItemsProps,\n} from '@ghostvue/vue'"
   ],
+  "themes": {
+    "shared": [
+      "GhostTreeVirtualItems"
+    ]
+  },
   "examples": [
     {
       "id": "tree/basic",
@@ -89,6 +96,12 @@
       "id": "tree/deferred-children",
       "title": "Deferred children",
       "description": "Months of backups whose rows are in the page only while their month is open.",
+      "layer": "themed"
+    },
+    {
+      "id": "tree/long-list",
+      "title": "Very long tree",
+      "description": "Project files with 10,000 entries that people can scroll from start to end. Only the rows in view are in the page.",
       "layer": "themed"
     }
   ]

@@ -8,6 +8,7 @@ import {
   type VNode,
 } from 'vue'
 
+import type { GhostTreeSelectItemOf } from './ghost-tree-select'
 import { resolveTextDirection } from './text-direction'
 
 /** Single (`string | undefined`) or multiple (`string[]`) selection. */
@@ -333,6 +334,58 @@ export interface GhostTreeNodeRecord {
   getTextValue: () => string
 }
 
+/**
+ * One item of a {@link GhostTreeVirtualItems}, in the shape of the items of
+ * GhostTreeSelect. Extend it with the fields that the slot shows.
+ */
+export interface GhostTreeVirtualItem {
+  /** Stable key, unique in the whole tree. */
+  readonly value: string
+  /** Shown by default, and used when typing to find an item. */
+  readonly label: string
+  readonly disabled?: boolean
+  readonly children?: readonly GhostTreeVirtualItem[]
+  /** The item has children that are not in `children` yet. */
+  readonly hasChildren?: boolean
+  /** Its children are being loaded. */
+  readonly loading?: boolean
+}
+
+/** Props for {@link GhostTreeVirtualItems}. */
+export interface GhostTreeVirtualItemsProps<
+  TItem extends GhostTreeVirtualItem = GhostTreeVirtualItem,
+> {
+  /** The root items in order. The array is not changed. */
+  items: readonly TItem[]
+  /**
+   * Values of partly checked items. Only has an effect in a `checkable` tree.
+   * @default []
+   */
+  indeterminate?: readonly string[]
+  /**
+   * Rows mounted past each edge of the visible ones, at least 1.
+   * @default 5
+   */
+  overscan?: number
+}
+
+/** Slot props of {@link GhostTreeVirtualItems}. */
+export interface GhostTreeVirtualItemSlotProps<
+  TItem extends GhostTreeVirtualItem = GhostTreeVirtualItem,
+> extends GhostTreeItemSlotProps {
+  /** The item of this row. */
+  item: GhostTreeSelectItemOf<TItem>
+}
+
+/** Methods exposed by a template ref to {@link GhostTreeVirtualItems}. */
+export interface GhostTreeVirtualItemsExposed {
+  /**
+   * Scrolls the least distance that shows the row, without moving focus.
+   * Returns `false` if the item is unknown or inside a closed branch.
+   */
+  scrollToItem: (value: string) => boolean
+}
+
 /** Options for {@link useGhostTree}. */
 export interface UseGhostTreeOptions {
   selectionMode?: MaybeRefOrGetter<GhostTreeSelectionMode | undefined>
@@ -396,6 +449,14 @@ export interface GhostTreeContext {
   expandOnClick: ComputedRef<boolean>
   /** Items are checkboxes: `checkable` in `'multiple'` mode. */
   checkable: ComputedRef<boolean>
+  /** Place of an item in a {@link GhostTreeVirtualItems}. */
+  getRow?: (value: string) => GhostTreeVirtualRow | undefined
+}
+
+/** What an item without nested markup knows from the data. */
+export interface GhostTreeVirtualRow {
+  readonly level: number
+  readonly isExpandable: () => boolean
 }
 
 /**

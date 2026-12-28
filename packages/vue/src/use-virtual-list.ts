@@ -48,6 +48,16 @@ export interface VirtualListOptions {
    * that render items beside this list. This list's own items by default.
    */
   getItems?: () => readonly HTMLElement[]
+  /**
+   * Items mounted before the list knows its height, as on a server. None by
+   * default, for lists that open later.
+   */
+  initialCount?: number
+  /**
+   * The key that takes the place of a key that went away, such as the branch
+   * that closed around it. The next visible item keeps its place otherwise.
+   */
+  getStandIn?: (key: string) => string | undefined
   /** No ancestor scrolls, so every item is mounted. */
   onUnscrollable?: () => void
 }
@@ -70,8 +80,10 @@ export interface VirtualList {
   indexOf: (key: string) => number
   /** Hosts report each mounted item, and `null` before it is removed. */
   setElement: (key: string, element: HTMLElement | null) => void
-  /** Scrolls the least distance that shows a mounted or active item. */
+  /** Scrolls the least distance that shows an item. */
   reveal: (key: string) => void
+  /** Whether a part of a mounted item is in the viewport. */
+  isInView: (key: string) => boolean
   /** Puts the reader's place back after a change beside this list. */
   settle: () => void
 }
@@ -175,8 +187,9 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
       bodyOffset,
       viewportSize: size,
       overscan:
+        (!size && options.initialCount) ||
         normalizeVirtualCount(options.overscan(), 5, 1) -
-        Math.round(gap / (estimate ?? INITIAL_SIZE)),
+          Math.round(gap / (estimate ?? INITIAL_SIZE)),
       pinned: active === undefined ? undefined : indexOf(active),
     })
 
@@ -212,8 +225,10 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   let scrollTop = 0
   let place: Place | undefined
   let keysChanged = false
+  /** A stand-in took the place, so only `offset` knows it. */
+  let hasStandIn = false
   /** The item to show, or the start of the list when it is not there. */
-  let target: { readonly key: string | undefined } | undefined
+  let target: { readonly key: string | undefined; near?: boolean } | undefined
 
   /** Where an element starts, from the top of the viewport. */
   function topOf(element: HTMLElement, container: HTMLElement): number {
@@ -242,14 +257,15 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     )
   }
 
-  function readPlace(container: HTMLElement): Place {
+  /** `rest` is how far the items are from where they should be. */
+  function readPlace(container: HTMLElement, rest = 0): Place {
     const place = {
       before: [] as ItemPosition[],
       visible: [] as ItemPosition[],
       after: [] as ItemPosition[],
     }
     for (const element of getItems()) {
-      const item = { element, top: topOf(element, container) }
+      const item = { element, top: topOf(element, container) - rest }
       // An item with less than half a pixel left has been scrolled away.
       const side =
         item.top + element.offsetHeight <= 0.5
@@ -266,6 +282,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   function getCorrection(container: HTMLElement, from: Place): number {
     const isMounted = ({ element }: ItemPosition): boolean =>
       element.isConnected
+    if (hasStandIn) return offset.value - readOffset(container)
     if (from.visible.length === 0) return 0
     const survivor = from.visible.find(isMounted)
     if (survivor) {
@@ -350,8 +367,25 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     if (target) {
       const element =
         target.key === undefined ? undefined : getElement(target.key)
-      if (element) revealInContainer(element, container, 'nearest')
-      else container.scrollTop = 0
+      const at = target.key === undefined ? -1 : indexOf(target.key)
+      if (element) {
+        // Measuring the rows around it can have pushed it into view.
+        if (target.near) {
+          container.scrollTop += offset.value - readOffset(container)
+        }
+        revealInContainer(element, container, 'nearest')
+      } else if (at < 0) {
+        container.scrollTop = 0
+      } else {
+        // Right outside the closer edge, where it mounts. The next step then
+        // has its element and shows it from there.
+        const index = sizeIndex.value
+        target.near = true
+        container.scrollTop +=
+          (index.offsetOf(at) < offset.value
+            ? index.offsetOf(at + 1)
+            : index.offsetOf(at) - viewportSize.value) - offset.value
+      }
     } else {
       const correction = getCorrection(container, place)
       // Engines snap the position to whole pixels, so less can't be corrected.
@@ -364,9 +398,11 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
       if (target) place = undefined
       return
     }
+    // Engines snap to whole pixels. What is left must not add up over changes.
+    const rest = target ? 0 : getCorrection(container, place)
     target = undefined
-    keysChanged = false
-    place = readPlace(container)
+    keysChanged = hasStandIn = false
+    place = readPlace(container, Math.abs(rest) < 1 ? rest : 0)
   }
 
   function updateInFrame(): void {
@@ -411,7 +447,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     if (frame !== undefined) cancelAnimationFrame(frame)
     frame = undefined
     place = undefined
-    keysChanged = false
+    keysChanged = hasStandIn = false
     // Reopened lists measure again: their content or font may have changed.
     sizes.clear()
     estimate = undefined
@@ -465,6 +501,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
       return
     }
     keysChanged = true
+    hasStandIn = false
     const next = getOffsetForPlace(
       {
         keys: previousKeys,
@@ -472,11 +509,17 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
         bodyOffset: offset.value,
         viewportSize: viewportSize.value,
       },
-      indexOf,
+      (key) => {
+        const at = indexOf(key)
+        const standIn = at < 0 ? options.getStandIn?.(key) : undefined
+        if (standIn === undefined) return at
+        hasStandIn = true
+        return indexOf(standIn)
+      },
       sizeIndex.value,
     )
     // Nothing of this list survived. A neighbor's item or the start is next.
-    if (next === undefined) keysChanged = false
+    if (next === undefined) keysChanged = hasStandIn = false
     offset.value = next ?? 0
   })
   watch([rows, request], settle, { flush: 'post' })
@@ -499,6 +542,12 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     reveal(key) {
       target = { key }
       request.value += 1
+    },
+    isInView(key) {
+      const element = elements.get(key)
+      if (!element || !scroller) return false
+      const top = topOf(element, scroller)
+      return top + element.offsetHeight > 0.5 && top < scroller.clientHeight
     },
     settle,
   }

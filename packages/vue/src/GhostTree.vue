@@ -11,6 +11,7 @@ import {
   onMounted,
   onUnmounted,
   provide,
+  useAttrs,
   useTemplateRef,
   watch,
 } from 'vue'
@@ -30,7 +31,8 @@ import {
   type GhostTreeTogglePayload,
   type GhostTreeValue,
 } from './ghost-tree'
-import { useGhostTree } from './use-ghost-tree'
+import { treeRootKey } from './tree-long-list'
+import { useTreeRoot } from './use-ghost-tree'
 
 // Explicit `undefined` defaults keep `modelValue` / `expanded` uncontrolled
 // when omitted instead of Vue coercing them to empty values. `allowDeselect` has
@@ -133,7 +135,7 @@ defineSlots<{
 const hostRef = useTemplateRef('host')
 const element = computed(() => resolveTreeHtmlElement(hostRef.value))
 
-const tree = useGhostTree({
+const tree = useTreeRoot({
   selectionMode: () => props.selectionMode,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
@@ -173,6 +175,7 @@ if (process.env.NODE_ENV !== 'production') {
   )
 }
 
+provide(treeRootKey, { ...tree, element, attrs: useAttrs() })
 provide(ghostTreeContextKey, {
   tree,
   checkable: computed(
@@ -180,6 +183,12 @@ provide(ghostTreeContextKey, {
   ),
   expandOnClick: computed(() => props.expandOnClick),
 })
+
+// A long list scrolls, which makes the element a Tab stop in Firefox. It is one
+// only without items, so that focus has somewhere to stay until they arrive.
+const tabindex = computed(
+  () => tree.longList.value && (tree.longList.value.isEmpty() ? 0 : -1),
+)
 
 // Listeners attach after mount (SSR-safe) and after Vue's own invokers so a
 // consumer `@keydown` that calls `preventDefault()` opts out of tree handling.
@@ -240,6 +249,7 @@ defineExpose<GhostTreeExposed>({
     ref="host"
     class="ghost-tree"
     role="tree"
+    :tabindex="tabindex"
     :aria-multiselectable="selectionMode === 'multiple' ? 'true' : undefined"
     :aria-disabled="disabled ? 'true' : undefined"
     data-part="root"
