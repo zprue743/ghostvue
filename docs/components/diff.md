@@ -6,7 +6,8 @@ lines around each change, and replaces the rest with a marker. GhostVue compares
 the texts itself, so there is no diff library to install. If your server already
 knows what changed, [pass its hunks](#hunks) instead. Import it from
 `@ghostvue/themes` for the default styling; the behavior comes from the headless
-component in `@ghostvue/vue`. To show a single text, use
+component in `@ghostvue/vue`. [`GhostDiffSideBySide`](#side-by-side) shows the same
+change with the old and the new text next to each other. To show a single text, use
 [`GhostCodeBlock`](./code-block.md).
 
 ## Show a changed file {#themed-use}
@@ -116,6 +117,46 @@ load it. The themed diff styles its marks.
 
 `line.counterpart` is the text the line is compared with, if you want to mark
 changes yourself.
+
+## Show old and new text side by side {#side-by-side}
+
+<GhostExample id="diff/side-by-side" />
+
+`GhostDiffSideBySide` puts the old text on the left and the new text on the right.
+It takes the props, slots, messages and template ref of `GhostDiff`, so one button
+can switch between the two:
+
+```vue
+<component
+  :is="sideBySide ? GhostDiffSideBySide : GhostDiff"
+  :before="before"
+  :after="after"
+  title="returns.md"
+/>
+```
+
+The switch renders another component, also around your `actions`. The example puts
+the focus back on its button after each press. Your app remembers the choice.
+
+- **One column is the better default.** A screen reader that goes through the table
+  row by row reads an unchanged line twice in the side-by-side view. Going down one
+  text column reads one file, with "Removed" or "Added" before a changed line.
+- **Lines always wrap**, so `wrap` has no effect.
+- **Below 720 pixels it shows one column.** `min-width` sets another limit, in
+  pixels of the component's own width. While the focus is inside the table, for
+  example in a comment field, the layout stays and changes once the focus has left.
+  Other content below lines is rendered again then, so keep drafts in your own state.
+- **Pairs go by position**, as for [changed words](#words). When one side of a
+  change has more lines, it goes on beside empty cells.
+- **Copying takes one side.** A selection holds the lines of the side it started on,
+  without numbers, signs, and content below lines. To select the other side, press
+  there first.
+- **`belowLine`** puts its content under the line's own side, and under the right side
+  for an unchanged line. `hunk` comes with the line in the last row of a change: the new
+  line, or the old one when the new side is empty there. Data that you keep by
+  `hunk.index`, or by side and line number, fits both views.
+
+An app that imports only `GhostDiff` does not load the side-by-side view.
 
 ## Review a diff {#review}
 
@@ -303,17 +344,18 @@ at a time, get the same counts from `computeLineDiff` in
 
 ## Accessibility
 
-| Topic             | Behavior                                                                                                                                                                                                        |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Structure         | A native table with four columns: old line, new line, change and text. Table commands in a screen reader reach a line's number, its change and its text. The column headers are visually hidden.                |
-| Change            | `+` and `-` are visible and hidden from assistive technology, which gets "Added" or "Removed" instead. Neither depends on color.                                                                                |
-| Skipped lines     | A table row with visible text, such as "12 unchanged lines".                                                                                                                                                    |
-| Scrolling         | While a line overflows and nothing inside can be focused, the scrolling area is a tab stop and a region with the table's name, so keyboard users can scroll it with the arrow keys. It is always left to right. |
-| Updates           | Nothing is announced when the texts change. If your page replaces a diff in place, announce that yourself.                                                                                                      |
-| Forced colors     | The tints are gone; the signs, their texts, a solid edge on changed rows and the line under a marked word remain.                                                                                               |
-| Marked words      | A `<mark>` with an underline. No text is added for a screen reader: it reads both lines in full.                                                                                                                |
-| Rows below a line | A table row after its line, with one cell across all columns. Controls in it follow the document order.                                                                                                         |
-| Selection         | Only line text and your content below a line can be selected, so copying lines leaves out numbers, signs and markers. For code only, set `user-select: none` on your content.                                   |
+| Topic             | Behavior                                                                                                                                                                                                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Structure         | A native table with four columns: old line, new line, change and text. Table commands in a screen reader reach a line's number, its change and its text. The column headers are visually hidden.                                                                            |
+| Change            | `+` and `-` are visible and hidden from assistive technology, which gets "Added" or "Removed" instead. Neither depends on color.                                                                                                                                            |
+| Skipped lines     | A table row with visible text, such as "12 unchanged lines".                                                                                                                                                                                                                |
+| Scrolling         | While a line overflows and nothing inside can be focused, the scrolling area is a tab stop and a region with the table's name, so keyboard users can scroll it with the arrow keys. It is always left to right.                                                             |
+| Updates           | Nothing is announced when the texts change. If your page replaces a diff in place, announce that yourself.                                                                                                                                                                  |
+| Forced colors     | The tints are gone; the signs, their texts, a solid edge on changed rows and the line under a marked word remain.                                                                                                                                                           |
+| Marked words      | A `<mark>` with an underline. No text is added for a screen reader: it reads both lines in full.                                                                                                                                                                            |
+| Side by side      | A table with four columns: old line, old text, new line and new text. "Removed" or "Added" comes before the text in the same cell. There is no tab stop of its own, because lines wrap.                                                                                     |
+| Rows below a line | A table row after its line, with one cell across all columns, or one for each side. Controls in it follow the document order.                                                                                                                                               |
+| Selection         | Only line text and your content below a line can be selected, so copying lines leaves out numbers, signs and markers. For code only, set `user-select: none` on your content. [Side by side](#side-by-side), a selection of several lines holds the lines of one side only. |
 
 ## Advanced: headless composition
 
@@ -326,32 +368,35 @@ signs and texts without a theme. Style it on the hooks below.
 
 <!-- @generated docs-api:styling/ghost-diff begin -->
 
-<!-- Source: styling in packages/vue/manifests/ghost-diff.manifest.json, packages/vue/manifests/ghost-diff-words.manifest.json. Run pnpm docs:api:write after they change. -->
+<!-- Source: styling in packages/vue/manifests/ghost-diff.manifest.json, packages/vue/manifests/ghost-diff-side-by-side.manifest.json, packages/vue/manifests/ghost-diff-words.manifest.json. Run pnpm docs:api:write after they change. -->
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component        | Hook                                           | Description                                                                                                                                                                      |
-| ---------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostDiff`      | `data-part="root"`                             | Diff container (div, no role). Consumer class, style and other attributes land here. Carries data-wrap.                                                                          |
-| `GhostDiff`      | `data-part="header"`                           | Title, summary and the actions slot. Always rendered. No role.                                                                                                                   |
-| `GhostDiff`      | `data-part="title"`                            | Title text or the title slot, when either is given.                                                                                                                              |
-| `GhostDiff`      | `data-part="summary"`                          | Counts of added and removed lines in words, or messages.noChanges.                                                                                                               |
-| `GhostDiff`      | `data-part="note"`                             | Paragraph under the header when lines shown as unchanged end differently in the two texts.                                                                                       |
-| `GhostDiff`      | `data-part="viewport"`                         | Horizontal scroll container with dir=ltr. A named region and tab stop only after mount, while it overflows sideways and holds no focusable content. Absent when no line changed. |
-| `GhostDiff`      | `data-part="table"`                            | Native table named by messages.label(title), with one row per shown line. Its column headers are visually hidden.                                                                |
-| `GhostDiff`      | `data-part="line"`                             | Table row of one line. data-change says what happened to it.                                                                                                                     |
-| `GhostDiff`      | `data-part="gap"`                              | Table row that stands for a run of skipped unchanged lines, with visible text.                                                                                                   |
-| `GhostDiff`      | `data-part="before-line"`                      | Cell with the line number in the old text; empty for an added line.                                                                                                              |
-| `GhostDiff`      | `data-part="after-line"`                       | Cell with the line number in the new text; empty for a removed line.                                                                                                             |
-| `GhostDiff`      | `data-part="change"`                           | Cell with the plus or minus sign, hidden from assistive technology, and its visually hidden text equivalent.                                                                     |
-| `GhostDiff`      | `data-part="content"`                          | Cell around the line's text.                                                                                                                                                     |
-| `GhostDiff`      | `data-part="text"`                             | &lt;code&gt; with translate=no that holds the line's text or the line slot. With the content of belowLine, the only selectable content of the table.                             |
-| `GhostDiff`      | `data-part="below-row"`                        | Table row under a line, there only while the belowLine slot renders something.                                                                                                   |
-| `GhostDiff`      | `data-part="below"`                            | Cell across all columns with the belowLine slot. Its content stays at the start of the visible area while the lines scroll sideways.                                             |
-| `GhostDiff`      | `data-change`: `added`, `removed`, `unchanged` | On each line row.                                                                                                                                                                |
-| `GhostDiff`      | `data-overflow`: `none`, `horizontal`          | On the viewport: measured horizontal overflow, none on the server.                                                                                                               |
-| `GhostDiff`      | `data-wrap` (presence)                         | On the root while wrap is true.                                                                                                                                                  |
-| `GhostDiffWords` | `data-part="word"`                             | &lt;mark&gt; around each changed part of the line. The themed diff gives it a stronger tint of the row's color and an underline.                                                 |
+| Component             | Hook                                           | Description                                                                                                                                                                |
+| --------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostDiff`           | `data-overflow`: `none`, `horizontal`          | On the viewport: measured horizontal overflow, none on the server.                                                                                                         |
+| `GhostDiffSideBySide` | `data-part="root"`                             | Diff container (div, no role) that fills its parent. Consumer class, style and other attributes land here. Carries data-layout, and data-wrap at all times.                |
+| `GhostDiffSideBySide` | `data-part="header"`                           | Title, summary and the actions slot. Always rendered. No role.                                                                                                             |
+| `GhostDiffSideBySide` | `data-part="title"`                            | Title text or the title slot, when either is given.                                                                                                                        |
+| `GhostDiffSideBySide` | `data-part="summary"`                          | Counts of added and removed lines in words, or messages.noChanges.                                                                                                         |
+| `GhostDiffSideBySide` | `data-part="note"`                             | Paragraph under the header when lines shown as unchanged end differently in the two texts.                                                                                 |
+| `GhostDiffSideBySide` | `data-part="viewport"`                         | Container of the table with dir=ltr. Never a tab stop, because lines wrap. Absent when no line changed.                                                                    |
+| `GhostDiffSideBySide` | `data-part="table"`                            | Native table named by messages.label(title), with one row per shown line. Its column headers are visually hidden.                                                          |
+| `GhostDiffSideBySide` | `data-part="line"`                             | Table row with a line on one side or both. In one column it is one line and has data-change itself.                                                                        |
+| `GhostDiffSideBySide` | `data-part="gap"`                              | Table row across both sides that stands for a run of skipped unchanged lines, with visible text.                                                                           |
+| `GhostDiffSideBySide` | `data-part="before-line"`                      | Cell with the line number in the old text.                                                                                                                                 |
+| `GhostDiffSideBySide` | `data-part="after-line"`                       | Cell with the line number in the new text.                                                                                                                                 |
+| `GhostDiffSideBySide` | `data-part="change"`                           | Plus or minus sign before the text of a changed line, hidden from assistive technology; its visually hidden text equivalent follows. In one column it is a cell with both. |
+| `GhostDiffSideBySide` | `data-part="content"`                          | Cell with the change and the text of one side.                                                                                                                             |
+| `GhostDiffSideBySide` | `data-part="text"`                             | &lt;code&gt; with translate=no that holds the line's text or the line slot. Only one side is selectable once a side was pressed.                                           |
+| `GhostDiffSideBySide` | `data-part="empty"`                            | Cell across a side that has no line, or nothing below its line, in this row.                                                                                               |
+| `GhostDiffSideBySide` | `data-part="below-row"`                        | Table row under a line, there only while the belowLine slot renders something for one of its lines.                                                                        |
+| `GhostDiffSideBySide` | `data-part="below"`                            | Cell with the belowLine slot, across the side of its line.                                                                                                                 |
+| `GhostDiffSideBySide` | `data-change`: `added`, `removed`, `unchanged` | On the content cell of each side; in one column on each line row.                                                                                                          |
+| `GhostDiffSideBySide` | `data-layout`: `side-by-side`, `one-column`    | On the root: two sides, or one column below minWidth. side-by-side on the server.                                                                                          |
+| `GhostDiffSideBySide` | `data-side`: `before`, `after`                 | On the content cell of each side.                                                                                                                                          |
+| `GhostDiffSideBySide` | `data-wrap` (presence)                         | On the root at all times.                                                                                                                                                  |
+| `GhostDiffWords`      | `data-part="word"`                             | &lt;mark&gt; around each changed part of the line. The themed diff gives it a stronger tint of the row's color and an underline.                                           |
 
 <!-- @generated docs-api:styling/ghost-diff end -->
 
@@ -391,6 +436,32 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- @generated docs-api:vue/ghost-diff end -->
 
+### GhostDiffSideBySide
+
+<!-- @generated docs-api:vue/ghost-diff-side-by-side begin -->
+
+<!-- Source: packages/vue/manifests/ghost-diff-side-by-side.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop             | Type                             | Default | Description                                                                                                                                                                                                           |
+| ---------------- | -------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `after`          | `string`                         | —       | The new text. An empty string means every line of `before` is removed (a deleted file). Not used with `hunks`.                                                                                                        |
+| `afterLineCount` | `number`                         | —       | Number of lines in the whole new text. Only used with `hunks`: when lines follow the last hunk, a marker says how many. Without it, nothing is shown there.                                                           |
+| `before`         | `string`                         | —       | The old text. An empty string means there was no text, so every line of `after` is added (a new file). Not used with `hunks`.                                                                                         |
+| `contextLines`   | `number`                         | `3`     | Unchanged lines kept on each side of a change. A whole number of 0 or more, or `Infinity` to show every line. Any other value warns in development and `3` is used.                                                   |
+| `hunks`          | `readonly GhostDiffSourceHunk[]` | —       | Changes that are already computed, in order, in place of `before` and `after`. Every given line is shown, so `contextLines` has no effect. An empty array means that nothing changed. To change it, pass a new array. |
+| `messages`       | `Partial<GhostDiffMessages>`     | `"{}"`  | Text overrides, merged over the defaults. Read at render.                                                                                                                                                             |
+| `minWidth`       | `number`                         | `720`   | The component's own width in pixels from which it shows two sides. Narrower, it shows the one column of `GhostDiff`, wrapped.                                                                                         |
+| `title`          | `string`                         | —       | Header title, usually a file name. Also part of the table's accessible name, so pass it when a page has more than one diff. Replaces the native `title` attribute.                                                    |
+
+| Slot        | Slot props                                                | Description                                                                                                                                                                                                                   |
+| ----------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `actions`   | —                                                         | Controls for the whole diff, after the summary in the header.                                                                                                                                                                 |
+| `belowLine` | `hunk: GhostDiffHunk \| undefined`, `line: GhostDiffLine` | Content in a row of its own below a line, such as controls for one change or comments. Called once per shown line; a line where it renders nothing gets no row. A component counts as content, so put the `v-if` in the slot. |
+| `line`      | `line: GhostDiffLine`                                     | Replaces the text of one line, for highlighted tokens. Phrasing content only, with the same characters as `line.text` and no line break.                                                                                      |
+| `title`     | —                                                         | Replaces the title text, for example with a heading. The accessible name of the table still comes from the `title` prop, so pass both.                                                                                        |
+
+<!-- @generated docs-api:vue/ghost-diff-side-by-side end -->
+
 ### GhostDiffWords
 
 <!-- @generated docs-api:vue/ghost-diff-words begin -->
@@ -407,19 +478,21 @@ Select on these attributes instead of element structure. They are stable public 
 
 `messages` is merged over these defaults and read at render.
 
-| Message            | Default                                                                                              |
-| ------------------ | ---------------------------------------------------------------------------------------------------- |
-| `label`            | `title ? 'Changes in ' + title : 'Changes'`                                                          |
-| `summary`          | `added + ' added, ' + removed + ' removed'`                                                          |
-| `noChanges`        | `'No changed lines'`                                                                                 |
-| `skipped`          | `'1 unchanged line'`, or `count + ' unchanged lines'`                                                |
-| `lineEndings`      | `'1 line differs only in its line ending.'`, or `count + ' lines differ only in their line ending.'` |
-| `added`            | `'Added'`                                                                                            |
-| `removed`          | `'Removed'`                                                                                          |
-| `beforeLineHeader` | `'Old line'`                                                                                         |
-| `afterLineHeader`  | `'New line'`                                                                                         |
-| `changeHeader`     | `'Change'`                                                                                           |
-| `contentHeader`    | `'Text'`                                                                                             |
+| Message               | Default                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `label`               | `title ? 'Changes in ' + title : 'Changes'`                                                          |
+| `summary`             | `added + ' added, ' + removed + ' removed'`                                                          |
+| `noChanges`           | `'No changed lines'`                                                                                 |
+| `skipped`             | `'1 unchanged line'`, or `count + ' unchanged lines'`                                                |
+| `lineEndings`         | `'1 line differs only in its line ending.'`, or `count + ' lines differ only in their line ending.'` |
+| `added`               | `'Added'`                                                                                            |
+| `removed`             | `'Removed'`                                                                                          |
+| `beforeLineHeader`    | `'Old line'`                                                                                         |
+| `afterLineHeader`     | `'New line'`                                                                                         |
+| `changeHeader`        | `'Change'`                                                                                           |
+| `contentHeader`       | `'Text'`                                                                                             |
+| `beforeContentHeader` | `'Old text'`, in `GhostDiffSideBySide` only                                                          |
+| `afterContentHeader`  | `'New text'`, in `GhostDiffSideBySide` only                                                          |
 
 ### Template ref {#template-ref}
 

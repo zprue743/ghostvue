@@ -205,7 +205,8 @@
 
   /*
    * One private pair of custom properties per row: the edge at the row's start
-   * and the sign share a color, and the tint sits under the line's text.
+   * and the sign share a color, and the tint sits under the line's text. Side by
+   * side, a row has two lines, so the number and the text of each have them.
    */
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
@@ -225,7 +226,14 @@
       > [data-part='viewport']
       > [data-part='table']
       > tbody
-      > [data-part='line'][data-change='added']
+      > [data-part='line'][data-change='added'],
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line']
+      > :is([data-change='added'], :has(+ [data-change='added']))
   ) {
     --_ghost-diff-edge: var(--ghost-status-success-fg);
     background-color: var(--ghost-status-success-bg);
@@ -237,10 +245,86 @@
       > [data-part='viewport']
       > [data-part='table']
       > tbody
-      > [data-part='line'][data-change='removed']
+      > [data-part='line'][data-change='removed'],
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line']
+      > :is([data-change='removed'], :has(+ [data-change='removed']))
   ) {
     --_ghost-diff-edge: var(--ghost-status-danger-fg);
     background-color: var(--ghost-status-danger-bg);
+  }
+
+  /* The second number starts a side. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff[data-layout='side-by-side']
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line']
+      > [data-part='after-line']
+  ) {
+    border-inline-start: var(--_ghost-diff-edge-width) solid
+      var(--_ghost-diff-edge);
+  }
+
+  /* The sign hangs in front of the text, also when the text wraps. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line']
+      > [data-side]
+  ) {
+    padding-inline-start: 2ch;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line']
+      > [data-side]
+      > [data-part='change']
+  ) {
+    inline-size: 2ch;
+    margin-inline-start: -2ch;
+    color: var(--_ghost-diff-edge);
+    font-weight: var(--ghost-type-weight-semibold);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > tr
+      > [data-part='empty']
+  ) {
+    background-color: var(--ghost-surface-muted-bg);
+  }
+
+  /* A line between the sides: the last cell of the first one has it. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > tr
+      > :is([data-side='before'], [colspan='2']:first-child)
+  ) {
+    border-inline-end: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-default);
   }
 
   :where(
@@ -351,7 +435,18 @@
         > [data-part='viewport']
         > [data-part='table']
         > tbody
-        > [data-part='line']:not([data-change='unchanged'])
+        > [data-part='line']:is([data-change='added'], [data-change='removed']),
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-diff
+        > [data-part='viewport']
+        > [data-part='table']
+        > tbody
+        > [data-part='line']
+        > :is(
+          [data-change='added'],
+          [data-change='removed'],
+          :has(+ :is([data-change='added'], [data-change='removed']))
+        )
     ) {
       --_ghost-diff-edge: CanvasText;
     }

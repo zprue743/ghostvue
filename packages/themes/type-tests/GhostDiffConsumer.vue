@@ -3,6 +3,7 @@ import type { GhostDiffProps } from '@ghostvue/vue'
 
 import {
   GhostDiff,
+  GhostDiffSideBySide,
   type GhostDiffHunk,
   type GhostDiffHunksProps,
   type GhostDiffLine,
@@ -48,4 +49,23 @@ const place = (hunk: GhostDiffHunk | undefined) => hunk?.index ?? -1
   <GhostDiff title="a.ts" />
   <!-- @vue-expect-error Both texts and hunks. -->
   <GhostDiff before="a" after="b" :hunks="hunks" />
+
+  <GhostDiffSideBySide before="a" after="b" :min-width="900">
+    <template #belowLine="{ line, hunk }">
+      {{ line.text }} {{ hunk?.index }}
+    </template>
+  </GhostDiffSideBySide>
+  <GhostDiffSideBySide :hunks="hunks" :after-line-count="9" />
+  <!-- One switch between the two views. -->
+  <component
+    :is="Math.random() > 0.5 ? GhostDiff : GhostDiffSideBySide"
+    before="a"
+    after="b"
+    wrap
+  />
+
+  <!-- @vue-expect-error Either both texts or hunks are required. -->
+  <GhostDiffSideBySide title="a.ts" />
+  <!-- @vue-expect-error Both texts and hunks. -->
+  <GhostDiffSideBySide before="a" after="b" :hunks="hunks" />
 </template>
