@@ -11,11 +11,10 @@ import {
 } from 'vue'
 
 import { DIFF_VISIBLE_WIDTH, DiffBelowRow } from './diff-below-row'
-import { useConfigMessages } from './ghost-config-provider'
+import { TABLE_STYLE, VIEWPORT_STYLE } from './diff-styles'
 import type {
   GhostDiffExposed,
   GhostDiffInputProps,
-  GhostDiffMessages,
   GhostDiffSlots,
 } from './ghost-diff'
 import type { GhostHostAttributes } from './ghost-host-attributes'
@@ -24,6 +23,7 @@ import {
   hasTabbableDescendants,
 } from './has-tabbable-descendants'
 import { measureScrollOverflow } from './measure-scroll-overflow'
+import { useDiffMessages } from './use-diff-messages'
 import { useDiffRows } from './use-diff-rows'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
 
@@ -56,35 +56,11 @@ const {
   GhostDiffInputProps & /* @vue-ignore */ GhostHostAttributes<'div', 'title'>
 >()
 
-const configMessages = useConfigMessages('diff', () => messages)
-
 const slots = defineSlots<GhostDiffSlots>()
 
 const attrs = useAttrs()
 
-const defaultMessages: GhostDiffMessages = {
-  label: (title) => (title ? `Changes in ${title}` : 'Changes'),
-  summary: (added, removed) =>
-    `${String(added)} added, ${String(removed)} removed`,
-  noChanges: 'No changed lines',
-  skipped: (count) =>
-    count === 1 ? '1 unchanged line' : `${String(count)} unchanged lines`,
-  lineEndings: (count) =>
-    count === 1
-      ? '1 line differs only in its line ending.'
-      : `${String(count)} lines differ only in their line ending.`,
-  added: 'Added',
-  removed: 'Removed',
-  beforeLineHeader: 'Old line',
-  afterLineHeader: 'New line',
-  changeHeader: 'Change',
-  contentHeader: 'Text',
-}
-
-const text = computed((): GhostDiffMessages => ({
-  ...defaultMessages,
-  ...configMessages.value,
-}))
+const text = useDiffMessages(() => messages)
 const label = computed(() => text.value.label(title))
 
 const { diff, rows } = useDiffRows(
@@ -100,34 +76,23 @@ const HEADERS = [
   'contentHeader',
 ] as const
 
-// Contains the visually hidden texts, which are absolutely positioned, and
-// scrolls on its own so a long line never widens the page without a theme.
-const VIEWPORT_STYLE: CSSProperties = {
-  overflowX: 'auto',
-  position: 'relative',
-}
-
-/*
- * Only line text is selectable, so a selection across rows copies the code
- * without line numbers, signs, headers or skipped-line markers. Safari needs
- * the prefixed property. Its hyphenated name is on purpose: Vue would write
- * `WebkitUserSelect` into server markup without the leading hyphen.
- */
-const TABLE_STYLE: CSSProperties = {
-  '-webkit-user-select': 'none',
-  userSelect: 'none',
-}
 // Content below a line may be wider than short code, so the table fills the
 // viewport for it. A diff without that slot keeps the width of its lines. Not a
 // computed: `slots` is not reactive, and the slot can come and go.
 const tableStyle = (): CSSProperties =>
   slots.belowLine ? { ...TABLE_STYLE, minWidth: '100%' } : TABLE_STYLE
 
-// A blank line also holds a `<br>`: browsers leave a row with nothing to select
-// out of a copied selection, and the pasted text would miss that line.
+/*
+ * Each line ends with a `<br>`, which takes no room after text. Chromium also
+ * breaks a copied selection between table rows; Firefox and Safari do not, and
+ * no browser copies a blank line without it. A block takes the room beside the
+ * text, where a drag often ends: Firefox would leave out the end of the line
+ * when nothing there can be selected.
+ */
 const textStyle = computed((): CSSProperties => ({
   '-webkit-user-select': 'text',
   userSelect: 'text',
+  display: 'block',
   ...(wrap
     ? { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }
     : { whiteSpace: 'pre' }),
@@ -303,7 +268,7 @@ defineExpose<GhostDiffExposed>({
               <td data-part="content">
                 <code data-part="text" translate="no" :style="textStyle"
                   ><slot name="line" :line="row.line">{{ row.line.text }}</slot
-                  ><br v-if="row.line.text === ''"
+                  ><br
                 /></code>
               </td>
             </tr>
