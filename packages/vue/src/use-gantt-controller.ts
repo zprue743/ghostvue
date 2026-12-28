@@ -1136,7 +1136,13 @@ export function useGanttController(options: GanttControllerOptions) {
           const range = options.range()
           dayWidth = box.width / rangeDays(range)
           if (!drawing) return {}
-          pressed = dayColumnAt(event.clientX, box, direction)
+          // The edges belong to the first and the last day. In RTL a press on the
+          // left edge is otherwise in the day after the range.
+          pressed = clamp(
+            dayColumnAt(event.clientX, box, direction),
+            0,
+            rangeDays(range) - 1e-6,
+          )
           return {
             drawnFrom: range.start.add({ days: Math.floor(pressed) }),
           }

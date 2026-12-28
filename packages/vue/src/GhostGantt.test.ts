@@ -2006,6 +2006,24 @@ describe('GhostGantt gestures', () => {
       },
     )
 
+    // The left edge belongs to the last day, not to the day after the range.
+    it.each([
+      ['stays in its day', 5, drawn(30, 30)],
+      ['goes back by two days', 2 * DAY, drawn(28, 30)],
+    ])(
+      'draws from the last day in RTL when a press on the left edge %s',
+      async (_name, moved, request) => {
+        const harness = mountForGestures({ dir: 'rtl' })
+        pointer('pointerdown', timeline(), { pointerId: 98, clientX: 0 })
+        pointer('pointermove', window, { pointerId: 98, clientX: moved })
+        await frame()
+        expect(docsBar()).not.toBeNull()
+        pointer('pointerup', window, { pointerId: 98, clientX: moved })
+        await flushPromises()
+        expect(harness.requests).toEqual([request])
+      },
+    )
+
     it('draws one day when the pointer stays in the day of the press', async () => {
       const harness = mountForGestures()
       const pointerId = await startDrag(timeline(), 0.3)
