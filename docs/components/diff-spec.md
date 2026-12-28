@@ -854,7 +854,9 @@ as `before` and `after` do.
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
 > [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Implemented in
-> [PR #1343](https://github.com/zprue743/ghostvue/pull/1343).
+> [PR #1343](https://github.com/zprue743/ghostvue/pull/1343). What changed while building was approved
+> with that pull request on 2026-12-28: the tab stop for wide content below a line, `data-change` on the
+> number cells, how a selection is copied, and the size.
 
 ### Problem
 
