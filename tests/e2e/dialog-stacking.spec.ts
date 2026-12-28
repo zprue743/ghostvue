@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 
+import { waitForAnimationsToSettle } from '../support/animations'
 import { expectNoAxeViolations } from '../support/axe'
 import { expect, playgroundTest as test } from '../support/playground'
 
@@ -26,12 +27,10 @@ async function openFixture(
  */
 async function press(page: Page, target: Locator): Promise<void> {
   await expect(target).toBeVisible()
-  // The entry motion moves the surface, so measure once it ends.
-  await target.evaluate(async () => {
-    await Promise.all(
-      document.getAnimations().map((animation) => animation.finished),
-    )
-  })
+  // The entry motion moves the surface, so measure once it ends. The dialog
+  // also cancels the press effect of the button it covers, which rejects that
+  // animation's `finished`; the helper counts a cancelled animation as settled.
+  await waitForAnimationsToSettle(page, 'body')
   const box = await target.boundingBox()
   if (!box) throw new Error('The target has no box')
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
