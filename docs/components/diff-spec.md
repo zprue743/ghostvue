@@ -924,7 +924,10 @@ HTML has two sides, so a narrow screen changes to one column right after mount. 
 inside the table, for example in a comment field, the layout stays and changes once focus has
 left. The header and its controls stay in place in both cases. The root fills its parent.
 
-**Keys.** There are none of its own. Nothing scrolls sideways, so the viewport is never a tab stop.
+**Keys.** There are none of its own. Lines wrap, and long words below a line too, so nothing scrolls
+sideways unless an app puts something wider below a line, such as an image or a `<pre>`. While that is
+so, the viewport is a tab stop and a region with the table's name, as in `GhostDiff`, but also when the
+table has controls.
 
 **Parts.** The hooks of `GhostDiff`, and:
 
@@ -959,7 +962,7 @@ engines. Its manual screen reader checks are not done.
 **Cost.** `GhostDiff` stays at 5.07 kB compressed. The prototype was 6.25 kB **including**
 `GhostDiff`, which it needs for one column, so an app adds about 1.2 kB. The estimate for the finished
 component is up to 1.6 kB, because the prototype left out messages and the note. Measured on the
-finished component: 1.64 kB beside `GhostDiff`, or 5.40 kB on its own, as it draws the one column
+finished component: 1.77 kB beside `GhostDiff`, or 5.58 kB on its own, as it draws the one column
 itself. The header then stays in place when the layout changes. The styles are estimated at 0.3 kB in the diff recipe,
 which every app with `default.css` loads.
 

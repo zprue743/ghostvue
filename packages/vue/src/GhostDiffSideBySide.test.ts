@@ -405,6 +405,11 @@ describe('GhostDiffSideBySide', () => {
           .get('[data-part="table"]')
           .html()
           .replaceAll(/\s*<!--v-if-->/g, '')
+          // Only here, long words below a line wrap.
+          .replaceAll(
+            /(<tr data-part="below-row") style="overflow-wrap: anywhere;"/g,
+            '$1',
+          )
       // The widths of a scrolling table are not needed: this one wraps.
       expect(table(wrapper)).toBe(table(one))
 

@@ -2,7 +2,7 @@
   "limits": {
     "@ghostvue/themes/recipes/diff.css": 1300,
     "@ghostvue/themes:GhostDiff": 6050,
-    "@ghostvue/themes:GhostDiffSideBySide": 6600,
+    "@ghostvue/themes:GhostDiffSideBySide": 6500,
     "@ghostvue/vue:GhostDiff": 5500,
     "@ghostvue/vue:GhostDiffSideBySide": 5900,
     "@ghostvue/vue:GhostDiffWords": 1750

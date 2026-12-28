@@ -71,6 +71,7 @@ const hasChanges = computed(() => diff.value.added + diff.value.removed > 0)
 const sides = computed(() => toDiffSides(rows.value, diff.value.hunks))
 
 const root = useTemplateRef<HTMLElement>('root')
+const viewport = useTemplateRef<HTMLElement>('viewport')
 const table = useTemplateRef<HTMLElement>('table')
 
 /*
@@ -78,7 +79,14 @@ const table = useTemplateRef<HTMLElement>('table')
  * the browser paints, so a narrow screen never shows them.
  */
 const hasSides = shallowRef(true)
+/*
+ * Lines wrap, but an app can put something wide below one, such as an image. The
+ * viewport is then a named tab stop, also beside controls in the table: looking
+ * for those, as GhostDiff does, would cost a fifth of this component.
+ */
+const overflows = shallowRef(false)
 let resizeObserver: ResizeObserver | undefined
+let mutationObserver: MutationObserver | undefined
 let frame = 0
 
 function measure(): void {
@@ -89,6 +97,9 @@ function measure(): void {
   if (width && !table.value?.contains(document.activeElement)) {
     hasSides.value = width >= minWidth
   }
+  const box = viewport.value
+  // Both are rounded, so a difference of one pixel is none.
+  overflows.value = !!box && box.scrollWidth > box.clientWidth + 1
 }
 
 function scheduleMeasure(): void {
@@ -102,10 +113,21 @@ onMounted(() => {
     resizeObserver = new ResizeObserver(scheduleMeasure)
     resizeObserver.observe(root.value)
   }
+  // Content below a line can change without an update or a new size here. No
+  // attributes, so what measuring sets does not measure again.
+  if (typeof MutationObserver === 'function' && root.value) {
+    mutationObserver = new MutationObserver(scheduleMeasure)
+    mutationObserver.observe(root.value, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    })
+  }
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   resizeObserver?.disconnect()
+  mutationObserver?.disconnect()
 })
 watch(() => minWidth, measure)
 
@@ -197,6 +219,8 @@ const SIDE_TEXT_STYLE = {
   before: { ...sideSelection('before'), ...WRAP_STYLE },
   after: { ...sideSelection('after'), ...WRAP_STYLE },
 }
+// So a long address in a comment wraps like the lines.
+const BELOW_STYLE: CSSProperties = { overflowWrap: 'anywhere' }
 // In front of the text, which is a block.
 const SIGN_STYLE: CSSProperties = { float: 'left' }
 
@@ -275,8 +299,13 @@ defineExpose<GhostDiffExposed>({
     </p>
     <div
       v-if="hasChanges"
+      ref="viewport"
       data-part="viewport"
       dir="ltr"
+      :data-overflow="overflows ? 'horizontal' : 'none'"
+      :tabindex="overflows ? 0 : undefined"
+      :role="overflows ? 'region' : undefined"
+      :aria-label="overflows ? label : undefined"
       :style="VIEWPORT_STYLE"
     >
       <table
@@ -335,7 +364,7 @@ defineExpose<GhostDiffExposed>({
                   /></code>
                 </td>
               </tr>
-              <DiffBelowRow v-if="slots.belowLine">
+              <DiffBelowRow v-if="slots.belowLine" :style="BELOW_STYLE">
                 <slot
                   name="belowLine"
                   :line="row.line"
@@ -381,7 +410,7 @@ defineExpose<GhostDiffExposed>({
                   </template>
                 </template>
               </tr>
-              <DiffBelowSides v-if="slots.belowLine">
+              <DiffBelowSides v-if="slots.belowLine" :style="BELOW_STYLE">
                 <template #before
                   ><slot
                     v-if="row.before && row.before !== row.after"

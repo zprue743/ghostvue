@@ -177,7 +177,7 @@
       },
       {
         "name": "viewport",
-        "description": "Container of the table with dir=ltr. Never a tab stop, because lines wrap. Absent when no line changed."
+        "description": "Container of the table with dir=ltr. Lines wrap, so it scrolls only for content below a line that is wider than its side; it is then a tab stop and a region with the table's name. Absent when no line changed."
       },
       {
         "name": "table",
@@ -245,6 +245,14 @@
         "description": "On the root: two sides, or one column below minWidth. side-by-side on the server."
       },
       {
+        "name": "data-overflow",
+        "values": [
+          "none",
+          "horizontal"
+        ],
+        "description": "On the viewport: measured horizontal overflow, none on the server."
+      },
+      {
         "name": "data-side",
         "values": [
           "before",
@@ -263,8 +271,10 @@
     "role": "table",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
     "keyboard": {
-      "Tab": "Moves through header actions, then controls in the line and belowLine slots, row by row.",
-      "Shift+Tab": "Moves through the same stops in reverse."
+      "Tab": "Moves through header actions, then the viewport when it is a tab stop, then controls in the line and belowLine slots, row by row.",
+      "Shift+Tab": "Moves through the same stops in reverse.",
+      "ArrowLeft": "Native scrolling of the focused viewport.",
+      "ArrowRight": "Native scrolling of the focused viewport."
     },
     "requiredAriaAttributes": [
       "aria-label"

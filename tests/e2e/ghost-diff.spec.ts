@@ -887,6 +887,41 @@ test.describe('GhostDiffSideBySide @component:GhostDiffSideBySide', () => {
     }
   })
 
+  test('a long word below a line wraps, and wider content scrolls by keyboard in a named region @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      const diff = await openDiff(page, playgroundUrl, SIDES)
+      const viewport = diff.locator('[data-part="viewport"]')
+      const fill = (html: string) =>
+        diff.locator('[data-part="below"] > div').evaluateAll((all, inner) => {
+          for (const element of all) element.innerHTML = inner
+        }, html)
+
+      await fill(`<p>https://example.com/${'path'.repeat(80)}</p>`)
+      expect(
+        await viewport.evaluate((box) => box.scrollWidth - box.clientWidth),
+      ).toBe(0)
+      await expect(viewport).toHaveAttribute('data-overflow', 'none')
+      await expect(viewport).not.toHaveAttribute('tabindex')
+
+      await fill(`<pre>${'wide '.repeat(100)}</pre>`)
+      const region = diff.getByRole('region', { name: 'Changes in' })
+      await expect(region).toHaveAttribute('tabindex', '0')
+      await region.focus()
+      await page.keyboard.press('ArrowRight')
+      await expect
+        .poll(() => region.evaluate((box) => box.scrollLeft))
+        .toBeGreaterThan(0)
+      expect(await axeViolations(page)).toEqual([])
+
+      await fill('<button type="button">Reply</button>')
+      await expect(viewport).not.toHaveAttribute('tabindex')
+    }
+  })
+
   test('old text is on the left on a right-to-left page @cross-browser', async ({
     page,
     playgroundUrl,
