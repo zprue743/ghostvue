@@ -22,6 +22,11 @@ const button = (page: Page, name: string) =>
 const surface = (page: Page) => page.getByTestId('overflow-content')
 const scrollTop = (locator: Locator) =>
   locator.evaluate((node) => node.scrollTop)
+/** How far the box still is from its end, in pixels. */
+const roomBelow = (locator: Locator) =>
+  locator.evaluate(
+    (node) => node.scrollHeight - node.clientHeight - node.scrollTop,
+  )
 
 /** Opens the popover with the keyboard, or the card by focus. */
 async function openByKey(page: Page, name = 'Open') {
@@ -85,6 +90,9 @@ test.describe('long popovers', () => {
       await expect(content).toBeFocused()
       await page.keyboard.press('End')
       await expectShown(content, page.getByTestId('overflow-end'))
+      // WebKit animates the scroll. Home before End is done stops it short of
+      // the top by what was left to scroll, in a plain scrolling div as well.
+      await expect.poll(() => roomBelow(content)).toBeLessThan(1)
       await page.keyboard.press('Home')
       await expect.poll(() => scrollTop(content)).toBe(0)
       expect(await page.evaluate(() => window.scrollY)).toBe(0)

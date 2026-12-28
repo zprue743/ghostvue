@@ -32,6 +32,7 @@ export function useGhostRadioGroup(
       }
       options.onValueChange?.(next)
     },
+    allowControlledUndefined: true,
   })
 
   const name = computed((): string => toValue(options.name) ?? '')

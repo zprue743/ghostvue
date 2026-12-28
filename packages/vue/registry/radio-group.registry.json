@@ -27,6 +27,12 @@
       "layer": "themed"
     },
     {
+      "id": "radio-group/clear-answer",
+      "title": "Clear an answer",
+      "description": "An optional question with a button that takes the answer back.",
+      "layer": "themed"
+    },
+    {
       "id": "radio-group/room-chooser",
       "title": "Room chooser",
       "description": "Whole-card room choices with GhostRadioCard: a selected default, a sold-out card, and the submitted value.",
