@@ -485,6 +485,27 @@ describe('snapInDays', () => {
     )
   })
 
+  it.each([
+    ['one day', '2027-06-07T08:30', '2027-06-07T18:00'],
+    ['two days', '2027-06-07T08:30', '2027-06-08T18:00'],
+    ['less than an hour', '2027-06-07T08:10', '2027-06-07T08:50'],
+  ])(
+    'moves an event that began earlier on the first day, in a range of %s',
+    (_, from, to) => {
+      const days = daysOf(from, to, CHICAGO)
+      const event = ['2027-06-07T08:00', '2027-06-07T08:20'] as const
+      // Only sideways inside its column, or up: it stays where it is.
+      expect(move(days, event, {})).toBe('2027-06-07T08:00:00-05:00')
+      expect(move(days, event, { minutes: -60 })).toBe(
+        '2027-06-07T08:00:00-05:00',
+      )
+      // Down: by the height that it was moved.
+      expect(move(days, event, { minutes: 30 })).toBe(
+        '2027-06-07T08:30:00-05:00',
+      )
+    },
+  )
+
   it('has no target for an event that fills the range', () => {
     expect(
       move(spring, ['2027-03-07T00:00', '2027-03-16T00:00'], { columns: 1 }),

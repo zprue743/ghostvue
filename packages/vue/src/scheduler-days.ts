@@ -361,7 +361,8 @@ export function snapInDays(
   let best = own
   let distance = Infinity
   for (const target of targets) {
-    const place = placeInDays(axis, target, resize)
+    // The axis does not have an own start before the range.
+    const place = target === own ? from : placeInDays(axis, target, resize)
     if (place?.column !== column) continue
     const away = Math.abs(place.offset - height)
     if (away < distance || (away === distance && target < best)) {
@@ -372,20 +373,26 @@ export function snapInDays(
   return best
 }
 
-/** The place of a start before the range: its date and its clock time. */
+/**
+ * The place of a start before the range: its date and its clock time. That can
+ * be above the axis, where the first day starts later than the event.
+ */
 function placeBefore(
   axis: SchedulerDayAxis,
   ms: number,
   timeZone: string,
 ): SchedulerDayPlace {
   const date = toCalendarDate(zonedAt(ms, timeZone))
-  const first = axis.columns[0]?.date ?? date
-  const column = date.compare(first)
-  const clock = (ms + offsetAt(ms, timeZone)) % DAY
-  let offset = 0
+  const first = axis.columns[0]
+  const column = first ? date.compare(first.date) : 0
+  const clockOf = (at: number) => (at + offsetAt(at, timeZone)) % DAY
+  const below = (offset: number, at: number) =>
+    offset + (clockOf(ms) - clockOf(at)) / MINUTE
+  const top = first?.parts[0]
+  let offset = top ? below(top.offset, top.startMs) : 0
   for (const hour of axis.hours) {
-    const at = (instantMs(hour.instant) + hour.instant.offset) % DAY
-    if (at <= clock) offset = hour.offset + (clock - at) / MINUTE
+    const at = instantMs(hour.instant)
+    if (clockOf(at) <= clockOf(ms)) offset = below(hour.offset, at)
   }
   return { column, offset }
 }
