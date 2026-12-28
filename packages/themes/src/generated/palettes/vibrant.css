@@ -25,7 +25,7 @@
     --ghost-control-size-sm-padding-block: 0.25rem;
     --ghost-control-size-sm-padding-inline: 0.625rem;
     --ghost-elevation-0-highlight: inset 0px 1.65px 0px 0px transparent;
-    --ghost-interactive-spotlight-opacity: 0.75;
+    --ghost-interactive-spotlight-opacity: 0.32;
     --ghost-interactive-spotlight-size: 20rem;
     --ghost-motion-intensity: 1;
     --ghost-roundness: 1;

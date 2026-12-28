@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { defineTheme } from '../../packages/themes/scripts/lib/define-theme.js'
 import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
 import { wcagContrastRatio } from '../support/wcag-contrast'
@@ -39,6 +40,90 @@ async function paintedColor(page: Page, target: Locator): Promise<string> {
     },
     `data:image/png;base64,${image.toString('base64')}`,
   )
+}
+
+/** Every color in a PNG screenshot, as `#rrggbb`. */
+async function colorsIn(page: Page, screenshot: Buffer): Promise<string[]> {
+  return page.evaluate(
+    async (source) => {
+      const image = await createImageBitmap(await (await fetch(source)).blob())
+      const { width, height } = image
+      const ctx = new OffscreenCanvas(width, height).getContext('2d')
+      if (!ctx) throw new Error('missing context')
+      ctx.drawImage(image, 0, 0)
+      const { data } = ctx.getImageData(0, 0, width, height)
+      const values = new Set<string>()
+      for (let i = 0; i < data.length; i += 4) {
+        values.add(
+          '#' +
+            [...data.slice(i, i + 3)]
+              .map((v) => v.toString(16).padStart(2, '0'))
+              .join(''),
+        )
+      }
+      return [...values]
+    },
+    'data:image/png;base64,' + screenshot.toString('base64'),
+  )
+}
+
+/**
+ * Lowest contrast of default and muted text over the Spotlight of `host`, with
+ * the pointer at its center, where the glow peaks. Axe skips text over a
+ * gradient, so this reads the painted pixels with the copy hidden.
+ */
+async function contrastOverSpotlight(
+  page: Page,
+  host: Locator,
+  stateAttribute: 'data-state' | 'data-interactive-state',
+) {
+  await host.scrollIntoViewIfNeeded()
+  await host.hover()
+  await expect(host).toHaveAttribute(stateAttribute, 'tracking')
+  const { text, peak } = await host.evaluate((node) => {
+    const style = getComputedStyle(node)
+    const read = (name: string) => style.getPropertyValue(name).trim()
+    node.style.color = 'transparent'
+    node.querySelectorAll<HTMLElement>('*').forEach((child) => {
+      if (child.dataset['part'] !== 'glow') child.style.color = 'transparent'
+    })
+    return {
+      text: {
+        default: read('--ghost-text-default'),
+        muted: read('--ghost-text-muted'),
+      },
+      // Rounded, because 0.28 * 0.45 is not exactly 0.126.
+      peak: String(
+        Number(
+          (
+            Number(read('--ghost-interactive-spotlight-opacity')) *
+            Number(read('--ghost-motion-intensity') || 1)
+          ).toFixed(4),
+        ),
+      ),
+    }
+  })
+  await expect(host.locator('[data-part="glow"]')).toHaveCSS('opacity', peak)
+  const box = await host.boundingBox()
+  if (!box) throw new Error('missing surface')
+  const pixels = await colorsIn(
+    page,
+    await page.screenshot({
+      clip: {
+        x: box.x + 20,
+        y: box.y + box.height / 2 - 12,
+        width: box.width - 40,
+        height: 24,
+      },
+    }),
+  )
+  // A single color would mean that the glow was not painted.
+  expect(pixels.length).toBeGreaterThan(10)
+  const lowest = (color: string) => {
+    expect(color).toMatch(/^#[a-f0-9]{6}$/i)
+    return Math.min(...pixels.map((bg) => wcagContrastRatio(color, bg)))
+  }
+  return { default: lowest(text.default), muted: lowest(text.muted) }
 }
 
 test.describe('ambient interactivity', { tag }, () => {
@@ -413,29 +498,7 @@ test.describe('ambient interactivity', { tag }, () => {
               height: 24,
             },
           })
-          const pixels = await page.evaluate(
-            async (source) => {
-              const image = await createImageBitmap(
-                await (await fetch(source)).blob(),
-              )
-              const { width, height } = image
-              const ctx = new OffscreenCanvas(width, height).getContext('2d')
-              if (!ctx) throw new Error('missing context')
-              ctx.drawImage(image, 0, 0)
-              const { data } = ctx.getImageData(0, 0, width, height)
-              const values = new Set<string>()
-              for (let i = 0; i < data.length; i += 4) {
-                values.add(
-                  '#' +
-                    [...data.slice(i, i + 3)]
-                      .map((v) => v.toString(16).padStart(2, '0'))
-                      .join(''),
-                )
-              }
-              return [...values]
-            },
-            'data:image/png;base64,' + strip.toString('base64'),
-          )
+          const pixels = await colorsIn(page, strip)
           expect(pixels.length).toBeGreaterThan(10)
           for (const color of colors) {
             expect(color).toMatch(/^#[a-f0-9]{6}$/i)
@@ -451,6 +514,78 @@ test.describe('ambient interactivity', { tag }, () => {
         await playground.close()
       }
     })
+
+    test(`default and muted text clear 4.5:1 over Spotlight in every theme, ${mode}`, async ({
+      page,
+    }) => {
+      const playground = await startStaticServer('apps/playground/dist')
+      try {
+        await page.goto(playground.url)
+        // Black leaves light-mode text the least room of any brand color.
+        const custom = defineTheme({
+          name: 'acme',
+          primary: '#000000',
+          interactivity: 'expressive',
+        })
+        await page.addStyleTag({ content: custom.css })
+        const wrapper = page.getByTestId('ambient-flagship-vibrant')
+        const host = page.getByTestId('ambient-flagship-surface-vibrant')
+        for (const theme of ['default', 'calm', 'mono', 'vibrant', 'acme']) {
+          await wrapper.evaluate(
+            (node, value) => {
+              node.setAttribute('data-ghost-theme', value.theme)
+              node.setAttribute('data-ghost-mode', value.mode)
+            },
+            { theme, mode },
+          )
+          // The lightest dark surface is the hardest one for light text.
+          for (const elevation of ['1', '5']) {
+            await host.evaluate((node, value) => {
+              node.setAttribute('data-elevation', value)
+            }, elevation)
+            const contrast = await contrastOverSpotlight(
+              page,
+              host,
+              'data-state',
+            )
+            const where = `${theme}, elevation ${elevation}`
+            expect
+              .soft(contrast.default, `default text, ${where}`)
+              .toBeGreaterThanOrEqual(4.5)
+            expect
+              .soft(contrast.muted, `muted text, ${where}`)
+              .toBeGreaterThanOrEqual(4.5)
+          }
+        }
+      } finally {
+        await playground.close()
+      }
+    })
+
+    test(
+      `default and muted text clear 4.5:1 over the glow of a vibrant card, ${mode}`,
+      { tag: '@component:GhostCard' },
+      async ({ page }) => {
+        const playground = await startStaticServer('apps/playground/dist')
+        try {
+          const preview = await waitForExamplePreview(
+            page,
+            playground.url,
+            'card/interactive',
+            { theme: 'vibrant', mode },
+          )
+          const contrast = await contrastOverSpotlight(
+            page,
+            preview.locator('[data-interactive="spotlight"]').first(),
+            'data-interactive-state',
+          )
+          expect.soft(contrast.default).toBeGreaterThanOrEqual(4.5)
+          expect.soft(contrast.muted).toBeGreaterThanOrEqual(4.5)
+        } finally {
+          await playground.close()
+        }
+      },
+    )
 
     test(`the glow shows on a solid button of every tone, ${mode}`, async ({
       page,
