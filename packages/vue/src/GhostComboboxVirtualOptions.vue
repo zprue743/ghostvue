@@ -53,8 +53,8 @@ const instance = getCurrentInstance()
 const itemsByValue = computed(
   () => new Map(props.items.map((item) => [item.value, item])),
 )
-const enabledCount = computed(
-  () => props.items.filter((item) => !item.disabled).length,
+const disabledItems = computed(() =>
+  props.items.filter((item) => item.disabled),
 )
 /** Ids of the mounted options, by value. */
 const mounted = shallowReactive(new Map<string, string>())
@@ -93,7 +93,7 @@ const virtual = useVirtualList({
 
 const list: ComboboxLongList = {
   items: () => props.items,
-  enabledCount: () => enabledCount.value,
+  enabledCount: () => props.items.length - disabledItems.value.length,
   get(value) {
     const item = itemsByValue.value.get(value)
     return (
@@ -119,9 +119,10 @@ onBeforeUnmount(() => {
   longLists.lists.delete(list)
   longLists.itemsChanged(itemsByValue.value)
 })
+// An app can also disable an item in place, which leaves the values alone.
 watch(
-  itemsByValue,
-  (_items, previous) => {
+  [itemsByValue, disabledItems],
+  (_items, [previous]) => {
     longLists.itemsChanged(previous)
   },
   { flush: 'post' },

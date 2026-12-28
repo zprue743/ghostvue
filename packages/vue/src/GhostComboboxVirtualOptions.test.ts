@@ -3,6 +3,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  reactive,
   shallowReactive,
   type VNodeChild,
 } from 'vue'
@@ -245,6 +246,29 @@ describe('GhostComboboxVirtualOptions', () => {
     lists.a = []
     await nextTick()
     expect(announcement()).toBe('No results available')
+  })
+
+  it('notices an item that is disabled in place', async () => {
+    const items = reactive(createItems('a', 3))
+    const { press, active, announcement } = mountCombobox(
+      () => longOptions(items),
+      { defaultOpen: true },
+    )
+    await nextTick()
+    await press('ArrowDown')
+    expect(active()).toBe('a-1')
+
+    // Another highlight stays, and only the number changes.
+    Object.assign(items[2] ?? {}, { disabled: true })
+    await nextTick()
+    expect(active()).toBe('a-1')
+    expect(announcement()).toBe('2 results available')
+
+    // The number of enabled items stays the same here.
+    Object.assign(items[2] ?? {}, { disabled: false })
+    Object.assign(items[0] ?? {}, { disabled: true })
+    await nextTick()
+    expect(active()).toBeUndefined()
   })
 
   it('follows the items for the listbox role and the empty message', async () => {
