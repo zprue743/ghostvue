@@ -57,12 +57,14 @@ const ALL_OPEN = ['docs', 'guides', 'src']
 
 const wrappers: VueWrapper[] = []
 
+type Props = Record<string, unknown>
+
 interface MountOptions {
   items?: readonly GhostTreeVirtualItem[]
   /** Props of the tree. The models are controlled by this fixture. */
-  tree?: Record<string, unknown>
+  tree?: Props
   /** Props of the part. */
-  part?: Record<string, unknown>
+  part?: Props
   /** Slot of the part. */
   row?: (props: never) => VNodeChild
   /** Rendered beside the part. */
@@ -70,11 +72,11 @@ interface MountOptions {
 }
 
 function mountTree(options: MountOptions = {}) {
-  const tree: Record<string, unknown> = shallowReactive({
+  const tree: Props = shallowReactive<Props>({
     expanded: ALL_OPEN,
     ...options.tree,
   })
-  const part: Record<string, unknown> = shallowReactive({
+  const part: Props = shallowReactive<Props>({
     items: options.items ?? FILES,
     ...options.part,
   })
@@ -140,7 +142,7 @@ function mountTree(options: MountOptions = {}) {
     /** The value of the focused row. */
     focused: () =>
       (document.activeElement as HTMLElement | null)?.dataset['ghostTreeValue'],
-    async press(key: string) {
+    press: async (key: string) => {
       document.activeElement?.dispatchEvent(
         new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
       )
@@ -212,18 +214,19 @@ describe('GhostTreeVirtualItems', () => {
     expect(plain.row('docs').text()).toBe('Docs')
     expect(plain.row('docs').find('.ghost-tree-trigger').exists()).toBe(true)
 
+    const files: (GhostTreeVirtualItem & { size: number })[] = [
+      { value: 'docs', label: 'Docs', hasChildren: true, size: 12 },
+      { value: 'license', label: 'License', size: 3 },
+    ]
     const { row, tree } = mountTree({
       tree: { expanded: [], modelValue: 'license' },
-      items: [
-        { value: 'docs', label: 'Docs', hasChildren: true, size: 12 },
-        { value: 'license', label: 'License', size: 3 },
-      ] as readonly GhostTreeVirtualItem[],
+      items: files,
       row: ({
         item,
         expanded,
         selected,
       }: {
-        item: GhostTreeVirtualItem & { size: number }
+        item: (typeof files)[number]
         expanded: boolean
         selected: boolean
       }) =>

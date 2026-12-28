@@ -1128,7 +1128,9 @@ describe('manifest styling hooks match rendered hooks', () => {
     expect(ids.length).toBeGreaterThan(100)
   })
 
-  it.each(ids)('observe %s', async (id) => {
+  // Without a layout, an example with a very long list mounts all its rows, which
+  // takes several seconds.
+  it.each(ids)('observe %s', { timeout: 30_000 }, async (id) => {
     const example = fixtures[id] ?? (await exampleLoader(id)?.())?.default
     if (!example) throw new Error(`No example ${id}`)
     // Examples log expected development warnings (for instance missing

@@ -182,12 +182,13 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     const size = mountsAll.value ? index.totalSize : viewportSize.value
     // Items of a neighbor between the viewport and this list count too.
     const gap = Math.max(0, -bodyOffset - size, bodyOffset - index.totalSize)
+    const initialCount = size === 0 ? options.initialCount : undefined
     const range = computeVirtualWindow({
       index,
       bodyOffset,
       viewportSize: size,
       overscan:
-        (!size && options.initialCount) ||
+        initialCount ??
         normalizeVirtualCount(options.overscan(), 5, 1) -
           Math.round(gap / (estimate ?? INITIAL_SIZE)),
       pinned: active === undefined ? undefined : indexOf(active),

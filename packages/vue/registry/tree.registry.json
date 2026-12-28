@@ -27,9 +27,7 @@
     "export {\n  GhostTreeVirtualItems,\n  type GhostTreeVirtualItem,\n  type GhostTreeVirtualItemsExposed,\n  type GhostTreeVirtualItemSlotProps,\n  type GhostTreeVirtualItemsProps,\n} from '@ghostvue/vue'"
   ],
   "themes": {
-    "shared": [
-      "GhostTreeVirtualItems"
-    ]
+    "shared": ["GhostTreeVirtualItems"]
   },
   "examples": [
     {

@@ -499,7 +499,14 @@ Props: `as` (default `'ul'`) and `disableAnimation`. Sets `role="group"`,
 `data-part="group"`, `data-state="open" | "closed"`, `hidden` while closed, and
 `data-animation="off"`.
 
-Every part exposes `{ element, focus, blur }`.
+### `GhostTreeVirtualItems`
+
+The rows of a [very long tree](#very-long-trees). Props: `items` (required),
+`indeterminate`, and `overscan` (default `5`). The default slot receives the slot
+props of `GhostTreeItem` and `item`. It exposes `scrollToItem(value)`. See its
+[generated reference](/reference/vue/ghost-tree-virtual-items).
+
+Every other part exposes `{ element, focus, blur }`.
 
 ### `useGhostTree(options?)` and `resolveTreeDir(dir?, element?)`
 

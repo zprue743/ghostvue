@@ -186,7 +186,7 @@ provide(ghostTreeContextKey, {
 
 // A long list scrolls, which makes the element a Tab stop in Firefox. It is one
 // only without items, so that focus has somewhere to stay until they arrive.
-const tabindex = computed(
+const rootTabindex = computed(
   () => tree.longList.value && (tree.longList.value.isEmpty() ? 0 : -1),
 )
 
@@ -249,7 +249,7 @@ defineExpose<GhostTreeExposed>({
     ref="host"
     class="ghost-tree"
     role="tree"
-    :tabindex="tabindex"
+    :tabindex="rootTabindex"
     :aria-multiselectable="selectionMode === 'multiple' ? 'true' : undefined"
     :aria-disabled="disabled ? 'true' : undefined"
     data-part="root"

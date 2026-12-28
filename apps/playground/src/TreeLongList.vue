@@ -5,7 +5,9 @@ import {
   GhostTree,
   GhostTreeTrigger,
   GhostTreeVirtualItems,
+  type GhostTreeExposed,
   type GhostTreeVirtualItem,
+  type GhostTreeVirtualItemsExposed,
 } from '@ghostvue/themes'
 
 import NestedTreeItems from './NestedTreeItems.vue'
@@ -88,8 +90,8 @@ const open = shallowRef(initiallyOpen)
 const nestedOpen = shallowRef(initiallyOpen)
 const selected = shallowRef(query.get('selected') ?? undefined)
 const nestedSelected = shallowRef(selected.value)
-const list = useTemplateRef('list')
-const tree = useTemplateRef('tree')
+const list = useTemplateRef<GhostTreeVirtualItemsExposed>('list')
+const tree = useTemplateRef<GhostTreeExposed>('tree')
 
 const keys = computed(() => items.value.map(({ value }) => value))
 

@@ -91,7 +91,9 @@ describe('every exported component root carries data-part', () => {
     expect(ids.length).toBeGreaterThan(100)
   })
 
-  it.each(ids)('%s', async (id) => {
+  // Without a layout, an example with a very long list mounts all its rows, which
+  // takes several seconds.
+  it.each(ids)('%s', { timeout: 30_000 }, async (id) => {
     const loader = exampleLoader(id)
     if (!loader) throw new Error(`No example ${id}`)
     const example: Component = (await loader()).default

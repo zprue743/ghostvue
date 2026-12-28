@@ -81,8 +81,10 @@ function setStart(element: Element | ComponentPublicInstance | null): void {
   virtual.start.value = element as HTMLElement | null
 }
 
+// Sound: every row is made from an item of `items` or one of its descendants.
 const itemOf = (row: TreeLongRow) =>
-  row.item as unknown as GhostTreeVirtualItemSlotProps<TItem>['item']
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs the cast; ESLint compares only the constraints
+  row.item as GhostTreeVirtualItemSlotProps<TItem>['item']
 
 defineExpose<GhostTreeVirtualItemsExposed>({ scrollToItem })
 </script>
