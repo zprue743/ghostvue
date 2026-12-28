@@ -1823,7 +1823,7 @@ and option 40 selected:
   side if it fits there, else moves to the other side if it fits there, else
   takes the side with more room and scrolls.
 - **Themed size.** The recipe caps the list's block size at the available height
-  and gives it the trigger's width as its minimum. Longer options still widen
+  less 8px, so a long list does not look cut off at the window edge, and gives it the trigger's width as its minimum. Longer options still widen
   the list up to the window width. This applies wherever the content recipe
   does, including the built-in selects of `GhostBoard` and `GhostQueryBuilder`.
 - **Scroll on open.** Once the list is positioned, the option that takes focus is

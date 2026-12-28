@@ -474,7 +474,8 @@ submenus rendered inside it, which is the default for `GhostSubmenuContent`.
 - **Side.** `flip` still chooses the side: the preferred side if the menu fits
   there, else the other side if it fits there, else the side with more room.
 - **Themed size.** The recipes cap a menu with `data-overflow="vertical"` at the
-  available height and scroll it. Every other menu renders as before.
+  available height less 8px, so it does not look cut off at the window edge, and
+  scroll it. Every other menu renders as before.
 - **Keyboard.** Arrow keys, `Home`, `End`, typeahead, focus on open and focus
   return from a submenu scroll the menu by the least that shows the item and its
   focus ring. The recipe states the ring's room as `scroll-padding-block`. A

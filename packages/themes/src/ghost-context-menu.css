@@ -31,7 +31,10 @@
      * stay as they are. The padding keeps the focus ring clear of the edge.
      */
     &:where([data-overflow='vertical']) {
-      max-block-size: var(--ghost-menu-available-height);
+      /* 8px short of the window edge, so the menu does not look cut off. */
+      max-block-size: calc(
+        var(--ghost-menu-available-height) - 2 * var(--ghost-space-inset-2xs)
+      );
       overflow: auto;
       scroll-padding-block: var(--ghost-space-inset-2xs);
 

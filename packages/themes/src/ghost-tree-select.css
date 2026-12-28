@@ -26,9 +26,13 @@
     gap: var(--ghost-space-gap-xs);
     /* One width, so that opening a branch does not resize the content. */
     inline-size: max(var(--_ghost-tree-select-trigger-width, 0px), 18rem);
-    max-block-size: var(
-      --_ghost-tree-select-available-height,
-      calc(100dvh - 2 * var(--ghost-space-inset-lg))
+    /* 8px short of the window edge, so a long tree does not look cut off. */
+    max-block-size: calc(
+      var(
+          --_ghost-tree-select-available-height,
+          100dvh - 2 * var(--ghost-space-inset-lg)
+        ) -
+        2 * var(--ghost-space-inset-2xs)
     );
     max-inline-size: calc(100vw - 2 * var(--ghost-space-inset-lg));
     padding: var(--ghost-space-inset-xs);
