@@ -402,9 +402,10 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
    * Makes editable events reschedulable. Called at most once per confirmed,
    * changed move or length with the original and proposed intervals in the
    * display zone. Return or resolve `{ status: 'accepted' }` after applying the move
-   * to `events`, or `{ status: 'rejected', message }`. Without it no event
-   * offers Reschedule. Read when called, so a replaced callback takes effect
-   * on the next request.
+   * to `events`, `{ status: 'rejected', message }`, or
+   * `{ status: 'canceled' }` when the user gave up in a dialog of the
+   * application. Without it no event offers Reschedule. Read when called, so
+   * a replaced callback takes effect on the next request.
    * @default undefined
    */
   requestReschedule?:

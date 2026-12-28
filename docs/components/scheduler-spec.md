@@ -73,9 +73,9 @@ unresolvedQuestions: []
 > drawing a span for a new event. See
 > [0.9.0 additions](#scheduler-additions).
 
-> **Additions (approved 2026-12-27 for 0.10.0, not implemented yet):** day columns, resource
-> columns, all-day events, and an outcome for a request that the user gave up. See
-> [0.10.0 additions](#scheduler-additions-0-10).
+> **Additions (approved 2026-12-27 for 0.10.0):** an outcome for a request that the user
+> gave up, which is implemented, and day columns, resource columns and all-day events,
+> which are not implemented yet. See [0.10.0 additions](#scheduler-additions-0-10).
 
 ## Purpose and user problems
 
@@ -247,6 +247,8 @@ export type SchedulerOutcome =
       /** Complete, localized sentence. Shown visibly and announced. */
       readonly message: string
     }
+  /** The user gave up in a dialog of the application. Nothing is announced. */
+  | { readonly status: 'canceled' }
 
 /**
  * Whether two shown events whose times intersect count as overlapping.
@@ -682,6 +684,10 @@ their fields, so an event supplied in UTC and the same event supplied in
 - **Rejection means the records are restored.** An application that updated
   its records optimistically restores them **before or in the same tick
   as** returning or resolving `{ status: 'rejected' }`.
+- **`canceled` is "never mind".** The user gave up in a dialog that the
+  application opened during the request. It follows the rules of a rejection,
+  without a reason to show or announce
+  ([details](#scheduler-additions-0-10-series)).
 - **Changes while a request is outstanding.** Time changes to an event whose
   own request is outstanding, such as an optimistic update, are rendered but
   never announced as `changedElsewhere`, and never reset or refresh a pending
@@ -3641,8 +3647,15 @@ None is recorded.
 > [!IMPORTANT]
 > **Approved 2026-12-27** by @zprue743 in
 > [PR #1323](https://github.com/zprue743/ghostvue/pull/1323), with decisions S23 to S29.
-> **Not implemented yet.** Each addition ships as its own change. Until then, the text
-> above describes the component. Where this section differs from the
+> Each addition ships as its own change:
+>
+> - The [`canceled` outcome](#scheduler-additions-0-10-series) and the
+>   [example](#scheduler-additions-0-10-examples) for weekly appointments are implemented in
+>   [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
+> - Day columns, resources, all-day events and the month example are **not implemented
+>   yet**. Until then, the text above describes the component.
+>
+> Where this section differs from the
 > [non-goals](#non-goals), [S2](#scheduler-decisions), S9 or the
 > [0.9.0 answers](#scheduler-additions-answers), this section applies.
 

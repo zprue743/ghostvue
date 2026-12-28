@@ -2609,6 +2609,111 @@ describe('GhostScheduler', () => {
     })
   })
 
+  describe('canceled outcome', () => {
+    const cancelFirst = async (harness: Harness) => {
+      must(harness.deferred[0]).resolve({ status: 'canceled' })
+      await settle()
+    }
+
+    it('returns to Editing with the draft and says nothing', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await save()
+      must(harness.deferred[0]).resolve({
+        status: 'rejected',
+        message: 'Booked.',
+      })
+      await settle()
+      expect(editorStatus()).toBe('Booked.')
+      await typeTime('1:00 PM')
+      await save()
+      must(saveButton()).focus()
+      const before = editorStatus()
+      must(harness.deferred[1]).resolve({ status: 'canceled' })
+      await settle()
+      expect(timeInput()?.value).toBe('1:00 PM')
+      expect(timeInput()?.disabled).toBe(false)
+      expect(saveButton()?.textContent).toBe('Save')
+      expect(document.activeElement).toBe(saveButton())
+      // The earlier reason went with the new request; nothing replaces it.
+      expect(q('[data-scheduler-part="reschedule-error"]')).toBeNull()
+      expect(editorStatus()).toBe(before)
+      expect(rootStatus()).toBe('')
+      // The same draft can be saved again.
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(3)
+      expect(must(harness.deferred[2]).request).toEqual(
+        must(harness.deferred[1]).request,
+      )
+    })
+
+    it('removes the pending text of a closed editor, without an error or a warning', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await save()
+      must(cancelButton()).click()
+      await settle()
+      expect(row('workshop')?.hasAttribute('data-pending')).toBe(true)
+      await cancelFirst(harness)
+      expect(row('workshop')?.hasAttribute('data-pending')).toBe(false)
+      expect(row('workshop')?.hasAttribute('data-reschedule-error')).toBe(false)
+      expect(q('[data-part="event-status"]', must(row('workshop')))).toBeNull()
+      expect(document.activeElement).toBe(row('workshop'))
+      expect(rootStatus()).toBe('')
+      expect(warn).not.toHaveBeenCalled()
+    })
+
+    it('says nothing about an early change that is restored with it', async () => {
+      const harness = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await save()
+      const original = harness.events.value
+      harness.events.value = original.map((event) =>
+        event.id === 'workshop'
+          ? { ...event, start: june8('11:00'), end: june8('12:00') }
+          : event,
+      )
+      await settle()
+      harness.events.value = original
+      await cancelFirst(harness)
+      expect(timeInput()?.value).toBe('11:00 AM')
+      expect(editorStatus()).toBe('')
+      expect(rootStatus()).toBe('')
+    })
+
+    it('closes the editor of an event that has gone, or can no longer be changed', async () => {
+      const gone = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await save()
+      gone.events.value = gone.events.value.filter(
+        (event) => event.id !== 'workshop',
+      )
+      await settle()
+      await cancelFirst(gone)
+      expect(editor()).toBeNull()
+      expect(rootStatus()).toBe('Workshop is no longer shown.')
+      expect(document.activeElement).toBe(row('standup'))
+      gone.wrapper.unmount()
+
+      const readOnly = mountScheduler()
+      await openEditor('workshop')
+      await typeTime('11:00 AM')
+      await save()
+      readOnly.bound.value = false
+      await settle()
+      await cancelFirst(readOnly)
+      expect(editor()).toBeNull()
+      expect(document.activeElement).toBe(row('workshop'))
+      expect(row('workshop')?.hasAttribute('data-reschedule-error')).toBe(false)
+      expect(rootStatus()).toBe('')
+    })
+  })
+
   describe('focus continuity and recovery', () => {
     it('recovers focus to the next row when the focused event is removed', async () => {
       const harness = mountScheduler()
@@ -3844,6 +3949,23 @@ describe('GhostScheduler direct dragging', () => {
     await release(again, 60)
     expect(harness.requestReschedule).toHaveBeenCalledTimes(2)
     expect(body('workshop').hasAttribute('data-reschedule-error')).toBe(false)
+  })
+
+  it('shows the saved times again after a canceled drop, and says nothing', async () => {
+    const harness = mountForDrag()
+    const pointerId = await startDrag('workshop', 120)
+    await release(pointerId, 120)
+    expect(body('workshop').hasAttribute('data-pending')).toBe(true)
+    harness.deferred[0]?.resolve({ status: 'canceled' })
+    await settle()
+    expect(body('workshop').hasAttribute('data-pending')).toBe(false)
+    expect(body('workshop').hasAttribute('data-reschedule-error')).toBe(false)
+    expect(timeText('workshop')).toBe('9:00 AM to 10:00 AM, 1 hour')
+    expect(document.activeElement).toBe(body('workshop'))
+    expect(rootStatus()).toBe('')
+    const again = await startDrag('workshop', 60)
+    await release(again, 60)
+    expect(harness.requestReschedule).toHaveBeenCalledTimes(2)
   })
 
   it('activates a touch drag after a 500 ms hold, abandons it on an early swipe, and blocks scrolling only while active', async () => {
