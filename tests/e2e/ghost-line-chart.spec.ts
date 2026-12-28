@@ -1606,7 +1606,7 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
       .getByRole('group', { name: 'Period' })
       .getByRole('status')
     const period = preview.locator('.chart-zoom__period')
-    const drawing = preview.locator('[data-part="drawing"]')
+    const drawing = preview.locator('[data-part="drawing"]').first()
     await expect(drawing).not.toHaveAttribute('viewBox', '0 0 640 320')
     await expect(online).toHaveCount(52)
 
@@ -1668,6 +1668,62 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     await last.press('Home')
     await preview.getByRole('button', { name: 'Show exact values' }).click()
     await expect(preview.getByRole('table').getByRole('row')).toHaveCount(5)
+  })
+
+  test('zoom keeps the same weeks when data arrives and leaves', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/zoom',
+    )
+    const grid = preview.getByRole('grid', { name: 'Orders by week' })
+    const online = grid
+      .getByRole('row', { name: 'Online' })
+      .getByRole('gridcell')
+    const button = (name: string) => preview.getByRole('button', { name })
+    const period = preview.locator('.chart-zoom__period')
+    const overview = preview.getByRole('img', {
+      name: /^All orders, every week/,
+    })
+    await expect(overview).toBeVisible()
+    await expect(period).toHaveText('Weeks of Jan 5 to Dec 28, 52 of 52 weeks')
+
+    // Choose Nov 9 to Nov 30, and leave the chart's Tab stop on Nov 9.
+    await preview.getByRole('slider', { name: 'First week' }).press('End')
+    await button('Earlier').press('Enter')
+    await expect(online).toHaveCount(4)
+    const nov9 = cell(grid, 'Online, Nov 9: 371')
+    const nov16 = cell(grid, 'Online, Nov 16: 402')
+    await focusCell(page, grid, ['Home'])
+    await expect(nov9).toBeFocused()
+
+    // One more week at each end: the same dates stay, the count goes up.
+    await button('Add a week at each end').press('Enter')
+    await expect(period).toHaveText('Weeks of Nov 9 to Nov 30, 4 of 54 weeks')
+    await expect(online).toHaveCount(4)
+    await expect(nov9).toHaveAttribute('tabindex', '0')
+    await expect(
+      preview.getByRole('slider', { name: 'First week' }),
+    ).toHaveAttribute('aria-valuetext', 'Nov 9')
+
+    // The first chosen week leaves: the nearest one left starts the period,
+    // which keeps its shortest length. The Tab stop goes with its week, so the
+    // chart picks a week that it still shows.
+    await button('Remove the first week shown').press('Enter')
+    await expect(period).toHaveText('Weeks of Nov 16 to Dec 7, 4 of 53 weeks')
+    await expect(nov9).toHaveCount(0)
+    await expect(nov16).toBeAttached()
+    await expect(grid.locator('[role="gridcell"][tabindex="0"]')).toHaveCount(1)
+
+    // Reset shows everything there is now, and later weeks join it.
+    await button('Reset').press('Enter')
+    await expect(period).toHaveText('Weeks of Dec 29 to Jan 4, 53 of 53 weeks')
+    await expect(online).toHaveCount(53)
+    await button('Add a week at each end').press('Enter')
+    await expect(period).toHaveText('Weeks of Dec 22 to Jan 11, 55 of 55 weeks')
   })
 
   test('axe: zoom with the whole year and a short period, light and dark', async ({

@@ -351,6 +351,14 @@ function onOperator(value: string | undefined): void {
           </p>
         </div>
       </template>
+      <div v-if="ctx.itemActions()" :id="ids.actions" data-part="item-actions">
+        <component
+          :is="ctx.itemActions()"
+          :node="rule"
+          :name="ctx.message('ruleName')(index)"
+          :summary="summary"
+        />
+      </div>
       <button
         :id="ids.remove"
         type="button"

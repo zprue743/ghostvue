@@ -71,7 +71,7 @@ unresolvedQuestions: []
 > copied example CSS. See the
 > [themed recipe amendment](#line-chart-themed-recipe-amendment).
 
-> **Review (approved 2026-12-27):** zoom stays a recipe with the slider, with an overview
+> **Review (approved 2026-12-27, implemented):** zoom stays a recipe with the slider, with an overview
 > and a period that survives new data. See
 > [Zoom, pan and brush review](#zoom-review).
 
@@ -2440,7 +2440,8 @@ in Firefox and VoiceOver in Safari.
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. It adds no API and no code to a package.
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). The example and the guide are
+> done in [PR #1335](https://github.com/zprue743/ghostvue/pull/1335). It adds no API and no code to a package.
 
 Selecting a period by dragging in the plot, zooming and panning were looked at again,
 for all charts. This review keeps decision

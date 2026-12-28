@@ -13,7 +13,7 @@
     "export { default as GhostQueryBuilder } from './GhostQueryBuilder.vue'",
     "export { useGhostQueryBuilder } from './use-ghost-query-builder'",
     "export {\n  defineQueryFields,\n  matchQueryExpression,\n  resolveQueryPeriod,\n  validateQueryExpression,\n} from '@ghostvue/core/query'",
-    "export type {\n  GhostQueryActionsSlotProps,\n  GhostQueryApplyEvent,\n  GhostQueryApplyResult,\n  GhostQueryBooleanOperator,\n  GhostQueryBuilderEmits,\n  GhostQueryBuilderExposed,\n  GhostQueryBuilderMessages,\n  GhostQueryBuilderProps,\n  GhostQueryBuilderSlots,\n  GhostQueryChoiceOperator,\n  GhostQueryChoiceOption,\n  GhostQueryDateOperator,\n  GhostQueryDeepReadonly,\n  GhostQueryDraft,\n  GhostQueryDraftGroup,\n  GhostQueryDraftNode,\n  GhostQueryDraftRule,\n  GhostQueryDraftValue,\n  GhostQueryDraftValueFor,\n  GhostQueryDraftValueForField,\n  GhostQueryDraftValueReadFor,\n  GhostQueryExpression,\n  GhostQueryField,\n  GhostQueryFieldBase,\n  GhostQueryFieldById,\n  GhostQueryFieldType,\n  GhostQueryFields,\n  GhostQueryGroup,\n  GhostQueryIssue,\n  GhostQueryIssueCode,\n  GhostQueryIssueContext,\n  GhostQueryMalformedReason,\n  GhostQueryMatchOptions,\n  GhostQueryNumberOperator,\n  GhostQueryOperatorList,\n  GhostQueryOperatorOf,\n  GhostQueryOperatorsByType,\n  GhostQueryOptionValueOf,\n  GhostQueryPositiveTextOperator,\n  GhostQueryPartialDateRange,\n  GhostQueryPartialNumberRange,\n  GhostQueryPeriod,\n  GhostQueryPeriodOperator,\n  GhostQueryPresenceOperator,\n  GhostQueryRestoreResult,\n  GhostQueryRule,\n  GhostQueryRuleForField,\n  GhostQueryRuleForOperator,\n  GhostQueryStoredValue,\n  GhostQueryTagOperator,\n  GhostQueryTextOperator,\n  GhostQueryValidationResult,\n  GhostQueryValue,\n  GhostQueryValueControlProps,\n  GhostQueryValueOf,\n  GhostQueryValueSlotProps,\n  GhostQueryValueSlotPropsFor,\n  GhostQueryValuelessOperator,\n  UseGhostQueryBuilderOptions,\n  UseGhostQueryBuilderReturn,\n} from './ghost-query-builder'"
+    "export type {\n  GhostQueryActionsSlotProps,\n  GhostQueryApplyEvent,\n  GhostQueryApplyResult,\n  GhostQueryBooleanOperator,\n  GhostQueryBuilderEmits,\n  GhostQueryBuilderExposed,\n  GhostQueryBuilderMessages,\n  GhostQueryBuilderProps,\n  GhostQueryBuilderSlots,\n  GhostQueryChoiceOperator,\n  GhostQueryChoiceOption,\n  GhostQueryDateOperator,\n  GhostQueryDeepReadonly,\n  GhostQueryDraft,\n  GhostQueryDraftGroup,\n  GhostQueryDraftNode,\n  GhostQueryDraftRule,\n  GhostQueryDraftValue,\n  GhostQueryDraftValueFor,\n  GhostQueryDraftValueForField,\n  GhostQueryDraftValueReadFor,\n  GhostQueryExpression,\n  GhostQueryField,\n  GhostQueryFieldBase,\n  GhostQueryFieldById,\n  GhostQueryFieldType,\n  GhostQueryFields,\n  GhostQueryGroup,\n  GhostQueryIssue,\n  GhostQueryIssueCode,\n  GhostQueryIssueContext,\n  GhostQueryItemActionsSlotProps,\n  GhostQueryMalformedReason,\n  GhostQueryMatchOptions,\n  GhostQueryNumberOperator,\n  GhostQueryOperatorList,\n  GhostQueryOperatorOf,\n  GhostQueryOperatorsByType,\n  GhostQueryOptionValueOf,\n  GhostQueryPositiveTextOperator,\n  GhostQueryPartialDateRange,\n  GhostQueryPartialNumberRange,\n  GhostQueryPeriod,\n  GhostQueryPeriodOperator,\n  GhostQueryPresenceOperator,\n  GhostQueryRestoreResult,\n  GhostQueryRule,\n  GhostQueryRuleForField,\n  GhostQueryRuleForOperator,\n  GhostQueryStoredValue,\n  GhostQueryTagOperator,\n  GhostQueryTextOperator,\n  GhostQueryValidationResult,\n  GhostQueryValue,\n  GhostQueryValueControlProps,\n  GhostQueryValueOf,\n  GhostQueryValueSlotProps,\n  GhostQueryValueSlotPropsFor,\n  GhostQueryValuelessOperator,\n  UseGhostQueryBuilderOptions,\n  UseGhostQueryBuilderReturn,\n} from './ghost-query-builder'"
   ],
   "examples": [
     {
@@ -25,7 +25,7 @@
     {
       "id": "query-builder/themed-saved-filters",
       "title": "Open and repair saved filters",
-      "description": "Pick a saved filter and restore it into the builder themed by the opt-in recipes/query-builder.css stylesheet. A filter saved before a field was retired opens with that condition marked and a themed alert, and Apply stays blocked until the condition is repaired or removed.",
+      "description": "Pick a saved filter and restore it into the builder themed by the opt-in recipes/query-builder.css stylesheet. A filter saved before a field was retired opens with that condition marked and a themed alert, and Apply stays blocked until the condition is repaired or removed. A menu on each condition and group duplicates or moves it.",
       "layer": "themed"
     },
     {
@@ -38,6 +38,18 @@
       "id": "query-builder/people-filter",
       "title": "Search people the app loads",
       "description": "The Assignee field sets partialOptions and starts with no loaded people. A themed GhostCombobox in the `value` slot searches a slow directory for several people, ignores a late answer, and shows a failed search. A saved filter applies by id at once, and its names appear when they have loaded.",
+      "layer": "themed"
+    },
+    {
+      "id": "query-builder/shared-filter",
+      "title": "Share a filter as a link",
+      "description": "Applying writes the filter to the address, and a chip for each condition can be removed. The link holds a relative date and ids of people whose names load later. A damaged link changes nothing and says so, and a link with a removed field opens for repair.",
+      "layer": "themed"
+    },
+    {
+      "id": "query-builder/suggested-filter",
+      "title": "Suggest a filter from a sentence",
+      "description": "A stand-in for the app's own model answers a sentence with a filter. The page validates it, previews it in a read-only builder and changes nothing until the user takes it. A field the list does not have is explained, and a late answer to an older sentence is ignored.",
       "layer": "themed"
     },
     {

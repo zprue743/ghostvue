@@ -56,7 +56,7 @@ unresolvedQuestions: []
 > opt-in per field. See the
 > [Query value additions amendment](#query-values-amendment).
 
-> **Amendment (approved 2026-12-27, not implemented):** duplicating and moving
+> **Amendment (approved 2026-12-27, implemented):** duplicating and moving
 > conditions and groups through a slot, and what stays out: turning conditions off,
 > collapsing, and adapters. See the
 > [Duplicate and move amendment](#query-item-actions-amendment).
@@ -108,8 +108,10 @@ The component solves these problems:
   choice options either; a field can accept
   [choices the app loads later](#query-partial-options). Relative dates were a
   non-goal until the operator [`during`](#query-periods).
-- **Reordering rules or groups** by keyboard or drag in the first slice (see
-  Q4). New rules and groups are appended. Restored order is always kept.
+- **Dragging rules or groups.** New rules and groups are appended, and restored
+  order is always kept. Moving and duplicating were a non-goal of the first slice
+  (see Q4). They are possible through the
+  [`itemActions` slot](#query-item-actions-amendment).
 - **A themed recipe** in `@ghostvue/themes` in the first slice (see Q6). An
   opt-in recipe stylesheet follows; see the
   [themed recipe amendment](#query-builder-themed-recipe-amendment).
@@ -771,6 +773,9 @@ type GhostQueryIssueCode =
   [Value editor customization](#value-editor-customization).
 - `empty` renders inside an empty root group, before its Add rule action.
   Default content is `messages.emptyRoot` ("No conditions. All issues match.").
+- `itemActions` renders for every condition and nested group, before its Remove
+  button, for the app's own duplicate and move controls. See the
+  [Duplicate and move amendment](#query-item-actions-contract).
 
 ### Composable
 
@@ -822,6 +827,10 @@ interface UseGhostQueryBuilderReturn<Fields extends GhostQueryFields> {
   /** New group id, or `null` when nothing was inserted. */
   addGroup(groupId: string): string | null
   removeNode(nodeId: string): void
+  /** Id of the copy, or `null` when nothing was inserted. */
+  duplicateNode(nodeId: string): string | null
+  /** `index` counts without the moved node. Default: the end. */
+  moveNode(nodeId: string, groupId: string, index?: number): boolean
   setCombinator(groupId: string, combinator: 'and' | 'or'): void
   setNot(groupId: string, not: boolean): void
   setField(ruleId: string, fieldId: string): void
@@ -845,8 +854,8 @@ through `setPending`) leaves the draft unchanged without a warning; `apply`,
 `setField` applies the operator and value carry-over described in the
 [retired field walkthrough](#retired-field-and-repair).
 Methods on an unknown id do nothing and warn in development.
-`removeNode(draft.root.id)` also does nothing and warns in development:
-the root group is never removed, and `clear()` is the way to empty it. The
+`removeNode`, `duplicateNode` and `moveNode` on `draft.root.id` also do nothing and
+warn in development: the root group is never removed, copied or moved, and `clear()` is the way to empty it. The
 composable does not touch the DOM, so `apply()` here never moves focus; the component's
 `apply` adds focus on failure. The composable is SSR-safe and creates no
 listeners or timers.
@@ -950,6 +959,9 @@ plurals.
 | `announceBlocked(count)`                      | `Filter not applied. {count} conditions need attention.`              |
 | `announceRestored(count)`                     | `Saved filter opened. {count} conditions need attention.`             |
 | `announceAdded` / `announceRemoved`           | `Condition added.` / `Condition {index} removed.`                     |
+| `announceDuplicated(kind)`                    | `Condition duplicated.`                                               |
+| `announceMoved(kind, position, groupName)`    | `Condition moved to position {position} in {groupName}.`              |
+| `rootName`                                    | `Top level`                                                           |
 | `emptyRoot`                                   | `No conditions. All issues match.`                                    |
 
 User-facing text says "condition" because filter users rarely say "rule". API
@@ -1404,18 +1416,18 @@ The builder is a structured form, not a composite widget. There is no roving
 tabindex across conditions and no custom shortcut. Every control is its own
 Tab stop and keeps the keyboard contract of the primitive it uses.
 
-| Focus                           | Key                     | Result                                                                                                  |
-| ------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------- |
-| Anywhere in the builder         | Tab / Shift+Tab         | Moves in document order: group header (Match, NOT, Remove group), conditions, Add condition, Add group. |
-| Match radio group               | Arrow keys              | Selects All or Any (`GhostRadioGroup` contract). The group name and connectors update.                  |
-| NOT checkbox                    | Space                   | Toggles NOT for the whole group. Disabled while the group is empty.                                     |
-| Field, operator, choice value   | `GhostSelect` keys      | Opens, moves and selects as in the [Select spec](/specs/select). Escape closes only the popup.          |
-| Yes/no value                    | Arrow keys              | Selects Yes or No (`GhostRadioGroup`).                                                                  |
-| Text value                      | Native editing          | Enter performs native implicit submission when the builder is inside a `<form>`.                        |
-| Number value                    | `GhostNumberInput` keys | Arrow Up/Down step; Enter as for text.                                                                  |
-| Date value                      | `GhostDatePicker` keys  | As in the [date picker spec](/specs/date-picker); Enter commits typed text.                             |
-| Add condition / Add group       | Enter / Space           | Appends a condition (or a group with one empty condition) and focuses its Field control.                |
-| Remove condition / Remove group | Enter / Space           | Removes the item and recovers focus as below.                                                           |
+| Focus                           | Key                     | Result                                                                                                                 |
+| ------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Anywhere in the builder         | Tab / Shift+Tab         | Moves in document order: group header (Match, NOT, `itemActions`, Remove group), conditions, Add condition, Add group. |
+| Match radio group               | Arrow keys              | Selects All or Any (`GhostRadioGroup` contract). The group name and connectors update.                                 |
+| NOT checkbox                    | Space                   | Toggles NOT for the whole group. Disabled while the group is empty.                                                    |
+| Field, operator, choice value   | `GhostSelect` keys      | Opens, moves and selects as in the [Select spec](/specs/select). Escape closes only the popup.                         |
+| Yes/no value                    | Arrow keys              | Selects Yes or No (`GhostRadioGroup`).                                                                                 |
+| Text value                      | Native editing          | Enter performs native implicit submission when the builder is inside a `<form>`.                                       |
+| Number value                    | `GhostNumberInput` keys | Arrow Up/Down step; Enter as for text.                                                                                 |
+| Date value                      | `GhostDatePicker` keys  | As in the [date picker spec](/specs/date-picker); Enter commits typed text.                                            |
+| Add condition / Add group       | Enter / Space           | Appends a condition (or a group with one empty condition) and focuses its Field control.                               |
+| Remove condition / Remove group | Enter / Space           | Removes the item and recovers focus as below.                                                                          |
 
 The recommended composition wraps the builder in a `<form>` whose submit
 handler calls `apply()` and whose submit button is "Apply filter". Enter in a
@@ -1435,6 +1447,8 @@ popups keep their native behavior.
   removal and never drops focus to `<body>`. Activating a remove button
   without focusing it (pointer on some platforms) moves focus the same way
   only if focus was inside the removed item.
+- **Duplicate and move.** See
+  [Keyboard, focus and announcements](#query-item-actions-accessibility).
 - **Failed Apply.** Focus moves to the first invalid control in document
   order unless `apply({ focus: false })` was used. `restore(…, { apply: true })`
   never moves focus.
@@ -1464,10 +1478,11 @@ From simplest to most flexible:
 1. **Props and messages.** Field schema, operator subsets, labels and all
    component-owned text.
 2. **Slots.** `actions` for Apply, Reset and the app's Save button; `value` for
-   custom editors; `empty` for the empty root.
+   custom editors; `empty` for the empty root; `itemActions` for controls on
+   each condition and nested group.
 3. **Styling hooks.** Stable `data-part` values: `root`, `group`,
    `group-header`, `group-name`, `combinator`, `not`, `children`,
-   `connector`, `rule`, `field`, `operator`, `value`, `label`, `remove`, `add-rule`,
+   `connector`, `rule`, `field`, `operator`, `value`, `label`, `item-actions`, `remove`, `add-rule`,
    `add-group`, `issue`, `status`. State attributes: `data-combinator="and|or"`
    and `data-negated` on groups, `data-depth` on groups and rules,
    `data-invalid` on rules and groups with shown issues, `data-retired` on a
@@ -1475,7 +1490,8 @@ From simplest to most flexible:
    root. Consumer `class` and `style` apply to the root.
 
 Wrapper nesting between those parts is not a contract, except that a rule's
-`field`, `operator`, `value` and `remove` cells are direct children of `rule`.
+`field`, `operator`, `value`, `item-actions` and `remove` cells are direct children of
+`rule`.
 The headless output carries no visual styles. The executable example adds
 minimal CSS for indentation and narrow-width wrapping.
 
@@ -1732,7 +1748,8 @@ as the record of what was considered.
    Alternative: treat missing as "not equal", which differs from SQL.
 4. **Q4. No reordering in the first slice.** Logic does not depend on order
    within a group, and restored order is preserved. Move up/down actions can
-   follow with their own focus contract.
+   follow with their own focus contract. **Settled 2026-12-27:** see the
+   [Duplicate and move amendment](#query-item-actions-amendment).
 5. **Q5. Editor customization through one `value` slot** chosen by
    `field.editor`, rather than an editor-component map prop. A slot works
    through nested groups through the root, types its bindings per field and
@@ -2280,7 +2297,9 @@ types were not tried.
 
 ### Ideas left on hold {#query-values-on-hold}
 
-The approval of this amendment does not cover these. Each needs its own decision.
+The approval of this amendment does not cover these. Each needs its own decision. The
+[Duplicate and move amendment](#query-item-actions-considered) decided the rows about
+duplicating, turning off, collapsing, reordering, chips, adapters and plain language.
 
 | Idea                                                                  | Why it waits                                                                                                                                                                                                                |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2342,7 +2361,8 @@ Resolved 2026-12-25: accepted as written.
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. Not implemented yet. It replaces the non-goal about reordering and [Q4](#open-architectural-questions),
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Implemented in [PR #1335](https://github.com/zprue743/ghostvue/pull/1335). The slot was approved as `item-actions`. It is named
+> `itemActions`, because public slot names are camelCase. It replaces the non-goal about reordering and [Q4](#open-architectural-questions),
 > and it decides the matching rows of the
 > [ideas left on hold](#query-values-on-hold). The other rows there stay on hold.
 
@@ -2366,7 +2386,7 @@ condition, and `restore` checks a whole filter and drops unapplied editor text.
 
 ### Contract {#query-item-actions-contract}
 
-One new slot on `GhostQueryBuilder`, `item-actions`. The builder renders it for
+One new slot on `GhostQueryBuilder`, `itemActions`. The builder renders it for
 every condition and nested group, before its Remove button, inside an element with
 `data-part="item-actions"`. Without the slot nothing is rendered and nothing
 changes. The app brings its own buttons or `GhostDropdownMenu`, so the builder
@@ -2486,12 +2506,12 @@ translation that it runs in production.
   previews it, and "Use this filter" passes it to `restore`. An unknown field is
   explained and nothing changes. A late answer to an older sentence is ignored.
 
-The themed saved-filter example gains the `item-actions` menu.
+The themed saved-filter example gains the `itemActions` menu.
 
 ### Size {#query-item-actions-size}
 
 Estimated at 0.6 kB gzip for `GhostQueryBuilder` (59.5 kB today, limit 59.9 kB), so the
-limit has to be raised to about 60.6 kB. Every app with the builder pays it, because
+limit has to be raised to about 60.6 kB. Measured in the build: 60.54 kB, limit 60.6 kB. Every app with the builder pays it, because
 the edits are part of the component. The recipe stylesheet needs a place for the new
 part, about 0.05 kB. The examples add nothing to a package.
 

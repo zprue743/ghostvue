@@ -171,6 +171,20 @@ export interface UseGhostQueryBuilderReturn<Fields extends GhostQueryFields> {
   addGroup(groupId: string): string | null
   /** Removes a rule or nested group. The root is never removed; use `clear()`. */
   removeNode(nodeId: string): void
+  /**
+   * Inserts a copy of a rule or nested group right after it, with new ids for
+   * everything in it. Incomplete and stored values are copied, uncommitted
+   * editor text is not. Id of the copy, or `null` when nothing was inserted.
+   */
+  duplicateNode(nodeId: string): string | null
+  /**
+   * Moves a rule or nested group, with its ids and values, into a group.
+   * `index` is its place among the group's other items; the end by default.
+   * Returns `false`, and changes nothing, when the item is there already, when
+   * the group is the item or inside it, or when the item would nest deeper than
+   * `maxDepth` and deeper than before.
+   */
+  moveNode(nodeId: string, groupId: string, index?: number): boolean
   /** Changes how the rules of a group combine. */
   setCombinator(groupId: string, combinator: 'and' | 'or'): void
   /** Sets NOT on a group. Turning NOT on does nothing while the group is empty. */
@@ -281,6 +295,20 @@ export interface GhostQueryBuilderMessages {
    * for a group.
    */
   announceRemoved(index: number, kind: 'rule' | 'group', path: string): string
+  /** Announcement after a copy was added. Default `Condition duplicated.` or `Group duplicated.` */
+  announceDuplicated(kind: 'rule' | 'group'): string
+  /**
+   * Announcement after a move, from the item's new 1-based position and the
+   * heading of its group. Default `Condition moved to position {position} in
+   * {groupName}.`, or `Group moved …` for a group.
+   */
+  announceMoved(
+    kind: 'rule' | 'group',
+    position: number,
+    groupName: string,
+  ): string
+  /** Name of the root group in `itemActions` move targets and announcements. Default `Top level`. */
+  rootName: string
   /** Default content of the `empty` slot. Default `No conditions. All issues match.` */
   emptyRoot: string
 }
@@ -355,6 +383,38 @@ export interface GhostQueryActionsSlotProps<
   appliedIssues: readonly GhostQueryIssue[]
 }
 
+/** Bindings of the `itemActions` slot, for one condition or nested group. */
+export interface GhostQueryItemActionsSlotProps {
+  /** `rule` for a condition. */
+  kind: 'rule' | 'group'
+  /** Draft id of the item. */
+  id: string
+  /** From the existing messages, such as `Condition 2` or `Group 2`. */
+  name: string
+  /**
+   * Such as `Priority is High`, or `Any condition (OR)` for a group. Empty
+   * while a condition has no field.
+   */
+  summary: string
+  /** The builder is disabled: every function here does nothing. */
+  disabled: boolean
+  /** Inserts a copy right after the item and focuses its first Field control. */
+  duplicate(): void
+  /** `false` for the first item of its group. */
+  canMoveUp: boolean
+  /** `false` for the last item of its group. */
+  canMoveDown: boolean
+  /** One place up (`-1`) or down (`1`) in its group. */
+  move(by: -1 | 1): void
+  /**
+   * Groups the item can move to, in document order, without its own. The name
+   * is the visible heading, such as `Group 2: Any condition (OR)`.
+   */
+  groups: readonly { id: string; name: string }[]
+  /** Moves the item to the end of that group. */
+  moveTo(groupId: string): void
+}
+
 /** Bindings for a value editor's labelled control(s). */
 export interface GhostQueryValueControlProps {
   id: string
@@ -415,6 +475,12 @@ export interface GhostQueryBuilderSlots<
    * one member per field, so checking `fieldId` narrows them.
    */
   value?(props: GhostQueryValueSlotProps<Fields>): unknown
+  /**
+   * Renders for every condition and nested group, before its Remove button:
+   * the app's own duplicate and move controls. Not rendered while read-only.
+   * Bindings: `GhostQueryItemActionsSlotProps`.
+   */
+  itemActions?(props: GhostQueryItemActionsSlotProps): unknown
   /** Renders inside an empty root group, before its Add condition button. */
   empty?(): unknown
 }

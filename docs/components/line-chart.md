@@ -327,11 +327,33 @@ reader chose, and the values that belong to it. A [`GhostSlider`](./slider.md) w
 
 ```vue
 <script setup lang="ts">
-const shown = ref<readonly [number, number]>([0, weeks.length - 1])
+// Keys, not positions. `null` shows everything.
+const chosen = ref<{ first: string; last: string } | null>(null)
 
-const points = computed(() => weeks.slice(shown.value[0], shown.value[1] + 1))
+const shown = computed<readonly [number, number]>({
+  get() {
+    const last = weeks.value.length - 1
+    const period = chosen.value
+    if (!period) return [0, last]
+    // ISO dates sort as text, so a missing week gives the nearest one inside.
+    const from = weeks.value.findIndex((week) => week.key >= period.first)
+    const after = weeks.value.findIndex((week) => week.key > period.last)
+    return [from === -1 ? last : from, after === -1 ? last : after - 1]
+  },
+  set([from, to]) {
+    const first = weeks.value[from]
+    const last = weeks.value[to]
+    const all = from === 0 && to === weeks.value.length - 1
+    chosen.value =
+      all || !first || !last ? null : { first: first.key, last: last.key }
+  },
+})
+
+const points = computed(() =>
+  weeks.value.slice(shown.value[0], shown.value[1] + 1),
+)
 const series = computed(() =>
-  orders.map((entry) => ({
+  orders.value.map((entry) => ({
     ...entry,
     values: entry.values.slice(shown.value[0], shown.value[1] + 1),
   })),
@@ -363,6 +385,16 @@ const series = computed(() =>
 - **Add buttons for whole steps.** "Earlier" and "Later" move by one period, which is
   slow with two handles. Use `aria-disabled` at the ends, not `disabled`, so a pressed
   button keeps focus.
+- **Keep the period as keys when data can change.** Two positions point at other weeks
+  as soon as a week is added or removed at the start. With the keys of the first and
+  last week, the same dates stay on screen. When a chosen week is gone, take the
+  nearest one that is left, and keep the shortest period. Store "everything" as its
+  own state, so new weeks join it. Try **Add a week at each end** and **Remove the
+  first week shown** with a period chosen.
+- **Show the whole range too.** The example has a small
+  [`GhostSparkline`](./sparkline.md) of all weeks above the slider, with a frame
+  around the chosen part. The frame is only a picture, because the slider and the text
+  already say the same.
 - **Keep the keys of the points.** The chart finds its `Tab` stop, the readout and the
   table rows by key, so they stay on the same week while others come and go. The table
   and the summary hold only the shown period.
