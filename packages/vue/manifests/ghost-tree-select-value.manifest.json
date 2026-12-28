@@ -74,6 +74,6 @@
   "spec": {
     "path": "docs/components/tree-select-spec.md",
     "status": "approved",
-    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the available height amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only."
   }
 }

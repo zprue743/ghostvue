@@ -968,9 +968,9 @@
       --ghost-text-default: CanvasText;
       --ghost-text-info: CanvasText;
       --ghost-text-inverse: Canvas;
-      --ghost-text-muted: GrayText;
+      --ghost-text-muted: CanvasText;
       --ghost-text-primary: CanvasText;
-      --ghost-text-subtle: GrayText;
+      --ghost-text-subtle: CanvasText;
       --ghost-text-success: CanvasText;
       --ghost-text-warning: CanvasText;
     }
@@ -1077,9 +1077,9 @@
         --ghost-text-default: CanvasText;
         --ghost-text-info: CanvasText;
         --ghost-text-inverse: Canvas;
-        --ghost-text-muted: GrayText;
+        --ghost-text-muted: CanvasText;
         --ghost-text-primary: CanvasText;
-        --ghost-text-subtle: GrayText;
+        --ghost-text-subtle: CanvasText;
         --ghost-text-success: CanvasText;
         --ghost-text-warning: CanvasText;
       }

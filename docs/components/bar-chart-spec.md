@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-23, accepting each of the decisions B1–B9 as written, with patterned fills by default (B5), after an independent review whose recommended changes were all applied; the specification merged in PR #964: https://github.com/zprue743/ghostvue/pull/964. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-23, accepting each of the decisions B1–B9 as written, with patterned fills by default (B5), after an independent review whose recommended changes were all applied; the specification merged in PR #964: https://github.com/zprue743/ghostvue/pull/964. Design approval only; not merge approval of any implementation. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-bar-chart.manifest.json
 sections:
@@ -61,6 +61,12 @@ unresolvedQuestions: []
 > `recipes/bar-chart.css`, makes a chart match its theme without
 > copied example CSS. See the
 > [themed recipe amendment](#bar-chart-themed-recipe-amendment).
+
+> **Amendment (approved 2026-12-27, not implemented):** `valuesTable="none"`,
+> `defaultValuesTableOpen`, links in the table, and a legend for one series when
+> it is interactive. See
+> [Values table, links and legend](/specs/line-chart#values-table-amendment) in the line
+> chart, which covers this chart too.
 
 ## Purpose and user problems
 

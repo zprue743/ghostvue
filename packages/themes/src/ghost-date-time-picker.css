@@ -60,4 +60,14 @@
   ) {
     cursor: not-allowed;
   }
+
+  @media (forced-colors: active) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-date-time-picker-occurrence:disabled
+    ) {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
 }

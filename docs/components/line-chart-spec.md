@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-line-chart.manifest.json
 sections:
@@ -74,6 +74,11 @@ unresolvedQuestions: []
 > **Review (approved 2026-12-27):** zoom stays a recipe with the slider, with an overview
 > and a period that survives new data. See
 > [Zoom, pan and brush review](#zoom-review).
+
+> **Amendment (approved 2026-12-27, not implemented):** a chart without its values table,
+> for a page that has its own, a table that starts open, links in the table, and no legend
+> for a single series, for the line, bar, combo and scatter charts. See
+> [Values table, links and legend](#values-table-amendment).
 
 ## Purpose and user problems
 
@@ -2459,3 +2464,189 @@ screenshots change.
 **Other charts.** The bar chart takes the same recipe, because it also draws the points it
 gets. In a scatter chart the app passes the points of the period with a matching
 `xDomain` and `yDomain`, because marks outside a fixed domain stay at its edge.
+
+## Values table, links and legend (approved) {#values-table-amendment}
+
+> [!NOTE]
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
+
+Four small changes for a page that is built around its charts. They apply like this:
+
+| Change                                            | Line | Bar | Combo  | Scatter |
+| ------------------------------------------------- | ---- | --- | ------ | ------- |
+| [`valuesTable="none"`](#values-table-none)        | Yes  | Yes | Yes    | Yes     |
+| [`defaultValuesTableOpen`](#values-table-default) | New  | New | Has it | Has it  |
+| [`getValueHref`](#values-table-links)             | Yes  | Yes | Yes    | Yes     |
+| [Legend for one series](#single-series-legend)    | Yes  | Fix | Fix    | No      |
+
+A chart that uses none of them changes in one way: a line chart with one series loses
+its legend.
+
+### No values table {#values-table-none}
+
+**Task.** A report shows a chart above the app's own table of the same numbers, with
+sorting and more columns. Today the chart adds a second table or a button for one.
+
+**Contract.** `valuesTable` becomes `'toggle' | 'visible' | 'none'`. The default stays
+`'toggle'`. With `none`:
+
+- There is no button, no table and no `aria-controls`. `valuesTableOpen` and
+  `defaultValuesTableOpen` do nothing, and `update:valuesTableOpen` is never emitted.
+- The summary, the grid with one cell for each value, the arrow keys, the readout and
+  `activate` stay as they are. The plot is the chart's only Tab stop, plus the
+  legend when it is interactive.
+- `focusPoint(ref, { origin: 'table' })` goes to the value's cell in the plot, as it
+  already does while the table is closed.
+- When the prop changes to `none` while focus is on the button or in the table, focus
+  goes to the plot's Tab stop. It never falls back to the page.
+
+This changes decision [L7](#line-chart-decisions), which rejected a table supplied by the
+app because each app would then have to provide the equivalent. The guide therefore says
+when `none` is right:
+
+1. The page shows every value of the chart as text, close to the chart, without a
+   press.
+2. Text beside the chart says where, for example "All values are in the table below".
+3. If the chart's values can be opened, the page's table can open them too. A point that
+   is less than 24px from its neighbor has no touch target of its own size in the plot,
+   so on touch the table is the way to open it.
+4. The page's table also names the limits that `referenceLines` and bands draw.
+
+A chart cannot check any of this, so there is no warning. The guide shows a complete
+example.
+
+### A table that starts open {#values-table-default}
+
+**Contract.** `defaultValuesTableOpen?: boolean`, `false` by default, on the line and bar
+chart, with the meaning it has in the combo and scatter charts. It is read once and
+ignored when `valuesTableOpen` is bound, or when `valuesTable` is not `toggle`. The user
+can then close the table without any state in the app. This closes a gap that the
+[shared conventions](../standards/public-api.md#convention-models) list.
+
+### Links in the table {#values-table-links}
+
+**Task.** Each value of a chart leads to a page, such as the findings of one week. A
+person wants to open two of them in new tabs, copy an address, or see where a press goes.
+The table has buttons, which can do none of this.
+
+**Contract.** `getValueHref?: (observation) => string | undefined`. It gets what
+`activatable` gets in the same chart. The name follows
+[`getPageHref`](/specs/pagination#pagination-links).
+
+```vue
+<script setup lang="ts">
+const weekHref = (seriesKey: string, pointKey: string) =>
+  `/findings?team=${seriesKey}&week=${pointKey}`
+</script>
+
+<template>
+  <GhostLineChart
+    :series="series"
+    :points="points"
+    activatable
+    default-values-table-open
+    :get-value-href="({ series, point }) => weekHref(series.key, point.key)"
+    @activate="
+      ({ seriesKey, pointKey }) => router.push(weekHref(seriesKey, pointKey))
+    "
+  />
+</template>
+```
+
+- **Which values.** It is called only for values that are `activatable`, while the table
+  is rendered. The plot and the table then always agree about what can be opened.
+  `undefined` or an empty string keeps the button for that value.
+- **What is rendered.** A native `<a href>`, or the link that `resolveLink` of the nearest
+  [`GhostConfigProvider`](/specs/config-provider) returns, with the content of the button:
+  the value and the hidden context, so the name is "6, Platform, Week 4". The
+  chart sets `aria-current="true"` and `data-opened` for `openedPoint`, as on the
+  button. It keeps `data-part="table-button"`, so existing styles apply. The recipes keep
+  its underline. The address is used as given, as in `GhostLink`, so an address from
+  user data has to be checked by the app.
+- **A link emits no `activate`** and the chart adds no click handler to it. The press
+  goes to the address, once. A press with a modifier key and a middle press do what the
+  browser does with every link.
+- **The plot does not change.** Enter and a press in the plot still emit `activate` with
+  `origin: 'plot'`, and the app goes to the same address there.
+- **Links are Tab stops.** The buttons are not, because Enter in the plot does the same
+  thing. A link does more: opening a tab, showing its address, working before the
+  scripts have loaded. A keyboard user has to be able to reach that. So a table with links that
+  is open adds one Tab stop for each link, which changes "opening the table never adds
+  Tab stops" for this case only. The table comes after the plot and its button, and closing it
+  removes the stops. The guide advises against links for a chart with very many values.
+- **Before the scripts load,** a link works only when the table is in the server's markup:
+  `valuesTable="visible"` or `defaultValuesTableOpen`.
+- **`focusPoint`** with `origin: 'table'` focuses the link, also when `resolveLink`
+  returns a component. A focused control that turns from a link into a button, or back,
+  during a data change keeps focus in its cell.
+
+### No legend for a single series {#single-series-legend}
+
+**Problem.** One line gets a legend with one entry, which repeats the title above the chart.
+The bar and combo charts already leave it out.
+
+**Contract.** All three charts use one rule: the legend is rendered with two or more
+series in the full list, hidden ones included, or when `interactiveLegend` is set.
+
+- **Line chart:** a legend with one entry goes away. This changes decision
+  [L9](#line-chart-decisions), "a legend always". The name stays in the summary, the
+  readout, the table and the direct label. An app that wants it visible elsewhere writes
+  it in its heading. An exported image also has no legend then.
+- **With `interactiveLegend`** one entry stays, because it is a control and not a
+  caption. Without it, a series that is hidden when the others are removed could never be shown again.
+  In the bar chart that is a dead end today: the plot says that no series is shown, and
+  there is no button. The bar and combo charts therefore start to show the legend in this
+  case.
+- **Room for the readout.** Below 16rem the line chart recipe leaves 3rem above the plot,
+  because a legend of several rows can meet the readout. Without a legend it keeps the 1rem that it
+  has below 36rem. With one series the readout has two lines and fits, also with 200%
+  text.
+- **Scatter chart:** no change. Its legend stands next to the note about sizes, and nobody asked.
+
+### Not added {#values-table-not-added}
+
+- **Links in the plot.** The plot is a grid with one Tab stop, over a drawing. What
+  a link in it does on touch and for a screen reader is still undecided.
+- **The address in the `activate` payload.** The app has the function that makes it.
+- **A plain press on a link that opens a panel.** That is what the buttons are for.
+- **`none` for other charts.** Pie, bullet, heatmap and sparkline were not asked for.
+
+### Size {#values-table-size}
+
+Measured on a prototype, in bytes with gzip. An app pays for one chart about 0.5 kB more.
+Nearly all of it is the links, and charts on one page share it.
+
+| Entry               | Today   | All changes | Limit today | Proposed limit |
+| ------------------- | ------- | ----------- | ----------- | -------------- |
+| `GhostLineChart`    | 15,495  | 16,024      | 15,500      | 16,100         |
+| `GhostBarChart`     | 18,277  | 18,803      | 18,400      | 18,900         |
+| `GhostComboChart`   | 17,389  | 17,887      | 17,600      | 18,000         |
+| `GhostScatterChart` | 14,162  | 14,635      | 14,350      | 14,750         |
+| All of the package  | 332,518 | 332,720     | 335,586     | no change      |
+
+A build that needs over 0.1 kB more than this stops and asks.
+
+### Tests {#values-table-tests}
+
+| Must hold                                                  | Broken if                                                      | Evidence                                                                                    |
+| ---------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `none` leaves the plot complete                            | The summary, a cell or a key is gone                           | Vue test of the markup against `toggle`, in four charts; axe                                |
+| Changing to `none` keeps focus in the chart                | Focus is on `body`                                             | Browser test with focus on the button, a table button and a link                            |
+| The default is read once                                   | A later change opens the table, or a bound model is ignored    | Vue test                                                                                    |
+| Plot and table agree on what can be opened                 | A link for a value that `activatable` refuses                  | Vue test with a function for both                                                           |
+| A link goes to its address once                            | `activate` navigates a second time, or Ctrl+press opens no tab | Browser test of press, Ctrl+press, middle press and Enter, with and without a router's link |
+| A keyboard user reaches each link and gets out             | Tab skips a link, or focus is lost when the table closes       | Browser test, three engines                                                                 |
+| Links work without scripts                                 | The server's markup has buttons                                | SSR test, and a browser test with scripts turned off                                        |
+| No legend for one line; one entry with `interactiveLegend` | A hidden only series cannot be shown again                     | Vue test in three charts, from two series to one while that one is hidden                   |
+| The readout is whole without the legend                    | Its first line is cut off                                      | Browser test at 168, 240 and 343px, also with 200% text; screenshots                        |
+| The rest does not change                                   | Another chart's markup or screenshot differs                   | Existing tests and screenshots                                                              |
+
+Read the table with links in NVDA with Firefox and VoiceOver with Safari before `stable`.
+
+### Compatibility {#values-table-compatibility}
+
+Minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`. The upgrade note says that a
+line chart with one series has no legend, and that its plot moves up by that height. An app that reads
+`[data-part='legend']` in a line chart with one series has to expect none.

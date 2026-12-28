@@ -535,9 +535,9 @@
       --ghost-surface-bg: Canvas;
       --ghost-surface-muted-bg: Canvas;
       --ghost-surface-subtle-bg: Canvas;
-      --ghost-text-muted: GrayText;
+      --ghost-text-muted: CanvasText;
       --ghost-text-primary: CanvasText;
-      --ghost-text-subtle: GrayText;
+      --ghost-text-subtle: CanvasText;
     }
 
     @scope (:where([data-ghost-theme='mono'])) to (.ghost-theme, [data-ghost-theme]) {
@@ -582,9 +582,9 @@
         --ghost-surface-bg: Canvas;
         --ghost-surface-muted-bg: Canvas;
         --ghost-surface-subtle-bg: Canvas;
-        --ghost-text-muted: GrayText;
+        --ghost-text-muted: CanvasText;
         --ghost-text-primary: CanvasText;
-        --ghost-text-subtle: GrayText;
+        --ghost-text-subtle: CanvasText;
       }
     }
   }

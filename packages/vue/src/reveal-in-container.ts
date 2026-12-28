@@ -2,15 +2,24 @@
 export type RevealAlignment = 'center' | 'nearest'
 
 /**
- * Painted size of `scroller` relative to its layout size. Rects are painted
- * sizes and `scrollTop` is a layout length. They differ while an enter
- * transition scales the surface, by enough to miss an item in a long list.
- * `offsetHeight` is rounded, so less than a pixel between them is no scale.
+ * Painted size of `scroller` relative to its layout size.
+ *
+ * Rects are painted sizes and `scrollTop` is a layout length. They differ while
+ * an enter transition scales the surface, by enough to miss an item in a long
+ * list. The style height of a border box is the exact layout height, which even
+ * shows the last steps of a transition: under a pixel for the surface, but up
+ * to two for an item at its far end. For a content box, or where it leaves out
+ * a scrollbar, `offsetHeight` stands in. That one is rounded, so less than a
+ * pixel between it and the painted height is no scale.
  */
 export function getPaintScale(scroller: HTMLElement): number {
-  const { height } = scroller.getBoundingClientRect()
   const { offsetHeight } = scroller
-  return Math.abs(height - offsetHeight) < 1 ? 1 : height / offsetHeight
+  if (!offsetHeight) return 1
+  const painted = scroller.getBoundingClientRect().height
+  const style = getComputedStyle(scroller)
+  const height =
+    style.boxSizing === 'border-box' ? parseFloat(style.height) : painted
+  return painted / (Math.abs(height - offsetHeight) < 1 ? height : offsetHeight)
 }
 
 function scrollOffset(
@@ -18,6 +27,9 @@ function scrollOffset(
   scroller: HTMLElement,
   align: RevealAlignment,
 ): number {
+  // No height, so nothing to show: a box without a layout, and every box in an
+  // app's jsdom tests.
+  if (!scroller.offsetHeight) return 0
   const outer = scroller.getBoundingClientRect()
   const rect = item.getBoundingClientRect()
   const scale = getPaintScale(scroller)
@@ -25,8 +37,7 @@ function scrollOffset(
   const inset =
     parseFloat(getComputedStyle(scroller).scrollPaddingBlockStart) || 0
   const top = (rect.top - outer.top) / scale - scroller.clientTop - inset
-  const height = rect.height / scale
-  const room = scroller.clientHeight - 2 * inset - height
+  const room = scroller.clientHeight - 2 * inset - rect.height / scale
   // Engines snap `scrollTop` to whole or device pixels, so an item can stay
   // clipped by a fraction of one after a reveal. That counts as shown.
   if (top > -1 && top < room + 1) {
@@ -40,24 +51,6 @@ function scrollOffset(
   return top < 0 || room < 0 ? Math.floor(top) : Math.ceil(top - room)
 }
 
-/** Scroll containers between `item` and `container`, innermost first. */
-function scrollersWithin(
-  item: HTMLElement,
-  container: HTMLElement,
-): HTMLElement[] {
-  const scrollers: HTMLElement[] = []
-  for (
-    let element = item.parentElement;
-    element && container.contains(element);
-    element = element.parentElement
-  ) {
-    if (element.scrollHeight > element.clientHeight) {
-      scrollers.push(element)
-    }
-  }
-  return scrollers
-}
-
 /**
  * Scrolls `item` into view inside `container`, whichever element between them
  * scrolls. Unlike `scrollIntoView`, it never moves an ancestor of `container`,
@@ -68,9 +61,11 @@ export function revealInContainer(
   container: HTMLElement,
   align: RevealAlignment,
 ): void {
-  for (const scroller of scrollersWithin(item, container)) {
-    // A box that overflows without scrolling ignores the write.
-    scroller.scrollTop += scrollOffset(item, scroller, align)
+  let box = item.parentElement
+  while (box && container.contains(box)) {
+    // A box that does not scroll ignores the write.
+    box.scrollTop += scrollOffset(item, box, align)
+    box = box.parentElement
   }
 }
 
@@ -79,7 +74,11 @@ export function isRevealedInContainer(
   item: HTMLElement,
   container: HTMLElement,
 ): boolean {
-  return scrollersWithin(item, container).every(
-    (scroller) => scrollOffset(item, scroller, 'nearest') === 0,
-  )
+  let box = item.parentElement
+  while (box && container.contains(box)) {
+    const scrolls = box.scrollHeight > box.clientHeight
+    if (scrolls && scrollOffset(item, box, 'nearest') !== 0) return false
+    box = box.parentElement
+  }
+  return true
 }

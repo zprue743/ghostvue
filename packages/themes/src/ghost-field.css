@@ -59,5 +59,9 @@
       > [data-part='label']
   ) {
     color: var(--ghost-text-muted);
+
+    @media (forced-colors: active) {
+      color: GrayText;
+    }
   }
 }

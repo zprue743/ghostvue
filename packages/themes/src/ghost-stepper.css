@@ -499,4 +499,18 @@
       opacity: 1;
     }
   }
+
+  @media (forced-colors: active) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-stepper-trigger:disabled:not([data-state='current'])
+        > .ghost-stepper-indicator,
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-stepper-item:has(> .ghost-stepper-trigger:disabled)
+        > .ghost-stepper-description
+    ) {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
 }

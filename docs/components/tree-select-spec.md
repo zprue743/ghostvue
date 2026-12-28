@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion.'
+  evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the available height amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only.'
 manifests:
   - packages/themes/manifests/ghost-tree-select-trigger.manifest.json
   - packages/themes/manifests/ghost-tree-select.manifest.json
@@ -56,6 +56,9 @@ screen reader checks are open.
 
 **Related:** [GhostTree](/specs/tree), [GhostSelect](/specs/select),
 [GhostPopover](/specs/popover) and [GhostCombobox](/specs/combobox).
+
+> **Amendment (approved 2026-12-27, not implemented):** the free height of the popup gets a
+> public name. See [Available height](#tree-select-available-height).
 
 ## Purpose and user problems
 
@@ -405,3 +408,46 @@ None blocking. The approval of 2026-12-25 covers these choices:
 2. The search field and the tree are separate stops in a small dialog, because
    the left and right arrows cannot serve both a text field and a tree.
 3. This contract replaces a separate cascader.
+
+## Available height (approved) {#tree-select-available-height}
+
+> [!NOTE]
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
+
+**Problem.** A headless app has to keep the popup inside the window itself. The number it needs is
+there, but under a private name. The select, the combobox and the menus have public
+names for it, and the [date picker](/specs/date-picker) gets one for `0.10.0`.
+
+**Contract.** The property on `GhostTreeSelectContent` gets a public name. What it
+measures does not change: the height between the trigger and the edge of the window, on
+the side where the popup is.
+
+| Public name                            | Private name today                      |
+| -------------------------------------- | --------------------------------------- |
+| `--ghost-tree-select-available-height` | `--_ghost-tree-select-available-height` |
+
+```css
+.my-tree-select-popup {
+  max-block-size: var(--ghost-tree-select-available-height);
+  overflow: auto;
+}
+```
+
+- **The private name goes away, without an alias.** Names that start with `--_` are not
+  public, and both packages are released together.
+- **The themed tree select** looks and scrolls as it does now. It reads the new name.
+- **Keyboard and screen reader.** Nothing changes.
+- **`--_ghost-tree-select-trigger-width`** stays private. Nobody asked for it.
+
+**Size.** None: one name changes.
+
+**Tests.** A browser test at 375px with 200% text on the headless example, which gains the
+CSS above: the popup is inside the window, and the search field and the last item can be
+reached by touch, wheel and keyboard. A Vue test that the name is set while open and gone
+after close. The screenshots stay as they are.
+
+**Compatibility.** Minor Changesets for both packages. The guide and the manifest list the
+name. An app that copied the private name from the recipe has to rename it; the Changeset
+says so.
