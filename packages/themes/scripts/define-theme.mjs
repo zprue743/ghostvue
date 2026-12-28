@@ -5,6 +5,7 @@
  *   [--font-family '"Inter", system-ui, sans-serif']
  *   [--mono-family '"JetBrains Mono", ui-monospace, monospace']
  *   [--ink tinted]     text and focus colors follow --neutral-tint
+ *   [--print light]    print the light palette whatever mode is set
  *   [--overrides colors.json]
  *                      exact colors: { "surface.bg": { "light": …, "dark": … } }
  *   [--palette-only]   write paletteCss (a difference sheet for
@@ -32,6 +33,7 @@ const FLAGS = new Set([
   '--mono-family',
   '--neutral-tint',
   '--ink',
+  '--print',
   '--overrides',
   '--palette-only',
   '--check',
@@ -113,6 +115,7 @@ const gradient = readArg(args, '--gradient')
 const fontFamily = readArg(args, '--font-family')
 const monoFamily = readArg(args, '--mono-family')
 const ink = readArg(args, '--ink')
+const print = readArg(args, '--print')
 const overrides = await readOverrides(readArg(args, '--overrides'))
 const neutralRaw = readArg(args, '--neutral-tint')
 const neutralTint =
@@ -140,6 +143,7 @@ if (!name || primary === undefined || !out) {
     ...(elevation ? { elevation } : {}),
     ...(gradient ? { gradient } : {}),
     ...(ink !== undefined ? { ink } : {}),
+    ...(print !== undefined ? { print } : {}),
     ...(overrides !== undefined ? { overrides } : {}),
     ...(fontFamily !== undefined ? { fontFamily } : {}),
     ...(monoFamily !== undefined ? { monoFamily } : {}),

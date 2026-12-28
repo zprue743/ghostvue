@@ -60,6 +60,7 @@ const ELEVATION_FLAVORS = ['subtle', 'standard', 'dramatic']
 const GRADIENT_FLAVORS = ['none', 'subtle', 'aurora']
 const INTERACTIVITY_FLAVORS = ['none', 'subtle', 'expressive']
 const INK_FLAVORS = ['fixed', 'tinted']
+const PRINT_MODES = ['mode', 'light']
 /**
  * Tokens `overrides` may set (ADR 0008). Raised surfaces are listed because
  * cards, menus and dialogs fill with `elevation.*.bg`, and in dark mode those
@@ -529,6 +530,9 @@ function validateInput(input) {
   }
   if (input.ink !== undefined && !INK_FLAVORS.includes(input.ink)) {
     throw new DefineThemeError(`ink must be one of ${INK_FLAVORS.join(', ')}`)
+  }
+  if (input.print !== undefined && !PRINT_MODES.includes(input.print)) {
+    throw new DefineThemeError(`print must be one of ${PRINT_MODES.join(', ')}`)
   }
   resolveOverrides(input.overrides)
   if (input.fontFamily !== undefined) {
@@ -1346,6 +1350,7 @@ function compileTheme(input) {
   const compileOptions = {
     themeName: input.name,
     defaultDensity: density,
+    printLight: input.print === 'light',
     progressIntensityBaseline: motionIntensity || 1,
     // Both modes can end up with one color: an override may set it, and a
     // button glow may be picked. Keep these tokens in the mode rules, where

@@ -1092,3 +1092,63 @@ describe('define-theme CLI', () => {
     )
   })
 })
+
+describe('defineTheme print', () => {
+  const input = { name: 'acme', primary: 200 }
+  const important = /--_ghost-(light|dark): [^;]* !important;/
+
+  it('keeps the CSS byte-identical by default', () => {
+    const plain = defineTheme(input)
+    const mode = defineTheme({ ...input, print: 'mode' })
+    expect(mode.css).toBe(plain.css)
+    expect(mode.paletteCss).toBe(plain.paletteCss)
+    expect(plain.css).not.toMatch(important)
+  })
+
+  it('writes the light switches into both outputs with light', () => {
+    const theme = defineTheme({ ...input, print: 'light' })
+    expect(theme.css).toMatch(important)
+    expect(theme.paletteCss).toMatch(important)
+    expect(() => {
+      checkPaletteSheet(theme.paletteCss)
+    }).not.toThrow()
+  })
+
+  it('rejects unknown values', () => {
+    expect(() => defineTheme({ ...input, print: 'dark' } as never)).toThrow(
+      /print must be one of mode, light/,
+    )
+  })
+
+  it('writes the same CSS from the CLI option', async () => {
+    const cli = resolve(
+      process.cwd(),
+      'packages/themes/scripts/define-theme.mjs',
+    )
+    const directory = await mkdtemp(join(tmpdir(), 'ghost-print-'))
+    try {
+      const out = join(directory, 'acme.css')
+      const run = spawnSync(
+        process.execPath,
+        [
+          cli,
+          '--name',
+          'acme',
+          '--primary',
+          '200',
+          '--print',
+          'light',
+          '--out',
+          out,
+        ],
+        { encoding: 'utf8' },
+      )
+      expect(run.status, run.stderr).toBe(0)
+      expect(await readFile(out, 'utf8')).toBe(
+        defineTheme({ ...input, print: 'light' }).css,
+      )
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+})

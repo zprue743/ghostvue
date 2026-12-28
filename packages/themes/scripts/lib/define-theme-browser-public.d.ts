@@ -13,6 +13,7 @@ export type {
   GradientFlavor,
   InkFlavor,
   InteractivityFlavor,
+  PrintMode,
   ThemeColorOverride,
   ThemeDensity,
   ThemeOverrideToken,
