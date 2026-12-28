@@ -596,7 +596,7 @@ Each becomes a runnable example with a browser test. None adds an export.
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
 > [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Implemented in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
+> [PR #1347](https://github.com/zprue743/ghostvue/pull/1347).
 
 ### Problem
 
