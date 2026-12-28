@@ -16,7 +16,10 @@ import {
 
 import * as themed from '../../packages/themes/src/index'
 import { DataTableHeaderContent } from '../../packages/vue/src/data-table-render'
-import { DiffBelowRow } from '../../packages/vue/src/diff-below-row'
+import {
+  DiffBelowRow,
+  DiffBelowSides,
+} from '../../packages/vue/src/diff-below-row'
 import * as headless from '../../packages/vue/src/index'
 
 import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
@@ -114,6 +117,7 @@ for (const [name, value] of Object.entries(themed) as [string, unknown][]) {
  */
 const libraryTypes = new Set<unknown>([
   DiffBelowRow,
+  DiffBelowSides,
   DataTableHeaderContent,
   ...Object.values(
     import.meta.glob<{ default: Component }>('../../packages/vue/src/*.vue', {
@@ -786,6 +790,13 @@ const sortedTables = () =>
 
 const fixtures: Readonly<Record<string, Component>> = {
   'fixture/groups': groups,
+  // Skipped lines, and lines that differ only in their ending.
+  'fixture/diff-side-by-side': () =>
+    h(headless.GhostDiffSideBySide, {
+      before: 'a\r\nb\r\nc\r\n',
+      after: 'a\nb\nd\n',
+      contextLines: 0,
+    }),
   'fixture/sorted-tables': sortedTables,
   'fixture/bar-chart-empty': () =>
     h(headless.GhostBarChart, { label: 'Nothing', points: [], series: [] }),

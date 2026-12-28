@@ -654,6 +654,9 @@ const pascal = (family: string) =>
 /** Each message names one tag, so one text for all of them would be wrong. */
 const perInstance = new Set(['GhostTag'])
 
+/** Reads the messages of another root of its family, which has the row. */
+const sharedRows = new Set(['GhostDiffSideBySide'])
+
 it('has a row for every root with a `messages` prop', () => {
   const directory = resolve('packages/vue/manifests')
   const roots = readdirSync(directory)
@@ -669,6 +672,7 @@ it('has a row for every root with a `messages` prop', () => {
       ({ name, props }) =>
         name !== 'GhostConfigProvider' &&
         !perInstance.has(name) &&
+        !sharedRows.has(name) &&
         props?.some((prop) => prop.name === 'messages'),
     )
     .map(({ name }) => name)

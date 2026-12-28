@@ -1,0 +1,140 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostDiffSideBySide",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed side-by-side diff around @ghostvue/vue GhostDiffSideBySide, with the recipe of the themed GhostDiff: tint, sign and solid edge on each side of a row, a line between the sides, and the muted surface for a side without a line. Same props, slots and exposed members as the headless component; behavior and accessibility come from it.",
+  "summary": "Styled diff with the old and the new text beside each other.",
+  "relations": {
+    "family": "diff",
+    "root": "GhostDiff",
+    "wraps": {
+      "name": "GhostDiffSideBySide",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "title",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Forwarded title slot."
+    },
+    {
+      "name": "actions",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Forwarded actions slot."
+    },
+    {
+      "name": "line",
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "line",
+          "type": "GhostDiffLine",
+          "description": "The line being rendered."
+        }
+      ],
+      "description": "Forwarded line slot with the line being rendered."
+    },
+    {
+      "name": "belowLine",
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "hunk",
+          "type": "GhostDiffHunk | undefined",
+          "description": "The run of changed lines that ends with this line; undefined for every other line."
+        },
+        {
+          "name": "line",
+          "type": "GhostDiffLine",
+          "description": "The line above the row."
+        }
+      ],
+      "description": "Forwarded belowLine slot, for content in a row of its own below a line."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root of the inner headless component."
+    },
+    {
+      "name": "added",
+      "kind": "property",
+      "type": "number",
+      "description": "Number of added lines."
+    },
+    {
+      "name": "removed",
+      "kind": "property",
+      "type": "number",
+      "description": "Number of removed lines."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Headless root (ghost-diff) inside a display: contents span.ghost-themed-scope. The recipe reaches the other parts through child combinators only."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-type-family-mono",
+        "description": "Font of the lines."
+      },
+      {
+        "name": "--ghost-status-success-bg",
+        "description": "Tint of added lines."
+      },
+      {
+        "name": "--ghost-status-success-fg",
+        "description": "Sign and edge of added lines, and the tint and underline of their marked words."
+      },
+      {
+        "name": "--ghost-status-danger-bg",
+        "description": "Tint of removed lines."
+      },
+      {
+        "name": "--ghost-status-danger-fg",
+        "description": "Sign and edge of removed lines, and the tint and underline of their marked words."
+      },
+      {
+        "name": "--ghost-surface-muted-bg",
+        "description": "Background of skipped-line markers and of a side without a line."
+      },
+      {
+        "name": "--ghost-surface-bg",
+        "description": "Background of the rows below a line."
+      },
+      {
+        "name": "--ghost-border-default",
+        "description": "Frame, and the line between the sides."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "table",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "diff/side-by-side"
+  ],
+  "spec": {
+    "path": "docs/components/diff-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only. zprue743 approved the side by side and server changes amendments on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only."
+  }
+}

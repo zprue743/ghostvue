@@ -47,7 +47,10 @@ export interface GhostDiffWordsProps {
   line: GhostDiffLine
 }
 
-/** Text overrides for {@link GhostDiff}, merged over the defaults. */
+/**
+ * Text overrides for {@link GhostDiff} and {@link GhostDiffSideBySide}, merged
+ * over the defaults.
+ */
 export interface GhostDiffMessages {
   /** Accessible name of the table and of the scrolling region. */
   label: (title: string | undefined) => string
@@ -71,6 +74,16 @@ export interface GhostDiffMessages {
   changeHeader: string
   /** Header of the text column, for assistive technology only. */
   contentHeader: string
+  /**
+   * Header of the old text column in {@link GhostDiffSideBySide}, for assistive
+   * technology only.
+   */
+  beforeContentHeader: string
+  /**
+   * Header of the new text column in {@link GhostDiffSideBySide}, for assistive
+   * technology only.
+   */
+  afterContentHeader: string
 }
 
 /** Props for the headless and themed {@link GhostDiff} that compares two texts. */
@@ -145,7 +158,26 @@ export type GhostDiffInputProps =
   | (GhostDiffProps & { hunks?: undefined; afterLineCount?: undefined })
   | GhostDiffHunksProps
 
-/** Slots of {@link GhostDiff}. */
+/**
+ * Props for the headless and themed {@link GhostDiffSideBySide}: those of
+ * `GhostDiff` without `wrap`, because its lines always wrap.
+ */
+export type GhostDiffSideBySideProps = (
+  | (Omit<GhostDiffProps, 'wrap'> & {
+      hunks?: undefined
+      afterLineCount?: undefined
+    })
+  | Omit<GhostDiffHunksProps, 'wrap'>
+) & {
+  /**
+   * The component's own width in pixels from which it shows two sides.
+   * Narrower, it shows the one column of `GhostDiff`, wrapped.
+   * @default 720
+   */
+  minWidth?: number
+}
+
+/** Slots of {@link GhostDiff} and {@link GhostDiffSideBySide}. */
 export interface GhostDiffSlots {
   /**
    * Replaces the title text, for example with a heading. The accessible name
@@ -178,7 +210,7 @@ export interface GhostDiffSlots {
   }) => VNode[]
 }
 
-/** Template ref contract of {@link GhostDiff}. */
+/** Template ref contract of {@link GhostDiff} and {@link GhostDiffSideBySide}. */
 export interface GhostDiffExposed {
   /** Root element; `null` before mount and after unmount. */
   readonly element: HTMLElement | null

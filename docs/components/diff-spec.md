@@ -3,6 +3,7 @@ schemaVersion: 1.0.0
 component: GhostDiff
 components:
   - GhostDiff
+  - GhostDiffSideBySide
   - GhostDiffWords
 packages:
   - '@ghostvue/vue'
@@ -12,8 +13,10 @@ approval:
   evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only. zprue743 approved the side by side and server changes amendments on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-diff.manifest.json
+  - packages/vue/manifests/ghost-diff-side-by-side.manifest.json
   - packages/vue/manifests/ghost-diff-words.manifest.json
   - packages/themes/manifests/ghost-diff.manifest.json
+  - packages/themes/manifests/ghost-diff-side-by-side.manifest.json
 sections:
   purpose:
     applicable: true
@@ -55,7 +58,7 @@ unresolvedQuestions: []
 > import, and a slot for a row below a line. See the
 > [amendment](#diff-0-9-0-amendment), which also says what waits.
 
-> **Amendment (approved 2026-12-27, not implemented):** old and new text next to each other. See
+> **Amendment (approved 2026-12-27, implemented):** old and new text next to each other. See
 > [Side by side](#diff-side-by-side-amendment).
 
 > **Amendment (approved 2026-12-27, implemented):** changes that a server already computed, in
@@ -89,7 +92,8 @@ That is readable for short paragraphs, and `GhostDiffWords` can
 
 Each of these can be added later without breaking this contract.
 
-- **Side-by-side layout.** One column of lines works at every width.
+- **Side-by-side layout in `GhostDiff`.** One column of lines works at every width.
+  [`GhostDiffSideBySide`](#diff-side-by-side-amendment) is a component of its own.
 - **Expanding skipped lines in place.** The marker is text, not a button. An app
   that wants to show every line of a file that has changes binds `contextLines`
   to `Infinity` from its own control.
@@ -563,7 +567,8 @@ Changesets: minor for `@ghostvue/vue` and `@ghostvue/themes`.
   implementation in that case.
 - **D4. One column.** Side by side needs about twice the width, falls back to
   one column on phones anyway, and reads the two files interleaved in a screen
-  reader.
+  reader. This applies to `GhostDiff`; `GhostDiffSideBySide` is
+  [the other view](#diff-side-by-side-amendment).
 - **D5. A native table.** `<ins>` and `<del>` inside a `<pre>` would be less
   markup, but screen readers announce them inconsistently and there is no way to
   reach a line's number. A table gives each line its number, change, and text
@@ -786,10 +791,11 @@ as `before` and `after` do.
 
 ### Not now {#diff-not-now}
 
-- **Side by side.** [D4](#design-decisions) still holds: it needs twice the
+- **Side by side in `GhostDiff`.** [D4](#design-decisions) still holds: it needs twice the
   width, turns into one column on phones, and needs a second table layout with
   empty cells and a reading order of its own. It is the largest item on the list
-  and every diff would carry it.
+  and every diff would carry it. `0.10.0` adds it as
+  [a component of its own](#diff-side-by-side-amendment).
 - **Expanding skipped lines in place.** An application can set `contextLines` to
   `Infinity` from its own button. Expanding single gaps needs state per gap and
   a focus rule for a button that goes away ([D7](#design-decisions)).
@@ -847,8 +853,10 @@ as `before` and `after` do.
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Not implemented yet: until it is,
-> the text above describes the component.
+> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Implemented in
+> [PR #1343](https://github.com/zprue743/ghostvue/pull/1343). What changed while building was approved
+> with that pull request on 2026-12-28: the tab stop for wide content below a line, `data-change` on the
+> number cells, how a selection is copied, and the size.
 
 ### Problem
 
@@ -897,7 +905,11 @@ The table keeps `dir="ltr"`, so old is on the left on right-to-left pages too.
 
 **Copying.** A selection that starts on one side holds only that side, with its unchanged lines
 and without numbers, signs or the other text. The side stays chosen until a press on the other
-one. Before any press, "select all" takes both sides, row by row.
+one. Before any press, "select all" takes both sides, row by row. A selection of more than one line
+is written to the clipboard as text by the component, because Chromium also copies the line breaks of
+a comment on the other side. Content below a line is therefore not in it, on either side. A selection
+inside one line or one comment, or one that also holds text from above or below the table, copies as
+usual, so nothing in it is lost.
 
 **Slots.**
 
@@ -914,16 +926,19 @@ HTML has two sides, so a narrow screen changes to one column right after mount. 
 inside the table, for example in a comment field, the layout stays and changes once focus has
 left. The header and its controls stay in place in both cases. The root fills its parent.
 
-**Keys.** There are none of its own. Nothing scrolls sideways, so the viewport is never a tab stop.
+**Keys.** There are none of its own. Lines wrap, and long words below a line too, so nothing scrolls
+sideways unless an app puts something wider below a line, such as an image or a `<pre>`. While that is
+so, the viewport is a tab stop and a region with the table's name, as in `GhostDiff`, but also when the
+table has controls.
 
 **Parts.** The hooks of `GhostDiff`, and:
 
-| Hook                  | Values                                                          |
-| --------------------- | --------------------------------------------------------------- |
-| root `data-layout`    | `side-by-side`, `one-column`                                    |
-| content `data-side`   | `before`, `after`                                               |
-| content `data-change` | `added`, `removed`, `unchanged`, on the cell and not on the row |
-| `data-part="empty"`   | The cell across a side that has no line in this row             |
+| Hook                             | Values                                                                     |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| root `data-layout`               | `side-by-side`, `one-column`                                               |
+| content `data-side`              | `before`, `after`                                                          |
+| number and content `data-change` | `added`, `removed`, `unchanged`, on the cells of a side and not on the row |
+| `data-part="empty"`              | The cell across a side that has no line in this row                        |
 
 `GhostDiffMessages` gains `beforeContentHeader` (`'Old text'`) and `afterContentHeader`
 (`'New text'`) for the hidden column headers. `GhostDiff` does not use them.
@@ -942,11 +957,15 @@ A prototype that was not kept in the repository ran in Chromium:
 | Dragging from the first to the last line of a side                                            | The clipboard held exactly the lines of that side                                     |
 | Three changes: replaced with fewer lines, added, removed                                      | Pairs, empty cells and one button per change as described                             |
 
-Not checked: Firefox, WebKit, keeping the layout while focused, and screen readers.
+The prototype was not checked in Firefox and WebKit, while focused, or with screen readers. The
+finished component passed the browser rows of the [evidence](#diff-side-by-side-evidence) in all three
+engines. Its manual screen reader checks are not done.
 
 **Cost.** `GhostDiff` stays at 5.07 kB compressed. The prototype was 6.25 kB **including**
 `GhostDiff`, which it needs for one column, so an app adds about 1.2 kB. The estimate for the finished
-component is up to 1.6 kB, because the prototype left out messages and the note. The styles are estimated at 0.3 kB in the diff recipe,
+component is up to 1.6 kB, because the prototype left out messages and the note. Measured on the
+finished component: 1.77 kB beside `GhostDiff`, or 5.58 kB on its own, as it draws the one column
+itself. The header then stays in place when the layout changes. The styles are estimated at 0.3 kB in the diff recipe,
 which every app with `default.css` loads.
 
 ### Not included {#diff-side-by-side-not-included}

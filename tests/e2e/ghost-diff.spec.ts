@@ -25,6 +25,7 @@ const LINE_ENDINGS = 'diff/line-endings' satisfies GhostExampleId
 const WORDS = 'diff/changed-words' satisfies GhostExampleId
 const COMMENTS = 'diff/comments' satisfies GhostExampleId
 const REVIEW = 'diff/review-actions' satisfies GhostExampleId
+const SIDES = 'diff/side-by-side' satisfies GhostExampleId
 const HUNKS = 'diff/server-hunks' satisfies GhostExampleId
 const HEADLESS = 'diff/headless' satisfies GhostExampleId
 
@@ -53,6 +54,48 @@ async function axeViolations(page: Page): Promise<string[]> {
     .include('.ghost-diff')
     .analyze()
   return results.violations.map((violation) => violation.id)
+}
+
+/**
+ * Drags from the start of one line to the room beside another, and copies.
+ */
+async function copyByDragging(
+  page: Page,
+  first: Locator,
+  last: Locator,
+): Promise<string[]> {
+  await first.scrollIntoViewIfNeeded()
+  const from = await first.boundingBox()
+  const to = await last.locator('xpath=..').boundingBox()
+  if (!from || !to) throw new Error('The lines are not laid out')
+  await page.mouse.move(from.x + 1, from.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(to.x + 30, to.y + 5, { steps: 5 })
+  await page.mouse.move(to.x + to.width - 6, to.y + to.height - 5, {
+    // Firefox skips the last of the moves, so it has to be a small one.
+    steps: 20,
+  })
+  await page.mouse.up()
+  return pasted(page)
+}
+
+/**
+ * What a text field gets from the selection. Reading the clipboard itself needs
+ * a permission that only Chromium has.
+ */
+async function pasted(page: Page): Promise<string[]> {
+  await page.keyboard.press('ControlOrMeta+C')
+  await page.evaluate(() => {
+    const field = document.createElement('textarea')
+    field.id = 'pasted'
+    document.body.append(field)
+  })
+  const field = page.locator('#pasted')
+  await field.focus()
+  await page.keyboard.press('ControlOrMeta+V')
+  await expect(field).not.toHaveValue('')
+  // Some browsers end the text with the break of its last line.
+  return (await field.inputValue()).replace(/\n$/, '').split('\n')
 }
 
 test.describe('GhostDiff @component:GhostDiff', () => {
@@ -179,6 +222,26 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     expect(copied.replace(/\n$/, '').split('\n')).toEqual(lines)
   })
 
+  test('copying a dragged selection gives each line on its own, with blank ones @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 1000 })
+    for (const id of [FILE, WORDS] as const) {
+      const diff = await openDiff(page, playgroundUrl, id)
+      const texts = diff.locator('[data-part="text"]')
+      const count = await texts.count()
+      const lines = await texts.evaluateAll((elements) =>
+        elements.map((element) => element.textContent),
+      )
+      expect(lines, id).toContain('')
+      expect(
+        await copyByDragging(page, texts.first(), texts.nth(count - 1)),
+        id,
+      ).toEqual(lines)
+    }
+  })
+
   test('reports a change of line endings instead of saying nothing', async ({
     page,
     playgroundUrl,
@@ -252,6 +315,7 @@ test.describe('GhostDiff @component:GhostDiff', () => {
         WORDS,
         COMMENTS,
         REVIEW,
+        SIDES,
         HEADLESS,
       ] as const) {
         await openDiff(page, playgroundUrl, id, mode)
@@ -528,5 +592,394 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     )
     await expect(button).toBeFocused()
     await expect(thread('Comments on new line 2')).not.toHaveText(/jitter/)
+  })
+})
+
+test.describe('GhostDiffSideBySide @component:GhostDiffSideBySide', () => {
+  /** The playground fixture, with its parent and its diff. */
+  async function openSides(page: Page, playgroundUrl: string) {
+    await page.setViewportSize({ width: 1400, height: 900 })
+    await gotoPlaygroundSection(page, playgroundUrl, 'Diff')
+    const parent = page.getByTestId('diff-sides')
+    const diff = parent.locator('.ghost-diff')
+    // Wide enough for two sides, whatever room the playground page leaves.
+    await parent.evaluate((element) => (element.style.width = '900px'))
+    await expect(diff).toHaveAttribute('data-layout', 'side-by-side')
+    return { parent, diff }
+  }
+
+  test('reads a line and its replacement by row, and one file by column @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    const diff = await openDiff(page, playgroundUrl, SIDES)
+    const table = diff.getByRole('table', { name: 'Changes in returns.md' })
+    await expect(table.getByRole('columnheader')).toHaveText([
+      'Old line',
+      'Old text',
+      'New line',
+      'New text',
+    ])
+    await expect(table.getByRole('row').filter({ hasText: 'within 14 days' }))
+      .toMatchAriaSnapshot(`
+      - row:
+        - cell "3"
+        - cell /Removed\\s*You can return any item within 14 days of delivery\\./
+        - cell "3"
+        - cell /Added\\s*You can return any item within 30 days of delivery\\./
+    `)
+    // A line without a counterpart is beside one empty cell.
+    await expect(table.getByRole('row').filter({ hasText: 'Choose the items' }))
+      .toMatchAriaSnapshot(`
+      - row:
+        - cell
+        - cell "8"
+        - cell /Added\\s*Choose the items/
+    `)
+    const boxes = await table
+      .locator('[data-side]')
+      .evaluateAll((cells) =>
+        cells.map((cell) => Math.round(cell.getBoundingClientRect().width)),
+      )
+    expect(Math.max(...boxes) - Math.min(...boxes)).toBeLessThanOrEqual(1)
+  })
+
+  test('the example switches the view, and its button keeps the focus @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    const diff = await openDiff(page, playgroundUrl, SIDES)
+    const button = diff.getByRole('button', { name: 'Side by side' })
+    await button.press('Enter')
+    await expect(diff).not.toHaveAttribute('data-layout')
+    await expect(button).toBeFocused()
+    await expect(button).toHaveAttribute('aria-pressed', 'false')
+    await button.press('Enter')
+    await expect(diff).toHaveAttribute('data-layout', 'side-by-side')
+    await expect(button).toBeFocused()
+  })
+
+  test('a selection copies only the side it starts on, with blank lines, past content below a line @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const side of ['before', 'after'] as const) {
+      const { diff } = await openSides(page, playgroundUrl)
+      const texts = diff.locator(`[data-side="${side}"] > [data-part="text"]`)
+      const last = side === 'before' ? 'timeout: 30' : 'retries: 3'
+      const copied = await copyByDragging(
+        page,
+        texts.first(),
+        texts.filter({ hasText: last }),
+      )
+      expect(copied, side).toEqual(
+        side === 'before'
+          ? ['# Limits', '', 'requests: 600', 'burst: 50', '', 'timeout: 30']
+          : ['# Limits', '', 'requests: 1200', '', 'timeout: 30', 'retries: 3'],
+      )
+    }
+  })
+
+  test('a selection that goes on beside the diff keeps the text there, and one that ends in the gap below does not @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const goesOn of [true, false]) {
+      const { parent, diff } = await openSides(page, playgroundUrl)
+      await parent.evaluate((element) => {
+        const next = document.createElement('p')
+        next.textContent = 'Text after the diff'
+        next.style.marginBlock = '40px'
+        element.after(next)
+      })
+      const next = page.getByText('Text after the diff')
+      const first = diff
+        .locator('[data-side="after"] > [data-part="text"]')
+        .filter({ hasText: 'timeout: 30' })
+      await next.scrollIntoViewIfNeeded()
+      const from = await first.boundingBox()
+      const table = await diff.locator('table').boundingBox()
+      const to = await next.boundingBox()
+      if (!from || !table || !to) throw new Error('The page is not laid out')
+      await page.mouse.move(from.x + 1, from.y + 5)
+      await page.mouse.down()
+      await page.mouse.move(
+        table.x + table.width - 6,
+        goesOn ? to.y + to.height - 3 : table.y + table.height + 12,
+        { steps: 40 },
+      )
+      await page.mouse.up()
+      const copied = await pasted(page)
+      const note = `note: ${'long '.repeat(60)}`
+      if (goesOn) {
+        for (const line of ['timeout: 30', 'retries: 3', note.trim()]) {
+          expect(copied.map((each) => each.trim())).toContain(line)
+        }
+        expect(copied.join('\n')).toContain('Text after')
+      } else {
+        expect(copied).toEqual(['timeout: 30', 'retries: 3', note])
+      }
+    }
+  })
+
+  test('selecting the whole page after a press in the diff copies the text around it @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { diff } = await openSides(page, playgroundUrl)
+    await diff
+      .locator('[data-side="after"] > [data-part="text"]')
+      .first()
+      .click()
+    await page.keyboard.press('ControlOrMeta+A')
+    const copied = (await pasted(page)).join('\n')
+    expect(copied).toContain('Old and new text beside each other')
+    expect(copied).toContain('retries: 3')
+  })
+
+  test('a part of one line, and of a comment, copies as selected @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { diff } = await openSides(page, playgroundUrl)
+    const comment = diff.getByText('Was it ever reached?')
+    expect(await copyByDragging(page, comment, comment)).toEqual([
+      'Was it ever reached?',
+    ])
+    await page.locator('#pasted').evaluate((field) => {
+      field.remove()
+    })
+    // From the middle of one line to the middle of another.
+    const text = (value: string) =>
+      diff
+        .locator('[data-side="before"] > [data-part="text"]')
+        .filter({ hasText: value })
+    await text('requests: 600').click()
+    await text('requests: 600').evaluate(
+      (first, last) => {
+        const node = (element: Node) =>
+          document
+            .createTreeWalker(element, NodeFilter.SHOW_TEXT, (each) =>
+              each.nodeValue ? 1 : 2,
+            )
+            .nextNode() as Text
+        getSelection()?.setBaseAndExtent(node(first), 10, node(last), 5)
+      },
+      await text('burst: 50').elementHandle(),
+    )
+    expect(await pasted(page)).toEqual(['600', 'burst'])
+  })
+
+  test('one resize changes the layout at most once in every kind of parent', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { parent, diff } = await openSides(page, playgroundUrl)
+    await diff.evaluate((element) => {
+      const counter = window as unknown as { __layouts: number }
+      counter.__layouts = 0
+      new MutationObserver((records) => {
+        counter.__layouts += records.length
+      }).observe(element, { attributeFilter: ['data-layout'] })
+    })
+    const changes = () =>
+      page.evaluate(
+        () => (window as unknown as { __layouts: number }).__layouts,
+      )
+    for (const text of ['long', 'short']) {
+      if (text === 'short') {
+        await page.getByRole('button', { name: 'Change the length' }).click()
+      }
+      for (const css of [
+        'display: block',
+        'display: flex',
+        'display: grid; justify-items: start',
+        'display: flex; flex-direction: column; align-items: flex-start',
+      ]) {
+        for (const width of [900, 760, 735, 600, 390, 760, 900]) {
+          const count = await changes()
+          await parent.evaluate(
+            (element, style) => {
+              element.style.cssText = style
+            },
+            `${css}; width: ${String(width)}px`,
+          )
+          // Two frames: one for the measurement, one for a second change.
+          await page.evaluate(
+            () =>
+              new Promise<void>((resolve) => {
+                let frames = 5
+                const next = () => {
+                  if ((frames -= 1) > 0) requestAnimationFrame(next)
+                  else resolve()
+                }
+                next()
+              }),
+          )
+          const name = `${text}, ${css}, ${String(width)}px`
+          expect(await changes(), name).toBeLessThanOrEqual(count + 1)
+          expect(await diff.getAttribute('data-layout'), name).toBe(
+            width >= 720 ? 'side-by-side' : 'one-column',
+          )
+          expect(
+            await diff.evaluate((element: HTMLElement) => element.offsetWidth),
+            name,
+          ).toBe(width)
+          expect(
+            await parent.evaluate(
+              (element) => element.scrollWidth - element.clientWidth,
+            ),
+            name,
+          ).toBe(0)
+        }
+      }
+    }
+  })
+
+  test('a field in the table keeps its focus and its text while the width changes @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { parent, diff } = await openSides(page, playgroundUrl)
+    const field = diff.getByLabel('Reply')
+    await field.fill('Once, in May')
+    await parent.evaluate((element) => (element.style.width = '390px'))
+    await expect
+      .poll(() => diff.evaluate((element: HTMLElement) => element.offsetWidth))
+      .toBe(390)
+    await page.keyboard.type('.')
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue('Once, in May.')
+    await expect(diff).toHaveAttribute('data-layout', 'side-by-side')
+    // The layout follows once the focus is elsewhere.
+    await field.blur()
+    await expect(diff).toHaveAttribute('data-layout', 'one-column')
+  })
+
+  test('is one column at 320 px and with the page at 200%, and never scrolls sideways', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const [width, zoom] of [
+      [320, '1'],
+      [1280, '2'],
+      [1600, '1'],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 })
+      const diff = await openDiff(page, playgroundUrl, SIDES)
+      await page.evaluate((value) => {
+        document.documentElement.style.zoom = value
+      }, zoom)
+      const name = `${String(width)}px at ${zoom}`
+      await expect(diff, name).toHaveAttribute(
+        'data-layout',
+        width === 1600 ? 'side-by-side' : 'one-column',
+      )
+      expect(await pageOverflow(page), name).toBe(0)
+      expect(
+        await diff
+          .locator('[data-part="viewport"]')
+          .evaluate((element) => element.scrollWidth - element.clientWidth),
+        name,
+      ).toBe(0)
+    }
+  })
+
+  test('a long word below a line wraps, and wider content scrolls by keyboard in a named region @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      const diff = await openDiff(page, playgroundUrl, SIDES)
+      const viewport = diff.locator('[data-part="viewport"]')
+      const fill = (html: string) =>
+        diff.locator('[data-part="below"] > div').evaluateAll((all, inner) => {
+          for (const element of all) element.innerHTML = inner
+        }, html)
+
+      await fill(`<p>https://example.com/${'path'.repeat(80)}</p>`)
+      expect(
+        await viewport.evaluate((box) => box.scrollWidth - box.clientWidth),
+      ).toBe(0)
+      await expect(viewport).toHaveAttribute('data-overflow', 'none')
+      await expect(viewport).not.toHaveAttribute('tabindex')
+
+      await fill(`<pre>${'wide '.repeat(100)}</pre>`)
+      const region = diff.getByRole('region', { name: 'Changes in' })
+      await expect(region).toHaveAttribute('tabindex', '0')
+      await region.focus()
+      await page.keyboard.press('ArrowRight')
+      await expect
+        .poll(() => region.evaluate((box) => box.scrollLeft))
+        .toBeGreaterThan(0)
+      expect(await axeViolations(page)).toEqual([])
+
+      await fill('<button type="button">Reply</button>')
+      await expect(viewport).not.toHaveAttribute('tabindex')
+    }
+  })
+
+  test('old text is on the left on a right-to-left page @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { diff } = await openSides(page, playgroundUrl)
+    const old = await diff.locator('[data-side="before"]').first().boundingBox()
+    const next = await diff.locator('[data-side="after"]').first().boundingBox()
+    if (!old || !next) throw new Error('The sides are not laid out')
+    expect(old.x + old.width).toBeLessThan(next.x)
+  })
+
+  for (const mode of ['light', 'dark'] as const) {
+    test(`both sides have no axe violations, and changed lines, empty cells and unchanged lines differ in ${mode} mode`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 900 })
+      const diff = await openDiff(page, playgroundUrl, SIDES, mode)
+      await expect(diff).toHaveAttribute('data-layout', 'side-by-side')
+      expect(await axeViolations(page)).toEqual([])
+      const background = (selector: string) =>
+        diff
+          .locator(selector)
+          .first()
+          .evaluate((cell) => getComputedStyle(cell).backgroundColor)
+      const colors = await Promise.all(
+        [
+          '[data-side="before"][data-change="removed"]',
+          '[data-side="after"][data-change="added"]',
+          '[data-part="empty"]',
+          '[data-change="unchanged"]',
+        ].map(background),
+      )
+      expect(new Set(colors).size).toBe(4)
+      // The number has the color of its line.
+      expect(
+        await background('[data-part="before-line"][data-change="removed"]'),
+      ).toBe(colors[0])
+    })
+  }
+
+  test('forced colors keep signs, and edges on changed lines only', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.emulateMedia({ forcedColors: 'active' })
+    const diff = await openDiff(page, playgroundUrl, SIDES)
+    const edge = (side: string, change: string) =>
+      diff
+        .locator(`[data-part="${side}-line"][data-change="${change}"]`)
+        .first()
+        .evaluate((cell) => getComputedStyle(cell).borderInlineStartColor)
+    const plain = await edge('before', 'unchanged')
+    expect(await edge('after', 'unchanged')).toBe(plain)
+    expect(await edge('before', 'removed')).not.toBe(plain)
+    expect(await edge('after', 'added')).not.toBe(plain)
+    await expect(diff.getByText('+', { exact: true }).first()).toBeVisible()
+    await expect(diff.getByText('-', { exact: true }).first()).toBeVisible()
   })
 })

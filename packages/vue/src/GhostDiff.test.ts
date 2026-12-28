@@ -151,7 +151,7 @@ describe('GhostDiff', () => {
     expect(line.getAttribute('translate')).toBe('no')
   })
 
-  it('gives a blank line a break to select, so copying keeps the line', () => {
+  it('ends every line with a break, so that copying keeps lines apart and blank ones', () => {
     const wrapper = mountDiff(
       { before: '', after: 'a\n\n  \n' },
       { slots: { line: ({ line }: { line: GhostDiffLine }) => line.text } },
@@ -162,7 +162,9 @@ describe('GhostDiff', () => {
       '',
       '  ',
     ])
-    expect(texts.map((text) => text.findAll('br').length)).toEqual([0, 1, 0])
+    expect(texts.map((text) => text.element.lastElementChild?.tagName)).toEqual(
+      ['BR', 'BR', 'BR'],
+    )
   })
 
   it('wraps long lines and says so on the root with wrap', async () => {
