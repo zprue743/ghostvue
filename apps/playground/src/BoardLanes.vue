@@ -114,6 +114,11 @@ Reflect.set(window, 'boardLanes', {
   removeLane: (id: string) => {
     lanes.value = lanes.value.filter((lane) => lane.id !== id)
   },
+  renameLane: (id: string, title: string) => {
+    lanes.value = lanes.value.map((lane) =>
+      lane.id === id ? { id, title } : lane,
+    )
+  },
   reverseLanes: () => {
     lanes.value = [...lanes.value].reverse()
   },
