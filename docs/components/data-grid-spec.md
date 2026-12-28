@@ -2627,7 +2627,7 @@ of their own, so that a small grid does not carry them.
 | `useGhostDataGridRanges` (new)    | None         | About 2 kB                                                                         |
 | `useGhostDataGridRowWindow` (new) | None         | About 2.5 kB, most of it the window code that the data table's viewport also uses  |
 
-**Measured** for the header controls: `GhostDataGrid` grows from 7.03 to 7.33 kB, and its
+**Measured** for the header controls: `GhostDataGrid` grows from 7.03 to 7.35 kB, and its
 limit from 7.10 to 7.40 kB. That leaves 1.3 kB of the 1.6 kB for widths, pins and the hooks.
 
 ### Cell ranges, copy and paste {#grid-ranges}
