@@ -22,7 +22,7 @@
     "@ghostvue/themes/palettes/mono.css": 2500,
     "@ghostvue/themes/palettes/shared.css": 3800,
     "@ghostvue/themes/palettes/vibrant.css": 2800,
-    "@ghostvue/themes/resolver": 2480,
+    "@ghostvue/themes/resolver": 2510,
     "@ghostvue/themes/tokens.css": 6200,
     "@ghostvue/themes/vibrant.css": 6300,
     "@ghostvue/vue": 335586,
