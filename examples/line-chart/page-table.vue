@@ -68,7 +68,7 @@ const columns = [
 
 <template>
   <section class="ghost-themed-scope findings-report">
-    <h3 class="findings-report__title">Findings by week</h3>
+    <h2 class="findings-report__title">Findings by week</h2>
     <!-- Says where the values are, because the chart has no button for them. -->
     <p class="findings-report__note">All values are in the table below.</p>
     <GhostLineChart
