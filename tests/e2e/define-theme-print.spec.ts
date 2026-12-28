@@ -51,7 +51,7 @@ function measure(page: Page) {
         (element): [string, string[]] => {
           const style = getComputedStyle(element)
           return [
-            element.dataset.probe ?? '',
+            element.dataset['probe'] ?? '',
             [
               style.getPropertyValue('--ghost-surface-bg').trim(),
               style.colorScheme,
@@ -68,8 +68,8 @@ async function expectPrintedLight(page: Page, sheets: string[]) {
   for (const content of sheets) await page.addStyleTag({ content })
   await page.emulateMedia({ media: 'screen', colorScheme: 'dark' })
   const screen = await measure(page)
-  expect(screen.host).toEqual(darkColors)
-  expect(screen.inside).toEqual(darkColors)
+  expect(screen['host']).toEqual(darkColors)
+  expect(screen['inside']).toEqual(darkColors)
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
   expect(await measure(page)).toEqual(printed)
 }
