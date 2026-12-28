@@ -233,6 +233,56 @@ Development builds warn when a column sets both `controls` and `editable`
 ([`GHOST162`](../warnings.md#ghost162)) and when a control does not follow
 `controlTabindex` ([`GHOST163`](../warnings.md#ghost163)).
 
+## Sort and filter in headers {#header-controls}
+
+<GhostExample id="data-grid/header-controls" />
+
+A header can hold buttons, menus and popovers. Render them in the column's
+`headerCell`, and bind `controlTabindex` from its context as the `tabindex` of
+every one of them:
+
+```ts
+{
+  id: 'estimate',
+  header: 'Estimate',
+  accessorKey: 'estimate',
+  sort: estimateSort.value, // 'asc', 'desc' or 'none'
+  headerCell: ({ label, controlTabindex }) =>
+    h(
+      GhostButton,
+      {
+        tabindex: controlTabindex,
+        'aria-label': `Sort by ${label}`,
+        onClick: toggleSort,
+      },
+      () => label,
+    ),
+}
+```
+
+As soon as one column has a `headerCell`, `ArrowUp` in the first row moves to the
+header of that column. The arrow keys move along all headers, `Enter` or `F2` moves focus
+to the first control, and `Escape` moves back to the header. The grid is still one
+`Tab` stop, and the first one is still the first data cell. Mention these keys
+near the grid, as the example does.
+
+- **You own the order.** The grid never sorts or filters. Pass sorted and filtered rows
+  as `data`. `sortDataTableRows` and `filterDataTableRows` from
+  [`@ghostvue/core/table`](../tooling/core.md) give the same order as a
+  [data table](./data-table.md), also for columns that mix numbers and text.
+- **Say how it is sorted.** Set `sort` to `asc` or `desc` on the sorted column, and
+  to `none` on the others that can be sorted. It becomes `aria-sort`. Make `columns` a
+  `computed`, so that the header updates.
+- **The name of the header** is always the column's `header`, so screen readers don't
+  read the controls with every cell. Name each control after its column, such as "Filter Owner".
+- **Edits in a sorted grid.** Decide when a changed row moves. The example moves it as
+  soon as the edit is accepted, and focus follows it.
+- **A filter that hides the active row** leaves focus on the control. When no row is left,
+  `ArrowUp` in the empty grid goes to the headers, so the filter can still be cleared.
+- **Pressing a control** discards an open draft, as any press outside the editor does.
+
+`GHOST163` also warns about header controls that do not follow `controlTabindex`.
+
 ## Align and size columns {#column-layout}
 
 <GhostExample id="data-grid/column-layout" />
@@ -298,17 +348,23 @@ the example does.
 
 ### Sticky header and pinned column {#sticky}
 
-Keep the header row or a column in view with `position: sticky`. Tell the scroll
-container how much they cover with `scroll-padding`, so that the focused cell is
-never underneath them:
+Keep the header row or a column in view with `position: sticky`. Tell the browser
+how much they cover, so that the focused cell is never underneath them: the
+pinned column with `scroll-padding` on the scroll container, and the header row with
+`scroll-margin` on the cells and what they hold:
 
 ```css
 .task-scroller {
   max-block-size: 24rem;
   overflow: auto;
-  /* The height of the header row and the width of the pinned column. */
-  scroll-padding-block-start: 3rem;
+  /* The width of the pinned column. */
   scroll-padding-inline-start: 12rem;
+}
+
+.task-scroller [data-part='cell'],
+.task-scroller [data-part='cell'] * {
+  /* The height of the header row. */
+  scroll-margin-block-start: 3rem;
 }
 
 .task-scroller [data-column-id='task'] {
@@ -330,6 +386,10 @@ never underneath them:
   z-index: 3;
 }
 ```
+
+If your headers hold [controls](#header-controls), don't set
+`scroll-padding-block-start` on the container. The headers would lie inside that
+padding, and moving along them would scroll the rows.
 
 The background keeps scrolled content from showing through. In a themed app, use
 `var(--ghost-surface-bg)`, or the background of the surface that the grid sits
@@ -354,7 +414,7 @@ editor, arrow keys move the caret and never the active cell.
 | `ArrowRight`        | Physical right-hand neighbor in the row. Stops at the edge.                                                      |
 | `ArrowLeft`         | Physical left-hand neighbor in the row. Stops at the edge.                                                       |
 | `ArrowDown`         | Same column, next row. Stops on the last row.                                                                    |
-| `ArrowUp`           | Same column, previous row. Stops on the first row.                                                               |
+| `ArrowUp`           | Same column, previous row. Stops on the first row, or goes on to a [header](#keyboard-headers).                  |
 | `Home` / `End`      | First or last cell of the row in reading order.                                                                  |
 | `Ctrl+Home`         | First cell of the grid. `Ctrl` on every platform, including macOS.                                               |
 | `Ctrl+End`          | Last cell of the grid.                                                                                           |
@@ -400,6 +460,23 @@ These keys work while a control in a [`controls`](#cell-controls) cell has focus
 The `Enter` that moves focus to a control never presses it, even while it is
 held down.
 
+### In the headers {#keyboard-headers}
+
+Once a column has a [`headerCell`](#header-controls), these keys reach the header row:
+
+| Key                        | Action                                                                                                    |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `ArrowUp`                  | From the first row or the empty grid, go to the header of the column.                                     |
+| `ArrowDown`                | From a header, go to the first row, or to the empty grid.                                                 |
+| `ArrowLeft` / `ArrowRight` | Previous or next header, also one without controls. Stops at the edge.                                    |
+| `Home` / `End`             | First or last header.                                                                                     |
+| `Ctrl+Home` / `Ctrl+End`   | First or last data cell, as anywhere in the grid.                                                         |
+| `Enter` / `F2`             | Move focus to the first control in the header, without pressing it.                                       |
+| `Escape`                   | From a control, return to its header. An open popup closes first.                                         |
+| `Tab` / `Shift+Tab`        | From a header, leave the grid. From a control, go to the next or previous one in the header, or leave it. |
+
+`Page Up` stays in the rows and never goes to a header.
+
 ## Pointer and touch {#pointer}
 
 A completed click or tap on any body cell makes it the active cell and focuses
@@ -409,7 +486,7 @@ editable cell opens the editor, so a double-click opens it but a single tap
 never raises the on-screen keyboard by surprise.
 
 A press on a control in a cell works at once, and its cell becomes the active
-cell.
+cell. The same is true for a control in a header.
 
 ## Jump to a cell {#focus-cell}
 
@@ -481,8 +558,8 @@ keyboard.
 - If you place the grid in a scroll container, give that wrapper
   `role="region"`, an accessible name, and `tabindex="0"`. `Page Up` and
   `Page Down` measure the visible rows through it.
-- Header cells hold text only; the grid has no sort buttons or other controls
-  in its header in this release.
+- Name every [control in a header](#header-controls) after its column, and set
+  `sort` on columns that can be sorted.
 - Automated keyboard and axe checks are not a screen reader review. NVDA with
   Firefox and VoiceOver with Safari reviews are required before the grid can
   become `stable`.
@@ -520,8 +597,8 @@ The recipe is opt-in: neither `default.css` nor any import from
 you add the import. Outside a theme scope it does nothing. Every rule is in the
 `ghostvue-theme` layer with zero specificity, so your own rules win.
 
-- **Focus.** The focused cell, the cell whose editor is open, and a focused
-  empty grid get the token focus ring, drawn inside the box so a neighboring
+- **Focus.** The focused cell or header, the cell whose editor is open, and a
+  focused empty grid get the token focus ring, drawn inside the box so a neighboring
   cell or your scroll region never clips it. The remembered `data-active`
   cell gets no ring while focus is elsewhere.
 - **Editor.** The editor fills the cell and takes its font and line height,
@@ -627,22 +704,22 @@ above.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component       | Hook                         | Description                                                                                                 |
-| --------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `GhostDataGrid` | `data-part="grid"`           | The &lt;table role="grid"&gt;. Consumer class, style, and other attributes land here.                       |
-| `GhostDataGrid` | `data-part="row"`            | Header and body rows.                                                                                       |
-| `GhostDataGrid` | `data-part="columnheader"`   | Column header cells. They hold no focusable controls.                                                       |
-| `GhostDataGrid` | `data-part="cell"`           | Body cells, including the row header column (role rowheader).                                               |
-| `GhostDataGrid` | `data-part="editor"`         | The labeled text input rendered inside a cell while it is edited.                                           |
-| `GhostDataGrid` | `data-part="cell-error"`     | Visible cellErrors message inside the cell, referenced by aria-describedby.                                 |
-| `GhostDataGrid` | `data-part="empty"`          | The cell holding the empty slot when there are no rows or columns.                                          |
-| `GhostDataGrid` | `data-part="status"`         | Visually hidden polite status element after the grid that announces new cell errors.                        |
-| `GhostDataGrid` | `data-active`: `true`        | On the remembered active cell (the Tab stop).                                                               |
-| `GhostDataGrid` | `data-editing`: `true`       | On the cell whose editor is open.                                                                           |
-| `GhostDataGrid` | `data-readonly`: `true`      | On read-only cells, together with aria-readonly="true", and on controls cells, which have no aria-readonly. |
-| `GhostDataGrid` | `data-invalid`: `true`       | On cells with a cellErrors entry.                                                                           |
-| `GhostDataGrid` | `data-column-id` (presence)  | On header and body cells: the column's id, exactly as given.                                                |
-| `GhostDataGrid` | `data-align`: `start`, `end` | On header and body cells of a column that sets align.                                                       |
+| Component       | Hook                         | Description                                                                                                           |
+| --------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `GhostDataGrid` | `data-part="grid"`           | The &lt;table role="grid"&gt;. Consumer class, style, and other attributes land here.                                 |
+| `GhostDataGrid` | `data-part="row"`            | Header and body rows.                                                                                                 |
+| `GhostDataGrid` | `data-part="columnheader"`   | Column header cells. With headerCell on a column they hold its controls, and all of them take part in the arrow keys. |
+| `GhostDataGrid` | `data-part="cell"`           | Body cells, including the row header column (role rowheader).                                                         |
+| `GhostDataGrid` | `data-part="editor"`         | The labeled text input rendered inside a cell while it is edited.                                                     |
+| `GhostDataGrid` | `data-part="cell-error"`     | Visible cellErrors message inside the cell, referenced by aria-describedby.                                           |
+| `GhostDataGrid` | `data-part="empty"`          | The cell holding the empty slot when there are no rows or columns.                                                    |
+| `GhostDataGrid` | `data-part="status"`         | Visually hidden polite status element after the grid that announces new cell errors.                                  |
+| `GhostDataGrid` | `data-active`: `true`        | On the remembered active cell (the Tab stop).                                                                         |
+| `GhostDataGrid` | `data-editing`: `true`       | On the cell whose editor is open.                                                                                     |
+| `GhostDataGrid` | `data-readonly`: `true`      | On read-only cells, together with aria-readonly="true", and on controls cells, which have no aria-readonly.           |
+| `GhostDataGrid` | `data-invalid`: `true`       | On cells with a cellErrors entry.                                                                                     |
+| `GhostDataGrid` | `data-column-id` (presence)  | On header and body cells: the column's id, exactly as given.                                                          |
+| `GhostDataGrid` | `data-align`: `start`, `end` | On header and body cells of a column that sets align.                                                                 |
 
 The components on this page also set `[aria-readonly]`; you can select on them too.
 
@@ -657,24 +734,24 @@ for the editing cell, and render the status message in a polite status element
 outside the grid. `GhostDataGrid` is the supported path; custom markup that
 drops a bag or reorders cells is unsupported.
 
-There is no bag for header cells. `getCellProps(cell)` returns the
-[column hooks](#column-layout) for body cells, and your own header cells add
-them. The recipe aligns a header only when it carries `data-align` (and the
-`ghost-table-*` classes of the elements around it):
+`getHeaderCellProps(columnId)` returns the attributes of a header cell with its
+[column hooks](#column-layout), and the handlers that
+[header controls](#header-controls) need. Your markup renders the controls. The recipe
+styles a header only with the `ghost-table-*` classes on it and the elements around it:
 
 ```vue-html
 <th
   v-for="column in columns"
   :key="column.id"
-  role="columnheader"
-  scope="col"
-  data-part="columnheader"
-  :data-column-id="column.id"
-  :data-align="column.align"
+  v-bind="getHeaderCellProps(column.id)"
+  class="ghost-table-header-cell"
 >
   {{ column.header }}
 </th>
 ```
+
+In a header with controls, bind `getHeaderControlTabindex(columnId)` on every one of
+them, and set `headerCell` on its column, also when your markup does not call it.
 
 In a `controls` cell, bind `getControlTabindex(cell)` on every control. Custom
 markup sees a control go away or become disabled only when `data` or `columns`
@@ -684,18 +761,20 @@ The bag from `getEditorProps()` carries no `value`: the grid fills the input
 once when it mounts, from the entry's `draftText` or the current value, so a
 re-render never overwrites typed text. Do not bind a `value` of your own.
 
-| Member                      | Use                                                            |
-| --------------------------- | -------------------------------------------------------------- |
-| `rows`, `columns`           | Rows and columns to render, in order.                          |
-| `activeCell`, `editingCell` | The remembered active cell, and the cell whose editor is open. |
-| `isEditable(cell)`          | Whether a cell is editable now.                                |
-| `statusMessage`             | Text for the polite status element.                            |
-| `getGridProps()`            | Attributes for the grid element.                               |
-| `getRowProps(rowId)`        | Attributes for each body row.                                  |
-| `getCellProps(cell)`        | Attributes and handlers for each body cell.                    |
-| `getEditorProps()`          | Attributes and handlers for the editor input.                  |
-| `focusCell(cell)`           | Same as the component's exposed method.                        |
-| `getControlTabindex(cell)`  | The value of `controlTabindex` for a cell.                     |
+| Member                               | Use                                                            |
+| ------------------------------------ | -------------------------------------------------------------- |
+| `rows`, `columns`                    | Rows and columns to render, in order.                          |
+| `activeCell`, `editingCell`          | The remembered active cell, and the cell whose editor is open. |
+| `isEditable(cell)`                   | Whether a cell is editable now.                                |
+| `statusMessage`                      | Text for the polite status element.                            |
+| `getGridProps()`                     | Attributes for the grid element.                               |
+| `getRowProps(rowId)`                 | Attributes for each body row.                                  |
+| `getCellProps(cell)`                 | Attributes and handlers for each body cell.                    |
+| `getEditorProps()`                   | Attributes and handlers for the editor input.                  |
+| `focusCell(cell)`                    | Same as the component's exposed method.                        |
+| `getControlTabindex(cell)`           | The value of `controlTabindex` for a cell.                     |
+| `getHeaderCellProps(columnId)`       | Attributes and handlers for a header cell.                     |
+| `getHeaderControlTabindex(columnId)` | The value of `controlTabindex` for a header cell.              |
 
 ## API
 
@@ -726,7 +805,9 @@ re-render never overwrites typed text. Do not bind a `value` of your own.
 | Option                       | Description                                                                                                                                 |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`                         | Unique column ID, used in edit requests, errors, and `focusCell`.                                                                           |
-| `header`                     | Column header text.                                                                                                                         |
+| `header`                     | Column header text, and the name of a header with `headerCell`.                                                                             |
+| `headerCell`                 | Renders controls in the header. Receives `column`, `label` and `controlTabindex`. See [controls in headers](#header-controls).              |
+| `sort`                       | `asc`, `desc` or `none`: how you sorted the rows by this column, for `aria-sort`.                                                           |
 | `accessorKey` / `accessorFn` | Reads the cell value from the row.                                                                                                          |
 | `cell`                       | Renders the cell's content. Receives the value, row, `editable`, `error`, and `controlTabindex`.                                            |
 | `controls`                   | `true` when `cell` renders buttons, inputs or links. See [controls in cells](#cell-controls).                                               |
@@ -763,6 +844,6 @@ re-render never overwrites typed text. Do not bind a `value` of your own.
 
 ## Not in this release
 
-Custom cell editors, header controls, cell ranges with copy and paste, treegrid
+Custom cell editors, cell ranges with copy and paste, treegrid
 rows, and virtualization are not supported. See the
 [specification](/specs/data-grid) for what is planned to be additive.

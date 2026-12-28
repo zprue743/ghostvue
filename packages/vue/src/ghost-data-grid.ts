@@ -36,6 +36,20 @@ export interface DataGridColumnDef<TData> {
    * Set `controls` when it renders buttons, inputs or links.
    */
   cell?: (context: DataGridCellContext<TData>) => VNodeChild
+  /**
+   * Content of the header cell, such as sort and filter controls, invoked as
+   * `headerCell(context)`. It replaces the text of `header`, which stays the
+   * header's name. Bind `context.controlTabindex` as `tabindex` on every
+   * control. Once one column has a `headerCell`, the arrow keys reach all
+   * headers, and `Enter` or `F2` moves focus to the first control.
+   */
+  headerCell?: (context: DataGridHeaderCellContext<TData>) => VNodeChild
+  /**
+   * How the app has sorted `data` by this column, for `aria-sort`. The grid
+   * itself never sorts. Set `none` on a column that can be sorted.
+   * @default undefined (no `aria-sort`)
+   */
+  sort?: 'asc' | 'desc' | 'none' | undefined
   /** Renders this column's body cells as `rowheader`. At most one column. @default false */
   rowHeader?: boolean
   /** Whether a body cell opens the editor. Evaluated per row. @default false */
@@ -91,6 +105,14 @@ export interface DataGridCellContext<TData> {
   /** Message of the matching `cellErrors` entry, if any. */
   error: string | undefined
   /** Bind as `tabindex` on every control in a `controls` cell. */
+  controlTabindex: 0 | -1
+}
+
+export interface DataGridHeaderCellContext<TData> {
+  column: DataGridColumnDef<TData>
+  /** The column's `header`, which names the header cell. */
+  label: string
+  /** Bind as `tabindex` on every control in the header. */
   controlTabindex: 0 | -1
 }
 
@@ -177,6 +199,10 @@ export interface UseGhostDataGridReturn<TData> {
   focusCell: (cell: DataGridCellKey) => boolean
   /** For custom markup: the value of `controlTabindex` for a cell. */
   getControlTabindex: (cell: DataGridCellKey) => 0 | -1
+  /** For custom markup: attributes and listeners for a column's header cell. */
+  getHeaderCellProps: (columnId: string) => Record<string, unknown>
+  /** For custom markup: the value of `controlTabindex` for a header cell. */
+  getHeaderControlTabindex: (columnId: string) => 0 | -1
 }
 
 /** Props for {@link GhostDataGrid}. */

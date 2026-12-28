@@ -24,6 +24,8 @@ export interface DataGridNavigationKeyEvent {
 export interface DataGridNavigationContext {
   rowCount: number
   columnCount: number
+  /** The top row that `ArrowUp` reaches: `-1` when the header takes part. */
+  firstRow: 0 | -1
   /** The grid's computed inline direction, read at keypress. */
   direction: 'ltr' | 'rtl'
   /** Rows a `Page Up` / `Page Down` press moves; see {@link getDataGridPageStep}. */
@@ -37,6 +39,7 @@ const clamp = (value: number, max: number) =>
  * The target of a navigation-mode key, or `null` when the grid leaves the key
  * to the browser. At every boundary the target is the current position, so the
  * key is still handled (no wrap, no page scroll) but focus does not move.
+ * Row `-1` is the header. Without data rows, row `0` is the empty grid.
  *
  * Only the documented keys are handled. `Shift`, `Alt`, and `Meta` chords stay
  * with the browser and assistive technology (G1, G3); `Ctrl` is accepted only
@@ -48,14 +51,16 @@ export function getDataGridNavigationTarget(
   context: DataGridNavigationContext,
 ): DataGridPosition | null {
   if (event.altKey || event.metaKey || event.shiftKey) return null
+  const { firstRow } = context
   const lastRow = context.rowCount - 1
   const lastColumn = context.columnCount - 1
-  if (lastRow < 0 || lastColumn < 0) return null
+  if (lastRow < firstRow || lastColumn < 0) return null
   const { row, column } = position
 
   if (event.ctrlKey) {
     if (event.key === 'Home') return { row: 0, column: 0 }
-    if (event.key === 'End') return { row: lastRow, column: lastColumn }
+    if (event.key === 'End')
+      return { row: clamp(lastRow, lastRow), column: lastColumn }
     return null
   }
 
@@ -70,7 +75,7 @@ export function getDataGridNavigationTarget(
     case 'ArrowDown':
       return { row: clamp(row + 1, lastRow), column }
     case 'ArrowUp':
-      return { row: clamp(row - 1, lastRow), column }
+      return { row: Math.max(row - 1, firstRow), column }
     case 'Home':
       return { row, column: 0 }
     case 'End':
@@ -78,7 +83,11 @@ export function getDataGridNavigationTarget(
     case 'PageDown':
       return { row: clamp(row + context.pageStep, lastRow), column }
     case 'PageUp':
-      return { row: clamp(row - context.pageStep, lastRow), column }
+      // Stays among the data rows, and on the header when it starts there.
+      return {
+        row: Math.min(row, clamp(row - context.pageStep, lastRow)),
+        column,
+      }
     default:
       return null
   }

@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="TData">
-import { computed, onMounted, useAttrs, watch } from 'vue'
+import { computed, mergeProps, onMounted, useAttrs, watch } from 'vue'
 
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { logGhostCode } from './dev-codes'
@@ -13,11 +13,7 @@ import type {
 } from './ghost-data-grid'
 import type { DataTableRow } from './ghost-data-table'
 import type { GhostHostAttributes } from './ghost-host-attributes'
-import {
-  getDataGridColumnHooks,
-  useDataGridController,
-} from './use-ghost-data-grid'
-import { mergeGhostTablePartAttrs } from './use-ghost-table'
+import { useDataGridController } from './use-ghost-data-grid'
 import { useGhostId } from './use-ghost-id'
 
 /*
@@ -66,7 +62,7 @@ const grid = useDataGridController<TData>({
 const emptyId = useGhostId('ghost-data-grid-empty')
 
 const gridAttrs = computed(() => {
-  const merged: Record<string, unknown> = mergeGhostTablePartAttrs(attrs, {
+  const merged: Record<string, unknown> = mergeProps(attrs, {
     class: 'ghost-table',
     'data-ghost-table': '',
     ...grid.getGridProps(),
@@ -94,6 +90,15 @@ function cellBindings(
     class: 'ghost-table-cell',
     scope: isRowHeader(column) ? 'row' : undefined,
   }
+}
+
+function renderHeader(column: DataGridColumnDef<TData>) {
+  return () =>
+    column.headerCell?.({
+      column,
+      label: column.header,
+      controlTabindex: grid.getHeaderControlTabindex(column.id),
+    })
 }
 
 function renderCell(
@@ -148,13 +153,15 @@ defineExpose<GhostDataGridExposed>({
         <th
           v-for="column in grid.columns.value"
           :key="column.id"
-          role="columnheader"
-          scope="col"
+          v-bind="grid.getHeaderCellProps(column.id)"
           class="ghost-table-header-cell"
-          data-part="columnheader"
-          v-bind="getDataGridColumnHooks(column)"
         >
-          {{ column.header }}
+          <CellContent
+            v-if="column.headerCell"
+            :render="renderHeader(column)"
+            @vue:updated="grid.settleControl"
+          />
+          <template v-else>{{ column.header }}</template>
         </th>
       </tr>
     </thead>

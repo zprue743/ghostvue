@@ -108,7 +108,7 @@
       },
       {
         "name": "columnheader",
-        "description": "Column header cells. They hold no focusable controls."
+        "description": "Column header cells. With headerCell on a column they hold its controls, and all of them take part in the arrow keys."
       },
       {
         "name": "cell",
@@ -181,21 +181,21 @@
     "role": "grid",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/",
     "keyboard": {
-      "Tab": "Into the grid: focuses the remembered active cell, or the first data cell in reading order on first entry, or the named empty grid. From a cell, leaves the grid. In the editor, proposes a changed draft once and leaves the grid. On a control in a controls cell, moves to the next control in the cell, or leaves the grid after the last one.",
+      "Tab": "Into the grid: focuses the remembered active cell, or the first data cell in reading order on first entry, or the named empty grid. From a cell, leaves the grid. In the editor, proposes a changed draft once and leaves the grid. On a control in a controls cell, moves to the next control in the cell, or leaves the grid after the last one. Works the same from a header and on a control in one.",
       "Shift+Tab": "Same entry target as Tab; leaves the grid backward. In the editor, proposes a changed draft once and leaves backward. On a control, moves to the previous one, or leaves the grid before the first one.",
       "ArrowRight": "Navigation: physical right-hand cell in the row (previous in reading order in RTL); stops at the edge. Editing: moves the caret.",
       "ArrowLeft": "Navigation: physical left-hand cell in the row (next in reading order in RTL); stops at the edge. Editing: moves the caret.",
-      "ArrowDown": "Navigation: same column, next displayed row; stops on the last row. Editing: native caret behavior.",
-      "ArrowUp": "Navigation: same column, previous displayed row; stops on the first row. Editing: native caret behavior.",
-      "Home": "Navigation: first cell of the row in reading order. Editing: moves the caret.",
-      "End": "Navigation: last cell of the row in reading order. Editing: moves the caret.",
-      "Ctrl+Home": "First cell of the grid. Ctrl on every platform; Meta chords are left to the browser.",
-      "Ctrl+End": "Last cell of the grid. Ctrl on every platform; Meta chords are left to the browser.",
+      "ArrowDown": "Navigation: same column, next displayed row; stops on the last row. From a header, goes to the first row or the empty grid. Editing: native caret behavior.",
+      "ArrowUp": "Navigation: same column, previous displayed row; stops on the first row, or goes to the header of the column when a column has headerCell. Editing: native caret behavior.",
+      "Home": "Navigation: first cell of the row in reading order. In the header row, the first header. Editing: moves the caret.",
+      "End": "Navigation: last cell of the row in reading order. In the header row, the last header. Editing: moves the caret.",
+      "Ctrl+Home": "First data cell of the grid, also from a header. Ctrl on every platform; Meta chords are left to the browser.",
+      "Ctrl+End": "Last data cell of the grid, also from a header. Ctrl on every platform; Meta chords are left to the browser.",
       "PageDown": "Same column, forward by max(1, n − 1) rows, where n is the number of fully visible body rows at the keypress; clamped and revealed.",
-      "PageUp": "Same column, back by the same step; clamped and revealed.",
-      "Enter": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell. In the editor (not composing), closes it, returns focus to the cell, then proposes a changed draft once. On a controls cell, moves focus to its first control without pressing it, also while held down; on a control, belongs to the control.",
-      "F2": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell. On a controls cell, moves focus to its first control.",
-      "Escape": "In the editor (not composing), discards the draft and returns focus to the cell, default-prevented so an enclosing dialog stays open. On a control in a cell, returns focus to the cell, default-prevented, unless the control has a popup open, which closes first. In navigation, unhandled.",
+      "PageUp": "Same column, back by the same step; clamped to the first row and revealed.",
+      "Enter": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell. In the editor (not composing), closes it, returns focus to the cell, then proposes a changed draft once. On a controls cell or a header with controls, moves focus to its first control without pressing it, also while held down; on a control, belongs to the control.",
+      "F2": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell. On a controls cell or a header with controls, moves focus to its first control.",
+      "Escape": "In the editor (not composing), discards the draft and returns focus to the cell, default-prevented so an enclosing dialog stays open. On a control in a cell or header, returns focus to that cell or header, default-prevented, unless the control has a popup open, which closes first. In navigation, unhandled.",
       "a-z": "With editOnType, any printable character on an editable cell opens its editor with that character in place of the text and the caret after it. Without it, and on a read-only cell, unhandled.",
       "Delete": "With editOnType, on an editable cell, opens its editor with empty text; the value changes only when Enter or Tab proposes it. Otherwise unhandled.",
       "Backspace": "Same as Delete."
@@ -233,6 +233,16 @@
               "spec": "tests/e2e/data-grid-controls.spec.ts",
               "title": "Data grid controls in cells @component:GhostDataGrid › Tab and Shift+Tab move through the controls of a cell, then leave the grid @cross-browser",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › Tab crosses a grid with header controls in one step @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › Enter, F2, Tab and Escape work on header controls as in a cell @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Shift+Tab": [
@@ -255,6 +265,11 @@
               "spec": "tests/e2e/data-grid-controls.spec.ts",
               "title": "Data grid controls in cells @component:GhostDataGrid › Tab and Shift+Tab move through the controls of a cell, then leave the grid @cross-browser",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › Tab crosses a grid with header controls in one step @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowRight": [
@@ -266,6 +281,11 @@
             {
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › RTL: arrows follow the physical neighbor, Home and End follow reading order, and the editor keeps its caret keys",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -279,6 +299,11 @@
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › RTL: arrows follow the physical neighbor, Home and End follow reading order, and the editor keeps its caret keys",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowDown": [
@@ -290,6 +315,11 @@
             {
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › estimate walkthrough: navigation, Escape, unchanged, accept, reject, Tab, outside press",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -303,6 +333,21 @@
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › estimate walkthrough: navigation, Escape, unchanged, accept, reject, Tab, outside press",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › Tab crosses a grid with header controls in one step @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › Enter, F2, Tab and Escape work on header controls as in a cell @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Home": [
@@ -314,6 +359,11 @@
             {
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › RTL: arrows follow the physical neighbor, Home and End follow reading order, and the editor keeps its caret keys",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -327,6 +377,11 @@
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › RTL: arrows follow the physical neighbor, Home and End follow reading order, and the editor keeps its caret keys",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Ctrl+Home": [
@@ -339,6 +394,11 @@
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › Page keys on a page-scrolled grid and with rows taller than the viewport",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Ctrl+End": [
@@ -350,6 +410,11 @@
             {
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › Page keys on a page-scrolled grid and with rows taller than the viewport",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -374,6 +439,11 @@
             {
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › Page keys on a page-scrolled grid and with rows taller than the viewport",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -402,6 +472,16 @@
               "spec": "tests/e2e/data-grid-controls.spec.ts",
               "title": "Data grid controls in cells @component:GhostDataGrid › Enter moves to the first control without pressing it, also while held @cross-browser",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › Enter, F2, Tab and Escape work on header controls as in a cell @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "F2": [
@@ -423,6 +503,11 @@
             {
               "spec": "tests/e2e/data-grid-controls.spec.ts",
               "title": "Data grid controls in cells @component:GhostDataGrid › Enter moves to the first control without pressing it, also while held @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › Enter, F2, Tab and Escape work on header controls as in a cell @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -455,6 +540,11 @@
             {
               "spec": "tests/e2e/data-grid-controls.spec.ts",
               "title": "Data grid controls in cells @component:GhostDataGrid › Escape in a dialog closes a popup, then leaves the cell, and the dialog stays open @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-headers.spec.ts",
+              "title": "Data grid header controls @component:GhostDataGrid › Enter, F2, Tab and Escape work on header controls as in a cell @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -511,6 +601,7 @@
     "data-grid/cell-controls",
     "data-grid/column-layout",
     "data-grid/estimate-editor",
+    "data-grid/header-controls",
     "data-grid/locked-rows",
     "data-grid/rejected-edit",
     "data-grid/rtl"
