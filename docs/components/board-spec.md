@@ -2277,7 +2277,7 @@ collapsed column are planned. None is recorded.
 > [!IMPORTANT]
 > **Approved 2026-12-27** by @zprue743 in
 > [PR #1323](https://github.com/zprue743/ghostvue/pull/1323), with decisions B16 to B18.
-> **Implemented** in [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM), with the
+> **Implemented** in [PR #1344](https://github.com/zprue743/ghostvue/pull/1344), with the
 > [details](#board-additions-0-10-build) the build added. Where this section differs from the
 > [non-goals](#non-goals), types and [drop target](#board-drop-target), this section applies.
 
