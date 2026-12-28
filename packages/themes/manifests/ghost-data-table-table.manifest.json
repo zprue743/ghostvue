@@ -24,10 +24,29 @@
       {
         "name": "sort-button",
         "description": "Native button inside a sortable heading."
+      },
+      {
+        "name": "header-control",
+        "description": "Holds what #headerControl renders, beside the sort button or the label of a listed column's header cell."
       }
     ],
     "states": [],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-header-control",
+        "values": [],
+        "description": "On the header cell of each column listed in `headerControls`."
+      },
+      {
+        "name": "data-pinned",
+        "values": [
+          "start",
+          "end"
+        ],
+        "description": "On the header and body cells of a pinned column: the edge at which it stays in view. Absent while pins are switched off because they would cover more than half of the scroll container."
+      }
+    ]
   },
   "accessibility": {
     "role": "table",

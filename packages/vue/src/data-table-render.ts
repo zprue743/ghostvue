@@ -1,5 +1,11 @@
-import { toDisplayString, type FunctionalComponent, type VNodeChild } from 'vue'
+import {
+  h,
+  toDisplayString,
+  type FunctionalComponent,
+  type VNodeChild,
+} from 'vue'
 
+import type { DataTableColumnSizing } from './data-table-column-sizing'
 import type {
   DataTableHeaderCellProps,
   DataTableHeaderRowProps,
@@ -242,6 +248,42 @@ export function renderDataTable<TData, TRowExtra>(
   }
 }
 
+/**
+ * The header row of the default renderers. `listed` is `headerControls`. A
+ * listed header gets its label as `aria-label`, because the control's own name
+ * would otherwise join the name that is read for every cell in the column.
+ * Called from the template, because the slots object is not reactive.
+ */
+export function renderDataTableHeaders(
+  headers: readonly DataTableRenderedHeader[],
+  slots: DataTableRuntimeSlots,
+  listed: readonly string[] | undefined,
+  disabled: boolean,
+  sizing: DataTableColumnSizing | undefined,
+): {
+  header: DataTableRenderedHeader
+  control: (() => VNodeChild) | undefined
+  cellProps: Record<string, unknown>
+}[] {
+  const slot = slots['headerControl']
+  return headers.map((header) => {
+    const { id, label } = header
+    const control =
+      slot && listed?.includes(id)
+        ? () => slot({ columnId: id, label, disabled })
+        : undefined
+    return {
+      header,
+      control,
+      cellProps: {
+        ...header.headerCellProps,
+        ...(control && { 'aria-label': label, 'data-header-control': '' }),
+        ...sizing?.cells.get(id),
+      },
+    }
+  })
+}
+
 type DataTableRuntimeSlots = Readonly<
   Record<string, ((props: Record<string, unknown>) => VNodeChild) | undefined>
 >
@@ -270,6 +312,13 @@ export const DataTableCellContent: FunctionalComponent<{
 }> = (cellProps) => cellProps.render()
 DataTableCellContent.props = ['render']
 
+/** Sort button listeners, from {@link createDataTableSortActivation}. */
+export interface DataTableSortActivation {
+  keydown: (columnId: string, event: KeyboardEvent) => void
+  click: (header: DataTableRenderedHeader, event: MouseEvent) => void
+  blur: (columnId: string) => void
+}
+
 /**
  * Sort button activation for the default renderers (spec "`Shift+Space`
  * activation and focus stability"). A native button clicks on `Enter`
@@ -278,11 +327,7 @@ DataTableCellContent.props = ['render']
  * activating keydown and test that event instead, then forget it on the
  * click or when the button loses focus. Pointer clicks test the click itself.
  */
-export function createDataTableSortActivation(): {
-  keydown: (columnId: string, event: KeyboardEvent) => void
-  click: (header: DataTableRenderedHeader, event: MouseEvent) => void
-  blur: (columnId: string) => void
-} {
+export function createDataTableSortActivation(): DataTableSortActivation {
   const pending = new Map<string, KeyboardEvent>()
   return {
     keydown(columnId, event) {
@@ -302,6 +347,46 @@ export function createDataTableSortActivation(): {
     },
   }
 }
+
+/** A header's label or sort button, and its `#headerControl` beside it. */
+export const DataTableHeaderContent: FunctionalComponent<{
+  header: DataTableRenderedHeader
+  activation: DataTableSortActivation
+  control?: (() => VNodeChild) | undefined
+}> = ({ header, activation, control }) => {
+  const { id, label, sortPriorityBadge } = header
+  const content = header.canSort
+    ? h(
+        'button',
+        {
+          'data-part': 'sort-button',
+          ...header.sortButtonProps,
+          onClick: (event: MouseEvent) => {
+            activation.click(header, event)
+          },
+          onKeydown: (event: KeyboardEvent) => {
+            activation.keydown(id, event)
+          },
+          onBlur: () => {
+            activation.blur(id)
+          },
+        },
+        [
+          label,
+          sortPriorityBadge &&
+            h(
+              'span',
+              { 'aria-hidden': 'true', 'data-part': 'sort-priority' },
+              sortPriorityBadge,
+            ),
+        ],
+      )
+    : label
+  return control
+    ? [content, h('span', { 'data-part': 'header-control' }, [control()])]
+    : content
+}
+DataTableHeaderContent.props = ['header', 'activation', 'control']
 
 /**
  * Listeners that tell whether `Shift` was held when a row checkbox was

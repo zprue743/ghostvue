@@ -62,15 +62,27 @@ export type DataTableColumnValue<TColumn> = TColumn extends {
 export type GhostDataTableTableCellSlotProps<TData, TValue> =
   DataTableTypedCellContext<TData, TValue>
 
+/** Props of the opted-in `#headerControl` slot, called once per listed column. */
+export interface GhostDataTableHeaderControlSlotProps<
+  TColumnId extends string = string,
+> {
+  /** The listed column this header belongs to. */
+  columnId: TColumnId
+  /**
+   * The header label the sort button shows (never empty; falls back to the
+   * column id). Use it to name the control, for example `Filter ${label}`.
+   */
+  label: string
+  /** `true` while the parent `GhostDataTable` is disabled. */
+  disabled: boolean
+}
+
 /**
- * Slots of {@link GhostDataTableTable}: one optional cell slot per column id.
- * With a `columns` array from `defineDataTableColumns`, each slot's `value` is
- * typed from its column; otherwise slot names are any string and `value` is
- * `unknown`.
+ * One optional cell slot per column id. With a `columns` array from
+ * `defineDataTableColumns`, each slot's `value` is typed from its column;
+ * otherwise slot names are any string and `value` is `unknown`.
  */
-export type GhostDataTableTableSlots<
-  TColumns extends readonly DataTableTableColumnRef[],
-> = {
+type DataTableCellSlots<TColumns extends readonly DataTableTableColumnRef[]> = {
   [TColumn in TColumns[number] as TColumn['id']]?: (
     props: GhostDataTableTableCellSlotProps<
       DataTableColumnRow<TColumn>,
@@ -79,9 +91,32 @@ export type GhostDataTableTableSlots<
   ) => unknown
 }
 
+/**
+ * Slots of {@link GhostDataTableTable}: one optional cell slot per column id.
+ * With a `columns` array from `defineDataTableColumns`, each slot's `value` is
+ * typed from its column; otherwise slot names are any string and `value` is
+ * `unknown`. Once `headerControls` lists an id, `headerControl` is no longer a
+ * cell slot and gets the header props instead.
+ */
+export type GhostDataTableTableSlots<
+  TColumns extends readonly DataTableTableColumnRef[],
+  THeader extends string = never,
+> = [THeader] extends [never]
+  ? DataTableCellSlots<TColumns>
+  : Omit<DataTableCellSlots<TColumns>, 'headerControl'> & {
+      /**
+       * A control in the header of each column that `headerControls` lists,
+       * such as a filter button or `GhostDataTableColumnResizer`.
+       */
+      headerControl?: (
+        props: GhostDataTableHeaderControlSlotProps<NoInfer<THeader>>,
+      ) => unknown
+    }
+
 /** Props for {@link GhostDataTableTable}. */
 export interface GhostDataTableTableProps<
   TColumns extends readonly DataTableTableColumnRef[],
+  THeader extends string = never,
 > extends GhostTableProps {
   /**
    * Columns to render, in order, matched to the parent `GhostDataTable`
@@ -91,6 +126,27 @@ export interface GhostDataTableTableProps<
    * @inheritedFrom GhostDataTable
    */
   columns?: TColumns
+  /**
+   * Ids of the columns whose header shows the `#headerControl` slot, beside
+   * the label or sort button. A list that is not empty reserves that name, so
+   * a column with the id `headerControl` then has no cell slot. Name the
+   * control after the slot's `label`.
+   */
+  headerControls?: readonly THeader[]
+  /**
+   * Width in CSS pixels by column id, padding and border included. From the
+   * first entry on, the table has a fixed layout, is as wide as its columns
+   * together, and gives a column without an entry 160 pixels. The table never
+   * changes this record.
+   */
+  columnWidths?: Readonly<Record<string, number>> | undefined
+  /**
+   * The edge at which a column stays in view, by column id. It does not
+   * reorder columns, and it has the same effect on widths as `columnWidths`.
+   * While pinned columns would cover more than half of the element that
+   * scrolls, none is pinned.
+   */
+  pinnedColumns?: Readonly<Record<string, 'start' | 'end'>> | undefined
   /**
    * Localized rank description for each sort button while more than one
    * column is sorted (`aria-describedby`, rendered outside the table). The

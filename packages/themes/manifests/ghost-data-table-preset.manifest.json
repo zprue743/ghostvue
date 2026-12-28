@@ -75,6 +75,10 @@
         "description": "Native button inside a sortable heading."
       },
       {
+        "name": "header-control",
+        "description": "Holds what #headerControl renders, beside the sort button or the label of a listed column's header cell."
+      },
+      {
         "name": "expand-button",
         "description": "Button that toggles detail content. Its ::after paints a default chevron in currentColor that points to the inline end when collapsed and down when expanded, following aria-expanded; set content: none on it to remove the mark."
       },
@@ -100,6 +104,10 @@
       {
         "name": "--ghost-data-table-row-height",
         "description": "Set on the preset's viewport: `virtualization.rowHeight` in pixels."
+      },
+      {
+        "name": "--ghost-data-table-control-column-size",
+        "description": "Width of the selection and details columns once a column has a width or a pin. 48px by default."
       }
     ],
     "attributes": [
@@ -115,6 +123,19 @@
           "measured"
         ],
         "description": "On the viewport the preset renders with `virtualization`: its `rowHeightMode`."
+      },
+      {
+        "name": "data-header-control",
+        "values": [],
+        "description": "On the header cell of each column listed in `headerControls`."
+      },
+      {
+        "name": "data-pinned",
+        "values": [
+          "start",
+          "end"
+        ],
+        "description": "On the header and body cells of a pinned column: the edge at which it stays in view. Absent while pins are switched off because they would cover more than half of the scroll container."
       }
     ]
   },

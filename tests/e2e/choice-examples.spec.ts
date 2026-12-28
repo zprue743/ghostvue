@@ -158,6 +158,31 @@ test('combobox/capped-list: a query finds an invoice past the cap by keyboard', 
   await expect(input).toHaveValue('INV-2987, Canopy Digital')
 })
 
+test('combobox/long-list: all 10,000 invoices are one key press away', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await waitForExamplePreview(page, playgroundUrl, 'combobox/long-list')
+  const input = page.getByRole('combobox', { name: 'Invoice' })
+  await input.click()
+  await expect(page.getByText('10,000 invoices')).toBeAttached()
+  await input.press('End')
+  const last = page.getByRole('option', { name: /^INV-20000/ })
+  await expect(last).toBeInViewport()
+  await expect(last).toHaveAttribute('aria-posinset', '10000')
+  expect(await options(page).count()).toBeLessThan(40)
+  await expectNoAxeViolations(page, openCombobox)
+  await input.press('Enter')
+  await expect(input).toHaveValue('INV-20000')
+
+  // Typing a customer finds the invoices of that customer only.
+  await input.fill('canopy')
+  await expect(page.getByText('2,500 invoices')).toBeAttached()
+  await input.press('ArrowDown')
+  await input.press('Enter')
+  await expect(input).toHaveValue('INV-10003')
+})
+
 test.describe('select/optional-choice', () => {
   test.beforeEach(async ({ page, playgroundUrl }) => {
     await waitForExamplePreview(page, playgroundUrl, 'select/optional-choice')

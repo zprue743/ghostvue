@@ -240,6 +240,49 @@ filters model, so it announces each applied range, not every draft edit. With
 manual filtering, the same filter entry reaches your server in the
 `stateChange` query, and the server applies the range instead of `filterFn`.
 
+## Filter from a column header {#header-filter}
+
+<GhostExample id="data-table/header-date-range" />
+
+With several filters, a toolbar turns into a form whose fields people have to
+match to columns. A filter button in the header sits where they are looking.
+Press the button beside **Issued**, choose a range and press **Apply**. Focus
+goes back to the button, and its name now says which range is on.
+
+`header-controls` lists the columns that get a control, and `#headerControl`
+renders it, beside the label or sort button:
+
+```vue
+<GhostDataTablePreset :columns="columns" :header-controls="['issued']">
+  <template #headerControl="{ columnId, label, disabled }">
+    <InvoiceFilter
+      :column-id="columnId"
+      :label="`Filter ${label}`"
+      :disabled="disabled"
+    />
+  </template>
+</GhostDataTablePreset>
+```
+
+- **Commit through the root.** Call `setColumnFilter` on the table's
+  [template ref](#template-ref), as in the [toolbar example](#date-range-filter).
+  Filtering never changes the sort, and using the control never sorts.
+- **Name the control after the column.** Build its name from `label`, and add
+  the active filter: "Filter Issued, Nov 14, 2026 to Nov 24, 2026". The table gives
+  the header cell the plain label as its name, so a screen reader does not repeat the
+  filter with every cell of the column.
+- **Use one button that opens a popover.** Each control is a Tab stop between
+  the sort button and the next column. Give `GhostPopoverContent` the `portal`
+  prop, or a table that scrolls sideways cuts it off.
+- **Follow `disabled`.** It is `true` while the table is disabled.
+- **The name is reserved.** Once `header-controls` lists a column, `#headerControl` is no
+  longer the cell slot of a column with the id `headerControl`. That column then renders
+  through its `cell` function. Without the prop, nothing changes.
+
+In a [manual composition](#full-composition-b) you write the `<th>` yourself.
+Keep `aria-sort` on it, put the control beside the sort button and not inside it, and
+set `aria-label` on the `<th>` to the column's label.
+
 ## Paginate long lists {#pagination}
 
 The first example already pages through its footer slot. `pageIndex` is
@@ -883,8 +926,9 @@ and `Shift` makes no difference.
 <GhostExample id="data-table/column-chooser" />
 
 Open **Columns** above the table. Clear a checkbox to hide a column, and use the
-arrow buttons to move one. The choice is stored in the browser, so it is still
-there after a reload.
+buttons to move it, make it narrower or wider, or pin it to the start. You can also drag
+the line at the edge of the **Customer** header. The choice is stored in the browser, so
+it is still there after a reload.
 
 Two `columns` props decide what a table does. The root's `columns` define what
 can be sorted, filtered and searched. The renderer's `columns` decide what
@@ -908,10 +952,12 @@ const { items, visibleColumns, setColumnVisible, moveColumn } =
 Pass `columns` to `GhostDataTable` as before, and `visibleColumns` to
 `GhostDataTablePreset` or `GhostDataTableTable`. Typed cell slots keep working.
 
-- **Store the layout.** It is plain JSON with two lists of column ids. Storage in
+- **Store the layout.** It is plain JSON: two lists of column ids, and
+  [widths and pins](#column-widths-and-pins) once there are any. Storage in
   the browser is not known on the server, so start with
   `{ order: [], hidden: [] }` and load the stored value after mount, as the
-  example does. Check its shape before you use it.
+  example does. Check the two lists before you use them. Widths and pins that cannot be
+  drawn are ignored.
 - **Change your columns later.** A saved layout still fits. A column you add
   shows next to the column it follows in `columns`, and a column you remove is
   dropped.
@@ -943,14 +989,147 @@ column that was just shown.
 | `onLayoutChange` | `(layout: DataTableColumnLayout) => void`      | Receives a new layout, once per change.                                                |
 | `alwaysVisible`  | `MaybeRefOrGetter<readonly string[]>`          | Columns that show and cannot be hidden. A saved choice returns when the id is removed. |
 
-| Returned                        | Description                                                                                         |
-| ------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `visibleColumns`                | The columns to show, in order.                                                                      |
-| `items`                         | Every column in order: `id`, `label`, `visible`, `canHide`.                                         |
-| `layout`                        | The stored layout, matched to the current columns.                                                  |
-| `setColumnVisible(id, visible)` | Shows or hides a column. Returns `false` when nothing changes, such as for the last visible column. |
-| `moveColumn(id, toIndex)`       | Moves a column to an index of `items`. Returns `false` when it is already there.                    |
-| `resetLayout()`                 | Shows every column in the order of `columns`.                                                       |
+| Returned                        | Description                                                                                                      |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `visibleColumns`                | The columns to show, in order.                                                                                   |
+| `items`                         | Every column in order: `id`, `label`, `visible`, `canHide`, `pinned`.                                            |
+| `layout`                        | The stored layout, matched to the current columns.                                                               |
+| `setColumnVisible(id, visible)` | Shows or hides a column. Returns `false` when nothing changes, such as for the last visible column.              |
+| `moveColumn(id, toIndex)`       | Moves a column to an index of `items`, among those pinned like itself. Returns `false` when it is already there. |
+| `setColumnWidths(widths)`       | Stores widths in pixels by column id.                                                                            |
+| `setColumnPinned(id, side)`     | Pins a column to the `'start'` or `'end'`, or unpins it with `undefined`. Returns `false` when nothing changes.  |
+| `resetLayout()`                 | Shows every column in the order of `columns`, without widths and pins.                                           |
+
+## Resize and pin columns {#column-widths-and-pins}
+
+The [column chooser](#choose-columns) also keeps widths and pins. Three pieces work
+together: the table draws `column-widths` and `pinned-columns`, a
+`GhostDataTableColumnResizer` in the header changes a width, and the layout helper
+stores both.
+
+```vue
+<script setup lang="ts">
+const { layout, visibleColumns, setColumnWidths, setColumnPinned } =
+  useGhostDataTableColumnLayout({ columns, layout: saved, onLayoutChange })
+</script>
+
+<template>
+  <GhostDataTablePreset
+    :columns="visibleColumns"
+    :column-widths="layout.widths"
+    :pinned-columns="layout.pinned"
+    :header-controls="['customer']"
+    contain-horizontal
+    scroll-label="Invoices table"
+  >
+    <template #headerControl="{ columnId, label, disabled }">
+      <GhostDataTableColumnResizer
+        :column-id="columnId"
+        :label="`Width of ${label}`"
+        :widths="layout.widths"
+        :disabled="disabled"
+        @update:widths="setColumnWidths"
+      />
+    </template>
+  </GhostDataTablePreset>
+</template>
+```
+
+**Widths**
+
+- **Until the first width or pin, the browser sizes the columns.** After that, the table is
+  exactly as wide as its columns together. It can be narrower than its container, and other
+  columns never change to fill the space. A column without a width gets 160 pixels.
+- **The first drag moves nothing else.** The handle emits the drawn width of every column.
+  If your own button sets the first width, do the same. The example reads
+  the header cells for that.
+- **Selection and details columns** are 48 pixels wide. Set
+  `--ghost-data-table-control-column-size` on the table or above it to change that.
+- **Save on `resize-end`.** `update:widths` arrives with every frame of a drag, and
+  `resize-end` once when it is over. `Escape` during a drag puts the old widths back, and then
+  there is no `resize-end`.
+- **Bind `widths`.** Without it, the handle keeps its own value, but the table shows only
+  what `column-widths` says.
+
+**Pins**
+
+- **A pinned column stays in view** at the start or end of the element that scrolls. The
+  selection and details columns stay with the first column pinned to the start.
+- **The helper orders the columns.** `visibleColumns` has pinned columns at the edges. If you
+  set `pinned-columns` without the helper, put them there yourself.
+- **On a narrow screen, nothing is pinned.** Once pinned columns would cover more than half of
+  the scrolling element, they scroll like the others until there is room again.
+- **Focus stays visible.** In a table with `contain-horizontal` or `virtualization`,
+  a control that gets keyboard focus scrolls out from under the pinned columns. If another element
+  scrolls, set `scroll-padding-inline` on it.
+
+**Keyboard and screen readers**
+
+| Key                        | What it does                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `ArrowLeft` / `ArrowRight` | Moves the handle that way by `step`, 16 pixels by default. In right-to-left text `ArrowLeft` widens a column. |
+| `Home` / `End`             | The smallest and the largest width, `min` and `max`.                                                          |
+| `Escape`                   | During a drag, puts the old width back.                                                                       |
+
+- **Offer another way than dragging.** Some people can point but not drag. Every table with
+  handles needs buttons like **Make Customer wider** in the example.
+- **Use few handles.** Each one is a Tab stop. Add them to columns with long or
+  uncertain content.
+- **Translate the value.** A screen reader hears "216 pixels". Replace it with
+  `value-text`.
+
+**Unstyled tables**
+
+The theme places the handle and gives pinned cells a background. Without a theme, start
+with this CSS:
+
+```css
+.invoices {
+  /* Collapsed borders would scroll away from pinned cells. */
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.invoices [data-pinned] {
+  /* Other cells scroll below, so this must not be see-through. */
+  background: Canvas;
+  z-index: 1;
+}
+
+.invoices [data-header-control] {
+  padding-inline-end: 24px;
+  position: relative;
+}
+
+.invoices .ghost-data-table-column-resizer {
+  background: linear-gradient(ButtonBorder, ButtonBorder) center / 1px 100%
+    no-repeat;
+  cursor: col-resize;
+  inline-size: 24px;
+  inset-block: 0;
+  inset-inline-end: 0;
+  position: absolute;
+}
+
+/* A column pinned to the end grows at its other edge. */
+.invoices [data-pinned='end'] .ghost-data-table-column-resizer {
+  inset-inline: 0 auto;
+}
+
+@media (pointer: coarse) {
+  .invoices [data-header-control] {
+    padding-inline-end: 44px;
+  }
+
+  .invoices .ghost-data-table-column-resizer {
+    inline-size: 44px;
+  }
+}
+```
+
+Give pinned cells an opaque background for hovered and selected rows too, if you color
+those. With a sticky header, its pinned cells need a higher `z-index` than both the header
+and the pinned body cells.
 
 ## Drill into workload by period {#workload-drill-down}
 
@@ -1127,6 +1306,11 @@ hooks plus these attributes:
 - `data-ghost-data-table` on the table root.
 - `data-column-id` on each data column's header cell in the preset and
   `GhostDataTableTable`, for a column's width or alignment.
+- `data-header-control` on the header cell of each column with a
+  [header control](#header-filter), and `data-part="header-control"` on the element that
+  holds it.
+- `data-pinned="start" | "end"` on the header and body cells of
+  [pinned columns](#column-widths-and-pins).
 - `data-part="expand-glyph"` on the preset's `aria-hidden` `▸` / `▾` span
   inside each expand button.
 
@@ -1170,39 +1354,49 @@ and the cell padding.
 
 <!-- @generated docs-api:styling/ghost-data-table begin -->
 
-<!-- Source: styling in packages/vue/manifests/ghost-data-table.manifest.json, packages/vue/manifests/ghost-data-table-preset.manifest.json, packages/vue/manifests/ghost-data-table-table.manifest.json, packages/vue/manifests/ghost-data-table-viewport.manifest.json. Run pnpm docs:api:write after they change. -->
+<!-- Source: styling in packages/vue/manifests/ghost-data-table.manifest.json, packages/vue/manifests/ghost-data-table-column-resizer.manifest.json, packages/vue/manifests/ghost-data-table-preset.manifest.json, packages/vue/manifests/ghost-data-table-table.manifest.json, packages/vue/manifests/ghost-data-table-viewport.manifest.json. Run pnpm docs:api:write after they change. -->
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                | Hook                                        | Description                                                                                                                                                                                                                                                                                                                                                                         |
-| ------------------------ | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostDataTablePreset`   | `data-part="header"`                        | Toolbar row above the table (`div.ghost-data-table-header`). Renders when the search field or a toolbar layout slot is shown.                                                                                                                                                                                                                                                       |
-| `GhostDataTablePreset`   | `data-part="toolbar-start"`                 | Wraps the `#toolbarStart` layout slot before the search field.                                                                                                                                                                                                                                                                                                                      |
-| `GhostDataTablePreset`   | `data-part="search"`                        | Wraps the search field, or the `#search` slot, inside the header.                                                                                                                                                                                                                                                                                                                   |
-| `GhostDataTablePreset`   | `data-part="toolbar-end"`                   | Wraps the `#toolbarEnd` layout slot after the search field.                                                                                                                                                                                                                                                                                                                         |
-| `GhostDataTablePreset`   | `data-part="bulk-actions"`                  | Wraps the `#bulkActions` layout slot (`div.ghost-data-table-bulk-actions`) while rows are selected.                                                                                                                                                                                                                                                                                 |
-| `GhostDataTablePreset`   | `data-part="sort-button"`                   | Native button in each sortable header cell. The sort direction is set on its header cell (`aria-sort`, `data-sort`).                                                                                                                                                                                                                                                                |
-| `GhostDataTablePreset`   | `data-part="sort-priority"`                 | Decorative (`aria-hidden`) rank badge inside a sort button while more than one column is sorted with `enableMultiSort`.                                                                                                                                                                                                                                                             |
-| `GhostDataTablePreset`   | `data-part="expand-button"`                 | Native button in each expandable row's leading cell, with `aria-expanded`.                                                                                                                                                                                                                                                                                                          |
-| `GhostDataTablePreset`   | `data-part="expand-glyph"`                  | Default `aria-hidden` ▸ / ▾ mark inside the expand button. Replaced by `expand-indicator` when the `#expandIndicator` layout slot is used.                                                                                                                                                                                                                                          |
-| `GhostDataTablePreset`   | `data-part="expand-indicator"`              | `aria-hidden` wrapper of the `#expandIndicator` layout slot inside the expand button; turns a themed table's painted mark off.                                                                                                                                                                                                                                                      |
-| `GhostDataTablePreset`   | `data-part="sort-descriptions"`             | Visually hidden sort descriptions after the table with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                                        |
-| `GhostDataTablePreset`   | `data-part="sort-status"`                   | Visually hidden polite live region that announces sort changes with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                           |
-| `GhostDataTablePreset`   | `data-part="selection-status"`              | Visually hidden polite live region that announces query-wide selection changes and, with `enableRangeSelection`, how many rows a range changed. Not a styling hook for visible UI.                                                                                                                                                                                                  |
-| `GhostDataTablePreset`   | `data-part="footer"`                        | Wraps the `#footer` layout slot after the table (`div.ghost-data-table-footer`).                                                                                                                                                                                                                                                                                                    |
-| `GhostDataTablePreset`   | `data-column-id` (presence)                 | On each data column's header cell: the column's id, exactly as given. With a fixed table layout, a width set on it applies to the whole column.                                                                                                                                                                                                                                     |
-| `GhostDataTablePreset`   | `data-row-height-mode`: `fixed`, `measured` | On the viewport the preset renders with `virtualization`: its `rowHeightMode`.                                                                                                                                                                                                                                                                                                      |
-| `GhostDataTablePreset`   | `--ghost-data-table-header-height`          | Set on the preset's viewport after mount and kept current: the measured height of the header row. Use it as the block-start scroll padding of a sticky header.                                                                                                                                                                                                                      |
-| `GhostDataTablePreset`   | `--ghost-data-table-row-height`             | Set on the preset's viewport: `virtualization.rowHeight` in pixels.                                                                                                                                                                                                                                                                                                                 |
-| `GhostDataTableTable`    | `data-part="sort-button"`                   | Native button in each sortable header cell. The sort direction is set on its header cell (`aria-sort`, `data-sort`).                                                                                                                                                                                                                                                                |
-| `GhostDataTableTable`    | `data-part="sort-priority"`                 | Decorative (`aria-hidden`) rank badge inside a sort button while more than one column is sorted with `enableMultiSort`.                                                                                                                                                                                                                                                             |
-| `GhostDataTableTable`    | `data-part="sort-descriptions"`             | Visually hidden sort descriptions after the table with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                                        |
-| `GhostDataTableTable`    | `data-part="sort-status"`                   | Visually hidden polite live region that announces sort changes with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                           |
-| `GhostDataTableTable`    | `data-part="selection-status"`              | Visually hidden polite live region that announces query-wide selection changes. Not a styling hook for visible UI.                                                                                                                                                                                                                                                                  |
-| `GhostDataTableTable`    | `data-column-id` (presence)                 | On each data column's header cell: the column's id, exactly as given. With a fixed table layout, a width set on it applies to the whole column.                                                                                                                                                                                                                                     |
-| `GhostDataTableViewport` | `data-part="viewport"`                      | The scroll container (`role="region"`, `tabindex="0"`), also `.ghost-data-table-viewport`. Inline styles are functional only (`position: relative`, `overflow: auto`, `overflow-anchor: none`); the block size is consumer CSS. Mounted data and detail rows inside it carry `data-virtual-index`, their 0-based display position: a styling and measurement hook, not a stable id. |
-| `GhostDataTableViewport` | `data-part="focus-catcher"`                 | Zero-size redirect target after the table for Shift+Tab from the control after it. Keep it the last child; give it no size or focus styles.                                                                                                                                                                                                                                         |
-| `GhostDataTableViewport` | `data-virtual-spacer`: `true`               | On the hidden spacer rows that stand in for unmounted rows. Exclude them from row styles such as zebra striping.                                                                                                                                                                                                                                                                    |
+| Component                     | Hook                                        | Description                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostDataTableColumnResizer` | `data-part="column-resizer"`                | The handle, with class ghost-data-table-column-resizer.                                                                                                                                                                                                                                                                                                                             |
+| `GhostDataTableColumnResizer` | `data-dragging` (presence)                  | During a drag.                                                                                                                                                                                                                                                                                                                                                                      |
+| `GhostDataTableColumnResizer` | `data-disabled` (presence)                  | While the handle is disabled.                                                                                                                                                                                                                                                                                                                                                       |
+| `GhostDataTablePreset`        | `data-part="header"`                        | Toolbar row above the table (`div.ghost-data-table-header`). Renders when the search field or a toolbar layout slot is shown.                                                                                                                                                                                                                                                       |
+| `GhostDataTablePreset`        | `data-part="toolbar-start"`                 | Wraps the `#toolbarStart` layout slot before the search field.                                                                                                                                                                                                                                                                                                                      |
+| `GhostDataTablePreset`        | `data-part="search"`                        | Wraps the search field, or the `#search` slot, inside the header.                                                                                                                                                                                                                                                                                                                   |
+| `GhostDataTablePreset`        | `data-part="toolbar-end"`                   | Wraps the `#toolbarEnd` layout slot after the search field.                                                                                                                                                                                                                                                                                                                         |
+| `GhostDataTablePreset`        | `data-part="bulk-actions"`                  | Wraps the `#bulkActions` layout slot (`div.ghost-data-table-bulk-actions`) while rows are selected.                                                                                                                                                                                                                                                                                 |
+| `GhostDataTablePreset`        | `data-part="sort-button"`                   | Native button in each sortable header cell. The sort direction is set on its header cell (`aria-sort`, `data-sort`).                                                                                                                                                                                                                                                                |
+| `GhostDataTablePreset`        | `data-part="header-control"`                | Holds what #headerControl renders, beside the sort button or the label of a listed column's header cell.                                                                                                                                                                                                                                                                            |
+| `GhostDataTablePreset`        | `data-part="sort-priority"`                 | Decorative (`aria-hidden`) rank badge inside a sort button while more than one column is sorted with `enableMultiSort`.                                                                                                                                                                                                                                                             |
+| `GhostDataTablePreset`        | `data-part="expand-button"`                 | Native button in each expandable row's leading cell, with `aria-expanded`.                                                                                                                                                                                                                                                                                                          |
+| `GhostDataTablePreset`        | `data-part="expand-glyph"`                  | Default `aria-hidden` ▸ / ▾ mark inside the expand button. Replaced by `expand-indicator` when the `#expandIndicator` layout slot is used.                                                                                                                                                                                                                                          |
+| `GhostDataTablePreset`        | `data-part="expand-indicator"`              | `aria-hidden` wrapper of the `#expandIndicator` layout slot inside the expand button; turns a themed table's painted mark off.                                                                                                                                                                                                                                                      |
+| `GhostDataTablePreset`        | `data-part="sort-descriptions"`             | Visually hidden sort descriptions after the table with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                                        |
+| `GhostDataTablePreset`        | `data-part="sort-status"`                   | Visually hidden polite live region that announces sort changes with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                           |
+| `GhostDataTablePreset`        | `data-part="selection-status"`              | Visually hidden polite live region that announces query-wide selection changes and, with `enableRangeSelection`, how many rows a range changed. Not a styling hook for visible UI.                                                                                                                                                                                                  |
+| `GhostDataTablePreset`        | `data-part="footer"`                        | Wraps the `#footer` layout slot after the table (`div.ghost-data-table-footer`).                                                                                                                                                                                                                                                                                                    |
+| `GhostDataTablePreset`        | `data-column-id` (presence)                 | On each data column's header cell: the column's id, exactly as given. With a fixed table layout, a width set on it applies to the whole column.                                                                                                                                                                                                                                     |
+| `GhostDataTablePreset`        | `data-row-height-mode`: `fixed`, `measured` | On the viewport the preset renders with `virtualization`: its `rowHeightMode`.                                                                                                                                                                                                                                                                                                      |
+| `GhostDataTablePreset`        | `data-header-control` (presence)            | On the header cell of each column listed in `headerControls`.                                                                                                                                                                                                                                                                                                                       |
+| `GhostDataTablePreset`        | `data-pinned`: `start`, `end`               | On the header and body cells of a pinned column: the edge at which it stays in view. Absent while pins are switched off because they would cover more than half of the scroll container.                                                                                                                                                                                            |
+| `GhostDataTablePreset`        | `--ghost-data-table-header-height`          | Set on the preset's viewport after mount and kept current: the measured height of the header row. Use it as the block-start scroll padding of a sticky header.                                                                                                                                                                                                                      |
+| `GhostDataTablePreset`        | `--ghost-data-table-row-height`             | Set on the preset's viewport: `virtualization.rowHeight` in pixels.                                                                                                                                                                                                                                                                                                                 |
+| `GhostDataTablePreset`        | `--ghost-data-table-control-column-size`    | Width of the selection and details columns once a column has a width or a pin. 48px by default.                                                                                                                                                                                                                                                                                     |
+| `GhostDataTableTable`         | `data-part="sort-button"`                   | Native button in each sortable header cell. The sort direction is set on its header cell (`aria-sort`, `data-sort`).                                                                                                                                                                                                                                                                |
+| `GhostDataTableTable`         | `data-part="header-control"`                | Holds what #headerControl renders, beside the sort button or the label of a listed column's header cell.                                                                                                                                                                                                                                                                            |
+| `GhostDataTableTable`         | `data-part="sort-priority"`                 | Decorative (`aria-hidden`) rank badge inside a sort button while more than one column is sorted with `enableMultiSort`.                                                                                                                                                                                                                                                             |
+| `GhostDataTableTable`         | `data-part="sort-descriptions"`             | Visually hidden sort descriptions after the table with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                                        |
+| `GhostDataTableTable`         | `data-part="sort-status"`                   | Visually hidden polite live region that announces sort changes with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                           |
+| `GhostDataTableTable`         | `data-part="selection-status"`              | Visually hidden polite live region that announces query-wide selection changes. Not a styling hook for visible UI.                                                                                                                                                                                                                                                                  |
+| `GhostDataTableTable`         | `data-column-id` (presence)                 | On each data column's header cell: the column's id, exactly as given. With a fixed table layout, a width set on it applies to the whole column.                                                                                                                                                                                                                                     |
+| `GhostDataTableTable`         | `data-header-control` (presence)            | On the header cell of each column listed in `headerControls`.                                                                                                                                                                                                                                                                                                                       |
+| `GhostDataTableTable`         | `data-pinned`: `start`, `end`               | On the header and body cells of a pinned column: the edge at which it stays in view. Absent while pins are switched off because they would cover more than half of the scroll container.                                                                                                                                                                                            |
+| `GhostDataTableViewport`      | `data-part="viewport"`                      | The scroll container (`role="region"`, `tabindex="0"`), also `.ghost-data-table-viewport`. Inline styles are functional only (`position: relative`, `overflow: auto`, `overflow-anchor: none`); the block size is consumer CSS. Mounted data and detail rows inside it carry `data-virtual-index`, their 0-based display position: a styling and measurement hook, not a stable id. |
+| `GhostDataTableViewport`      | `data-part="focus-catcher"`                 | Zero-size redirect target after the table for Shift+Tab from the control after it. Keep it the last child; give it no size or focus styles.                                                                                                                                                                                                                                         |
+| `GhostDataTableViewport`      | `data-virtual-spacer`: `true`               | On the hidden spacer rows that stand in for unmounted rows. Exclude them from row styles such as zebra striping.                                                                                                                                                                                                                                                                    |
 
 The components on this page also set `[aria-sort]`, `[aria-expanded]`; you can select on them too.
 
@@ -1301,13 +1495,16 @@ pagination actions:
 | Prop                         | Type                                                                       | Default                                                              | Description                                                                                                                                                                                                                                                                                                                             |
 | ---------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `columns`                    | `readonly DataTableTableColumnRef[]`                                       | —                                                                    | Columns to render, in order, matched to the parent `GhostDataTable` columns by `id` (ids the parent does not have are skipped). Defaults to every parent column. Pass the same array you give `GhostDataTable` to type the `#<columnId>` slots.                                                                                         |
+| `columnWidths`               | `Readonly<Record<string, number>>`                                         | —                                                                    | Width in CSS pixels by column id, padding and border included. From the first entry on, the table has a fixed layout, is as wide as its columns together, and gives a column without an entry 160 pixels. The table never changes this record.                                                                                          |
 | `containHorizontal`          | `boolean`                                                                  | —                                                                    | When true, wraps the table in a scroll container for explicit horizontal overflow. The table itself never receives implicit overflow.                                                                                                                                                                                                   |
 | `emptyHeadingLevel`          | `GhostEmptyStateHeadingLevel`                                              | `3`                                                                  | Heading level of the empty-state title. Match the page outline (axe `heading-order`): one below the nearest heading above the table.                                                                                                                                                                                                    |
 | `emptyTitle`                 | `string`                                                                   | `"No results"`                                                       | Visible title of the `GhostEmptyState` shown when no rows render.                                                                                                                                                                                                                                                                       |
 | `enableRangeSelection`       | `boolean`                                                                  | —                                                                    | Lets people change several rows at once: `Shift`+click or `Shift+Space` on a row checkbox gives every displayed row since the last toggled one the same state. Needs `enableRowSelection` on the root. Rows are not lockable, so a range can include any of them. Say in the page that it works, because nothing in the table shows it. |
 | `expansionHeaderLabel`       | `string`                                                                   | `"Details"`                                                          | Accessible name of the expansion column header (visually hidden text in the `<th>`).                                                                                                                                                                                                                                                    |
+| `headerControls`             | `readonly THeader[]`                                                       | —                                                                    | Ids of the columns whose header shows the `#headerControl` slot, beside the label or sort button. A list that is not empty reserves that name, so a column with the id `headerControl` then has no cell slot. Name the control after the slot's `label`.                                                                                |
 | `layoutSlots`                | `readonly TLayout[]`                                                       | —                                                                    | Opt into the named layout slots on this preset: `toolbarStart`, `toolbarEnd`, `bulkActions`, `footer`, `emptyDescription`, `emptyActions`, and `expandIndicator`. Omit to keep every layout slot name available for cells.                                                                                                              |
 | `messages`                   | `Partial<GhostDataTablePresetMessages>`                                    | —                                                                    | Replaces the text of announcements. Omitted members keep their default.                                                                                                                                                                                                                                                                 |
+| `pinnedColumns`              | `Readonly<Record<string, 'end' \| 'start'>>`                               | —                                                                    | The edge at which a column stays in view, by column id. It does not reorder columns, and it has the same effect on widths as `columnWidths`. While pinned columns would cover more than half of the element that scrolls, none is pinned.                                                                                               |
 | `rowExpansionLabel`          | `((rowId: DataTableRowId) => string)`                                      | <code>"&#96;Show details for $&#123;String(rowId)&#125;&#96;"</code> | Accessible name of a row's expand button.                                                                                                                                                                                                                                                                                               |
 | `rowSelectionLabel`          | `((rowId: DataTableRowId) => string)`                                      | <code>"&#96;Select row $&#123;String(rowId)&#125;&#96;"</code>       | Accessible name of a row's selection checkbox.                                                                                                                                                                                                                                                                                          |
 | `scrollLabel`                | `string`                                                                   | —                                                                    | Accessible name for the horizontal scroll region. When omitted and a {@link GhostTableCaption } is rendered, the scroll region uses `aria-labelledby` on the caption id.                                                                                                                                                                |
@@ -1328,6 +1525,7 @@ pagination actions:
 | `emptyDescription` | —                                                                                                                                                                                                                                                                                                                           | Text under the empty-state title while no rows render. The title stays `emptyTitle`, so the empty row keeps one heading.                                                                                                                                     |
 | `expandIndicator`  | `expanded: boolean`                                                                                                                                                                                                                                                                                                         | Decorative artwork inside each row's expand button, in place of the default glyph. The preset wraps it in an `aria-hidden` `data-part="expand-indicator"` span, so the button keeps its `rowExpansionLabel` name and a themed preset drops its painted mark. |
 | `footer`           | `pageCount: number`, `pagination: DataTablePaginationState`, `rowCount: number`, `setPageIndex: (pageIndex: number) => void`                                                                                                                                                                                                | Content after the table, such as pagination.                                                                                                                                                                                                                 |
+| `headerControl`    | `columnId: NoInfer<THeader>`, `disabled: boolean`, `label: string`                                                                                                                                                                                                                                                          | A control in the header of each column that `headerControls` lists, such as a filter button or `GhostDataTableColumnResizer`.                                                                                                                                |
 | `search`           | `disabled: boolean`, `label: string`, `setValue: (value: string) => void`, `value: string`                                                                                                                                                                                                                                  | Replaces the default search field (for example to debounce input).                                                                                                                                                                                           |
 | `toolbar`          | —                                                                                                                                                                                                                                                                                                                           | Rendered before the search field and the table.                                                                                                                                                                                                              |
 | `toolbarEnd`       | —                                                                                                                                                                                                                                                                                                                           | End of the toolbar row, after the search field.                                                                                                                                                                                                              |
@@ -1352,11 +1550,18 @@ The ref exposes `scrollToRow(rowId, options?)`,
 | Prop                         | Type                                                               | Default                               | Description                                                                                                                                                                                                                                                                                                                     |
 | ---------------------------- | ------------------------------------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `columns`                    | `readonly DataTableTableColumnRef[]`                               | —                                     | Columns to render, in order, matched to the parent `GhostDataTable` columns by `id` (ids the parent does not have are skipped). Defaults to every parent column. Pass the same array you give `GhostDataTable` to type the `#<columnId>` slots.                                                                                 |
+| `columnWidths`               | `Readonly<Record<string, number>>`                                 | —                                     | Width in CSS pixels by column id, padding and border included. From the first entry on, the table has a fixed layout, is as wide as its columns together, and gives a column without an entry 160 pixels. The table never changes this record.                                                                                  |
 | `containHorizontal`          | `boolean`                                                          | —                                     | When true, wraps the table in a scroll container for explicit horizontal overflow. The table itself never receives implicit overflow.                                                                                                                                                                                           |
+| `headerControls`             | `readonly THeader[]`                                               | —                                     | Ids of the columns whose header shows the `#headerControl` slot, beside the label or sort button. A list that is not empty reserves that name, so a column with the id `headerControl` then has no cell slot. Name the control after the slot's `label`.                                                                        |
+| `pinnedColumns`              | `Readonly<Record<string, 'end' \| 'start'>>`                       | —                                     | The edge at which a column stays in view, by column id. It does not reorder columns, and it has the same effect on widths as `columnWidths`. While pinned columns would cover more than half of the element that scrolls, none is pinned.                                                                                       |
 | `scrollLabel`                | `string`                                                           | —                                     | Accessible name for the horizontal scroll region. When omitted and a {@link GhostTableCaption } is rendered, the scroll region uses `aria-labelledby` on the caption id.                                                                                                                                                        |
 | `selectionAnnouncementLabel` | `((context: DataTableSelectionAnnouncementContext) => string)`     | `"defaultSelectionAnnouncementLabel"` | Localized polite announcement after a selection action, while the parent has `enableQuerySelection` (rendered outside the table). The default reads "25 rows selected. All 2,300 matching rows can be selected.", "All 2,300 matching rows selected.", "Selection cleared.", or "Selection cleared because the filter changed." |
 | `sortAnnouncementLabel`      | `((entries: readonly DataTableSortAnnouncementEntry[]) => string)` | `"defaultSortAnnouncementLabel"`      | Localized polite announcement after a user changes the sort, while the parent has `enableMultiSort`. Receives the new sort in priority order.                                                                                                                                                                                   |
 | `sortDescriptionLabel`       | `((context: DataTableSortDescriptionContext) => string)`           | `"defaultSortDescriptionLabel"`       | Localized rank description for each sort button while more than one column is sorted (`aria-describedby`, rendered outside the table).                                                                                                                                                                                          |
+
+| Slot            | Slot props                                                         | Description                                                                                                                   |
+| --------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `headerControl` | `columnId: NoInfer<THeader>`, `disabled: boolean`, `label: string` | A control in the header of each column that `headerControls` lists, such as a filter button or `GhostDataTableColumnResizer`. |
 
 <!-- @generated docs-api:vue/ghost-data-table-table end -->
 
@@ -1401,8 +1606,8 @@ spacer keys.
 - `useGhostDataTableVirtualizer`: row virtualization for a layout built on
   `useGhostDataTable` (see
   [Virtualize a layout without the root](#large-data-sets-standalone)).
-- `useGhostDataTableColumnLayout`: which columns show, and in what order (see
-  [Let users choose columns](#choose-columns)).
+- `useGhostDataTableColumnLayout`: which columns show, in what order, how wide and
+  pinned to which edge (see [Let users choose columns](#choose-columns)).
 - `defineDataTableColumns`: the typed column factory.
 - The five `getDataTable*Props` interaction helpers in the
   [composition table](#full-composition-b).
@@ -1413,7 +1618,7 @@ Prop, slot, and event details for each component are in the
 
 ## Not in phase one
 
-Frozen columns, column resize, and grouping are out of scope.
+Grouping rows and dragging headers to reorder columns are out of scope.
 Row virtualization is opt-in through
 [`GhostDataTableViewport`](#large-data-sets), the preset's `virtualization`
 prop, and `useGhostDataTableVirtualizer`. The table records a [query-wide selection](#select-all-matching)

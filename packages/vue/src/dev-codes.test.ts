@@ -197,6 +197,7 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST069'
       | 'GHOST070'
       | 'GHOST071'
+      | 'GHOST072'
       // Reserved range GHOST077–GHOST086: GhostGantt
       | 'GHOST077'
       | 'GHOST078'
@@ -349,6 +350,9 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST269'
       // Reserved range GHOST270–GHOST270: GhostInteractiveSurface
       | 'GHOST270'
+      // Reserved range GHOST275–GHOST279: GhostCombobox long lists
+      | 'GHOST275'
+      | 'GHOST276'
     >()
   })
 

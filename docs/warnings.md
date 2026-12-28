@@ -590,6 +590,14 @@ useGhostDataTableVirtualizer needs <span v-bind="focusCatcherProps" /> as the la
 
 Related: [./components/data-table.md](./components/data-table.md)
 
+## GHOST072
+
+**Warning:** GhostDataTableColumnResizer outside a column header
+
+The GhostDataTableColumnResizer for column "{columnId}" is not inside an element with data-column-id, so it cannot read the width of any column. Put it in the headerControl slot of GhostDataTableTable or GhostDataTablePreset, or set data-column-id on each header cell of your own table.
+
+Related: [./components/data-table.md#column-widths-and-pins](./components/data-table.md#column-widths-and-pins)
+
 <!-- Reserved range GHOST077–GHOST086: GhostGantt -->
 
 ## GHOST077
@@ -1667,6 +1675,24 @@ Related: [./components/diff.md#themed-use](./components/diff.md#themed-use)
 GhostInteractiveSurface uses the first showcase. Choose only one of holographic, x-ray and deep-space. Accents still apply.
 
 Related: [./components/interactive-surface.md#combining-effects](./components/interactive-surface.md#combining-effects)
+
+<!-- Reserved range GHOST275–GHOST279: GhostCombobox -->
+
+## GHOST275
+
+**Warning:** GhostComboboxVirtualOptions without a scrolling list
+
+GhostComboboxVirtualOptions mounted all {count} options, because no element around it scrolls. Give GhostComboboxContent a limited height and overflow: auto.
+
+Related: [./components/combobox.md#very-long-lists](./components/combobox.md#very-long-lists)
+
+## GHOST276
+
+**Warning:** Duplicate value in a long GhostCombobox list
+
+GhostCombobox has more than one option with the value "{value}". Highlight, position and label belong to one of them. Give every option in the combobox its own value.
+
+Related: [./components/combobox.md#very-long-lists](./components/combobox.md#very-long-lists)
 
 ## Retired codes
 

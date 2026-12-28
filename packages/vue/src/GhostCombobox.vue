@@ -9,6 +9,8 @@ import {
   type ComponentPublicInstance,
 } from 'vue'
 
+import { comboboxRootKey } from './combobox-long-lists'
+import { warnGhostDeprecation } from './dev-codes'
 import {
   ghostComboboxContextKey,
   ghostComboboxFormKey,
@@ -19,7 +21,7 @@ import {
 } from './ghost-combobox'
 import { useNativeFormReset } from './form-reset'
 import { useConfigMessages } from './ghost-config-provider'
-import { useGhostCombobox } from './use-ghost-combobox'
+import { useComboboxRoot } from './use-ghost-combobox'
 import { warnRenderlessRootAttrs } from './renderless-root-attrs'
 
 // GhostCombobox renders no element of its own, only its slot, a live region and
@@ -44,6 +46,7 @@ const props = withDefaults(
     // to true, as GhostSelect does for `multiple`.
     // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
     multiple?: Multiple & boolean
+    /** @deprecated No effect. Use `GhostComboboxVirtualOptions`. */
     virtualized?: boolean
     search?: string | undefined
     defaultSearch?: string
@@ -79,6 +82,23 @@ const props = withDefaults(
   },
 )
 
+if (process.env.NODE_ENV !== 'production') {
+  watch(
+    () => props.virtualized,
+    (virtualized) => {
+      if (!virtualized) return
+      warnGhostDeprecation({
+        api: 'GhostCombobox prop "virtualized"',
+        since: '0.10.0',
+        removal: '1.0.0',
+        migration:
+          'Remove it, because it has no effect. For a very long list, pass the options to GhostComboboxVirtualOptions.',
+      })
+    },
+    { immediate: true },
+  )
+}
+
 const configMessages = useConfigMessages('combobox', () => props.messages)
 
 const emit = defineEmits<{
@@ -91,7 +111,7 @@ const emit = defineEmits<{
 const primaryFormMirror = shallowRef<HTMLInputElement | null>(null)
 const inputElement = shallowRef<HTMLElement | null>(null)
 
-const combobox = useGhostCombobox({
+const combobox = useComboboxRoot({
   multiple: () => props.multiple,
   virtualized: () => props.virtualized,
   modelValue: () => props.modelValue,
@@ -303,6 +323,7 @@ provide(
   ghostComboboxFormKey,
   computed(() => props.form),
 )
+provide(comboboxRootKey, combobox)
 provide(ghostComboboxContextKey, {
   multiple: combobox.multiple,
   virtualized: combobox.virtualized,
@@ -365,6 +386,8 @@ provide(ghostComboboxContextKey, {
   optionCount: combobox.optionCount,
   getOptionText: combobox.getOptionText,
   getOptionId: combobox.getOptionId,
+  getOptionPosition: (value) =>
+    combobox.longLists.value?.getOptionPosition(value),
   activeOptionValue: combobox.activeOptionValue,
   activeDescendantId: combobox.activeDescendantId,
   moveActive: combobox.moveActive,
