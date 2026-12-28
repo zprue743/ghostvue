@@ -111,7 +111,9 @@ an element inside it and draws a glow along its edge with
 `defineTheme({ interactivity: 'none' | 'subtle' | 'expressive' })` maps onto
 `interactive.spotlight.size` and `interactive.spotlight.opacity`. The
 default is **subtle** (`10rem` / `0.28`). **expressive** enlarges the glow
-(`20rem` / `0.75`). Calm and mono use subtle. Vibrant uses expressive.
+(`20rem` / `0.32`). Calm and mono use subtle. Vibrant uses expressive.
+Default and muted text keep at least 4.5:1 over either glow, on every
+elevation. If you raise the opacity yourself, check that contrast.
 `defineTheme` also picks the solid button glows for its palette.
 
 **none** sets `--ghost-interactive-spotlight-opacity` to zero, hiding every

@@ -114,7 +114,7 @@ describe('defineTheme', () => {
       expressive.tokens.find(
         (token) => token.name === 'interactive.spotlight.opacity',
       )?.value.light,
-    ).toBe('0.75')
+    ).toBe('0.32')
   })
 
   it('assigns flagship interactivity recipes', () => {
@@ -136,7 +136,7 @@ describe('defineTheme', () => {
       vibrant.tokens.find(
         (token) => token.name === 'interactive.spotlight.opacity',
       )?.value.light,
-    ).toBe('0.75')
+    ).toBe('0.32')
   })
 
   it('auto-adjusts action fills so a light brand seed still meets AA', () => {

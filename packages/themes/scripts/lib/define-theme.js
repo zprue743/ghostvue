@@ -677,7 +677,9 @@ function applyInteractivityFlavor(tree, flavor) {
     return
   }
   setTokenValue(tree, 'interactive.spotlight.size', '20rem')
-  setTokenValue(tree, 'interactive.spotlight.opacity', 0.75)
+  // Expressive is stronger through its size. A higher opacity takes muted text
+  // below 4.5:1 on the lightest dark surface (elevation 5) of some palettes.
+  setTokenValue(tree, 'interactive.spotlight.opacity', 0.32)
 }
 
 function applyElevationFlavor(tree, flavor) {
