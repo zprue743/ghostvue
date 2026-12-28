@@ -43,12 +43,21 @@ async function reschedule(
 }
 
 test.describe('Weekly series example @component:GhostScheduler', () => {
-  async function openSeries(page: Page, playgroundUrl: string) {
+  async function openSeries(
+    page: Page,
+    playgroundUrl: string,
+    view: 'Agenda' | 'Timeline' = 'Agenda',
+  ) {
     const preview = await waitForExamplePreview(
       page,
       playgroundUrl,
       'scheduler/weekly-series',
     )
+    // It starts on the timeline, at the first morning of the week.
+    await expect(row(preview, 'sync-1')).toBeInViewport({ ratio: 1 })
+    if (view === 'Agenda') {
+      await preview.getByRole('button', { name: 'Agenda' }).click()
+    }
     const question = page.getByRole('dialog', { name: 'Move Weekly sync' })
     const next = preview.getByRole('button', { name: 'Next week' })
     /* The Weekly sync's times in week `week` of the series, as text. */
@@ -168,8 +177,11 @@ test.describe('Weekly series example @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    const { preview, question } = await openSeries(page, playgroundUrl)
-    await preview.getByRole('button', { name: 'Timeline' }).click()
+    const { preview, question } = await openSeries(
+      page,
+      playgroundUrl,
+      'Timeline',
+    )
     const target = row(preview, 'sync-1')
     await target.scrollIntoViewIfNeeded()
     const before = await target.boundingBox()

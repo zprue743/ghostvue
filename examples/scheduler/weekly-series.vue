@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, useTemplateRef } from 'vue'
+import { computed, onMounted, shallowRef, useTemplateRef } from 'vue'
 
 import {
   GhostButton,
@@ -17,6 +17,7 @@ import {
   parseZonedDateTime,
   toZoned,
   type SchedulerEvent,
+  type SchedulerExposed,
   type SchedulerInterval,
   type SchedulerOutcome,
   type SchedulerRequest,
@@ -246,7 +247,14 @@ const dayFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 })
 
-const view = shallowRef<SchedulerView>('agenda')
+const view = shallowRef<SchedulerView>('timeline')
+
+// The timeline of a week starts at midnight, so go to the first morning.
+const scheduler = useTemplateRef<SchedulerExposed>('scheduler')
+onMounted(() => {
+  scheduler.value?.scrollToTime(range.value.start.set({ hour: 8 }))
+})
+
 // Both dialogs teleport here, inside the theme scope.
 const portalHost = useTemplateRef<HTMLElement>('portalHost')
 </script>
@@ -271,11 +279,11 @@ const portalHost = useTemplateRef<HTMLElement>('portalHost')
         >
       </div>
       <GhostSegmentedControl v-model="view" aria-label="View" size="sm">
-        <GhostSegmentedControlItem value="agenda"
-          >Agenda</GhostSegmentedControlItem
-        >
         <GhostSegmentedControlItem value="timeline"
           >Timeline</GhostSegmentedControlItem
+        >
+        <GhostSegmentedControlItem value="agenda"
+          >Agenda</GhostSegmentedControlItem
         >
       </GhostSegmentedControl>
     </div>
@@ -283,6 +291,7 @@ const portalHost = useTemplateRef<HTMLElement>('portalHost')
       Week of {{ dayFormat.format(monday.toDate('UTC')) }}
     </p>
     <GhostScheduler
+      ref="scheduler"
       aria-label="Appointments of the week"
       :events="events"
       :time-zone="zone"
