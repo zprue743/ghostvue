@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. The link tap amendment was approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by zprue743, after a separate review; recorded in PR #1033: https://github.com/zprue743/ghostvue/pull/1033. Implemented. The closing focus amendment was approved on 2026-12-25 under the delegation of 0.8.0 pull request decisions by zprue743; recorded in PR #1047: https://github.com/zprue743/ghostvue/pull/1047. Implemented. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long cards amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
+  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. The link tap amendment was approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by zprue743, after a separate review; recorded in PR #1033: https://github.com/zprue743/ghostvue/pull/1033. Implemented. The closing focus amendment was approved on 2026-12-25 under the delegation of 0.8.0 pull request decisions by zprue743; recorded in PR #1047: https://github.com/zprue743/ghostvue/pull/1047. Implemented. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long cards amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Implemented in PR #1326: https://github.com/zprue743/ghostvue/pull/1326.'
 manifests:
   - packages/vue/manifests/ghost-hover-card.manifest.json
   - packages/vue/manifests/ghost-hover-card-trigger.manifest.json
@@ -60,7 +60,7 @@ unresolvedQuestions: []
 > **Approved on 2026-12-26 for 0.9.0, implemented:** a root `disabled` that turns off only
 > the card. See [Additions for 0.9.0](#additions-0-9-0).
 
-> **Amendment (approved 2026-12-27, not implemented):** a card taller than its room
+> **Amendment (approved 2026-12-27, implemented):** a card taller than its room
 > can be scrolled, also with the keyboard. See the
 > [Long cards amendment](#long-cards-amendment).
 
@@ -241,6 +241,9 @@ Component hosts such as `:as="GhostLink"` own their semantics and get no
 | `Tab`       | Last stop in `GhostHoverCardContent`                             | Moves focus to the stop after the trigger. The card closes after `closeDelay`.                |
 | `Shift+Tab` | First stop in `GhostHoverCardContent`                            | Moves focus to the trigger. The card stays open.                                              |
 | `Tab`       | Trigger while the card is closed, still opening, or has no stops | Browser default. A card with no stops closes after `closeDelay` once the trigger loses focus. |
+
+A card that scrolls is a stop itself, before its controls (see
+[Long cards amendment](#long-cards-amendment)).
 
 Opening on hover does **not** move focus. Opening on focus follows delay timing
 without auto-moving focus into the card.
@@ -799,7 +802,7 @@ About 0.1 kB for the root. Minor Changeset for both packages. Arrows are
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. Not implemented yet.
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Implemented in [PR #1326](https://github.com/zprue743/ghostvue/pull/1326).
 
 A hover card has the popover's problem: with large text or a small window, the
 part outside the window cannot be reached. It gets the contract of the popover's
@@ -823,7 +826,10 @@ These points differ or need saying:
 
 **Cost.** About 0.7 kB for `GhostHoverCardContent` (13.35 kB today, limit
 13.80 kB), estimated from the popover prototype, since both parts share the code.
-The limit has to be raised.
+The limit has to be raised. The build measured 14.30 kB, because the popover
+already had the code that scrolls a control into view and the hover card did not.
+`GhostCitation` contains a hover card and grows with it, from 17.61 kB to 18.56 kB,
+and the themed one from 17.72 kB to 18.66 kB. Both limits have to be raised too.
 
 **Tests.** The popover's table applies, without focus on open. In addition, in the browser
 (`@cross-browser`): `Tab` into a long card without controls, `End` shows its last
