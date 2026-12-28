@@ -220,6 +220,18 @@ export interface GhostComboChartProps<
         observation: GhostComboChartMeasuredObservation<TBar, TLine, TPoint>,
       ) => boolean)
   /**
+   * The address of a value. In the values table it is then a link, with the
+   * name of its button. Called for activatable values only, while the table is
+   * rendered; `undefined` or an empty string keeps the button. A link emits no
+   * `activate`, and is a Tab stop. The plot does not change.
+   * @default undefined
+   */
+  getValueHref?:
+    | ((
+        observation: GhostComboChartMeasuredObservation<TBar, TLine, TPoint>,
+      ) => string | undefined)
+    | undefined
+  /**
    * The value whose records the application is showing. Marks its cell and
    * table button with `aria-current="true"` and `data-opened`. Unknown refs
    * are ignored.

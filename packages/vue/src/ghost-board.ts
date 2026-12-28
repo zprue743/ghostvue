@@ -3,6 +3,8 @@ import type {
   BoardCardId,
   BoardColumn,
   BoardColumnId,
+  BoardLane,
+  BoardLaneId,
   BoardMoveOutcome,
   BoardMoveRequest,
   BoardPlacement,
@@ -23,6 +25,8 @@ export type {
   BoardCardId,
   BoardColumn,
   BoardColumnId,
+  BoardLane,
+  BoardLaneId,
   BoardMoveOutcome,
   BoardMoveRequest,
   BoardPlacement,
@@ -34,11 +38,15 @@ export interface BoardPlacementContext<TCard extends BoardCard = BoardCard> {
   readonly card: TCard
   /** The destination column the user has just selected, or the card's own column on open. */
   readonly toColumn: BoardColumn
+  /** With lanes: the lane the user has just selected, or the card's own lane on open. */
+  readonly toLane?: BoardLane
 }
 
 /** A destination to preselect when an app action opens Move to…. */
 export interface BoardMoveInitial {
   readonly toColumnId: BoardColumnId
+  /** Omit to keep the card's lane. */
+  readonly toLaneId?: BoardLaneId
   /** Omit to use `suggestPlacement` for that column, then its fallback. */
   readonly placement?: BoardPlacement
 }
@@ -66,7 +74,17 @@ export interface BoardCardSlotProps<TCard extends BoardCard = BoardCard> {
 export interface BoardColumnSlotProps {
   /** The app's column record, unchanged. */
   readonly column: BoardColumn
-  /** Number of cards supplied for the column. */
+  /** Number of cards supplied for the column, or for the column in `lane`. */
+  readonly count: number
+  /** The app's lane record, unchanged. Present when `lanes` is supplied. */
+  readonly lane?: BoardLane
+}
+
+/** Props of the `laneHeading` slot. */
+export interface BoardLaneSlotProps {
+  /** The app's lane record, unchanged. */
+  readonly lane: BoardLane
+  /** Cards in the lane. */
   readonly count: number
 }
 
@@ -78,16 +96,24 @@ export interface BoardColumnSlotProps {
 export interface BoardMessages {
   /** Visible text of a column's toggle. "Cards" */
   columnToggle: string
-  /** Visually hidden text after `columnToggle`, so the name is "Cards in To do". */
-  columnToggleContext: (column: BoardColumn) => string
+  /**
+   * Visually hidden text after `columnToggle`, so the name is "Cards in To do",
+   * or "Cards in To do in Team A" with lanes.
+   */
+  columnToggleContext: (column: BoardColumn, lane?: BoardLane) => string
   /** Visible text of each card's action. "Move to…" */
   moveButton: string
   /** Visually hidden text after `moveButton`, so the name is "Move to… Fix login". */
   moveButtonContext: (card: BoardCard) => string
   /** Dialog title. "Move Fix login" */
   dialogTitle: (card: BoardCard) => string
-  /** Dialog description. "Currently in To do, 2 of 3." */
+  /**
+   * Dialog description. "Currently in To do, 2 of 3.", or "Currently in To do
+   * in Team A, 2 of 2." with lanes.
+   */
   currentPosition: (position: BoardPosition) => string
+  /** Label of the lane field. "Lane" */
+  laneField: string
   /** Label of the Column field. "Column" */
   columnField: string
   /** Label of the Position field. "Position" */
@@ -104,17 +130,34 @@ export interface BoardMessages {
   cancel: string
   /** Secondary button while a request is outstanding. "Close" */
   close: string
-  /** Visible pending text on the card and in the dialog. "Moving to Done…" */
-  pending: (toColumn: BoardColumn) => string
+  /**
+   * Visible pending text on the card and in the dialog. "Moving to Done…", or
+   * "Moving to Done in Team B…" with lanes.
+   */
+  pending: (toColumn: BoardColumn, toLane?: BoardLane) => string
+  /** Error of the lane field. "Choose a lane." */
+  chooseLane: string
   /** Column field error on Move with no column. "Choose a column." */
   chooseColumn: string
   /** Position field error on Move with no position. "Choose a position." */
   choosePosition: string
-  /** "Update docs is no longer in To do. Choose a new position." */
-  anchorLeft: (anchorTitle: string, column: BoardColumn) => string
+  /**
+   * "Update docs is no longer in To do. Choose a new position.", or "… in To do
+   * in Team A. …" with lanes.
+   */
+  anchorLeft: (
+    anchorTitle: string,
+    column: BoardColumn,
+    lane?: BoardLane,
+  ) => string
+  /** "Team B is no longer shown. Choose a lane." */
+  laneLeft: (laneTitle: string) => string
   /** "Sprint 12 is no longer shown. Choose a column." */
   columnLeft: (columnTitle: string) => string
-  /** Acceptance. "Fix login moved to Done, 1 of 1." */
+  /**
+   * Acceptance. "Fix login moved to Done, 1 of 1.", or "Fix login moved to Done
+   * in Team B, 1 of 1." with lanes.
+   */
   moved: (card: BoardCard, position: BoardPosition) => string
   /** Acceptance when the card is no longer supplied. "Fix login moved. It is no longer shown." */
   movedOutOfView: (title: string) => string
@@ -126,7 +169,10 @@ export interface BoardMessages {
   moveCanceled: string
   /** "Fix login can no longer be moved." */
   noLongerMovable: (title: string) => string
-  /** The card moved by another cause while the dialog was open. "Fix login is now in Done, 1 of 3." */
+  /**
+   * The card moved by another cause while the dialog was open. "Fix login is now
+   * in Done, 1 of 3.", or "… in Done in Team B, 1 of 3." with lanes.
+   */
   movedElsewhere: (card: BoardCard, position: BoardPosition) => string
   /** Default empty-column content. "No cards" */
   emptyColumn: string
@@ -165,6 +211,20 @@ export interface GhostBoardProps<TCard extends BoardCard> {
   columns: readonly BoardColumn[]
   /** App-owned cards. Order within a column is array order. Never sorted, filtered, cloned or mutated. */
   cards: readonly TCard[]
+  /**
+   * App-owned lanes, such as teams. Lane order is array order. Any array, also
+   * an empty one, turns lanes on: each lane shows every column with the cards
+   * that `cardLane` puts in it, moves can change the lane, and each request
+   * carries `fromLaneId` and `toLaneId`, which the application must save.
+   * @default undefined
+   */
+  lanes?: readonly BoardLane[] | undefined
+  /**
+   * The ID of a card's lane. Synchronous and free of side effects. Required
+   * with `lanes`. A card without a known lane is not rendered.
+   * @default undefined
+   */
+  cardLane?: ((card: TCard) => BoardLaneId | undefined) | undefined
   /**
    * Makes the board movable: called once per confirmed, changed move and
    * answered with an outcome or a promise of one. Without it no card offers
@@ -208,7 +268,8 @@ export interface GhostBoardProps<TCard extends BoardCard> {
    */
   defaultCollapsedColumns?: readonly BoardColumnId[] | undefined
   /**
-   * Level of each column heading.
+   * Level of each column heading. With `lanes`, the level of each lane heading;
+   * column headings are then one level deeper, 6 at most.
    * @default 3
    */
   headingLevel?: BoardHeadingLevel
@@ -250,6 +311,8 @@ export interface GhostBoardSlots<TCard extends BoardCard> {
   card?: (props: BoardCardSlotProps<TCard>) => unknown
   /** Column heading content. Must render text; it names the column. Default: the title and count. */
   columnHeading?: (props: BoardColumnSlotProps) => unknown
+  /** Content of the lane's heading. Must render text; it names the lane. Default: `lane.title`. */
+  laneHeading?: (props: BoardLaneSlotProps) => unknown
   /** Content of a column with no cards. Default: `messages.emptyColumn`. */
   columnEmpty?: (props: BoardColumnSlotProps) => unknown
   /**

@@ -658,6 +658,22 @@ Related: [./components/gantt.md](./components/gantt.md)
 
 <!-- Reserved range GHOST087–GHOST096: GhostBoard -->
 
+## GHOST087
+
+**Warning:** GhostBoard lanes without cardLane
+
+GhostBoard has lanes but no cardLane, so it cannot tell which lane a card is in and shows no lanes. Pass card-lane, a function that returns the lane ID of a card.
+
+Related: [./components/board.md](./components/board.md)
+
+## GHOST088
+
+**Warning:** GhostBoard card without a known lane
+
+GhostBoard cardLane returned {lane} for card "{id}", which names no lane in lanes, so the card and others like it are not rendered. Add a lane for such cards, for example "No team".
+
+Related: [./components/board.md](./components/board.md)
+
 <!-- Reserved range GHOST097–GHOST111: GhostScheduler -->
 
 ## GHOST097
@@ -736,7 +752,7 @@ Related: [./components/scheduler.md](./components/scheduler.md)
 
 **Warning:** GhostScheduler requestReschedule failed
 
-GhostScheduler requestReschedule for event "{id}" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.
+GhostScheduler requestReschedule for event "{id}" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' }, { status: 'rejected', message } or { status: 'canceled' }.
 
 Related: [./components/scheduler.md](./components/scheduler.md)
 

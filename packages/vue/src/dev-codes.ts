@@ -587,6 +587,20 @@ export const ghostCodes = {
     relatedDocs: './components/gantt.md',
   },
   // Reserved range GHOST087–GHOST096: GhostBoard
+  GHOST087: {
+    level: 'warn',
+    title: 'GhostBoard lanes without cardLane',
+    message:
+      'GhostBoard has lanes but no cardLane, so it cannot tell which lane a card is in and shows no lanes. Pass card-lane, a function that returns the lane ID of a card.',
+    relatedDocs: './components/board.md',
+  },
+  GHOST088: {
+    level: 'warn',
+    title: 'GhostBoard card without a known lane',
+    message:
+      'GhostBoard cardLane returned {lane} for card "{id}", which names no lane in lanes, so the card and others like it are not rendered. Add a lane for such cards, for example "No team".',
+    relatedDocs: './components/board.md',
+  },
   // Reserved range GHOST097–GHOST111: GhostScheduler
   GHOST097: {
     level: 'warn',
@@ -655,7 +669,7 @@ export const ghostCodes = {
     level: 'warn',
     title: 'GhostScheduler requestReschedule failed',
     message:
-      "GhostScheduler requestReschedule for event \"{id}\" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.",
+      "GhostScheduler requestReschedule for event \"{id}\" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' }, { status: 'rejected', message } or { status: 'canceled' }.",
     relatedDocs: './components/scheduler.md',
   },
   GHOST107: {

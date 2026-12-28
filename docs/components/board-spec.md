@@ -54,7 +54,7 @@ unresolvedQuestions: []
 > **Additions (approved 2026-12-25):** a column footer slot and collapsed
 > columns, both built. See [0.9.0 additions](#board-additions).
 
-> **Additions (approved 2026-12-27 for 0.10.0, not implemented yet):** swimlanes. See
+> **Additions (approved 2026-12-27 for 0.10.0, built):** swimlanes. See
 > [0.10.0 additions](#board-additions-0-10).
 
 ## Purpose and user problems
@@ -103,8 +103,8 @@ each case listed in the user outcome.
   application rejects a move it does not allow.
 - **Column management.** No adding, removing, renaming or reordering
   columns. Columns are app data.
-- **Swimlanes, filters and search.** The application supplies the cards it
-  wants shown. A filtered view is ordinary app data ([Consumer data](#consumer-data)).
+- **Filters and search.** The application supplies the cards it wants shown.
+  Swimlanes were a non-goal here and are now an [addition](#board-additions-0-10-lanes). A filtered view is ordinary app data ([Consumer data](#consumer-data)).
 - **Creating, editing or deleting cards.** These are app actions that the
   application can render inside card content.
 - **Multi-card moves and selection.** One card moves at a time. There is no
@@ -2100,7 +2100,7 @@ an example rather than an API.
 | Reordering columns                           | **Recipe.** `columns` is the application's array. Two buttons in the `columnFooter` slot change it and `announce()` says the result. [Focus continuity](#board-focus) keeps the pressed button focused, so the first and last columns use `aria-disabled`, not `disabled`. In the heading the buttons would become part of the column's name. Dragging a column is not now: it needs a second kind of drag. |
 | Moving a card with a key, without the dialog | **Recipe.** The application listens for its own shortcut, finds the card through `data-card-id`, changes its records as it would for `requestMove`, and calls `announce()`. The board still takes no keys of its own ([B4](#board-decisions)).                                                                                                                                                              |
 | Moving several cards at once                 | **Recipe** with checkboxes in the `card` slot and the application's own action, which changes its records once. A selection model and a request for several cards are not now, because each card can be accepted or rejected on its own.                                                                                                                                                                    |
-| Swimlanes                                    | **Not now.** Lanes change the column and list semantics, the drop target and the request, which would need a lane. A filter, or one board for each group, covers small cases.                                                                                                                                                                                                                               |
+| Swimlanes                                    | **Not in 0.9.0.** [Added in 0.10.0](#board-additions-0-10). Lanes change the column and list semantics, the drop target and the request, which would need a lane. A filter, or one board for each group, covers small cases.                                                                                                                                                                                |
 | Moving to another board                      | **Not now.** Two boards share no records, request or status element. The application can offer "Move to another board…" in the card and remove the card itself.                                                                                                                                                                                                                                             |
 | Virtualized cards                            | **Not now.** The [supported size](#performance) is 1,000 cards. Dropping before a card needs its box, and a list count needs its items. A long column can load more from its footer.                                                                                                                                                                                                                        |
 | A composable without the component           | **Not now,** as in [B1](#board-decisions). None of the answers above needs one.                                                                                                                                                                                                                                                                                                                             |
@@ -2277,8 +2277,8 @@ collapsed column are planned. None is recorded.
 > [!IMPORTANT]
 > **Approved 2026-12-27** by @zprue743 in
 > [PR #1323](https://github.com/zprue743/ghostvue/pull/1323), with decisions B16 to B18.
-> **Not implemented yet.** Each addition ships as its own change. Until then, the text
-> above describes the component. Where this section differs from the
+> **Implemented** in [PR #1344](https://github.com/zprue743/ghostvue/pull/1344), with the
+> [details](#board-additions-0-10-build) the build added. Where this section differs from the
 > [non-goals](#non-goals), types and [drop target](#board-drop-target), this section applies.
 
 ### Answers {#board-additions-0-10-answers}
@@ -2443,6 +2443,24 @@ prototype was made.
 - An application with its own `moved` or `pending` text keeps it, without the lane, until it reads the new values.
 - **Size.** `GhostBoard` measures 39.2 kB of its 39.5 kB budget. Lanes are estimated at 1.5 to 2.2 kB compressed, 4 to 6%, and
   about 0.2 kB in the recipe. A build that needs more stops and asks.
+
+### Details from the build {#board-additions-0-10-build}
+
+The contract above left these open. Each one follows from it:
+
+- `movedElsewhere` names the lane in its default text through `position.lane`, and `anchorLeft` gets the lane as a third,
+  optional argument: "Refactor auth is no longer in To do in Team B. Choose a new position."
+- Each lane has `data-lane-id`, as a column has `data-column-id`. The Lane field and its list are `lane-field` in
+  `data-board-part` and `lane` in `data-board-list`.
+- If the chosen lane and column leave in one update, both fields are cleared and both say so.
+- If the application turns lanes off while the dialog is open, the Lane field goes away and the other choices stay. If it
+  turns them on, the field starts with the card's own lane.
+- `GHOST087` is the warning for `lanes` without `cardLane`. `GHOST088` is the one for a card without a known lane, once for
+  each missing lane. Two lanes with one ID give `GHOST052`, as columns do, and the first one is shown.
+- `@ghostvue/core/board` checks moves with lanes on a server: `indexBoard` takes the lanes and `cardLane`,
+  `isValidBoardPlacement` and `isUnchangedBoardMove` take a lane ID, and `boardCards` returns the cards of one cell. All of them are optional.
+- In the recipe a collapsed column takes half of the minimum width and does not depend on its text, so that all
+  lanes keep one set of tracks. The narrow layout starts below a board width of 30rem.
 
 ### Decisions for review {#board-additions-0-10-decisions}
 
