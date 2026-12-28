@@ -520,6 +520,94 @@ function compileGlobalFilter<TData>(
     })
 }
 
+/** What a column's filter can offer, from {@link getDataTableFilterChoices}. */
+export interface DataTableFilterChoices {
+  /** Distinct values with their number of rows, in the table's sort order. */
+  values: readonly { value: unknown; count: number }[]
+  /** Rows whose value is `null` or `undefined`. */
+  missing: number
+  /** Smallest and largest finite number. Absent without numbers. */
+  range?: readonly [min: number, max: number]
+}
+
+/** Stands for `-0` in a `Map`, which takes it for `0`. `Object.is` does not. */
+const negativeZero = Symbol('-0')
+
+/**
+ * The values that a filter of one column can offer, with the number of rows
+ * for each. It counts the rows that match the global filter and the filters of
+ * every other column, but not the column's own filter, which would hide every
+ * choice except the picked one.
+ *
+ * Two values are the same when `Object.is` says so, and two dates when their
+ * time is the same. Text is in the order of the machine's language, as in a
+ * table that sorts in the browser. An unknown column, or one without an
+ * accessor, has no values.
+ */
+export function getDataTableFilterChoices<TData>(
+  data: readonly TData[],
+  columns: readonly DataTableDataColumn<TData>[],
+  columnId: string,
+  query: DataTableSelectionQuery,
+): DataTableFilterChoices {
+  const column = columns.find((entry) => entry.id === columnId)
+  if (!column || !hasAccessor(column)) return { values: [], missing: 0 }
+
+  const rows = filterDataTableRows(
+    mapDataTableRows(data, (_, index) => index),
+    columns,
+    {
+      globalFilter: query.globalFilter,
+      columnFilters: query.columnFilters.filter(({ id }) => id !== columnId),
+    },
+  )
+
+  // One row stands for each value, so that the table's own sort, with the
+  // column's `sortFn` and `sortUndefined`, can put the values in order.
+  const firstRows: DataTableRow<TData>[] = []
+  const choices = new Map<DataTableRowId, { value: unknown; count: number }>()
+  const byValue = new Map<unknown, { value: unknown; count: number }>()
+  const byTime = new Map<number, { value: unknown; count: number }>()
+  let missing = 0
+  let min = Infinity
+  let max = -Infinity
+  for (const entry of rows) {
+    const value = getDataTableCellValue(column, entry.row, entry.rowIndex)
+    if (isMissing(value)) {
+      missing += 1
+      continue
+    }
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      min = Math.min(min, value)
+      max = Math.max(max, value)
+    }
+    const isDate = value instanceof Date
+    const key = Object.is(value, -0) ? negativeZero : value
+    const known = isDate ? byTime.get(value.getTime()) : byValue.get(key)
+    if (known) {
+      known.count += 1
+      continue
+    }
+    const choice = { value, count: 1 }
+    if (isDate) byTime.set(value.getTime(), choice)
+    else byValue.set(key, choice)
+    choices.set(entry.rowId, choice)
+    firstRows.push(entry)
+  }
+
+  const sorted = sortDataTableRows(
+    firstRows,
+    [{ ...column, enableSorting: true }],
+    [{ id: columnId, desc: false }],
+    new Intl.Collator().compare,
+  )
+  return {
+    values: sorted.flatMap(({ rowId }) => choices.get(rowId) ?? []),
+    missing,
+    ...(min <= max ? { range: [min, max] as const } : {}),
+  }
+}
+
 /*
  * Default page size is not fixed by the DataTable spec; 10 matches the common
  * table-library default and keeps the DOM small when consumers omit it.

@@ -311,11 +311,36 @@
       }
 
       &
-        > :where(.ghost-table-body)
+        > :where(.ghost-table-body, .ghost-table-foot)
         > :where(.ghost-table-row)
         > :where(.ghost-table-cell, .ghost-table-header-cell) {
         padding-block: var(--_ghost-data-table-block);
         padding-inline: var(--_ghost-data-table-inline);
+      }
+
+      /*
+       * Total row. In a viewport it stays at the bottom while rows scroll below
+       * it, so its cells are never see through. Its line is a shadow there,
+       * because collapsed borders belong to the table and would scroll away.
+       */
+      &
+        > :where(.ghost-table-foot)
+        > :where(.ghost-table-row)
+        > :where(.ghost-table-cell, .ghost-table-header-cell) {
+        z-index: 2;
+        background: var(--_ghost-data-table-bg);
+      }
+
+      &:where(
+          .ghost-data-table-viewport > *,
+          .ghost-data-table-viewport > .ghost-themed-scope > *
+        )
+        > :where(.ghost-table-foot)
+        > :where(.ghost-table-row)
+        > :where(.ghost-table-cell, .ghost-table-header-cell) {
+        border-block: 0;
+        box-shadow: inset 0 var(--ghost-border-hairline-width)
+          var(--ghost-border-strong);
       }
 
       /*
@@ -371,7 +396,7 @@
       }
 
       &
-        > :where(.ghost-table-head, .ghost-table-body)
+        > :where(.ghost-table-head, .ghost-table-body, .ghost-table-foot)
         > :where(.ghost-table-row)
         > :where([data-pinned]) {
         z-index: 1;
@@ -394,6 +419,10 @@
           --_ghost-data-table-header-pinned-bg,
           var(--_ghost-data-table-bg)
         );
+      }
+
+      & > :where(.ghost-table-foot) > :where(.ghost-table-row) > [data-pinned] {
+        z-index: 3;
       }
 
       &

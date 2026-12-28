@@ -1,14 +1,17 @@
+import { version as coreVersion } from '../packages/core/package.json'
 import { version as themesVersion } from '../packages/themes/package.json'
 import { version as vueVersion } from '../packages/vue/package.json'
 import type { GhostExampleLayer } from './registry'
 import { exampleSetup, extraPackages, type ExampleSettings } from './setup'
 
 /**
- * Packages from other authors, by the major version that this repository
- * tests the examples with. `tests/integration/example-setup.test.ts` compares
- * them with the root `package.json`.
+ * Packages that an example can add: `@ghostvue/core` in the version of the
+ * page, and packages from other authors by the major version that this
+ * repository tests the examples with. `tests/integration/example-setup.test.ts`
+ * compares those with the root `package.json`.
  */
 const versions = {
+  '@ghostvue/core': coreVersion,
   '@formkit/core': '^2.10.0',
   '@formkit/vue': '^2.10.0',
   '@internationalized/date': '^3.12.0',

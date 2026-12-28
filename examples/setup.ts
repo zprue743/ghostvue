@@ -7,6 +7,7 @@ import type { GhostExampleLayer } from './registry'
  * `tests/integration/example-setup.test.ts` compares it with the files.
  */
 export const extraPackages: Readonly<Record<string, readonly string[]>> = {
+  'data-table/header-filter-choices': ['@ghostvue/core'],
   'form/formkit': ['@formkit/core', '@formkit/vue'],
   'form/vee-validate': ['vee-validate'],
   'gantt/working-days': ['@internationalized/date'],

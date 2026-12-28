@@ -8,6 +8,7 @@
 // Answer the query of a table: wrap the rows, filter, sort, take one page.
 export {
   filterDataTableRows,
+  getDataTableFilterChoices,
   mapDataTableRows,
   resolveDataTablePage,
   sortDataTableRows,
@@ -31,6 +32,7 @@ export type {
   DataTableColumnFilter,
   DataTableColumnSort,
   DataTableDataColumn,
+  DataTableFilterChoices,
   DataTableGetRowId,
   DataTableIdSelection,
   DataTablePage,

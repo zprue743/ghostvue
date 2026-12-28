@@ -26,6 +26,7 @@ import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { useDataTableColumnSizing } from './data-table-column-sizing'
 import {
   DataTableCellContent as CellContent,
+  DataTableFoot as TotalRow,
   DataTableHeaderContent as HeaderContent,
   createDataTableSortActivation,
   renderDataTable,
@@ -109,8 +110,8 @@ const rendered = computed(() => {
         describe: props.sortDescriptionLabel,
       }
     : undefined
-  return table.withBindings((bindings) =>
-    renderDataTable(bindings, ids, () => ({}), sort, 'items'),
+  return table.withBindings((bindings, matchingRows) =>
+    renderDataTable(bindings, ids, () => ({}), sort, 'items', matchingRows),
   )
 })
 
@@ -205,6 +206,7 @@ function renderCell(cell: DataTableRenderedCell): VNodeChild {
         </GhostTableRow>
       </template>
     </GhostTableBody>
+    <TotalRow v-if="rendered.foot" :foot="rendered.foot" :sizing="sizing" />
   </GhostTable>
   <template v-if="table.enableMultiSort()">
     <GhostVisuallyHidden data-part="sort-descriptions">

@@ -48,6 +48,12 @@ export interface DataTableColumnDef<TData> {
   /** Headless render hook; Vue accepts VNodeChild from setup render functions */
   /** Render hook: invoke as `cell(context)` — not a Vue component (`<component :is>`) */
   cell?: (context: DataTableCellContext<TData>) => VNodeChild
+  /**
+   * Content of this column's cell in the total row. `GhostDataTableTable` and
+   * `GhostDataTablePreset` add the row, a `<tfoot>`, when a column that they
+   * show has a `footerCell` and the table shows at least one row.
+   */
+  footerCell?: (context: DataTableFooterCellContext<TData>) => VNodeChild
   enableSorting?: boolean
   enableColumnFilter?: boolean
   /**
@@ -79,6 +85,17 @@ export interface DataTableCellContext<TData> {
   column: DataTableColumnDef<TData>
   /** Runtime value is unknown; use accessorKey for typed access in templates */
   getValue: () => unknown
+}
+
+/** What a column's `footerCell` gets. */
+export interface DataTableFooterCellContext<TData> {
+  /** Definition of the cell's column. */
+  column: DataTableColumnDef<TData>
+  /**
+   * Every row that matches the filters, on all pages. With server data, the
+   * rows in `data`.
+   */
+  rows: readonly DataTableRow<TData>[]
 }
 
 export interface DataTableStateChangePayload {

@@ -193,7 +193,7 @@ const slotProps = useDataTableSlotBindings(table, {
 // Rendering children (GhostDataTableTable, GhostDataTablePreset) read the same bindings as the
 // default slot, so manual and default rendering cannot drift apart.
 provide(ghostDataTableContextKey, {
-  withBindings: (read) => read(slotProps.value),
+  withBindings: (read) => read(slotProps.value, table.getPrePaginationRowModel),
   globalFilter: () => table.globalFilter.value,
   setGlobalFilter: table.setGlobalFilter,
   rowSelectionEnabled: () => table.rowSelectionEnabled.value,

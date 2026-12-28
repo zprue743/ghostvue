@@ -10,6 +10,7 @@ import {
 } from '@ghostvue/core/table'
 import { computed, shallowRef, toValue, watch } from 'vue'
 
+import { getCompareText } from './data-table-compare-text'
 import {
   defaultSelectionAnnouncementLabel,
   filtersMatchSelectionQuery,
@@ -39,15 +40,6 @@ import type {
   UseGhostDataTableServerRequestReturn,
 } from './ghost-data-table'
 import { useControllableState } from './use-controllable-state'
-
-// One shared collator: `localeCompare` without a cached collator re-resolves
-// the locale per comparison, which dominates 10k-row sorts. Default locale
-// matches `String#localeCompare`; SSR and client locales can still differ.
-let compareText: Intl.Collator['compare'] | undefined
-function getCompareText(): Intl.Collator['compare'] {
-  compareText ??= new Intl.Collator().compare
-  return compareText
-}
 
 function sameSorting(
   left: readonly DataTableColumnSort[],

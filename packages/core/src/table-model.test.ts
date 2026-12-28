@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import {
   compareDataTableValues,
   filterDataTableRows,
+  getDataTableFilterChoices,
   mapDataTableRows,
   resolveDataTablePage,
   sortDataTableRows,
@@ -174,6 +175,163 @@ describe('filterDataTableRows', () => {
         globalFilter: null,
       }),
     ).toBe(rows)
+  })
+})
+
+describe('getDataTableFilterChoices', () => {
+  interface Bill {
+    status: string | null
+    region: string
+    total: unknown
+  }
+  const billColumns: DataTableDataColumn<Bill>[] = [
+    {
+      id: 'status',
+      accessorKey: 'status',
+      filterFn: (row, _, value) => row.status === value,
+    },
+    {
+      id: 'region',
+      accessorKey: 'region',
+      filterFn: (row, _, value) => row.region === value,
+    },
+    { id: 'total', accessorKey: 'total' },
+    { id: 'actions' },
+  ]
+  const bill = (status: string | null, region: string): Bill => ({
+    status,
+    region,
+    total: 1,
+  })
+  const bills = [
+    bill('Unpaid', 'South'),
+    bill('Paid', 'North'),
+    bill('Paid', 'South'),
+    bill(null, 'North'),
+    bill('Unpaid', 'East'),
+    bill('Paid', 'North'),
+  ]
+  const none = { columnFilters: [], globalFilter: null }
+  const totals = (
+    values: readonly unknown[],
+    column: Partial<DataTableDataColumn<Bill>> = {},
+  ) =>
+    getDataTableFilterChoices(
+      values.map((total) => ({ status: 'Paid', region: 'North', total })),
+      [{ id: 'total', accessorKey: 'total', ...column }],
+      'total',
+      none,
+    )
+
+  it('leaves out the filter of the column itself and keeps the others', () => {
+    const query = {
+      columnFilters: [
+        { id: 'status', value: 'Paid' },
+        { id: 'region', value: 'North' },
+      ],
+      globalFilter: null,
+    }
+    expect(
+      getDataTableFilterChoices(bills, billColumns, 'status', query),
+    ).toEqual({ values: [{ value: 'Paid', count: 2 }], missing: 1 })
+    expect(
+      getDataTableFilterChoices(bills, billColumns, 'region', query),
+    ).toEqual({
+      values: [
+        { value: 'North', count: 2 },
+        { value: 'South', count: 1 },
+      ],
+      missing: 0,
+    })
+    expect(
+      getDataTableFilterChoices(bills, billColumns, 'status', none),
+    ).toEqual({
+      values: [
+        { value: 'Paid', count: 3 },
+        { value: 'Unpaid', count: 2 },
+      ],
+      missing: 1,
+    })
+  })
+
+  it('follows the global filter', () => {
+    expect(
+      getDataTableFilterChoices(bills, billColumns, 'region', {
+        columnFilters: [],
+        globalFilter: 'unpaid',
+      }).values,
+    ).toEqual([
+      { value: 'East', count: 1 },
+      { value: 'South', count: 1 },
+    ])
+  })
+
+  it('counts missing, NaN and mixed values once, in the order of the table', () => {
+    const early = new Date('2026-01-01')
+    const values = [
+      true,
+      Number.NaN,
+      '15',
+      undefined,
+      10,
+      new Date('2026-02-01'),
+      2n,
+      null,
+      early,
+      Number.NaN,
+      10,
+      '15',
+      new Date(early),
+      new Date(Number.NaN),
+      new Date(Number.NaN),
+      -0,
+      0,
+      Infinity,
+    ]
+    const result = totals(values)
+    expect(result.missing).toBe(2)
+    expect(result.range).toEqual([-0, 10])
+    expect(result.values).toEqual([
+      { value: -0, count: 1 },
+      { value: 0, count: 1 },
+      { value: 2n, count: 1 },
+      { value: 10, count: 2 },
+      { value: Infinity, count: 1 },
+      { value: early, count: 2 },
+      { value: new Date('2026-02-01'), count: 1 },
+      { value: '15', count: 2 },
+      { value: true, count: 1 },
+      { value: Number.NaN, count: 2 },
+      { value: new Date(Number.NaN), count: 2 },
+    ])
+  })
+
+  it('uses the sortFn of a column, also when people cannot sort it', () => {
+    const order = ['Low', 'High']
+    expect(
+      totals(['High', 'Low', 'High'], {
+        enableSorting: false,
+        sortFn: (a, b) =>
+          order.indexOf(String(a.total)) - order.indexOf(String(b.total)),
+      }),
+    ).toEqual({
+      values: [
+        { value: 'Low', count: 1 },
+        { value: 'High', count: 2 },
+      ],
+      missing: 0,
+    })
+  })
+
+  it('has no range without finite numbers and no values without an accessor', () => {
+    expect(totals([Number.NaN, Infinity, '3'])).not.toHaveProperty('range')
+    expect(totals([])).toEqual({ values: [], missing: 0 })
+    for (const id of ['actions', 'unknown']) {
+      expect(getDataTableFilterChoices(bills, billColumns, id, none)).toEqual({
+        values: [],
+        missing: 0,
+      })
+    }
   })
 })
 
