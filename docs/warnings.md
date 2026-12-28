@@ -1694,6 +1694,32 @@ GhostCombobox has more than one option with the value "{value}". Highlight, posi
 
 Related: [./components/combobox.md#very-long-lists](./components/combobox.md#very-long-lists)
 
+<!-- Reserved range GHOST280–GHOST284: GhostTree -->
+
+## GHOST280
+
+**Warning:** GhostTreeVirtualItems without a scrolling tree
+
+GhostTreeVirtualItems mounted all {count} rows, because no element around it scrolls. Give GhostTree, or an element around it, a limited height and overflow: auto.
+
+Related: [./components/tree.md#very-long-trees](./components/tree.md#very-long-trees)
+
+## GHOST281
+
+**Warning:** Duplicate value in GhostTreeVirtualItems
+
+GhostTreeVirtualItems has more than one item with the value "{value}". Only the first one is shown. Give every item in the tree its own value.
+
+Related: [./components/tree.md#very-long-trees](./components/tree.md#very-long-trees)
+
+## GHOST282
+
+**Warning:** Other items beside GhostTreeVirtualItems
+
+GhostTreeVirtualItems is not the only content of its GhostTree. The keys and the Tab stop cannot follow items from two places. Put every item in items, and remove the GhostTreeItem or second GhostTreeVirtualItems beside it.
+
+Related: [./components/tree.md#very-long-trees](./components/tree.md#very-long-trees)
+
 <!-- Reserved range GHOST285–GHOST289: GhostScheduler -->
 
 ## GHOST285

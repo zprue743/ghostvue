@@ -1475,6 +1475,28 @@ export const ghostCodes = {
       'GhostCombobox has more than one option with the value "{value}". Highlight, position and label belong to one of them. Give every option in the combobox its own value.',
     relatedDocs: './components/combobox.md#very-long-lists',
   },
+  // Reserved range GHOST280–GHOST284: GhostTree long lists
+  GHOST280: {
+    level: 'warn',
+    title: 'GhostTreeVirtualItems without a scrolling tree',
+    message:
+      'GhostTreeVirtualItems mounted all {count} rows, because no element around it scrolls. Give GhostTree, or an element around it, a limited height and overflow: auto.',
+    relatedDocs: './components/tree.md#very-long-trees',
+  },
+  GHOST281: {
+    level: 'warn',
+    title: 'Duplicate value in GhostTreeVirtualItems',
+    message:
+      'GhostTreeVirtualItems has more than one item with the value "{value}". Only the first one is shown. Give every item in the tree its own value.',
+    relatedDocs: './components/tree.md#very-long-trees',
+  },
+  GHOST282: {
+    level: 'warn',
+    title: 'Other items beside GhostTreeVirtualItems',
+    message:
+      'GhostTreeVirtualItems is not the only content of its GhostTree. The keys and the Tab stop cannot follow items from two places. Put every item in items, and remove the GhostTreeItem or second GhostTreeVirtualItems beside it.',
+    relatedDocs: './components/tree.md#very-long-trees',
+  },
   // Reserved range GHOST285–GHOST289: GhostScheduler additions
   GHOST285: {
     level: 'warn',
@@ -1618,6 +1640,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   // Long lists (docs/components/combobox-spec.md#long-lists-amendment). The gap
   // leaves room for components developed at the same time.
   { component: 'GhostCombobox', first: 'GHOST275', last: 'GHOST279' },
+  // Long lists (docs/components/tree-spec.md#long-trees-amendment).
+  { component: 'GhostTree', first: 'GHOST280', last: 'GHOST284' },
   // Resources and all-day events
   // (docs/components/scheduler-spec.md#scheduler-additions-0-10). The gap leaves
   // room for components developed at the same time.
