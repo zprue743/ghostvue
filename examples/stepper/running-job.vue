@@ -23,10 +23,8 @@ const steps = computed(() =>
   })),
 )
 
-// The last step stays current once the job is done.
-const current = computed(
-  () => job[Math.min(finished.value, job.length - 1)]?.value,
-)
+// `null` once the job is done: no step is current any more.
+const current = computed(() => job[finished.value]?.value ?? null)
 
 const status = computed(() =>
   done.value

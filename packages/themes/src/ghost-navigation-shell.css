@@ -132,9 +132,21 @@
     }
   }
 
+  /*
+   * The close button sits at the end of its row. An app's own (`closeAs`) keeps
+   * its own look, so only its place is set here.
+   */
   :where(
     :is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-shell-close,
     .ghost-navigation-shell-close[data-themed]
+  ) {
+    justify-self: end;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-navigation-shell-close:not([data-custom]),
+    .ghost-navigation-shell-close:not([data-custom])[data-themed]
   ) {
     align-items: center;
     appearance: none;
@@ -149,7 +161,6 @@
     font-size: var(--ghost-control-size-md-font);
     font-weight: var(--ghost-action-label-weight);
     justify-content: center;
-    justify-self: end;
     line-height: var(--ghost-action-label-line);
     min-block-size: var(--ghost-control-size-md-min);
     min-inline-size: var(--ghost-control-size-md-min);
@@ -158,8 +169,9 @@
   }
 
   :where(
-    :is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-shell-close:hover,
-    .ghost-navigation-shell-close[data-themed]:hover
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-navigation-shell-close:not([data-custom]):hover,
+    .ghost-navigation-shell-close:not([data-custom])[data-themed]:hover
   ) {
     background-color: color-mix(
       in oklab,
@@ -170,8 +182,8 @@
 
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
-      .ghost-navigation-shell-close:focus-visible,
-    .ghost-navigation-shell-close[data-themed]:focus-visible
+      .ghost-navigation-shell-close:not([data-custom]):focus-visible,
+    .ghost-navigation-shell-close:not([data-custom])[data-themed]:focus-visible
   ) {
     outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
     outline-offset: var(--ghost-focus-ring-offset);
