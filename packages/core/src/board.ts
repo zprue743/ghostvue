@@ -6,6 +6,7 @@
  */
 
 export {
+  boardCards,
   boardPosition,
   currentBoardPlacement,
   indexBoard,
@@ -21,6 +22,9 @@ export type {
   BoardColumnId,
   BoardIndex,
   BoardIndexProblems,
+  BoardLane,
+  BoardLaneId,
+  BoardLanes,
   BoardMoveOutcome,
   BoardMoveRequest,
   BoardPlacement,

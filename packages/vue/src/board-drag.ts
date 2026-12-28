@@ -1,9 +1,11 @@
 import {
+  boardCards,
   isUnchangedBoardMove,
   sameBoardPlacement,
   type BoardCardId,
   type BoardColumnId,
   type BoardIndex,
+  type BoardLaneId,
   type BoardPlacement,
 } from '@ghostvue/core/board'
 import type { PointerDragZone } from './pointer-drag-session'
@@ -21,6 +23,8 @@ export type BoardDragBox = PointerDragZone
 
 export interface BoardDropTarget {
   readonly columnId: BoardColumnId
+  /** The lane under the pointer; `undefined` without lanes. */
+  readonly laneId?: BoardLaneId | undefined
   readonly placement: BoardPlacement
 }
 
@@ -29,6 +33,8 @@ export interface BoardDropInput {
   readonly y: number
   /** The region's visible box; `null` when none of it is on screen. */
   readonly zone: BoardDragBox | null
+  /** The lane that `columns` are in, from `pickLane`. */
+  readonly laneId?: BoardLaneId | undefined
   /** Rendered columns in `columns` order; `null` for a column with no box. */
   readonly columns: readonly {
     readonly id: BoardColumnId
@@ -75,6 +81,28 @@ const isEmpty = (box: BoardDragBox) =>
 /* Distance from `value` to [start, end]; 0 inside. */
 const gap = (value: number, start: number, end: number) =>
   value < start ? start - value : value > end ? value - end : 0
+
+/**
+ * The lane whose vertical extent contains `y`, or else the nearest one (the
+ * first of two that are equally near). `undefined` when no lane has a box.
+ */
+export function pickLane(
+  y: number,
+  lanes: readonly {
+    readonly id: BoardLaneId
+    readonly box: BoardDragBox
+  }[],
+): BoardLaneId | undefined {
+  let best: BoardLaneId | undefined
+  let bestDistance = Infinity
+  for (const { id, box } of lanes) {
+    const distance = gap(y, box.top, box.bottom)
+    if (isEmpty(box) || distance >= bestDistance) continue
+    best = id
+    bestDistance = distance
+  }
+  return best
+}
 
 function pickColumn(input: BoardDropInput): BoardColumnId | undefined {
   let best: BoardColumnId | undefined
@@ -148,7 +176,7 @@ export function resolveDropTarget(
   index: BoardIndex,
   input: BoardDropInput,
 ): BoardDropTarget | null {
-  const { zone, x, y } = input
+  const { zone, x, y, laneId } = input
   if (
     !zone ||
     x < zone.left ||
@@ -160,13 +188,13 @@ export function resolveDropTarget(
   }
   const columnId = pickColumn(input)
   if (columnId === undefined) return null
-  const cardIds = (index.cardsByColumn.get(columnId) ?? []).map(
+  const cardIds = (boardCards(index, columnId, laneId) ?? []).map(
     (card) => card.id,
   )
   const placement = pickPlacement(input, cardIds, input.ordered(columnId))
-  if (isUnchangedBoardMove(index, input.draggedId, columnId, placement))
+  if (isUnchangedBoardMove(index, input.draggedId, columnId, placement, laneId))
     return null
-  return { columnId, placement }
+  return { columnId, laneId, placement }
 }
 
 export function sameDropTarget(
@@ -175,6 +203,8 @@ export function sameDropTarget(
 ): boolean {
   if (!a || !b) return a === b
   return (
-    a.columnId === b.columnId && sameBoardPlacement(a.placement, b.placement)
+    a.columnId === b.columnId &&
+    a.laneId === b.laneId &&
+    sameBoardPlacement(a.placement, b.placement)
   )
 }

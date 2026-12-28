@@ -5,10 +5,14 @@ import {
   isUnchangedBoardMove,
   isValidBoardPlacement,
   type BoardCard,
+  type BoardCardEntry,
   type BoardCardId,
   type BoardColumn,
   type BoardColumnId,
   type BoardIndex,
+  type BoardLane,
+  type BoardLaneId,
+  type BoardLanes,
   type BoardMoveOutcome,
   type BoardMoveRequest,
   type BoardPlacement,
@@ -23,17 +27,20 @@ import {
 } from 'vue'
 
 import {
+  findLane,
   initialColumnId,
   isBoardMoveOutcome,
+  moveRequest,
   placementFromValue,
   positionOptions,
   recoveryTarget,
   resolveBoardMessages,
   resolvePlacement,
+  sameCell,
   type BoardRecoveryTarget,
 } from './board-model'
 import { logGhostCode } from './dev-codes'
-import { useBoardDrag } from './use-board-drag'
+import { laneIdOf, useBoardDrag } from './use-board-drag'
 import type {
   BoardMessages,
   BoardMoveInitial,
@@ -50,27 +57,31 @@ import type {
  * internal in the first delivery (spec B1).
  */
 
-export type BoardField = 'column' | 'position'
+export type BoardField = 'lane' | 'column' | 'position'
 
 export interface BoardDialogState {
   readonly cardId: BoardCardId
   /** Choosing holds an editable draft; Pending shows the requested choice. */
   readonly phase: 'choosing' | 'pending'
+  /** Always `undefined` on a board without lanes. */
+  readonly laneId: BoardLaneId | undefined
   readonly columnId: BoardColumnId | undefined
   readonly placement: BoardPlacement | undefined
   /** Titles remembered when chosen, so a rule can still name what left. */
+  readonly laneTitle: string | undefined
   readonly columnTitle: string | undefined
   readonly anchorTitle: string | undefined
   /** Bumped to re-create a field empty (spec "Cleared fields"). */
+  readonly laneKey: number
   readonly columnKey: number
   readonly positionKey: number
+  readonly laneError: string | undefined
   readonly columnError: string | undefined
   readonly positionError: string | undefined
   /** The rejection reason shown in the dialog's error alert. */
   readonly error: string | undefined
   /** Where the card was when last seen, for `movedElsewhere`. */
-  readonly seenColumnId: BoardColumnId
-  readonly seenIndex: number
+  readonly seen: BoardCardEntry
 }
 
 interface OutstandingRequest<TCard extends BoardCard> {
@@ -79,6 +90,7 @@ interface OutstandingRequest<TCard extends BoardCard> {
   /** The record when the request was made, for out-of-view announcements. */
   readonly card: TCard
   readonly toColumn: BoardColumn
+  readonly toLane: BoardLane | undefined
   /** Where the card was, to warn when an acceptance did not move it. */
   readonly original: BoardPlacement | undefined
 }
@@ -91,6 +103,8 @@ export type BoardFocusTarget =
 export interface BoardControllerOptions<TCard extends BoardCard> {
   columns: () => readonly BoardColumn[]
   cards: () => readonly TCard[]
+  /** `undefined` turns lanes off, also when only one of the two is supplied. */
+  lanes: () => BoardLanes<TCard> | undefined
   requestMove: () =>
     | ((
         request: BoardMoveRequest,
@@ -131,7 +145,7 @@ export function useBoardController<TCard extends BoardCard>(
 ) {
   const messages = computed(() => resolveBoardMessages(options.messages()))
   const index = computed<BoardIndex<TCard>>(() =>
-    indexBoard(options.columns(), options.cards()),
+    indexBoard(options.columns(), options.cards(), options.lanes()),
   )
   const bound = computed(() => options.requestMove() !== undefined)
 
@@ -256,7 +270,10 @@ export function useBoardController<TCard extends BoardCard>(
     return null
   }
 
-  function columnElement(id: BoardColumnId): HTMLElement | null {
+  function columnElement(
+    id: BoardColumnId,
+    laneId: BoardLaneId | undefined,
+  ): HTMLElement | null {
     const root = options.root.value
     if (!root) return null
     for (const element of root.querySelectorAll<HTMLElement>(
@@ -264,6 +281,7 @@ export function useBoardController<TCard extends BoardCard>(
     )) {
       if (
         element.dataset['columnId'] === id &&
+        laneIdOf(element) === laneId &&
         element.closest('[data-ghost-board]') === root
       ) {
         return element
@@ -272,29 +290,25 @@ export function useBoardController<TCard extends BoardCard>(
     return null
   }
 
-  function columnToggle(id: BoardColumnId): HTMLElement | null {
-    return (
-      columnElement(id)?.querySelector<HTMLElement>(
-        ':scope > [data-part="column-toggle"]',
-      ) ?? null
-    )
-  }
-
   /**
    * "Focuses a card" means its Move to… button, or the card element when it has
-   * none. In a collapsed column the toggle stands in for both.
+   * none. In a collapsed column the toggle, in the card's own lane, stands in
+   * for both.
    */
   function resolveTarget(target: BoardFocusTarget | null): HTMLElement | null {
     if (!target) return null
-    const columnId =
-      target.kind === 'region'
-        ? undefined
-        : target.kind === 'column'
-          ? target.id
-          : index.value.entryById.get(target.id)?.column.id
+    if (target.kind === 'region') return options.region.value
+    const entry = index.value.entryById.get(target.id)
+    const column =
+      target.kind === 'column'
+        ? columnElement(target.id, target.laneId)
+        : entry && columnElement(entry.column.id, entry.lane?.id)
+    const columnId = column?.dataset['columnId']
     const toggle =
       columnId !== undefined && isCollapsed(columnId)
-        ? columnToggle(columnId)
+        ? column?.querySelector<HTMLElement>(
+            ':scope > [data-part="column-toggle"]',
+          )
         : null
     if (toggle) return toggle
     switch (target.kind) {
@@ -305,9 +319,7 @@ export function useBoardController<TCard extends BoardCard>(
       case 'card-element':
         return cardElement(target.id)
       case 'column':
-        return columnElement(target.id) ?? options.region.value
-      case 'region':
-        return options.region.value
+        return column ?? options.region.value
     }
   }
 
@@ -329,13 +341,20 @@ export function useBoardController<TCard extends BoardCard>(
     })
   }
 
-  function suggestionFor(card: TCard, columnId: BoardColumnId): BoardPlacement {
+  function suggestionFor(
+    card: TCard,
+    columnId: BoardColumnId,
+    laneId: BoardLaneId | undefined,
+  ): BoardPlacement {
     const idx = index.value
-    const column = idx.columnById.get(columnId)
+    const toColumn = idx.columnById.get(columnId)
+    const toLane = findLane(idx, laneId)
     const suggest = options.suggestPlacement()
     const suggestion =
-      suggest && column ? suggest({ card, toColumn: column }) : undefined
-    return resolvePlacement(idx, card.id, columnId, suggestion)
+      suggest && toColumn
+        ? suggest({ card, toColumn, ...(toLane && { toLane }) })
+        : undefined
+    return resolvePlacement(idx, card.id, columnId, suggestion, laneId)
   }
 
   function anchorTitleOf(
@@ -354,12 +373,13 @@ export function useBoardController<TCard extends BoardCard>(
     returnTarget = { kind: 'card', id }
     const base = {
       cardId: id,
+      laneKey: 0,
       columnKey: 0,
       positionKey: 0,
+      laneError: undefined,
       columnError: undefined,
       positionError: undefined,
-      seenColumnId: entry.column.id,
-      seenIndex: entry.index,
+      seen: entry,
     }
     // A drag is canceled silently first, only when the dialog opens (spec
     // "openMove during a drag"); the dialog opening is the feedback.
@@ -370,24 +390,36 @@ export function useBoardController<TCard extends BoardCard>(
       dialog.value = {
         ...base,
         phase: 'pending',
+        laneId: request.request.toLaneId,
         columnId: request.request.toColumnId,
         placement: request.request.placement,
+        laneTitle: request.toLane?.title,
         columnTitle: request.toColumn.title,
         anchorTitle: anchorTitleOf(request.request.placement),
         error: undefined,
       }
       return true
     }
+    const lane = findLane(idx, initial?.toLaneId) ?? entry.lane
+    const laneId = lane?.id
     const columnId = initialColumnId(idx, id, initial) ?? entry.column.id
     const initialPlacement = initial?.placement
-    const placement = isValidBoardPlacement(idx, id, columnId, initialPlacement)
+    const placement = isValidBoardPlacement(
+      idx,
+      id,
+      columnId,
+      initialPlacement,
+      laneId,
+    )
       ? initialPlacement
-      : suggestionFor(entry.card, columnId)
+      : suggestionFor(entry.card, columnId, laneId)
     dialog.value = {
       ...base,
       phase: 'choosing',
+      laneId,
       columnId,
       placement,
+      laneTitle: lane?.title,
       columnTitle: idx.columnById.get(columnId)?.title,
       anchorTitle: anchorTitleOf(placement),
       error: lateErrors.value.get(id),
@@ -395,23 +427,29 @@ export function useBoardController<TCard extends BoardCard>(
     return true
   }
 
-  function setColumn(value: string | undefined): void {
+  function setPlace(field: 'lane' | 'column', value: string | undefined): void {
     const state = dialog.value
     if (state?.phase !== 'choosing' || value === undefined) return
-    if (value === state.columnId) return
-    const entry = index.value.entryById.get(state.cardId)
-    if (!entry || !index.value.columnById.has(value)) return
-    // Changing the column replaces the position with that column's suggestion.
-    const placement = suggestionFor(entry.card, value)
-    dialog.value = {
+    if (value === state[`${field}Id`]) return
+    const idx = index.value
+    const entry = idx.entryById.get(state.cardId)
+    const chosen =
+      field === 'lane' ? findLane(idx, value) : idx.columnById.get(value)
+    if (!entry || !chosen) return
+    const next: BoardDialogState = {
       ...state,
-      columnId: value,
-      placement,
-      columnTitle: index.value.columnById.get(value)?.title,
-      anchorTitle: anchorTitleOf(placement),
-      columnError: undefined,
+      [`${field}Id`]: value,
+      [`${field}Title`]: chosen.title,
+      [`${field}Error`]: undefined,
       positionError: undefined,
     }
+    // Changing the place replaces the position with the suggestion for it. A
+    // cleared lane or column leaves none until it is chosen again.
+    const placement =
+      next.columnId === undefined || (idx.lanes && next.laneId === undefined)
+        ? undefined
+        : suggestionFor(entry.card, next.columnId, next.laneId)
+    dialog.value = { ...next, placement, anchorTitle: anchorTitleOf(placement) }
   }
 
   function setPlacement(value: string | undefined): void {
@@ -463,18 +501,26 @@ export function useBoardController<TCard extends BoardCard>(
       queueAnnouncement(messages.value.noLongerMovable(entry.card.title))
       return
     }
-    const { columnId, placement } = state
+    const { laneId, columnId, placement } = state
+    const toLane = findLane(idx, laneId)
+    if (idx.lanes && !toLane) {
+      dialog.value = { ...state, laneError: messages.value.chooseLane }
+      focusField('lane')
+      return
+    }
     if (columnId === undefined || !idx.columnById.has(columnId)) {
       dialog.value = { ...state, columnError: messages.value.chooseColumn }
       focusField('column')
       return
     }
-    if (!isValidBoardPlacement(idx, state.cardId, columnId, placement)) {
+    if (
+      !isValidBoardPlacement(idx, state.cardId, columnId, placement, laneId)
+    ) {
       dialog.value = { ...state, positionError: messages.value.choosePosition }
       focusField('position')
       return
     }
-    if (isUnchangedBoardMove(idx, state.cardId, columnId, placement)) {
+    if (isUnchangedBoardMove(idx, state.cardId, columnId, placement, laneId)) {
       // B7: an unchanged choice closes without a request.
       closeDialog({ kind: 'card', id: state.cardId })
       return
@@ -483,13 +529,8 @@ export function useBoardController<TCard extends BoardCard>(
     const toColumn = idx.columnById.get(columnId)
     if (!requestMove || !toColumn) return
 
-    const request: BoardMoveRequest = {
-      cardId: state.cardId,
-      fromColumnId: entry.column.id,
-      toColumnId: columnId,
-      placement,
-    }
-    issueRequest(entry, request, toColumn, undefined, () => {
+    const request = moveRequest(entry, columnId, laneId, placement)
+    issueRequest(entry, request, toColumn, toLane, undefined, () => {
       dialog.value = {
         ...state,
         phase: 'pending',
@@ -520,6 +561,7 @@ export function useBoardController<TCard extends BoardCard>(
     entry: { readonly card: TCard; readonly column: BoardColumn },
     request: BoardMoveRequest,
     toColumn: BoardColumn,
+    toLane: BoardLane | undefined,
     notice: string | undefined,
     beforeCall?: () => void,
   ): void {
@@ -532,6 +574,7 @@ export function useBoardController<TCard extends BoardCard>(
       request,
       card: entry.card,
       toColumn,
+      toLane,
       original: currentBoardPlacement(index.value, id),
     })
     lateErrors.value = withEntry(lateErrors.value, id, undefined)
@@ -600,6 +643,7 @@ export function useBoardController<TCard extends BoardCard>(
           id,
           request.request.fromColumnId,
           request.original,
+          request.request.fromLaneId,
         )
       ) {
         logGhostCode('GHOST055', { id })
@@ -642,8 +686,7 @@ export function useBoardController<TCard extends BoardCard>(
         ...state,
         phase: 'choosing',
         error: reason,
-        seenColumnId: entry.column.id,
-        seenIndex: entry.index,
+        seen: entry,
       }
       dialog.value = choosing
       // Spec "Accessibility and AT": the rejection reason (polite status)
@@ -680,7 +723,7 @@ export function useBoardController<TCard extends BoardCard>(
   // ---- Record changes -----------------------------------------------------------------
 
   /*
-   * The anchor and column rules (spec "Anchor rule", "Cleared fields"). A
+   * The anchor, column and lane rules (spec "Anchor rule", "Cleared fields"). A
    * field is cleared by re-creating it empty, because GhostSelect cannot
    * return a controlled value to "no selection". Focus moves to the new
    * trigger only when it was in the cleared field.
@@ -689,21 +732,43 @@ export function useBoardController<TCard extends BoardCard>(
     state: BoardDialogState,
     idx: BoardIndex<TCard>,
   ): void {
-    if (state.columnId !== undefined && !idx.columnById.has(state.columnId)) {
-      const hadFocus = focusIsIn('column') || focusIsIn('position')
-      dialog.value = {
-        ...state,
-        columnId: undefined,
+    const lane = findLane(idx, state.laneId)
+    if (state.laneId !== undefined && !idx.lanes) {
+      // The app turned lanes off: the field is gone, so nothing to choose again.
+      applyDraftRules(
+        { ...state, laneId: undefined, laneError: undefined },
+        idx,
+      )
+      return
+    }
+    // One update can remove the lane and the column, so both are checked.
+    let next = state
+    let focus: BoardField | undefined
+    const clear = (field: 'lane' | 'column', error: string) => {
+      if (!focus && (focusIsIn(field) || focusIsIn('position'))) focus = field
+      next = {
+        ...next,
+        [`${field}Id`]: undefined,
+        [`${field}Key`]: next[`${field}Key`] + 1,
+        [`${field}Error`]: error,
         placement: undefined,
         anchorTitle: undefined,
-        columnKey: state.columnKey + 1,
         positionKey: state.positionKey + 1,
-        columnError: messages.value.columnLeft(
-          state.columnTitle ?? state.columnId,
-        ),
         positionError: undefined,
       }
-      if (hadFocus) focusField('column')
+    }
+    if (state.laneId !== undefined && !lane) {
+      clear('lane', messages.value.laneLeft(state.laneTitle ?? state.laneId))
+    }
+    if (state.columnId !== undefined && !idx.columnById.has(state.columnId)) {
+      clear(
+        'column',
+        messages.value.columnLeft(state.columnTitle ?? state.columnId),
+      )
+    }
+    if (next !== state) {
+      dialog.value = next
+      if (focus) focusField(focus)
       return
     }
     const column =
@@ -715,7 +780,13 @@ export function useBoardController<TCard extends BoardCard>(
     if (
       column &&
       anchorId !== undefined &&
-      !isValidBoardPlacement(idx, state.cardId, column.id, state.placement)
+      !isValidBoardPlacement(
+        idx,
+        state.cardId,
+        column.id,
+        state.placement,
+        state.laneId,
+      )
     ) {
       // An anchor that only moved within the column keeps the placement.
       const hadFocus = focusIsIn('position')
@@ -727,27 +798,31 @@ export function useBoardController<TCard extends BoardCard>(
         positionError: messages.value.anchorLeft(
           state.anchorTitle ?? anchorId,
           column,
+          lane,
         ),
       }
       if (hadFocus) focusField('position')
-    } else if (column) {
+    } else {
       // Keep the remembered titles current, so a later rule names what left
       // by its latest title, including titles the app changed in place.
       const anchorTitle = anchorTitleOf(state.placement) ?? state.anchorTitle
+      const laneTitle = lane?.title ?? state.laneTitle
+      const columnTitle = column?.title ?? state.columnTitle
       if (
-        column.title !== state.columnTitle ||
+        laneTitle !== state.laneTitle ||
+        columnTitle !== state.columnTitle ||
         anchorTitle !== state.anchorTitle
       ) {
-        dialog.value = { ...state, columnTitle: column.title, anchorTitle }
+        dialog.value = { ...state, laneTitle, columnTitle, anchorTitle }
       }
     }
   }
 
   /*
-   * `indexBoard` reads only IDs and `columnId`, so a reactive in-place change
+   * `indexBoard` reads only IDs, `columnId` and `cardLane`, so a reactive in-place change
    * to another field the dialog depends on (spec "Change detection") does not
    * recompute the index. Track those fields for the open dialog: the card's
-   * `movable`, and the titles of its selected column and anchor.
+   * `movable`, and the titles of its selected lane, column and anchor.
    */
   const dialogRecordKey = computed(() => {
     const state = dialog.value
@@ -762,7 +837,12 @@ export function useBoardController<TCard extends BoardCard>(
       state.placement?.kind === 'before'
         ? idx.entryById.get(state.placement.cardId)?.card
         : undefined
-    return JSON.stringify([card?.movable, column?.title, anchor?.title])
+    return JSON.stringify([
+      card?.movable,
+      findLane(idx, state.laneId)?.title,
+      column?.title,
+      anchor?.title,
+    ])
   })
 
   watch([index, bound, dialogRecordKey], ([idx], [previous]) => {
@@ -796,19 +876,12 @@ export function useBoardController<TCard extends BoardCard>(
       queueAnnouncement(messages.value.noLongerMovable(entry.card.title))
       return
     }
-    if (
-      entry.column.id !== state.seenColumnId ||
-      entry.index !== state.seenIndex
-    ) {
+    if (!sameCell(entry, state.seen) || entry.index !== state.seen.index) {
       const position = boardPosition(idx, state.cardId)
       if (position) {
         queueAnnouncement(messages.value.movedElsewhere(entry.card, position))
       }
-      dialog.value = {
-        ...state,
-        seenColumnId: entry.column.id,
-        seenIndex: entry.index,
-      }
+      dialog.value = { ...state, seen: entry }
     }
     const latest = dialog.value
     if (latest) applyDraftRules(latest, idx)
@@ -825,18 +898,21 @@ export function useBoardController<TCard extends BoardCard>(
     const state = dialog.value
     if (state?.columnId === undefined) return []
     const text = messages.value
-    return positionOptions(index.value, state.cardId, state.columnId).map(
-      (option) => {
-        const base = option.anchor
-          ? text.beforeOption(option.anchor)
-          : text.endOption
-        return {
-          ...option,
-          label: option.current ? text.currentOption(base) : base,
-          textValue: option.anchor?.title,
-        }
-      },
-    )
+    return positionOptions(
+      index.value,
+      state.cardId,
+      state.columnId,
+      state.laneId,
+    ).map((option) => {
+      const base = option.anchor
+        ? text.beforeOption(option.anchor)
+        : text.endOption
+      return {
+        ...option,
+        label: option.current ? text.currentOption(base) : base,
+        textValue: option.anchor?.title,
+      }
+    })
   })
 
   /*
@@ -851,23 +927,15 @@ export function useBoardController<TCard extends BoardCard>(
       return undefined
     }
     const idx = index.value
-    const { columnId, placement } = state
+    const { laneId, columnId, placement } = state
     if (
       columnId === undefined ||
-      !isValidBoardPlacement(idx, state.cardId, columnId, placement) ||
-      isUnchangedBoardMove(idx, state.cardId, columnId, placement)
+      !isValidBoardPlacement(idx, state.cardId, columnId, placement, laneId) ||
+      isUnchangedBoardMove(idx, state.cardId, columnId, placement, laneId)
     ) {
       return undefined
     }
-    return describe(
-      {
-        cardId: state.cardId,
-        fromColumnId: entry.column.id,
-        toColumnId: columnId,
-        placement,
-      },
-      entry.card,
-    )
+    return describe(moveRequest(entry, columnId, laneId, placement), entry.card)
   })
 
   let lastNotice: string | undefined
@@ -908,13 +976,14 @@ export function useBoardController<TCard extends BoardCard>(
   }
 
   let captured: CapturedFocus | null = null
-  /** Focus in a column but in no card, such as a control in its heading. */
+  /** Focus in a column or lane but in no card, such as a control in its heading. */
   let capturedInColumn: {
     readonly element: HTMLElement
     readonly columnId: BoardColumnId | undefined
+    readonly laneId: BoardLaneId | undefined
     readonly isToggle: boolean
   } | null = null
-  let rects: Map<BoardCardId, { column: string; rect: DOMRect }> | null = null
+  let rects: Map<BoardCardId, DOMRect> | null = null
 
   /*
    * Which cards show a Move to… button. `indexBoard` does not read `movable`,
@@ -934,11 +1003,15 @@ export function useBoardController<TCard extends BoardCard>(
       : '',
   )
 
-  /** A card's place on the board: its column's position and its own. */
+  /** A card's place on the board: its lane's and column's positions and its own. */
   function placeOf(idx: BoardIndex<TCard>, id: BoardCardId): string {
     const entry = idx.entryById.get(id)
     return entry
-      ? `${String(idx.columns.indexOf(entry.column))}/${String(entry.index)}`
+      ? [
+          entry.lane && idx.lanes?.indexOf(entry.lane),
+          idx.columns.indexOf(entry.column),
+          entry.index,
+        ].join('/')
       : ''
   }
 
@@ -990,13 +1063,17 @@ export function useBoardController<TCard extends BoardCard>(
             nested: active.closest('[data-ghost-board]') !== root,
           }
         } else {
-          const column = ownPart(active, '[data-part="column"]')
-          if (column) {
+          const part = ownPart(
+            active,
+            '[data-part="column"], [data-part="lane"]',
+          )
+          if (part) {
             capturedInColumn = {
               element: active,
-              columnId: column.dataset['columnId'],
+              columnId: part.dataset['columnId'],
+              laneId: part.dataset['laneId'] ?? laneIdOf(part),
               isToggle:
-                active.parentElement === column &&
+                active.parentElement === part &&
                 active.dataset['part'] === 'column-toggle',
             }
           }
@@ -1010,11 +1087,7 @@ export function useBoardController<TCard extends BoardCard>(
           '[data-part="card"][data-card-id]',
         )) {
           const id = card.dataset['cardId']
-          const column = card.closest<HTMLElement>('[data-part="column"]')
-            ?.dataset['columnId']
-          if (id !== undefined && column !== undefined) {
-            rects.set(id, { column, rect: card.getBoundingClientRect() })
-          }
+          if (id !== undefined) rects.set(id, card.getBoundingClientRect())
         }
       }
     },
@@ -1030,21 +1103,26 @@ export function useBoardController<TCard extends BoardCard>(
       captured = null
       capturedInColumn = null
       rects = null
-      if (before) animateMoves(before, idx)
+      if (before) animateMoves(before, previous, idx)
       // Reordering columns can move the focused one, which drops focus to the
       // page. Focus that the app moved elsewhere meanwhile stays there.
       const doc = activeDocument()
       if (inColumn && doc?.activeElement === doc?.body) {
-        const { element, columnId, isToggle } = inColumn
+        const { element, columnId, laneId, isToggle } = inColumn
         if (element.isConnected) {
           focusAndReveal(element)
-        } else if (
-          columnId !== undefined &&
-          (isToggle || isCollapsed(columnId))
-        ) {
-          // It was in the hidden part of a column that collapsed, or it was
-          // the toggle and collapsing was turned off or the column is gone.
-          const target = resolveTarget({ kind: 'column', id: columnId })
+        } else {
+          // It was in a lane that is gone, in the hidden part of a column that
+          // collapsed, or it was the toggle and collapsing was turned off or
+          // the column is gone.
+          const laneGone = laneId !== undefined && !findLane(idx, laneId)
+          const target = resolveTarget(
+            laneGone
+              ? { kind: 'region' }
+              : columnId !== undefined && (isToggle || isCollapsed(columnId))
+                ? { kind: 'column', id: columnId, laneId }
+                : null,
+          )
           if (target) focusAndReveal(target)
         }
       }
@@ -1097,13 +1175,12 @@ export function useBoardController<TCard extends BoardCard>(
     animating: (card) => moveCleanups.has(card),
     announce: queueAnnouncement,
     isDisposed,
-    request: (entry, request, toColumn, notice) => {
-      issueRequest(entry, request, toColumn, notice)
-    },
+    request: issueRequest,
   })
 
   function animateMoves(
-    before: ReadonlyMap<BoardCardId, { column: string; rect: DOMRect }>,
+    before: ReadonlyMap<BoardCardId, DOMRect>,
+    previous: BoardIndex<TCard>,
     idx: BoardIndex<TCard>,
   ): void {
     const prefix = options.moveTransition()
@@ -1111,16 +1188,16 @@ export function useBoardController<TCard extends BoardCard>(
     const moveClass = `${prefix}-move`
     const moved: { element: HTMLElement; dx: number; dy: number }[] = []
     for (const [id, entry] of idx.entryById) {
-      const previous = before.get(id)
-      // Only reorders within a column animate; a card that changed column
-      // appears at its destination in the same update.
-      if (previous?.column !== entry.column.id) continue
+      const from = before.get(id)
+      // Only reorders within a column animate; a card that changed column or
+      // lane appears at its destination in the same update.
+      if (!from || !sameCell(previous.entryById.get(id), entry)) continue
       const element = cardElement(id)
       if (!element) continue
       moveCleanups.get(element)?.()
       const now = element.getBoundingClientRect()
-      const dx = previous.rect.left - now.left
-      const dy = previous.rect.top - now.top
+      const dx = from.left - now.left
+      const dy = from.top - now.top
       if (dx !== 0 || dy !== 0) moved.push({ element, dx, dy })
     }
     for (const { element, dx, dy } of moved) {
@@ -1191,7 +1268,7 @@ export function useBoardController<TCard extends BoardCard>(
     dialogStatus,
     fieldFocusRequests,
     openMove,
-    setColumn,
+    setPlace,
     setPlacement,
     confirm,
     dismissDialog,
