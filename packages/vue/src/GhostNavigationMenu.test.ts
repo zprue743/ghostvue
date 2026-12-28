@@ -120,14 +120,15 @@ function point(
   type: string,
   init: PointerEventInit = {},
 ): void {
-  target.dispatchEvent(
-    new PointerEvent(type, {
-      bubbles: !/enter|leave/.test(type),
-      pointerType: 'mouse',
-      movementX: 1,
-      ...init,
-    }),
-  )
+  const event = new PointerEvent(type, {
+    bubbles: !/enter|leave/.test(type),
+    pointerType: 'mouse',
+    movementX: 1,
+    ...init,
+  })
+  // jsdom reads the real clock, not the fake one the menu's timers follow.
+  Object.defineProperty(event, 'timeStamp', { value: Date.now() })
+  target.dispatchEvent(event)
 }
 
 /** The pointer rests on a trigger for `time`. */
