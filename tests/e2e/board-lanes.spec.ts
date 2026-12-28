@@ -451,6 +451,24 @@ test.describe('GhostBoard lanes: structure and layout @component:GhostBoard', ()
     await expectNoAxeViolations(page)
   })
 
+  test('a long lane name wraps and does not widen a column of its lane', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const region = await openLanes(page, playgroundUrl)
+    const title = 'Platform reliability and developer experience for Europe'
+    await hook(page, 'renameLane', 'a', title)
+    await expect(
+      region.getByRole('heading', { level: 2, name: title }),
+    ).toBeVisible()
+    for (const columnId of ['todo', 'doing', 'done']) {
+      const a = await box(cell(region, 'a', columnId))
+      const b = await box(cell(region, 'b', columnId))
+      expect(a.x).toBeCloseTo(b.x, 0)
+      expect(a.width).toBeCloseTo(b.width, 0)
+    }
+  })
+
   test('columns keep their width and stay in line when lanes scroll sideways', async ({
     page,
     playgroundUrl,

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { expect, playgroundTest as test } from './playground'
 
@@ -37,6 +37,8 @@ export interface LongListHost {
   name: string
   /** Opens the page with `count` items and brings the list on screen. */
   open: (page: Page, playgroundUrl: string, count: number) => Promise<void>
+  /** Opens the same page with nothing that scrolls, until the test adds it. */
+  openFlat: (page: Page, playgroundUrl: string, count: number) => Promise<void>
   /** Selector of the scrolling element. */
   viewport: string
   /** Selector of a mounted item, inside `viewport`. */
@@ -64,7 +66,7 @@ export interface LongListHost {
   outside: string
 }
 
-type Selectors = Omit<LongListHost, 'open' | 'name'>
+type Selectors = Omit<LongListHost, 'open' | 'openFlat' | 'name'>
 
 interface VisibleItem {
   key: string
@@ -268,11 +270,21 @@ async function watchActiveItem(
   return () => watcher.evaluate(({ frames, missing }) => ({ frames, missing }))
 }
 
+/**
+ * Moves focus without scrolling. After an ordinary `focus()`, WebKit scrolls to
+ * the element a moment later, which undoes a scroll from code in between.
+ */
+export function focusInPlace(locator: Locator): Promise<void> {
+  return locator.evaluate((element: HTMLElement) => {
+    element.focus({ preventScroll: true })
+  })
+}
+
 /** Brings focus to the active item, or to the element that names it. */
 async function enter(page: Page, host: Selectors): Promise<void> {
-  await page
-    .locator(host.keyTarget ?? `${host.viewport} [tabindex="0"]`)
-    .focus()
+  await focusInPlace(
+    page.locator(host.keyTarget ?? `${host.viewport} [tabindex="0"]`),
+  )
 }
 
 /** Presses a key without moving focus first, as `locator.press` would. */
@@ -327,6 +339,31 @@ export function testLongList(host: LongListHost): void {
       },
     )
   }
+
+  test(
+    title('finds a scrolling element that gets its style after the list'),
+    async ({ page, playgroundUrl }) => {
+      await host.openFlat(page, playgroundUrl, 1000)
+      const items = page.locator(`${host.viewport} ${host.item}`)
+      await expect(items).toHaveCount(
+        await page.evaluate(() => window.longList.count()),
+      )
+      await page.addStyleTag({
+        content: `${host.viewport} { max-block-size: 300px !important; overflow: auto !important; }`,
+      })
+      await enter(page, host)
+      for (const share of [0, 0.5, 1]) {
+        await scrollTo(page, host, share)
+        expectSoundList(await readList(page, host), host)
+      }
+      const before = await readList(page, host)
+      const keys = await getKeys(page)
+      await setKeys(page, keys.slice(10))
+      const after = await readList(page, host)
+      expectSoundList(after, host)
+      expectSamePlace(before, after)
+    },
+  )
 
   test(
     title('keeps the place when items change'),

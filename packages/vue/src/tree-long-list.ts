@@ -299,6 +299,14 @@ export function useTreeLongList(
   }
   let request: FocusRequest | undefined
 
+  /** Scrolls everything around the row, the page too. */
+  function scrollAround(element: HTMLElement | undefined): void {
+    // jsdom has no such method.
+    if (typeof element?.scrollIntoView === 'function') {
+      element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+  }
+
   function focusRow(
     element: HTMLElement,
     { value, options, shows }: FocusRequest,
@@ -306,10 +314,7 @@ export function useTreeLongList(
     element.focus({ ...options, preventScroll: true })
     if (!shows) return
     virtual.reveal(value)
-    // Everything around the list that scrolls. jsdom has no such method.
-    if (typeof element.scrollIntoView === 'function') {
-      element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    }
+    scrollAround(element)
   }
 
   function focus(value: string, options?: FocusOptions): void {
@@ -418,7 +423,13 @@ export function useTreeLongList(
     getRow: (value) => index.value.get(value),
     scrollToItem(value) {
       const isVisible = virtual.indexOf(value) >= 0
-      if (isVisible) virtual.reveal(value)
+      if (isVisible) {
+        virtual.reveal(value)
+        // The page scrolls a tree that does not, once its rows are mounted.
+        void nextTick(() => {
+          if (virtual.mountsAll.value) scrollAround(elements.get(value))
+        })
+      }
       return isVisible
     },
     rowMounted,

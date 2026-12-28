@@ -8,7 +8,7 @@ import {
   shallowReactive,
   type VNodeChild,
 } from 'vue'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type {
   GhostTreeSlotProps,
@@ -594,5 +594,58 @@ describe('GhostTreeVirtualItems warnings', () => {
     expect(
       read().filter((message) => message.includes('GHOST282')),
     ).toHaveLength(1)
+  })
+
+  describe('when nothing around the tree scrolls', () => {
+    // A layout, as far as the part asks for one.
+    beforeEach(() => {
+      vi.useFakeTimers()
+      vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+        768,
+      )
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    })
+
+    it('says so once a stylesheet had time to apply', () => {
+      const read = warnings()
+      mountTree({ tree: { expanded: [] } })
+      vi.advanceTimersByTime(500)
+      expect(read()).toEqual([])
+      vi.advanceTimersByTime(1000)
+      expect(read()).toHaveLength(1)
+      expect(read()[0]).toContain('GHOST280')
+      expect(read()[0]).toContain('all 4 rows')
+    })
+
+    it('stays silent when the tree scrolls a moment later', () => {
+      let resize: () => void = () => undefined
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: () => void) {
+            resize = callback
+          }
+          observe = vi.fn()
+          unobserve = vi.fn()
+          disconnect = vi.fn()
+        },
+      )
+      const read = warnings()
+      const { wrapper } = mountTree()
+      wrapper.get<HTMLElement>('[role="tree"]').element.style.overflowY = 'auto'
+      resize()
+      vi.advanceTimersByTime(5000)
+      expect(read()).toEqual([])
+    })
+
+    it('stays silent when the tree is gone by then', () => {
+      const read = warnings()
+      mountTree().wrapper.unmount()
+      vi.advanceTimersByTime(5000)
+      expect(read()).toEqual([])
+    })
   })
 })

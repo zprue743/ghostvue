@@ -527,7 +527,9 @@
       padding-block-start: var(--ghost-space-gap-md);
     }
 
+    /* A long name wraps. It must not widen the first column of its lane. */
     & > :where([data-part='lane-heading']) {
+      contain: inline-size;
       font-size: var(--ghost-control-size-lg-font);
       font-weight: var(--ghost-type-weight-semibold);
       margin: 0;
