@@ -17,17 +17,39 @@ interface Entry extends GhostTreeVirtualItem {
   readonly size?: string
 }
 
-const areas = ['billing', 'catalog', 'checkout', 'reports', 'support']
-const kinds = ['components', 'fixtures', 'pages', 'tests']
+const areas = [
+  'accounts',
+  'billing',
+  'catalog',
+  'checkout',
+  'inventory',
+  'messages',
+  'orders',
+  'reports',
+  'search',
+  'support',
+]
+const kinds = [
+  'api',
+  'components',
+  'composables',
+  'fixtures',
+  'layouts',
+  'pages',
+  'stores',
+  'styles',
+  'tests',
+  'utils',
+]
 
-// 10,000 generated files stand in for a real project: 500 in each of 20 folders.
+// 10,000 generated files stand in for a real project: 100 in each of 100 folders.
 const entries = areas.map((area): Entry => ({
   value: area,
   label: area,
   children: kinds.map((kind) => ({
     value: `${area}/${kind}`,
     label: kind,
-    children: Array.from({ length: 500 }, (_, index) => {
+    children: Array.from({ length: 100 }, (_, index) => {
       const label = `${area}-${String(index + 1).padStart(3, '0')}.ts`
       return {
         value: `${area}/${kind}/${label}`,
@@ -39,12 +61,11 @@ const entries = areas.map((area): Entry => ({
 }))
 
 const file = ref<string>()
-const open = ref(
-  entries.flatMap(({ value, children }) => [
-    value,
-    ...(children ?? []).map((folder) => folder.value),
-  ]),
-)
+const folders = entries.flatMap(({ value, children }) => [
+  value,
+  ...(children ?? []).map((folder) => folder.value),
+])
+const open = ref(['accounts', 'accounts/api'])
 const fileName = computed(() => file.value?.split('/').at(-1))
 
 const list = useTemplateRef<GhostTreeVirtualItemsExposed>('list')
@@ -61,7 +82,17 @@ async function showFile(path: string) {
 <template>
   <GhostCard class="project">
     <template #header>
-      <h2 class="project__title">Project files</h2>
+      <div class="project__header">
+        <h2 class="project__title">Project files</h2>
+        <GhostButton
+          type="button"
+          variant="ghost"
+          size="sm"
+          @click="open = [...folders]"
+        >
+          Open all folders
+        </GhostButton>
+      </div>
     </template>
 
     <GhostTree
@@ -106,6 +137,13 @@ async function showFile(path: string) {
 .project {
   inline-size: 100%;
   max-inline-size: 24rem;
+}
+
+.project__header {
+  align-items: center;
+  display: flex;
+  gap: var(--ghost-space-gap-sm);
+  justify-content: space-between;
 }
 
 /* Reset the docs prose heading so the card title keeps the card's type scale. */

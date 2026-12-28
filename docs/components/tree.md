@@ -214,8 +214,9 @@ Closing is instant, because there is nothing left to animate.
 
 <GhostExample id="tree/long-list" />
 
-Scroll through 10,000 open files, or press <kbd>End</kbd> to jump to the last one. Select a
-file, scroll away or close its folder, and **Show in tree** brings it back.
+Choose **Open all folders** and scroll through 10,000 files, or focus a row and press
+<kbd>End</kbd> to jump to the last one. Select a file, scroll away or close its folder, and
+**Show in tree** brings it back.
 
 Pass the tree to `GhostTreeVirtualItems` as `items` instead of nesting `GhostTreeItem`. It
 puts only the rows near the visible ones in the page. The [keys](#keyboard), typing to find
