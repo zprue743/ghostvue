@@ -43,6 +43,8 @@ for (const variant of ['', 'mixed']) {
     name: variant ? 'combobox with other options' : 'combobox',
     open: (page, playgroundUrl, count) =>
       openList(page, playgroundUrl, `count=${String(count)}&${variant}`),
+    openFlat: (page, playgroundUrl, count) =>
+      openList(page, playgroundUrl, `count=${String(count)}&flat&${variant}`),
     viewport: content,
     item: '[role="option"]',
     keyAttribute: 'data-value',

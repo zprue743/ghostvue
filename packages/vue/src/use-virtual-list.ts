@@ -20,6 +20,9 @@ import {
 /** Assumed item size until the first items are measured. */
 const INITIAL_SIZE = 32
 
+/** How long a stylesheet may take before a list without a scroller warns. */
+const WARNING_DELAY = 1000
+
 export interface VirtualListOptions {
   /** Stable, unique keys in display order. */
   keys: () => readonly string[]
@@ -58,7 +61,7 @@ export interface VirtualListOptions {
    * that closed around it. The next visible item keeps its place otherwise.
    */
   getStandIn?: (key: string) => string | undefined
-  /** No ancestor scrolls, so every item is mounted. */
+  /** Development only: no ancestor scrolls, so every item stays mounted. */
   onUnscrollable?: () => void
 }
 
@@ -78,6 +81,8 @@ export interface VirtualList {
   readonly start: ShallowRef<HTMLElement | null>
   /** Position of a key in `keys`, or -1. */
   indexOf: (key: string) => number
+  /** Nothing scrolls the list, so every item is mounted. */
+  readonly mountsAll: Readonly<ShallowRef<boolean>>
   /** Hosts report each mounted item, and `null` before it is removed. */
   setElement: (key: string, element: HTMLElement | null) => void
   /** Scrolls the least distance that shows an item. */
@@ -101,13 +106,25 @@ interface Place {
   readonly after: readonly ItemPosition[]
 }
 
-/** The page itself does not count: a list that scrolls with it has no limit. */
-function findScroller(element: HTMLElement): HTMLElement | null {
+/** Without a layout, as in jsdom, nothing scrolls. */
+function hasLayout(): boolean {
+  return document.documentElement.clientHeight > 0
+}
+
+/**
+ * The page itself does not count: a list that scrolls with it has no limit.
+ * `observer` gets every element up to the scroller.
+ */
+function findScroller(
+  element: HTMLElement,
+  observer?: ResizeObserver,
+): HTMLElement | null {
   for (
     let parent = element.parentElement;
-    parent && parent !== document.body;
+    parent && parent !== document.body && hasLayout();
     parent = parent.parentElement
   ) {
+    observer?.observe(parent)
     if (/auto|scroll/.test(getComputedStyle(parent).overflowY)) return parent
   }
   return null
@@ -221,6 +238,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   let scroller: HTMLElement | null = null
   let observer: ResizeObserver | undefined
   let frame: number | undefined
+  let warning: ReturnType<typeof setTimeout> | undefined
   let width = 0
   /** The scroll position this list last saw or set. */
   let scrollTop = 0
@@ -409,6 +427,19 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   function updateInFrame(): void {
     frame ??= requestAnimationFrame(() => {
       frame = undefined
+      // A stylesheet that applies late can make an ancestor scroll, or one
+      // that is closer than the first. A scroller is never given up for one
+      // further away, because it may only stop scrolling for a transition.
+      const next = start.value && findScroller(start.value)
+      if (
+        start.value &&
+        next &&
+        next !== scroller &&
+        (!scroller || scroller.contains(next))
+      ) {
+        detach()
+        attach(start.value)
+      }
       update()
     })
   }
@@ -447,6 +478,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     observer = undefined
     if (frame !== undefined) cancelAnimationFrame(frame)
     frame = undefined
+    clearTimeout(warning)
     place = undefined
     keysChanged = hasStandIn = false
     // Reopened lists measure again: their content or font may have changed.
@@ -458,23 +490,22 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   }
 
   function attach(element: HTMLElement): void {
-    // Without a layout, as in jsdom, nothing scrolls, and tests of an app
-    // should still find every item.
-    const hasLayout = document.documentElement.clientHeight > 0
-    scroller = hasLayout ? findScroller(element) : null
+    if (typeof ResizeObserver === 'function') {
+      observer = new ResizeObserver(updateInFrame)
+    }
+    scroller = findScroller(element, observer)
     if (!scroller) {
+      // Tests of an app, where nothing scrolls, should still find every item.
       mountsAll.value = true
-      if (hasLayout) options.onUnscrollable?.()
+      if (process.env.NODE_ENV !== 'production' && hasLayout()) {
+        warning = setTimeout(() => options.onUnscrollable?.(), WARNING_DELAY)
+      }
       return
     }
     // The place is kept here, by item. The browser must not correct it again.
     scroller.style.overflowAnchor = 'none'
     scroller.addEventListener('scroll', onScroll, { passive: true })
-    if (typeof ResizeObserver === 'function') {
-      observer = new ResizeObserver(updateInFrame)
-      observer.observe(scroller)
-      for (const item of elements.values()) observer.observe(item)
-    }
+    for (const item of elements.values()) observer?.observe(item)
     scrollTop = scroller.scrollTop
     offset.value = readOffset(scroller)
     updateInFrame()
@@ -528,13 +559,14 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   return {
     rows,
     start,
+    mountsAll,
     indexOf,
     setElement(key, element) {
       const previous = elements.get(key)
       if (previous) observer?.unobserve(previous)
       if (element) {
         elements.set(key, element)
-        observer?.observe(element)
+        if (scroller) observer?.observe(element)
         request.value += 1
       } else {
         elements.delete(key)

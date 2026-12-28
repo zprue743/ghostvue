@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 
-import { testLongList } from '../support/long-list-cases'
+import { focusInPlace, testLongList } from '../support/long-list-cases'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
@@ -46,6 +46,8 @@ testLongList({
   name: 'tree',
   open: (page, playgroundUrl, count) =>
     openTree(page, playgroundUrl, `count=${String(count)}`),
+  openFlat: (page, playgroundUrl, count) =>
+    openTree(page, playgroundUrl, `count=${String(count)}&flat`),
   viewport: tree,
   item: '[role="treeitem"]',
   keyAttribute: 'data-ghost-tree-value',
@@ -334,7 +336,7 @@ test('scrollToItem shows a row far away and moves no focus @cross-browser', asyn
   playgroundUrl,
 }) => {
   await openTree(page, playgroundUrl, 'folders&open=big')
-  await item(page, 'small').focus()
+  await focusInPlace(item(page, 'small'))
   const scrollToItem = async (value: string) => {
     const result = await page.evaluate(
       (value) => window.longTree.scrollToItem(value),
@@ -397,4 +399,57 @@ test('without a scrolling element every row is mounted', async ({
   await page.keyboard.press('End')
   await expect(item(page, 'item-300')).toBeFocused()
   await expect(item(page, 'item-300')).toBeInViewport({ ratio: 1 })
+})
+
+test('without a scrolling element scrollToItem scrolls the page @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openTree(page, playgroundUrl, 'count=300&flat')
+  await focusInPlace(item(page, 'item-1'))
+  for (const value of ['item-250', 'item-20']) {
+    const result = await page.evaluate(
+      (value) => window.longTree.scrollToItem(value),
+      value,
+    )
+    expect(result).toBe(true)
+    // Engines snap the scroll position to whole pixels.
+    await expect(item(page, value)).toBeInViewport({ ratio: 0.95 })
+    await expect(item(page, 'item-1')).toBeFocused()
+  }
+
+  // The style that makes the tree scroll arrives after the call.
+  await page.addStyleTag({
+    content: `${tree} { max-block-size: 300px; overflow: auto; }`,
+  })
+  await settle(page)
+  expect(await readVisible(page)).toContain('item-20')
+  await expect(page.getByRole('treeitem')).not.toHaveCount(300)
+})
+
+test('a closer scrolling element takes over @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openTree(page, playgroundUrl, 'count=1000&flat')
+  await page.addStyleTag({
+    content: '.field { block-size: 500px; overflow: auto; }',
+  })
+  await expect(page.getByRole('treeitem')).not.toHaveCount(1000)
+  await page.addStyleTag({
+    content: `${tree} { max-block-size: 300px; overflow: auto; }`,
+  })
+  await settle(page)
+  for (const value of ['item-900', 'item-500']) {
+    await page.evaluate((value) => {
+      window.longTree.scrollToItem(value)
+    }, value)
+    await settle(page)
+    expect(await readVisible(page)).toContain(value)
+  }
+  await page.locator(tree).evaluate((list) => {
+    list.scrollTop = list.scrollHeight
+  })
+  await settle(page)
+  expect((await readVisible(page)).at(-1)).toBe('item-1000')
 })
