@@ -29,11 +29,11 @@ export function useGhostStepper<TStep extends GhostStepperStep>(
   // Uncontrolled with no defaultValue keeps `undefined` locally until the
   // first activation, so the first step of the *current* `steps` is current
   // on every render (steps may arrive after setup).
-  const state = useControllableState<Value | undefined>({
+  const state = useControllableState<Value | null | undefined>({
     prop: () => toValue(options.modelValue),
     defaultValue: options.defaultValue,
     onChange: (next) => {
-      if (next !== undefined) options.onUpdateModelValue?.(next)
+      if (next != null) options.onUpdateModelValue?.(next)
     },
   })
 
@@ -46,8 +46,12 @@ export function useGhostStepper<TStep extends GhostStepperStep>(
     return map
   })
 
-  const requestedValue = computed(
-    (): Value | undefined => state.value ?? readSteps()[0]?.value,
+  // `null` in a status display is a job with no current step. A stepper that
+  // people move through always has one, so there `null` means the first.
+  const requestedValue = computed((): Value | undefined =>
+    state.value === null && toValue(options.navigation) === 'none'
+      ? undefined
+      : (state.value ?? readSteps()[0]?.value),
   )
 
   const currentIndex = computed(() => {
@@ -128,7 +132,7 @@ export function useGhostStepper<TStep extends GhostStepperStep>(
         const steps = readSteps()
         return {
           values: steps.map((step) => step.value),
-          requested: state.value,
+          requested: state.value ?? undefined,
           matched: currentIndex.value !== -1,
         }
       },

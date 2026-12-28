@@ -12,6 +12,14 @@
   },
   "props": [
     {
+      "name": "closeAs",
+      "type": "Component | string",
+      "default": "button",
+      "required": false,
+      "description": "Element or component of the drawer's close button. A component needs\none root that can take focus and passes attributes and listeners on.\nThe themed shell then only places the button.",
+      "deprecated": false
+    },
+    {
       "name": "closeLabel",
       "type": "string",
       "required": false,

@@ -12,7 +12,8 @@
     "members": [
       "GhostTreeItem",
       "GhostTreeTrigger",
-      "GhostTreeGroup"
+      "GhostTreeGroup",
+      "GhostTreeVirtualItems"
     ]
   },
   "typeParameters": [

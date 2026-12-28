@@ -7,6 +7,8 @@
  * Query: `server` stops before mount, `dir=rtl` flips the page, `subtree=rtl`
  * flips the shell alone, `breakpoint` is passed on, `trigger=none` leaves out
  * the menu button, and `default-open` starts uncontrolled with `defaultOpen`.
+ * `close-as=button|wrapper` passes the drawer's close button, and puts the same
+ * button beside the shell to compare with.
  */
 import { ref } from 'vue'
 
@@ -23,11 +25,18 @@ import {
   type GhostNavigationShellBreakpoint,
 } from '@ghostvue/themes'
 
+import PlainCloseButton from './PlainCloseButton.vue'
+
 const params = new URLSearchParams(window.location.search)
 const breakpoint = (params.get('breakpoint') ??
   'md') as GhostNavigationShellBreakpoint
 const hasTrigger = params.get('trigger') !== 'none'
 const subtreeDir = params.get('subtree') === 'rtl' ? 'rtl' : undefined
+
+const closeAs = {
+  button: GhostButton,
+  wrapper: PlainCloseButton,
+}[params.get('close-as') ?? '']
 
 const open = ref(false)
 const state = params.has('default-open')
@@ -46,7 +55,7 @@ const state = params.has('default-open')
     :breakpoint="breakpoint"
     :dir="subtreeDir"
   >
-    <GhostNavigationShellPanel>
+    <GhostNavigationShellPanel v-bind="closeAs ? { closeAs } : {}">
       <ul class="fixture-links">
         <li><a href="#overview" aria-current="page">Overview</a></li>
         <li><a href="#pricing">Pricing</a></li>
@@ -65,6 +74,9 @@ const state = params.has('default-open')
 
     <GhostNavigationShellContent>
       <header>
+        <component :is="closeAs" v-if="closeAs" data-testid="beside-shell">
+          Close
+        </component>
         <GhostNavigationShellTrigger v-if="hasTrigger" :as="GhostButton">
           Menu
         </GhostNavigationShellTrigger>

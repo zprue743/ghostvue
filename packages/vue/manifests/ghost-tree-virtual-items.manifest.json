@@ -1,0 +1,171 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostTreeVirtualItems",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "Rows of a very large tree, given as nested data. Mounts only the rows near the visible ones inside the closest scrolling ancestor, and renders each as a GhostTreeItem with its level and its position among its siblings. Keys, typeahead and the Tab stop cover every row in an open branch. It is the only content of its GhostTree.",
+  "summary": "Rows of a very large tree, from data.",
+  "relations": {
+    "family": "tree",
+    "root": "GhostTree"
+  },
+  "typeParameters": [
+    {
+      "name": "TItem",
+      "constraint": "GhostTreeVirtualItem",
+      "description": "Inferred from `items`."
+    }
+  ],
+  "props": [
+    {
+      "name": "indeterminate",
+      "type": "readonly string[]",
+      "default": "[]",
+      "required": false,
+      "description": "Values of partly checked items. Only has an effect in a `checkable` tree.",
+      "deprecated": false
+    },
+    {
+      "name": "items",
+      "type": "readonly TItem[]",
+      "required": true,
+      "description": "The root items in order. Each has a `value` that is unique in the whole tree and a `label`. `children`, `hasChildren`, `loading` and `disabled` are optional. The array is not changed.",
+      "deprecated": false
+    },
+    {
+      "name": "overscan",
+      "type": "number",
+      "default": 5,
+      "required": false,
+      "description": "Rows mounted past each edge of the visible ones. A whole number of at least 1.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostTreeVirtualItemSlotProps<TItem>",
+      "props": [
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "The item or its tree is disabled."
+        },
+        {
+          "name": "expandable",
+          "type": "boolean",
+          "description": "The item has a group to open."
+        },
+        {
+          "name": "expanded",
+          "type": "boolean",
+          "description": "The item's group is open."
+        },
+        {
+          "name": "focused",
+          "type": "boolean",
+          "description": "The item holds DOM focus."
+        },
+        {
+          "name": "indeterminate",
+          "type": "boolean",
+          "description": "The item is partly checked. Always `false` without `checkable`."
+        },
+        {
+          "name": "item",
+          "type": "GhostTreeSelectItemOf<TItem>",
+          "description": "The item of this row, with the type of your own `items`."
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "description": "1-based depth in the tree."
+        },
+        {
+          "name": "select",
+          "type": "() => void",
+          "description": "Selects the item, as activating it does."
+        },
+        {
+          "name": "selected",
+          "type": "boolean",
+          "description": "The item is selected."
+        },
+        {
+          "name": "toggle",
+          "type": "() => void",
+          "description": "Opens or closes the item's group."
+        }
+      ],
+      "description": "Content of one row, with a GhostTreeTrigger. Its `label` when not set."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "scrollToItem",
+      "kind": "method",
+      "type": "(value: string) => boolean",
+      "description": "Scrolls the least distance that shows the row, without moving focus. Returns `false` if the item is unknown or inside a closed branch."
+    }
+  ],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTree"
+        ],
+        "required": true,
+        "description": "Expanded and selected items, and arrow keys."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST280",
+    "GHOST281",
+    "GHOST282"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "item",
+        "description": "role=\"treeitem\" node of each mounted row, from GhostTreeItem."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-virtual-spacer",
+        "values": [],
+        "description": "On the hidden blocks that stand in for rows that are not mounted. Do not size or space them."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "treeitem",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-level",
+      "aria-posinset",
+      "aria-setsize"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/tree-spec.md",
+    "status": "approved",
+    "evidence": "Direction (Option A) approved by zprue743 in chat on 2026-11-17; recorded in the GHO-105 Linear document and the \"Approval and readiness update - November 17, 2026\" note on GHO-105. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only. zprue743 approved the long trees amendment on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only."
+  }
+}

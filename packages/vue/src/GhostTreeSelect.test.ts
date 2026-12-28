@@ -743,4 +743,19 @@ describe('GhostTreeSelect', () => {
     expect(error).not.toHaveBeenCalled()
     expect(warn).not.toHaveBeenCalled()
   })
+
+  it('publishes the room for the content while open', async () => {
+    const field = mountField()
+    await field.open()
+    const content = field.get('[role="dialog"]')
+    const room = () =>
+      content.style.getPropertyValue('--ghost-tree-select-available-height')
+    await vi.waitFor(() => {
+      expect(room()).toMatch(/px$/)
+    })
+    press('Escape')
+    await settle()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(room()).toBe('')
+  })
 })

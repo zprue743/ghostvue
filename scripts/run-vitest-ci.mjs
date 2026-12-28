@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 import { execPackageManagerSync } from './lib/package-manager.js'
-import {
-  ciBuildCoveredIntegrationTestFiles,
-  heavyIntegrationTestFiles,
-} from './ci-heavy-integration-tests.mjs'
 
 const [mode, ...extraArgs] = process.argv.slice(2)
 
@@ -17,14 +13,13 @@ if (
   )
 }
 
-const excludedFiles =
-  mode === 'unit-exclude'
-    ? [...heavyIntegrationTestFiles, ...ciBuildCoveredIntegrationTestFiles]
-    : ciBuildCoveredIntegrationTestFiles
-const selectionArgs =
-  mode === 'integration-heavy'
-    ? heavyIntegrationTestFiles
-    : excludedFiles.flatMap((file) => ['--exclude', file])
+// Projects from vitest.config.ts. Vitest ignores `--exclude` with projects.
+const selectedProjects = {
+  'integration-heavy': ['heavy'],
+  'unit-exclude': ['dom', 'process'],
+  'build-exclude': ['dom', 'process', 'heavy'],
+}[mode]
+const selectionArgs = selectedProjects.flatMap((name) => ['--project', name])
 
 try {
   execPackageManagerSync(

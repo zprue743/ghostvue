@@ -18,7 +18,7 @@ type PublicProps<C> = C extends abstract new (...args: any) => {
 
 /**
  * Components that render no element of their own (providers and roots that
- * render only their slot, portals, the options of a long list, and the text of
+ * render only their slot, portals, the parts of long lists, and the text of
  * a line). Vue has nowhere to
  * put fallthrough attributes, so their public type does not admit them.
  * GhostCodeLines renders lines without a root for attributes and turns them off
@@ -57,6 +57,7 @@ type Renderless =
   | 'GhostTooltip'
   | 'GhostTooltipProvider'
   | 'GhostTreeSelect'
+  | 'GhostTreeVirtualItems'
 
 /** Native attributes, a listener and a utility attribute from each group. */
 type Required =
@@ -122,6 +123,7 @@ type WithoutInstanceType =
   | 'GhostForm'
   | 'GhostSelectOption'
   | 'GhostTreeSelect'
+  | 'GhostTreeVirtualItems'
 
 type FunctionTyped<M> = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any arity

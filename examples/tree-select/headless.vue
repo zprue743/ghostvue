@@ -60,7 +60,9 @@ const shelf = ref('poetry')
   box-sizing: border-box;
   color: CanvasText;
   inline-size: 18rem;
+  max-block-size: var(--ghost-tree-select-available-height);
   max-inline-size: 100vw;
+  overflow: auto;
   padding: 0.5rem;
 }
 
