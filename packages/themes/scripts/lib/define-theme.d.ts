@@ -9,6 +9,7 @@ export type ElevationFlavor = 'subtle' | 'standard' | 'dramatic'
 export type GradientFlavor = 'none' | 'subtle' | 'aurora'
 export type InteractivityFlavor = 'none' | 'subtle' | 'expressive'
 export type InkFlavor = 'fixed' | 'tinted'
+export type PrintMode = 'mode' | 'light'
 
 /** Tokens that `overrides` can set. */
 export type ThemeOverrideToken =
@@ -74,6 +75,11 @@ export interface DefineThemeInput {
    * Default `'fixed'`.
    */
   ink?: InkFlavor
+  /**
+   * What a page prints. `'mode'` keeps an explicit `data-ghost-mode` in print;
+   * `'light'` prints the light palette whatever mode is set. Default `'mode'`.
+   */
+  print?: PrintMode
   /**
    * Exact colors for named surface, text and border tokens, applied before the
    * contrast checks. Generated text is re-picked to stay readable on them; an

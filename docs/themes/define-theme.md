@@ -120,7 +120,7 @@ template lightness. Defaults: `neutralTint` from the primary hue at library
 neutral chroma; status seeds from `default`; `roundness = 1`;
 `density = 'comfortable'`; `motionIntensity = 1`; `elevation = 'standard'`;
 `gradient = 'subtle'`; `interactivity = 'subtle'`; `ink = 'fixed'`;
-`overrides` unset; `fontFamily` unset (the
+`print = 'mode'`; `overrides` unset; `fontFamily` unset (the
 system UI sans stack); `monoFamily` unset (the system monospace stack).
 
 Invalid names, hues, colors, enums, ranges, overrides, or font family lists **throw**. After the generator
@@ -214,6 +214,26 @@ moves those onto the neutral hue too, at the same lightness. With
 `neutralTint: 'none'` they lose their hue. Use it on its own when the brand has no
 exact text color, or with `overrides` so the tokens you leave out still match.
 The default, `ink: 'fixed'`, generates the same CSS as before.
+
+### Print light, whatever the mode {#print}
+
+A page [prints light](./default.md#print) when no `data-ghost-mode` is set, but
+an explicit `dark` is kept. An app with a mode switch always sets the
+attribute, so its dark pages would print light text on white paper.
+`print: 'light'` prints the light palette, `overrides` included, wherever the
+mode is set: on the theme host, around it or inside it.
+
+```ts
+const acme = defineTheme({ name: 'acme', primary: 200, print: 'light' })
+```
+
+The script takes `--print light`. The default, `print: 'mode'`, generates the
+same CSS as before.
+
+- A nested host of another theme that sets `data-ghost-mode="dark"` itself
+  keeps it, unless that theme is made with the option too.
+- CSS of your own that is written for `[data-ghost-mode='dark']`, such as a
+  dark gradient, still applies in print.
 
 ### Tokens you can override {#override-tokens}
 
