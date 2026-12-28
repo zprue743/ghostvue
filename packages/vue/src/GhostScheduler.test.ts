@@ -7,6 +7,7 @@ import type {
 import {
   parseZonedDateTime,
   Time,
+  toCalendarDate,
   toTimeZone,
   type ZonedDateTime,
 } from '@internationalized/date'
@@ -3103,6 +3104,45 @@ describe('GhostScheduler', () => {
         host.innerHTML = await renderToString(createSSRApp(Page))
         const serverHtml = host.innerHTML
         expect(serverHtml).toContain('data-part="resource"')
+        const warn = vi
+          .spyOn(console, 'warn')
+          .mockImplementation(() => undefined)
+        const client = createSSRApp(Page)
+        client.mount(host)
+        await settle()
+        expect(warn).not.toHaveBeenCalled()
+        expect(host.innerHTML).toBe(serverHtml)
+        client.unmount()
+      },
+    )
+
+    it.each(['timeline', 'days', 'agenda'] as const)(
+      'hydrates the %s with all-day events',
+      async (view) => {
+        const Page = defineComponent({
+          setup: () => () =>
+            h(GhostScheduler, {
+              'aria-label': 'Schedule',
+              events: dayFixture(),
+              range: DAY,
+              timeZone: CHICAGO,
+              view,
+              allDayEvents: [
+                {
+                  id: 'conference',
+                  title: 'Conference',
+                  start: toCalendarDate(DAY.start).subtract({ days: 1 }),
+                  end: toCalendarDate(DAY.start),
+                },
+              ],
+              requestReschedule: () => ({ status: 'accepted' as const }),
+            }),
+        })
+        const host = document.createElement('div')
+        document.body.append(host)
+        host.innerHTML = await renderToString(createSSRApp(Page))
+        const serverHtml = host.innerHTML
+        expect(serverHtml).toContain('data-part="all-day-event"')
         const warn = vi
           .spyOn(console, 'warn')
           .mockImplementation(() => undefined)

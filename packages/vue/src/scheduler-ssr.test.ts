@@ -4,7 +4,7 @@ import type {
   SchedulerEvent,
   SchedulerInterval,
 } from '@ghostvue/core/scheduler'
-import { parseZonedDateTime } from '@internationalized/date'
+import { CalendarDate, parseZonedDateTime } from '@internationalized/date'
 import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -17,7 +17,7 @@ import {
   type ResourceEvent,
 } from '../test-fixtures/scheduler'
 import GhostScheduler from './GhostScheduler.vue'
-import type { SchedulerView } from './ghost-scheduler'
+import type { SchedulerAllDayEvent, SchedulerView } from './ghost-scheduler'
 
 const chicago = (local: string, offset: string) =>
   parseZonedDateTime(`${local}${offset}[America/Chicago]`)
@@ -117,7 +117,11 @@ const fixtures: Record<
   },
 }
 
-function render(name: string, view: SchedulerView = 'timeline') {
+function render(
+  name: string,
+  view: SchedulerView = 'timeline',
+  allDayEvents: SchedulerAllDayEvent[] = [],
+) {
   const fixture = fixtures[name]
   if (!fixture) throw new Error(name)
   return renderToString(
@@ -127,6 +131,7 @@ function render(name: string, view: SchedulerView = 'timeline') {
           h(GhostScheduler, {
             'aria-label': 'Schedule',
             events: fixture.events,
+            allDayEvents,
             range: fixture.range,
             timeZone: 'America/Chicago',
             view,
@@ -262,6 +267,31 @@ describe('GhostScheduler SSR', () => {
       expect(await renderRooms(view)).toBe(losAngeles)
       setHostTimeZone('Pacific/Pago_Pago')
       expect(await renderRooms(view)).toBe(losAngeles)
+    }
+  })
+
+  it('renders all-day events on the server, on the same dates in every runtime time zone', async () => {
+    const renderAllDay = (view: SchedulerView) =>
+      render('week', view, [
+        {
+          id: 'conference',
+          title: 'Conference',
+          start: new CalendarDate(2027, 3, 9),
+          end: new CalendarDate(2027, 3, 11),
+        },
+      ])
+    for (const view of ['timeline', 'days', 'agenda'] as const) {
+      setHostTimeZone('America/Los_Angeles')
+      const losAngeles = await renderAllDay(view)
+      // The agenda has one on each of the three dates.
+      expect(losAngeles.match(/data-part="all-day-event"/g)).toHaveLength(
+        view === 'agenda' ? 3 : 1,
+      )
+      expect(losAngeles).toContain('Tuesday, March 9 to Thursday, March 11')
+      setHostTimeZone('Pacific/Kiritimati')
+      expect(await renderAllDay(view)).toBe(losAngeles)
+      setHostTimeZone('Pacific/Pago_Pago')
+      expect(await renderAllDay(view)).toBe(losAngeles)
     }
   })
 

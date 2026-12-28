@@ -259,6 +259,11 @@ export const defaultSchedulerMessages: SchedulerMessages = {
   shadedInterval: (interval, format, resource) =>
     `${interval.label}, ${inResource(resource)}${format.interval(interval)}`,
   dayHeading: (date) => shortDate(date, 'en-US'),
+  allDayEvents: 'All-day events',
+  allDayDates: ({ start, end }, format) =>
+    [start, ...(end.compare(start) === 0 ? [] : [end])]
+      .map((date) => format.calendarDate(date))
+      .join(' to '),
   emptyDay: 'No appointments',
   rescheduleButton: 'Reschedule',
   rescheduleButtonContext: (event) => event.title,

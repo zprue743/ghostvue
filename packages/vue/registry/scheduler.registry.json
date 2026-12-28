@@ -12,7 +12,7 @@
   "vueBarrel": [
     "export { default as GhostScheduler } from './GhostScheduler.vue'",
     "export { parseZonedDateTime, toZoned } from './calendar-public-date'",
-    "export type {\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerSlots,\n  SchedulerClockChange,\n  SchedulerCreateContext,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventAttrs,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerOverlapPredicate,\n  SchedulerRequest,\n  SchedulerResource,\n  SchedulerResourceId,\n  SchedulerSelectedInterval,\n  SchedulerSelectionMode,\n  SchedulerShadedInterval,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n} from './ghost-scheduler'"
+    "export type {\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerSlots,\n  SchedulerAllDayEvent,\n  SchedulerAllDayEventSlotProps,\n  SchedulerClockChange,\n  SchedulerCreateContext,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventAttrs,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerOverlapPredicate,\n  SchedulerRequest,\n  SchedulerResource,\n  SchedulerResourceId,\n  SchedulerSelectedInterval,\n  SchedulerSelectionMode,\n  SchedulerShadedInterval,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n} from './ghost-scheduler'"
   ],
   "examples": [
     {
@@ -31,6 +31,12 @@
       "id": "scheduler/rooms",
       "title": "Rooms side by side",
       "description": "One column for each room over one time axis. Drag a booking to another room, or choose the room in the editor; the page saves the new room with the times, and refuses a room that is taken or being cleaned.",
+      "layer": "themed"
+    },
+    {
+      "id": "scheduler/all-day-events",
+      "title": "Holidays and other all-day events",
+      "description": "Events with dates and no times: banners over their days in a week, a list above the hours of one day, and the first items of each date in the agenda. The page refuses to move a meeting onto the company holiday.",
       "layer": "themed"
     },
     {

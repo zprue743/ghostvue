@@ -356,6 +356,7 @@ describe('ghost diagnostic codes', () => {
       // Reserved range GHOST285–GHOST289: GhostScheduler additions
       | 'GHOST285'
       | 'GHOST286'
+      | 'GHOST287'
     >()
   })
 

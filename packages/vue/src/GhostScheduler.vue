@@ -81,7 +81,9 @@ import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
  * S2, S9), in the same grid with a column for each day on a shared clock axis
  * (spec S23), or in a compact agenda (headed days of lists in a named region),
  * in one labeled display zone. `resources` divide the timeline into a column
- * for each, on its own axis, and are text in the other views (spec S24). Editable events offer a Reschedule action that
+ * for each, on its own axis, and are text in the other views (spec S24).
+ * `allDayEvents` are a list before the grid, on the day columns banners in
+ * the head, and in the agenda items of their dates (spec S28). Editable events offer a Reschedule action that
  * opens a modal editor; Save calls `requestReschedule` once and the
  * application answers with an outcome (spec S4). Editable timeline events
  * can also be dragged with a pointer or touch; a drop makes the same request
@@ -130,6 +132,7 @@ const props = withDefaults(
     selectionMode: 'single',
     selectedInterval: undefined,
     shadedIntervals: () => [],
+    allDayEvents: () => [],
     startCreate: undefined,
     snapMinutes: 15,
     now: undefined,
@@ -417,6 +420,42 @@ const columns = computed<
     })) ??
     [],
 )
+
+/*
+ * The all-day events that touch a shown date, by start and then in array
+ * order. Dates are compared with dates, so none moves with the display zone,
+ * and one that ends before it starts has no date at all.
+ */
+const allDay = computed(() => {
+  const { days } = layout.value
+  return [...props.allDayEvents]
+    .sort((a, b) => a.start.compare(b.start))
+    .flatMap((event) => {
+      const dates = days.filter(
+        ({ date }) =>
+          date.compare(event.start) >= 0 && date.compare(event.end) <= 0,
+      )
+      const [first] = dates
+      return first ? [{ event, dates, column: days.indexOf(first) }] : []
+    })
+})
+
+const allDayOn = (day: (typeof layout.value.days)[number]) =>
+  allDay.value.filter(({ dates }) => dates.includes(day))
+
+/* The banner of an all-day event: its columns, and where it goes on. */
+function bannerAttrs({ event, dates, column }: (typeof allDay.value)[number]) {
+  const [first] = layout.value.days
+  const last = layout.value.days.at(-1)
+  return {
+    'data-clipped-start': flag(first && event.start.compare(first.date) < 0),
+    'data-clipped-end': flag(last && event.end.compare(last.date) > 0),
+    style: {
+      '--ghost-scheduler-column': String(column),
+      '--ghost-scheduler-column-span': String(dates.length),
+    },
+  }
+}
 
 const columnsStyle = computed(() =>
   columns.value.length > 0
@@ -872,6 +911,17 @@ if (process.env.NODE_ENV !== 'production') {
     { immediate: true },
   )
   watch(
+    () => props.allDayEvents.filter(({ start, end }) => end.compare(start) < 0),
+    (inverted) => {
+      for (const { id } of inverted) {
+        warnOnce(`all-day:${id}`, () => {
+          logGhostCode('GHOST287', { id })
+        })
+      }
+    },
+    { immediate: true },
+  )
+  watch(
     () => props.resources !== undefined && !props.eventResource,
     (ignored) => {
       if (!ignored) return
@@ -999,6 +1049,21 @@ defineExpose<SchedulerExposed>({
         }}
       </li>
     </ul>
+    <ul
+      v-if="currentView === 'timeline' && allDay.length > 0"
+      role="list"
+      :aria-label="text.allDayEvents"
+      data-part="all-day-list"
+    >
+      <li v-for="{ event } in allDay" :key="event.id" data-part="all-day-event">
+        <span data-part="title"
+          ><slot name="allDayEvent" :event="event">{{
+            event.title
+          }}</slot></span
+        >{{ ' '
+        }}<span data-part="time">{{ text.allDayDates(event, format) }}</span>
+      </li>
+    </ul>
     <div
       v-if="columns.length > 0"
       ref="head"
@@ -1018,6 +1083,30 @@ defineExpose<SchedulerExposed>({
       >
         {{ heading }}
       </div>
+      <!-- Not in the grid, which can hold only rows. The place of a banner
+           shows its dates, so their text is for a screen reader. -->
+      <ul
+        v-if="currentView === 'days' && allDay.length > 0"
+        role="list"
+        :aria-label="text.allDayEvents"
+        data-part="all-day-list"
+      >
+        <li
+          v-for="item in allDay"
+          :key="item.event.id"
+          v-bind="bannerAttrs(item)"
+          data-part="all-day-event"
+        >
+          <span data-part="title"
+            ><slot name="allDayEvent" :event="item.event">{{
+              item.event.title
+            }}</slot></span
+          >{{ ' '
+          }}<span data-part="time" :style="visuallyHiddenStyle">{{
+            text.allDayDates(item.event, format)
+          }}</span>
+        </li>
+      </ul>
     </div>
     <div
       v-if="currentView !== 'agenda'"
@@ -1269,7 +1358,24 @@ defineExpose<SchedulerExposed>({
             data-part="day-heading"
             >{{ format.calendarDate(day.date) }}</component
           >
-          <ul v-if="day.entries.length > 0" data-part="day-events">
+          <ul
+            v-if="day.entries.length + allDayOn(day).length > 0"
+            data-part="day-events"
+          >
+            <li
+              v-for="{ event } in allDayOn(day)"
+              :key="event.id"
+              data-part="all-day-event"
+            >
+              <span data-part="title"
+                ><slot name="allDayEvent" :event="event">{{
+                  event.title
+                }}</slot></span
+              >{{ ' '
+              }}<span data-part="time">{{
+                text.allDayDates(event, format)
+              }}</span>
+            </li>
             <li
               v-for="entry in day.entries"
               :key="entry.id"

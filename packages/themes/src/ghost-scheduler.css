@@ -102,6 +102,7 @@
         [data-part='axis'] > [data-part='clock-change'],
         [data-part='event'] > [data-part='title'],
         [data-part='time'] > span,
+        [data-part='all-day-event'] > span,
         [data-part='resource'],
         [data-part='overlaps'],
         [data-part='item'] > [data-part='title'],
@@ -421,7 +422,11 @@
       cursor: ns-resize;
     }
 
-    & :where([data-event-id]) > :where([data-part='event']) {
+    &
+      :where(
+        [data-event-id] > [data-part='event'],
+        [data-part='all-day-event']
+      ) {
       align-content: flex-start;
       background-color: var(--_ghost-scheduler-event-fill);
       block-size: 100%;
@@ -725,13 +730,13 @@
     /*
      * Only a timeline with columns has a head before it.
      *
-     * The head and the timeline are containers of one width, so a column has
-     * one size and place in each. Both always have a vertical scroll bar, not
-     * seen in the head: with `scrollbar-gutter`, Chromium starts a box without
-     * a bar off by its width in RTL. `cqi` is resolved where the size is used,
-     * never inside an event, which is a container itself.
+     * Both have one width, so a column has one size and place in each. Both
+     * always have a vertical scroll bar, not seen in the head: with
+     * `scrollbar-gutter`, Chromium starts a box without a bar off by its width
+     * in RTL. `cqi` is resolved where the size is used, never inside an event,
+     * which is a container itself.
      */
-    & > :where([data-part='head'], [data-part='head'] + *) {
+    & > :where([data-part='head'] + *) {
       --_ghost-scheduler-column-size: max(
         var(--ghost-scheduler-column-min-size, 8rem),
         (100cqi - var(--_ghost-scheduler-gutter)) /
@@ -747,10 +752,15 @@
       border-block-end: none;
       border-start-end-radius: var(--ghost-radius-md);
       border-start-start-radius: var(--ghost-radius-md);
-      container-type: inline-size;
-      display: flex;
+      display: grid;
+      grid-template-columns: var(--_ghost-scheduler-gutter) repeat(
+          var(--ghost-scheduler-columns),
+          minmax(var(--ghost-scheduler-column-min-size, 8rem), 1fr)
+        );
       margin-block-end: calc(var(--ghost-space-gap-xs) * -1);
       overflow: hidden scroll;
+      /* What gets focus stops beside the hour labels, not below them. */
+      scroll-padding-inline-start: var(--_ghost-scheduler-gutter);
       scrollbar-color: transparent transparent;
     }
 
@@ -758,7 +768,6 @@
       border-start-end-radius: 0;
       border-start-start-radius: 0;
       overflow: auto scroll;
-      /* A row that gets focus stops beside the hour labels, not below them. */
       scroll-padding-inline-start: var(--_ghost-scheduler-gutter);
     }
 
@@ -780,12 +789,10 @@
 
     & > :where([data-part='head'])::before {
       block-size: auto;
+      grid-area: 1 / 1 / 3;
     }
 
     & :where([data-part='head']) > :where([data-part='column-heading']) {
-      box-sizing: border-box;
-      flex: none;
-      inline-size: var(--_ghost-scheduler-column-size);
       overflow: hidden;
       padding: var(--ghost-space-inset-2xs) var(--ghost-space-inset-xs);
       text-overflow: ellipsis;
@@ -898,7 +905,11 @@
       margin: 0 0 var(--ghost-space-stack-sm);
     }
 
-    & :where([data-part='day']) > :where([data-part='day-events']) {
+    &
+      :where(
+        [data-part='day'] > [data-part='day-events'],
+        [data-part='all-day-list']
+      ) {
       display: grid;
       gap: var(--ghost-space-stack-sm);
       list-style: none;
@@ -943,7 +954,9 @@
       grid-column: 3;
     }
 
-    & :where([data-part='item']) > :where([data-part='title']) {
+    &
+      :where([data-part='item'], [data-part='all-day-event'])
+      > :where([data-part='title']) {
       font-weight: var(--ghost-type-weight-semibold);
     }
 
@@ -978,6 +991,34 @@
         grid-row: auto;
         justify-self: start;
         margin-block-start: var(--ghost-space-stack-sm);
+      }
+    }
+
+    /* ---- All-day events ------------------------------------------------- */
+
+    /*
+     * Banners over their columns. Each goes to the first line with room, and
+     * they come by start, so no more lines than needed.
+     */
+    & > :where([data-part='head']) > :where([data-part='all-day-list']) {
+      gap: var(--ghost-border-hairline-width) 0;
+      grid-area: 2 / 1 / 3 / -1;
+      grid-auto-flow: dense;
+      grid-template-columns: inherit;
+      padding-block-end: var(--ghost-space-inset-2xs);
+
+      & > :where([data-part='all-day-event']) {
+        grid-column: calc(var(--ghost-scheduler-column) + 2) / span
+          var(--ghost-scheduler-column-span);
+        margin-inline-end: var(--_ghost-scheduler-lane-end);
+      }
+
+      & > :where([data-clipped-start]) {
+        border-inline-start-style: dashed;
+      }
+
+      & > :where([data-clipped-end]) {
+        border-inline-end-style: dashed;
       }
     }
 
@@ -1066,6 +1107,7 @@
     @media print {
       &
         > :where(
+          [data-part='all-day-list'],
           [data-part='head'],
           [data-part='timeline'],
           [data-part='agenda']

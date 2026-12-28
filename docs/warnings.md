@@ -1712,6 +1712,14 @@ GhostScheduler ignores `resources`, because `eventResource` is not set. Supply a
 
 Related: [./components/scheduler.md#resources](./components/scheduler.md#resources)
 
+## GHOST287
+
+**Warning:** GhostScheduler all-day event ends before it starts
+
+GhostScheduler leaves out the all-day event "{id}", because its end is before its start. Both dates are included, so an event of one day has the same start and end.
+
+Related: [./components/scheduler.md#all-day](./components/scheduler.md#all-day)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.

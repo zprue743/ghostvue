@@ -1490,6 +1490,13 @@ export const ghostCodes = {
       'GhostScheduler ignores `resources`, because `eventResource` is not set. Supply a function that returns the resource ID of an event.',
     relatedDocs: './components/scheduler.md#resources',
   },
+  GHOST287: {
+    level: 'warn',
+    title: 'GhostScheduler all-day event ends before it starts',
+    message:
+      'GhostScheduler leaves out the all-day event "{id}", because its end is before its start. Both dates are included, so an event of one day has the same start and end.',
+    relatedDocs: './components/scheduler.md#all-day',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

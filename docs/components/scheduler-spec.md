@@ -74,8 +74,9 @@ unresolvedQuestions: []
 > [0.9.0 additions](#scheduler-additions).
 
 > **Additions (approved 2026-12-27 for 0.10.0):** an outcome for a request that the user
-> gave up, day columns and resource columns, which are implemented, and all-day events,
-> which are not implemented yet. See [0.10.0 additions](#scheduler-additions-0-10).
+> gave up, day columns, resource columns and all-day events, which are implemented, and
+> an example of a month, which is not implemented yet. See
+> [0.10.0 additions](#scheduler-additions-0-10).
 
 ## Purpose and user problems
 
@@ -3663,8 +3664,12 @@ None is recorded.
 >   different resources at one time are side by side, and neither the text nor
 >   `data-overlapping` calls that an overlap. A selected or shaded interval whose
 >   `resourceId` is not in `resources` is left out, in the text too.
-> - All-day events and the month example are **not implemented
->   yet**. Until then, the text above describes the component.
+> - [All-day events](#scheduler-additions-0-10-all-day) are implemented in
+>   [PR #PRNUM3](https://github.com/zprue743/ghostvue/pull/PRNUM3). Details from the build:
+>   a banner has its first column in `--ghost-scheduler-column` and how many it covers in
+>   `--ghost-scheduler-column-span`. The parts `title` and `time` are inside an item in every
+>   view.
+> - The month example is **not implemented yet**.
 >
 > Where this section differs from the
 > [non-goals](#non-goals), [S2](#scheduler-decisions), S9 or the

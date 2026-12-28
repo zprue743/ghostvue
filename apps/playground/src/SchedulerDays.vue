@@ -3,6 +3,7 @@ import { shallowRef, useTemplateRef } from 'vue'
 
 import {
   GhostScheduler,
+  parseDate,
   parseZonedDateTime,
   type SchedulerEvent,
   type SchedulerCreateContext,
@@ -16,14 +17,16 @@ import {
 
 /*
  * Browser fixture for the day and resource columns of GhostScheduler
- * (tests/e2e/scheduler-days.spec.ts and scheduler-resources.spec.ts) with the
- * recipe. The address says what is shown, so each test names its own events:
+ * (tests/e2e/scheduler-days.spec.ts, scheduler-resources.spec.ts and
+ * scheduler-all-day.spec.ts) with the recipe. The address says what is shown, so each test names its own events:
  *
  * - `from` and `to`: the dates of the range, `to` excluded.
  * - `events`: a JSON list of `[id, start, end, resource]` in America/Chicago.
  *   The title is the ID.
  * - `resources`: the titles of the resources, with commas. Each is its ID too.
  * - `shaded`: a JSON list of `[start, end, resource]`.
+ * - `allDay`: a JSON list of `[title, first date, last date]`. With `open`,
+ *   each has a button of the page.
  * - `now`, `resizable`, `reassignable`, `create` and `view`: the props with
  *   those names.
  * - `hour`: the pixels of an hour. The timeline then shows the whole day, so
@@ -51,6 +54,14 @@ const shaded = (
   start: at(start),
   end: at(end),
   ...(resourceId && { resourceId }),
+}))
+const allDay = (
+  JSON.parse(params.get('allDay') ?? '[]') as [string, string, string][]
+).map(([title, first, last]) => ({
+  id: title,
+  title,
+  start: parseDate(first),
+  end: parseDate(last),
 }))
 interface Booking extends SchedulerEvent {
   readonly room: string | undefined
@@ -142,11 +153,18 @@ const scheduler = useTemplateRef<SchedulerExposed>('scheduler')
       :event-resource="resources ? (event) => event.room : undefined"
       :reassignable="params.has('reassignable')"
       :shaded-intervals="shaded"
+      :all-day-events="allDay"
       :now="now === null ? undefined : at(now)"
       :resizable="params.has('resizable')"
       :start-create="startCreate"
       :request-reschedule="requestReschedule"
-    />
+    >
+      <template v-if="params.has('open')" #allDayEvent="{ event }">
+        <button type="button" @click="requests = [`opened: ${event.title}`]">
+          {{ event.title }}
+        </button>
+      </template>
+    </GhostScheduler>
     <h2>Requests</h2>
     <ol data-testid="requests">
       <li v-for="(request, index) in requests" :key="index">{{ request }}</li>

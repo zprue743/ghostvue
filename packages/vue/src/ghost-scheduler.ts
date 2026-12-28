@@ -60,6 +60,16 @@ export interface SchedulerShadedInterval extends SchedulerInterval {
   readonly resourceId?: SchedulerResourceId
 }
 
+/** An event with dates and no times. Display only. */
+export interface SchedulerAllDayEvent {
+  /** Unique among the all-day events. */
+  readonly id: string
+  readonly title: string
+  /** Both dates are included. They do not depend on the time zone. */
+  readonly start: CalendarDate
+  readonly end: CalendarDate
+}
+
 /** Where a span was drawn. */
 export interface SchedulerCreateContext {
   /** Set when it was drawn in a resource column. */
@@ -172,6 +182,12 @@ export interface SchedulerEventSlotProps<
   readonly rescheduleError: string | undefined
 }
 
+/** Props of the `allDayEvent` slot. */
+export interface SchedulerAllDayEventSlotProps {
+  /** The app's record, unchanged. */
+  readonly event: SchedulerAllDayEvent
+}
+
 /** Props of the `emptyDay` slot. */
 export interface SchedulerEmptyDaySlotProps {
   /** The agenda day's local date in the display zone. */
@@ -245,6 +261,13 @@ export interface SchedulerMessages {
    * date. "Tue, Jun 8"
    */
   dayHeading: (date: CalendarDate, format: SchedulerFormat) => string
+  /** Name of the list of all-day events. "All-day events" */
+  allDayEvents: string
+  /**
+   * The dates of one. "Tuesday, June 8 to Thursday, June 10", or only the date
+   * when it is a single one.
+   */
+  allDayDates: (event: SchedulerAllDayEvent, format: SchedulerFormat) => string
   /** Agenda day with no events. "No appointments" */
   emptyDay: string
   /** Visible text of the Reschedule button. "Reschedule" */
@@ -436,6 +459,14 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
    * order is derived: by start instant, then end instant, then array order.
    */
   events: readonly TEvent[]
+  /**
+   * Events with dates and no times, such as a holiday or a conference. They
+   * are banners over the day columns, a list above the timeline, and in the
+   * agenda the first items of each of their dates. Display only: they have no
+   * Reschedule, selection or overlaps. Sorted by start, then array order.
+   * @default []
+   */
+  allDayEvents?: readonly SchedulerAllDayEvent[]
   /**
    * IANA zone ID used for every layout and text. Never read from the
    * viewer's environment. An ID that `Intl` does not accept shows `UTC`.
@@ -637,6 +668,11 @@ export interface GhostSchedulerSlots<TEvent extends SchedulerEvent> {
    * agenda it may hold the app's own links and buttons.
    */
   event?: (props: SchedulerEventSlotProps<TEvent>) => unknown
+  /**
+   * The title of an all-day event, in every view. Default: `event.title`. It
+   * may hold the app's own links and buttons. The dates follow it.
+   */
+  allDayEvent?: (props: SchedulerAllDayEventSlotProps) => unknown
   /** Content of an agenda day with no events. Default: `messages.emptyDay`. */
   emptyDay?: (props: SchedulerEmptyDaySlotProps) => unknown
   /** Content when the range is invalid or no events intersect it. */
