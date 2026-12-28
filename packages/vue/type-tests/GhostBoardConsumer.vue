@@ -8,6 +8,9 @@ import {
   type BoardColumn,
   type BoardColumnId,
   type BoardExposed,
+  type BoardLane,
+  type BoardLaneId,
+  type BoardLaneSlotProps,
   type BoardMoveInitial,
   type BoardMoveNotice,
   type BoardMoveOutcome,
@@ -83,15 +86,32 @@ function onCard(props: BoardCardSlotProps<Issue>): number {
 
 const initial: BoardMoveInitial = { toColumnId: 'todo' }
 
+/* Lanes: `cardLane` gets the app's card, and lane members are optional. */
+interface TeamIssue extends Issue {
+  readonly team?: string
+}
+const lanes: readonly BoardLane[] = [{ id: 'a', title: 'Team A' }]
+const teamCards = shallowRef<TeamIssue[]>([])
+const cardLane = (card: TeamIssue): BoardLaneId | undefined => card.team
+const inLane: BoardMoveInitial = { toColumnId: 'todo', toLaneId: 'a' }
+const onLane = ({ lane, count }: BoardLaneSlotProps): string =>
+  `${lane.title} ${count.toFixed()}`
+
+// @ts-expect-error A board without lanes has no lane in its requests.
+const needsLane = (request: BoardMoveRequest): string => request.toLaneId
+
 markUsed(
   describePlacement,
   reason,
   missingMessage,
   missingAnchor,
   onCard,
+  onLane,
+  needsLane,
   () => {
     board.value?.openMove('login', initial)
     board.value?.openMove('login')
+    board.value?.openMove('login', inLane)
     board.value?.focusCard('login')
     board.value?.announce('Saved.')
   },
@@ -139,6 +159,36 @@ markUsed(
     :columns="columns"
     :cards="cards"
     :default-collapsed-columns="['todo']"
+  />
+
+  <GhostBoard
+    aria-label="Work by team"
+    :columns="columns"
+    :cards="teamCards"
+    :lanes="lanes"
+    :card-lane="cardLane"
+    :messages="{
+      laneField: 'Team',
+      chooseLane: 'Choose a team.',
+      laneLeft: (title) => `${title} left.`,
+      pending: (column, lane) => `${column.title} ${lane?.title ?? ''}`,
+    }"
+  >
+    <template #laneHeading="{ lane, count }"
+      >{{ lane.title }} {{ count }}</template
+    >
+    <template #card="{ card, position }"
+      >{{ card.team }} {{ position.lane?.title }}</template
+    >
+  </GhostBoard>
+
+  <!-- @vue-expect-error A lane needs a title. -->
+  <GhostBoard
+    aria-label="Work by team"
+    :columns="columns"
+    :cards="teamCards"
+    :lanes="[{ id: 'a' }]"
+    :card-lane="cardLane"
   />
 
   <!-- @vue-expect-error Column IDs are strings. -->
