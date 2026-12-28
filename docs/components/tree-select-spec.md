@@ -225,8 +225,10 @@ it knew for it, else the raw value.
 ### Opening and closing
 
 Opening adds the ancestors of the chosen item to `expanded`, scrolls the item
-into view and makes it the tree's Tab stop. Closing, by any route, clears the
-search text. The tree keeps its expanded branches for the next time.
+into view and makes it the tree's Tab stop. A themed branch that is open at that
+moment has its full height at once, and only one opened later grows. Closing, by
+any route, clears the search text. The tree keeps its expanded branches for the
+next time.
 
 Everything is keyed by `value`. After items are reordered, renamed or replaced,
 open or closed, the choice, the expanded branches and the focused item stay with

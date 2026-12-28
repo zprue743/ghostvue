@@ -103,6 +103,7 @@ const props = withDefaults(
     openedPoint: undefined,
     valuesTable: 'toggle',
     valuesTableOpen: undefined,
+    defaultValuesTableOpen: false,
     initialSize: () => ({ width: 640, height: 320 }),
     interactiveLegend: false,
     hiddenSeries: undefined,
@@ -589,6 +590,7 @@ const readout = computed(() => {
 const { tableOpen, tableShown, toggleTable } = useChartValuesTable({
   mode: () => props.valuesTable,
   open: () => props.valuesTableOpen,
+  defaultOpen: props.defaultValuesTableOpen,
   onChange: (open) => {
     emit('update:valuesTableOpen', open)
   },
@@ -692,7 +694,7 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
       <!-- Each sample uses the pattern defined in its series' group below. -->
       <component
         :is="interactiveLegend ? 'div' : 'ul'"
-        v-if="legend.length > 1"
+        v-if="interactiveLegend || legend.length > 1"
         :role="interactiveLegend ? 'toolbar' : undefined"
         data-part="legend"
         :aria-label="text.legendLabel"

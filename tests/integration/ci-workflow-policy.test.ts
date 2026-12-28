@@ -461,6 +461,9 @@ describe('CI workflow', () => {
     const matrix = /shard: \[([^\]]+)\]/.exec(shard)
     const shards = matrix?.[1]?.split(',').map((value) => value.trim()) ?? []
     expect(shards.length).toBeGreaterThan(0)
+    // Each planned part runs exactly once: a repeated number would leave
+    // another part, and its tests, without a job.
+    expect(shards).toEqual(shards.map((_, index) => String(index + 1)))
 
     // Every plan step must split into exactly as many shards as the matrix
     // runs, or some planned tests would never execute.

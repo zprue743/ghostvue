@@ -800,6 +800,26 @@ explicit mode is kept in print, on the root or on any subtree:
 </html>
 ```
 
+A theme made with
+[`defineTheme`](./define-theme.md#print) can take `print: 'light'`, which
+prints the light palette whatever mode is set. The built-in themes are
+ready-made sheets without that option. An app that uses one and wants light
+paper sets the mode around printing:
+
+```ts
+const root = document.documentElement
+let screenMode: string | null = null
+
+window.addEventListener('beforeprint', () => {
+  screenMode = root.getAttribute('data-ghost-mode')
+  root.setAttribute('data-ghost-mode', 'light')
+})
+window.addEventListener('afterprint', () => {
+  if (screenMode === null) root.removeAttribute('data-ghost-mode')
+  else root.setAttribute('data-ghost-mode', screenMode)
+})
+```
+
 Browsers leave out background colors and images when printing unless the
 reader enables background graphics, so dark output also depends on that
 print setting. Hidden toasts and overlays and dropped shadows do not change

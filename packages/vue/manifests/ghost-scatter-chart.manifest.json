@@ -137,7 +137,7 @@
     },
     {
       "name": "valuesTable",
-      "type": "'toggle' | 'visible'",
+      "type": "'none' | 'toggle' | 'visible'",
       "default": "toggle",
       "required": false,
       "description": "`toggle` renders a disclosure button for the values table; `visible`\nalways renders the table and no button.",
@@ -691,6 +691,6 @@
   "spec": {
     "path": "docs/components/scatter-chart-spec.md",
     "status": "approved",
-    "evidence": "zprue743 approved the specification on 2026-12-25, accepting each of the decisions S1–S5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. Design approval only; not merge approval of any implementation. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only."
+    "evidence": "zprue743 approved the specification on 2026-12-25, accepting each of the decisions S1–S5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. Design approval only; not merge approval of any implementation. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333, except links in the table."
   }
 }

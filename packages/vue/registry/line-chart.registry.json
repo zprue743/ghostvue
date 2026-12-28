@@ -73,7 +73,13 @@
     {
       "id": "line-chart/zoom",
       "title": "Zoom with a slider",
-      "description": "A year of orders by week. A slider with two handles picks the first and last week, Earlier and Later move by one whole period, and Reset shows the year again. The y range is fixed, so the lines keep their height, and the app only passes other points.",
+      "description": "A year of orders by week. A slider with two handles picks the first and last week, Earlier and Later move by one whole period, and Reset shows everything again. A small line of all weeks marks the chosen part, and the same dates stay chosen when weeks are added or removed. The y range is fixed, so the lines keep their height, and the app only passes other points.",
+      "layer": "themed"
+    },
+    {
+      "id": "line-chart/page-table",
+      "title": "Values in the page's own table",
+      "description": "Findings opened and closed by week above a table of the same rows, which can be sorted and has one more column. The chart has no table and no button of its own, and a sentence beside it says where the values are.",
       "layer": "themed"
     },
     {

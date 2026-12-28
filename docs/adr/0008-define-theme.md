@@ -24,7 +24,7 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue
 > specified in
 > [Amendment (approved): shared palette sheet](#shared-palette-sheet-amendment).
 >
-> **Approved amendment (2026-12-27), not implemented:** a theme that always prints
+> **Approved amendment (2026-12-27), implemented:** a theme that always prints
 > light. See [Amendment (approved): `print` input](#print-amendment).
 
 ## Context
@@ -1144,7 +1144,8 @@ as the record of what was considered.
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet.
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Implemented in
+> [PR #1332](https://github.com/zprue743/ghostvue/pull/1332).
 
 A page prints light when no mode is set, but an explicit `data-ghost-mode="dark"` is kept
 in print. An app with a mode switch always sets the attribute, so its dark pages print

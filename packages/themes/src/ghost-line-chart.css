@@ -49,7 +49,9 @@
 
     /*
      * A narrow chart's readout wraps and grows upward, so the plot leaves room
-     * above its readout band. Large text wraps it into a line for each series.
+     * above its readout band. Large text wraps it into a line for each series,
+     * so a very narrow chart with a legend needs more. One series has no legend
+     * and a readout of two lines, which fits the smaller room.
      */
     @container ghost-line-chart (inline-size < 36rem) {
       & > :where([data-part='plot']) {
@@ -58,7 +60,7 @@
     }
 
     @container ghost-line-chart (inline-size < 16rem) {
-      & > :where([data-part='plot']) {
+      & > :where([data-part='legend'] ~ [data-part='plot']) {
         margin-block-start: 3rem;
       }
     }

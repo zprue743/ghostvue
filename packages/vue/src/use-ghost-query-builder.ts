@@ -12,6 +12,7 @@ import type {
   GhostQueryApplyResult,
   GhostQueryDeepReadonly,
   GhostQueryDraft,
+  GhostQueryDraftNode,
   GhostQueryDraftValue,
   GhostQueryExpression,
   GhostQueryField,
@@ -45,11 +46,32 @@ import {
   type QueryExpressionSnapshot,
   type QuerySchema,
 } from '@ghostvue/core/query'
+import { canMoveQueryNode } from './query-builder-moves'
 import { useGhostId } from './use-ghost-id'
 
 type FrozenDraft = GhostQueryDeepReadonly<GhostQueryDraft>
+type FrozenNode = GhostQueryDeepReadonly<GhostQueryDraftNode>
 
 const DEFAULT_MAX_DEPTH = 3
+
+/** Puts `child` at `index` in a group, sharing every other node. */
+function insertChild(
+  draft: FrozenDraft,
+  groupId: string,
+  child: FrozenNode,
+  index: number,
+): FrozenDraft {
+  return updateQueryNode(draft, groupId, (group) => {
+    if (group.kind !== 'group') return group
+    const children = [...group.children]
+    children.splice(index, 0, child)
+    return withQueryGroupFlags(
+      { ...group, children },
+      group.combinator,
+      group.not,
+    )
+  })
+}
 
 /*
  * Render-free behavior of the query builder
@@ -290,30 +312,45 @@ export function useGhostQueryBuilder<
 
   // --- Helpers -------------------------------------------------------------
 
+  // Call only in development, so that no reason text ships to production.
   const ignored = (method: string, id: string, reason: string): void => {
-    if (process.env.NODE_ENV !== 'production') {
-      logGhostCode('GHOST040', { method, id, reason })
-    }
+    logGhostCode('GHOST040', { method, id, reason })
   }
 
   /** Locates a node of the given kind, warning in development when it is missing. */
   const locate = (method: string, id: string, kind: 'rule' | 'group') => {
     const found = findQueryNode(draft.value, id)
     if (found?.node.kind !== kind) {
-      ignored(method, id, `the draft has no ${kind} with this id`)
+      if (process.env.NODE_ENV !== 'production')
+        ignored(method, id, `the draft has no ${kind} with this id`)
       return undefined
     }
     return found
+  }
+
+  /** Locates a node that has a parent, warning in development for the root or an unknown id. */
+  const locateChild = (method: string, id: string) => {
+    const found = findQueryNode(draft.value, id)
+    if (found?.parent) return { node: found.node, parent: found.parent }
+    if (process.env.NODE_ENV !== 'production')
+      ignored(
+        method,
+        id,
+        found
+          ? 'the root group is never removed, copied or moved; call clear() to empty it'
+          : 'the draft has no node with this id',
+      )
+    return undefined
   }
 
   const setPendingMap = (next: Map<string, string>): void => {
     pending.value = next
   }
 
-  /** Drops pending editor text for nodes that are no longer in the draft. */
-  const prunePending = (): void => {
+  /** Drops pending editor text for nodes that are not in `kept`. */
+  const prunePending = (kept: FrozenDraft): void => {
     if (pending.value.size === 0) return
-    const ids = collectQueryNodeIds(draft.value)
+    const ids = collectQueryNodeIds(kept)
     const next = new Map([...pending.value].filter(([id]) => ids.has(id)))
     if (next.size !== pending.value.size) setPendingMap(next)
   }
@@ -450,20 +487,9 @@ export function useGhostQueryBuilder<
 
   function removeNode(nodeId: string): void {
     if (isLocked()) return
-    if (nodeId === draft.value.root.id) {
-      ignored(
-        'removeNode',
-        nodeId,
-        'the root group is never removed; call clear() to empty it',
-      )
-      return
-    }
-    if (!findQueryNode(draft.value, nodeId)) {
-      ignored('removeNode', nodeId, 'the draft has no node with this id')
-      return
-    }
+    if (!locateChild('removeNode', nodeId)) return
     draft.value = updateQueryNode(draft.value, nodeId, () => null)
-    prunePending()
+    prunePending(draft.value)
     // Forget display state of the removed subtree too, so an id that a
     // custom `createId` reuses later does not inherit live issue display.
     const remaining = collectQueryNodeIds(draft.value)
@@ -472,6 +498,56 @@ export function useGhostQueryBuilder<
         [...liveNodes.value].filter((id) => remaining.has(id)),
       )
     }
+  }
+
+  function duplicateNode(nodeId: string): string | null {
+    if (isLocked()) return null
+    const found = locateChild('duplicateNode', nodeId)
+    if (!found) return null
+    const taken = collectQueryNodeIds(draft.value)
+    const live = new Set(liveNodes.value)
+    const copy = (node: FrozenNode): FrozenNode => {
+      const id = mintId(node.kind, taken)
+      // Issues shown on the original show on the copy too.
+      if (live.has(node.id)) live.add(id)
+      return node.kind === 'rule'
+        ? withQueryRule({ ...node, id }, node.field, node.operator, node.value)
+        : withQueryGroupFlags(
+            { ...node, id, children: node.children.map(copy) },
+            node.combinator,
+            node.not,
+          )
+    }
+    const created = copy(found.node)
+    draft.value = insertChild(
+      draft.value,
+      found.parent.id,
+      created,
+      found.parent.children.indexOf(found.node) + 1,
+    )
+    liveNodes.value = live
+    return created.id
+  }
+
+  function moveNode(nodeId: string, groupId: string, index?: number): boolean {
+    if (isLocked()) return false
+    const found = locateChild('moveNode', nodeId)
+    const target = found && locate('moveNode', groupId, 'group')
+    if (!found || target?.node.kind !== 'group') return false
+    if (!canMoveQueryNode(draft.value, nodeId, groupId, resolveMaxDepth()))
+      return false
+    const { node, parent } = found
+    const siblings = target.node.children.filter((child) => child !== node)
+    const last = siblings.length
+    const at = Math.min(Math.max(Math.trunc(index ?? last) || 0, 0), last)
+    const sameGroup = parent.id === groupId
+    if (sameGroup && parent.children.indexOf(node) === at) return false
+    // Removing first also turns NOT off on a group that this empties.
+    const without = updateQueryNode(draft.value, nodeId, () => null)
+    // Another group renders new editors, so the item's uncommitted text goes.
+    if (!sameGroup) prunePending(without)
+    draft.value = insertChild(without, groupId, node, at)
+    return true
   }
 
   function setCombinator(groupId: string, combinator: 'and' | 'or'): void {
@@ -506,11 +582,12 @@ export function useGhostQueryBuilder<
     if (found?.node.kind !== 'rule' || found.node.field === fieldId) return
     const info = schema.value.byId.get(fieldId)
     if (!isOfferedQueryField(info)) {
-      ignored(
-        'setField',
-        ruleId,
-        `field "${fieldId}" is unknown, retired or set up incorrectly, so it is not offered`,
-      )
+      if (process.env.NODE_ENV !== 'production')
+        ignored(
+          'setField',
+          ruleId,
+          `field "${fieldId}" is unknown, retired or set up incorrectly, so it is not offered`,
+        )
       return
     }
     const rule = found.node
@@ -542,11 +619,12 @@ export function useGhostQueryBuilder<
     const info =
       rule.field === null ? undefined : schema.value.byId.get(rule.field)
     if (!isOfferedQueryField(info) || !info.operators.includes(operator)) {
-      ignored(
-        'setOperator',
-        ruleId,
-        `operator "${operator}" is not offered for this rule's field`,
-      )
+      if (process.env.NODE_ENV !== 'production')
+        ignored(
+          'setOperator',
+          ruleId,
+          `operator "${operator}" is not offered for this rule's field`,
+        )
       return
     }
     // A value that does not fit the new operator is kept and reports
@@ -612,6 +690,8 @@ export function useGhostQueryBuilder<
     addRule,
     addGroup,
     removeNode,
+    duplicateNode,
+    moveNode,
     setCombinator,
     setNot,
     setField,

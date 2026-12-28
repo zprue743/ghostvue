@@ -2,6 +2,7 @@ import type {
   GhostQueryApplyEvent,
   GhostQueryBuilderExposed,
   GhostQueryExpression,
+  GhostQueryItemActionsSlotProps,
   GhostQueryValueSlotProps,
 } from '../src'
 import { defineQueryFields } from '../src'
@@ -9,8 +10,8 @@ import { defineQueryFields } from '../src'
 import { markUsed } from './mark-used'
 
 /*
- * Compile-time contract for GhostQueryBuilder's `value` slot and template
- * ref (docs/components/query-builder-spec.md §Test plan, "Type tests"). Each
+ * Compile-time contract for GhostQueryBuilder's `value` and `itemActions`
+ * slots and template ref (docs/components/query-builder-spec.md §Test plan, "Type tests"). Each
  * `@ts-expect-error` fails vue-tsc as an unused directive if the error it
  * guards against stops being reported.
  */
@@ -68,6 +69,15 @@ export function editor(slot: GhostQueryValueSlotProps<Fields>): void {
   slot.rule.field = 'priority'
   slot.controlProps['aria-labelledby'].toUpperCase()
   slot.setPending(null)
+}
+
+export function itemActions(slot: GhostQueryItemActionsSlotProps): void {
+  slot.move(-1)
+  // @ts-expect-error one place up or down at a time
+  slot.move(2)
+  // @ts-expect-error the target groups are read-only
+  slot.groups[0] = { id: 'root', name: 'Top level' }
+  for (const group of slot.groups) slot.moveTo(group.id)
 }
 
 export function exposedState(builder: GhostQueryBuilderExposed<Fields>): void {

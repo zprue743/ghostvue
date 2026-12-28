@@ -289,6 +289,17 @@ describe('timing drift', () => {
     expect(drift.drifted).toBe(true)
   })
 
+  it('does not flag the gap that runner speed alone causes', () => {
+    // The largest gap in 30 full runs with a current table was 37%.
+    const drift = measureTimingDrift(
+      run({ 'a.spec.ts': 1000, 'b.spec.ts': 630 }),
+      timings,
+      options,
+    )
+    expect(drift.spread).toBeCloseTo(0.37)
+    expect(drift.drifted).toBe(false)
+  })
+
   it('reports units without a timing by measured share, and timings without a unit', () => {
     const drift = measureTimingDrift(
       run({ 'a.spec.ts': 1000, 'new.spec.ts': 3000 }),
@@ -327,7 +338,7 @@ describe('timing drift', () => {
       writeFileSync(path, JSON.stringify(run({ 'brand-new.spec.ts': 60_000 })))
       const result = spawnSync(
         process.execPath,
-        ['scripts/e2e-shard-plan.mjs', `--drift=${path}`, '--shards=3'],
+        ['scripts/e2e-shard-plan.mjs', `--drift=${path}`, '--shards=4'],
         { encoding: 'utf8' },
       )
       expect(result.status).toBe(0)

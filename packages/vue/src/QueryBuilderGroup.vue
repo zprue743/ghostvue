@@ -11,6 +11,7 @@ import type {
 import QueryBuilderRule from './QueryBuilderRule.vue'
 import {
   queryBuilderContextKey,
+  queryChildPath,
   queryNodeDomIds,
 } from './query-builder-context'
 
@@ -53,13 +54,7 @@ const combinatorText = computed(() =>
     ? ctx.message('combinatorAnd')
     : ctx.message('combinatorOr'),
 )
-const heading = computed(() =>
-  ctx.message('groupHeading')(
-    ctx.message('groupName')(props.path),
-    combinatorText.value,
-    props.group.not,
-  ),
-)
+const heading = computed(() => ctx.groupNames.value.get(props.group.id))
 const connector = computed(() =>
   ctx.message('connector')(props.group.combinator),
 )
@@ -80,12 +75,6 @@ function onCombinator(value: string | undefined): void {
 
 function onNot(value: boolean): void {
   ctx.setNot(props.group.id, value)
-}
-
-function childPath(index: number): string {
-  return props.path === ''
-    ? String(index + 1)
-    : `${props.path}.${String(index + 1)}`
 }
 </script>
 
@@ -142,6 +131,18 @@ function childPath(index: number): string {
           />
           {{ ctx.message('notLabel') }}
         </label>
+        <div
+          v-if="!isRoot && ctx.itemActions()"
+          :id="ids.actions"
+          data-part="item-actions"
+        >
+          <component
+            :is="ctx.itemActions()"
+            :node="group"
+            :name="ctx.message('groupName')(path)"
+            :summary="combinatorText"
+          />
+        </div>
         <button
           v-if="!isRoot"
           :id="ids.remove"
@@ -169,7 +170,7 @@ function childPath(index: number): string {
           v-if="child.kind === 'group'"
           :group="child"
           :depth="depth + 1"
-          :path="childPath(index)"
+          :path="queryChildPath(path, index)"
         />
         <QueryBuilderRule
           v-else

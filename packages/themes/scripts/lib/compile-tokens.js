@@ -910,16 +910,31 @@ function renderPrintShadows(tokens) {
  * The dark system switches are limited to `screen` for that, and `color-scheme`
  * drops to light so UA-painted canvas and form controls match. An explicit
  * data-ghost-mode is the documented opt-out and is left untouched; its mode
- * switches are not media-gated. Shadows are dropped wherever the sheet
+ * switches are not media-gated. A defineTheme `print: 'light'` sheet removes
+ * that opt-out. Shadows are dropped wherever the sheet
  * declares them, mirroring the forced-colors block: on every theme host and
  * on nested mode elements.
  */
-function renderPrintCss(tokens, cssHost, systemHost, hostAndModes) {
+function renderPrintCss(tokens, cssHost, systemHost, hostAndModes, light) {
   const shadows = renderPrintShadows(tokens)
-  return cssBlock('@media print', [
-    cssRule(systemHost.host, 'color-scheme: light;'),
-    renderHostBlock(cssHost, hostAndModes, shadows),
-  ])
+  // The switches select every color's mode, overrides included, and
+  // color-scheme with them. Important, so that neither the order sheets load
+  // in nor the layer of a difference sheet lets a mode rule win.
+  const lightSwitches = light
+    ? renderHostBlock(
+        cssHost,
+        hostAndModes,
+        modeSwitches('light').replaceAll(';', ' !important;'),
+      )
+    : ''
+  return cssBlock(
+    '@media print',
+    [
+      cssRule(systemHost.host, 'color-scheme: light;'),
+      renderHostBlock(cssHost, hostAndModes, shadows),
+      lightSwitches,
+    ].filter(Boolean),
+  )
 }
 
 function renderHighDprProperties(tokens) {
@@ -1166,7 +1181,13 @@ export function renderTokenCss(allTokens, options = {}) {
     renderHighDprCss(tokens, cssHost),
     reducedMotionBlock,
     forcedColorsBlock,
-    renderPrintCss(tokens, cssHost, systemHost, hostAndModes),
+    renderPrintCss(
+      tokens,
+      cssHost,
+      systemHost,
+      hostAndModes,
+      options.printLight,
+    ),
   ]
   return `/*
  * Generated from packages/themes/tokens. Do not edit.

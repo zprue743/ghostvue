@@ -1,8 +1,13 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/diff.css": 1140,
-    "@ghostvue/themes:GhostDiff": 5650,
-    "@ghostvue/vue:GhostDiff": 5100,
+    "@ghostvue/themes:GhostDiff": 6050,
+    "@ghostvue/vue:GhostDiff": 5500,
     "@ghostvue/vue:GhostDiffWords": 1750
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes": 450,
+    "@ghostvue/themes/components": 450,
+    "@ghostvue/vue": 400
   }
 }

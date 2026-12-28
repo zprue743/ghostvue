@@ -173,22 +173,22 @@
     "query-builder/themed-saved-filters": {
       "oneExample": {
         "wire": {
-          "o200k_base": 13845,
-          "cl100k_base": 13775
+          "o200k_base": 15891,
+          "cl100k_base": 15779
         },
         "visible": {
-          "o200k_base": 6528,
-          "cl100k_base": 6484
+          "o200k_base": 7493,
+          "cl100k_base": 7427
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 59934,
-          "cl100k_base": 59548
+          "o200k_base": 87082,
+          "cl100k_base": 86550
         },
         "visible": {
-          "o200k_base": 28308,
-          "cl100k_base": 28088
+          "o200k_base": 41084,
+          "cl100k_base": 40780
         }
       }
     }

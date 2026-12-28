@@ -3,10 +3,10 @@
  * Writes a duration-balanced Playwright `--test-list` for one CI
  * `browser-shard` job, or refreshes the committed timing table (GHO-254).
  *
- *   node scripts/e2e-shard-plan.mjs --shard=1/3 --out=<file> -- <playwright filters>
- *   node scripts/e2e-shard-plan.mjs --shard=1/3 --out=<file> --docs-scope -- <playwright filters>
+ *   node scripts/e2e-shard-plan.mjs --shard=1/4 --out=<file> -- <playwright filters>
+ *   node scripts/e2e-shard-plan.mjs --shard=1/4 --out=<file> --docs-scope -- <playwright filters>
  *   node scripts/e2e-shard-plan.mjs --write-timings=<playwright-results.json>[,<more>]
- *   node scripts/e2e-shard-plan.mjs --drift=<playwright-results.json> --shards=3
+ *   node scripts/e2e-shard-plan.mjs --drift=<playwright-results.json> --shards=4
  *
  * Planning lists the tests that `playwright test --list <filters>` selects,
  * so the union of all shards is exactly that selection. `--docs-scope` adds
@@ -93,7 +93,7 @@ if (driftFrom) {
   const drift = measureTimingDrift(
     report,
     JSON.parse(readFileSync(TIMINGS_PATH, 'utf8')),
-    { total: Number(option('shards') ?? 3), projects: SHARDED_PROJECTS },
+    { total: Number(option('shards') ?? 4), projects: SHARDED_PROJECTS },
   )
   /** @param {number} ms */
   const seconds = (ms) => `${Math.round(ms / 1000)}s`

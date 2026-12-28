@@ -17,10 +17,16 @@
     box-sizing: border-box;
     color: var(--ghost-surface-fg);
     font-family: var(--ghost-type-family-sans);
-    /* The open list never outgrows the room on the side it opened on. */
-    max-block-size: var(
-      --ghost-mention-available-height,
-      calc(100dvh - 2 * var(--ghost-space-inset-lg))
+    /*
+     * The open list never outgrows the room on the side it opened on. It ends
+     * 8px before the window edge, so a long one does not look cut off.
+     */
+    max-block-size: calc(
+      var(
+          --ghost-mention-available-height,
+          100dvh - 2 * var(--ghost-space-inset-lg)
+        ) -
+        2 * var(--ghost-space-inset-2xs)
     );
     /* Long suggestions wrap inside the viewport instead of widening it. */
     max-inline-size: calc(100vw - 2 * var(--ghost-space-inset-lg));
