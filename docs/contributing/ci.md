@@ -169,7 +169,9 @@ The `changes` job classifies pull request diffs via
 - `verify-unit` starts the files listed in `tests/slow-first-sequencer.ts` before
   all others. CI has no earlier timings, so Vitest starts large files first, and
   a small file that takes long would start last and hold up the whole job. Add a
-  small test file there when it takes about 15 seconds or more in CI.
+  small test file there when it takes about 15 seconds or more in CI. The
+  `dom` project starts last; see
+  [local Vitest runs](../standards/testing.md#local-vitest-runs).
 - Every test file starts with an empty module graph, so what it imports is
   loaded again for that file. `tests/direct-entry-imports.ts` makes a named
   import from `@ghostvue/vue` or `@ghostvue/themes`, or from their `src/index`,
