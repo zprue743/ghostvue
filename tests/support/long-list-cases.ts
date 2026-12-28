@@ -8,8 +8,9 @@ import { expect, playgroundTest as test } from './playground'
  * read from the DOM. A second host calls `testLongList` with its own selectors
  * instead of copying the cases.
  *
- * The cases about roving focus are not here yet. They arrive with the first host
- * that has it.
+ * A host either keeps focus in one element and names the active item with
+ * `aria-activedescendant` (`keyTarget`), or moves focus between its items. Hosts
+ * of the second kind leave `keyTarget` out and get the cases about roving focus.
  */
 
 /**
@@ -52,11 +53,14 @@ export interface LongListHost {
   overscan: number
   /** Items that the page itself always mounts beside the list. 0 if not set. */
   ownItems?: number
-  /** Selector of the element with focus and `aria-activedescendant`. */
-  keyTarget: string
+  /**
+   * Selector of the element with focus and `aria-activedescendant`. Not set for
+   * a list with roving focus.
+   */
+  keyTarget?: string
   /** Key that makes the last item active. */
   lastKey: string
-  /** Selector of a control outside the component. */
+  /** Selector of a control outside the component, the next one after it. */
   outside: string
 }
 
@@ -79,6 +83,8 @@ interface ListState {
   counts: number[]
   /** Items in the data. */
   size: number
+  /** Keys of the Tab stops, and an empty one for the list itself. */
+  tabStops: string[]
 }
 
 /** Waits until the list has not changed for a few frames. */
@@ -156,6 +162,9 @@ async function readList(page: Page, host: Selectors): Promise<ListState> {
           ),
         ],
         size: window.longList.count(),
+        tabStops: [element, ...items]
+          .filter((node) => node.getAttribute('tabindex') === '0')
+          .map((node) => node.getAttribute(keyAttribute) ?? ''),
       }
     },
     {
@@ -171,6 +180,7 @@ async function readList(page: Page, host: Selectors): Promise<ListState> {
 
 /** Bounds and positions, which hold after every step. */
 function expectSoundList(state: ListState, host: Selectors): void {
+  if (!host.keyTarget) expect(state.tabStops).toHaveLength(1)
   expect(state.mounted).toBeGreaterThan(0)
   expect(state.mounted).toBeLessThanOrEqual(
     state.touching + 2 * host.overscan + 1 + (host.ownItems ?? 0),
@@ -226,25 +236,76 @@ function expectSamePlace(
   )
 }
 
-/** Counts the frames in which `aria-activedescendant` names no element. */
-async function watchActiveDescendant(
+/**
+ * Counts the frames in which `aria-activedescendant` names no element, or in
+ * which roving focus has fallen to the page.
+ */
+async function watchActiveItem(
   page: Page,
   host: Selectors,
 ): Promise<() => Promise<{ frames: number; missing: number }>> {
   const watcher = await page.evaluateHandle((selector) => {
     const seen = { frames: 0, missing: 0 }
     const check = (): void => {
-      const id = document
-        .querySelector(selector)
-        ?.getAttribute('aria-activedescendant')
+      const id = selector
+        ? document
+            .querySelector(selector)
+            ?.getAttribute('aria-activedescendant')
+        : undefined
       seen.frames += 1
-      if (id && !document.getElementById(id)) seen.missing += 1
+      if (
+        selector
+          ? id && !document.getElementById(id)
+          : document.activeElement === document.body
+      ) {
+        seen.missing += 1
+      }
       requestAnimationFrame(check)
     }
     check()
     return seen
   }, host.keyTarget)
   return () => watcher.evaluate(({ frames, missing }) => ({ frames, missing }))
+}
+
+/** Brings focus to the active item, or to the element that names it. */
+async function enter(page: Page, host: Selectors): Promise<void> {
+  await page
+    .locator(host.keyTarget ?? `${host.viewport} [tabindex="0"]`)
+    .focus()
+}
+
+/** Presses a key without moving focus first, as `locator.press` would. */
+async function press(page: Page, key: string): Promise<void> {
+  await page.keyboard.press(key)
+}
+
+/** Key and position of the active item. */
+function readActive(
+  page: Page,
+  host: Selectors,
+): Promise<{ key: string; position: number }> {
+  return page.evaluate(
+    ({ keyTarget, keyAttribute, positionAttribute }) => {
+      const id = keyTarget
+        ? document
+            .querySelector(keyTarget)
+            ?.getAttribute('aria-activedescendant')
+        : undefined
+      const item = keyTarget
+        ? document.getElementById(id ?? '')
+        : document.activeElement
+      return {
+        key: item?.getAttribute(keyAttribute) ?? '',
+        position: Number(item?.getAttribute(positionAttribute)),
+      }
+    },
+    {
+      keyTarget: host.keyTarget,
+      keyAttribute: host.keyAttribute,
+      positionAttribute: host.positionAttribute,
+    },
+  )
 }
 
 /** Runs the shared cases for one component. */
@@ -257,7 +318,8 @@ export function testLongList(host: LongListHost): void {
       async ({ page, playgroundUrl }) => {
         await host.open(page, playgroundUrl, count)
         // The active item is the one that may be mounted besides the window.
-        await page.locator(host.keyTarget).press('ArrowDown')
+        await enter(page, host)
+        await press(page, 'ArrowDown')
         for (const share of [0, 0.3, 0.75, 1]) {
           await scrollTo(page, host, share)
           expectSoundList(await readList(page, host), host)
@@ -351,27 +413,24 @@ export function testLongList(host: LongListHost): void {
     title('one key press reaches an item that is not mounted'),
     async ({ page, playgroundUrl }) => {
       await host.open(page, playgroundUrl, 10_000)
-      const target = page.locator(host.keyTarget)
-      const stop = await watchActiveDescendant(page, host)
-      await target.press(host.lastKey)
+      await enter(page, host)
+      const stop = await watchActiveItem(page, host)
+      await press(page, host.lastKey)
       const state = await readList(page, host)
       expectSoundList(state, host)
       expect(state.positions.at(-1)).toBe(state.size)
 
-      const activePosition = (): Promise<number> =>
-        target.evaluate((element, position) => {
-          const id = element.getAttribute('aria-activedescendant') ?? ''
-          return Number(document.getElementById(id)?.getAttribute(position))
-        }, host.positionAttribute)
+      const activePosition = async (): Promise<number> =>
+        (await readActive(page, host)).position
       expect(await activePosition()).toBe(state.size)
-      await target.press('ArrowUp')
+      await press(page, 'ArrowUp')
       expect(await activePosition()).toBe(state.size - 1)
 
       // The active item stays mounted, and the next key starts from it.
       await scrollTo(page, host, 0)
       expectSoundList(await readList(page, host), host)
       expect(await activePosition()).toBe(state.size - 1)
-      await target.press('ArrowUp')
+      await press(page, 'ArrowUp')
       const back = await readList(page, host)
       expect(await activePosition()).toBe(state.size - 2)
       expect(back.positions.at(-1)).toBeGreaterThan(state.size - 5)
@@ -386,7 +445,8 @@ export function testLongList(host: LongListHost): void {
     title('never takes focus from outside'),
     async ({ page, playgroundUrl }) => {
       await host.open(page, playgroundUrl, 100)
-      await page.locator(host.keyTarget).press('ArrowDown')
+      await enter(page, host)
+      await press(page, 'ArrowDown')
       const outside = page.locator(host.outside)
       await outside.focus()
       for (const change of [
@@ -403,7 +463,175 @@ export function testLongList(host: LongListHost): void {
             }),
         )
         await expect(outside).toBeFocused()
+        if (!host.keyTarget) {
+          expect((await readList(page, host)).tabStops).toHaveLength(1)
+        }
       }
     },
   )
+
+  if (!host.keyTarget) testRovingFocus(host, title)
+}
+
+/** Rules 3 and 7 of the contract, for a list with one moving Tab stop. */
+function testRovingFocus(
+  host: LongListHost,
+  title: (text: string) => string,
+): void {
+  const remove = async (
+    page: Page,
+    removed: readonly string[],
+  ): Promise<void> => {
+    await setKeys(
+      page,
+      (await getKeys(page)).filter((key) => !removed.includes(key)),
+    )
+  }
+  const activeKey = async (page: Page): Promise<string> =>
+    (await readActive(page, host)).key
+  /** Focuses the first item that is all in view, a few rows into the list. */
+  const enterMiddle = async (page: Page): Promise<string> => {
+    await scrollTo(page, host, 0.4)
+    const { visible } = await readList(page, host)
+    const key = visible[1]?.key ?? ''
+    await page
+      .locator(`${host.viewport} [${host.keyAttribute}="${key}"]`)
+      .evaluate((node) => {
+        ;(node as HTMLElement).focus({ preventScroll: true })
+      })
+    expect(await activeKey(page)).toBe(key)
+    return key
+  }
+  const keyAfter = async (
+    page: Page,
+    key: string,
+    by: number,
+  ): Promise<string> => {
+    const keys = await getKeys(page)
+    return keys[keys.indexOf(key) + by] ?? ''
+  }
+
+  test(
+    title('focus moves on when the focused item is removed'),
+    async ({ page, playgroundUrl }) => {
+      await host.open(page, playgroundUrl, 10_000)
+      const focused = await enterMiddle(page)
+      const before = await readList(page, host)
+      const next = await keyAfter(page, focused, 2)
+      const afterNext = await keyAfter(page, focused, 3)
+      const stop = await watchActiveItem(page, host)
+
+      await remove(page, [focused, await keyAfter(page, focused, 1)])
+      const after = await readList(page, host)
+      expectSoundList(after, host)
+      expectSamePlace(before, after, [focused])
+      expect(await activeKey(page)).toBe(next)
+      await press(page, 'ArrowDown')
+      expect(await activeKey(page)).toBe(afterNext)
+
+      // The last items have only the one before them.
+      await press(page, host.lastKey)
+      const keys = await getKeys(page)
+      await remove(page, keys.slice(-40))
+      expect(await activeKey(page)).toBe(keys.at(-41))
+      const end = await readList(page, host)
+      expectSoundList(end, host)
+      expect(end.visible.map(({ key }) => key)).toContain(keys.at(-41))
+      expect((await stop()).missing).toBe(0)
+    },
+  )
+
+  test(
+    title('removing a focused item out of view does not scroll'),
+    async ({ page, playgroundUrl }) => {
+      await host.open(page, playgroundUrl, 10_000)
+      const focused = await enterMiddle(page)
+      const next = await keyAfter(page, focused, 1)
+      await scrollTo(page, host, 0.8)
+      const before = await readList(page, host)
+      expectSoundList(before, host)
+      expect(await activeKey(page)).toBe(focused)
+
+      await remove(page, [focused])
+      const after = await readList(page, host)
+      expectSoundList(after, host)
+      expectSamePlace(before, after)
+      expect(await activeKey(page)).toBe(next)
+      // The next key starts there and brings it into view.
+      await press(page, 'ArrowUp')
+      const active = await activeKey(page)
+      expect(await keyAfter(page, active, 1)).toBe(next)
+      const { visible } = await readList(page, host)
+      expect(visible.map(({ key }) => key)).toContain(active)
+    },
+  )
+
+  test(
+    title('Tab reaches a stop that is out of view'),
+    async ({ page, playgroundUrl }) => {
+      await host.open(page, playgroundUrl, 10_000)
+      const focused = await enterMiddle(page)
+      const next = await keyAfter(page, focused, 1)
+      await page.locator(host.outside).focus()
+      await scrollTo(page, host, 0.8)
+      const before = await readList(page, host)
+      await remove(page, [focused])
+      const after = await readList(page, host)
+      expectSoundList(after, host)
+      expectSamePlace(before, after)
+      expect(after.tabStops).toEqual([next])
+      await expect(page.locator(host.outside)).toBeFocused()
+
+      await press(page, 'Shift+Tab')
+      expect(await activeKey(page)).toBe(next)
+      const back = await readList(page, host)
+      expectSoundList(back, host)
+      expect(back.visible.map(({ key }) => key)).toContain(next)
+      await press(page, 'Tab')
+      await expect(page.locator(host.outside)).toBeFocused()
+    },
+  )
+
+  test(
+    title('an emptied list keeps focus until new items arrive'),
+    async ({ page, playgroundUrl }) => {
+      await host.open(page, playgroundUrl, 10_000)
+      await enterMiddle(page)
+      await setKeys(page, [])
+      await expect(page.locator(host.viewport)).toBeFocused()
+      expect((await readList(page, host)).tabStops).toEqual([''])
+
+      const keys = Array.from(
+        { length: 200 },
+        (_, at) => `added-${String(90_001 + at)}`,
+      )
+      await setKeys(page, keys)
+      const state = await readList(page, host)
+      expectSoundList(state, host)
+      expect(state.visible[0]).toEqual({ key: keys[0], top: 0 })
+      expect(await activeKey(page)).toBe(keys[0])
+      await press(page, 'ArrowDown')
+      expect(await activeKey(page)).toBe(keys[1])
+
+      // Every item is replaced at once.
+      await scrollTo(page, host, 0.5)
+      await setKeys(page, ['added-1', 'added-2', 'added-3'])
+      expect(await activeKey(page)).toBe('added-1')
+    },
+  )
+
+  test(title('a moved item keeps focus'), async ({ page, playgroundUrl }) => {
+    await host.open(page, playgroundUrl, 10_000)
+    const focused = await enterMiddle(page)
+    const rest = (await getKeys(page)).filter((key) => key !== focused)
+    for (const at of [9000, 0, 5000]) {
+      await setKeys(page, [...rest.slice(0, at), focused, ...rest.slice(at)])
+      const state = await readList(page, host)
+      expectSoundList(state, host)
+      expect(await readActive(page, host)).toEqual({
+        key: focused,
+        position: at + 1,
+      })
+    }
+  })
 }
