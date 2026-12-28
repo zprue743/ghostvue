@@ -3654,18 +3654,18 @@ None is recorded.
 >   [example](#scheduler-additions-0-10-examples) for weekly appointments are implemented in
 >   [PR #1345](https://github.com/zprue743/ghostvue/pull/1345).
 > - [Day columns](#scheduler-additions-0-10-days) are implemented in
->   [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). Two custom
+>   [PR #1350](https://github.com/zprue743/ghostvue/pull/1350). Two custom
 >   properties say where a column is: `--ghost-scheduler-column` on headings, rows,
 >   continuations and markers, from 0, and `--ghost-scheduler-columns` on the head and the
 >   grid. The grid keeps the part `timeline`. Times of a day outside `range` are hatched too.
 > - [Resource columns](#scheduler-additions-0-10-resources) are implemented in
->   [PR #PRNUM2](https://github.com/zprue743/ghostvue/pull/PRNUM2). Details from the build:
+>   [PR #1350](https://github.com/zprue743/ghostvue/pull/1350). Details from the build:
 >   the Resource cell and the agenda line are the part `resource`. In `days`, events of
 >   different resources at one time are side by side, and neither the text nor
 >   `data-overlapping` calls that an overlap. A selected or shaded interval whose
 >   `resourceId` is not in `resources` is left out, in the text too.
 > - [All-day events](#scheduler-additions-0-10-all-day) are implemented in
->   [PR #PRNUM3](https://github.com/zprue743/ghostvue/pull/PRNUM3). Details from the build:
+>   [PR #1350](https://github.com/zprue743/ghostvue/pull/1350). Details from the build:
 >   a banner has its first column in `--ghost-scheduler-column` and how many it covers in
 >   `--ghost-scheduler-column-span`. The parts `title` and `time` are inside an item in every
 >   view.
