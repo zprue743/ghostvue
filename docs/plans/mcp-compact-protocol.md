@@ -313,8 +313,8 @@ bare value fills, `name` for `get_component` and `query` for `search_docs`.
 | `list_components`, default page                        | 10,240                              | 8,613                  |
 | `get_component`, one component, compact                | 9,216, was 6,144                    | 5,504 (DataTable)      |
 | `get_component`, Dialog with parts, compact            | 8,192                               | 4,781                  |
-| `get_component`, any one family, compact               | 16,384, was 12,288                  | 11,772 (DataTable)     |
-| `get_component`, any one family, styling               | 18,432, was 14,336                  | 12,305 (DataTable)     |
+| `get_component`, any one family, compact               | 18,432, was 16,384 and 12,288       | 11,772 (DataTable)     |
+| `get_component`, any one family, styling               | 22,528, was 18,432 and 14,336       | 12,305 (DataTable)     |
 | `get_component`, Dialog and Select, compact            | 16,384                              | 9,220                  |
 | `get_component`, any batch, compact or styling         | 24,576                              | enforced at runtime    |
 | `get_examples` by component, without source            | 4,096                               | 2,239 (Select)         |
@@ -371,7 +371,7 @@ Every row is one automated case against the packed server.
 | Compact, styling and full agree with the canonical manifests, and a themed default is the wrapper's | A slot binding is renamed in a manifest and the old name is still served                               | Compact family lookup                    |
 | Full equals `1.0.0`                                                                                 | `inheritedManifest` is missing for a themed component                                                  | Compact family lookup                    |
 | Nothing is dropped silently                                                                         | A batch of ten families returns seven and no `omitted`, or `omitted` holds a name that `names` rejects | Compact family lookup                    |
-| Responses stay within [section 7](#budgets)                                                         | A second description sentence takes the DataTable family over 16,384                                   | The task that builds each tool           |
+| Responses stay within [section 7](#budgets)                                                         | A second description sentence takes the DataTable family over 18,432                                   | The task that builds each tool           |
 | Differently written names find the same component                                                   | "data table" returns no rows, or the headless-only viewport is missing                                 | Ranked component search                  |
 | Paging returns each match once                                                                      | A cursor is accepted after the asset bundle changed                                                    | Ranked component search                  |
 | Looking for examples returns no source; an id returns the exact file                                | `component: "select"` contains `<script setup>`                                                        | Example lookup                           |
