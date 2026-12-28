@@ -182,7 +182,11 @@ export interface GhostDataTableTableProps<
  */
 export interface GhostDataTableContext {
   withBindings: <TResult>(
-    read: <TData>(bindings: GhostDataTableSlotProps<TData>) => TResult,
+    read: <TData>(
+      bindings: GhostDataTableSlotProps<TData>,
+      /** The rows of `getPrePaginationRowModel()`, for the total row. */
+      matchingRows: () => readonly DataTableRow<TData>[],
+    ) => TResult,
   ) => TResult
   /*
    * Root state GhostDataTablePreset reads beyond the slot bindings. Getters,

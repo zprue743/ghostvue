@@ -36,6 +36,7 @@ import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { useDataTableColumnSizing } from './data-table-column-sizing'
 import {
   DataTableCellContent as CellContent,
+  DataTableFoot as TotalRow,
   DataTableHeaderContent as HeaderContent,
   createDataTableRangeActivation,
   createDataTableSortActivation,
@@ -59,6 +60,7 @@ import type {
   DataTableColumnDef,
   DataTableDetailRowProps,
   DataTableExpandButtonProps,
+  DataTableRow,
   DataTableRowId,
   DataTableSelectAllMatchingOptions,
   DataTableSelection,
@@ -186,6 +188,7 @@ function renderPreset<TData>(
   bindings: GhostDataTableSlotProps<TData>,
   ids: readonly string[] | undefined,
   body: 'items' | 'none',
+  matchingRows: () => readonly DataTableRow<TData>[],
 ) {
   const selection = table.rowSelectionEnabled()
   const expansion = table.rowExpansionEnabled()
@@ -223,6 +226,7 @@ function renderPreset<TData>(
     }),
     sort,
     body,
+    matchingRows,
   )
   return {
     ...base,
@@ -251,13 +255,16 @@ function renderPreset<TData>(
  */
 const rendered = computed(() => {
   const ids = props.columns?.map((column) => column.id)
-  return table.withBindings((bindings) => renderPreset(bindings, ids, 'none'))
+  return table.withBindings((bindings, matchingRows) =>
+    renderPreset(bindings, ids, 'none', matchingRows),
+  )
 })
 
 const renderedItems = computed(() => {
   const ids = props.columns?.map((column) => column.id)
   return table.withBindings(
-    (bindings) => renderPreset(bindings, ids, 'items').items,
+    (bindings, matchingRows) =>
+      renderPreset(bindings, ids, 'items', matchingRows).items,
   )
 })
 
@@ -402,6 +409,7 @@ const viewportBindings = computed(() => {
   const extra = settings.viewportAttrs
   return {
     rowHeight: settings.rowHeight,
+    footerRowCount: rendered.value.foot ? 1 : 0,
     ...(settings.rowHeightMode === undefined
       ? {}
       : { rowHeightMode: settings.rowHeightMode }),
@@ -835,6 +843,12 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
           </template>
         </template>
       </GhostTableBody>
+      <TotalRow
+        v-if="rendered.foot"
+        :foot="rendered.foot"
+        :sizing="sizing"
+        :controls="controlCount"
+      />
     </GhostTable>
   </component>
   <template v-if="table.enableMultiSort()">

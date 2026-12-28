@@ -5,10 +5,15 @@ import {
   type VNodeChild,
 } from 'vue'
 
+import GhostTableCell from './GhostTableCell.vue'
+import GhostTableFoot from './GhostTableFoot.vue'
+import GhostTableRow from './GhostTableRow.vue'
 import type { DataTableColumnSizing } from './data-table-column-sizing'
 import type {
+  DataTableFooterRowProps,
   DataTableHeaderCellProps,
   DataTableHeaderRowProps,
+  DataTableRow,
   DataTableRowId,
   DataTableRowProps,
   DataTableSlotRow,
@@ -89,12 +94,20 @@ export type DataTableRenderedItem<TRowExtra> =
     })
   | DataTableRenderedSpacer
 
+/** The total row: one cell for each data column, empty without `render`. */
+export interface DataTableRenderedFoot {
+  rowProps: DataTableFooterRowProps
+  /** Inside a viewport, where the row stays in view. */
+  isSticky: boolean
+  cells: { id: string; render: (() => VNodeChild) | undefined }[]
+}
+
 export interface DataTableRenderedTable<TRowExtra> {
   tableRootProps: DataTableTableRootProps
   headerRowProps: DataTableHeaderRowProps
   headers: DataTableRenderedHeader[]
-  /** Every row of `rows`; empty unless `body` is `'rows'`. */
-  rows: DataTableRenderedRow<TRowExtra>[]
+  /** Only while a rendered column has a `footerCell` and a row is shown. */
+  foot: DataTableRenderedFoot | undefined
   /**
    * `virtualItems` rendered in DOM order; empty unless `body` is `'items'`.
    * Outside a viewport it holds every row and no spacers.
@@ -185,50 +198,61 @@ function renderRow<TData, TRowExtra>(
  * columns (every root column when omitted). `extendRow` adds renderer-specific
  * fields to each body row while the row's typed bindings are still in scope.
  * `sort` turns on multi-sort descriptions and rank badges. `body` picks the
- * body source: `'rows'` (every row), `'items'` (`virtualItems`, so only
+ * body source: `'items'` (`virtualItems`, so only
  * mounted rows build cells), or `'none'` (headers and table props only).
+ * `matchingRows` is what a `footerCell` adds up.
  */
 export function renderDataTable<TData, TRowExtra>(
   bindings: GhostDataTableSlotProps<TData>,
   ids: readonly string[] | undefined,
   extendRow: (row: DataTableSlotRow<TData>) => TRowExtra,
-  sort?: DataTableRenderSortOptions,
-  body: 'rows' | 'items' | 'none' = 'rows',
+  sort: DataTableRenderSortOptions | undefined,
+  body: 'items' | 'none',
+  matchingRows: () => readonly DataTableRow<TData>[],
 ): DataTableRenderedTable<TRowExtra> {
+  const headers = pick(bindings.headers, (header) => header.id, ids)
   return {
     tableRootProps: bindings.tableRootProps,
     headerRowProps: bindings.headerRowProps,
-    headers: pick(bindings.headers, (header) => header.id, ids).map(
-      (header) => {
-        const label = headerLabel(header.column.header, header.id)
-        const description = sortDescription(
-          sort,
+    headers: headers.map((header) => {
+      const label = headerLabel(header.column.header, header.id)
+      const description = sortDescription(
+        sort,
+        header.id,
+        label,
+        header.sortDirection,
+        header.sortPriority,
+      )
+      return {
+        id: header.id,
+        label,
+        canSort: header.canSort,
+        headerCellProps: bindings.getHeaderCellProps(header.id),
+        sortButtonProps: bindings.getSortButtonProps(
           header.id,
-          label,
-          header.sortDirection,
-          header.sortPriority,
-        )
-        return {
-          id: header.id,
-          label,
-          canSort: header.canSort,
-          headerCellProps: bindings.getHeaderCellProps(header.id),
-          sortButtonProps: bindings.getSortButtonProps(
-            header.id,
-            description ? { describedById: description.id } : undefined,
-          ),
-          sortPriorityBadge: description
-            ? String(header.sortPriority)
-            : undefined,
-          sortDescription: description,
-          toggleSort: header.toggleSort,
-        }
-      },
-    ),
-    rows:
-      body === 'rows'
-        ? bindings.rows.map((row) => renderRow(bindings, row, ids, extendRow))
-        : [],
+          description ? { describedById: description.id } : undefined,
+        ),
+        sortPriorityBadge: description
+          ? String(header.sortPriority)
+          : undefined,
+        sortDescription: description,
+        toggleSort: header.toggleSort,
+      }
+    }),
+    foot:
+      bindings.rows.length > 0 &&
+      headers.some(({ column }) => column.footerCell)
+        ? {
+            rowProps: bindings.getFooterRowProps(0),
+            isSticky: bindings.isVirtualized,
+            cells: headers.map(({ id, column }) => ({
+              id,
+              render:
+                column.footerCell &&
+                (() => column.footerCell?.({ column, rows: matchingRows() })),
+            })),
+          }
+        : undefined,
     items:
       body === 'items'
         ? bindings.virtualItems.map((item): DataTableRenderedItem<TRowExtra> =>
@@ -311,6 +335,39 @@ export const DataTableCellContent: FunctionalComponent<{
   render: () => VNodeChild
 }> = (cellProps) => cellProps.render()
 DataTableCellContent.props = ['render']
+
+/**
+ * The total row. `controls` is the number of selection and details columns,
+ * whose cells are empty. The cells stick, not the row, because a pinned cell
+ * sticks to two edges.
+ */
+export const DataTableFoot: FunctionalComponent<{
+  foot: DataTableRenderedFoot
+  sizing: DataTableColumnSizing | undefined
+  controls?: number
+}> = ({ foot, sizing, controls = 0 }) => {
+  const cell = (key: string | number, render?: () => VNodeChild) => {
+    const pinned = sizing?.cells.get(key)
+    return h(
+      GhostTableCell,
+      {
+        key,
+        ...pinned,
+        style: [
+          pinned?.style,
+          foot.isSticky && { position: 'sticky', insetBlockEnd: 0 },
+        ],
+      },
+      () => render && h(DataTableCellContent, { render }),
+    )
+  }
+  return h(GhostTableFoot, null, () =>
+    h(GhostTableRow, foot.rowProps, () => [
+      ...Array.from({ length: controls }, (_, index) => cell(index)),
+      ...foot.cells.map(({ id, render }) => cell(id, render)),
+    ]),
+  )
+}
 
 /** Sort button listeners, from {@link createDataTableSortActivation}. */
 export interface DataTableSortActivation {

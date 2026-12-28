@@ -95,7 +95,8 @@ from [Set it up](#set-up), the sticky header offset too. See
 [With a theme](/components/data-table#large-data-sets-preset-themed).
 
 `viewportAttrs` accepts `class` and `style` only. Use it for the bounded
-height. The preset has no `labelledby` or `footerRowCount` setting; name the
+height. The preset counts its own [total row](/components/data-table#total-row), so it has no
+`footerRowCount` setting. It has no `labelledby` either; name the
 region with `label`, or let it use the root's `aria-label`.
 
 ## Scroll from code {#scroll-from-code}
@@ -150,7 +151,8 @@ viewport.
   mounted row reports its place with `aria-rowindex`. Screen readers that
   support them announce, for example, "row 1,042 of 10,001". The count
   includes the header, open detail rows, and footer rows. Set
-  `footer-row-count` when you render a `<tfoot>`.
+  `footer-row-count` when you render a `<tfoot>`, or `GhostDataTableTable` with a
+  [total row](/components/data-table#total-row).
 - **Browse mode reaches mounted rows only.** It leaves the table after the last
   mounted row. Offer search and filters, and show a row-range summary outside
   the viewport, as the first example does.

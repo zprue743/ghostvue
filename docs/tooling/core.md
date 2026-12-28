@@ -379,6 +379,34 @@ export async function findInvoices(
 - Your rows are not copied or changed. Each function returns a new list, or the
   same list if there is nothing to do.
 
+### Count the choices of a filter {#table-filter-choices}
+
+`getDataTableFilterChoices` lists the values of one column with their number of rows, for a
+filter that says "Paid 48". It takes your rows as they are:
+
+```ts
+import { getDataTableFilterChoices } from '@ghostvue/core/table'
+
+const { values, missing, range } = getDataTableFilterChoices(
+  await loadInvoices(),
+  columns,
+  'status',
+  query,
+)
+```
+
+- `values` has each value once, with its `count`, in the order in which the table sorts
+  them. Two dates are the same value when they are the same moment.
+- `missing` counts the rows whose value is `null` or `undefined`.
+- `range` holds the smallest and the largest number, and is left out without numbers.
+- Only rows that match the global filter and the filters of the _other_ columns count.
+- A column that is not in your list gives no values.
+
+[Filter by values with counts](../components/data-table.md#filter-choices) shows it in a
+column header.
+
+### Resolve a selection {#table-selection}
+
 For [Select every matching row](../components/data-table.md#select-all-matching),
 filter with the query of the selection and leave out the excluded ids:
 

@@ -588,6 +588,51 @@ export function useDataTableViewport(
     return undefined
   }
 
+  /**
+   * The top edge of a total row that stays in view, if there is one. Also keeps
+   * the scroll padding at its height, for the browser and for `scrollToRow`.
+   */
+  let footPadding = 0
+  function stickyFootTop(): number | undefined {
+    const element = options.element.value
+    // The cells stick. The row and the foot keep their place after the rows.
+    const cell = tableElement()?.tFoot?.rows[0]?.cells[0]
+    const isSticky = cell?.style.insetBlockEnd === '0px'
+    const height = isSticky ? cell.offsetHeight : 0
+    if (element && height !== footPadding) {
+      footPadding = height
+      element.style.scrollPaddingBlockEnd = height ? `${String(height)}px` : ''
+    }
+    return isSticky ? cell.getBoundingClientRect().top : undefined
+  }
+
+  /**
+   * Scrolls a row that `Tab` reached out from under the total row. The scroll
+   * padding alone is not enough: Chromium leaves a focused control where it is
+   * while a part of it can be seen.
+   */
+  function clearStickyFoot(row: Element, target: Element): void {
+    const element = options.element.value
+    const footTop = stickyFootTop()
+    // A pressed control must stay under the pointer.
+    if (
+      !element ||
+      footTop === undefined ||
+      !target.matches(':focus-visible:not(:active)')
+    ) {
+      return
+    }
+    const { top, bottom } = (
+      row.hasAttribute('data-detail-row') ? target : row
+    ).getBoundingClientRect()
+    // The start of a control taller than the view stays visible.
+    const distance = Math.min(
+      bottom - footTop,
+      top - element.getBoundingClientRect().top,
+    )
+    if (distance > 0) scrollElementTo(element.scrollTop + distance, 'auto')
+  }
+
   function rowIdAt(displayIndex: number): DataTableRowId | undefined {
     return rowModel.value[displayIndex]?.rowId
   }
@@ -661,6 +706,7 @@ export function useDataTableViewport(
     renderedWindow = windowState.value.window
     const table = tableElement()
     observePreBody(table)
+    stickyFootTop()
     const elementTop = element.getBoundingClientRect().top + element.clientTop
     let anchorDelta = 0
 
@@ -1306,6 +1352,7 @@ export function useDataTableViewport(
         : undefined
     pinnedRowId.value = rowId
     focusRowId.value = rowId
+    if (row && rowId !== undefined) clearStickyFoot(row, target)
   }
 
   function onFocusout(event: FocusEvent): void {
