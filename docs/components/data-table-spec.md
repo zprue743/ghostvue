@@ -2551,7 +2551,7 @@ When `enableMultiSort` is `true`:
 
 > [!IMPORTANT]
 > **Approved for 0.10.0 and implemented in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).** On 2026-12-01, zprue743 approved the
+> [PR #1329](https://github.com/zprue743/ghostvue/pull/1329).** On 2026-12-01, zprue743 approved the
 > recommended option for each
 > [contract decision](#header-filter-control-contract-decision). On 2026-12-27
 > @zprue743 assigned it to 0.10.0 with the
@@ -4307,7 +4307,7 @@ The approval of this amendment does not cover these. Each needs its own decision
 > [PR #1322](https://github.com/zprue743/ghostvue/pull/1322), for 0.10.0.
 > Each part ships as its own change. [Column widths and pins](#column-widths-and-pins) and the
 > header control are implemented in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). The other parts are **not
+> [PR #1329](https://github.com/zprue743/ghostvue/pull/1329). The other parts are **not
 > implemented yet**, and until then the text above describes the component. It answers the
 > [ideas left on hold](#table-additions-on-hold) by the last amendment.
 
