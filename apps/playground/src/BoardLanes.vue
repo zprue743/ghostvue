@@ -57,13 +57,20 @@ function applyMove(request: BoardMoveRequest): void {
   if (!moving) return
   const rest = issues.value.filter((issue) => issue !== moving)
   const { placement, toColumnId: columnId, toLaneId: team = '' } = request
+  const last = rest
+    .filter((issue) => issue.columnId === columnId && issue.team === team)
+    .at(-1)
   const at =
     placement.kind === 'before'
       ? rest.findIndex((issue) => issue.id === placement.cardId)
-      : rest.findLastIndex(
-          (issue) => issue.columnId === columnId && issue.team === team,
-        ) + 1
-  issues.value = rest.toSpliced(at, 0, { ...moving, columnId, team })
+      : last
+        ? rest.indexOf(last) + 1
+        : rest.length
+  issues.value = [
+    ...rest.slice(0, at),
+    { ...moving, columnId, team },
+    ...rest.slice(at),
+  ]
 }
 
 function requestMove(request: BoardMoveRequest): Promise<BoardMoveOutcome> {
@@ -108,7 +115,7 @@ Reflect.set(window, 'boardLanes', {
     lanes.value = lanes.value.filter((lane) => lane.id !== id)
   },
   reverseLanes: () => {
-    lanes.value = lanes.value.toReversed()
+    lanes.value = [...lanes.value].reverse()
   },
 })
 </script>

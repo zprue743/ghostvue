@@ -7,7 +7,7 @@ import type {
 } from '@ghostvue/core/board'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick, shallowReactive } from 'vue'
+import { h, mergeProps, nextTick, shallowReactive } from 'vue'
 
 import GhostBoard from './GhostBoard.vue'
 import type {
@@ -59,9 +59,11 @@ function mountBoard(
   slots: Record<string, (props: never) => unknown> = {},
 ) {
   const answers: ((outcome: BoardMoveOutcome) => void)[] = []
-  const requestMove = vi.fn(
-    (_request: BoardMoveRequest) =>
-      new Promise<BoardMoveOutcome>((resolve) => {
+  const requestMove = vi.fn<
+    (request: BoardMoveRequest) => Promise<BoardMoveOutcome>
+  >(
+    () =>
+      new Promise((resolve) => {
         answers.push(resolve)
       }),
   )
@@ -80,12 +82,11 @@ function mountBoard(
       setup: () => () =>
         h(
           GhostBoard as never,
-          {
-            ...props,
+          mergeProps(props, {
             ref: (value: unknown) => {
               exposed = value as BoardExposed | null
             },
-          },
+          }),
           slots as never,
         ),
     },

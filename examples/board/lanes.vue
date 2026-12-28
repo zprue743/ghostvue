@@ -68,12 +68,15 @@ function requestMove(request: BoardMoveRequest): BoardMoveOutcome {
   const { placement, toColumnId: columnId, toLaneId: teamId = '' } = request
   const rest = issues.value.filter((issue) => issue !== moving)
   // The end is after the last card of this column in this lane.
+  const last = rest
+    .filter((issue) => issue.columnId === columnId && issue.teamId === teamId)
+    .at(-1)
   const at =
     placement.kind === 'before'
       ? rest.findIndex((issue) => issue.id === placement.cardId)
-      : rest.findLastIndex(
-          (issue) => issue.columnId === columnId && issue.teamId === teamId,
-        ) + 1
+      : last
+        ? rest.indexOf(last) + 1
+        : rest.length
   issues.value = [
     ...rest.slice(0, at),
     { ...moving, columnId, teamId },
