@@ -71,6 +71,7 @@ class SlotReader {
     this.checker = program.getTypeChecker()
     this.source = program.getSourceFile(filePath)
     this.publicNames = this.readPublicNames(program, filePath)
+    this.standsFor = new Map()
     const component = this.exportsOf(this.source).find(
       ({ name }) => name === 'default',
     )
@@ -122,10 +123,15 @@ class SlotReader {
     )
   }
 
-  /** The type parameter behind `NoInfer<T>` or `T` itself. */
+  /**
+   * The type parameter behind `NoInfer<T>` or `T` itself. Inside a branch of a
+   * conditional type, that is the component's parameter it stands for.
+   */
   typeParameterOf(type) {
     const base = type.flags & ts.TypeFlags.Substitution ? type.baseType : type
-    return base.flags & ts.TypeFlags.TypeParameter ? base : undefined
+    return base.flags & ts.TypeFlags.TypeParameter
+      ? (this.standsFor.get(base) ?? base)
+      : undefined
   }
 
   propsWhere(matches) {
@@ -247,6 +253,43 @@ class SlotReader {
     }
   }
 
+  /**
+   * `[T] extends [never] ? Cells : Omit<Cells, 'name'> & { name?: … }`, where a
+   * prop lists `T`: the slots of the first branch, and the named ones of the
+   * second, which that prop turns on.
+   */
+  collectOptIn(type, result) {
+    const { checkType, trueType, falseType } = type.root.node
+    const alias = type.aliasSymbol?.declarations?.find(
+      ts.isTypeAliasDeclaration,
+    )
+    // The branches name the parameters of the alias.
+    alias?.typeParameters?.forEach((declaration, index) => {
+      const argument = this.typeParameterOf(type.aliasTypeArguments[index])
+      if (argument)
+        this.standsFor.set(
+          this.checker.getTypeAtLocation(declaration),
+          argument,
+        )
+    })
+    const parameter =
+      ts.isTupleTypeNode(checkType) &&
+      this.typeParameterOf(
+        this.checker.getTypeFromTypeNode(checkType.elements[0]),
+      )
+    const enabledBy = parameter && this.propFor(parameter)?.name
+    const named =
+      ts.isIntersectionTypeNode(falseType) &&
+      falseType.types.find(ts.isTypeLiteralNode)
+    if (!enabledBy || !named)
+      throw new Error(
+        `slots of type ${this.print(type)} depend on a condition the manifest generator cannot describe`,
+      )
+    this.collect(this.checker.getTypeFromTypeNode(trueType), result)
+    for (const slot of this.checker.getTypeFromTypeNode(named).getProperties())
+      result.slots.push(this.readSlot(slot, enabledBy))
+  }
+
   /** Collects slots from the parts of a slots type. */
   collect(type, result) {
     const [target, keys] = type.aliasTypeArguments ?? []
@@ -261,6 +304,8 @@ class SlotReader {
         )
       for (const slot of target.getProperties())
         result.slots.push(this.readSlot(slot, enabledBy))
+    } else if (type.flags & ts.TypeFlags.Conditional) {
+      this.collectOptIn(type, result)
     } else if (type.isIntersection()) {
       for (const part of type.types) this.collect(part, result)
     } else if (type.getProperties().length > 0) {

@@ -1,9 +1,10 @@
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 
+import { isColumnWidth } from './data-table-column-sizing'
 import { useControllableState } from './use-controllable-state'
 
 /*
- * Column visibility and order for a DataTable (DataTable spec "Column layout
+ * Column visibility, order, widths and pins for a DataTable (DataTable spec "Column layout
  * helper"). A separate import: `GhostDataTable` does not use it, so a table
  * without a column chooser does not pay for it. It renders nothing and never
  * touches the table's own state; an app passes `visibleColumns` to a renderer.
@@ -15,6 +16,10 @@ export interface DataTableColumnLayout {
   order: string[]
   /** Ids the user has hidden. */
   hidden: string[]
+  /** Width in pixels by column id. Absent until a column has been resized. */
+  widths?: Record<string, number>
+  /** Pinned edge by column id. Absent until a column has been pinned. */
+  pinned?: Record<string, 'start' | 'end'>
 }
 
 /** One column of a chooser, from {@link useGhostDataTableColumnLayout}. */
@@ -25,6 +30,8 @@ export interface DataTableColumnLayoutItem {
   visible: boolean
   /** `false` for an always visible column, a hidden one, and the last visible one. */
   canHide: boolean
+  /** The edge the column is pinned to. */
+  pinned: 'start' | 'end' | undefined
 }
 
 /** The part of a column definition the layout reads. */
@@ -65,19 +72,51 @@ export interface UseGhostDataTableColumnLayoutReturn<
    * example when hiding the last visible column.
    */
   setColumnVisible: (id: string, visible: boolean) => boolean
-  /** Moves a column to an index of `items`, clamped to its ends. */
+  /**
+   * Moves a column to an index of `items`, clamped to the ends of its own
+   * group: pinned to the start, not pinned, or pinned to the end.
+   */
   moveColumn: (id: string, toIndex: number) => boolean
-  /** Requests `{ order: [], hidden: [] }`: every column, in definition order. */
+  /**
+   * Stores the widths that `GhostDataTableColumnResizer` emits, or your own.
+   * Entries for unknown columns are dropped.
+   */
+  setColumnWidths: (widths: Readonly<Record<string, number>>) => void
+  /**
+   * Pins a column to an edge, or unpins it with `undefined`. Returns `false`
+   * when nothing was requested.
+   */
+  setColumnPinned: (id: string, side: 'start' | 'end' | undefined) => boolean
+  /**
+   * Requests `{ order: [], hidden: [] }`: every column, in definition order,
+   * without widths and pins.
+   */
   resetLayout: () => void
 }
+
+/** Entries of known columns that `isValid` accepts, or nothing. */
+function pickEntries<Value>(
+  record: Readonly<Record<string, unknown>> | undefined,
+  ids: readonly string[],
+  isValid: (value: unknown) => value is Value,
+): Record<string, Value> | undefined {
+  const entries = ids.flatMap((id): [string, Value][] => {
+    const value = record?.[id]
+    return isValid(value) ? [[id, value]] : []
+  })
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined
+}
+
+const isSide = (value: unknown): value is 'start' | 'end' =>
+  value === 'start' || value === 'end'
 
 const emptyLayout = (): DataTableColumnLayout => ({ order: [], hidden: [] })
 
 /**
- * Owns which columns a DataTable renderer shows and in what order, controlled
- * or uncontrolled, and matches a saved layout to columns that changed since it
- * was saved. Hiding or moving a column never changes sorting, filters or
- * selection.
+ * Owns which columns a DataTable renderer shows, in what order, how wide and
+ * pinned to which edge, controlled or uncontrolled, and matches a saved layout
+ * to columns that changed since it was saved. Changing the layout never changes
+ * sorting, filters or selection.
  */
 export function useGhostDataTableColumnLayout<
   TColumns extends readonly DataTableColumnLayoutColumn[],
@@ -116,6 +155,14 @@ export function useGhostDataTableColumnLayout<
       )
     })
 
+    const widths = pickEntries(stored.value.widths, ids, isColumnWidth)
+    const pinned = pickEntries(stored.value.pinned, ids, isSide)
+    // Pinned columns are at their edge, so a pinned cell never leaves a gap.
+    // `sort` keeps the order within each group.
+    const group = (id: string): number =>
+      pinned?.[id] === 'start' ? 0 : pinned?.[id] === 'end' ? 2 : 1
+    order.sort((a, b) => group(a) - group(b))
+
     const hidden = known(stored.value.hidden)
     // A table without columns cannot be used or repaired from its header, so
     // the first column loses its hidden mark rather than only being shown.
@@ -125,11 +172,13 @@ export function useGhostDataTableColumnLayout<
     return {
       order,
       hidden: allHidden ? hidden.filter((id) => id !== order[0]) : hidden,
+      ...(widths ? { widths } : {}),
+      ...(pinned ? { pinned } : {}),
     }
   })
 
   const items = computed((): readonly DataTableColumnLayoutItem[] => {
-    const { order, hidden } = layout.value
+    const { order, hidden, pinned } = layout.value
     const isVisible = (id: string): boolean =>
       locked.value.has(id) || !hidden.includes(id)
     const visibleCount = order.filter(isVisible).length
@@ -142,6 +191,7 @@ export function useGhostDataTableColumnLayout<
         label: header === undefined || header === '' ? id : header,
         visible,
         canHide: visible && !locked.value.has(id) && visibleCount > 1,
+        pinned: pinned?.[id],
       }
     })
   })
@@ -158,13 +208,13 @@ export function useGhostDataTableColumnLayout<
     items,
     visibleColumns,
     setColumnVisible(id, visible) {
-      const { order, hidden } = layout.value
+      const { hidden } = layout.value
       const item = items.value.find((entry) => entry.id === id)
       // Showing looks at the saved choice, not at `item.visible`: an always
       // visible column can still be saved as hidden.
       if (visible ? !hidden.includes(id) : !item?.canHide) return false
       stored.value = {
-        order,
+        ...layout.value,
         hidden: visible
           ? hidden.filter((entry) => entry !== id)
           : [...hidden, id],
@@ -172,13 +222,31 @@ export function useGhostDataTableColumnLayout<
       return true
     },
     moveColumn(id, toIndex) {
-      const { order, hidden } = layout.value
+      const { order, pinned } = layout.value
       const from = order.indexOf(id)
-      const to = Math.min(order.length - 1, Math.max(0, Math.trunc(toIndex)))
+      const group = order.filter((entry) => pinned?.[entry] === pinned?.[id])
+      const first = group[0] === undefined ? 0 : order.indexOf(group[0])
+      const to = Math.min(
+        first + group.length - 1,
+        Math.max(first, Math.trunc(toIndex)),
+      )
       if (from < 0 || Number.isNaN(to) || from === to) return false
       const next = order.filter((entry) => entry !== id)
       next.splice(to, 0, id)
-      stored.value = { order: next, hidden }
+      stored.value = { ...layout.value, order: next }
+      return true
+    },
+    setColumnWidths(widths) {
+      const next = { ...layout.value }
+      delete next.widths
+      const entries = pickEntries(widths, next.order, isColumnWidth)
+      stored.value = entries ? { ...next, widths: entries } : next
+    },
+    setColumnPinned(id, side) {
+      const { pinned: previous, ...rest } = layout.value
+      if (!rest.order.includes(id) || previous?.[id] === side) return false
+      const next = pickEntries({ ...previous, [id]: side }, rest.order, isSide)
+      stored.value = next ? { ...rest, pinned: next } : rest
       return true
     },
     resetLayout() {

@@ -50,3 +50,14 @@ export type CatalogSlots<
     empty?: () => unknown
     footer?: (props: PrivateFooterProps) => unknown
   }
+
+/** `control` belongs to a column with that id until `listed` names a column. */
+export type OptInSlots<
+  TColumns extends readonly CatalogColumn[],
+  TListed extends string,
+> = [TListed] extends [never]
+  ? CatalogCellSlots<TColumns>
+  : Omit<CatalogCellSlots<TColumns>, 'control'> & {
+      /** Beside each listed column's label. */
+      control?: (props: CatalogRegionSlotProps) => unknown
+    }

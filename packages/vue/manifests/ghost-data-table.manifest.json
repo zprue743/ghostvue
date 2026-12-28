@@ -11,7 +11,8 @@
     "root": "GhostDataTable",
     "members": [
       "GhostDataTableTable",
-      "GhostDataTablePreset"
+      "GhostDataTablePreset",
+      "GhostDataTableColumnResizer"
     ]
   },
   "typeParameters": [

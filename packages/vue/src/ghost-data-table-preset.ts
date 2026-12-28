@@ -149,7 +149,8 @@ export type GhostDataTablePresetLayoutSlotName =
 export type GhostDataTablePresetSlots<
   TColumns extends readonly DataTableTableColumnRef[],
   TLayout extends GhostDataTablePresetLayoutSlotName = never,
-> = Omit<GhostDataTableTableSlots<TColumns>, NoInfer<TLayout>> &
+  THeader extends string = never,
+> = Omit<GhostDataTableTableSlots<TColumns, THeader>, NoInfer<TLayout>> &
   Pick<GhostDataTablePresetLayoutSlots, NoInfer<TLayout>> & {
     /** Content of an expanded row's detail `<tr>` (one cell spanning the row). */
     detail?: (
@@ -219,7 +220,8 @@ export interface GhostDataTablePresetMessages {
 export interface GhostDataTablePresetProps<
   TColumns extends readonly DataTableTableColumnRef[],
   TLayout extends GhostDataTablePresetLayoutSlotName = never,
-> extends GhostDataTableTableProps<TColumns> {
+  THeader extends string = never,
+> extends GhostDataTableTableProps<TColumns, THeader> {
   /**
    * Opt into the named layout slots on this preset: `toolbarStart`,
    * `toolbarEnd`, `bulkActions`, `footer`, `emptyDescription`,

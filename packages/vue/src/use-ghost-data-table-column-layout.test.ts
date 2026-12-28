@@ -218,6 +218,85 @@ describe('useGhostDataTableColumnLayout', () => {
     expect(error).not.toHaveBeenCalled()
   })
 
+  it('loads a layout saved before widths and pins without changing it', () => {
+    const saved = deepFreeze({ order: ['c', 'a', 'b'], hidden: ['b'] })
+    const onLayoutChange = vi.fn()
+    const table = setup({
+      columns: cols('a', 'b', 'c'),
+      layout: saved,
+      onLayoutChange,
+    })
+    expect(table.layout.value).toEqual(saved)
+    expect(Object.keys(table.layout.value)).toEqual(['order', 'hidden'])
+    expect(visible(table)).toBe('c,a')
+    expect(onLayoutChange).not.toHaveBeenCalled()
+  })
+
+  it('stores widths, and drops what cannot be drawn', () => {
+    const table = setup({ columns: cols('a', 'b', 'c') })
+    table.setColumnWidths({ a: 90, b: 120.5, gone: 80, c: Number.NaN })
+    expect(table.layout.value.widths).toEqual({ a: 90, b: 120.5 })
+
+    // Widths stay with their column, also while it is hidden.
+    table.moveColumn('a', 2)
+    table.setColumnVisible('a', false)
+    expect(table.layout.value.widths).toEqual({ a: 90, b: 120.5 })
+
+    table.setColumnWidths({})
+    expect(table.layout.value).not.toHaveProperty('widths')
+  })
+
+  it('pins columns to the edges and moves them within their group', () => {
+    const onLayoutChange = vi.fn()
+    const table = setup({
+      columns: cols('a', 'b', 'c', 'd', 'e'),
+      onLayoutChange,
+    })
+    expect(table.setColumnPinned('c', 'start')).toBe(true)
+    expect(table.setColumnPinned('e', 'start')).toBe(true)
+    expect(table.setColumnPinned('a', 'end')).toBe(true)
+    expect(visible(table)).toBe('c,e,b,d,a')
+    expect(table.items.value.map((item) => item.pinned)).toEqual([
+      'start',
+      'start',
+      undefined,
+      undefined,
+      'end',
+    ])
+
+    // To the first place there is: the start of the own group.
+    expect(table.moveColumn('d', 0)).toBe(true)
+    expect(visible(table)).toBe('c,e,d,b,a')
+    expect(table.moveColumn('d', 0)).toBe(false)
+    expect(table.moveColumn('c', 9)).toBe(true)
+    expect(visible(table)).toBe('e,c,d,b,a')
+    expect(table.moveColumn('a', 0)).toBe(false)
+
+    onLayoutChange.mockClear()
+    expect(table.setColumnPinned('a', 'end')).toBe(false)
+    expect(table.setColumnPinned('gone', 'end')).toBe(false)
+    expect(table.setColumnPinned('b', undefined)).toBe(false)
+    expect(onLayoutChange).not.toHaveBeenCalled()
+
+    for (const id of ['a', 'c', 'e']) table.setColumnPinned(id, undefined)
+    expect(table.layout.value).not.toHaveProperty('pinned')
+  })
+
+  it('resets widths and pins too', () => {
+    const table = setup({
+      columns: cols('a', 'b'),
+      defaultLayout: {
+        order: ['b', 'a'],
+        hidden: [],
+        widths: { a: 90 },
+        pinned: { a: 'start' },
+      },
+    })
+    expect(visible(table)).toBe('a,b')
+    table.resetLayout()
+    expect(table.layout.value).toEqual({ order: ['a', 'b'], hidden: [] })
+  })
+
   it('renders nothing for a table that has no columns', () => {
     const table = setup({ columns: [] })
     expect(table.items.value).toEqual([])

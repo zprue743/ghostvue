@@ -19,10 +19,11 @@ const DataTablePreset = Object.assign(
       TColumns extends readonly DataTableTableColumnRef[] =
         readonly DataTableColumnDef<unknown>[],
       TLayout extends GhostDataTablePresetLayoutSlotName = never,
+      THeader extends TColumns[number]['id'] = never,
     >(
       // Host attributes are type-only: the runtime props option lists the
       // declared props, so these stay fallthrough attributes.
-      props: GhostDataTablePresetProps<TColumns, TLayout> &
+      props: GhostDataTablePresetProps<TColumns, TLayout, THeader> &
         GhostHostAttributes<'table'>,
       { expose, slots }: SetupContext,
     ) => {
@@ -50,7 +51,7 @@ const DataTablePreset = Object.assign(
       inheritAttrs: false,
     },
   ),
-  { props: { columns: Array, layoutSlots: Array } },
+  { props: { columns: Array, layoutSlots: Array, headerControls: Array } },
 )
 
 /** Themed preset that retains the headless preset's typed cell and layout slots. */
@@ -59,10 +60,17 @@ export const GhostDataTablePreset = DataTablePreset as (new <
   TColumns extends readonly DataTableTableColumnRef[] =
     readonly DataTableColumnDef<unknown>[],
   TLayout extends GhostDataTablePresetLayoutSlotName = never,
+  THeader extends TColumns[number]['id'] = never,
 >(
-  ...args: ConstructorParameters<typeof DataTablePreset<TColumns, TLayout>>
-) => InstanceType<typeof DataTablePreset<TColumns, TLayout>> &
+  ...args: ConstructorParameters<
+    typeof DataTablePreset<TColumns, TLayout, THeader>
+  >
+) => InstanceType<typeof DataTablePreset<TColumns, TLayout, THeader>> &
   GhostDataTablePresetExposed & {
-    $slots: GhostDataTablePresetSlots<TColumns, NoInfer<TLayout>>
+    $slots: GhostDataTablePresetSlots<
+      TColumns,
+      NoInfer<TLayout>,
+      NoInfer<THeader>
+    >
   }) &
   Pick<typeof DataTablePreset, 'props'>

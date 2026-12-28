@@ -151,22 +151,22 @@
     "data-table/select-all-matching": {
       "oneExample": {
         "wire": {
-          "o200k_base": 15688,
-          "cl100k_base": 15426
+          "o200k_base": 17569,
+          "cl100k_base": 17304
         },
         "visible": {
-          "o200k_base": 7423,
-          "cl100k_base": 7283
+          "o200k_base": 8315,
+          "cl100k_base": 8172
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 91710,
-          "cl100k_base": 90605
+          "o200k_base": 114494,
+          "cl100k_base": 113199
         },
         "visible": {
-          "o200k_base": 43020,
-          "cl100k_base": 42429
+          "o200k_base": 53611,
+          "cl100k_base": 52915
         }
       }
     },
