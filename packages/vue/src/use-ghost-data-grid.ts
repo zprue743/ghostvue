@@ -207,9 +207,18 @@ export function useDataGridController<TData>(
     model.columns.value.some((column) => column.headerCell),
   )
 
+  // Otherwise the header would take focus back once headers take part again.
+  watch(
+    hasHeaderCells,
+    (takePart) => {
+      if (!takePart) model.leaveHeader()
+    },
+    { flush: 'sync' },
+  )
+
   /** The Tab stop: the active header, or else the active cell. */
   const activePlace = computed<DataGridPlace | null>(() => {
-    const columnId = hasHeaderCells.value ? model.activeHeader.value : null
+    const columnId = model.activeHeader.value
     return columnId === null
       ? model.activeCell.value
       : { rowId: null, columnId }

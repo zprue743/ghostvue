@@ -323,6 +323,24 @@ describe('GhostDataGrid header controls', () => {
     expect(focused()).toBe(cell(0, 'task'))
   })
 
+  it('forgets the header while no column has a headerCell', async () => {
+    const { columns } = mountGrid()
+    const before = columns.value
+    cell(0, 'days').focus()
+    await press('ArrowUp')
+    get('#outside').focus()
+    // As a "show filters" switch does.
+    columns.value = [TASK_COLUMN, { id: 'days', header: 'Days' }]
+    await nextTick()
+    await nextTick()
+    cell(0, 'days').focus()
+    columns.value = before
+    await nextTick()
+    await nextTick()
+    expect(focused()).toBe(cell(0, 'days'))
+    expect(tabStops()).toEqual([cell(0, 'days')])
+  })
+
   it('focuses the header when its control goes away or is disabled', async () => {
     const state = ref<'on' | 'disabled' | 'gone'>('on')
     mountGrid([
