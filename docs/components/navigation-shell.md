@@ -111,6 +111,25 @@ as a link and closes the drawer.
 Set `:close-on-navigate="false"` to turn all of this off and drive the drawer
 with `v-model:open`.
 
+## Your own close button {#close-as}
+
+`closeAs` on `GhostNavigationShellPanel` renders the drawer's close button with
+your element or component. It stays the first Tab stop, gets focus when the
+drawer opens, and closes it with Enter, Space or a press. Its text still comes
+from the `close` slot, `closeLabel` or `messages.close`.
+
+```vue
+<GhostNavigationShellPanel :close-as="GhostButton">
+  <!-- links -->
+</GhostNavigationShellPanel>
+```
+
+The component needs one root that can take focus, and has to pass attributes and
+listeners on to it. For a class of your own, write a component whose template is
+`<button type="button" class="btn"><slot /></button>`. The themed shell then
+only places the button at the end of its row and marks it `data-custom`. There
+is no way to leave the button out, because a touch screen reader user needs one.
+
 ## Collapse the rail to icons {#icon-rail}
 
 <GhostExample id="navigation-shell/icon-rail" />
@@ -290,11 +309,12 @@ surface carries the provider's `dir`.
 
 <!-- Source: packages/vue/manifests/ghost-navigation-shell-panel.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop         | Type                | Default | Description                                                                                                                                                |
-| ------------ | ------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `closeLabel` | `string`            | —       | Text of the drawer's close button. Wins over the shell's `messages.close`. Falls back to 'Close'.                                                          |
-| `label`      | `string`            | —       | Names the navigation landmark, and the dialog that holds it in the narrow layout. Wins over the shell's `messages.label`. Falls back to 'Main navigation'. |
-| `portalTo`   | `GhostPortalTarget` | —       | Where the drawer is teleported. Unused by the rail. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.                                |
+| Prop         | Type                  | Default    | Description                                                                                                                                                                             |
+| ------------ | --------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `closeAs`    | `Component \| string` | `"button"` | Element or component of the drawer's close button. A component needs one root that can take focus and passes attributes and listeners on. The themed shell then only places the button. |
+| `closeLabel` | `string`              | —          | Text of the drawer's close button. Wins over the shell's `messages.close`. Falls back to 'Close'.                                                                                       |
+| `label`      | `string`              | —          | Names the navigation landmark, and the dialog that holds it in the narrow layout. Wins over the shell's `messages.label`. Falls back to 'Main navigation'.                              |
+| `portalTo`   | `GhostPortalTarget`   | —          | Where the drawer is teleported. Unused by the rail. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.                                                             |
 
 | Slot      | Slot props                                                | Description                                                                              |
 | --------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |

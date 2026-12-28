@@ -54,7 +54,7 @@ unresolvedQuestions: []
 > middle, and a readable pulse under reduced motion. See
 > [Ring and reduced motion](#progress-0-9-0-amendment).
 
-> **Amendment (approved 2026-12-27, not implemented):** loops keep their pace when an app
+> **Amendment (approved 2026-12-27, implemented):** loops keep their pace when an app
 > lowers the motion intensity, and the `active` band moves evenly. See
 > [Pace of loops](#loop-pace-amendment).
 
@@ -803,8 +803,8 @@ inside, so text for a bar goes beside it, as today.
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
-> the text above describes the component.
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Implemented in
+> [PR #1342](https://github.com/zprue743/ghostvue/pull/1342).
 
 **Problem.** `--ghost-motion-intensity` shortens durations, so that a change on screen is
 over sooner. A loop is never over. A shorter loop only turns faster, so an app that asks

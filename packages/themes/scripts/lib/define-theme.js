@@ -1342,11 +1342,10 @@ function compileTheme(input) {
     },
   ]
 
-  // A theme with less motion shortens its interaction feedback, but a shorter
-  // loop only spins faster. Its own intensity is the reference for progress
-  // timing, so every theme starts at the default pace and a later
-  // `--ghost-motion-intensity` still scales it. At 0 the loops already stop;
-  // 1 keeps the division valid.
+  // A theme with less motion shortens its interaction feedback. The update of
+  // a progress value scales relative to the theme's own intensity, so every
+  // theme starts at the default pace. At 0 it already stops; 1 keeps the
+  // division valid.
   const compileOptions = {
     themeName: input.name,
     defaultDensity: density,

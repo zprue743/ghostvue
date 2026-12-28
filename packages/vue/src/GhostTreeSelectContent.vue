@@ -119,9 +119,9 @@ function focusedRow(): HTMLElement | null {
     : null
 }
 
-// Private to the recipe: how much room the content has, and how wide the
+// Public: how much room the content has. Private to the recipe: how wide the
 // field is.
-const availableHeight = '--_ghost-tree-select-available-height'
+const availableHeight = '--ghost-tree-select-available-height'
 const triggerWidth = '--_ghost-tree-select-trigger-width'
 const floating = useFloatingWithMiddleware(
   () => context.triggerElement.value,
