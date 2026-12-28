@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  boardCards,
   boardPosition,
   currentBoardPlacement,
   indexBoard,
@@ -10,6 +11,7 @@ import {
   isValidBoardPlacement,
   type BoardCard,
   type BoardColumn,
+  type BoardLane,
   type BoardPlacement,
 } from './board-model.js'
 
@@ -182,5 +184,87 @@ describe('anchor and column rules against record changes', () => {
     expect(
       isValidBoardPlacement(noColumn, 'csv', 'todo', { kind: 'end' }),
     ).toBe(false)
+  })
+})
+
+describe('lanes', () => {
+  const LANES: readonly BoardLane[] = [
+    { id: 'a', title: 'Team A' },
+    { id: 'b', title: 'Team B' },
+  ]
+  const laneOf: Record<string, string | undefined> = {
+    crash: 'a',
+    csv: 'b',
+    login: 'a',
+    docs: 'b',
+    auth: 'a',
+    vue: 'gone',
+  }
+  const byLane = indexBoard(COLUMNS, CARDS, {
+    lanes: [...LANES, { id: 'a', title: 'Again' }],
+    cardLane: ({ id }) => laneOf[id],
+  })
+  const ids = (columnId: string, laneId?: string) =>
+    boardCards(byLane, columnId, laneId)?.map((c) => c.id)
+
+  it('groups the cards of a column by lane, in array order', () => {
+    expect(byLane.lanes).toEqual(LANES)
+    expect(ids('todo', 'a')).toEqual(['login', 'auth'])
+    expect(ids('todo', 'b')).toEqual(['docs'])
+    expect(ids('done', 'b')).toEqual([])
+    expect(ids('todo')).toBeUndefined()
+    expect(ids('todo', 'gone')).toBeUndefined()
+    expect(ids('gone', 'a')).toBeUndefined()
+  })
+
+  it('reports duplicate lanes and leaves out cards without a known lane', () => {
+    expect(byLane.problems.duplicateLaneIds).toEqual(['a'])
+    expect(byLane.problems.unknownLanes).toEqual([
+      { id: 'vue', laneId: 'gone' },
+    ])
+    expect(byLane.entryById.has('vue')).toBe(false)
+  })
+
+  it('counts positions and finds the current placement in the cell', () => {
+    expect(boardPosition(byLane, 'auth')).toEqual({
+      column: COLUMNS[1],
+      lane: LANES[0],
+      index: 2,
+      count: 2,
+    })
+    expect(currentBoardPlacement(byLane, 'login')).toEqual({
+      kind: 'before',
+      cardId: 'auth',
+    })
+    expect(currentBoardPlacement(byLane, 'docs')).toEqual({ kind: 'end' })
+  })
+
+  it('checks a move in the lane it names', () => {
+    const end: BoardPlacement = { kind: 'end' }
+    const beforeDocs: BoardPlacement = { kind: 'before', cardId: 'docs' }
+    expect(isUnchangedBoardMove(byLane, 'auth', 'todo', end, 'a')).toBe(true)
+    expect(isUnchangedBoardMove(byLane, 'auth', 'todo', end, 'b')).toBe(false)
+    const valid = (placement: BoardPlacement, laneId?: string) =>
+      isValidBoardPlacement(byLane, 'login', 'todo', placement, laneId)
+    expect(valid(beforeDocs, 'b')).toBe(true)
+    expect(valid(beforeDocs, 'a')).toBe(false)
+    expect(valid(end, 'gone')).toBe(false)
+    expect(valid(end)).toBe(false)
+  })
+
+  it('adds no lane member without lanes', () => {
+    expect(Object.keys(index)).not.toContain('lanes')
+    expect(Object.keys(index.problems)).toEqual([
+      'duplicateColumnIds',
+      'duplicateCardIds',
+      'unknownColumns',
+    ])
+    expect(boardPosition(index, 'login')).toStrictEqual({
+      column: COLUMNS[1],
+      index: 1,
+      count: 3,
+    })
+    expect(boardCards(index, 'todo')).toHaveLength(3)
+    expect(boardCards(index, 'todo', 'a')).toBeUndefined()
   })
 })

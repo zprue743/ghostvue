@@ -1,6 +1,6 @@
 {
   "limits": {
-    "@ghostvue/core/board": 610,
+    "@ghostvue/core/board": 900,
     "@ghostvue/core/chart": 8550,
     "@ghostvue/core/chart-parts": 8800,
     "@ghostvue/core/diff": 1280,

@@ -96,11 +96,31 @@
     }
 
     /*
+     * Lanes are stacked, and each is as wide as its columns need, so every
+     * lane has the same tracks and its columns line up with the next one's.
+     */
+    &:where([data-lanes]) > :where([data-part='region']) {
+      container-type: inline-size;
+      grid-auto-flow: row;
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /*
+   * What holds the columns: the region, or each lane with `lanes`. Both are
+   * matched from the board root, so a board without lanes keeps its rules.
+   */
+  :where(.ghost-theme, .ghost-themed-scope)
+    :where(
+      [data-ghost-board] > [data-part='region'],
+      [data-ghost-board] > [data-part='region'] > [data-part='lane']
+    ) {
+    /*
      * Columns, card lists and cards are containing blocks for the drop
      * indicators. `--_ghost-board-drop-color` is the indicator color, which
      * a `data-drop-notice` tone replaces for the whole target column.
      */
-    & > :where([data-part='region']) > :where([data-part='column']) {
+    & > :where([data-part='column']) {
       --_ghost-board-drop-color: var(--ghost-border-primary);
 
       align-content: start;
@@ -119,9 +139,7 @@
     }
 
     /* Columns take focus only from code (tabindex="-1"), as a scroll target. */
-    &
-      > :where([data-part='region'])
-      > :where([data-part='column']:focus-visible) {
+    & > :where([data-part='column']:focus-visible) {
       outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
       outline-offset: var(--ghost-focus-ring-offset);
     }
@@ -130,10 +148,7 @@
      * Sticky inside the region. The column's own background keeps cards from
      * showing through, and the zero top padding lets it sit flush.
      */
-    &
-      > :where([data-part='region'])
-      > :where([data-part='column'])
-      > :where([data-part='column-heading']) {
+    & > :where([data-part='column']) > :where([data-part='column-heading']) {
       align-items: baseline;
       background-color: var(--ghost-surface-muted-bg);
       color: var(--ghost-text-default);
@@ -151,7 +166,6 @@
     }
 
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='column-heading'])
       > :where([data-part='column-count']) {
@@ -165,22 +179,18 @@
      * pseudo-element is the sticky background of that row, because the toggle
      * is smaller than the row and cards would show above and below it.
      */
-    &
-      > :where([data-part='region'])
-      > :where([data-part='column']:has(> [data-part='column-toggle'])) {
+    & > :where([data-part='column']:has(> [data-part='column-toggle'])) {
       column-gap: var(--ghost-space-gap-sm);
       grid-template-columns: minmax(0, 1fr) auto;
     }
 
     &
-      > :where([data-part='region'])
       > :where([data-part='column']:has(> [data-part='column-toggle']))
       > :where(*) {
       grid-column: 1 / -1;
     }
 
     &
-      > :where([data-part='region'])
       > :where(
         [data-part='column']:has(> [data-part='column-toggle'])
       )::before {
@@ -193,7 +203,6 @@
     }
 
     &
-      > :where([data-part='region'])
       > :where([data-part='column']:has(> [data-part='column-toggle']))
       > :where([data-part='column-heading']) {
       /* Centers the text on the toggle, which sets the height of the row. */
@@ -202,10 +211,7 @@
       padding-block: var(--ghost-space-inset-2xs);
     }
 
-    &
-      > :where([data-part='region'])
-      > :where([data-part='column'])
-      > :where([data-part='column-toggle']) {
+    & > :where([data-part='column']) > :where([data-part='column-toggle']) {
       align-self: start;
       grid-area: 1 / 2;
       inset-block-start: var(--ghost-space-inset-2xs);
@@ -219,19 +225,16 @@
      * toggle below the title. Tracks of the region's grid share one size, so
      * the columns become flex items of the same minimum width meanwhile.
      */
-    & > :where([data-part='region']:has(> [data-collapsed])) {
+    &:where([data-part='region']:has(> [data-collapsed])) {
       display: flex;
     }
 
-    &
-      > :where([data-part='region']:has(> [data-collapsed]))
+    &:where([data-part='region']:has(> [data-collapsed]))
       > :where([data-part='column']) {
       flex: 1 0 var(--_ghost-board-column);
     }
 
-    &
-      > :where([data-part='region'])
-      > :where([data-part='column'][data-collapsed]) {
+    & > :where([data-part='column'][data-collapsed]) {
       flex: none;
       grid-template-columns: minmax(0, 1fr);
       justify-items: start;
@@ -240,7 +243,6 @@
     }
 
     &
-      > :where([data-part='region'])
       > :where([data-part='column'][data-collapsed])
       > :where([data-part='column-heading']) {
       align-items: start;
@@ -249,7 +251,6 @@
     }
 
     &
-      > :where([data-part='region'])
       > :where([data-part='column'][data-collapsed])
       > :where([data-part='column-toggle']) {
       grid-area: 2 / 1;
@@ -257,10 +258,7 @@
       position: static;
     }
 
-    &
-      > :where([data-part='region'])
-      > :where([data-part='column'])
-      > :where([data-part='column-empty']) {
+    & > :where([data-part='column']) > :where([data-part='column-empty']) {
       border: var(--ghost-border-hairline-width) dashed
         var(--ghost-border-default);
       border-radius: var(--ghost-radius-md);
@@ -270,10 +268,7 @@
       text-align: center;
     }
 
-    &
-      > :where([data-part='region'])
-      > :where([data-part='column'])
-      > :where([data-part='cards']) {
+    & > :where([data-part='column']) > :where([data-part='cards']) {
       display: grid;
       gap: var(--ghost-space-gap-sm);
       list-style: none;
@@ -284,7 +279,6 @@
 
     /* The card frame. Slot content inside `card-content` stays the app's. */
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card']) {
@@ -305,7 +299,6 @@
 
     /* A card without Move to… takes focus from code; ring it like a control. */
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card']:focus-visible) {
@@ -315,7 +308,6 @@
 
     /* Cards that cannot move read as fixed: no shadow, dashed frame. */
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card']:not([data-movable])) {
@@ -325,7 +317,6 @@
 
     /* A move is outstanding: a primary bar at the inline start. */
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card'][data-pending]) {
@@ -335,7 +326,6 @@
 
     /* A move failed after the dialog closed: a danger bar and surface. */
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card'][data-move-error]) {
@@ -346,7 +336,6 @@
     }
 
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card'])
@@ -357,7 +346,6 @@
     }
 
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card'])
@@ -374,12 +362,8 @@
      * through the button recipe's inputs: hover, focus, disabled and forced
      * colors stay the button recipe's, and a consumer rule still wins.
      */
+    & > :where([data-part='column']) > :where([data-part='column-toggle']),
     &
-      > :where([data-part='region'])
-      > :where([data-part='column'])
-      > :where([data-part='column-toggle']),
-    &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card'])
@@ -392,7 +376,6 @@
     }
 
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card'][data-move-error])
@@ -406,7 +389,6 @@
      * (z-index 1) and the other cards.
      */
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card'][data-dragging]) {
@@ -421,23 +403,17 @@
      * warning notice also turns the dashes solid, a shape cue that survives
      * forced colors.
      */
-    &
-      > :where([data-part='region'])
-      > :where([data-part='column'][data-drop-target]) {
+    & > :where([data-part='column'][data-drop-target]) {
       outline: var(--ghost-focus-ring-width) dashed
         var(--_ghost-board-drop-color);
       outline-offset: calc(-1 * var(--ghost-focus-ring-width));
     }
 
-    &
-      > :where([data-part='region'])
-      > :where([data-part='column'][data-drop-notice='info']) {
+    & > :where([data-part='column'][data-drop-notice='info']) {
       --_ghost-board-drop-color: var(--ghost-border-info);
     }
 
-    &
-      > :where([data-part='region'])
-      > :where([data-part='column'][data-drop-notice='warning']) {
+    & > :where([data-part='column'][data-drop-notice='warning']) {
       --_ghost-board-drop-color: var(--ghost-border-warning);
 
       outline-style: solid;
@@ -449,12 +425,10 @@
      * moves a card or changes the drop target under the pointer.
      */
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card'][data-drop-before])::before,
     &
-      > :where([data-part='region'])
       > :where([data-part='column'][data-drop-end])
       > :where([data-part='cards'])::after {
       border-block-start: var(--_ghost-board-drop-line) solid
@@ -468,7 +442,6 @@
 
     /* The card's padding box starts inside its hairline border. */
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card'][data-drop-before])::before {
@@ -480,7 +453,6 @@
     }
 
     &
-      > :where([data-part='region'])
       > :where([data-part='column'][data-drop-end])
       > :where([data-part='cards'])::after {
       inset-block-end: calc(
@@ -490,7 +462,6 @@
 
     /* An empty column has no list: its placeholder frame turns solid. */
     &
-      > :where([data-part='region'])
       > :where([data-part='column'][data-drop-end])
       > :where([data-part='column-empty']) {
       border-color: var(--_ghost-board-drop-color);
@@ -499,9 +470,7 @@
     }
 
     /* Nor has a collapsed column: the frame of the column itself does. */
-    &
-      > :where([data-part='region'])
-      > :where([data-part='column'][data-collapsed][data-drop-end]) {
+    & > :where([data-part='column'][data-collapsed][data-drop-end]) {
       border-color: var(--_ghost-board-drop-color);
     }
 
@@ -512,7 +481,6 @@
      * so it contrasts on a failed card's danger surface too.
      */
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card'][data-drop-notice])
@@ -523,7 +491,6 @@
     }
 
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card'][data-drop-notice='info'])
@@ -534,7 +501,6 @@
     }
 
     &
-      > :where([data-part='region'])
       > :where([data-part='column'])
       > :where([data-part='cards'])
       > :where([data-part='card'][data-drop-notice='warning'])
@@ -544,10 +510,58 @@
       color: var(--ghost-status-warning-fg);
     }
 
+    /*
+     * A lane repeats the row of the region below its heading. Only the lanes
+     * after the first draw a line. Every lane has the same free width to share
+     * between its columns, so the lanes stay in line.
+     */
+    &:where([data-part='lane']) {
+      display: grid;
+      gap: var(--ghost-space-gap-sm) var(--ghost-space-gap-md);
+      grid-auto-flow: column;
+    }
+
+    &:where([data-part='lane'] + [data-part='lane']) {
+      border-block-start: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-default);
+      padding-block-start: var(--ghost-space-gap-md);
+    }
+
+    & > :where([data-part='lane-heading']) {
+      font-size: var(--ghost-control-size-lg-font);
+      font-weight: var(--ghost-type-weight-semibold);
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    /*
+     * The width of a column must not come from its text, which differs between
+     * lanes. A collapsed column gives up half of the minimum.
+     */
+    &:where([data-part='lane']) > :where([data-part='column']) {
+      contain: inline-size;
+      grid-row: 2;
+      max-inline-size: none;
+      min-inline-size: var(--_ghost-board-column);
+    }
+
+    &:where([data-part='lane']) > :where([data-collapsed]) {
+      min-inline-size: calc(var(--_ghost-board-column) / 2);
+    }
+
+    /* No room for two columns beside each other: they stack in their lane. */
+    @container (inline-size < 30rem) {
+      &:where([data-part='lane']) {
+        --_ghost-board-column: 0px;
+
+        display: flex;
+        flex-direction: column;
+      }
+    }
+
     @media (forced-colors: active) {
       /* Bars keep their shape: solid for pending, double for a failure. */
       &
-        > :where([data-part='region'])
         > :where([data-part='column'])
         > :where([data-part='cards'])
         > :where([data-part='card']) {
@@ -556,7 +570,6 @@
       }
 
       &
-        > :where([data-part='region'])
         > :where([data-part='column'])
         > :where([data-part='cards'])
         > :where([data-part='card'][data-pending]) {
@@ -564,7 +577,6 @@
       }
 
       &
-        > :where([data-part='region'])
         > :where([data-part='column'])
         > :where([data-part='cards'])
         > :where([data-part='card'][data-move-error]) {
@@ -572,7 +584,6 @@
       }
 
       &
-        > :where([data-part='region'])
         > :where([data-part='column'])
         > :where([data-part='cards'])
         > :where([data-part='card'][data-move-error])
@@ -581,7 +592,6 @@
       }
 
       &
-        > :where([data-part='region'])
         > :where([data-part='column'])
         > :where([data-part='cards'])
         > :where([data-part='card']:focus-visible) {
@@ -592,12 +602,11 @@
        * Drop indicators keep their shapes in the highlight color. Declared
        * after the tone rules, so it wins for every notice too.
        */
-      & > :where([data-part='region']) > :where([data-part='column']) {
+      & > :where([data-part='column']) {
         --_ghost-board-drop-color: Highlight;
       }
 
       &
-        > :where([data-part='region'])
         > :where([data-part='column'])
         > :where([data-part='cards'])
         > :where([data-part='card'][data-drop-notice])
@@ -628,6 +637,7 @@
     &
       > :where(form)
       > :where(
+        [data-board-part='lane-field'],
         [data-board-part='column-field'],
         [data-board-part='position-field'],
         [data-board-part='move-notice'],
