@@ -399,6 +399,12 @@
       }
     }
 
+    /* A value with an address is a link: a box as high as the buttons. */
+    & > :where([data-part='table']) :where(a[data-part='table-button']) {
+      display: inline-grid;
+      place-content: center;
+    }
+
     &
       > :where([data-part='table'])
       :where([data-part='table-button'][data-opened]) {

@@ -16,7 +16,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defects were fixed, which PR #893 (https://github.com/zprue743/ghostvue/pull/893) did for the grid Tab stop and the PageUp/PageDown bounds. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only."
+  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defects were fixed, which PR #893 (https://github.com/zprue743/ghostvue/pull/893) did for the grid Tab stop and the PageUp/PageDown bounds. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only. zprue743 approved the amendment for the text in the name of a day on 2026-12-28, as written in PR #1346: https://github.com/zprue743/ghostvue/pull/1346. Design approval only."
 manifests:
   - packages/vue/manifests/ghost-calendar.manifest.json
   - packages/vue/manifests/ghost-calendar-header.manifest.json
@@ -76,6 +76,10 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > several single dates, and `v-model` types that follow the mode. See the
 > [amendment](#calendar-0-9-0-amendment), which also says what stays a recipe and
 > what waits.
+
+> **Amendment (approved 2026-12-28 for 0.10.0, not implemented):** the text that an application
+> shows in a day becomes part of that day's name. See
+> [Text in the name of a day](#calendar-cell-text).
 
 ## Purpose and user problems
 
@@ -757,3 +761,144 @@ VoiceOver in Safari and on iOS.
 3. Multiple dates exist in the calendar only.
 4. The selects are named with `aria-label`, as an exception to the messages
    convention.
+
+## Text in the name of a day (approved) {#calendar-cell-text}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-28 for `0.10.0`**, as written in
+> [PR #1346](https://github.com/zprue743/ghostvue/pull/1346). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
+
+### User problem
+
+A month of bookings shows the first titles in each day: "15, Yoga, Seniors lunch,
+2 more". Someone who controls the page by voice says "click Yoga", and nothing
+happens, because the day is named "Wednesday, December 15, 2027". Someone who listens
+to the page doesn't hear that the day has bookings at all until they choose it.
+
+The day's name is an `aria-label` that the cell sets itself, so an application can't
+fix either. Text that people see and the name doesn't have also fails
+[WCAG 2.5.3, Label in Name](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html)
+(level A), and axe reports each such day (`label-content-name-mismatch`).
+`aria-hidden` on the text doesn't change that, because the rule is about what people
+see. A day with only a dot, as in the deadlines example, has no such text and is fine.
+
+### API {#calendar-cell-text-api}
+
+One optional prop with the same name on `GhostCalendarGrid` and, for manual
+composition, on `GhostCalendarCell`. The grid passes it to its cells. The themed parts
+take it too.
+
+```ts
+/** The text that a day shows, for its name. Empty or missing adds nothing. */
+export type GhostCalendarCellText = (
+  cell: GhostCalendarGridCellSlotProps,
+) => string | undefined
+
+interface GhostCalendarGridProps {
+  // … existing props …
+  /** @default undefined */
+  cellText?: GhostCalendarCellText
+}
+```
+
+```vue
+<GhostCalendarGrid :cell-text="({ date }) => partsOf(date).join(' ')">
+  <template #cell="{ date }">
+    <span aria-hidden="true">
+      <span>{{ date.day }}</span>
+      <template v-for="part in partsOf(date).slice(1)">
+        {{ ' ' }}<span class="title">{{ part }}</span>
+      </template>
+    </span>
+  </template>
+</GhostCalendarGrid>
+```
+
+- **The name** is the full date, a comma and the text: "Wednesday, December 15, 2027, 15
+  Yoga Seniors lunch 2 more". The component writes the date, so an application can't leave it
+  out, and no development warning is needed.
+- **The function gets** the same object as the `cell` slot, so both can use one helper.
+  It has no side effects and is called again when something it reads changes.
+- **`undefined` or `''`** keeps today's name. So does leaving the prop out, and then nothing
+  in the markup changes.
+- **`accessibleLabel`** in the slot props stays the full date alone. Its description
+  changes from "the name of the cell" to "the date that the cell's name starts with".
+
+### The rule for the application {#calendar-cell-text-rule}
+
+The text has everything that people can read in the day, in the same order and in one
+piece, with the day number too if it is shown. Extra words go before or after it, not in
+between: a day that shows "15" and "4" can have the text "15 4 bookings". The guide says so
+next to the example.
+
+The component can't check this cheaply. axe does, and the guide shows the rule's name so that
+people recognize the report. In a narrow layout that hides the titles, the name may keep them.
+
+### What a screen reader user hears {#calendar-cell-text-speech}
+
+|                 | Today                          | With the text                                                |
+| --------------- | ------------------------------ | ------------------------------------------------------------ |
+| A day with four | "Wednesday, December 15, 2027" | "Wednesday, December 15, 2027, 15 Yoga Seniors lunch 2 more" |
+| A day without   | "Thursday, December 16, 2027"  | The same as today                                            |
+
+- **The date comes first,** so someone who looks for a date hears what they hear today and can
+  press the next key. WCAG advises, but doesn't require, that a name starts with the visible
+  text. A calendar is read by date, so the date wins here.
+- **Two titles and a count is the limit that the guide recommends.** The name is read on every
+  arrow key, a month has up to 42 days, and a day's height has room for about that much.
+  Everything else belongs in the list of the chosen day.
+- The chosen day's count stays in a status text, as in the deadlines example.
+- What the day shows stays `aria-hidden`, so it isn't read twice.
+
+### Modes, date pickers and locales
+
+- Single, range and multiple calendars use the same cells. `aria-selected` and
+  `aria-current` say the state, as before.
+- `GhostDatePickerContent` gets no prop. An application that puts its own
+  `GhostCalendarGrid` in it can use the prop there. The default calendar of the date
+  picker shows only numbers.
+- The date part follows the calendar's `locale`. The text is the application's, in its own
+  language. The comma between them is the same in every locale: it is a pause, not a word.
+
+### Left out
+
+- **A function for the whole name.** It could put the text first, but an application can then
+  lose the date or its language, and the component would need a warning for that.
+- **Reading the name from the cell's content.** It needs no prop, but it changes the names of
+  calendars that exist, needs one more element in each cell, and does nothing for content that is
+  `aria-hidden`, which is what the guide asks for today.
+- **Marks instead of titles.** No new API is needed, and the deadlines example stays the
+  way to do it. A month of titles is a different request.
+- **Buttons or links in a day.** The day is a button itself.
+
+### Evidence {#calendar-cell-text-evidence}
+
+| Invariant                                           | A violation                              | Evidence                                                        |
+| --------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------- |
+| Without the prop, the markup is the same            | A trailing comma in every name           | Unit: the existing tests, and server markup                     |
+| The date is always in the name                      | "15 Yoga" alone                          | Unit: text, `''`, `undefined`, and a locale other than `en-US`  |
+| The name follows the data                           | A moved booking is still in the old name | Unit: the function's data changes                               |
+| Both ways to build a grid work, headless and themed | The prop ends up as an attribute         | Unit, and a strict-template fixture for both packages           |
+| Visible text is in the name                         | axe reports the crowded day              | Browser: axe on the month example, wide and narrow, light, dark |
+| Keys and choosing work as before                    | A cell gets a new Tab stop               | Browser: existing calendar tests, unchanged                     |
+
+Manual, before `stable`: "click Yoga" with a voice control program, and the arrow keys over a
+busy week with NVDA and VoiceOver.
+
+**Tried so far,** in throwaway code: the month example of the
+[scheduler](/specs/scheduler#scheduler-additions-0-10-examples) with this prop. Without it, axe
+reports all nine days with bookings. With it, axe reports none at 900 and 320 pixels, in light and
+dark mode.
+
+### Compatibility and size
+
+- Minor for `@ghostvue/vue` and `@ghostvue/themes`: one optional prop and one exported type.
+- Measured in the same code, compressed: `GhostCalendarCell` from 1.75 to 1.82 kB,
+  `GhostCalendarGrid` from 2.71 to 2.80 kB, and the calendar in the date picker from 10.24 to
+  10.33 kB. Only the budget of `GhostCalendarCell` rises, from 1.8 to 1.9 kB.
+
+### Approved decision
+
+**Give a day's visible text to its name, with the date first.** Without it, the month example
+of the scheduler can show marks but no titles, or is left out of 0.10.0.

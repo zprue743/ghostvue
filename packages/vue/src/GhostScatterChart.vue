@@ -14,6 +14,7 @@ import {
 } from '@ghostvue/core/chart-parts'
 import { computed, useTemplateRef, watch, type CSSProperties } from 'vue'
 
+import ChartTableAction from './ChartTableAction.vue'
 import { refKey } from './chart-model'
 import { logGhostCode } from './dev-codes'
 import { useConfigLocale, useConfigMessages } from './ghost-config-provider'
@@ -78,6 +79,7 @@ const props = withDefaults(
     formatY: undefined,
     formatSize: undefined,
     activatable: false,
+    getValueHref: undefined,
     openedPoint: undefined,
     locale: undefined,
     dir: undefined,
@@ -901,19 +903,14 @@ defineExpose<GhostScatterChartExposed>({
               {{ cell.observation.series.label }}
             </td>
             <th scope="row">
-              <button
+              <ChartTableAction
                 v-if="cell.activatable"
-                :ref="
+                :register="
                   tableButtonRef(cell.observation.seriesKey, cell.point.key)
                 "
-                type="button"
-                tabindex="-1"
-                data-part="table-button"
-                :aria-current="
-                  openedKey === cell.point.key ? 'true' : undefined
-                "
-                :data-opened="openedKey === cell.point.key ? '' : undefined"
-                @click="
+                :href="getValueHref?.(cell.observation)"
+                :opened="openedKey === cell.point.key"
+                @press="
                   onTableButtonClick(cell.observation.seriesKey, cell.point.key)
                 "
               >
@@ -921,7 +918,7 @@ defineExpose<GhostScatterChartExposed>({
                 }}<GhostVisuallyHidden>{{
                   text.tableButtonContext(cell.observation)
                 }}</GhostVisuallyHidden>
-              </button>
+              </ChartTableAction>
               <template v-else>{{ cell.point.label }}</template>
             </th>
             <td v-for="entry in cell.measures" :key="entry.axis">
