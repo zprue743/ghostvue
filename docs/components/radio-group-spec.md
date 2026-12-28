@@ -9,7 +9,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the amendment for clearing by the parent on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321; implemented in PR #NNNN: https://github.com/zprue743/ghostvue/pull/NNNN.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the amendment for clearing by the parent on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321; implemented in PR #1330: https://github.com/zprue743/ghostvue/pull/1330.'
 manifests:
   - packages/vue/manifests/ghost-radio-group.manifest.json
   - packages/vue/manifests/ghost-radio-group-item.manifest.json
@@ -285,7 +285,7 @@ Additive minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
 > [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Implemented in
-> [PR #NNNN](https://github.com/zprue743/ghostvue/pull/NNNN). It covers
+> [PR #1330](https://github.com/zprue743/ghostvue/pull/1330). It covers
 > `GhostRadioGroup` with `GhostRadioGroupItem` and `GhostRadioCard`, and
 > `useGhostRadioGroup`.
 
