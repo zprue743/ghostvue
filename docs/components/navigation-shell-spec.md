@@ -59,7 +59,7 @@ unresolvedQuestions: []
 > specified in the
 > [Default open state and rail recipe amendment](#default-open-amendment).
 
-> **Amendment (approved 2026-12-27, not implemented):** `closeAs` makes the drawer's close
+> **Amendment (approved 2026-12-27, implemented):** `closeAs` makes the drawer's close
 > button the app's own button. See [Own close button](#close-as-amendment).
 
 ## Purpose and user problems
@@ -596,7 +596,7 @@ A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. Estimate: 15 B gzi
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
 > [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Implemented in
-> PR_LINK.
+> [PR #1342](https://github.com/zprue743/ghostvue/pull/1342).
 
 **Problem.** The panel renders the drawer's close button itself. An app can change its
 content, but not use its own button component, so it looks unlike the rest of the app or

@@ -57,7 +57,7 @@ screen reader checks are open.
 **Related:** [GhostTree](/specs/tree), [GhostSelect](/specs/select),
 [GhostPopover](/specs/popover) and [GhostCombobox](/specs/combobox).
 
-> **Amendment (approved 2026-12-27, not implemented):** the free height of the popup gets a
+> **Amendment (approved 2026-12-27, implemented):** the free height of the popup gets a
 > public name. See [Available height](#tree-select-available-height).
 
 ## Purpose and user problems
@@ -416,7 +416,7 @@ None blocking. The approval of 2026-12-25 covers these choices:
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
 > [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Implemented in
-> PR_LINK.
+> [PR #1342](https://github.com/zprue743/ghostvue/pull/1342).
 
 **Problem.** A headless app has to keep the popup inside the window itself. The number it needs is
 there, but under a private name. The select, the combobox and the menus have public
