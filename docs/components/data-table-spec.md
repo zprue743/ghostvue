@@ -107,8 +107,8 @@ approved in chat on 2026-11-23; recorded in
 
 > **Amendment** ([approved
 > 2026-12-27](https://github.com/zprue743/ghostvue/pull/1322) by @zprue743,
-> for 0.10.0): column widths and pins, which are implemented, and
-> filter choices with counts, nested rows and a total row, which are not yet. All are opt-in. See the
+> for 0.10.0): column widths and pins, filter choices with counts, nested rows and a total row.
+> All are opt-in and implemented. See the
 > [Report and layout amendment](#report-layout-amendment).
 
 ## Purpose and user problems
@@ -158,7 +158,9 @@ Phase one explicitly excludes:
   membership and execution.
 - Column resize/reorder drag handles, grouping, pivoting, aggregation, and
   built-in query builders. Since 0.10.0, columns can be resized with
-  [a handle](#column-widths-and-pins). Dragging to reorder stays out.
+  [a handle](#column-widths-and-pins), an app can show its groups as
+  [nested rows](#nested-rows), and a column can have a [total](#total-row). Dragging to reorder
+  stays out, and so do grouping by a column and built-in sums.
 - Data fetching, caching, SWR, optimistic updates, and error UI (consumer-owned).
 - Built-in filter debouncing (consumer-owned).
 - Cloning or deep-watching the consumer `data` array; mutating row objects.
@@ -4240,9 +4242,9 @@ The approval of this amendment does not cover these. Each needs its own decision
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Resizing and pinning columns       | Since built: [Column widths and pins](#column-widths-and-pins). It waited because it needs a saved width per column, a keyboard resizer and measured offsets, which is best added to the column layout once that has been used. Widths can be set in CSS by column id. |
 | Reordering rows                    | An order the user sets conflicts with sorting, filtering and pages, and `GhostBoard` already moves items by pointer and keyboard.                                                                                                                                      |
-| Groups and nested rows             | It changes the row model that selection, paging and virtualization share, and belongs with the deferred treegrid work. One level of detail rows exists.                                                                                                                |
-| Group aggregates and pinned totals | It depends on groups. A manual composition can already show a total in a `<tfoot>`.                                                                                                                                                                                    |
-| Faceted header filters             | It needs the approved [header filter control](#header-filter-control-amendment), which has since been built. Counts can then be a separate import that reads the rows.                                                                                                 |
+| Groups and nested rows             | Since built: [Nested rows](#nested-rows), outside the table. It waited because it changes the row model that selection, paging and virtualization share, and belongs with the deferred treegrid work. One level of detail rows exists.                                 |
+| Group aggregates and pinned totals | Since built: [Total row](#total-row). It waited for groups. A manual composition could already show a total in a `<tfoot>`.                                                                                                                                            |
+| Faceted header filters             | Since built: [Filter choices](#filter-choices). It needed the approved [header filter control](#header-filter-control-amendment), which has since been built. The counts are a separate import that reads the rows.                                                    |
 | Browser history                    | Covered: the [server example](/components/data-table#server-data) syncs sort, filters and page with the router, including Back. A built-in version would tie the table to one router.                                                                                  |
 | CSV and JSON export                | Covered: [CSV export](/plans/csv-export) was decided as a recipe outside the table, and JSON needs only `JSON.stringify` of the same records, with any bigint turned into text.                                                                                        |
 | Rows that cannot be selected       | Not one of the thirteen; it came up with ranges. It has to cover the checkbox, select all, query selection and the counts at once.                                                                                                                                     |
@@ -4307,8 +4309,10 @@ The approval of this amendment does not cover these. Each needs its own decision
 > [PR #1322](https://github.com/zprue743/ghostvue/pull/1322), for 0.10.0.
 > Each part ships as its own change. [Column widths and pins](#column-widths-and-pins) and the
 > header control are implemented in
-> [PR #1329](https://github.com/zprue743/ghostvue/pull/1329). The other parts are **not
-> implemented yet**, and until then the text above describes the component. It answers the
+> [PR #1329](https://github.com/zprue743/ghostvue/pull/1329). The [filter choices](#filter-choices),
+> [nested rows](#nested-rows) and the [total row](#total-row) are implemented in
+> PR_LINK. The example that moves rows and
+> the short guide part about exporting local data are still to come. The amendment answers the
 > [ideas left on hold](#table-additions-on-hold) by the last amendment.
 
 ### What was considered {#report-layout-considered}
@@ -4355,6 +4359,18 @@ renderers, so the total row needs an answer of its own before it is built.
 
 A table without widths, pins and header controls also loads this code. The
 handle is only loaded where an app imports it.
+
+**Measured** for the filter choices, nested rows and the total row. The total row is built into the
+renderers. Its cells, pins and focus handling share their code, and a part of its own would
+have to repeat it. It takes the two renderers about 0.5 kB beyond the shared 1.0 kB.
+
+| Entry                                               | Before   | After    | New limit |
+| --------------------------------------------------- | -------- | -------- | --------- |
+| `GhostDataTableTable`                               | 4.95 kB  | 5.21 kB  | 5.35 kB   |
+| `GhostDataTablePreset`                              | 17.35 kB | 17.80 kB | 17.85 kB  |
+| `@ghostvue/themes` `data-table.css`                 | 4.26 kB  | 4.36 kB  | 4.40 kB   |
+| `@ghostvue/core/table`, with the filter choices     | 1.45 kB  | 1.81 kB  | 1.85 kB   |
+| `useGhostDataTableSubRows`, beside `GhostDataTable` | None     | 0.78 kB  | None      |
 
 ### Column widths and pins {#column-widths-and-pins}
 
@@ -4668,6 +4684,10 @@ const rows = useGhostDataTableSubRows({
 - **Groups.** The app builds the group records, with sums as ordinary fields. A sum has to
   use `leafRows`, or its own records, to follow a filter.
 - **A deleted or moved record** keeps its open state by id.
+- **Rows without anything to show.** `hasSubRows` is `false` for a matching parent whose
+  children do not match, so it has no button that would open nothing.
+- **While a filter is active**, opening and closing does not call `onOpenRowIdsChange`.
+- **`setRowOpen` accepts an empty group** and reports it, so that an app can load its rows.
 - **Not for server pages.** With `manualPagination` the server has to return the visible rows.
 
 #### Keyboard and accessibility {#nested-rows-accessibility}

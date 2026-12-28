@@ -368,12 +368,12 @@ because a 10k-row local virtual list is the first concrete consumer.
   spacer items as `<tr v-bind="spacerProps"><td :colspan="columnCount" /></tr>`,
   and binds `headerRowProps` on the header row. Outside a viewport the output
   is byte-identical to phase one (`virtualItems` has no spacers and
-  `headerRowProps` is empty). It renders no `<tfoot>`, so it needs no
-  `footerRowCount`; tables with a footer use a manual composition.
+  `headerRowProps` is empty). With a [total row](/specs/data-table#total-row) it renders one
+  `<tfoot>` row, and the app passes `footerRowCount: 1` to its viewport.
 - **`GhostDataTablePreset`** gains `virtualization?: GhostDataTablePresetVirtualization`
   (`{ rowHeight; rowHeightMode?; overscan?; initialRowCount?; label?; rowHasTabbable?; tabSearchLimit?; viewportAttrs? }`,
   where `viewportAttrs?: Pick<HTMLAttributes, 'class' | 'style'>` (Vue's `HTMLAttributes`);
-  no `footerRowCount`, because the preset renders no `<tfoot>`). When
+  no `footerRowCount`, because the preset counts its own [total row](/specs/data-table#total-row)). When
   set, the preset wraps only its `GhostTable` in a `GhostDataTableViewport`,
   which renders the focus catcher itself (toolbar and search stay outside).
   The preset forwards four of the viewport's exposed members on its own

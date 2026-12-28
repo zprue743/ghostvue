@@ -14,6 +14,10 @@ import type {
 
 /* DataTable spec "Total row" and "Filter choices with counts", evidence tables. */
 
+const Preset = GhostDataTablePreset as Component
+const Table = GhostDataTableTable as Component
+const Viewport = GhostDataTableViewport as Component
+
 interface Invoice {
   id: string
   status: string
@@ -55,7 +59,7 @@ afterEach(() => {
 })
 
 function mountTable(
-  renderer: Component = GhostDataTablePreset,
+  renderer: Component = Preset,
   rootProps: Record<string, unknown> = {},
   rendererProps: Record<string, unknown> = {},
   Wrapper?: Component,
@@ -98,8 +102,8 @@ function mountTable(
 }
 
 describe.each([
-  ['GhostDataTableTable', GhostDataTableTable],
-  ['GhostDataTablePreset', GhostDataTablePreset],
+  ['GhostDataTableTable', Table],
+  ['GhostDataTablePreset', Preset],
 ])('total row of %s', (_, renderer) => {
   it('adds up the matching rows of all pages', async () => {
     const { foot, rows, root } = mountTable(renderer, {
@@ -163,12 +167,12 @@ describe.each([
 
   it('counts the row in a viewport and gives it the last index', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const isPreset = renderer === GhostDataTablePreset
+    const isPreset = renderer === Preset
     const { wrapper } = mountTable(
       renderer,
       {},
       isPreset ? { virtualization: { rowHeight: 20 } } : {},
-      isPreset ? undefined : GhostDataTableViewport,
+      isPreset ? undefined : Viewport,
     )
     await flushPromises()
     expect(wrapper.get('table').attributes('aria-rowcount')).toBe('7')
@@ -178,8 +182,8 @@ describe.each([
 })
 
 it('leaves the markup without a footerCell as it was', () => {
-  const { wrapper } = mountTable(GhostDataTablePreset, {
-    columns: columns.map(({ footerCell: _, ...column }) => column),
+  const { wrapper } = mountTable(Preset, {
+    columns: columns.filter(({ footerCell }) => !footerCell),
   })
   expect(wrapper.find('tfoot').exists()).toBe(false)
 })
@@ -187,7 +191,7 @@ it('leaves the markup without a footerCell as it was', () => {
 it('is no part of any selection, and has cells for the control columns', async () => {
   const update = vi.fn()
   const { wrapper, foot } = mountTable(
-    GhostDataTablePreset,
+    Preset,
     {
       enableRowSelection: true,
       enableRowExpansion: true,

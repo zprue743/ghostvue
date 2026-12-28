@@ -283,6 +283,48 @@ In a [manual composition](#full-composition-b) you write the `<th>` yourself.
 Keep `aria-sort` on it, put the control beside the sort button and not inside it, and
 set `aria-label` on the `<th>` to the column's label.
 
+## Filter by values with counts {#filter-choices}
+
+<GhostExample id="data-table/header-filter-choices" />
+
+Open the filter beside **Status**: each choice says how many rows it has. Pick **Paid**, and
+the filter beside **Region** lists only regions with paid invoices.
+
+`getDataTableFilterChoices` from [`@ghostvue/core/table`](../tooling/core.md#table-filter-choices)
+reads the values of one column from your data and counts them. It counts the rows that all
+_other_ filters leave, because a column that counted its own filter would lose every choice
+but the picked one:
+
+```ts
+const choices = computed(() =>
+  getDataTableFilterChoices(invoices, columns, 'status', {
+    columnFilters: columnFilters.value,
+    globalFilter: search.value,
+  }),
+)
+// { values: [{ value: 'Open', count: 2 }, …], missing: 1 }
+```
+
+- **Compare whole values.** The table's own filter finds text inside a value, so "Paid" also
+  matches "Unpaid". Give the column a `filterFn` like the one in the example, or the count
+  and the table disagree.
+- **`missing` counts the rows without a value.** The example shows them as
+  **No status**. Use a value of your own for that choice.
+- **Keep a picked choice listed**, even when another filter leaves no row with it. Otherwise nobody can
+  turn it off. The example adds it with 0 rows.
+- **Read it only while the filter is open.** A `computed` that only the popover's content uses
+  does not run while the popover is closed.
+- **Say the count in the name**, such as "Paid, 48 rows". The number beside the label
+  is then hidden from screen readers.
+- **Group values with an accessor.** Dates count as one value only when they are the same
+  moment. A column of months needs an accessor that returns the month.
+- **For a range**, `range` holds the smallest and the largest number.
+- **With server data**, the browser knows one page. Let the server count, with the same
+  function if it has the rows.
+
+The filter itself is yours. See [Filter from a column header](#header-filter) for its
+name, its Tab stop and `portal`.
+
 ## Paginate long lists {#pagination}
 
 The first example already pages through its footer slot. `pageIndex` is
@@ -1131,6 +1173,183 @@ Give pinned cells an opaque background for hovered and selected rows too, if you
 those. With a sticky header, its pinned cells need a higher `z-index` than both the header
 and the pinned body cells.
 
+## Nest rows below other rows {#nested-rows}
+
+<GhostExample id="data-table/nested-invoices" />
+
+Open a customer to see its invoices in the same columns. Sort by **Amount**, and the
+invoices stay with their customer. Search for an invoice number, and its customer
+opens. For a free panel below a row, use the
+[detail row](#review-invoices) instead.
+
+`useGhostDataTableSubRows` turns nested records into the flat list that the table shows.
+It sorts and filters, so the table gets `manual-sorting` and `manual-filtering`:
+
+```vue
+<script setup lang="ts">
+const rows = useGhostDataTableSubRows({
+  data: customers,
+  columns,
+  getRowId: (row) => row.id,
+  getSubRows: (row) => row.invoices,
+  sorting,
+  columnFilters,
+  globalFilter: search,
+})
+</script>
+
+<template>
+  <GhostDataTable
+    v-model:sorting="sorting"
+    v-model:column-filters="columnFilters"
+    v-model:global-filter="search"
+    :data="rows.data.value"
+    :columns="columns"
+    :get-row-id="(row) => row.id"
+    :enable-pagination="false"
+    manual-sorting
+    manual-filtering
+  >
+    <GhostDataTablePreset :columns="columns">
+      <template #name="{ row, rowId }">
+        <GhostButton
+          v-if="rows.getRowInfo(rowId).hasSubRows"
+          v-bind="rows.getToggleProps(rowId)"
+          :aria-label="`Invoices of ${row.name}`"
+          icon-only
+        >
+          <ChevronIcon />
+        </GhostButton>
+        {{ row.name }}
+      </template>
+    </GhostDataTablePreset>
+  </GhostDataTable>
+</template>
+```
+
+| Option                                     | What it is                                                                                                                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data`, `columns`, `getRowId`              | As on `GhostDataTable`. Every id in the tree is different, customers and invoices together. Take it from the record, because the index changes when a row opens. |
+| `getSubRows`                               | The records below a row, or `undefined`.                                                                                                                         |
+| `sorting`, `columnFilters`, `globalFilter` | The same refs that the table is bound to.                                                                                                                        |
+| `openRowIds`, `onOpenRowIdsChange`         | Controls which rows are open.                                                                                                                                    |
+| `defaultOpenRowIds`                        | The rows that start open when you don't control them. None by default.                                                                                           |
+
+| Result                    | What it is                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| `data`                    | The visible rows in order, for the table.                                                   |
+| `leafRows`                | Every matching record without rows below it, in an open row or not. Add these up for a sum. |
+| `getRowInfo(rowId)`       | `depth`, which starts at 0, `hasSubRows` and `open`.                                        |
+| `getToggleProps(rowId)`   | `type`, `aria-expanded` and `onClick` for your button.                                      |
+| `setRowOpen(rowId, open)` | Opens or closes one row.                                                                    |
+| `openAll()`, `closeAll()` | Opens or closes every row that has rows below it.                                           |
+
+- **A filter keeps the rows above a match** and opens them. The other rows below a matching customer
+  go away, so a customer that matches alone has no button. People can close a row until
+  the filter changes. That is temporary: `onOpenRowIdsChange` is not called, and without the
+  filter the rows are open as before.
+- **Sums are your data.** Give customers a column value that adds up `leafRows`, as the
+  example does, so that it follows the search. Set `enableColumnFilter: false` on that column.
+  The search would otherwise read the sum, which depends on the search.
+- **Selection is by row.** Selecting a customer does not select its invoices. Closing it keeps the
+  selection inside. When you delete records, remove their ids from the selection yourself.
+- **Turn pages off.** They count visible rows, so a customer's invoices could continue on
+  the next page. For long lists, [virtualize the preset](#large-data-sets-preset).
+- **With server pages**, the server has to return the visible rows, and this helper does not
+  apply.
+- **Loading rows on demand** needs a button of your own, because an empty customer has none.
+  Call `setRowOpen`, then fill the rows when `onOpenRowIdsChange` reports the customer.
+
+**Keyboard and screen readers.** The table stays a native table. `Tab` reaches the button,
+`Enter` and `Space` press it, and focus stays on it.
+
+- **Name the button after what it opens**, such as "Invoices of Lumen Works".
+- **Give each row a name that makes sense alone.** A screen reader does not say how deep a row
+  is.
+- **Move focus before you close a row from code** while focus is inside it. Otherwise
+  focus is lost with the row:
+
+```ts
+function closeCustomer(id: string): void {
+  // Any control in the table's body can be inside the customer.
+  if (document.activeElement?.closest('tbody')) {
+    document.getElementById(`toggle-${id}`)?.focus()
+  }
+  rows.setRowOpen(id, false)
+}
+```
+
+## Show a total row {#total-row}
+
+A column with a `footerCell` adds a total row below the others, in
+`GhostDataTablePreset` and in `GhostDataTableTable`. The [example above](#nested-rows)
+has one.
+
+```ts
+const columns = [
+  helper.accessorKey('customer', {
+    header: 'Customer',
+    footerCell: () => 'Total',
+  }),
+  helper.accessorKey('amount', {
+    header: 'Amount',
+    footerCell: ({ rows }) =>
+      currency.format(rows.reduce((sum, { row }) => sum + row.amount, 0)),
+  }),
+]
+```
+
+- **`rows` holds every matching row on all pages**, not the page that is shown. With server
+  data it holds what you passed in `data`, so show a sum from the server
+  instead.
+- **With [nested rows](#nested-rows)**, add up `leafRows`. `rows` holds the customers too, and
+  would count their invoices twice.
+- **Columns without a `footerCell`** get an empty cell, and so do selection and details.
+- **The row is not data.** Nobody can select or sort it, and it is not in the row count. Without any
+  row to show, it goes away.
+- **It follows widths and pins**, and is always the last row of the table.
+
+**In a virtualized table** the total row stays at the bottom of the scrolling area, and a control
+that gets keyboard focus scrolls out from under it. The preset does the rest. If
+you put `GhostDataTableTable` in your own `GhostDataTableViewport`, count the row there, for
+the row numbers that screen readers announce:
+
+```vue
+<GhostDataTableViewport :row-height="44" :footer-row-count="1">
+  <GhostDataTableTable :columns="columns" />
+</GhostDataTableViewport>
+```
+
+**In another box that scrolls**, make the cells stick with your own CSS:
+
+```css
+.invoices-box {
+  max-block-size: 24rem;
+  overflow: auto;
+  /* The height of the total row, so that focus does not stop below it. */
+  scroll-padding-block-end: 3rem;
+}
+
+.invoices tfoot td {
+  inset-block-end: 0;
+  position: sticky;
+}
+```
+
+**Without a theme**, a total row that stays in view needs a background, and pinned cells
+have to lie above its other cells:
+
+```css
+.invoices tfoot td {
+  background: Canvas;
+  z-index: 2;
+}
+
+.invoices tfoot [data-pinned] {
+  z-index: 3;
+}
+```
+
 ## Drill into workload by period {#workload-drill-down}
 
 <GhostExample id="data-table/workload-by-period" />
@@ -1608,6 +1827,8 @@ spacer keys.
   [Virtualize a layout without the root](#large-data-sets-standalone)).
 - `useGhostDataTableColumnLayout`: which columns show, in what order, how wide and
   pinned to which edge (see [Let users choose columns](#choose-columns)).
+- `useGhostDataTableSubRows`: rows below other rows (see
+  [Nest rows below other rows](#nested-rows)).
 - `defineDataTableColumns`: the typed column factory.
 - The five `getDataTable*Props` interaction helpers in the
   [composition table](#full-composition-b).
@@ -1618,7 +1839,8 @@ Prop, slot, and event details for each component are in the
 
 ## Not in phase one
 
-Grouping rows and dragging headers to reorder columns are out of scope.
+Dragging headers to reorder columns is out of scope. So is grouping rows by a column: build the
+groups in your data and show them as [nested rows](#nested-rows).
 Row virtualization is opt-in through
 [`GhostDataTableViewport`](#large-data-sets), the preset's `virtualization`
 prop, and `useGhostDataTableVirtualizer`. The table records a [query-wide selection](#select-all-matching)

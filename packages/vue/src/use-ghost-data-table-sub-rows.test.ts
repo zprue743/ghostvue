@@ -307,7 +307,7 @@ describe('random trees', () => {
         Array.from({ length: 1 + random(4) }, () => ({
           id: `r${String((count += 1))}`,
           name: `Row ${String(random(5))}`,
-          amount: random(3) ? random(10) : `${String(random(10))}`,
+          amount: random(3) ? random(10) : String(random(10)),
           ...(depth < 3 && random(2) ? { lines: build(depth + 1) } : {}),
         }))
       const insert = (lines: readonly Line[]): Line[] =>

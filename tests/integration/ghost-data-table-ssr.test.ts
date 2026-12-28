@@ -3,6 +3,7 @@ import { defineComponent, h } from 'vue'
 
 import BasicInvoices from '../../examples/data-table/basic-invoices.vue'
 import FullInvoices from '../../examples/data-table/full-invoices.vue'
+import NestedInvoices from '../../examples/data-table/nested-invoices.vue'
 import PresetInvoices from '../../examples/data-table/preset-invoices.vue'
 import {
   GhostDataTable,
@@ -119,6 +120,21 @@ describe('GhostDataTable SSR hydration', () => {
     const controls = /aria-controls="([^"]+)"/.exec(html)?.[1] ?? ''
     expect(controls).not.toBe('')
     expect(html).toContain(`id="${controls}"`)
+  })
+
+  it('hydrates nested rows with their total row', async () => {
+    await expectSsrHydration(NestedInvoices, {
+      assertServerHtml(html) {
+        const [body = '', foot = ''] = html.split('<tfoot')
+        // Lumen Works starts open, the other two customers closed.
+        expect(body.match(/aria-expanded="true"/g)).toHaveLength(1)
+        expect(body.match(/aria-expanded="false"/g)).toHaveLength(2)
+        expect(body).toContain('Lumen INV-3010')
+        expect(body).not.toContain('Orbit INV-3011')
+        // The total has the closed customers too.
+        expect(foot).toContain('$14,511.25')
+      },
+    })
   })
 
   it('renders a controlled query selection on the server with a silent region', async () => {

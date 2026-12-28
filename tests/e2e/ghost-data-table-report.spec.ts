@@ -111,7 +111,7 @@ test.describe('DataTable total row @component:GhostDataTablePreset', () => {
             if (x < 0 || x > (right ?? 0)) return []
             const hit = document.elementFromPoint(x, box.top + 2)
             const color = getComputedStyle(cell).backgroundColor
-            return hit?.closest('tfoot') && /^rgb\(/.test(color)
+            return hit?.closest('tfoot') && color.startsWith('rgb(')
               ? []
               : [`${cell.textContent} ${color} ${hit?.tagName ?? ''}`]
           })
