@@ -2170,8 +2170,10 @@ others for this component. None is recorded.
 > [!IMPORTANT]
 > **Approved 2026-12-27** by @zprue743 in
 > [PR #1323](https://github.com/zprue743/ghostvue/pull/1323), with decisions D14 to D19.
-> **Not implemented yet.** Each addition ships as its own change. Until then, the text
-> above describes the component. Where this section differs from the
+> Each addition ships as its own change. **Implemented:** the
+> [functions](#gantt-additions-0-10-functions) with the examples for cascades, the critical path and resources
+> ([PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM)). **Not implemented yet:** the others.
+> Until then, the text above describes the component. Where this section differs from the
 > [non-goals](#non-goals), [D8 or D9](#gantt-decisions) or the
 > [0.9.0 answers](#gantt-additions-answers), this section applies.
 

@@ -4,7 +4,7 @@
     "@ghostvue/core/chart": 8550,
     "@ghostvue/core/chart-parts": 8800,
     "@ghostvue/core/diff": 1280,
-    "@ghostvue/core/gantt": 4650,
+    "@ghostvue/core/gantt": 6650,
     "@ghostvue/core/query": 6900,
     "@ghostvue/core/scheduler": 6300,
     "@ghostvue/core/table": 1490,

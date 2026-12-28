@@ -1,3 +1,4 @@
+import { version as coreVersion } from '../packages/core/package.json'
 import { version as themesVersion } from '../packages/themes/package.json'
 import { version as vueVersion } from '../packages/vue/package.json'
 import type { GhostExampleLayer } from './registry'
@@ -49,6 +50,9 @@ export function exampleSandbox(example: {
     scripts: { dev: 'vite', build: 'vite build' },
     dependencies: {
       '@ghostvue/vue': vueVersion,
+      ...(extra.includes('@ghostvue/core')
+        ? { '@ghostvue/core': coreVersion }
+        : {}),
       ...(layer === 'themed' ? { '@ghostvue/themes': themesVersion } : {}),
       ...Object.fromEntries(
         Object.entries(versions).filter(([name]) => extra.includes(name)),
