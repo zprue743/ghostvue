@@ -18,6 +18,7 @@ import { isImeComposing } from './is-ime-composing'
 import { sortByDocumentOrder } from './sort-by-document-order'
 import { useTextDirection } from './text-direction'
 import { trackReactiveReads } from './track-reactive-reads'
+import type { TreeLongList, TreeRootInternals } from './tree-long-list'
 import { findTypeaheadMatch } from './typeahead-match'
 import { useControllableState } from './use-controllable-state'
 
@@ -41,6 +42,13 @@ const HIDDEN_ANCESTOR_SELECTOR = '[hidden],[inert],[aria-hidden="true"]'
 export function useGhostTree(
   options: UseGhostTreeOptions = {},
 ): UseGhostTreeReturn {
+  return useTreeRoot(options)
+}
+
+/** {@link useGhostTree} and what {@link GhostTree} gives a long list. */
+export function useTreeRoot(
+  options: UseGhostTreeOptions,
+): UseGhostTreeReturn & TreeRootInternals {
   const selectionMode = computed(
     () => toValue(options.selectionMode) ?? 'single',
   )
@@ -94,6 +102,8 @@ export function useGhostTree(
   // changes its value registers the same record again and keeps its place here.
   const registeredValues = new Map<GhostTreeNodeRecord, string>()
   const registryVersion = shallowRef(0)
+  // Fills the registry from its items, because most of them are not mounted.
+  const longList = shallowRef<TreeLongList>()
 
   const focusedValue = shallowRef<string | undefined>(undefined)
   // Tab stop candidates the application hides in place (`v-show`, `inert`, a
@@ -178,13 +188,24 @@ export function useGhostTree(
     return true
   }
 
+  /** Values of the records that `test` accepts, in rendered document order. */
+  function valuesInOrder(
+    test: (record: GhostTreeNodeRecord) => boolean,
+  ): string[] {
+    const records = [...nodes.values()].filter(test)
+    return (
+      longList.value
+        ? records
+        : sortByDocumentOrder(records, (record) => record.getElement())
+    ).map((record) => record.value)
+  }
+
   /** Visible enabled values in rendered document order (navigation only). */
   function getNavigableValues(): string[] {
-    const records = [...nodes.values()].filter(
-      (record) => isEligible(record.value) && isDomVisible(record),
-    )
-    return sortByDocumentOrder(records, (record) => record.getElement()).map(
-      (record) => record.value,
+    return valuesInOrder(
+      (record) =>
+        isEligible(record.value) &&
+        (longList.value !== undefined || isDomVisible(record)),
     )
   }
 
@@ -259,8 +280,16 @@ export function useGhostTree(
       return false
     }
     focusedValue.value = value
-    record.getElement()?.focus(focusOptions)
+    focusElement(value, focusOptions)
     return true
+  }
+
+  function focusElement(value: string, focusOptions?: FocusOptions): void {
+    if (longList.value) {
+      longList.value.focus(value, focusOptions)
+    } else {
+      getElement(value)?.focus(focusOptions)
+    }
   }
 
   function select(value: string): void {
@@ -310,16 +339,13 @@ export function useGhostTree(
     if (!record || disabled.value) {
       return
     }
-    const siblings = sortByDocumentOrder(
-      [...nodes.values()].filter(
-        (candidate) =>
-          candidate.parentValue === record.parentValue &&
-          candidate.isExpandable() &&
-          !isDisabled(candidate.value) &&
-          !isExpanded(candidate.value),
-      ),
-      (candidate) => candidate.getElement(),
-    ).map((candidate) => candidate.value)
+    const siblings = valuesInOrder(
+      (candidate) =>
+        candidate.parentValue === record.parentValue &&
+        candidate.isExpandable() &&
+        !isDisabled(candidate.value) &&
+        !isExpanded(candidate.value),
+    )
     if (siblings.length === 0) {
       return
     }
@@ -342,6 +368,16 @@ export function useGhostTree(
 
   /** Nearest navigable values after / before `reference` in document order. */
   function neighborsOf(
+    reference: string,
+    candidates: readonly string[],
+  ): { next: string | undefined; previous: string | undefined } {
+    return (
+      longList.value?.neighborsOf(reference, candidates) ??
+      mountedNeighborsOf(getElement(reference), candidates)
+    )
+  }
+
+  function mountedNeighborsOf(
     reference: HTMLElement | null,
     candidates: readonly string[],
   ): { next: string | undefined; previous: string | undefined } {
@@ -418,16 +454,15 @@ export function useGhostTree(
     if (value === undefined || !nodes.has(value) || isLogicallyVisible(value)) {
       return
     }
-    const element = getElement(value)
     let target = closestEligibleAncestor(value)
     if (target === undefined) {
-      const { next, previous } = neighborsOf(element, getNavigableValues())
+      const { next, previous } = neighborsOf(value, getNavigableValues())
       target = next ?? previous
     }
-    const hadFocus = holdsDomFocus(element)
+    const hadFocus = holdsDomFocus(getElement(value))
     focusedValue.value = target
     if (hadFocus && target !== undefined) {
-      getElement(target)?.focus({ preventScroll: true })
+      focusElement(target, { preventScroll: true })
     }
   }
 
@@ -453,6 +488,8 @@ export function useGhostTree(
   function isHidden(value: string | undefined): boolean {
     const record = value === undefined ? undefined : nodes.get(value)
     return (
+      // The application cannot hide a row of a long list in place.
+      !longList.value &&
       record !== undefined &&
       !isDomVisible(record, toValue(options.rootElement))
     )
@@ -520,7 +557,10 @@ export function useGhostTree(
     const element = getElement(focusedValue.value)
     if (ownsDomFocus && isHidden(focusedValue.value)) {
       ownsDomFocus = false
-      const { next, previous } = neighborsOf(element, getNavigableValues())
+      const { next, previous } = neighborsOf(
+        focusedValue.value ?? '',
+        getNavigableValues(),
+      )
       const target = next ?? previous
       // The application may have hidden the item and focused something else.
       if (
@@ -576,7 +616,7 @@ export function useGhostTree(
     const remaining = getNavigableValues().filter(
       (value) => value !== removed && !isDescendantOf(value, removed),
     )
-    const { next, previous } = neighborsOf(element, remaining)
+    const { next, previous } = neighborsOf(removed, remaining)
     const ancestor = closestEligibleAncestor(removed)
     // Removed by a collapse that is still waiting for recovery: the branch
     // takes focus, as it does when the children stay rendered.
@@ -706,7 +746,7 @@ export function useGhostTree(
       }
       return delta > 0 ? navigable[0] : navigable[navigable.length - 1]
     }
-    const { next, previous } = neighborsOf(getElement(current), navigable)
+    const { next, previous } = neighborsOf(current, navigable)
     return delta > 0 ? next : previous
   }
 
@@ -836,6 +876,12 @@ export function useGhostTree(
     handleKeydown,
     handleFocusIn,
     getNavigableValues,
+    longList,
+    nodes,
+    registeredValues,
+    registryVersion,
+    recoverFromCollapse,
+    holdsDomFocus,
   }
 }
 

@@ -158,8 +158,7 @@
   )::after {
     /* Two spinner turns: slower than the unknown-value sweep, still in step. */
     animation: ghost-progress-active
-      calc(2 * var(--ghost-action-spinner-duration))
-      var(--ghost-motion-easing-standard) infinite;
+      calc(2 * var(--ghost-action-spinner-duration)) linear infinite;
     background-image: linear-gradient(
       90deg,
       transparent,

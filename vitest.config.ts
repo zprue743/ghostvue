@@ -11,6 +11,7 @@ import {
 } from './scripts/coverage-policy.mjs'
 import { directEntryImports } from './tests/direct-entry-imports.js'
 import { SlowFirstSequencer } from './tests/slow-first-sequencer.js'
+import { testFileGlobs, testFilesOutside } from './tests/test-projects.js'
 
 const deferCoverageThresholds = Boolean(
   process.env.VITEST_DEFER_COVERAGE_THRESHOLDS,
@@ -22,6 +23,10 @@ const localMaxWorkers = Math.max(
   1,
   Math.min(8, Math.floor(availableParallelism() / 2)),
 )
+
+const outside = testFilesOutside()
+// Benchmarks run once, in the `process` project.
+const benchmark = { exclude: ['**/*.bench.ts'] }
 
 export default defineConfig({
   // SFC tests need the same Vue compiler the package build uses.
@@ -82,8 +87,38 @@ export default defineConfig({
     // and more with every component. The 5 s default failed them at random.
     testTimeout: process.env.CI ? 30_000 : 5000,
     sequence: { sequencer: SlowFirstSequencer },
-    include: ['packages/**/*.test.ts', 'tests/integration/**/*.test.{ts,mjs}'],
+    include: testFileGlobs,
     exclude: [...configDefaults.exclude, '**/fixtures/**'],
+    projects: [
+      {
+        test: {
+          name: 'dom',
+          pool: 'vmForks',
+          setupFiles: ['./tests/support/precise-date-now.ts'],
+          exclude: outside.dom,
+          benchmark,
+        },
+      },
+      { test: { name: 'process', pool: 'forks', exclude: outside.process } },
+      {
+        test: {
+          name: 'heavy',
+          pool: 'forks',
+          exclude: outside.heavy,
+          benchmark,
+        },
+      },
+      {
+        test: {
+          name: 'packed',
+          pool: 'forks',
+          exclude: outside.packed,
+          benchmark,
+        },
+      },
+    ],
+    // CI merges the reports of its jobs from this directory.
+    outputFile: { blob: '.vitest-reports/blob.json' },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'json-summary', 'lcovonly'],

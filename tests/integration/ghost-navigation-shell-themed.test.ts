@@ -155,3 +155,35 @@ describe('themed GhostNavigationShell', () => {
     wrapper.unmount()
   })
 })
+
+describe('themed GhostNavigationShellPanel closeAs', () => {
+  it('puts the component on the drawer close button, not on the nav', async () => {
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(GhostNavigationShell, { defaultOpen: true }, () => [
+            h(GhostNavigationShellPanel, { closeAs: GhostButton }),
+          ]),
+      }),
+      { attachTo: document.body },
+    )
+    await flushPromises()
+
+    const close = document.querySelector('[data-part="close"]')
+    expect(close?.classList).toContain('ghost-button')
+    expect(close?.classList).toContain('ghost-navigation-shell-close')
+    expect(close?.getAttribute('data-custom')).toBe('')
+    expect(document.querySelector('nav')?.hasAttribute('close-as')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('leaves the built-in button without data-custom', async () => {
+    const { wrapper } = mountShell({ defaultOpen: true })
+    await flushPromises()
+
+    const close = document.querySelector('[data-part="close"]')
+    expect(close?.tagName).toBe('BUTTON')
+    expect(close?.hasAttribute('data-custom')).toBe(false)
+    wrapper.unmount()
+  })
+})

@@ -2,6 +2,8 @@ node_modules/
 .pnpm-store/
 dist/
 coverage/
+.vitest/
+.vitest-reports/
 
 # Scoped component reports and temporary checker configs.
 reports/verify-component/

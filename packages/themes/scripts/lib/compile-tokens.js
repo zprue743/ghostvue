@@ -591,11 +591,14 @@ function cssRuntimeValue(token, value) {
     // Intensity is unitless 0–1 so consumers can scale every duration from any
     // subtree without rewriting each --ghost-motion-duration-* property.
     const scaled = `${value} * var(${MOTION_INTENSITY_VAR}, 1)`
-    // Normalize built-in progress timing here so a consumer's replacement
-    // duration still wins verbatim. Other fast transitions keep the preset scale.
+    // A loop is never over, so a shorter one is more motion, not less: it
+    // keeps its pace above 0 and stops at 0. Set here so a consumer's
+    // replacement duration still wins verbatim.
     if (token.name === 'action.spinner.duration') {
-      return `calc(${scaled} / var(--_ghost-progress-intensity-baseline, 1))`
+      return `calc(${value} * min(1, var(${MOTION_INTENSITY_VAR}, 1) * 1e9))`
     }
+    // The update of a progress value ends, so it scales, relative to the
+    // theme's own intensity.
     if (token.name === 'motion.duration.fast') {
       return `calc(${scaled} / var(--_ghost-progress-update-baseline, 1))`
     }

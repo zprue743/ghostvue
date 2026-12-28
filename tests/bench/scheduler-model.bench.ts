@@ -1,11 +1,12 @@
 import { layoutSchedule } from '../../packages/core/src/scheduler'
-import { bench, describe } from 'vitest'
+import { describe } from 'vitest'
 
 import {
   performanceEvents,
   performanceRange,
   sameResource,
 } from '../../packages/vue/test-fixtures/scheduler'
+import { bench } from './bench'
 
 /*
  * GhostScheduler layout at the representative scale

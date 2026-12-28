@@ -506,3 +506,43 @@ test.describe('GhostTreeSelect @component:GhostTreeSelect', () => {
     }
   })
 })
+
+test.describe('GhostTreeSelect headless room @component:GhostTreeSelect', () => {
+  test.use({ hasTouch: true })
+
+  test('stays inside a 375px window with 200% text @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 600 })
+    const preview = await load(page, playgroundUrl, 'tree-select/headless')
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%'
+    })
+    const popup = page.getByRole('dialog', { name: 'Shelf' })
+    const inside = () =>
+      popup.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        return box.top >= 0 && box.bottom <= window.innerHeight
+      })
+
+    // Touch and keyboard: open, then reach the last item and the search.
+    await fieldIn(preview, 'Shelf').tap()
+    await expect.poll(inside).toBe(true)
+    await rowOf(page, 'science').locator('[data-part="toggle"]').tap()
+    await rowOf(page, 'fiction').focus()
+    await page.keyboard.press('End')
+    const last = rowOf(page, 'physics')
+    await expect(itemOf(page, 'physics')).toBeFocused()
+    await expect(last).toBeInViewport()
+
+    // Wheel: back up to the search field and down again.
+    const search = popup.getByRole('textbox')
+    await popup.hover()
+    await page.mouse.wheel(0, -2000)
+    await expect(search).toBeInViewport()
+    await page.mouse.wheel(0, 2000)
+    await expect(last).toBeInViewport()
+    await expect.poll(inside).toBe(true)
+  })
+})

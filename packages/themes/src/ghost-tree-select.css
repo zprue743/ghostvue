@@ -29,7 +29,7 @@
     /* 8px short of the window edge, so a long tree does not look cut off. */
     max-block-size: calc(
       var(
-          --_ghost-tree-select-available-height,
+          --ghost-tree-select-available-height,
           100dvh - 2 * var(--ghost-space-inset-lg)
         ) -
         2 * var(--ghost-space-inset-2xs)

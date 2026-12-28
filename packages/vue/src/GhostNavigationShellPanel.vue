@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed, inject, provide, useAttrs, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  inject,
+  provide,
+  useAttrs,
+  useTemplateRef,
+  watch,
+  type Component,
+} from 'vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import { createDialogPartExposed } from './dialog-shared'
@@ -28,6 +36,12 @@ const props = withDefaults(
       /** Text of the drawer's close button. Wins over the shell's `messages.close`. */
       closeLabel?: string | undefined
       /**
+       * Element or component of the drawer's close button. A component needs
+       * one root that can take focus and passes attributes and listeners on.
+       * The themed shell then only places the button.
+       */
+      closeAs?: Component | string | undefined
+      /**
        * Where the drawer is teleported. Unused by the rail. When not set, the
        * nearest `GhostConfigProvider` decides, then `'body'`.
        */
@@ -37,6 +51,7 @@ const props = withDefaults(
   {
     label: undefined,
     closeLabel: undefined,
+    closeAs: 'button',
     portalTo: undefined,
   },
 )
@@ -127,6 +142,8 @@ defineExpose<GhostNavigationShellPanelExposed>(
       v-bind="drawerPartAttrs"
     >
       <GhostDrawerClose
+        :as="closeAs"
+        :data-custom="closeAs === 'button' ? undefined : ''"
         class="ghost-navigation-shell-close"
         v-bind="drawerPartAttrs"
       >
