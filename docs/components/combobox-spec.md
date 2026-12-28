@@ -939,7 +939,7 @@ the API. The list width changes how every themed combobox looks when it is open.
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
 > [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Implemented in
-> [PR #NNNN](https://github.com/zprue743/ghostvue/pull/NNNN).
+> [PR #1328](https://github.com/zprue743/ghostvue/pull/1328).
 
 ### Problem
 
