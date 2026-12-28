@@ -387,11 +387,12 @@ export function useChartInteraction<
    * A cell or table button loses focus when a render moves or removes it. Focus
    * then goes to the element in its place, so the screen reader reads it: a
    * button that is gone (`activatable` and the table's open state can do that
-   * too, so this follows renders) falls back to its value's cell. Without data
-   * the empty state says why.
+   * too, so this follows renders) falls back to its value's cell. The table's
+   * toggle, which goes away when `valuesTable` changes, falls back to the Tab
+   * stop. Without data the empty state says why.
    */
   let focusBefore:
-    { stop?: ChartTabStop; button: boolean; toggle?: boolean } | undefined
+    { stop?: ChartTabStop | undefined; button: boolean } | undefined
   onBeforeUpdate(() => {
     const active = activeElement()
     const keys = focusedKeys()
@@ -406,7 +407,7 @@ export function useChartInteraction<
     } else if (elements.empty.value?.contains(active)) {
       focusBefore = { button: false }
     } else if (active && active === elements.tableToggle?.value) {
-      focusBefore = { button: false, toggle: true }
+      focusBefore = { stop: tabStop.value, button: false }
     }
   })
   onUpdated(() => {
@@ -423,8 +424,6 @@ export function useChartInteraction<
       announce(options.messages().empty)
       return
     }
-    // The toggle can also go away because the table is now always shown.
-    if (before.toggle) return
     const button = before.button && tableButtons.get(refKey(stop))
     if (button) focusElement(button)
     else focusSlot(stop)
@@ -964,7 +963,7 @@ export function useChartValues<
 
 /** Open state of the values table in `toggle` mode, and whether it is shown. */
 export function useChartValuesTable(options: {
-  readonly mode: () => 'toggle' | 'visible'
+  readonly mode: () => 'toggle' | 'visible' | 'none'
   readonly open: () => boolean | undefined
   readonly defaultOpen?: boolean
   readonly onChange: (open: boolean) => void
@@ -980,7 +979,10 @@ export function useChartValuesTable(options: {
   })
   return {
     tableOpen,
-    tableShown: computed(() => options.mode() === 'visible' || tableOpen.value),
+    tableShown: computed(() => {
+      const mode = options.mode()
+      return mode === 'visible' || (mode === 'toggle' && tableOpen.value)
+    }),
     toggleTable: () => {
       tableOpen.value = !tableOpen.value
     },

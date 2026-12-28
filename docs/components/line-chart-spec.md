@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333, except links in the table.'
 manifests:
   - packages/vue/manifests/ghost-line-chart.manifest.json
 sections:
@@ -75,7 +75,7 @@ unresolvedQuestions: []
 > and a period that survives new data. See
 > [Zoom, pan and brush review](#zoom-review).
 
-> **Amendment (approved 2026-12-27, not implemented):** a chart without its values table,
+> **Amendment (approved 2026-12-27, implemented except links in the table):** a chart without its values table,
 > for a page that has its own, a table that starts open, links in the table, and no legend
 > for a single series, for the line, bar, combo and scatter charts. See
 > [Values table, links and legend](#values-table-amendment).
@@ -367,25 +367,26 @@ Both are inferred from `series` and `points`; `activate`, `activatable`,
 `formatValue` and the `readout` slot receive the application's own record
 types without casts. `messages` members receive the base types.
 
-| Prop              | Type                                                                                     | Default                       | Notes                                                                                                                                                                 |
-| ----------------- | ---------------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`           | `string`                                                                                 | required                      | Accessible name of the grid and the base of the table caption. Use the visible chart title.                                                                           |
-| `points`          | `ReadonlyArray<TPoint>`                                                                  | required                      | Ordered x positions shared by every series.                                                                                                                           |
-| `series`          | `ReadonlyArray<TSeries>`                                                                 | required                      | Order is legend, Up/Down, readout and table column order.                                                                                                             |
-| `xLabel`          | `string`                                                                                 | —                             | Visible x-axis title and the table's first column header (`messages.pointColumn` when unset).                                                                         |
-| `yLabel`          | `string`                                                                                 | —                             | Visible y-axis title. Not part of cell names; put units in `formatValue`.                                                                                             |
-| `yDomain`         | `readonly [number, number]`                                                              | automatic                     | Fixed y range. Automatic: from `min(0, smallest value)` to a rounded top tick above the largest value, so zero is always on the scale ([L11](#line-chart-decisions)). |
-| `formatValue`     | `(value: number, observation?: LineChartMeasuredObservation<TSeries, TPoint>) => string` | `Intl.NumberFormat(locale)`   | Text for cells, readout, table and y ticks. `observation` is `undefined` for ticks and reference lines.                                                               |
-| `locale`          | `string`                                                                                 | `'en-US'`                     | Locale of the default formatter. A fixed default keeps server and client text equal.                                                                                  |
-| `dir`             | `'ltr' \| 'rtl'`                                                                         | `undefined`                   | Plot and arrow direction ([RTL](#line-chart-rtl)). When omitted, read from the root's computed `direction` in the browser.                                            |
-| `activatable`     | `boolean \| ((observation: LineChartMeasuredObservation<TSeries, TPoint>) => boolean)`   | `false`                       | Which measured values can be activated. Missing observations never are.                                                                                               |
-| `openedPoint`     | `LineChartPointRef`                                                                      | —                             | The observation whose records the application is showing. Marks its cell and table button with `aria-current="true"` and `data-opened`. Unknown refs are ignored.     |
-| `directLabels`    | `'auto' \| 'always' \| 'never'`                                                          | `'auto'`                      | `auto` draws series labels at the line ends when the plot is at least `narrowBelow` wide.                                                                             |
-| `narrowBelow`     | `number`                                                                                 | `480`                         | CSS pixels. Below this plot width the root has `data-layout="narrow"` and `auto` hides direct labels.                                                                 |
-| `valuesTable`     | `'toggle' \| 'visible'`                                                                  | `'toggle'`                    | `toggle` renders a disclosure button for the table; `visible` always renders the table and no button ([L7](#line-chart-decisions)).                                   |
-| `valuesTableOpen` | `boolean` (`v-model:valuesTableOpen`)                                                    | uncontrolled, `false`         | Open state in `toggle` mode. Ignored in `visible` mode.                                                                                                               |
-| `initialSize`     | `{ width: number; height: number }`                                                      | `{ width: 640, height: 320 }` | Layout size for server rendering and the first client render, before the plot is measured.                                                                            |
-| `messages`        | `Partial<LineChartMessages>`                                                             | English defaults              | Merged over the defaults.                                                                                                                                             |
+| Prop                     | Type                                                                                     | Default                       | Notes                                                                                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`                  | `string`                                                                                 | required                      | Accessible name of the grid and the base of the table caption. Use the visible chart title.                                                                                       |
+| `points`                 | `ReadonlyArray<TPoint>`                                                                  | required                      | Ordered x positions shared by every series.                                                                                                                                       |
+| `series`                 | `ReadonlyArray<TSeries>`                                                                 | required                      | Order is legend, Up/Down, readout and table column order.                                                                                                                         |
+| `xLabel`                 | `string`                                                                                 | —                             | Visible x-axis title and the table's first column header (`messages.pointColumn` when unset).                                                                                     |
+| `yLabel`                 | `string`                                                                                 | —                             | Visible y-axis title. Not part of cell names; put units in `formatValue`.                                                                                                         |
+| `yDomain`                | `readonly [number, number]`                                                              | automatic                     | Fixed y range. Automatic: from `min(0, smallest value)` to a rounded top tick above the largest value, so zero is always on the scale ([L11](#line-chart-decisions)).             |
+| `formatValue`            | `(value: number, observation?: LineChartMeasuredObservation<TSeries, TPoint>) => string` | `Intl.NumberFormat(locale)`   | Text for cells, readout, table and y ticks. `observation` is `undefined` for ticks and reference lines.                                                                           |
+| `locale`                 | `string`                                                                                 | `'en-US'`                     | Locale of the default formatter. A fixed default keeps server and client text equal.                                                                                              |
+| `dir`                    | `'ltr' \| 'rtl'`                                                                         | `undefined`                   | Plot and arrow direction ([RTL](#line-chart-rtl)). When omitted, read from the root's computed `direction` in the browser.                                                        |
+| `activatable`            | `boolean \| ((observation: LineChartMeasuredObservation<TSeries, TPoint>) => boolean)`   | `false`                       | Which measured values can be activated. Missing observations never are.                                                                                                           |
+| `openedPoint`            | `LineChartPointRef`                                                                      | —                             | The observation whose records the application is showing. Marks its cell and table button with `aria-current="true"` and `data-opened`. Unknown refs are ignored.                 |
+| `directLabels`           | `'auto' \| 'always' \| 'never'`                                                          | `'auto'`                      | `auto` draws series labels at the line ends when the plot is at least `narrowBelow` wide.                                                                                         |
+| `narrowBelow`            | `number`                                                                                 | `480`                         | CSS pixels. Below this plot width the root has `data-layout="narrow"` and `auto` hides direct labels.                                                                             |
+| `valuesTable`            | `'toggle' \| 'visible' \| 'none'`                                                        | `'toggle'`                    | `toggle` renders a disclosure button for the table; `visible` always renders the table and no button ([L7](#line-chart-decisions)); `none` renders [neither](#values-table-none). |
+| `defaultValuesTableOpen` | `boolean`                                                                                | `false`                       | Open state at first in `toggle` mode, when `valuesTableOpen` is not bound. Read once.                                                                                             |
+| `valuesTableOpen`        | `boolean` (`v-model:valuesTableOpen`)                                                    | uncontrolled, `false`         | Open state in `toggle` mode. Ignored in the other modes.                                                                                                                          |
+| `initialSize`            | `{ width: number; height: number }`                                                      | `{ width: 640, height: 320 }` | Layout size for server rendering and the first client render, before the plot is measured.                                                                                        |
+| `messages`               | `Partial<LineChartMessages>`                                                             | English defaults              | Merged over the defaults.                                                                                                                                                         |
 
 Invariants:
 
@@ -403,8 +404,8 @@ Invariants:
 ### v-model contracts
 
 - `v-model:valuesTableOpen` (`boolean`). Emits `update:valuesTableOpen` when
-  the disclosure button is pressed. Uncontrolled when unbound, starting
-  closed. The chart never opens or closes the table by itself.
+  the disclosure button is pressed. Uncontrolled when unbound, starting from
+  `defaultValuesTableOpen`. The chart never opens or closes the table by itself.
 
 There is no model for the focused or inspected observation; `focusPoint` and
 `openedPoint` cover the drill-down round trip ([L5](#line-chart-decisions)).
@@ -536,7 +537,8 @@ cells ([L3](#line-chart-decisions)).
   for a missing one. It has no children and no listeners.
 - The `<svg>` drawing (axes, grid lines, line paths, markers, guide line and
   direct labels) is `aria-hidden="true"`.
-- The legend is a `<ul>` named by `messages.legendLabel`; each item has a
+- The legend, left out for [one series](#single-series-legend), is a `<ul>` named by
+  `messages.legendLabel`; each item has a
   decorative SVG sample (`aria-hidden`) of its marker and dash, and the series
   label as text.
 - The readout is `aria-hidden="true"`: it repeats what the focused cell's
@@ -786,7 +788,8 @@ have no listeners.
 - **Direct labels.** In SVG text, after each series' last measured value.
   Labels closer than one line height are pushed apart vertically, keeping
   series order. Hidden when `directLabels` is `never`, or `auto` in a narrow
-  layout; the legend is always rendered.
+  layout; the legend is rendered in both, with two or more
+  series.
 - **Ticks.** Y ticks use steps of 1, 2 or 5 times a power of ten, about one per
   40 pixels of height (times the [text size](#line-chart-text-size) factor),
   never fractional when every value and the domain are integers. When only one
@@ -1394,7 +1397,9 @@ written. The alternatives stay listed as the record of what was considered.
    Tab stops. Alternatives: Tab-reachable buttons, which add up to 103 Tab
    stops at the budget fixture; a roving table, which is a second composite
    widget; always visible, which doubles every dashboard's length; or an
-   app-supplied table, which leaves the equivalent to each consumer.
+   app-supplied table, which leaves the equivalent to each consumer. Changed on
+   2026-12-27: a page that has its own table can
+   [leave the chart's out](#values-table-none).
 8. **L8: Pointer activation needs a press inside the value's 24×24 marker
    box; touch activates with a tap inside the already focused box;
    synthesized clicks act on their target cell.** Alternative: activate on
@@ -1402,7 +1407,8 @@ written. The alternatives stay listed as the record of what was considered.
    plot.
 9. **L9: Marker shape and dash pattern per series, a legend always, and
    direct labels when wide.** Alternative: legend only, which relies on
-   matching colors or shapes across distance.
+   matching colors or shapes across distance. Changed on 2026-12-27:
+   [one series has no legend](#single-series-legend).
 10. **L10: Lay out in measured CSS pixels with a `ResizeObserver`;** server
     render at `initialSize`. Alternative: a fixed `viewBox` scaled to fit,
     which stretches text and markers and cannot thin ticks for narrow
@@ -2469,8 +2475,9 @@ gets. In a scatter chart the app passes the points of the period with a matching
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
-> the text above describes the component.
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Implemented in
+> [PR #1333](https://github.com/zprue743/ghostvue/pull/1333), except [links in the table](#values-table-links), which
+> are not implemented yet.
 
 Four small changes for a page that is built around its charts. They apply like this:
 

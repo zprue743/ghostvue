@@ -134,7 +134,7 @@ Select on these attributes instead of element structure. They are stable public 
 | Component         | Hook                                      | Description                                                                                                                                                                                                         |
 | ----------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GhostComboChart` | `data-part="root"`                        | Outer element. Native attributes, class and style land here. Carries data-bar-layout and data-dir.                                                                                                                  |
-| `GhostComboChart` | `data-part="legend"`                      | The series legend, named by messages.legendLabel: a &lt;ul&gt;, or a role="toolbar" with interactiveLegend. Rendered with two or more series, hidden ones included.                                                 |
+| `GhostComboChart` | `data-part="legend"`                      | The series legend, named by messages.legendLabel: a &lt;ul&gt;, or a role="toolbar" with interactiveLegend. Rendered with two or more series, hidden ones included, or with interactiveLegend.                      |
 | `GhostComboChart` | `data-part="legend-item"`                 | One legend entry: a decorative sample and the series label, and for a line with its own axis the title of that axis. With interactiveLegend a &lt;button aria-pressed&gt;, pressed while the series is shown.       |
 | `GhostComboChart` | `data-part="legend-sample"`               | aria-hidden SVG sample: the fill pattern of a bar series, or the dash and marker of a line.                                                                                                                         |
 | `GhostComboChart` | `data-part="summary"`                     | Visually hidden summary before the grid, referenced by the grid's aria-describedby.                                                                                                                                 |
@@ -223,7 +223,9 @@ When the page reads right to left, the plot is mirrored, and so are Left and Rig
 
 "Show exact values" opens a table with every number. "Total" is of the bars, and stands
 before the lines. Set `default-values-table-open` or `values-table="visible"` to show the
-table from the start.
+table from the start. `values-table="none"` leaves the button and the table out, for a page
+that shows the same values in its own table. The line chart's guide says
+[when that is right](./line-chart.md#page-table).
 
 ## API
 
@@ -256,7 +258,7 @@ and so does the direction until the chart mounts.
 | `points`                 | `readonly TPoint[]`                                                                              | Required                        | Ordered columns, evenly spaced and shared by every series.                                                                                                              |
 | `totals`                 | `boolean`                                                                                        | —                               | Shows the total of the bars at each point in their cell names, the readout and the table. No effect with one bar series. On by default, except in the `grouped` layout. |
 | `valueAxis`              | `GhostComboChartAxis<TBar, TLine, TPoint>`                                                       | `"{}"`                          | Axis at the start side. For the bars, and for the lines too unless `lineAxis` is given.                                                                                 |
-| `valuesTable`            | `'toggle' \| 'visible'`                                                                          | `"toggle"`                      | `toggle` renders a disclosure button for the values table; `visible` always renders the table and no button.                                                            |
+| `valuesTable`            | `'none' \| 'toggle' \| 'visible'`                                                                | `"toggle"`                      | `toggle` renders a disclosure button for the values table; `visible` always renders the table and no button.                                                            |
 | `valuesTableOpen`        | `boolean`                                                                                        | —                               | Open state of the values table in `toggle` mode (`v-model:valuesTableOpen`). Omit for uncontrolled. Ignored in `visible` mode.                                          |
 
 | Event      | Payload                                          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
