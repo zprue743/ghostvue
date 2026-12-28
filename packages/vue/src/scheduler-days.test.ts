@@ -207,6 +207,83 @@ describe('layoutDayAxis', () => {
     )
   })
 
+  it('puts a second pass that the range cuts off after the whole first pass', () => {
+    const { layout, axis } = daysOf(
+      '2027-11-06T00:00',
+      '2027-11-07T01:30-06:00',
+      CHICAGO,
+    )
+    expect(axis.minutes).toBe(24 * 60 + 30)
+    const heights = ['00:30-05:00', '01:30-05:00', '01:00-06:00'].map(
+      (time) => placeInDays(axis, at(`2027-11-07T${time}`, CHICAGO))?.offset,
+    )
+    expect(heights).toEqual([30, 90, 120])
+    expect(placeInDays(axis, layout.endMs, true)?.offset).toBe(150)
+    expect(missing(axis, '2027-11-06')).toEqual([{ offset: 120, length: 30 }])
+    expect(missing(axis, '2027-11-07')).toEqual([
+      { offset: 150, length: 22 * 60 },
+    ])
+  })
+
+  /* Each first instant after a clock change, for ranges that start and end
+     around it. */
+  it.each([
+    [CHICAGO, '2027-03-14T03:00'],
+    [CHICAGO, '2027-11-07T01:00-06:00'],
+    [LORD_HOWE, '2027-10-03T02:30'],
+    [LORD_HOWE, '2027-04-04T01:30+10:30'],
+    [SANTIAGO, '2027-09-05T01:00'],
+    [SANTIAGO, '2027-04-03T23:00-04:00'],
+    ['Asia/Beirut', '2027-10-30T23:00+02:00'],
+  ])(
+    'gives each instant one place in any range around a change: %s, %s',
+    (zone, change) => {
+      const half = 30 * MINUTE
+      const changeMs = at(change, zone)
+      for (const before of [-118, -48, -3, -1, 0, 1]) {
+        for (let after = before + 1; after <= 8; after++) {
+          const layout = layoutSchedule(
+            [],
+            {
+              start: zonedAt(changeMs + before * half, zone),
+              end: zonedAt(changeMs + after * half, zone),
+            },
+            zone,
+          )
+          const axis = layoutDayAxis(layout, zone)
+          const range = `${String(before)} to ${String(after)} half hours`
+          for (const { parts, missing: hatched } of axis.columns) {
+            // Parts and hatches cover the axis, and time goes down.
+            const spans = parts.map(({ startMs, endMs, offset }) => ({
+              offset,
+              length: (endMs - startMs) / MINUTE,
+            }))
+            let height = 0
+            for (const { offset, length } of [...spans, ...hatched].sort(
+              (one, other) => one.offset - other.offset,
+            )) {
+              expect(offset, range).toBe(height)
+              height += length
+            }
+            expect(height, range).toBe(axis.minutes)
+            const offsets = parts.map(({ offset }) => offset)
+            expect(
+              [...offsets].sort((one, other) => one - other),
+              range,
+            ).toEqual(offsets)
+          }
+          for (let ms = layout.startMs; ms < layout.endMs; ms += half) {
+            const place = placeInDays(axis, ms)
+            expect(
+              instantOnAxis(axis, place?.column ?? -1, place?.offset ?? -1),
+              range,
+            ).toBe(ms)
+          }
+        }
+      }
+    },
+  )
+
   it('names an hour after a day that has it once', () => {
     const { axis } = daysOf('2027-11-07T00:00', '2027-11-09T00:00', CHICAGO)
     expect(

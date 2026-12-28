@@ -77,6 +77,11 @@ export interface SchedulerDayPiece extends SchedulerDayPlace {
 interface ClockSpan {
   readonly from: number
   readonly to: number
+  /**
+   * Where the first pass ends. A second pass follows that on the axis, also
+   * when the range cuts it off before it has repeated everything.
+   */
+  readonly firstTo: number
 }
 
 interface ClockPart extends ClockSpan {
@@ -86,11 +91,13 @@ interface ClockPart extends ClockSpan {
 
 /** What the spans cover together, in order and without overlap. */
 function union(spans: readonly ClockSpan[]): ClockSpan[] {
-  const merged: { from: number; to: number }[] = []
-  for (const { from, to } of [...spans].sort((a, b) => a.from - b.from)) {
+  const merged: { from: number; to: number; firstTo: number }[] = []
+  for (const span of [...spans].sort((a, b) => a.from - b.from)) {
     const last = merged[merged.length - 1]
-    if (last && from <= last.to) last.to = Math.max(last.to, to)
-    else merged.push({ from, to })
+    if (last && span.from <= last.to) {
+      last.to = Math.max(last.to, span.to)
+      last.firstTo = Math.max(last.firstTo, span.firstTo)
+    } else merged.push({ ...span })
   }
   return merged
 }
@@ -116,17 +123,18 @@ function clockParts(
       const from = startMs - midnight
       const to = endMs - midnight
       // A clock that went back reads times again that the day already had.
-      const again = Math.min(
-        to,
-        Math.max(from, ...parts.map((part) => part.to)),
-      )
-      if (again > from) parts.push({ second: true, startMs, from, to: again })
+      const firstTo = Math.max(from, ...parts.map((part) => part.to))
+      const again = Math.min(to, firstTo)
+      if (again > from) {
+        parts.push({ second: true, startMs, from, to: again, firstTo })
+      }
       if (to > again) {
         parts.push({
           second: false,
           startMs: midnight + again,
           from: again,
           to,
+          firstTo: to,
         })
       }
       startMs = endMs
@@ -143,9 +151,14 @@ export function layoutDayAxis(
   const days = [...clockParts(layout, timeZone)].sort(([a], [b]) => a - b)
   const all = days.flatMap(([, parts]) => parts)
 
-  // The axis: the times of a first pass, with each second pass after the
-  // last time that it repeats.
-  const strips: (ClockSpan & { second: boolean; offset: number })[] = []
+  // The axis: the times of a first pass, with each second pass where the first
+  // one ends.
+  const strips: {
+    second: boolean
+    from: number
+    to: number
+    offset: number
+  }[] = []
   let height = 0
   const add = (second: boolean, from: number, to: number) => {
     if (to > from) strips.push({ second, from, to, offset: height })
@@ -155,10 +168,10 @@ export function layoutDayAxis(
   for (const first of union(all.filter(({ second }) => !second))) {
     let { from } = first
     for (const again of seconds) {
-      if (again.to <= from || again.to > first.to) continue
-      add(false, from, again.to)
+      if (again.firstTo <= from || again.firstTo > first.to) continue
+      add(false, from, again.firstTo)
       add(true, again.from, again.to)
-      from = again.to
+      from = again.firstTo
     }
     add(false, from, first.to)
   }
