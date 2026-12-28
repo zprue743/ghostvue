@@ -178,7 +178,7 @@ const hasFilters = computed(() =>
       :layout-slots="['footer']"
       :show-global-filter="false"
       contain-horizontal
-      scroll-label="Invoices table"
+      scroll-label="Counted invoices"
       empty-title="No invoices match both filters"
       :empty-heading-level="2"
     >
