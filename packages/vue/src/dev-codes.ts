@@ -655,7 +655,7 @@ export const ghostCodes = {
     level: 'warn',
     title: 'GhostScheduler requestReschedule failed',
     message:
-      "GhostScheduler requestReschedule for event \"{id}\" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.",
+      "GhostScheduler requestReschedule for event \"{id}\" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' }, { status: 'rejected', message } or { status: 'canceled' }.",
     relatedDocs: './components/scheduler.md',
   },
   GHOST107: {

@@ -107,7 +107,7 @@
       "name": "requestReschedule",
       "type": "((request: SchedulerRequest) => PromiseLike<SchedulerOutcome> | SchedulerOutcome)",
       "required": false,
-      "description": "Makes editable events reschedulable. Called at most once per confirmed,\nchanged move with the original and proposed intervals in the display\nzone. Return or resolve `{ status: 'accepted' }` after applying the move\nto `events`, or `{ status: 'rejected', message }`. Without it no event\noffers Reschedule. Read when called, so a replaced callback takes effect\non the next request.",
+      "description": "Makes editable events reschedulable. Called at most once per confirmed,\nchanged move with the original and proposed intervals in the display\nzone. Return or resolve `{ status: 'accepted' }` after applying the move\nto `events`, `{ status: 'rejected', message }`, or `{ status: 'canceled' }`\nwhen the user gave up in a dialog of the application. Without it no event\noffers Reschedule. Read when called, so a replaced callback takes effect\non the next request.",
       "deprecated": false
     },
     {
@@ -835,7 +835,8 @@
     "scheduler/clock-change-week",
     "scheduler/resize-events",
     "scheduler/business-hours",
-    "scheduler/new-appointment"
+    "scheduler/new-appointment",
+    "scheduler/weekly-series"
   ],
   "spec": {
     "path": "docs/components/scheduler-spec.md",

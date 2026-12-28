@@ -736,7 +736,7 @@ Related: [./components/scheduler.md](./components/scheduler.md)
 
 **Warning:** GhostScheduler requestReschedule failed
 
-GhostScheduler requestReschedule for event "{id}" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.
+GhostScheduler requestReschedule for event "{id}" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' }, { status: 'rejected', message } or { status: 'canceled' }.
 
 Related: [./components/scheduler.md](./components/scheduler.md)
 
