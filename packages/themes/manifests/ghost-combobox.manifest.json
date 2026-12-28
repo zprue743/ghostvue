@@ -89,6 +89,7 @@
     "combobox/themed",
     "combobox/create-option",
     "combobox/removable-choices",
+    "combobox/long-list",
     "combobox/capped-list"
   ],
   "spec": {

@@ -163,7 +163,7 @@ const comboboxFixture = (visible: () => string[]) =>
       return () =>
         h(
           GhostCombobox,
-          { defaultOpen: true, virtualized: true },
+          { defaultOpen: true },
           {
             default: () => [
               h(GhostComboboxInput, { 'aria-label': 'Option' }),

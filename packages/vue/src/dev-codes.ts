@@ -1418,6 +1418,21 @@ export const ghostCodes = {
       'GhostInteractiveSurface uses the first showcase. Choose only one of holographic, x-ray and deep-space. Accents still apply.',
     relatedDocs: './components/interactive-surface.md#combining-effects',
   },
+  // Reserved range GHOST275–GHOST279: GhostCombobox long lists
+  GHOST275: {
+    level: 'warn',
+    title: 'GhostComboboxVirtualOptions without a scrolling list',
+    message:
+      'GhostComboboxVirtualOptions mounted all {count} options, because no element around it scrolls. Give GhostComboboxContent a limited height and overflow: auto.',
+    relatedDocs: './components/combobox.md#very-long-lists',
+  },
+  GHOST276: {
+    level: 'warn',
+    title: 'Duplicate value in a long GhostCombobox list',
+    message:
+      'GhostCombobox has more than one option with the value "{value}". Highlight, position and label belong to one of them. Give every option in the combobox its own value.',
+    relatedDocs: './components/combobox.md#very-long-lists',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1536,6 +1551,9 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     last: 'GHOST269',
   },
   { component: 'GhostInteractiveSurface', first: 'GHOST270', last: 'GHOST270' },
+  // Long lists (docs/components/combobox-spec.md#long-lists-amendment). The gap
+  // leaves room for components developed at the same time.
+  { component: 'GhostCombobox', first: 'GHOST275', last: 'GHOST279' },
 ]
 
 /**

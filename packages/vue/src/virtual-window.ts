@@ -4,9 +4,8 @@
  *
  * The module is DataTable-agnostic on purpose: it knows about items with a
  * block size, a scroll offset, and a viewport size, never about rows, ARIA,
- * or the DOM. The spec keeps it unexported so a later Tree or Combobox
- * virtualizer can extract it without a second implementation (performance
- * standard; ADR 0014 option E). The DataTable layer maps a row group (a data
+ * or the DOM. It stays unexported (performance standard; ADR 0014 option E).
+ * `useVirtualList` applies it to other long lists. The DataTable layer maps a row group (a data
  * row plus its open detail row) to one item, so a detail row always counts
  * as part of its data row here.
  *
@@ -413,6 +412,56 @@ export function getScrollOffsetForIndex(
       return clamp(itemEnd - size)
     }
   }
+}
+
+/** A windowed list and its scroll position before its items changed. */
+export interface VirtualPlaceInput<TKey> {
+  keys: readonly TKey[]
+  index: VirtualSizeIndex
+  bodyOffset: number
+  viewportSize: number
+}
+
+/**
+ * Body offset that keeps the reader's place after items were added, removed,
+ * moved or resized (docs/plans/shared-row-virtualization.md, rules 5 and 8).
+ *
+ * The first visible item that still exists keeps its distance to the top of the
+ * viewport. If it is now shorter than its clipped part, 1px of it stays visible.
+ * When no visible item survives, the next survivor in the old order goes to the
+ * top, or else the last one before it. `undefined` means that nothing survived.
+ *
+ * A list that ends above the viewport keeps its end in place, and one that
+ * starts below it keeps its start, so whatever is in view does not move.
+ *
+ * `nextIndexOf` returns the new index of a key, or -1.
+ */
+export function getOffsetForPlace<TKey>(
+  previous: VirtualPlaceInput<TKey>,
+  nextIndexOf: (key: TKey) => number,
+  next: VirtualSizeIndex,
+): number | undefined {
+  const { keys, index, bodyOffset, viewportSize } = previous
+  if (bodyOffset + viewportSize <= 0) return bodyOffset
+  if (bodyOffset >= index.totalSize) {
+    return bodyOffset + next.totalSize - index.totalSize
+  }
+
+  const first = index.indexAt(bodyOffset)
+  for (let at = first; at < keys.length; at += 1) {
+    const survivor = nextIndexOf(keys[at] as TKey)
+    if (survivor < 0) continue
+    const start = next.offsetOf(survivor)
+    const distance = index.offsetOf(at) - bodyOffset
+    if (distance >= viewportSize) return start
+    const size = next.offsetOf(survivor + 1) - start
+    return start - Math.max(distance, 1 - size)
+  }
+  for (let at = first - 1; at >= 0; at -= 1) {
+    const survivor = nextIndexOf(keys[at] as TKey)
+    if (survivor >= 0) return next.offsetOf(survivor)
+  }
+  return undefined
 }
 
 /**

@@ -199,6 +199,18 @@
     z-index: 50;
   }
 
+  /*
+   * A long list has only some of its options in the DOM. Its width must not
+   * follow the longest of them, or it would change while the user scrolls.
+   */
+  :where(
+    .ghost-theme .ghost-combobox-content,
+    .ghost-themed-scope .ghost-combobox-content,
+    .ghost-combobox-content[data-themed]
+  ):where(:has([data-virtual-spacer])) {
+    inline-size: var(--ghost-combobox-input-width);
+  }
+
   :where(
     .ghost-theme .ghost-combobox-content [data-part='option'],
     .ghost-themed-scope .ghost-combobox-content [data-part='option'],

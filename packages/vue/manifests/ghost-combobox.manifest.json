@@ -16,7 +16,8 @@
       "GhostComboboxOption",
       "GhostComboboxGroup",
       "GhostComboboxLabel",
-      "GhostComboboxEmpty"
+      "GhostComboboxEmpty",
+      "GhostComboboxVirtualOptions"
     ]
   },
   "typeParameters": [
@@ -151,8 +152,8 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "No effect. For a long list, render the first matches only and let people type to narrow it.",
-      "deprecated": false
+      "description": "No effect. For a very long list, use `GhostComboboxVirtualOptions`.",
+      "deprecated": true
     }
   ],
   "models": [

@@ -169,6 +169,7 @@ const optionAttrs = computed(() => {
   return {
     ...rest,
     ...disabledClickGuard(optionDisabled),
+    ...context.getOptionPosition(value),
     id: optionId.value,
     role: 'option',
     'aria-selected': selected ? 'true' : 'false',

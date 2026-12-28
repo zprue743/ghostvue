@@ -146,13 +146,57 @@ label follow the id, so you can replace or reorder the objects.
 
 ## Long lists {#long-lists}
 
+An ordinary list has every option in the page, which gets slow after a few hundred. There
+are two ways to show more:
+
+| Your options                                      | Use                                                |
+| ------------------------------------------------- | -------------------------------------------------- |
+| The app has all of them, up to tens of thousands  | [`GhostComboboxVirtualOptions`](#very-long-lists)  |
+| A server sends only the first matches of a search | [Ordinary options for these matches](#capped-list) |
+
+### Every option of a very long list {#very-long-lists}
+
+<GhostExample id="combobox/long-list" />
+
+Pass the options to `GhostComboboxVirtualOptions` as `items` instead of repeating
+`GhostComboboxOption`. It puts only the options near the visible ones in the page. The arrow
+keys, `Home`, `End`, screen reader positions and the announced count cover all of them.
+
+```vue-html
+<GhostComboboxVirtualOptions v-slot="{ item }" :items="matches">
+  {{ item.label }} <small>{{ item.customer }}</small>
+</GhostComboboxVirtualOptions>
+```
+
+- **Items.** Each has a `value` that no other option of the combobox uses, and a `label`,
+  which the input shows after a choice. `disabled` is optional. Add your own fields for the
+  slot. Without a slot, the option shows its `label`.
+- **Filtering** stays with you. Pass the matches. When the user types, the list goes back to
+  its start, or to the highlighted option if that still matches. When the items change for another
+  reason, the options in view stay where they are, so you can add a page at the end.
+- **Groups and other options.** Put one in each `GhostComboboxGroup`, and ordinary options
+  before, between or after them.
+- **Width.** The themed list is as wide as its input, and longer labels wrap. Set another
+  fixed `inline-size` on the content if you need one.
+- **Spacing.** Options may differ in height. Space them with padding, because a margin or a
+  `gap` between them is not counted.
+- **Headless.** Give `GhostComboboxContent` a limited height and `overflow: auto`. Without a
+  scrolling element around it, every option is mounted.
+
+The browser's own search on the page finds only the options in view. The combobox input
+searches them all.
+
+In tests that run without a layout, such as jsdom, every option is mounted.
+
+### The first matches only {#capped-list}
+
 <GhostExample id="combobox/capped-list" />
 
 Render the first 50 or so matches and let people type to reach the rest. Put the full
 count in the group's label, which screen readers announce too, and word the result count
-with `messages.results`. Avoid a scroll virtualizer: the arrow keys, `Home`, `End` and
-the announced count know only the options that are mounted. The `virtualized` prop has no
-effect.
+with `messages.results`.
+
+The `virtualized` prop has no effect and is deprecated.
 
 ## Themed use
 
@@ -230,33 +274,35 @@ empty state, and the stale-response guard, with no visual loading row. The headl
 
 <!-- @generated docs-api:styling/ghost-combobox begin -->
 
-<!-- Source: styling in packages/vue/manifests/ghost-combobox.manifest.json, packages/vue/manifests/ghost-combobox-content.manifest.json, packages/vue/manifests/ghost-combobox-empty.manifest.json, packages/vue/manifests/ghost-combobox-group.manifest.json, packages/vue/manifests/ghost-combobox-input.manifest.json, packages/vue/manifests/ghost-combobox-label.manifest.json, packages/vue/manifests/ghost-combobox-option.manifest.json, packages/vue/manifests/ghost-combobox-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+<!-- Source: styling in packages/vue/manifests/ghost-combobox.manifest.json, packages/vue/manifests/ghost-combobox-content.manifest.json, packages/vue/manifests/ghost-combobox-empty.manifest.json, packages/vue/manifests/ghost-combobox-group.manifest.json, packages/vue/manifests/ghost-combobox-input.manifest.json, packages/vue/manifests/ghost-combobox-label.manifest.json, packages/vue/manifests/ghost-combobox-option.manifest.json, packages/vue/manifests/ghost-combobox-trigger.manifest.json, packages/vue/manifests/ghost-combobox-virtual-options.manifest.json. Run pnpm docs:api:write after they change. -->
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component              | Hook                                | Description                                                                                                                                                                       |
-| ---------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostCombobox`        | `data-part="announcer"`             | Visually hidden polite live region that announces the result count, loading and empty results while the list is open.                                                             |
-| `GhostComboboxContent` | `data-part="content"`               | Floating positioning wrapper (role=presentation). It stays mounted and is hidden while closed, once its exit motion has ended; data-placement names the resolved side while open. |
-| `GhostComboboxContent` | `data-part="listbox"`               | The role=listbox element inside the content that holds the options; the input and trigger aria-controls name it. It drops the role while open with no options and not loading.    |
-| `GhostComboboxContent` | `data-state="open"`                 | The listbox is open and positioned.                                                                                                                                               |
-| `GhostComboboxContent` | `data-state="closed"`               | The listbox is closed. The content is hidden, or inert while it plays its own CSS exit motion.                                                                                    |
-| `GhostComboboxContent` | `--ghost-combobox-available-height` | Set by the component while open: room in pixels between the list's anchored edge and the end of the window or clipping ancestor. Cap the list's max-block-size with it.           |
-| `GhostComboboxContent` | `--ghost-combobox-input-width`      | Set by the component while open: the input's width in pixels. Use it as the list's inline-size or min-inline-size.                                                                |
-| `GhostComboboxEmpty`   | `data-part="empty"`                 | Empty message, shown only while the list is open or fading out, not loading and has no options.                                                                                   |
-| `GhostComboboxGroup`   | `data-part="group"`                 | The role=group element; a GhostComboboxLabel inside it names the group.                                                                                                           |
-| `GhostComboboxInput`   | `data-part="input"`                 | The role=combobox text input that keeps focus while the highlight moves.                                                                                                          |
-| `GhostComboboxInput`   | `data-state="open"`                 | The listbox is open.                                                                                                                                                              |
-| `GhostComboboxInput`   | `data-state="closed"`               | The listbox is closed.                                                                                                                                                            |
-| `GhostComboboxLabel`   | `data-part="label"`                 | Visible name of the enclosing GhostComboboxGroup.                                                                                                                                 |
-| `GhostComboboxOption`  | `data-part="option"`                | The role=option element.                                                                                                                                                          |
-| `GhostComboboxOption`  | `data-state="checked"`              | The option is selected; wins over active and disabled.                                                                                                                            |
-| `GhostComboboxOption`  | `data-state="active"`               | The option is highlighted (aria-activedescendant) and not selected.                                                                                                               |
-| `GhostComboboxOption`  | `data-state="disabled"`             | The option is disabled and neither selected nor highlighted.                                                                                                                      |
-| `GhostComboboxOption`  | `data-highlighted` (presence)       | Present while the option is highlighted, whether or not it is selected.                                                                                                           |
-| `GhostComboboxTrigger` | `data-part="trigger"`               | The button that opens and closes the listbox.                                                                                                                                     |
-| `GhostComboboxTrigger` | `data-state="open"`                 | The listbox is open.                                                                                                                                                              |
-| `GhostComboboxTrigger` | `data-state="closed"`               | The listbox is closed.                                                                                                                                                            |
+| Component                     | Hook                                | Description                                                                                                                                                                       |
+| ----------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostCombobox`               | `data-part="announcer"`             | Visually hidden polite live region that announces the result count, loading and empty results while the list is open.                                                             |
+| `GhostComboboxContent`        | `data-part="content"`               | Floating positioning wrapper (role=presentation). It stays mounted and is hidden while closed, once its exit motion has ended; data-placement names the resolved side while open. |
+| `GhostComboboxContent`        | `data-part="listbox"`               | The role=listbox element inside the content that holds the options; the input and trigger aria-controls name it. It drops the role while open with no options and not loading.    |
+| `GhostComboboxContent`        | `data-state="open"`                 | The listbox is open and positioned.                                                                                                                                               |
+| `GhostComboboxContent`        | `data-state="closed"`               | The listbox is closed. The content is hidden, or inert while it plays its own CSS exit motion.                                                                                    |
+| `GhostComboboxContent`        | `--ghost-combobox-available-height` | Set by the component while open: room in pixels between the list's anchored edge and the end of the window or clipping ancestor. Cap the list's max-block-size with it.           |
+| `GhostComboboxContent`        | `--ghost-combobox-input-width`      | Set by the component while open: the input's width in pixels. Use it as the list's inline-size or min-inline-size.                                                                |
+| `GhostComboboxEmpty`          | `data-part="empty"`                 | Empty message, shown only while the list is open or fading out, not loading and has no options.                                                                                   |
+| `GhostComboboxGroup`          | `data-part="group"`                 | The role=group element; a GhostComboboxLabel inside it names the group.                                                                                                           |
+| `GhostComboboxInput`          | `data-part="input"`                 | The role=combobox text input that keeps focus while the highlight moves.                                                                                                          |
+| `GhostComboboxInput`          | `data-state="open"`                 | The listbox is open.                                                                                                                                                              |
+| `GhostComboboxInput`          | `data-state="closed"`               | The listbox is closed.                                                                                                                                                            |
+| `GhostComboboxLabel`          | `data-part="label"`                 | Visible name of the enclosing GhostComboboxGroup.                                                                                                                                 |
+| `GhostComboboxOption`         | `data-part="option"`                | The role=option element.                                                                                                                                                          |
+| `GhostComboboxOption`         | `data-state="checked"`              | The option is selected; wins over active and disabled.                                                                                                                            |
+| `GhostComboboxOption`         | `data-state="active"`               | The option is highlighted (aria-activedescendant) and not selected.                                                                                                               |
+| `GhostComboboxOption`         | `data-state="disabled"`             | The option is disabled and neither selected nor highlighted.                                                                                                                      |
+| `GhostComboboxOption`         | `data-highlighted` (presence)       | Present while the option is highlighted, whether or not it is selected.                                                                                                           |
+| `GhostComboboxTrigger`        | `data-part="trigger"`               | The button that opens and closes the listbox.                                                                                                                                     |
+| `GhostComboboxTrigger`        | `data-state="open"`                 | The listbox is open.                                                                                                                                                              |
+| `GhostComboboxTrigger`        | `data-state="closed"`               | The listbox is closed.                                                                                                                                                            |
+| `GhostComboboxVirtualOptions` | `data-part="option"`                | The role=option element of each mounted option, from GhostComboboxOption.                                                                                                         |
+| `GhostComboboxVirtualOptions` | `data-virtual-spacer` (presence)    | On the hidden blocks that stand in for options that are not mounted. Do not size or space them.                                                                                   |
 
 The components on this page also set `[aria-expanded]`, `[aria-selected]`; you can select on them too.
 
@@ -298,7 +344,7 @@ element for layout. In development, passing them logs
 | `placeholder`   | `string`                | —       | Input placeholder (wins over the input's own).                                                               |
 | `required`      | `boolean`               | `false` | Required when `name` is set.                                                                                 |
 | `search`        | `string`                | —       | Controlled query in the input.                                                                               |
-| `virtualized`   | `boolean`               | `false` | No effect. For a long list, render the first matches only and let people type to narrow it.                  |
+| `virtualized`   | `boolean`               | `false` | **Deprecated.** No effect. For a very long list, use `GhostComboboxVirtualOptions`.                          |
 
 | Event    | Payload                                 | Description                                                                                         |
 | -------- | --------------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -355,6 +401,7 @@ the list stays as the parent renders it.
 
 - `GhostComboboxInput`, `GhostComboboxTrigger`, `GhostComboboxContent`
 - `GhostComboboxOption`, `GhostComboboxGroup`, `GhostComboboxLabel`, `GhostComboboxEmpty`
+- `GhostComboboxVirtualOptions`, for [very long lists](#very-long-lists)
 - `useGhostCombobox`, `useGhostComboboxAsyncSearch`
 
 ### Localization (`messages`)

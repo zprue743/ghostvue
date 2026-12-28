@@ -1,6 +1,18 @@
 /** Where a clipped item lands: the middle, or the closest edge. */
 export type RevealAlignment = 'center' | 'nearest'
 
+/**
+ * Painted size of `scroller` relative to its layout size. Rects are painted
+ * sizes and `scrollTop` is a layout length. They differ while an enter
+ * transition scales the surface, by enough to miss an item in a long list.
+ * `offsetHeight` is rounded, so less than a pixel between them is no scale.
+ */
+export function getPaintScale(scroller: HTMLElement): number {
+  const { height } = scroller.getBoundingClientRect()
+  const { offsetHeight } = scroller
+  return Math.abs(height - offsetHeight) < 1 ? 1 : height / offsetHeight
+}
+
 function scrollOffset(
   item: HTMLElement,
   scroller: HTMLElement,
@@ -8,13 +20,7 @@ function scrollOffset(
 ): number {
   const outer = scroller.getBoundingClientRect()
   const rect = item.getBoundingClientRect()
-  // Rects are painted sizes and `scrollTop` is a layout length. They differ
-  // while an enter transition scales the surface, by enough to miss the item
-  // in a long list. `offsetHeight` is rounded, so less than a pixel between
-  // them is no scale.
-  const { offsetHeight } = scroller
-  const scale =
-    Math.abs(outer.height - offsetHeight) < 1 ? 1 : outer.height / offsetHeight
+  const scale = getPaintScale(scroller)
   // `scroll-padding` keeps an outline drawn outside the item clear of the edge.
   const inset =
     parseFloat(getComputedStyle(scroller).scrollPaddingBlockStart) || 0
