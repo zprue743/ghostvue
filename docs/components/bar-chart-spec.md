@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-23, accepting each of the decisions B1–B9 as written, with patterned fills by default (B5), after an independent review whose recommended changes were all applied; the specification merged in PR #964: https://github.com/zprue743/ghostvue/pull/964. Design approval only; not merge approval of any implementation. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-23, accepting each of the decisions B1–B9 as written, with patterned fills by default (B5), after an independent review whose recommended changes were all applied; the specification merged in PR #964: https://github.com/zprue743/ghostvue/pull/964. Design approval only; not merge approval of any implementation. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333, except links in the table.'
 manifests:
   - packages/vue/manifests/ghost-bar-chart.manifest.json
 sections:
@@ -62,7 +62,7 @@ unresolvedQuestions: []
 > copied example CSS. See the
 > [themed recipe amendment](#bar-chart-themed-recipe-amendment).
 
-> **Amendment (approved 2026-12-27, not implemented):** `valuesTable="none"`,
+> **Amendment (approved 2026-12-27, implemented except links in the table):** `valuesTable="none"`,
 > `defaultValuesTableOpen`, links in the table, and a legend for one series when
 > it is interactive. See
 > [Values table, links and legend](/specs/line-chart#values-table-amendment) in the line
@@ -273,7 +273,7 @@ Every generic parameter above defaults to its base type, as in the line chart.
 | `dir`             | `'ltr' \| 'rtl'`                                                                        | `undefined`                   | As in the line chart: when omitted, read from the computed `direction` in the browser, and again when a `dir` attribute above changes.    |
 | `activatable`     | `boolean \| ((observation) => boolean)`                                                 | `false`                       | Which measured values can be activated. Synchronous, no side effects.                                                                     |
 | `openedPoint`     | `BarChartPointRef`                                                                      | —                             | Marks the opened cell and table button with `aria-current="true"` and `data-opened`.                                                      |
-| `valuesTable`     | `'toggle' \| 'visible'`                                                                 | `'toggle'`                    | Table behind a disclosure button, or always shown.                                                                                        |
+| `valuesTable`     | `'toggle' \| 'visible' \| 'none'`                                                       | `'toggle'`                    | Table behind a disclosure button, always shown, or [left out](/specs/line-chart#values-table-none).                                       |
 | `valuesTableOpen` | `boolean` (`v-model:valuesTableOpen`)                                                   | uncontrolled, `false`         | Open state in `toggle` mode.                                                                                                              |
 | `initialSize`     | `BarChartSize`                                                                          | `{ width: 640, height: 320 }` | Layout size before the first measurement.                                                                                                 |
 | `messages`        | `Partial<BarChartMessages>`                                                             | English defaults              | Merged over the defaults.                                                                                                                 |
@@ -395,7 +395,7 @@ summary, a `role="grid"` HTML layer with `aria-readonly="true"` over an
   bar when the bar is thinner.
 - **Totals.** The readout is hidden from assistive technology, so the total is
   in the cell name and in the table's last column.
-- **Legend.** Rendered only with two or more series. With one series it would
+- **Legend.** Rendered only with two or more series, or with `interactiveLegend`. With one series it would
   repeat the chart's own title.
 - **Table.** Rows are points and columns are series in both orientations, with
   a last "Total" column when totals are shown.
@@ -783,19 +783,19 @@ The bar chart's part of the same audit. What it shares with the line chart is
 specified [there](/specs/line-chart#line-chart-additions) and only the differences
 are here.
 
-| Capability                         | Answer                                                                                                                                |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Grouped bars, 100% stacks          | **Add** [`layout`](#bar-chart-additions-layout).                                                                                      |
-| Values on the bars                 | **Add** [`valueLabels`](#bar-chart-additions-labels).                                                                                 |
-| Reference lines and bands          | **Add** [`referenceLines` and `referenceBands`](#bar-chart-additions-reference) on the value axis.                                    |
-| Legend that shows and hides series | **Add,** as in the line chart. Totals add up the shown series only. The legend is rendered when the full list has two or more series. |
-| Linked charts                      | **Add,** as in the line chart. In `horizontal` the guide is a row.                                                                    |
-| Image export                       | **Add,** the same two functions.                                                                                                      |
-| Eight series                       | **No new colors.** Patterns repeat from the seventh series, so with solid colors taken away only six are distinct. The warning stays. |
-| Zoom and pan, larger data          | **As in the line chart:** a recipe, and a warning above 8 series × 60 points.                                                         |
-| Marked points                      | **Not added.** A line through the middle of a bar would be hidden by it. Use the point's `description`.                               |
-| Irregular dates                    | **Not added.** A bar has a width, so an uneven axis would make bars overlap. Add the missing periods as points without values.        |
-| Logarithmic scale, two value axes  | **Not added.** Bars start at zero ([B3](#bar-chart-decisions)). For two units, see the [combo chart](/specs/combo-chart).             |
+| Capability                         | Answer                                                                                                                                                               |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grouped bars, 100% stacks          | **Add** [`layout`](#bar-chart-additions-layout).                                                                                                                     |
+| Values on the bars                 | **Add** [`valueLabels`](#bar-chart-additions-labels).                                                                                                                |
+| Reference lines and bands          | **Add** [`referenceLines` and `referenceBands`](#bar-chart-additions-reference) on the value axis.                                                                   |
+| Legend that shows and hides series | **Add,** as in the line chart. Totals add up the shown series only. The legend is rendered when the full list has two or more series, or `interactiveLegend` is set. |
+| Linked charts                      | **Add,** as in the line chart. In `horizontal` the guide is a row.                                                                                                   |
+| Image export                       | **Add,** the same two functions.                                                                                                                                     |
+| Eight series                       | **No new colors.** Patterns repeat from the seventh series, so with solid colors taken away only six are distinct. The warning stays.                                |
+| Zoom and pan, larger data          | **As in the line chart:** a recipe, and a warning above 8 series × 60 points.                                                                                        |
+| Marked points                      | **Not added.** A line through the middle of a bar would be hidden by it. Use the point's `description`.                                                              |
+| Irregular dates                    | **Not added.** A bar has a width, so an uneven axis would make bars overlap. Add the missing periods as points without values.                                       |
+| Logarithmic scale, two value axes  | **Not added.** Bars start at zero ([B3](#bar-chart-decisions)). For two units, see the [combo chart](/specs/combo-chart).                                            |
 
 ### API {#bar-chart-additions-api}
 

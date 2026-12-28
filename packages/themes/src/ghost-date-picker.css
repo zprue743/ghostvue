@@ -261,9 +261,13 @@
     gap: var(--ghost-space-gap-sm);
     grid-template-columns: minmax(0, 1fr);
     inline-size: max-content;
-    max-block-size: var(
-      --ghost-date-picker-available-height,
-      calc(100dvh - 2 * var(--ghost-space-inset-md))
+    /* 8px short of the window edge, so a cut calendar does not look broken off. */
+    max-block-size: calc(
+      var(
+          --ghost-date-picker-available-height,
+          100dvh - 2 * var(--ghost-space-inset-md)
+        ) -
+        2 * var(--ghost-space-inset-2xs)
     );
     max-inline-size: max(
       100vw - 2 * var(--ghost-space-inset-md),

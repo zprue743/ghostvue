@@ -870,7 +870,7 @@ defineExpose<GhostComboChartExposed>({ focusPoint, focusPlot })
     <template v-if="!isEmpty">
       <component
         :is="interactiveLegend ? 'div' : 'ul'"
-        v-if="legend.length > 1"
+        v-if="interactiveLegend || legend.length > 1"
         :role="interactiveLegend ? 'toolbar' : undefined"
         data-part="legend"
         :aria-label="text.legendLabel"

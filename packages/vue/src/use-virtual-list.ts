@@ -7,7 +7,7 @@ import {
   type ShallowRef,
 } from 'vue'
 
-import { getLayoutScale, revealInContainer } from './reveal-in-container'
+import { revealInContainer } from './reveal-in-container'
 import { trackReactiveReads } from './track-reactive-reads'
 import {
   computeVirtualWindow,
@@ -99,6 +99,24 @@ function findScroller(element: HTMLElement): HTMLElement | null {
     if (/auto|scroll/.test(getComputedStyle(parent).overflowY)) return parent
   }
   return null
+}
+
+/**
+ * What turns a painted length in `scroller` into a layout length while a
+ * transition scales the surface. `reveal-in-container.ts` explains the cases.
+ * It keeps its own copy: every overlay loads that file, and few of them have a
+ * long list.
+ */
+function getLayoutScale(scroller: HTMLElement): number {
+  const { offsetHeight } = scroller
+  const outer = scroller.getBoundingClientRect()
+  const style = getComputedStyle(scroller)
+  const height =
+    style.boxSizing === 'border-box' ? parseFloat(style.height) : outer.height
+  return (
+    (Math.abs(height - offsetHeight) < 1 ? height : offsetHeight) /
+      outer.height || 0
+  )
 }
 
 /**
@@ -202,7 +220,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     const painted =
       element.getBoundingClientRect().top -
       container.getBoundingClientRect().top
-    return (painted * getLayoutScale(container) || 0) - container.clientTop
+    return painted * getLayoutScale(container) - container.clientTop
   }
 
   function readOffset(container: HTMLElement): number {

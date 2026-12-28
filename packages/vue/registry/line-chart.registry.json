@@ -77,6 +77,12 @@
       "layer": "themed"
     },
     {
+      "id": "line-chart/page-table",
+      "title": "Values in the page's own table",
+      "description": "Findings opened and closed by week above a table of the same rows, which can be sorted and has one more column. The chart has no table and no button of its own, and a sentence beside it says where the values are.",
+      "layer": "themed"
+    },
+    {
       "id": "line-chart/export",
       "title": "Save as an image or CSV",
       "description": "Two buttons save the chart as it looks now, as an SVG or a PNG file with a title and the legend. A third one writes the numbers as CSV from the same points and series, with an empty cell where a week has no value.",
