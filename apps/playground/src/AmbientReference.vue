@@ -233,8 +233,8 @@ const flagships = ['calm', 'vibrant', 'mono'] as const
 }
 
 :deep(.nested-inner) {
-  inline-size: 16rem;
-  margin-inline-start: 4rem;
+  justify-self: start;
+  inline-size: min(16rem, 100%);
 }
 
 :deep(.compact) {
