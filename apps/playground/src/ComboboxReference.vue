@@ -257,7 +257,7 @@ function labelOf(value: string): string {
         Window 4–7
       </button>
     </div>
-    <GhostCombobox virtualized>
+    <GhostCombobox>
       <GhostComboboxInput
         data-testid="combobox-order-input"
         aria-labelledby="combobox-order-heading"

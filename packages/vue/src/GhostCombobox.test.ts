@@ -1657,3 +1657,18 @@ describe('GhostCombobox highlight', () => {
     expect(input.attributes('aria-expanded')).toBe('true')
   })
 })
+
+describe('GhostCombobox virtualized prop', () => {
+  it('has no effect and names GhostComboboxVirtualOptions when it is set', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mountAttached(comboboxFixture())
+    await nextTick()
+    expect(warn).not.toHaveBeenCalled()
+    mountAttached(comboboxFixture({ virtualized: true }))
+    await nextTick()
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/GHOST005\].*GhostComboboxVirtualOptions/),
+    )
+    warn.mockRestore()
+  })
+})

@@ -5,13 +5,21 @@
     "@ghostvue/themes:GhostComboboxContent": 14700,
     "@ghostvue/themes:GhostComboboxInput": 2000,
     "@ghostvue/themes:GhostComboboxTrigger": 1300,
-    "@ghostvue/vue:GhostCombobox": 4900,
+    "@ghostvue/vue:GhostCombobox": 5100,
     "@ghostvue/vue:GhostComboboxContent": 14400,
     "@ghostvue/vue:GhostComboboxEmpty": 500,
     "@ghostvue/vue:GhostComboboxGroup": 600,
     "@ghostvue/vue:GhostComboboxInput": 1900,
     "@ghostvue/vue:GhostComboboxLabel": 500,
     "@ghostvue/vue:GhostComboboxOption": 1300,
-    "@ghostvue/vue:GhostComboboxTrigger": 1200
+    "@ghostvue/vue:GhostComboboxTrigger": 1200,
+    "@ghostvue/vue:GhostComboboxVirtualOptions": 5700
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes": 3186,
+    "@ghostvue/themes/components": 3186,
+    "@ghostvue/themes/default.css": 39,
+    "@ghostvue/vue": 3290,
+    "@ghostvue/vue/resolver": 6
   }
 }

@@ -64,6 +64,27 @@ export interface GhostComboboxOptionRecord {
   getElement: () => HTMLElement | null
 }
 
+/**
+ * One option of a {@link GhostComboboxVirtualOptions}. Extend it with the fields
+ * that the slot shows.
+ */
+export interface GhostComboboxVirtualItem {
+  /** Stable key, unique in the whole combobox. */
+  readonly value: string
+  /** Shown by default, and in the input after a choice. */
+  readonly label: string
+  readonly disabled?: boolean
+}
+
+export interface GhostComboboxVirtualOptionsProps<
+  TItem extends GhostComboboxVirtualItem = GhostComboboxVirtualItem,
+> {
+  /** The options in order, already filtered. The array is not changed. */
+  items: readonly TItem[]
+  /** Options mounted past each edge of the visible ones, at least 1. */
+  overscan?: number
+}
+
 /** Value accepted by `modelValue` / `defaultValue` for a {@link GhostCombobox}. */
 export type GhostComboboxValue = string | string[] | undefined
 
@@ -185,6 +206,8 @@ export interface GhostComboboxContext {
   optionCount: ComputedRef<number>
   getOptionText: (value: string) => string | undefined
   getOptionId: (value: string) => string | undefined
+  /** Position in the whole list, while it holds a long list. */
+  getOptionPosition: (value: string) => GhostComboboxOptionPosition | undefined
   activeOptionValue: Ref<string | undefined>
   activeDescendantId: ComputedRef<string | undefined>
   moveActive: (direction: 1 | -1) => void
@@ -199,6 +222,12 @@ export interface GhostComboboxContext {
 
 export const ghostComboboxContextKey: InjectionKey<GhostComboboxContext> =
   Symbol('ghost-combobox')
+
+/** Position attributes of an option in a list that is not fully mounted. */
+export interface GhostComboboxOptionPosition {
+  'aria-posinset': number
+  'aria-setsize': number
+}
 
 /** Id of the external form that owns the root's submitted value, if any. */
 export const ghostComboboxFormKey: InjectionKey<

@@ -1660,6 +1660,24 @@ GhostInteractiveSurface uses the first showcase. Choose only one of holographic,
 
 Related: [./components/interactive-surface.md#combining-effects](./components/interactive-surface.md#combining-effects)
 
+<!-- Reserved range GHOST275–GHOST279: GhostCombobox -->
+
+## GHOST275
+
+**Warning:** GhostComboboxVirtualOptions without a scrolling list
+
+GhostComboboxVirtualOptions mounted all {count} options, because no element around it scrolls. Give GhostComboboxContent a limited height and overflow: auto.
+
+Related: [./components/combobox.md#very-long-lists](./components/combobox.md#very-long-lists)
+
+## GHOST276
+
+**Warning:** Duplicate value in a long GhostCombobox list
+
+GhostCombobox has more than one option with the value "{value}". Highlight, position and label belong to one of them. Give every option in the combobox its own value.
+
+Related: [./components/combobox.md#very-long-lists](./components/combobox.md#very-long-lists)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.

@@ -10,6 +10,7 @@ components:
   - GhostComboboxGroup
   - GhostComboboxLabel
   - GhostComboboxEmpty
+  - GhostComboboxVirtualOptions
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
@@ -25,6 +26,7 @@ manifests:
   - packages/vue/manifests/ghost-combobox-group.manifest.json
   - packages/vue/manifests/ghost-combobox-label.manifest.json
   - packages/vue/manifests/ghost-combobox-empty.manifest.json
+  - packages/vue/manifests/ghost-combobox-virtual-options.manifest.json
   - packages/themes/manifests/ghost-combobox.manifest.json
   - packages/themes/manifests/ghost-combobox-input.manifest.json
   - packages/themes/manifests/ghost-combobox-trigger.manifest.json
@@ -75,8 +77,8 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > [Types, size and list width](#types-size-width-amendment), which wins where it
 > differs from the text above it.
 
-> **Amendment (approved 2026-12-27, not implemented):** lists with thousands of options. See
-> [Very long lists](#long-lists-amendment).
+> **Amendment (approved 2026-12-27, ships in 0.10.0):** lists with thousands of options. See
+> [Very long lists](#long-lists-amendment), which wins where it differs from the text above it.
 
 ## Purpose and user problems
 
@@ -487,6 +489,8 @@ Pointer presses outside the widget keep the existing outside-pointer dismissal
 search reset above also applies.
 
 ### Virtualization
+
+> Replaced by [Very long lists](#long-lists-amendment).
 
 When `virtualized` is true, consumers render a window of `GhostComboboxOption`
 nodes. Highlight APIs (`moveActive`, `setActiveOptionByValue`) only consider
@@ -935,8 +939,8 @@ the API. The list width changes how every themed combobox looks when it is open.
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Not implemented yet: until it is,
-> the text above describes the component.
+> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Implemented in
+> [PR #1328](https://github.com/zprue743/ghostvue/pull/1328).
 
 ### Problem
 

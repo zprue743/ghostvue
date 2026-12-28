@@ -22,9 +22,9 @@
  */
 export function sortByDocumentOrder<T>(
   items: readonly T[],
-  getElement: (item: T) => Element | null | undefined,
+  getElement: (item: T) => Node | null | undefined,
 ): T[] {
-  const connected = new Map<T, Element>()
+  const connected = new Map<T, Node>()
   for (const item of items) {
     const element = getElement(item)
     if (element?.isConnected) {

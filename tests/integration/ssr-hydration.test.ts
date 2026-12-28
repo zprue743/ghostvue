@@ -35,6 +35,7 @@ import GhostCombobox from '../../packages/vue/src/GhostCombobox.vue'
 import GhostComboboxContent from '../../packages/vue/src/GhostComboboxContent.vue'
 import GhostComboboxInput from '../../packages/vue/src/GhostComboboxInput.vue'
 import GhostComboboxOption from '../../packages/vue/src/GhostComboboxOption.vue'
+import GhostComboboxVirtualOptions from '../../packages/vue/src/GhostComboboxVirtualOptions.vue'
 import GhostProgress from '../../packages/vue/src/GhostProgress.vue'
 import GhostSelect from '../../packages/vue/src/GhostSelect.vue'
 import GhostSelectContent from '../../packages/vue/src/GhostSelectContent.vue'
@@ -554,6 +555,39 @@ describe('SSR hydration harness', () => {
       },
     })
   })
+
+  it.each([false, true])(
+    'hydrates a long GhostCombobox list without mismatch (open: %s)',
+    async (defaultOpen) => {
+      const items = Array.from({ length: 100 }, (_, at) => ({
+        value: `item-${String(at)}`,
+        label: `Item ${String(at)}`,
+      }))
+      const LongCombobox = defineComponent({
+        name: 'LongComboboxFixture',
+        setup: () => () =>
+          h(GhostCombobox, { defaultOpen, defaultValue: 'item-90' }, () => [
+            h(GhostComboboxInput),
+            h(GhostComboboxContent, { portal: false }, () => [
+              h(GhostComboboxOption, { value: 'first' }, () => 'First'),
+              h(GhostComboboxVirtualOptions, { items }),
+            ]),
+          ]),
+      })
+      await expectSsrHydration(LongCombobox, {
+        assertServerHtml(html) {
+          // The server sends the start of an open list, not all of it.
+          expect(html.split('role="option"')).toHaveLength(defaultOpen ? 7 : 2)
+        },
+        async assertHydrated(container) {
+          await nextTick()
+          const input =
+            container.querySelector<HTMLInputElement>('[role="combobox"]')
+          expect(input?.value).toBe(defaultOpen ? '' : 'Item 90')
+        },
+      })
+    },
+  )
 
   it('hydrates closed GhostCombobox with defaultValue label without mismatch', async () => {
     const ClosedCombobox = defineComponent({
