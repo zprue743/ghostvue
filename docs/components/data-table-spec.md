@@ -4311,7 +4311,7 @@ The approval of this amendment does not cover these. Each needs its own decision
 > header control are implemented in
 > [PR #1329](https://github.com/zprue743/ghostvue/pull/1329). The [filter choices](#filter-choices),
 > [nested rows](#nested-rows) and the [total row](#total-row) are implemented in
-> PR_LINK. The example that moves rows and
+> [PR #1348](https://github.com/zprue743/ghostvue/pull/1348). The example that moves rows and
 > the short guide part about exporting local data are still to come. The amendment answers the
 > [ideas left on hold](#table-additions-on-hold) by the last amendment.
 
