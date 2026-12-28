@@ -14,7 +14,10 @@ import {
 import type {
   GhostDiffExposed,
   GhostDiffHunk,
+  GhostDiffHunksProps,
   GhostDiffLine,
+  GhostDiffProps,
+  GhostDiffSourceHunk,
 } from './ghost-diff'
 import GhostDiff from './GhostDiff.vue'
 
@@ -24,7 +27,7 @@ const after = before.replace('5\n', 'five\n')
 type Wrapper = ReturnType<typeof mountDiff>
 
 function mountDiff(
-  props: Partial<InstanceType<typeof GhostDiff>['$props']> = {},
+  props: Partial<GhostDiffProps> = {},
   options: Record<string, unknown> = {},
 ) {
   return mount(GhostDiff, { props: { before, after, ...props }, ...options })
@@ -308,6 +311,141 @@ describe('GhostDiff', () => {
       )
     },
   )
+
+  describe('hunks', () => {
+    // The change of `before` and `after`, with one line around it.
+    const hunks: GhostDiffSourceHunk[] = [
+      {
+        beforeStart: 4,
+        afterStart: 4,
+        lines: [
+          { change: 'unchanged', text: '4' },
+          { change: 'removed', text: '5' },
+          { change: 'added', text: 'five' },
+          { change: 'unchanged', text: '6' },
+        ],
+      },
+    ]
+    const mountHunks = (
+      props: Partial<GhostDiffHunksProps> = {},
+      options: Record<string, unknown> = {},
+    ) => mount(GhostDiff, { props: { hunks, ...props }, ...options })
+
+    it('shows what the two texts show', () => {
+      const slots = {
+        line: ({ line }: { line: GhostDiffLine }) =>
+          `${line.text} ${line.counterpart ?? ''}`,
+        belowLine: ({ hunk }: { hunk: GhostDiffHunk | undefined }) =>
+          hunk ? JSON.stringify(hunk) : [],
+      }
+      const fromTexts = mountDiff({ contextLines: 1 }, { slots })
+      const fromHunks = mountHunks({ afterLineCount: 9 }, { slots })
+      expect(fromHunks.html()).toBe(fromTexts.html())
+      expect(fromHunks.find('[data-part="below"]').text()).toContain(
+        '"beforeStart":5',
+      )
+      const exposed = fromHunks.vm as unknown as GhostDiffExposed
+      expect([exposed.added, exposed.removed]).toEqual([1, 1])
+    })
+
+    it('shows every given line whatever contextLines says, and no marker for an unknown end', async () => {
+      const wrapper = mountHunks({ contextLines: 0 })
+      expect(rows(wrapper)).toEqual([
+        '3 unchanged lines',
+        '4|4|||4',
+        '5||-|Removed|5',
+        '|5|+|Added|five',
+        '6|6|||6',
+      ])
+      await wrapper.setProps({ afterLineCount: 7 })
+      expect(rows(wrapper).at(-1)).toBe('1 unchanged line')
+    })
+
+    it('says that nothing changed for no hunks', () => {
+      const wrapper = mountHunks({ hunks: [], afterLineCount: 9 })
+      expect(part(wrapper, 'summary').text()).toBe('No changed lines')
+      expect(wrapper.find('table').exists()).toBe(false)
+    })
+
+    it('changes from hunks to texts and back', async () => {
+      const wrapper = mountHunks()
+      const first = rows(wrapper)
+      await wrapper.setProps({ hunks: undefined, before: 'a\n', after: 'b\n' })
+      expect(rows(wrapper)).toEqual(['1||-|Removed|a', '|1|+|Added|b'])
+      await wrapper.setProps({ hunks, before: undefined, after: undefined })
+      expect(rows(wrapper)).toEqual(first)
+    })
+
+    it('warns about both inputs and shows the hunks', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const props = { hunks, before: 'a\n', after: 'b\n' }
+      const wrapper = mount(GhostDiff, {
+        props: props as unknown as GhostDiffHunksProps,
+      })
+      expect(rows(wrapper)[1]).toBe('4|4|||4')
+      expect(warn).toHaveBeenCalledOnce()
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('GHOST267'))
+    })
+
+    it.each([
+      ['nothing', {}],
+      ['one text', { after: 'b\n' }],
+    ])('warns about %s and does not throw', (_name, props) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      mount(GhostDiff, { props: props as unknown as GhostDiffHunksProps })
+      expect(warn).toHaveBeenCalledOnce()
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('GHOST269'))
+    })
+
+    const line = { change: 'removed', text: 'x' } as const
+    const pair = [line, { change: 'added', text: 'y' }] as const
+    it.each<[string, GhostDiffSourceHunk[], number]>([
+      [
+        'hunks out of order',
+        [
+          { beforeStart: 9, afterStart: 9, lines: pair },
+          { beforeStart: 2, afterStart: 2, lines: pair },
+        ],
+        1,
+      ],
+      [
+        'overlapping hunks',
+        [
+          { beforeStart: 2, afterStart: 2, lines: [...pair, ...pair] },
+          { beforeStart: 3, afterStart: 3, lines: pair },
+        ],
+        1,
+      ],
+      [
+        'a start below 1',
+        [{ beforeStart: -4, afterStart: -4, lines: pair }],
+        0,
+      ],
+      [
+        'different numbers of skipped lines',
+        [{ beforeStart: 5, afterStart: 2, lines: pair }],
+        0,
+      ],
+    ])(
+      'shows the lines of %s, names the hunk and never a negative number',
+      (_name, bad, index) => {
+        const warn = vi
+          .spyOn(console, 'warn')
+          .mockImplementation(() => undefined)
+        const wrapper = mountHunks({ hunks: bad })
+        expect(wrapper.findAll('[data-part="line"]')).toHaveLength(
+          bad.flatMap((hunk) => hunk.lines).length,
+        )
+        expect(rows(wrapper).join('\n')).not.toMatch(/-\d/)
+        expect(warn).toHaveBeenCalledOnce()
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringMatching(
+            new RegExp(`GHOST268.*hunks\\[${String(index)}\\]`, 's'),
+          ),
+        )
+      },
+    )
+  })
 
   describe('rows below a line', () => {
     interface BelowProps {

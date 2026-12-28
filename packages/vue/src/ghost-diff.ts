@@ -17,11 +17,36 @@ export interface GhostDiffHunk {
   afterCount: number
 }
 
+/** One line of a {@link GhostDiffSourceHunk}. */
+export interface GhostDiffSourceLine {
+  /** Whether the line was added, removed, or is the same in both texts. */
+  readonly change: 'added' | 'removed' | 'unchanged'
+  /** The line's text, without its line ending. */
+  readonly text: string
+}
+
+/** A part of a diff: changed lines with the unchanged lines around them. */
+export interface GhostDiffSourceHunk {
+  /**
+   * Number of its first line in the old text, 1-based. Not read when no line of
+   * the hunk is in the old text.
+   */
+  readonly beforeStart: number
+  /**
+   * Number of its first line in the new text, 1-based. Not read when no line of
+   * the hunk is in the new text.
+   */
+  readonly afterStart: number
+  /** Its lines in order, removed ones before the added ones that replace them. */
+  readonly lines: readonly GhostDiffSourceLine[]
+}
+
 /** Props of {@link GhostDiffWords}. */
 export interface GhostDiffWordsProps {
   /** The `line` slot prop of `GhostDiff`. */
   line: GhostDiffLine
 }
+
 /** Text overrides for {@link GhostDiff}, merged over the defaults. */
 export interface GhostDiffMessages {
   /** Accessible name of the table and of the scrolling region. */
@@ -48,7 +73,7 @@ export interface GhostDiffMessages {
   contentHeader: string
 }
 
-/** Props for the headless and themed {@link GhostDiff}. */
+/** Props for the headless and themed {@link GhostDiff} that compares two texts. */
 export interface GhostDiffProps {
   /**
    * The old text. An empty string means there was no text, so every line of
@@ -85,6 +110,40 @@ export interface GhostDiffProps {
    */
   messages?: Partial<GhostDiffMessages>
 }
+
+/**
+ * Props for the headless and themed {@link GhostDiff} that shows changes which
+ * are already computed, for example on a server.
+ */
+export interface GhostDiffHunksProps extends Omit<
+  GhostDiffProps,
+  'before' | 'after'
+> {
+  /** Not used with `hunks`. */
+  before?: undefined
+  /** Not used with `hunks`. */
+  after?: undefined
+  /**
+   * Changes that are already computed, in order, in place of `before` and
+   * `after`. Every given line is shown, so `contextLines` has no effect. An
+   * empty array means that nothing changed. To change it, pass a new array.
+   */
+  hunks: readonly GhostDiffSourceHunk[]
+  /**
+   * Number of lines in the whole new text. Only used with `hunks`: when lines
+   * follow the last hunk, a marker says how many. Without it, nothing is shown
+   * there.
+   */
+  afterLineCount?: number | undefined
+}
+
+/**
+ * The two ways to fill a {@link GhostDiff}. Not exported: an app types its own
+ * props with one of the two.
+ */
+export type GhostDiffInputProps =
+  | (GhostDiffProps & { hunks?: undefined; afterLineCount?: undefined })
+  | GhostDiffHunksProps
 
 /** Slots of {@link GhostDiff}. */
 export interface GhostDiffSlots {

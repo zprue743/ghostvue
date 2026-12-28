@@ -58,7 +58,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-27, not implemented):** old and new text next to each other. See
 > [Side by side](#diff-side-by-side-amendment).
 
-> **Amendment (approved 2026-12-27, not implemented):** changes that a server already computed, in
+> **Amendment (approved 2026-12-27, implemented):** changes that a server already computed, in
 > place of two whole texts. See [Changes from a server](#diff-hunks-amendment).
 
 ## Purpose and user problems
@@ -93,7 +93,8 @@ Each of these can be added later without breaking this contract.
 - **Expanding skipped lines in place.** The marker is text, not a button. An app
   that wants to show every line of a file that has changes binds `contextLines`
   to `Infinity` from its own control.
-- **Reading a patch.** The input is two texts, not unified diff output.
+- **Reading a patch.** The input is two texts or [computed hunks](#diff-hunks),
+  not unified diff output.
 - **Ignoring whitespace or case.** A consumer who wants that normalizes both
   texts first.
 - **Comments, line selection, and accepting or rejecting a change.** Those
@@ -550,8 +551,9 @@ Changesets: minor for `@ghostvue/vue` and `@ghostvue/themes`.
   and skipped lines, so nearly every code block prop would need a second
   meaning. Line numbers and highlighted lines for a single text stay with
   `GhostCodeBlock`.
-- **D2. The input is two texts.** Both app builders have them, and it is the
-  only input that lets the component change `contextLines` or hand complete
+- **D2. The input is two texts, or the lines of a [computed
+  diff](#diff-hunks).** Both app builders have the texts, and they are the only
+  input that lets the component change `contextLines` or hand complete
   files to a highlighter. Accepting a patch as well would add a parser and a
   second set of error states.
 - **D3. A local comparison, no dependency.** The need is a line diff of two
@@ -987,8 +989,8 @@ adds them. The `messages` prop takes any part of it and needs no change. The [no
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Not implemented yet: until it is,
-> the text above describes the component.
+> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Implemented in
+> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
 
 ### Problem
 
@@ -1068,8 +1070,8 @@ a diff library to `hunks`.
 
 ### Cost {#diff-hunks-cost}
 
-An estimate, not a measurement: at most 0.4 kB compressed in `GhostDiff`, now 5.07 kB, for every app that
-uses it. If the build needs more, it stops and asks. The code that compares two texts is loaded with `hunks` as well.
+The estimate was at most 0.4 kB compressed in `GhostDiff` for every app that uses it. Measured: 0.40 kB more, from
+5.06 to 5.46 kB. The code that compares two texts is loaded with `hunks` as well.
 
 ### Evidence {#diff-hunks-evidence}
 

@@ -129,6 +129,7 @@
     "diff/file-change",
     "diff/highlighted",
     "diff/changed-words",
+    "diff/server-hunks",
     "diff/review-actions",
     "diff/comments",
     "diff/line-endings",
