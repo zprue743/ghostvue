@@ -232,6 +232,9 @@ other marks and change it; keyboard focus or a press on a point holds it.
 
 "Show exact values" opens a table with every number, in the order of the grid. Set
 `default-values-table-open` or `values-table="visible"` to show it from the start.
+`values-table="none"` leaves the button and the table out, for a page that lists the same
+points in its own table. The line chart's guide says
+[when that is right](./line-chart.md#page-table).
 
 ## API
 
@@ -260,7 +263,7 @@ and so does the direction until the chart mounts.
 | `openedPoint`            | `GhostScatterChartRef`                                                         | —                               | The point whose record the application is showing. Marks its cell and table button with `aria-current="true"` and `data-opened`. An unknown point is ignored. |
 | `series`                 | `readonly TSeries[]`                                                           | Required                        | Groups of points, in legend and table order.                                                                                                                  |
 | `sizeLabel`              | `string`                                                                       | —                               | What `size` means. Without it sizes are ignored and all marks are equal.                                                                                      |
-| `valuesTable`            | `'toggle' \| 'visible'`                                                        | `"toggle"`                      | `toggle` renders a disclosure button for the values table; `visible` always renders the table and no button.                                                  |
+| `valuesTable`            | `'none' \| 'toggle' \| 'visible'`                                              | `"toggle"`                      | `toggle` renders a disclosure button for the values table; `visible` always renders the table and no button.                                                  |
 | `valuesTableOpen`        | `boolean`                                                                      | —                               | Open state of the values table in `toggle` mode (`v-model:valuesTableOpen`). Omit for uncontrolled. Ignored in `visible` mode.                                |
 | `xDomain`                | `readonly [number, number]`                                                    | —                               | Fixed x range. Automatic when omitted: it fits the shown points, with round ends, and need not include 0. A point outside a fixed range is drawn at the edge. |
 | `xLabel`                 | `string`                                                                       | Required                        | Title of the x axis. Also in cell names, the readout and the table header.                                                                                    |

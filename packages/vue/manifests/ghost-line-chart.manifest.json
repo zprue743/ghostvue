@@ -4,7 +4,7 @@
   "name": "GhostLineChart",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. Points are evenly spaced, or placed by a date or number with pointPosition. Lines are straight or step from value to value, and can be filled down to zero. Optional reference lines, bands and marked points draw a labelled limit, range or event behind the series, outside the legend, the keyboard path and the table body. With interactiveLegend the legend is a toolbar that hides and shows series; a hidden series leaves the drawing, the grid, the readout, the table and the automatic range, and keeps its cues. linkedPoint and inspect show the same point in several charts. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or the table emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
+  "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, and direct labels when wide. Two or more series get a legend. A readout band above the plot lists every series at the inspected point. Points are evenly spaced, or placed by a date or number with pointPosition. Lines are straight or step from value to value, and can be filled down to zero. Optional reference lines, bands and marked points draw a labelled limit, range or event behind the series, outside the legend, the keyboard path and the table body. With interactiveLegend the legend is a toolbar that hides and shows series; a hidden series leaves the drawing, the grid, the readout, the table and the automatic range, and keeps its cues. linkedPoint and inspect show the same point in several charts. An exact-values table sits behind a disclosure, starts open, is always shown, or is left out for a page with its own table. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or the table emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
   "summary": "Headless SVG line chart with keyboard inspection and drill-down activation.",
   "relations": {
     "family": "line-chart",
@@ -53,6 +53,14 @@
       "default": "[]",
       "required": false,
       "description": "Hidden series to start with when `hiddenSeries` is not bound.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValuesTableOpen",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Whether the values table starts open when `valuesTableOpen` is not bound.\nRead once, and only in `toggle` mode.",
       "deprecated": false
     },
     {
@@ -190,7 +198,7 @@
     },
     {
       "name": "valuesTable",
-      "type": "'toggle' | 'visible'",
+      "type": "'none' | 'toggle' | 'visible'",
       "default": "toggle",
       "required": false,
       "description": "`toggle` renders a disclosure button for the values table; `visible`\nalways renders the table and no button.",
@@ -236,7 +244,7 @@
       "prop": "valuesTableOpen",
       "event": "update:valuesTableOpen",
       "type": "boolean",
-      "description": "Open state of the values table in toggle mode. Emits when the disclosure button is pressed; the chart never opens or closes the table by itself. Uncontrolled and closed when unbound."
+      "description": "Open state of the values table in toggle mode. Emits when the disclosure button is pressed; the chart never opens or closes the table by itself. Uncontrolled from defaultValuesTableOpen when unbound."
     }
   ],
   "events": [
@@ -329,7 +337,7 @@
       },
       {
         "name": "legend",
-        "description": "The series legend, named by messages.legendLabel: a <ul>, or a role=\"toolbar\" with interactiveLegend. Rendered in every layout."
+        "description": "The series legend, named by messages.legendLabel: a <ul>, or a role=\"toolbar\" with interactiveLegend. Rendered with two or more series, hidden ones included, or with interactiveLegend."
       },
       {
         "name": "legend-item",
@@ -863,6 +871,7 @@
     "line-chart/show-and-hide",
     "line-chart/linked-charts",
     "line-chart/zoom",
+    "line-chart/page-table",
     "line-chart/export",
     "line-chart/small",
     "line-chart/themed"
@@ -870,6 +879,6 @@
   "spec": {
     "path": "docs/components/line-chart-spec.md",
     "status": "approved",
-    "evidence": "zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only."
+    "evidence": "zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333, except links in the table."
   }
 }

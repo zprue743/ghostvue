@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chart values table</title>
+  </head>
+  <!-- `?chart=line|bar|combo|scatter` selects the chart. -->
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import '@ghostvue/themes/recipes/bar-chart.css'
+      import '@ghostvue/themes/recipes/line-chart.css'
+      import ChartValuesTable from './src/ChartValuesTable.vue'
+
+      const chart = new URLSearchParams(location.search).get('chart')
+      createApp(ChartValuesTable, { chart: chart ?? 'line' }).mount('#app')
+    </script>
+  </body>
+</html>

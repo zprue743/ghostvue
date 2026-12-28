@@ -389,8 +389,4 @@ const trends = [
 .small-charts .line-chart-demo [data-part='plot'] {
   block-size: 10rem;
 }
-/* One series: the title already names it. */
-.small-charts [data-part='legend'] {
-  display: none;
-}
 </style>

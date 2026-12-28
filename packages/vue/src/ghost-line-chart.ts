@@ -293,16 +293,23 @@ export interface GhostLineChartProps<
   narrowBelow?: number
   /**
    * `toggle` renders a disclosure button for the values table; `visible`
-   * always renders the table and no button.
+   * always renders the table and no button. `none` renders neither, only for a
+   * page that shows the same values in its own table.
    * @default 'toggle'
    */
-  valuesTable?: 'toggle' | 'visible'
+  valuesTable?: 'toggle' | 'visible' | 'none'
   /**
    * Open state of the values table in `toggle` mode (`v-model:valuesTableOpen`).
-   * Omit for uncontrolled, starting closed. Ignored in `visible` mode.
+   * Omit for uncontrolled. Ignored in the other modes.
    * @default undefined
    */
   valuesTableOpen?: boolean | undefined
+  /**
+   * Whether the values table starts open when `valuesTableOpen` is not bound.
+   * Read once, and only in `toggle` mode.
+   * @default false
+   */
+  defaultValuesTableOpen?: boolean
   /**
    * Layout size for server rendering and the first client render, before the
    * plot is measured.

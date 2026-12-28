@@ -25,7 +25,11 @@ import { wcagContrastRatio } from '../support/wcag-contrast'
 
 const root = process.cwd()
 // These have no chart CSS; the opt-in recipe styles them.
-const recipeExamples = ['line-chart/themed', 'line-chart/zoom']
+const recipeExamples = [
+  'line-chart/themed',
+  'line-chart/zoom',
+  'line-chart/page-table',
+]
 const lineChartExamples = ghostExamples.filter(
   (example) =>
     example.id.startsWith('line-chart/') &&
