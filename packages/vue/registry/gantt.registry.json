@@ -11,7 +11,7 @@
   },
   "vueBarrel": [
     "export { default as GhostGantt } from './GhostGantt.vue'",
-    "export type {\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTimeScale,\n  GanttUnscheduled,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n} from './ghost-gantt'"
+    "export type {\n  GanttCellSlotProps,\n  GanttColumn,\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTimeScale,\n  GanttUnscheduled,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n} from './ghost-gantt'"
   ],
   "examples": [
     {
@@ -72,6 +72,12 @@
       "id": "gantt/resources",
       "title": "Work by person",
       "description": "Each person is a parent row with their tasks below it. The app adds an Overloaded row for each period in which someone has more than a full day of work, and the rows follow when a task gets new dates or another person.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/columns",
+      "title": "Columns for owner and status",
+      "description": "Two columns that the app fills stand between the dates and the timeline, and the Status cell shows a badge. A checkbox brings the Dependencies column back into view. While it is hidden, screen readers still hear what each task waits for.",
       "layer": "themed"
     }
   ]

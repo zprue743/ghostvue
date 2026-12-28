@@ -4,6 +4,8 @@ import { ref, shallowRef } from 'vue'
 import {
   CalendarDate,
   GhostGantt,
+  type GanttCellSlotProps,
+  type GanttColumn,
   type GanttDependency,
   type GanttDependencyType,
   type GanttEditRequest,
@@ -76,7 +78,21 @@ function onTask(props: GanttTaskSlotProps): string {
   return props.task.title
 }
 
+const owner: GanttColumn = {
+  id: 'owner',
+  header: 'Owner',
+  text: (task) => (task.id === 'build' ? 'Web team' : ''),
+}
+// @ts-expect-error A column says what its cells contain.
+const noText: GanttColumn = { id: 'status', header: 'Status' }
+
+function onCell(props: GanttCellSlotProps): string {
+  return props.column.text(props.task)
+}
+
 markUsed(
+  noText,
+  onCell,
   link,
   badLink,
   laggedLink,
@@ -101,6 +117,25 @@ markUsed(
     <template #task="{ task, level }">{{ task.title }} {{ level }}</template>
     <template #empty>No tasks.</template>
   </GhostGantt>
+
+  <GhostGantt
+    aria-label="Release plan"
+    :tasks="tasks"
+    :range="range"
+    :columns="[owner, 'dependencies']"
+  >
+    <template #cell="{ column, task }"
+      >{{ column.header }}: {{ column.text(task) }}</template
+    >
+  </GhostGantt>
+
+  <!-- @vue-expect-error Task and Dates are always shown and cannot be named. -->
+  <GhostGantt
+    aria-label="Release plan"
+    :tasks="tasks"
+    :range="range"
+    :columns="['dates']"
+  />
 
   <!-- @vue-expect-error range is required: the chart never derives it. -->
   <GhostGantt aria-label="Release plan" :tasks="tasks" />

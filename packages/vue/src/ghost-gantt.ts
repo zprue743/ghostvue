@@ -173,6 +173,22 @@ export interface GanttTaskSlotProps {
   readonly error: string | undefined
 }
 
+/** A column that the application fills, such as Owner. */
+export interface GanttColumn {
+  /** Unique, and not `dependencies`. */
+  readonly id: string
+  /** Column header. Plain text. */
+  readonly header: string
+  /** The cell's text. An empty string is an empty cell. */
+  readonly text: (task: GanttTask) => string
+}
+
+/** Props of the `cell` slot. */
+export interface GanttCellSlotProps extends GanttTaskSlotProps {
+  /** The entry of `columns` that this cell belongs to. */
+  readonly column: GanttColumn
+}
+
 /** Methods available from a template ref to {@link GhostGantt}. */
 export interface GanttExposed {
   /** Focuses a visible row and makes it the Tab target. `false` if hidden or absent. */
@@ -212,6 +228,13 @@ export interface GhostGanttProps {
    * each render is asked again each time.
    */
   isNonWorkingDay?: ((date: CalendarDate) => boolean) | undefined
+  /**
+   * The columns after Task and Dates, in order. `[]` shows none. Without
+   * `'dependencies'` that column is hidden from view, and still describes each
+   * row for screen readers.
+   * @default ['dependencies']
+   */
+  columns?: readonly ('dependencies' | GanttColumn)[]
   /** Inclusive visible dates. Required so server and client markup agree. */
   range: GanttRange
   /**
@@ -299,6 +322,11 @@ export interface GhostGanttSlots {
   task?: (props: GanttTaskSlotProps) => unknown
   /** Visual label inside a bar. `aria-hidden`; must not contain focusable content. */
   bar?: (props: GanttTaskSlotProps) => unknown
+  /**
+   * Content of a cell of an application column. Must not contain focusable
+   * content. Default: `column.text(task)`.
+   */
+  cell?: (props: GanttCellSlotProps) => unknown
   /** Content of the empty chart. */
   empty?: () => unknown
 }

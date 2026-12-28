@@ -60,8 +60,7 @@
      */
     --_ghost-gantt-edge-reach: 2.25rem;
     --_ghost-gantt-task: var(--ghost-gantt-task-width, 10rem);
-    --_ghost-gantt-columns: var(--_ghost-gantt-task) 13rem 14rem;
-    --_ghost-gantt-list: calc(var(--_ghost-gantt-task) + 27rem);
+    --_ghost-gantt-column: var(--ghost-gantt-column-width, 8rem);
     --_ghost-gantt-line: var(--ghost-border-hairline-width) solid
       var(--ghost-border-muted);
 
@@ -94,6 +93,16 @@
 
     /* The named treegrid is the one scroll surface for list and timeline. */
     & > :where([data-part='treegrid']) {
+      /*
+       * Everything before the timeline: Task, Dates (13rem), Dependencies
+       * (14rem) unless the chart hides it, and the application's columns. The
+       * chart sets both numbers, and only when they differ from the default.
+       */
+      --_ghost-gantt-list: calc(
+        var(--_ghost-gantt-task) + 13rem + var(--ghost-gantt-dependencies, 1) *
+          14rem + var(--ghost-gantt-columns, 0) * var(--_ghost-gantt-column)
+      );
+
       background-color: var(--ghost-surface-bg);
       border: var(--ghost-border-hairline-width) solid
         var(--ghost-border-default);
@@ -111,10 +120,8 @@
     }
 
     & > :where([data-part='treegrid']) > :where([role='row']) {
-      display: grid;
-      grid-template-columns:
-        var(--_ghost-gantt-columns)
-        calc(var(--ghost-gantt-range-days) * var(--_ghost-gantt-day));
+      /* Each cell has its own width, so that columns can be in any order. */
+      display: flex;
       inline-size: max-content;
       min-inline-size: 100%;
     }
@@ -143,7 +150,10 @@
       background-color: var(--ghost-surface-bg);
       border-block-end: var(--_ghost-gantt-line);
       box-sizing: border-box;
-      min-inline-size: 0;
+      flex: none;
+      inline-size: calc(
+        var(--ghost-gantt-range-days) * var(--_ghost-gantt-day)
+      );
       overflow: hidden;
       padding-block: var(--ghost-space-inset-xs);
       padding-inline: var(--ghost-space-inset-sm);
@@ -166,6 +176,7 @@
       border-inline-end: var(--_ghost-gantt-line);
       display: flex;
       gap: var(--ghost-space-gap-xs);
+      inline-size: var(--_ghost-gantt-task);
       inset-inline-start: 0;
       padding-inline-start: calc(
         var(--ghost-space-inset-sm) + var(--_ghost-gantt-indent, 0) *
@@ -191,6 +202,29 @@
       > :where([data-part='treegrid'])
       > :where([data-part='row'][data-level='4']) {
       --_ghost-gantt-indent: 3;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='header'], [data-part='row'])
+      > :where([data-part='dates']) {
+      inline-size: 13rem;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='header'], [data-part='row'])
+      > :where([data-part='dependencies']) {
+      inline-size: 14rem;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='header'], [data-part='row'])
+      > :where([data-part='cell']) {
+      inline-size: var(--_ghost-gantt-column);
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     &
@@ -308,7 +342,7 @@
       > :where([data-part='row'])
       > :where([data-part='empty']) {
       color: var(--ghost-text-muted);
-      grid-column: 1 / -1;
+      flex: 1;
     }
 
     /* Day grid: one hairline per day column, no per-day elements. */
@@ -924,14 +958,17 @@
           var(--ghost-gantt-task-width, 8rem),
           max(8rem, 50cqi)
         );
-        --_ghost-gantt-columns: var(--_ghost-gantt-task);
         --_ghost-gantt-list: var(--_ghost-gantt-task);
       }
 
       &
         > :where([data-part='treegrid'])
         > :where([data-part='header'], [data-part='row'])
-        > :where([data-part='dates'], [data-part='dependencies']) {
+        > :where(
+          [data-part='dates'],
+          [data-part='dependencies'],
+          [data-part='cell']
+        ) {
         block-size: 1px;
         border: 0;
         clip-path: inset(50%);

@@ -4,6 +4,7 @@ import { shallowRef, useTemplateRef } from 'vue'
 import {
   CalendarDate,
   GhostGantt,
+  type GanttColumn,
   type GanttDependency,
   type GanttTask,
   type GanttTaskError,
@@ -21,11 +22,15 @@ import {
  * `release-plan-chart` class only gives the cascade test a single-class
  * consumer selector to aim at.
  *
+ * `?columns=none`, `one` or `three` changes the columns after Dates: no column,
+ * one of the application's, or two of them around Dependencies.
+ *
  * `?nested` puts the page in a theme scope of its own, dark calm inside the
  * light body, and opens the editor in that scope through `portalTo`.
  */
 
-const nested = new URLSearchParams(window.location.search).has('nested')
+const query = new URLSearchParams(window.location.search)
+const nested = query.has('nested')
 const nestedHost = nested
   ? ({
       class: 'ghost-theme',
@@ -109,6 +114,29 @@ const taskErrors: readonly GanttTaskError[] = [
   { taskId: 'review', message: 'Overlaps the launch freeze.' },
 ]
 
+const owner: GanttColumn = {
+  id: 'owner',
+  header: 'Owner',
+  // Longer than the cell, to show that it is cut off.
+  text: (task) =>
+    task.editable ? 'The design systems team' : 'Release managers',
+}
+const kind: GanttColumn = {
+  id: 'kind',
+  header: 'Kind',
+  text: (task) => (task.schedule.kind === 'span' ? 'Work' : ''),
+}
+const columnSets = {
+  default: ['dependencies'],
+  none: [],
+  one: [owner],
+  three: [owner, 'dependencies', kind],
+} as const satisfies Record<string, readonly ('dependencies' | GanttColumn)[]>
+const isColumnSet = (name: string): name is keyof typeof columnSets =>
+  Object.hasOwn(columnSets, name)
+const columnSet = query.get('columns') ?? 'default'
+const columns = columnSets[isColumnSet(columnSet) ? columnSet : 'default']
+
 const selected = shallowRef<readonly string[]>(['build'])
 </script>
 
@@ -122,6 +150,7 @@ const selected = shallowRef<readonly string[]>(['build'])
       locale="en-US"
       :tasks="tasks"
       :dependencies="dependencies"
+      :columns="columns"
       :range="range"
       :today="today"
       :task-errors="taskErrors"

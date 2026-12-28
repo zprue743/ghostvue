@@ -586,6 +586,13 @@ export const ghostCodes = {
       'GhostGantt task "{id}" has a baseline that is not shown. Use a milestone, or a span whose finish is not before its start.',
     relatedDocs: './components/gantt.md',
   },
+  GHOST084: {
+    level: 'warn',
+    title: 'GhostGantt column left out',
+    message:
+      'GhostGantt leaves out a column with the ID "{id}". Give each column an ID of its own, and use the text \'dependencies\' only for the built-in column.',
+    relatedDocs: './components/gantt.md',
+  },
   // Reserved range GHOST087–GHOST096: GhostBoard
   GHOST087: {
     level: 'warn',

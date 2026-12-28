@@ -2172,7 +2172,8 @@ others for this component. None is recorded.
 > [PR #1323](https://github.com/zprue743/ghostvue/pull/1323), with decisions D14 to D19.
 > Each addition ships as its own change. **Implemented:** the
 > [functions](#gantt-additions-0-10-functions) with the examples for cascades, the critical path and resources
-> ([PR #1349](https://github.com/zprue743/ghostvue/pull/1349)). **Not implemented yet:** the others.
+> ([PR #1349](https://github.com/zprue743/ghostvue/pull/1349)), and the [columns](#gantt-additions-0-10-columns)
+> ([PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM)). **Not implemented yet:** the others.
 > Until then, the text above describes the component. Where this section differs from the
 > [non-goals](#non-goals), [D8 or D9](#gantt-decisions) or the
 > [0.9.0 answers](#gantt-additions-answers), this section applies.
@@ -2304,7 +2305,10 @@ In `@ghostvue/core/gantt`, without Vue: the three
 - `data-column-id` is on header and cells. The recipe gives each `8rem`, from
   `--ghost-gantt-column-width`, cuts long text off, and hides them visually in the narrow layout.
   The connectors, the today line and the [print geometry](#gantt-print-block) use the sum of the widths.
-- A duplicate ID or `dependencies` as an ID is left out with a warning.
+- A duplicate ID or `dependencies` as an ID is left out with a warning (GHOST084).
+- **Styling, added with the build.** Header and cells are part `cell`. The treegrid has
+  `--ghost-gantt-columns`, the number of application columns, and `--ghost-gantt-dependencies`, `0`
+  while Dependencies is out of view. Both are absent when they do not apply. Out of view, Dependencies comes last.
 - Editing in a cell, sorting and resizing are left out. Editing belongs in the application's form or in
   [`GhostDataGrid`](/specs/data-grid).
 

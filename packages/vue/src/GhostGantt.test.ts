@@ -19,6 +19,8 @@ import {
   type GhostConfigOptions,
 } from './ghost-config-provider'
 import type {
+  GanttCellSlotProps,
+  GanttColumn,
   GanttDependency,
   GanttEditRequest,
   GanttExposed,
@@ -141,6 +143,7 @@ function mountGantt(
     timeScale?: GanttTimeScale
     attrs?: Record<string, unknown>
     empty?: boolean
+    slots?: Record<string, unknown>
     provided?: GhostConfigOptions
   } = {},
 ): Harness {
@@ -187,7 +190,7 @@ function mountGantt(
               'aria-label': 'Release plan',
               ...options.attrs,
             },
-            options.empty ? { empty: () => 'No tasks yet' } : undefined,
+            options.empty ? { empty: () => 'No tasks yet' } : options.slots,
           ),
         ])
     },
@@ -2560,5 +2563,173 @@ describe('GhostGantt taskAttrs', () => {
     const taskAttrs = vi.fn(() => ({ 'data-status': 'draft' }))
     mountGantt({ tasks: [], empty: true, attrs: { taskAttrs } })
     expect(taskAttrs).not.toHaveBeenCalled()
+  })
+})
+
+describe('GhostGantt columns', () => {
+  const OWNERS: Readonly<Record<string, string>> = {
+    design: 'Design team',
+    build: 'Web team',
+  }
+  const OWNER: GanttColumn = {
+    id: 'owner',
+    header: 'Owner',
+    text: (task) => OWNERS[task.id] ?? '',
+  }
+  const KIND: GanttColumn = {
+    id: 'kind',
+    header: 'Kind',
+    text: (task) => task.schedule.kind,
+  }
+
+  const headers = () =>
+    [...document.querySelectorAll('[role="columnheader"]')].map((element) =>
+      element.textContent.trim(),
+    )
+  const cells = (title: string) =>
+    [
+      ...row(title).querySelectorAll<HTMLElement>(
+        '[data-part="dates"] ~ [role="gridcell"]',
+      ),
+    ].map(
+      (element) => element.dataset['columnId'] ?? element.dataset['part'] ?? '',
+    )
+  const cell = (title: string, id: string) =>
+    row(title).querySelector<HTMLElement>(`[data-column-id="${id}"]`)
+  const described = (title: string) =>
+    (row(title).getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent.trim())
+      .join(' ')
+  const chartVariable = (name: string) =>
+    treegrid()?.style.getPropertyValue(name)
+  const markup = () => {
+    const html = document.body.innerHTML.replace(/ghost-[\w-]*?\d+/g, 'id')
+    mounted?.unmount()
+    return html
+  }
+
+  it('changes nothing without the prop', () => {
+    mountGantt()
+    expect(headers()).toEqual(['Task', 'Dates', 'Dependencies'])
+    expect(chartVariable('--ghost-gantt-columns')).toBe('')
+    expect(chartVariable('--ghost-gantt-dependencies')).toBe('')
+    const plain = markup()
+    expect(plain).not.toMatch(/data-column-id|data-part="cell"/)
+    mountGantt({ attrs: { columns: ['dependencies'] } })
+    expect(markup()).toBe(plain)
+  })
+
+  it('shows the columns after Task and Dates in their order', () => {
+    mountGantt({ attrs: { columns: [OWNER, 'dependencies', KIND] } })
+    expect(headers()).toEqual([
+      'Task',
+      'Dates',
+      'Owner',
+      'Dependencies',
+      'Kind',
+    ])
+    expect(cells('Build')).toEqual(['owner', 'dependencies', 'kind'])
+    expect(cell('Build', 'owner')?.textContent).toBe('Web team')
+    expect(cell('Launch', 'kind')?.textContent).toBe('milestone')
+    expect(chartVariable('--ghost-gantt-columns')).toBe('2')
+    expect(chartVariable('--ghost-gantt-dependencies')).toBe('')
+  })
+
+  it('renders an empty text as an empty cell', () => {
+    mountGantt({ attrs: { columns: [OWNER] } })
+    expect(cell('Docs', 'owner')?.textContent).toBe('')
+    expect(cells('Docs')).toEqual(['owner', 'dependencies'])
+  })
+
+  it('keeps application columns out of the row name and description', () => {
+    mountGantt({ attrs: { columns: [OWNER] } })
+    const build = row('Build')
+    const names = (build.getAttribute('aria-labelledby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent.trim())
+      .join(' ')
+    expect(names).toContain('Build')
+    expect(`${names} ${described('Build')}`).not.toContain('Web team')
+  })
+
+  it.each([
+    ['no column', []],
+    ['only application columns', [OWNER]],
+  ] as const)(
+    'still describes rows by their dependencies with %s',
+    (_name, columns) => {
+      mountGantt({ attrs: { columns } })
+      const hidden = [
+        ...document.querySelectorAll<HTMLElement>('[data-part="dependencies"]'),
+      ]
+      // The header and every row: last, out of sight, and not `display: none`.
+      expect(hidden).toHaveLength(1 + TASKS.length)
+      for (const element of hidden) {
+        expect(element.style.position).toBe('absolute')
+        expect(element.style.inlineSize || element.style.width).toBe('1px')
+        expect(element.closest('[hidden], [aria-hidden="true"]')).toBeNull()
+      }
+      expect(cells('Build').at(-1)).toBe('dependencies')
+      expect(described('Build')).toContain('After Design finishes')
+      expect(chartVariable('--ghost-gantt-dependencies')).toBe('0')
+      expect(chartVariable('--ghost-gantt-columns')).toBe(
+        columns.length ? String(columns.length) : '',
+      )
+    },
+  )
+
+  it('gives the cell slot the task, its state and the column', () => {
+    const seen: GanttCellSlotProps[] = []
+    mountGantt({
+      selected: ['build'],
+      attrs: { columns: [OWNER, KIND] },
+      slots: {
+        cell: (props: GanttCellSlotProps) => {
+          seen.push(props)
+          return h('b', `${props.column.id}: ${props.column.text(props.task)}`)
+        },
+      },
+    })
+    expect(cell('Build', 'owner')?.innerHTML).toBe('<b>owner: Web team</b>')
+    const build = seen.filter(({ task }) => task.id === 'build')
+    expect(build.map(({ column }) => column.id)).toEqual(['owner', 'kind'])
+    expect(build[0]?.task).toBe(BUILD)
+    expect(build[0]).toMatchObject({ level: 2, selected: true })
+  })
+
+  it('leaves out a repeated ID and `dependencies` as an ID, with one warning each', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { tasks } = mountGantt({
+      attrs: {
+        columns: [
+          OWNER,
+          { ...KIND, id: 'owner' },
+          { ...KIND, id: 'dependencies' },
+          'dependencies',
+        ],
+      },
+    })
+    expect(headers()).toEqual(['Task', 'Dates', 'Owner', 'Dependencies'])
+    expect(cells('Build')).toEqual(['owner', 'dependencies'])
+    tasks.value = [...TASKS]
+    await nextTick()
+    expect(
+      warn.mock.calls.map(
+        ([message]) => /GHOST084.*ID "([^"]+)"/.exec(String(message))?.[1],
+      ),
+    ).toEqual(['owner', 'dependencies'])
+  })
+
+  it('does not let taskAttrs set the ID of a column', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mountGantt({
+      attrs: {
+        columns: [OWNER],
+        taskAttrs: () => ({ 'data-column-id': 'mine' }),
+      },
+    })
+    expect(row('Build').dataset['columnId']).toBeUndefined()
+    expect(String(warn.mock.calls[0]?.[0])).toContain('GHOST077')
   })
 })

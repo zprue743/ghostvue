@@ -20,6 +20,7 @@ import {
   timelineLabels,
 } from './gantt-model'
 import type {
+  GanttColumn,
   GanttExposed,
   GanttTask,
   GanttTaskId,
@@ -37,10 +38,11 @@ import {
   type GanttEditorField,
 } from './use-gantt-controller'
 import { useGhostId } from './use-ghost-id'
+import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
 
 /*
  * Headless GhostGantt (docs/components/gantt-spec.md): a `treegrid` whose
- * rows hold the task list (Task, Dates, Dependencies) and an `aria-hidden`
+ * rows hold the task list (Task, Dates and `columns`) and an `aria-hidden`
  * timeline cell, followed by a polite status element and the Edit dates
  * dialog. The treegrid is the single scroll surface, so rows and bars align
  * without scroll synchronization; it is also the named widget that holds the
@@ -74,6 +76,7 @@ const props = withDefaults(
   >(),
   {
     dependencies: () => [],
+    columns: () => ['dependencies'],
     expanded: undefined,
     defaultExpanded: 'all',
     selected: undefined,
@@ -148,6 +151,36 @@ function warnOnce(key: string, report: () => void): void {
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'not an Error'
 
+// ---- Columns ---------------------------------------------------------------------
+
+/*
+ * The columns after Dates. Dependencies describes each row, so when it is left
+ * out it is still rendered, last and visually hidden.
+ */
+const listColumns = computed(() => {
+  const shown = new Map<string, 'dependencies' | GanttColumn>()
+  const leftOut: string[] = []
+  for (const column of props.columns) {
+    const isOwn = column === 'dependencies'
+    const id = isOwn ? column : column.id
+    if (shown.has(id) || (!isOwn && id === 'dependencies')) leftOut.push(id)
+    else shown.set(id, column)
+  }
+  const hidesDependencies = !shown.has('dependencies')
+  return {
+    all: [
+      ...shown.values(),
+      ...(hidesDependencies ? (['dependencies'] as const) : []),
+    ],
+    hidesDependencies,
+    leftOut,
+  }
+})
+
+const dependenciesStyle = computed(() =>
+  listColumns.value.hidesDependencies ? visuallyHiddenStyle : undefined,
+)
+
 // ---- Attributes ------------------------------------------------------------------
 
 const rootAttrs = computed(() => ({
@@ -181,8 +214,18 @@ const treegridAttrs = computed(() => {
         ? true
         : undefined,
     'data-part': 'treegrid',
-    // Inherited by every timeline element: day columns in `range`.
-    style: { '--ghost-gantt-range-days': String(rangeDays(props.range)) },
+    // Inherited by every timeline element: day columns in `range`, and what
+    // comes between them and the Dates column when that is not the default.
+    style: {
+      '--ghost-gantt-range-days': String(rangeDays(props.range)),
+      '--ghost-gantt-columns':
+        listColumns.value.all.length > 1
+          ? String(listColumns.value.all.length - 1)
+          : undefined,
+      '--ghost-gantt-dependencies': listColumns.value.hidesDependencies
+        ? '0'
+        : undefined,
+    },
   }
 })
 
@@ -205,7 +248,7 @@ const descriptionIds = (id: GanttTaskId) =>
 
 /* The chart's own `data-*` names, on any part, which `taskAttrs` cannot set. */
 const PROTECTED_DATA =
-  /^data-(?:(?:ghost|gantt)-|(?:part|time-scale|kind|level|expanded|selected|editable|state|invalid|clipped-start|clipped-finish|dangling)$)/
+  /^data-(?:(?:ghost|gantt)-|(?:part|time-scale|kind|level|expanded|selected|editable|state|invalid|clipped-start|clipped-finish|dangling|column-id)$)/
 
 /*
  * `taskAttrs` for a task's row. It gets the task as supplied, so a drag
@@ -444,6 +487,17 @@ if (process.env.NODE_ENV !== 'production') {
     { immediate: true },
   )
   watch(
+    () => listColumns.value.leftOut,
+    (ids) => {
+      for (const id of ids) {
+        warnOnce(`column:${id}`, () => {
+          logGhostCode('GHOST084', { id })
+        })
+      }
+    },
+    { immediate: true },
+  )
+  watch(
     () => props.range,
     (range) => {
       if (range.finish.compare(range.start) < 0) {
@@ -491,9 +545,27 @@ defineExpose<GanttExposed>({
       <div role="row" data-part="header">
         <div role="columnheader" data-part="title">{{ text.columnTask }}</div>
         <div role="columnheader" data-part="dates">{{ text.columnDates }}</div>
-        <div role="columnheader" data-part="dependencies">
-          {{ text.columnDependencies }}
-        </div>
+        <template
+          v-for="column in listColumns.all"
+          :key="column === 'dependencies' ? column : column.id"
+        >
+          <div
+            v-if="column === 'dependencies'"
+            role="columnheader"
+            data-part="dependencies"
+            :style="dependenciesStyle"
+          >
+            {{ text.columnDependencies }}
+          </div>
+          <div
+            v-else
+            role="columnheader"
+            data-part="cell"
+            :data-column-id="column.id"
+          >
+            {{ column.header }}
+          </div>
+        </template>
         <div
           v-if="gantt.hasTimeline.value"
           aria-hidden="true"
@@ -595,21 +667,41 @@ defineExpose<GanttExposed>({
               >{{ gantt.getError(entry.id) }}</span
             >
           </div>
-          <div
-            :id="idFor(entry.id, 'dependencies')"
-            role="gridcell"
-            data-part="dependencies"
+          <template
+            v-for="column in listColumns.all"
+            :key="column === 'dependencies' ? column : column.id"
           >
-            <template
-              v-for="(line, index) in gantt.getDependencyLines(entry.id)"
-              :key="line.dependency.id + line.direction"
+            <div
+              v-if="column === 'dependencies'"
+              :id="idFor(entry.id, 'dependencies')"
+              role="gridcell"
+              data-part="dependencies"
+              :style="dependenciesStyle"
             >
-              <template v-if="index > 0">{{ ' ' }}</template>
-              <span :data-dangling="flag(line.dangling)">{{
-                gantt.getDependencyText(line)
-              }}</span>
-            </template>
-          </div>
+              <template
+                v-for="(line, index) in gantt.getDependencyLines(entry.id)"
+                :key="line.dependency.id + line.direction"
+              >
+                <template v-if="index > 0">{{ ' ' }}</template>
+                <span :data-dangling="flag(line.dangling)">{{
+                  gantt.getDependencyText(line)
+                }}</span>
+              </template>
+            </div>
+            <div
+              v-else
+              role="gridcell"
+              data-part="cell"
+              :data-column-id="column.id"
+            >
+              <slot
+                name="cell"
+                v-bind="gantt.getSlotProps(entry)"
+                :column="column"
+                >{{ column.text(entry.task) }}</slot
+              >
+            </div>
+          </template>
           <div
             v-if="gantt.hasTimeline.value"
             aria-hidden="true"
