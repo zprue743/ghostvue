@@ -203,26 +203,25 @@ export function useGhostInteractiveSurface(
         /** Listeners only a tracking surface needs. Undone by `settle`. */
         function watchPage(): void {
           if (stopWatchingPage) return
-          const markRectDirty = () => {
-            rectDirty = true
-          }
-          // The pointer can stay still while the page moves the host under it.
-          const onScroll = () => {
+          // The pointer can stay still while a scroll or a resize of the host
+          // or window moves the host under it, so re-measure and re-sample at
+          // the last pointer position instead of waiting for the next move.
+          const remeasure = () => {
             rectDirty = true
             scheduleSample()
           }
           const onVisibility = () => {
             if (document.visibilityState !== 'visible') settle()
           }
-          window.addEventListener('scroll', onScroll, {
+          window.addEventListener('scroll', remeasure, {
             capture: true,
             passive: true,
           })
-          window.addEventListener('resize', markRectDirty)
+          window.addEventListener('resize', remeasure)
           document.addEventListener('visibilitychange', onVisibility)
           const resize =
             typeof ResizeObserver === 'function'
-              ? new ResizeObserver(markRectDirty)
+              ? new ResizeObserver(remeasure)
               : null
           resize?.observe(host)
           const intersection =
@@ -234,8 +233,8 @@ export function useGhostInteractiveSurface(
           intersection?.observe(host)
 
           stopWatchingPage = () => {
-            window.removeEventListener('scroll', onScroll, true)
-            window.removeEventListener('resize', markRectDirty)
+            window.removeEventListener('scroll', remeasure, true)
+            window.removeEventListener('resize', remeasure)
             document.removeEventListener('visibilitychange', onVisibility)
             resize?.disconnect()
             intersection?.disconnect()
