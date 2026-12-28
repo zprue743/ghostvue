@@ -18,6 +18,13 @@
       "required": false,
       "description": "Tag name or component rendered for the grid (default `div`).",
       "deprecated": false
+    },
+    {
+      "name": "cellText",
+      "type": "GhostCalendarCellText",
+      "required": false,
+      "description": "Returns the text that a day shows, day number included, when the\n`#cell` slot adds more than the number. The day's name is then the full\ndate, a comma and this text, so what people see is in the name (WCAG\n2.5.3). Without side effects.",
+      "deprecated": false
     }
   ],
   "models": [],
@@ -74,7 +81,7 @@
           "description": "The day matches the calendar's `today`."
         }
       ],
-      "description": "Replaces the content of every day cell; the cell keeps its role, state attributes, and accessible name. Without it, the cell shows `date.day`. Props: `date` is the day (render `date.day` for the number); `accessibleLabel` is the full localized date already used as the cell's `aria-label`, not the visible day; `disabled`, `selected`, `focused`, `today`, and `outsideMonth` report the cell's state, and `state` is its `data-state` value. `formattedDate` is a deprecated alias of `accessibleLabel`."
+      "description": "Replaces the content of every day cell; the cell keeps its role, state attributes, and accessible name (add the text that the content shows with `cellText`). Without it, the cell shows `date.day`. Props: `date` is the day (render `date.day` for the number); `accessibleLabel` is the full localized date that the cell's `aria-label` starts with, not the visible day; `disabled`, `selected`, `focused`, `today`, and `outsideMonth` report the cell's state, and `state` is its `data-state` value. `formattedDate` is a deprecated alias of `accessibleLabel`."
     },
     {
       "name": "default",

@@ -36,6 +36,7 @@ export type {
   SchedulerOutcome,
   SchedulerOverlapPredicate,
   SchedulerRequest,
+  SchedulerResourceId,
   SchedulerSkippedTime,
   SchedulerTypedTime,
 } from './scheduler-model.js'

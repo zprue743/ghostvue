@@ -1,28 +1,30 @@
 import type { SchedulerLayout } from '@ghostvue/core/scheduler'
 import { fromAbsolute } from '@internationalized/date'
-import {
-  computed,
-  shallowRef,
-  watch,
-  type ComputedRef,
-  type ShallowRef,
-} from 'vue'
+import { computed, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
 
 import type {
+  SchedulerCreateContext,
   SchedulerEvent,
   SchedulerInterval,
+  SchedulerResource,
   SchedulerView,
 } from './ghost-scheduler'
 import {
   startPointerDragSession,
   type PointerDragSession,
 } from './pointer-drag-session'
-import { measureGridZone, measureHourSize } from './scheduler-measure'
+import { instantOnAxis, type SchedulerDayAxis } from './scheduler-days'
+import {
+  columnAt,
+  measureColumns,
+  measureGridZone,
+  measureHourSize,
+} from './scheduler-measure'
 import { drawnSpan } from './scheduler-model'
 import { followScreenShift, type ScreenShift } from './screen-shift'
 
 /*
- * Drawing a time span on GhostScheduler's empty timeline (docs/components/
+ * Drawing a time span on GhostScheduler's empty grid (docs/components/
  * scheduler-spec.md, "Drawing a new event"). It turns a pointer gesture into
  * two instants, hands them to the application's `startCreate` and forgets
  * them: there is no request, no outcome and no announcement. The listeners,
@@ -30,7 +32,8 @@ import { followScreenShift, type ScreenShift } from './screen-shift'
  * `pointer-drag-session.ts`, as for a dragged event.
  *
  * Both ends are kept as instants. The first one is read from the axis when
- * the gesture activates, so scrolling later cannot move it.
+ * the gesture activates, so scrolling later cannot move it. With columns the
+ * span stays in the column of the press.
  */
 
 const HOUR_MS = 3_600_000
@@ -41,11 +44,19 @@ const PRESSABLE =
 
 export interface SchedulerDrawOptions {
   layout: ComputedRef<SchedulerLayout<SchedulerEvent>>
+  /** The shared axis of the day columns; not set in the other views. */
+  days: ComputedRef<SchedulerDayAxis | undefined>
+  /** The columns of the timeline, if it has any, and their IDs in order. */
+  resources: ComputedRef<readonly SchedulerResource[] | undefined>
+  resourceIds: ComputedRef<string>
   timeZone: ComputedRef<string>
-  surface: Readonly<ShallowRef<HTMLElement | null>>
+  surface: Readonly<Ref<HTMLElement | null>>
+  head: Readonly<Ref<HTMLElement | null>>
   view: () => SchedulerView
   snapMinutes: () => number
-  startCreate: () => ((interval: SchedulerInterval) => void) | undefined
+  startCreate: () =>
+    | ((interval: SchedulerInterval, context: SchedulerCreateContext) => void)
+    | undefined
   /** Whether a press may start drawing now; ends a pending press if so. */
   begin: () => boolean
 }
@@ -58,11 +69,13 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
   let session: PointerDragSession | null = null
   let shift: ScreenShift | null = null
   let touch = false
+  /** The column of the press. */
+  let column = 0
 
   const enabled = computed(
     () =>
       options.startCreate() !== undefined &&
-      options.view() === 'timeline' &&
+      options.view() !== 'agenda' &&
       layout.value.validRange,
   )
   const active = computed(() => points.value !== null)
@@ -71,17 +84,27 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
   const basis = computed(() =>
     [
       enabled.value,
+      options.view(),
       layout.value.startMs,
       layout.value.endMs,
       timeZone.value,
+      options.resourceIds.value,
     ].join(),
   )
 
   /* The same object while the span is the same, so a frame renders nothing. */
   const span = computed<ReturnType<typeof drawnSpan>>((previous) => {
     if (!points.value) return undefined
+    const parts = options.days.value?.columns[column]?.parts
     const next = drawnSpan(
-      layout.value,
+      // A span ends with the day of its column.
+      parts
+        ? {
+            ...layout.value,
+            startMs: parts[0]?.startMs ?? 0,
+            endMs: parts[parts.length - 1]?.endMs ?? 0,
+          }
+        : layout.value,
       points.value.fromMs,
       points.value.toMs,
       options.snapMinutes(),
@@ -101,6 +124,12 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
         end: fromAbsolute(span.value.endMs, timeZone.value),
       },
   )
+
+  /** Where the span is: the resource, when columns are resources. */
+  const context = computed<SchedulerCreateContext>(() => {
+    const id = points.value && options.resources.value?.[column]?.id
+    return id == null ? {} : { resourceId: id }
+  })
 
   function cancel(): void {
     session?.dispose()
@@ -135,7 +164,10 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
     const instantAt = (clientY: number) => {
       const axis = surface.querySelector('[data-part="axis"]')
       const top = axis?.getBoundingClientRect().top ?? 0
-      return layout.value.startMs + ((clientY - top) / hourSize) * HOUR_MS
+      const hours = (clientY - top) / hourSize
+      return options.days.value
+        ? instantOnAxis(options.days.value, column, hours * 60)
+        : layout.value.startMs + hours * HOUR_MS
     }
     const follow = (clientY: number) => {
       lastY = clientY
@@ -148,6 +180,18 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
       axis: 'y',
       canActivate: () => {
         hourSize = measureHourSize(surface)
+        const columns = measureColumns(options.head.value, surface)
+        column = columnAt(columns, event.clientX)
+        if (columns.length > 0) {
+          // The hour labels beside the columns belong to none.
+          const sides = columns[column]
+          if (
+            !sides ||
+            event.clientX < sides.left ||
+            event.clientX > sides.right
+          )
+            return false
+        }
         // Nothing to read a time from (a hidden or unstyled timeline).
         return hourSize > 0
       },
@@ -168,10 +212,11 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
         const released = result.type === 'release' && basis.value === pressedOn
         if (released) follow(result.point.clientY)
         const drawn = released ? interval.value : undefined
+        const where = context.value
         // Everything goes before the call: the application may refuse, throw
         // or open its form, and nothing of the gesture is left either way.
         cancel()
-        if (drawn) options.startCreate()?.(drawn)
+        if (drawn) options.startCreate()?.(drawn, where)
       },
     })
   }
@@ -183,5 +228,13 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
 
   watch(basis, cancel)
 
-  return { enabled, active, interval, cancel, onPointerDown, onContextMenu }
+  return {
+    enabled,
+    active,
+    interval,
+    context,
+    cancel,
+    onPointerDown,
+    onContextMenu,
+  }
 }

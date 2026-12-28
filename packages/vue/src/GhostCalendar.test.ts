@@ -8,6 +8,7 @@ import { renderToString } from 'vue/server-renderer'
 
 import {
   ghostCalendarContextKey,
+  type GhostCalendarCellText,
   type GhostCalendarContext,
   type GhostCalendarGridCellSlotProps,
 } from './ghost-calendar'
@@ -235,6 +236,127 @@ describe('GhostCalendar', () => {
     const cell = wrapper.get('[data-ghost-calendar-date="2024-06-15"]')
     expect(cell.text()).toBe('15')
     expect(cell.attributes('aria-label')).toBe('Saturday, June 15, 2024')
+  })
+
+  describe('with the text of a day in its name', () => {
+    const name = (wrapper: ReturnType<typeof mount>, date = '2024-06-15') =>
+      wrapper
+        .get(`[data-ghost-calendar-date="${date}"]`)
+        .attributes('aria-label')
+    const mountGrid = (
+      cellText: GhostCalendarCellText,
+      root: Record<string, unknown> = {},
+    ) =>
+      mountCalendar(
+        () => ({
+          defaultVisibleMonth: JUNE_2024,
+          today: FIXED_TODAY,
+          ...root,
+        }),
+        { default: () => [h(GhostCalendarGrid, { cellText })] },
+      )
+
+    it('adds it after the full date', () => {
+      const wrapper = mountGrid(({ date }) =>
+        date.day === 15 ? '15 Yoga 2 more' : undefined,
+      )
+      expect(name(wrapper)).toBe('Saturday, June 15, 2024, 15 Yoga 2 more')
+      expect(name(wrapper, '2024-06-16')).toBe('Sunday, June 16, 2024')
+      expect(wrapper.html().toLowerCase()).not.toContain('celltext')
+    })
+
+    it('keeps the name of a day without text', () => {
+      const wrapper = mountGrid(() => '')
+      expect(name(wrapper)).toBe('Saturday, June 15, 2024')
+    })
+
+    it('writes the date in the locale of the calendar', () => {
+      const wrapper = mountGrid(() => '15 Yoga', { locale: 'en-GB' })
+      expect(name(wrapper)).toBe('Saturday, 15 June 2024, 15 Yoga')
+    })
+
+    it('gets what the #cell slot gets, where `accessibleLabel` stays the date', () => {
+      const inSlot = new Map<string, GhostCalendarGridCellSlotProps>()
+      const inText = new Map<string, GhostCalendarGridCellSlotProps>()
+      mountCalendar(
+        () => ({
+          defaultValue: new CalendarDate(2024, 6, 15),
+          defaultVisibleMonth: JUNE_2024,
+          today: FIXED_TODAY,
+        }),
+        {
+          default: () => [
+            h(
+              GhostCalendarGrid,
+              {
+                cellText: (cell: GhostCalendarGridCellSlotProps) => {
+                  inText.set(cell.date.toString(), { ...cell })
+                  return 'Yoga'
+                },
+              },
+              {
+                cell: (cell: GhostCalendarGridCellSlotProps) => {
+                  inSlot.set(cell.date.toString(), { ...cell })
+                  return cell.date.day
+                },
+              },
+            ),
+          ],
+        },
+      )
+      expect(inText.size).toBeGreaterThan(28)
+      for (const [date, cell] of inText) {
+        expect(inSlot.get(date), date).toMatchObject(cell)
+      }
+      expect(inText.get('2024-06-15')).toMatchObject({
+        selected: true,
+        accessibleLabel: 'Saturday, June 15, 2024',
+      })
+    })
+
+    it('follows the data that the function reads', async () => {
+      const titles = ref<Record<number, string>>({ 15: 'Yoga' })
+      const wrapper = mountGrid(({ date }) => titles.value[date.day])
+      titles.value = { 16: 'Yoga' }
+      await nextTick()
+      expect(name(wrapper)).toBe('Saturday, June 15, 2024')
+      expect(name(wrapper, '2024-06-16')).toBe('Sunday, June 16, 2024, Yoga')
+    })
+
+    it('works on a cell of a grid that the application writes', () => {
+      const wrapper = mountCalendar(
+        () => ({ defaultVisibleMonth: JUNE_2024, today: FIXED_TODAY }),
+        {
+          default: () => [
+            h('div', { role: 'grid' }, [
+              h(GhostCalendarCell, {
+                date: new CalendarDate(2024, 6, 15),
+                cellText: () => '15 Yoga',
+              }),
+            ]),
+          ],
+        },
+      )
+      expect(name(wrapper)).toBe('Saturday, June 15, 2024, 15 Yoga')
+    })
+
+    it('is in server markup, and a function without text changes nothing there', async () => {
+      const render = (cellText?: GhostCalendarCellText) =>
+        renderToString(
+          createSSRApp({
+            render: () =>
+              h(
+                GhostCalendar,
+                { defaultVisibleMonth: JUNE_2024, today: FIXED_TODAY },
+                { default: () => [h(GhostCalendarGrid, { cellText })] },
+              ),
+          }),
+        )
+      expect(await render(() => '15 Yoga')).toContain(
+        'aria-label="Saturday, June 15, 2024, 15 Yoga"',
+      )
+      expect(await render(() => undefined)).toBe(await render())
+    })
   })
 
   it('supports inclusive range selection', async () => {
