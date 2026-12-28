@@ -3,7 +3,8 @@
 `GhostDiff` shows what changed between two texts. Pass the text before and the
 text after, and it marks the added and removed lines, keeps a few unchanged
 lines around each change, and replaces the rest with a marker. GhostVue compares
-the texts itself, so there is no diff library to install. Import it from
+the texts itself, so there is no diff library to install. If your server already
+knows what changed, [pass its hunks](#hunks) instead. Import it from
 `@ghostvue/themes` for the default styling; the behavior comes from the headless
 component in `@ghostvue/vue`. To show a single text, use
 [`GhostCodeBlock`](./code-block.md).
@@ -163,6 +164,84 @@ Store a thread with its side and line number: `beforeLine` for a removed line,
 shows every line while the file has threads. A diff without changed lines has no
 table, and shows no threads either.
 
+## Show changes from a server {#hunks}
+
+<GhostExample id="diff/server-hunks" />
+
+When a file is large, or your server already knows what changed, pass `hunks`
+instead of `before` and `after`. The page then loads only the lines it shows.
+
+```vue
+<GhostDiff
+  :hunks="change.hunks"
+  :after-line-count="change.newLineCount"
+  title="prices.csv"
+/>
+```
+
+A hunk has the changed lines with a few unchanged lines around them, and the
+number of its first line in each text:
+
+```ts
+interface GhostDiffSourceHunk {
+  beforeStart: number // from 1
+  afterStart: number // from 1
+  lines: { change: 'added' | 'removed' | 'unchanged'; text: string }[]
+}
+```
+
+- **Every given line is shown.** The server decides how many unchanged lines go
+  with a change, and `context-lines` has no effect.
+- **Markers** for skipped lines follow from the line numbers. After the last hunk
+  they need `after-line-count`, the number of lines in the new text. Without it
+  nothing is shown there, and a reader cannot tell whether the file goes on.
+- **A side without lines** has no first line, for example the old side of an
+  insertion without context. Its start is not read, so the numbers that Git and
+  diff libraries write there all work.
+- **The counts** in the header are those of the given lines. If your server cuts
+  off a long diff, say so on the page or in `messages.summary`.
+- **To change the diff, pass a new array.** An empty one means that nothing
+  changed. While the hunks are loading, show your own placeholder.
+- **Line endings** are unknown, so there is no note about them.
+
+[Marked words](#words) and the [`belowLine` slot](#review) work as with two texts,
+and `hunk` has the same values for the same change. The browser cannot build the
+accepted text without the whole file, so send the decisions to your server. A
+[highlighter](#highlight) that sees only a part can color a line wrongly, for
+example inside a long comment; your server can send the tokens by line number.
+
+If the numbers of a hunk do not fit the hunks before it, the lines are still
+shown, without a marker before them, and a development warning names the hunk.
+
+### Make the hunks {#make-hunks}
+
+With the npm package [`diff`](https://www.npmjs.com/package/diff):
+
+```ts
+import { structuredPatch } from 'diff'
+import type { GhostDiffSourceHunk } from '@ghostvue/vue'
+
+const changes = { '+': 'added', '-': 'removed', ' ': 'unchanged' } as const
+
+export function hunksOf(before: string, after: string): GhostDiffSourceHunk[] {
+  const patch = structuredPatch('', '', before, after, '', '', { context: 3 })
+  return patch.hunks.map((hunk) => ({
+    beforeStart: hunk.oldStart,
+    afterStart: hunk.newStart,
+    lines: hunk.lines
+      // "\\ No newline at end of file" is a remark, not a line.
+      .filter((line) => !line.startsWith('\\'))
+      .map((line) => ({
+        change: changes[line.charAt(0) as keyof typeof changes],
+        text: line.slice(1),
+      })),
+  }))
+}
+```
+
+A patch as text needs a parser first. The same package has `parsePatch`, whose
+hunks have this shape too.
+
 ## Compare prose {#prose}
 
 <GhostExample id="diff/prose" />
@@ -189,7 +268,8 @@ what is different.
 Comparing is fast for files of about 10,000 lines, and changing `context-lines`
 or `wrap` does not compare again. Every shown line is a table row, so rendering
 is what costs time: put a diff with more than about 2,000 shown lines, such as a
-new generated file, behind a button. Lock files are a common case.
+new generated file, behind a button. Lock files are a common case. When loading both
+texts is the problem, let the server compare them and [pass the hunks](#hunks).
 
 ## Show counts in a file list {#counts}
 
@@ -291,14 +371,16 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-diff.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                         | Default  | Description                                                                                                                                                         |
-| -------------- | ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `after`        | `string`                     | Required | The new text. An empty string means every line of `before` is removed (a deleted file).                                                                             |
-| `before`       | `string`                     | Required | The old text. An empty string means there was no text, so every line of `after` is added (a new file).                                                              |
-| `contextLines` | `number`                     | `3`      | Unchanged lines kept on each side of a change. A whole number of 0 or more, or `Infinity` to show every line. Any other value warns in development and `3` is used. |
-| `messages`     | `Partial<GhostDiffMessages>` | `"{}"`   | Text overrides, merged over the defaults. Read at render.                                                                                                           |
-| `title`        | `string`                     | —        | Header title, usually a file name. Also part of the table's accessible name, so pass it when a page has more than one diff. Replaces the native `title` attribute.  |
-| `wrap`         | `boolean`                    | `false`  | `false` keeps each line on one row and scrolls sideways. `true` wraps long lines, which suits prose. Spaces and tabs are preserved in both.                         |
+| Prop             | Type                             | Default | Description                                                                                                                                                                                                           |
+| ---------------- | -------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `after`          | `string`                         | —       | The new text. An empty string means every line of `before` is removed (a deleted file). Not used with `hunks`.                                                                                                        |
+| `afterLineCount` | `number`                         | —       | Number of lines in the whole new text. Only used with `hunks`: when lines follow the last hunk, a marker says how many. Without it, nothing is shown there.                                                           |
+| `before`         | `string`                         | —       | The old text. An empty string means there was no text, so every line of `after` is added (a new file). Not used with `hunks`.                                                                                         |
+| `contextLines`   | `number`                         | `3`     | Unchanged lines kept on each side of a change. A whole number of 0 or more, or `Infinity` to show every line. Any other value warns in development and `3` is used.                                                   |
+| `hunks`          | `readonly GhostDiffSourceHunk[]` | —       | Changes that are already computed, in order, in place of `before` and `after`. Every given line is shown, so `contextLines` has no effect. An empty array means that nothing changed. To change it, pass a new array. |
+| `messages`       | `Partial<GhostDiffMessages>`     | `"{}"`  | Text overrides, merged over the defaults. Read at render.                                                                                                                                                             |
+| `title`          | `string`                         | —       | Header title, usually a file name. Also part of the table's accessible name, so pass it when a page has more than one diff. Replaces the native `title` attribute.                                                    |
+| `wrap`           | `boolean`                        | `false` | `false` keeps each line on one row and scrolls sideways. `true` wraps long lines, which suits prose. Spaces and tabs are preserved in both.                                                                           |
 
 | Slot        | Slot props                                                | Description                                                                                                                                                                                                                   |
 | ----------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

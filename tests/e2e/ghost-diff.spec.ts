@@ -25,6 +25,7 @@ const LINE_ENDINGS = 'diff/line-endings' satisfies GhostExampleId
 const WORDS = 'diff/changed-words' satisfies GhostExampleId
 const COMMENTS = 'diff/comments' satisfies GhostExampleId
 const REVIEW = 'diff/review-actions' satisfies GhostExampleId
+const HUNKS = 'diff/server-hunks' satisfies GhostExampleId
 const HEADLESS = 'diff/headless' satisfies GhostExampleId
 
 async function openDiff(
@@ -85,6 +86,33 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     `)
     await expect(diff.locator('[data-part="summary"]')).toHaveText(
       '4 added, 2 removed',
+    )
+  })
+
+  test('hunks from a server show their numbers, the skipped lines and the changed words @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const diff = await openDiff(page, playgroundUrl, HUNKS)
+    const table = diff.getByRole('table', { name: 'Changes in prices.csv' })
+    await expect(table.locator('[data-part="gap"]')).toHaveText([
+      '1203 unchanged lines',
+      '29310 unchanged lines',
+      '17692 unchanged lines',
+    ])
+    await expect(table.locator('[data-change="removed"]')).toMatchAriaSnapshot(`
+      - row:
+        - cell "1205"
+        - cell
+        - cell "Removed"
+        - cell "SKU-1204,Floor lamp,129.00,in stock"
+    `)
+    await expect(
+      table.locator('[data-change="added"] [data-part="after-line"]'),
+    ).toHaveText(['1205', '30518'])
+    await expect(table.locator('mark')).toHaveText(['129', '119'])
+    await expect(diff.locator('[data-part="summary"]')).toHaveText(
+      '2 added, 1 removed',
     )
   })
 

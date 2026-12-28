@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computeLineDiff, toLineDiffRows } from '@ghostvue/core/diff'
 import {
   computed,
   onBeforeUnmount,
@@ -11,15 +10,12 @@ import {
   type CSSProperties,
 } from 'vue'
 
-import { logGhostCode } from './dev-codes'
 import { DIFF_VISIBLE_WIDTH, DiffBelowRow } from './diff-below-row'
-import { findDiffHunks } from './diff-hunks'
 import { useConfigMessages } from './ghost-config-provider'
 import type {
   GhostDiffExposed,
-  GhostDiffLine,
+  GhostDiffInputProps,
   GhostDiffMessages,
-  GhostDiffProps,
   GhostDiffSlots,
 } from './ghost-diff'
 import type { GhostHostAttributes } from './ghost-host-attributes'
@@ -28,12 +24,13 @@ import {
   hasTabbableDescendants,
 } from './has-tabbable-descendants'
 import { measureScrollOverflow } from './measure-scroll-overflow'
+import { useDiffRows } from './use-diff-rows'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
 
 /*
  * Headless diff (docs/components/diff-spec.md): compares two texts line by
- * line and renders the changed lines, their context and a marker for each
- * skipped run in a native table, so screen reader table commands reach a
+ * line, or takes changes that are already computed, and renders the changed
+ * lines, their context and a marker for each skipped run in a native table, so screen reader table commands reach a
  * line's number, change and text (D5).
  *
  * The header and message texts sit in a `bdi`. A file name such as
@@ -43,25 +40,27 @@ import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
  */
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(
-  defineProps<
-    GhostDiffProps & /* @vue-ignore */ GhostHostAttributes<'div', 'title'>
-  >(),
-  {
-    title: undefined,
-    contextLines: 3,
-    wrap: false,
-    messages: () => ({}),
-  },
-)
+// Destructured, not `withDefaults`: that writes a `props` option beside the
+// type, and TypeScript cannot infer one option from the two kinds of props.
+const {
+  before,
+  after,
+  hunks,
+  afterLineCount,
+  title,
+  contextLines = 3,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- the manifest records it
+  wrap = false,
+  messages = {},
+} = defineProps<
+  GhostDiffInputProps & /* @vue-ignore */ GhostHostAttributes<'div', 'title'>
+>()
 
-const configMessages = useConfigMessages('diff', () => props.messages)
+const configMessages = useConfigMessages('diff', () => messages)
 
 const slots = defineSlots<GhostDiffSlots>()
 
 const attrs = useAttrs()
-
-const DEFAULT_CONTEXT_LINES = 3
 
 const defaultMessages: GhostDiffMessages = {
   label: (title) => (title ? `Changes in ${title}` : 'Changes'),
@@ -86,42 +85,20 @@ const text = computed((): GhostDiffMessages => ({
   ...defaultMessages,
   ...configMessages.value,
 }))
-const label = computed(() => text.value.label(props.title))
+const label = computed(() => text.value.label(title))
 
-function isValidContext(value: number): boolean {
-  return value === Infinity || (Number.isInteger(value) && value >= 0)
-}
-
-if (process.env.NODE_ENV !== 'production') {
-  watch(
-    () => props.contextLines,
-    (value) => {
-      if (!isValidContext(value)) {
-        logGhostCode('GHOST136', { value: String(value) })
-      }
-    },
-    { immediate: true },
-  )
-}
-
-// Two computeds, so changing contextLines does not compare the texts again.
-const diff = computed(() => computeLineDiff(props.before, props.after))
-const hunks = computed(() => findDiffHunks(diff.value.lines))
-const rows = computed(() =>
-  toLineDiffRows(
-    diff.value.lines,
-    isValidContext(props.contextLines)
-      ? props.contextLines
-      : DEFAULT_CONTEXT_LINES,
-  ),
+const { diff, rows } = useDiffRows(
+  () => ({ before, after, hunks, afterLineCount }),
+  () => contextLines,
 )
 const hasChanges = computed(() => diff.value.added + diff.value.removed > 0)
 
-const SIGNS: Record<GhostDiffLine['change'], string> = {
-  added: '+',
-  removed: '-',
-  unchanged: '',
-}
+const HEADERS = [
+  'beforeLineHeader',
+  'afterLineHeader',
+  'changeHeader',
+  'contentHeader',
+] as const
 
 // Contains the visually hidden texts, which are absolutely positioned, and
 // scrolls on its own so a long line never widens the page without a theme.
@@ -151,7 +128,7 @@ const tableStyle = (): CSSProperties =>
 const textStyle = computed((): CSSProperties => ({
   '-webkit-user-select': 'text',
   userSelect: 'text',
-  ...(props.wrap
+  ...(wrap
     ? { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }
     : { whiteSpace: 'pre' }),
 }))
@@ -241,7 +218,7 @@ const rootBindings = computed(() => ({
   ...attrs,
   class: ['ghost-diff', attrs.class],
   'data-part': 'root',
-  'data-wrap': props.wrap ? '' : undefined,
+  'data-wrap': wrap ? '' : undefined,
 }))
 
 const viewportBindings = computed(() => ({
@@ -298,21 +275,8 @@ defineExpose<GhostDiffExposed>({
       >
         <thead>
           <tr>
-            <th scope="col">
-              <span :style="visuallyHiddenStyle">{{
-                text.beforeLineHeader
-              }}</span>
-            </th>
-            <th scope="col">
-              <span :style="visuallyHiddenStyle">{{
-                text.afterLineHeader
-              }}</span>
-            </th>
-            <th scope="col">
-              <span :style="visuallyHiddenStyle">{{ text.changeHeader }}</span>
-            </th>
-            <th scope="col">
-              <span :style="visuallyHiddenStyle">{{ text.contentHeader }}</span>
+            <th v-for="header in HEADERS" :key="header" scope="col">
+              <span :style="visuallyHiddenStyle">{{ text[header] }}</span>
             </th>
           </tr>
         </thead>
@@ -328,7 +292,9 @@ defineExpose<GhostDiffExposed>({
               <td data-part="after-line">{{ row.line.afterLine }}</td>
               <td data-part="change">
                 <template v-if="row.line.change !== 'unchanged'"
-                  ><span aria-hidden="true">{{ SIGNS[row.line.change] }}</span
+                  ><span aria-hidden="true">{{
+                    row.line.change === 'added' ? '+' : '-'
+                  }}</span
                   ><span :style="visuallyHiddenStyle">{{
                     text[row.line.change]
                   }}</span></template
@@ -345,7 +311,7 @@ defineExpose<GhostDiffExposed>({
               <slot
                 name="belowLine"
                 :line="row.line"
-                :hunk="hunks.get(row.line)"
+                :hunk="diff.hunks.get(row.line)"
               />
             </DiffBelowRow>
           </template>

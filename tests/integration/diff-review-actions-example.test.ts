@@ -8,7 +8,7 @@ import ReviewActions, {
   type HunkDecision,
 } from '../../examples/diff/review-actions.vue'
 import { computeLineDiff } from '../../packages/core/src/diff'
-import { findDiffHunks } from '../../packages/vue/src/diff-hunks'
+import { readDiffHunks } from '../../packages/vue/src/diff-hunks'
 
 /*
  * diff/review-actions: the text a review gives, from the function the example
@@ -21,12 +21,12 @@ function decide(
   after: string,
   accept: 'all' | readonly number[],
 ): HunkDecision[] {
-  return [...findDiffHunks(computeLineDiff(before, after).lines).values()].map(
-    (hunk) => ({
-      hunk,
-      accepted: accept === 'all' || accept.includes(hunk.index),
-    }),
-  )
+  const { lines } = computeLineDiff(before, after)
+  const { hunks } = readDiffHunks([{ beforeStart: 1, afterStart: 1, lines }])
+  return [...hunks.values()].map((hunk) => ({
+    hunk,
+    accepted: accept === 'all' || accept.includes(hunk.index),
+  }))
 }
 
 const review = (

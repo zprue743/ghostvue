@@ -1618,6 +1618,30 @@ GhostCodeLines startLine is {value}, which is not a whole number of 0 or more, s
 
 Related: [./components/code-block.md#line-numbers](./components/code-block.md#line-numbers)
 
+## GHOST267
+
+**Warning:** GhostDiff with both texts and hunks
+
+GhostDiff got hunks together with before or after, so it shows the hunks. Pass either the two texts or hunks.
+
+Related: [./components/diff.md#hunks](./components/diff.md#hunks)
+
+## GHOST268
+
+**Warning:** Invalid GhostDiff hunks
+
+GhostDiff hunks[{index}] does not fit the hunks before it: it is out of order, overlaps, starts below 1, or skips a different number of lines on each side. Its lines are shown without a marker before them. Check beforeStart and afterStart.
+
+Related: [./components/diff.md#hunks](./components/diff.md#hunks)
+
+## GHOST269
+
+**Warning:** GhostDiff without an input
+
+GhostDiff needs before and after, or hunks. A missing text counts as empty, so this looks like a new, deleted or unchanged file. Render a placeholder until the data has loaded.
+
+Related: [./components/diff.md#themed-use](./components/diff.md#themed-use)
+
 <!-- Reserved range GHOST270–GHOST270: GhostInteractiveSurface -->
 
 ## GHOST270

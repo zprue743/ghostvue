@@ -6,8 +6,11 @@ import {
   GhostDiffWords,
   type GhostDiffExposed,
   type GhostDiffHunk,
+  type GhostDiffHunksProps,
   type GhostDiffLine,
   type GhostDiffProps,
+  type GhostDiffSourceHunk,
+  type GhostDiffSourceLine,
   type GhostDiffWordsProps,
 } from '../src'
 
@@ -49,6 +52,18 @@ const rejected = {
   },
 } satisfies GhostDiffProps
 
+const sourceLine: GhostDiffSourceLine = { change: 'added', text: 'a' }
+const hunks: readonly GhostDiffSourceHunk[] = Object.freeze([
+  { beforeStart: 0, afterStart: 1, lines: [sourceLine] },
+])
+const hunksProps: GhostDiffHunksProps = { hunks, title: 'a.ts', wrap: true }
+
+// An app's own props may still extend the props with two texts.
+interface ReviewProps extends GhostDiffProps {
+  reviewer: string
+}
+const review: ReviewProps = { before: 'a', after: 'b', reviewer: 'octocat' }
+
 markUsed([count, rejected, words])
 </script>
 
@@ -76,6 +91,20 @@ markUsed([count, rejected, words])
   <!-- @vue-expect-error line is required. -->
   <GhostDiffWords />
 
+  <GhostDiff :hunks="hunks" :after-line-count="9" title="a.ts">
+    <template #belowLine="{ hunk }">{{ linesOf(hunk) }}</template>
+  </GhostDiff>
+  <GhostDiff v-bind="hunksProps" />
+  <GhostDiff :before="review.before" :after="review.after" />
+
   <!-- @vue-expect-error after is required. -->
   <GhostDiff before="a" />
+  <!-- @vue-expect-error before is required. -->
+  <GhostDiff after="b" title="a.ts" />
+  <!-- @vue-expect-error Either both texts or hunks are required. -->
+  <GhostDiff title="a.ts" />
+  <!-- @vue-expect-error Both texts and hunks. -->
+  <GhostDiff before="a" after="b" :hunks="hunks" />
+  <!-- @vue-expect-error afterLineCount belongs to hunks. -->
+  <GhostDiff before="a" after="b" :after-line-count="9" />
 </template>

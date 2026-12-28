@@ -1410,6 +1410,27 @@ export const ghostCodes = {
       'GhostCodeLines startLine is {value}, which is not a whole number of 0 or more, so the lines count from 1.',
     relatedDocs: './components/code-block.md#line-numbers',
   },
+  GHOST267: {
+    level: 'warn',
+    title: 'GhostDiff with both texts and hunks',
+    message:
+      'GhostDiff got hunks together with before or after, so it shows the hunks. Pass either the two texts or hunks.',
+    relatedDocs: './components/diff.md#hunks',
+  },
+  GHOST268: {
+    level: 'warn',
+    title: 'Invalid GhostDiff hunks',
+    message:
+      'GhostDiff hunks[{index}] does not fit the hunks before it: it is out of order, overlaps, starts below 1, or skips a different number of lines on each side. Its lines are shown without a marker before them. Check beforeStart and afterStart.',
+    relatedDocs: './components/diff.md#hunks',
+  },
+  GHOST269: {
+    level: 'warn',
+    title: 'GhostDiff without an input',
+    message:
+      'GhostDiff needs before and after, or hunks. A missing text counts as empty, so this looks like a new, deleted or unchanged file. Render a placeholder until the data has loaded.',
+    relatedDocs: './components/diff.md#themed-use',
+  },
   // Reserved range GHOST270–GHOST270: GhostInteractiveSurface
   GHOST270: {
     level: 'warn',
