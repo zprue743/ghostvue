@@ -1,7 +1,12 @@
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import { AxeBuilder, expectNoAxeViolations, playgroundTest } from '../support'
+import {
+  AxeBuilder,
+  expectNoAxeViolations,
+  playgroundTest,
+  waitForAnimationsToSettle,
+} from '../support'
 
 const tag = '@component:GhostBreadcrumb'
 
@@ -126,6 +131,9 @@ playgroundTest.describe('GhostBreadcrumb in little space', { tag }, () => {
       await page.getByRole('switch', { name: 'Narrow panel' }).click()
       await page.getByRole('button', { name: 'Show parent folders' }).click()
       await expect(page.getByRole('link', { name: 'Contracts' })).toBeVisible()
+      // A link counts as visible while the popover still fades in, and axe
+      // would measure its color blended toward the surface.
+      await waitForAnimationsToSettle(page, '.ghost-popover-content')
       await expectNoAxeViolations(page)
     },
   )
