@@ -2,5 +2,8 @@
   "limits": {
     "@ghostvue/themes/recipes/gantt.css": 4300,
     "@ghostvue/vue:GhostGantt": 47800
+  },
+  "sharedGrowth": {
+    "@ghostvue/vue": 1690
   }
 }
