@@ -383,7 +383,7 @@
       },
       {
         "name": "timeline",
-        "description": "The aria-hidden timeline cell of the header and of each row. It has no per-day elements; draw the day grid as a background."
+        "description": "The aria-hidden timeline cell of the header and of each row. It has no per-day elements; draw the day grid as a background. In the row of an editable task without dates, dragging in it draws the first dates, in the day and week scales."
       },
       {
         "name": "bar",

@@ -660,6 +660,14 @@
       cursor: grab;
     }
 
+    /* An empty row in which the first dates can be drawn. */
+    &:where([data-time-scale='day'], [data-time-scale='week'])
+      :where(
+        [data-kind='unscheduled'][data-editable] > [data-part='timeline']
+      ) {
+      cursor: crosshair;
+    }
+
     /*
      * A day is 2 to 4 pixels wide here: bars cannot be dragged, and a short
      * one keeps its true start and a visible width.

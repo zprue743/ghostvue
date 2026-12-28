@@ -376,16 +376,37 @@ export function gestureTargets(
  * since activation; it is negated in RTL before rounding, so a half day
  * rounds the same way in both directions. Returns `0` (never `-0`) for an
  * unmeasurable day width.
+ *
+ * With `pressed`, the place of the press in day columns from `range.start`, the
+ * offset is to the day under the pointer, however far into its own day the
+ * press was.
  */
 export function snapDayOffset(
   deltaPixels: number,
   dayWidth: number,
   dir: 'ltr' | 'rtl',
+  pressed?: number,
 ): number {
   if (!(dayWidth > 0) || !Number.isFinite(deltaPixels)) return 0
   const logical = dir === 'rtl' ? -deltaPixels : deltaPixels
+  if (pressed !== undefined) {
+    return Math.floor(pressed + logical / dayWidth) - Math.floor(pressed)
+  }
   const days = Math.round(logical / dayWidth)
   return days === 0 ? 0 : days
+}
+
+/**
+ * First dates drawn for a task that has none: from the day of the press to the
+ * day `offset` days from it, in either direction, inside `range`.
+ */
+export function drawnDates(
+  from: CalendarDate,
+  offset: number,
+  range: GanttRange,
+): GanttSpan {
+  const to = clampDate(from.add({ days: offset }), range.start, range.finish)
+  return { kind: 'span', start: earlier(from, to), finish: later(from, to) }
 }
 
 /**

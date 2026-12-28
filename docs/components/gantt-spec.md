@@ -2172,8 +2172,9 @@ others for this component. None is recorded.
 > [PR #1323](https://github.com/zprue743/ghostvue/pull/1323), with decisions D14 to D19.
 > Each addition ships as its own change. **Implemented:** the
 > [functions](#gantt-additions-0-10-functions) with the examples for cascades, the critical path and resources
-> ([PR #1349](https://github.com/zprue743/ghostvue/pull/1349)), and the [columns](#gantt-additions-0-10-columns)
-> ([PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM)). **Not implemented yet:** the others.
+> ([PR #1349](https://github.com/zprue743/ghostvue/pull/1349)), the [columns](#gantt-additions-0-10-columns)
+> ([PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM)), and [drawing dates](#gantt-additions-0-10-unscheduled)
+> for a task without any ([PR #PRNUM2](https://github.com/zprue743/ghostvue/pull/PRNUM2)). **Not implemented yet:** the others.
 > Until then, the text above describes the component. Where this section differs from the
 > [non-goals](#non-goals), [D8 or D9](#gantt-decisions) or the
 > [0.9.0 answers](#gantt-additions-answers), this section applies.
@@ -2291,6 +2292,9 @@ In `@ghostvue/core/gantt`, without Vue: the three
 - **Cancellation** leaves the task without dates. A change to its dates or its removal follows the
   [rules for a move](#gantt-gestures).
 - **Keyboard:** **Edit dates**, as today.
+- **Details added with the build.** A touch hold that is released where it began gives that one day.
+  A cancellation is announced as that of a move ("Move canceled."), so there is no new message. The empty cell gets
+  the inline `touch-action` and `user-select` that an editable bar has.
 
 ### Columns {#gantt-additions-0-10-columns}
 

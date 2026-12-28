@@ -706,6 +706,12 @@ defineExpose<GanttExposed>({
             v-if="gantt.hasTimeline.value"
             aria-hidden="true"
             data-part="timeline"
+            :style="
+              gantt.canDraw(entry.task)
+                ? gantt.getGestureStyle(entry.task)
+                : undefined
+            "
+            v-on="gantt.canDraw(entry.task) ? gestureListeners(entry.task) : {}"
           >
             <template
               v-for="baseline in [gantt.getBaselineBar(entry.task)]"

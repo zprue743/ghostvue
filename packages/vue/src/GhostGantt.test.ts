@@ -1953,6 +1953,166 @@ describe('GhostGantt gestures', () => {
     ])
   })
 
+  describe('drawing the dates of a task without any', () => {
+    /* `startDrag` presses 100 px into the timeline: in June 4. */
+    const drawn = (start: number, finish: number) => ({
+      taskId: 'docs',
+      intent: 'schedule',
+      proposed: { kind: 'span', start: june(start), finish: june(finish) },
+    })
+    const timeline = (title = 'Docs') => timelineElement(title, 'timeline')
+    const docsBar = () =>
+      row('Docs').querySelector<HTMLElement>('[data-part="bar"]')
+
+    it('previews the span and emits the request of Edit dates on release', async () => {
+      const harness = mountForGestures()
+      const pointerId = await startDrag(timeline(), 2)
+      expect(document.activeElement).toBe(row('Docs'))
+      expect(docsBar()?.dataset['state']).toBe('previewing')
+      expect(docsBar()?.style.getPropertyValue('--ghost-gantt-offset')).toBe(
+        '3',
+      )
+      expect(docsBar()?.style.getPropertyValue('--ghost-gantt-days')).toBe('3')
+      expect(datesText('Docs')).toBe('June 4 to June 6, 3 days')
+      await release(pointerId, 2)
+      // Without an answer from the app the task still has no dates.
+      expect(docsBar()).toBeNull()
+      expect(datesText('Docs')).toBe('Not scheduled')
+      expect(harness.requests).toEqual([drawn(4, 6)])
+      expect(harness.focusAtEmit).toEqual([row('Docs')])
+
+      await openEditor('Docs')
+      await typeDate('Start', '2027-06-04')
+      await typeDate('Finish', '2027-06-06')
+      button('Save').click()
+      await flushPromises()
+      expect(harness.requests[1]).toEqual(harness.requests[0])
+    })
+
+    it.each([
+      ['backward', -2, 'ltr', drawn(2, 4)],
+      ['past the start of the range', -9, 'ltr', drawn(1, 4)],
+      ['past the end of the range', 60, 'ltr', drawn(4, 30)],
+      // 100 px from the left is 740 px from the right: June 27.
+      ['in RTL', 2, 'rtl', drawn(25, 27)],
+    ] as const)(
+      'draws %s with the start before the finish',
+      async (_name, days, dir, request) => {
+        const harness = mountForGestures({ dir })
+        const pointerId = await startDrag(timeline(), days)
+        await release(pointerId, days)
+        expect(harness.requests).toEqual([request])
+      },
+    )
+
+    it('draws one day when the pointer stays in the day of the press', async () => {
+      const harness = mountForGestures()
+      const pointerId = await startDrag(timeline(), 0.3)
+      expect(datesText('Docs')).toBe('June 4, 1 day')
+      await release(pointerId, 0.3)
+      expect(harness.requests).toEqual([drawn(4, 4)])
+    })
+
+    it('does nothing on a click', async () => {
+      const harness = mountForGestures()
+      pointer('pointerdown', timeline(), { pointerId: 90, clientX: 100 })
+      pointer('pointermove', window, { pointerId: 90, clientX: 103 })
+      pointer('pointerup', window, { pointerId: 90, clientX: 103 })
+      await flushPromises()
+      expect(harness.requests).toEqual([])
+      expect(docsBar()).toBeNull()
+    })
+
+    it.each([
+      ['a read-only task', { ...DOCS, editable: false }, 'day'],
+      ['a scale with narrow days', DOCS, 'month'],
+      ['a task with dates', { ...DOCS, schedule: span(20, 21) }, 'day'],
+    ] as const)(
+      'has nothing to draw on for %s',
+      async (_name, docs, timeScale) => {
+        const harness = mountForGestures({
+          tasks: [...TASKS.slice(0, -1), docs],
+          timeScale,
+        })
+        expect(timeline().hasAttribute('style')).toBe(false)
+        const pointerId = await startDrag(timeline(), 2)
+        await release(pointerId, 2)
+        expect(harness.requests).toEqual([])
+      },
+    )
+
+    it('is drawn in the week scale, and only an empty row blocks scrolling', async () => {
+      const harness = mountForGestures({ timeScale: 'week' })
+      expect(timeline().style.userSelect).toBe('none')
+      expect(timeline('Design').hasAttribute('style')).toBe(false)
+      const pointerId = await startDrag(timeline(), 1)
+      await release(pointerId, 1)
+      expect(harness.requests).toEqual([drawn(4, 5)])
+    })
+
+    it('leaves the task without dates on Escape', async () => {
+      const harness = mountForGestures()
+      const pointerId = await startDrag(timeline(), 2)
+      await press(row('Docs'), 'Escape')
+      expect(docsBar()).toBeNull()
+      expect(datesText('Docs')).toBe('Not scheduled')
+      await release(pointerId, 2)
+      expect(harness.requests).toEqual([])
+      expect(status()).toBe('')
+    })
+
+    it('cancels like a move when the task gets dates or is removed', async () => {
+      const harness = mountForGestures()
+      let pointerId = await startDrag(timeline(), 2)
+      harness.tasks.value = [
+        ...TASKS.slice(0, -1),
+        { ...DOCS, schedule: span(20, 21) },
+      ]
+      await flushPromises()
+      expect(status()).toBe(
+        'Docs changed to June 20 to June 21. Move canceled.',
+      )
+      expect(docsBar()?.hasAttribute('data-state')).toBe(false)
+      await release(pointerId, 2)
+
+      harness.tasks.value = TASKS
+      await flushPromises()
+      pointerId = await startDrag(timeline(), 2)
+      harness.tasks.value = TASKS.slice(0, -1)
+      await flushPromises()
+      expect(status()).toBe('Docs is no longer shown.')
+      await release(pointerId, 2)
+      expect(harness.requests).toEqual([])
+    })
+
+    it('draws after a touch hold, and not on a swipe', async () => {
+      const harness = mountForGestures()
+      vi.useFakeTimers()
+      try {
+        const touch = { pointerId: 95, pointerType: 'touch' }
+        pointer('pointerdown', timeline(), { ...touch, clientX: 100 })
+        pointer('pointermove', window, { ...touch, clientX: 100, clientY: 20 })
+        vi.advanceTimersByTime(600)
+        expect(docsBar()).toBeNull()
+
+        touch.pointerId = 96
+        const down = pointer('pointerdown', timeline(), {
+          ...touch,
+          clientX: 100,
+        })
+        expect(down.defaultPrevented).toBe(false)
+        vi.advanceTimersByTime(500)
+        await nextTick()
+        expect(datesText('Docs')).toBe('June 4, 1 day')
+        pointer('pointerup', window, { ...touch, clientX: 100 + DAY })
+      } finally {
+        vi.useRealTimers()
+      }
+      await flushPromises()
+      expect(harness.requests).toEqual([drawn(4, 5)])
+    })
+  })
+
   it('removes its listeners when the chart unmounts mid-gesture', async () => {
     const harness = mountForGestures()
     const removed = vi.spyOn(window, 'removeEventListener')
