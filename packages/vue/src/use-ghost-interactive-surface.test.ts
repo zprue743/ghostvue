@@ -237,6 +237,66 @@ describe('useGhostInteractiveSurface', () => {
     expect(element.style.getPropertyValue('--ghost-pointer-y')).toBe('55px')
   })
 
+  it('keeps the sample under a still pointer when the host resizes', async () => {
+    stubPointerMedia({})
+    const resized: ResizeObserverCallback[] = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          resized.push(callback)
+        }
+        observe(): void {
+          return undefined
+        }
+        disconnect(): void {
+          return undefined
+        }
+      },
+    )
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      frames.push(callback),
+    )
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    const host = ref<HTMLElement | null>(null)
+    let rootProps!: ReturnType<typeof useGhostInteractiveSurface>['rootProps']
+    const wrapper = mountSurface(
+      () => {
+        ;({ rootProps } = useGhostInteractiveSurface(host))
+      },
+      () => h('div', { ref: host, ...rootProps.value }, 'Card'),
+    )
+    await nextTick()
+    const element = wrapper.get('div').element
+    let left = 0
+    let width = 200
+    element.getBoundingClientRect = () => new DOMRect(left, 0, width, 100)
+
+    element.dispatchEvent(
+      new PointerEvent('pointerenter', { clientX: 150, clientY: 50 }),
+    )
+    expect(element.style.getPropertyValue('--ghost-pointer-x')).toBe('150px')
+
+    // The left edge moves under the pointer and the box narrows.
+    left = 40
+    width = 160
+    resized[0]?.([], {} as ResizeObserver)
+    expect(frames).toHaveLength(1)
+    frames[0]?.(0)
+    expect(element.style.getPropertyValue('--ghost-pointer-x')).toBe('110px')
+    expect(element.style.getPropertyValue('--ghost-pointer-nx')).toBe(
+      String(110 / 160 - 0.5),
+    )
+
+    // A window resize re-samples the same way.
+    left = 20
+    window.dispatchEvent(new Event('resize'))
+    expect(frames).toHaveLength(2)
+    frames[1]?.(0)
+    expect(element.style.getPropertyValue('--ghost-pointer-x')).toBe('130px')
+  })
+
   it('turns off when reduced motion starts during tracking', async () => {
     const { reduced } = stubPointerMedia({})
     const onWindow = countListeners(window)

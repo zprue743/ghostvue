@@ -42,6 +42,54 @@ async function paintedColor(page: Page, target: Locator): Promise<string> {
   )
 }
 
+/** Distance in CSS pixels from `host`'s pointer variables to a local point. */
+async function pointerDistance(
+  host: Locator,
+  local: { x: number; y: number },
+): Promise<number> {
+  return host.evaluate((node, target) => {
+    const style = getComputedStyle(node)
+    const read = (name: string) =>
+      Number.parseFloat(style.getPropertyValue(name))
+    return Math.hypot(
+      read('--ghost-pointer-x') - target.x,
+      read('--ghost-pointer-y') - target.y,
+    )
+  }, local)
+}
+
+/** The unitless `--ghost-pointer-nx` and `-ny` of `host`. */
+async function offsetsOf(host: Locator): Promise<{ nx: string; ny: string }> {
+  return host.evaluate((node) => {
+    const style = getComputedStyle(node)
+    return {
+      nx: style.getPropertyValue('--ghost-pointer-nx').trim(),
+      ny: style.getPropertyValue('--ghost-pointer-ny').trim(),
+    }
+  })
+}
+
+/**
+ * Distance in CSS pixels from the center of the X-Ray lens to a viewport
+ * point. The lens is not transformed with the face, so its center is the
+ * host's box plus the pointer variables.
+ */
+async function lensDistance(
+  host: Locator,
+  point: { x: number; y: number },
+): Promise<number> {
+  return host.evaluate((node, target) => {
+    const box = node.getBoundingClientRect()
+    const style = getComputedStyle(node)
+    const read = (name: string) =>
+      Number.parseFloat(style.getPropertyValue(name))
+    return Math.hypot(
+      box.left + read('--ghost-pointer-x') - target.x,
+      box.top + read('--ghost-pointer-y') - target.y,
+    )
+  }, point)
+}
+
 /** Every color in a PNG screenshot, as `#rrggbb`. */
 async function colorsIn(page: Page, screenshot: Buffer): Promise<string[]> {
   return page.evaluate(
@@ -203,6 +251,112 @@ test.describe('ambient interactivity', { tag }, () => {
       await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'reduce' })
       await expect(host).toHaveAttribute('data-state', 'off')
       await expect(host.locator('[data-part="edge"]')).toBeHidden()
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('a surface inside another surface tracks on its own and both settle', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      const outer = page.getByTestId('ambient-nested-outer')
+      const inner = page.getByTestId('ambient-nested-inner')
+      await outer.scrollIntoViewIfNeeded()
+      await expect(outer).toHaveAttribute('data-state', 'idle')
+      await expect(inner).toHaveAttribute('data-state', 'idle')
+      const outerBox = await outer.boundingBox()
+      const innerBox = await inner.boundingBox()
+      if (!outerBox || !innerBox) throw new Error('nested surfaces have no box')
+
+      // Outer only: the inner surface stays at rest.
+      await page.mouse.move(outerBox.x + 12, outerBox.y + 12)
+      await expect(outer).toHaveAttribute('data-state', 'tracking')
+      await expect(inner).toHaveAttribute('data-state', 'idle')
+
+      // Into the inner surface: both react, each in its own coordinates.
+      const point = { x: innerBox.x + 40, y: innerBox.y + 30 }
+      await page.mouse.move(point.x, point.y, { steps: 4 })
+      await expect(inner).toHaveAttribute('data-state', 'tracking')
+      await expect(outer).toHaveAttribute('data-state', 'tracking')
+      await expect
+        .poll(() => pointerDistance(inner, { x: 40, y: 30 }))
+        .toBeLessThanOrEqual(1)
+      await expect
+        .poll(() =>
+          pointerDistance(outer, {
+            x: point.x - outerBox.x,
+            y: point.y - outerBox.y,
+          }),
+        )
+        .toBeLessThanOrEqual(1)
+      await expect(inner.locator('[data-part="lens"]')).toHaveCSS(
+        'opacity',
+        '1',
+      )
+
+      // The inner action still works while both track.
+      await inner.getByRole('button').click()
+      await expect(
+        page.getByTestId('ambient-stage').getByRole('status'),
+      ).toHaveText('Selected nested')
+
+      // Back out to the outer surface: only the inner one settles.
+      await page.mouse.move(outerBox.x + 12, outerBox.y + 12, { steps: 4 })
+      await expect(inner).toHaveAttribute('data-state', 'idle')
+      await expect(outer).toHaveAttribute('data-state', 'tracking')
+      await expect(inner.locator('[data-part="lens"]')).toHaveCSS(
+        'opacity',
+        '0',
+      )
+      expect(await offsetsOf(inner)).toEqual({ nx: '0', ny: '0' })
+
+      // Off the page section: both settle.
+      await page.mouse.move(outerBox.x - 8, outerBox.y - 8)
+      await expect(outer).toHaveAttribute('data-state', 'idle')
+      await expect(inner).toHaveAttribute('data-state', 'idle')
+      expect(await offsetsOf(outer)).toEqual({ nx: '0', ny: '0' })
+      await expectNoAxeViolations(page, {
+        include: '[data-testid="ambient-nested-outer"]',
+      })
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('the X-Ray lens stays under a still pointer when the surface resizes', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      const host = page.getByTestId('x-ray')
+      await host.scrollIntoViewIfNeeded()
+      const box = await host.boundingBox()
+      if (!box) throw new Error('x-ray has no box')
+      const point = { x: box.x + box.width - 60, y: box.y + 50 }
+      await page.mouse.move(point.x, point.y)
+      await expect(host).toHaveAttribute('data-state', 'tracking')
+      await expect.poll(() => lensDistance(host, point)).toBeLessThanOrEqual(1)
+
+      // The left edge moves under the pointer and the box narrows, the way a
+      // sibling or a container query can resize the surface.
+      await host.evaluate((node) => {
+        node.style.marginInlineStart = '40px'
+      })
+      const resized = await host.boundingBox()
+      expect(resized?.x).toBeCloseTo(box.x + 40, 0)
+      expect(resized?.width).toBeCloseTo(box.width - 40, 0)
+      await expect(host).toHaveAttribute('data-state', 'tracking')
+      await expect.poll(() => lensDistance(host, point)).toBeLessThanOrEqual(1)
+
+      // Moving afterwards measures the new box, not the cached one.
+      const next = { x: point.x - 30, y: point.y + 20 }
+      await page.mouse.move(next.x, next.y)
+      await expect.poll(() => lensDistance(host, next)).toBeLessThanOrEqual(1)
+      await expect(host.locator('[data-part="lens"]')).toHaveCSS('opacity', '1')
     } finally {
       await playground.close()
     }

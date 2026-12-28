@@ -115,6 +115,26 @@ const flagships = ['calm', 'vibrant', 'mono'] as const
       <p role="status">
         {{ selected ? 'Selected ' + selected : 'Choose a surface' }}
       </p>
+      <h3>A surface inside another surface</h3>
+      <GhostInteractiveSurface
+        as="section"
+        class="host nested-outer"
+        data-elevation="1"
+        data-testid="ambient-nested-outer"
+      >
+        <p>Each surface tracks the pointer on its own.</p>
+        <GhostInteractiveSurface
+          :effects="['x-ray', 'spotlight']"
+          class="host specimen nested-inner"
+          data-elevation="2"
+          data-testid="ambient-nested-inner"
+        >
+          <strong>Inner</strong>
+          <button type="button" @click="selected = 'nested'">
+            Select nested
+          </button>
+        </GhostInteractiveSurface>
+      </GhostInteractiveSurface>
       <h3>Playground experiments</h3>
       <div class="demo-grid">
         <SurfaceExperiment effect="gravity" :intensity="intensity" />
@@ -205,6 +225,16 @@ const flagships = ['calm', 'vibrant', 'mono'] as const
   justify-items: start;
   min-block-size: 12rem;
   padding: var(--ghost-space-inset-md);
+}
+
+:deep(.nested-outer) {
+  display: grid;
+  gap: var(--ghost-space-stack-sm);
+}
+
+:deep(.nested-inner) {
+  justify-self: start;
+  inline-size: min(16rem, 100%);
 }
 
 :deep(.compact) {

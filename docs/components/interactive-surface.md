@@ -121,6 +121,17 @@ effect, including custom artwork. The other effects use four times this
 opacity, clamped to 0–1, then scaled by `--ghost-motion-intensity`.
 To hide only the glow, omit `spotlight` from `effects`.
 
+## A surface inside another surface {#nesting}
+
+Each surface tracks the pointer on its own. While the pointer is over the
+inner surface, both are `tracking`: each writes the pointer position in its
+own coordinates and draws its own effects. Moving back onto the outer surface
+settles only the inner one, and leaving the outer surface settles both.
+Controls inside the inner surface work as usual.
+
+Two tracking surfaces do twice the work per move, so let one of them react
+when you nest: pass `:effects="[]"` to the surface that should stay still.
+
 ## Accessibility and environment behavior
 
 All effects are decorative. Forced colors hide artwork. Reduced motion and coarse pointers are fully off.
@@ -161,6 +172,8 @@ track.
 One active tracking surface is the expected case. The library does not
 enforce a singleton. A surface listens to page scrolling and resizing only while
 the pointer is over it, so many idle surfaces on a page add no such listeners.
+When a scroll or a resize moves the surface under a still pointer, it measures
+again and the effects stay under the pointer.
 
 <!-- @generated docs-api:styling/ghost-interactive-surface begin -->
 
