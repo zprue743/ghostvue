@@ -149,6 +149,13 @@ test.describe('example visual baselines', { tag: '@visual' }, () => {
             ).toHaveAttribute('aria-busy', 'false')
           }
 
+          // The people in the shared filter are looked up after the page opens.
+          if (example.id === 'query-builder/shared-filter') {
+            await expect(
+              preview.getByText('Assignee is any of Priya Raman, Jonas Weber'),
+            ).toBeVisible()
+          }
+
           if (example.id.startsWith('scroll-spy/')) {
             await stabilizeScrollSpyExample(preview)
           }
