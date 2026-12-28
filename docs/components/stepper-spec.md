@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "zprue743 approved the whole specification on 2026-12-01, on the condition that every change recommended by the first spec review is applied; this PR applies all of them, including the three review decisions (value type `TStep['value']`, no uncontrolled programmatic move in 0.4.0, the GhostForm superseded-result follow-up as non-blocking). Recorded in PR #707: https://github.com/zprue743/ghostvue/pull/707. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only."
+  evidence: "zprue743 approved the whole specification on 2026-12-01, on the condition that every change recommended by the first spec review is applied; this PR applies all of them, including the three review decisions (value type `TStep['value']`, no uncontrolled programmatic move in 0.4.0, the GhostForm superseded-result follow-up as non-blocking). Recorded in PR #707: https://github.com/zprue743/ghostvue/pull/707. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. zprue743 approved the no current step amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only."
 manifests:
   - packages/vue/manifests/ghost-stepper.manifest.json
   - packages/themes/manifests/ghost-stepper.manifest.json
@@ -52,6 +52,9 @@ unresolvedQuestions: []
 
 > **Amendment (approved 2026-12-26 and implemented):** two wizard recipes, with no change to the component,
 > are specified in the [Wizard recipes amendment](#wizard-recipes-amendment).
+
+> **Amendment (approved 2026-12-27, not implemented):** a read-only stepper can say that no
+> step is current. See [No current step](#no-current-step-amendment).
 
 ## Purpose and user problems
 
@@ -966,3 +969,54 @@ is not left.
 | ------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | The helper skips disabled steps and stops at ends | Next lands on a disabled step, or throws on the last one   | Browser test of the guide example with disabled first, middle and last steps |
 | A failed check stays and a valid one moves once   | A double press moves two steps, or an invalid step is left | Existing booking example tests, unchanged                                    |
+
+## No current step (approved) {#no-current-step-amendment}
+
+> [!NOTE]
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
+
+**Problem.** A stepper with `navigation="none"` shows the progress of a job. When the job is
+done, or has not started, no step is current. Without `modelValue` the first step
+becomes current, and a value that matches no step warns with
+[GHOST027](../warnings.md#ghost027). So a finished job still says "current step".
+
+**Contract.** `modelValue` also takes `null`, here and in `useGhostStepper`:
+
+```vue
+<GhostStepper
+  :steps="steps"
+  :model-value="job.activeStep ?? null"
+  navigation="none"
+/>
+```
+
+- **With `navigation="none"`, `null` means that no step is current.** No step has
+  `aria-current` or the `current` state, in the markup and in the slots, and there is no warning. `currentValue` is
+  `undefined` and `currentIndex` is `-1`. Each step shows whether it is
+  `complete` or not, so the last step of a finished job also says "Completed".
+- **With `linear` or `free`, `null` does what it does today:** the first step is current and
+  the stepper is controlled. A stepper that people move through always has a current step.
+- **`undefined`** still means uncontrolled, which is why this is not the `undefined` that
+  other controls use for no choice, and a value that matches no step still warns,
+  because that is usually a mistake.
+- **Keyboard.** Nothing: a read-only stepper has no Tab stop.
+- **Screen reader.** The list is read with each step and its state, and no step as current. The
+  change is not announced, as today. An app that wants to say "Done" uses its own status text.
+
+**Not added.** `null` for `defaultValue`: a stepper without a current step gets its state
+from the app. A `status` prop for the whole stepper.
+
+**Size.** Measured on a prototype: 2,922 to 2,938 bytes with gzip. The limit of 3,000 stays.
+
+| Must hold                                          | Broken if                                   | Evidence                                          |
+| -------------------------------------------------- | ------------------------------------------- | ------------------------------------------------- |
+| `null` with `none` leaves no step current          | `aria-current` or a warning is left         | Vue test of the component and the composable; axe |
+| Moving from the last step to `null` and back works | The last step keeps its current look        | Vue test, and a screenshot of a finished job      |
+| `null` with `linear` and `free` does not change    | No trigger can be reached                   | Vue test                                          |
+| A wrong value still warns                          | The warning is gone                         | Existing test of GHOST027                         |
+| `null` compiles, and a wrong value does not        | `v-model` with typed steps fails to compile | Type fixture                                      |
+
+**Compatibility.** Minor Changeset for `@ghostvue/vue`. The guide shows a job that
+finishes.

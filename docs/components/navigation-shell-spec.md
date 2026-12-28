@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied. The specification was merged in PR #967: https://github.com/zprue743/ghostvue/pull/967. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
+  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied. The specification was merged in PR #967: https://github.com/zprue743/ghostvue/pull/967. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. zprue743 approved the own close button amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-navigation-shell.manifest.json
   - packages/vue/manifests/ghost-navigation-shell-trigger.manifest.json
@@ -58,6 +58,9 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-26 and implemented):** `defaultOpen` and a recipe for an icon rail are
 > specified in the
 > [Default open state and rail recipe amendment](#default-open-amendment).
+
+> **Amendment (approved 2026-12-27, not implemented):** `closeAs` makes the drawer's close
+> button the app's own button. See [Own close button](#close-as-amendment).
 
 ## Purpose and user problems
 
@@ -587,3 +590,58 @@ to be known to the server, for example in a cookie. Tried in Chromium, Firefox a
 ### Compatibility and size {#default-open-compatibility}
 
 A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. Estimate: 15 B gzip.
+
+## Own close button (approved) {#close-as-amendment}
+
+> [!NOTE]
+> **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
+
+**Problem.** The panel renders the drawer's close button itself. An app can change its
+content, but not use its own button component, so it looks unlike the rest of the app or
+needs overrides of the recipe. The trigger already has `as` for this.
+
+**Contract.** One prop on `GhostNavigationShellPanel`, headless and themed:
+
+| Prop      | Type                  | Default    | Contract                                                                                     |
+| --------- | --------------------- | ---------- | -------------------------------------------------------------------------------------------- |
+| `closeAs` | `Component \| string` | `'button'` | Element or component of the drawer's close button. Passed to `GhostDrawerClose` as its `as`. |
+
+```vue
+<GhostNavigationShellPanel :close-as="GhostButton">
+  <template #close><CloseIcon /><span class="visually-hidden">Close</span></template>
+</GhostNavigationShellPanel>
+```
+
+- **The component** has one root that can take focus, and passes attributes and
+  listeners on to it. That is what [`GhostDrawerClose`](/specs/drawer) asks for today.
+- **For a class of its own,** an app writes a component of one line, whose template is
+  `<button type="button" class="btn"><slot /></button>`. There is no `closeClass` and no object of
+  attributes, by the [shared conventions](../standards/public-api.md). It has to be a component with a
+  template: a function component without declared props would pass on only the class,
+  the style and the listeners.
+- **Content and name** still come from the `close` slot, `closeLabel` or
+  `messages.close`.
+- **Look.** With `closeAs` the shell recipe only places the button, at the end of its
+  row. Color, border, padding, size, hover and focus ring come from the app's component. The
+  button gets `data-custom`, which the recipe uses for that. The class
+  `ghost-navigation-shell-close` stays on it.
+- **Keyboard and screen reader.** Nothing changes. The button is the first Tab stop of the drawer
+  and gets focus when it opens. Enter, Space and a press close the drawer, and focus
+  returns to the menu button.
+
+**Not added.** A way to leave the button out: a touch screen reader user needs a visible
+way to close the drawer. A second component for the button, which every shell would have to place.
+
+**Size.** Measured on a prototype: 10,785 to 10,799 bytes with gzip, plus a few for
+`data-custom`. The limit goes from 10,800 to 10,850. The recipe has room.
+
+| Must hold                                      | Broken if                                    | Evidence                                                                          |
+| ---------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------- |
+| The app's button opens and closes like today's | Focus starts elsewhere, or does not return   | Browser test with `GhostButton` and a wrapper with a class, narrow, three engines |
+| It looks as it does outside the shell          | The recipe's padding or color is on it       | Browser test that compares computed styles with the same button beside the shell  |
+| Without the prop nothing changes               | The markup or a screenshot differs           | Existing tests and screenshots                                                    |
+| It works from the themed panel                 | `closeAs` lands on the `nav` as an attribute | Test of the themed export                                                         |
+
+**Compatibility.** Minor Changesets for both packages.
