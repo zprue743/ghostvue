@@ -139,7 +139,13 @@ describe('GhostGantt SSR', () => {
     )
     expect(html).toMatch(/--ghost-gantt-columns: ?1/)
     expect(html).toMatch(/--ghost-gantt-dependencies: ?0/)
-    expect(html).toMatch(/data-column-id="level"[^>]*>(?:<!--.*?-->|\s)*Top/)
+    // The header, then the cell of the first row.
+    const [header, cell] = html
+      .split('data-column-id="level"')
+      .slice(1)
+      .map((rest) => rest.split('</div>')[0])
+    expect(header).toContain('Level')
+    expect(cell).toContain('Top')
     const describedBy = [...html.matchAll(/aria-describedby="([^" ]+)"/g)].at(
       -1,
     )?.[1]
