@@ -14,11 +14,13 @@ import {
   useAttrs,
   useSlots,
   useTemplateRef,
+  type FunctionalComponent,
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
 import { afterNativeFormResetSettled } from './form-reset'
 import { useConfigMessages } from './ghost-config-provider'
+import { getTabbableElements } from './get-tabbable-elements'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import type {
@@ -36,22 +38,27 @@ import type {
   GhostQueryField,
   GhostQueryFieldType,
   GhostQueryIssue,
+  GhostQueryItemActionsSlotProps,
   GhostQueryRestoreResult,
 } from './ghost-query-builder'
 import QueryBuilderGroup from './QueryBuilderGroup.vue'
 import {
   defaultQueryBuilderMessages,
   queryBuilderContextKey,
+  queryChildPath,
   queryNodeDomIds,
   type QueryBuilderContext,
+  type QueryItemActionsProps,
   type QueryNodeIssues,
 } from './query-builder-context'
+import { canMoveQueryNode } from './query-builder-moves'
 import {
   analyzeQueryFields,
   findQueryNode,
   isOfferedQueryField,
   queryOperatorText,
 } from '@ghostvue/core/query'
+import { canTakeFocus } from './use-focus-scope'
 import { useGhostId } from './use-ghost-id'
 import { useGhostQueryBuilder } from './use-ghost-query-builder'
 
@@ -195,6 +202,30 @@ function issueText(issue: GhostQueryIssue): string {
   return message('issue')(issue, { field, node })
 }
 
+/** Visible heading of every nested group and the root's name, by group id in document order. */
+const groupNames = computed(() => {
+  const names = new Map<string, string>()
+  const visit = (group: FrozenGroup, path: string): void => {
+    names.set(
+      group.id,
+      path === ''
+        ? message('rootName')
+        : message('groupHeading')(
+            message('groupName')(path),
+            message(
+              group.combinator === 'and' ? 'combinatorAnd' : 'combinatorOr',
+            ),
+            group.not,
+          ),
+    )
+    group.children.forEach((child, index) => {
+      if (child.kind === 'group') visit(child, queryChildPath(path, index))
+    })
+  }
+  visit(builder.draft.value.root, '')
+  return names
+})
+
 // --- Issues ------------------------------------------------------------------
 
 /** Shown issues by node and control. A rule carries at most one field/operator issue and one value issue. */
@@ -332,27 +363,81 @@ function issueTargets(issue: GhostQueryIssue): string[] {
 
 // --- Tree edits with focus and announcements ---------------------------------
 
+function firstRule(node: FrozenGroup | FrozenRule): FrozenRule | undefined {
+  if (node.kind === 'rule') return node
+  for (const child of node.children) {
+    const found = firstRule(child)
+    if (found) return found
+  }
+  return undefined
+}
+
+/** After Add and duplicate: the first Field control of the new item. */
+function focusAdded(nodeId: string): void {
+  void nextTick(() => {
+    const node = findQueryNode(builder.draft.value, nodeId)?.node
+    const rule = node && firstRule(node)
+    focusFirst([
+      rule
+        ? queryNodeDomIds(baseId.value, rule.id).field
+        : queryNodeDomIds(baseId.value, nodeId).addRule,
+    ])
+  })
+}
+
 function addRule(groupId: string): void {
   const ruleId = builder.addRule(groupId)
   if (ruleId === null) return
   void announce(message('announceAdded'))
-  void nextTick(() => {
-    focusFirst([queryNodeDomIds(baseId.value, ruleId).field])
-  })
+  focusAdded(ruleId)
 }
 
 function addGroup(groupId: string): void {
   const newGroupId = builder.addGroup(groupId)
   if (newGroupId === null) return
-  const created = findQueryNode(builder.draft.value, newGroupId)?.node
-  const firstRule = created?.kind === 'group' ? created.children[0] : undefined
   void announce(message('announceAdded'))
+  focusAdded(newGroupId)
+}
+
+function duplicateNode(kind: 'rule' | 'group', nodeId: string): void {
+  const copyId = builder.duplicateNode(nodeId)
+  if (copyId === null) return
+  void announce(message('announceDuplicated')(kind))
+  focusAdded(copyId)
+}
+
+function moveNode(nodeId: string, groupId: string, index?: number): void {
+  const doc = root.value?.ownerDocument
+  const used = doc?.activeElement
+  if (!builder.moveNode(nodeId, groupId, index)) return
+  const moved = findQueryNode(builder.draft.value, nodeId)
+  if (!moved?.parent) return
+  void announce(
+    message('announceMoved')(
+      moved.node.kind,
+      moved.parent.children.indexOf(moved.node) + 1,
+      groupNames.value.get(groupId) ?? '',
+    ),
+  )
+  /*
+   * Runs after the render, and so after a menu that closed in it gave focus
+   * back to its own button.
+   *
+   * Vue reorders keyed items by moving their elements, which drops the focus
+   * inside them in every browser. The button that was used gets it back, so
+   * the same press can be repeated. When it is gone or disabled, or was an
+   * entry of a menu, the item's own controls take focus.
+   */
   void nextTick(() => {
-    focusFirst(
-      firstRule
-        ? [queryNodeDomIds(baseId.value, firstRule.id).field]
-        : [queryNodeDomIds(baseId.value, newGroupId).addRule],
-    )
+    const ids = queryNodeDomIds(baseId.value, nodeId)
+    if (canTakeFocus(used)) {
+      if (focusDropped() && elementById(ids.item)?.contains(used)) used.focus()
+      if (used !== doc?.body && doc?.activeElement === used) return
+    }
+    const actions = elementById(ids.actions)
+    const first = actions && getTabbableElements(actions)[0]
+    first?.focus()
+    if (!first || doc?.activeElement !== first) focusFirst([ids.remove])
   })
 }
 
@@ -520,6 +605,51 @@ function clear(): void {
   afterReplace(focus)
 }
 
+// --- Item actions --------------------------------------------------------------
+
+function itemActionsProps({
+  node: { kind, id },
+  name,
+  summary,
+}: QueryItemActionsProps): GhostQueryItemActionsSlotProps {
+  const parent = findQueryNode(builder.draft.value, id)?.parent
+  const siblings = parent?.children ?? []
+  const place = siblings.findIndex((child) => child.id === id)
+  return {
+    kind,
+    id,
+    name,
+    summary,
+    disabled: disabled.value,
+    duplicate: () => {
+      duplicateNode(kind, id)
+    },
+    canMoveUp: place > 0,
+    canMoveDown: place < siblings.length - 1,
+    move: (by) => {
+      // Read again: the app may call this after another edit.
+      const group = findQueryNode(builder.draft.value, id)?.parent
+      if (!group) return
+      const from = group.children.findIndex((child) => child.id === id)
+      moveNode(id, group.id, from + by)
+    },
+    groups: [...groupNames.value]
+      .filter(
+        ([groupId]) =>
+          groupId !== parent?.id &&
+          canMoveQueryNode(builder.draft.value, id, groupId, maxDepth.value),
+      )
+      .map(([groupId, groupName]) => ({ id: groupId, name: groupName })),
+    moveTo: (groupId) => {
+      moveNode(id, groupId)
+    },
+  }
+}
+
+const ItemActions: FunctionalComponent<QueryItemActionsProps> = (item) =>
+  slots['item-actions']?.(itemActionsProps(item))
+ItemActions.props = ['node', 'name', 'summary']
+
 // --- Context -------------------------------------------------------------------
 
 const context: QueryBuilderContext = {
@@ -539,6 +669,8 @@ const context: QueryBuilderContext = {
   valueText,
   valueSlot: () => slots['value'],
   emptySlot: () => slots['empty'],
+  itemActions: () => slots['item-actions'] && ItemActions,
+  groupNames,
   addRule,
   addGroup,
   removeNode,

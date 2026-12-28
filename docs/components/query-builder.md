@@ -256,7 +256,8 @@ Pick a saved filter and press **Open filter**: the example calls
 `restore(saved, { apply: true })` and the ticket list updates. "Reply due this
 week" is saved with a [period](#periods) instead of dates, and "Not labelled
 Bug" is a rule on a [list](#record-lists). Open "Q3 critical queue" to see a
-filter that needs [repair](#repair).
+filter that needs [repair](#repair). The **Actions** menu of each condition
+[duplicates and moves](#duplicate-move) it.
 
 Save is a separate action from Apply. Store the `applied` expression, never
 the draft, so a saved filter always passed validation and matches the
@@ -288,6 +289,13 @@ yourself, for example in `onMounted` from the template ref's `applied` and
 
 ### Keep the filter in the URL {#url}
 
+<GhostExample id="query-builder/shared-filter" />
+
+Apply the filter, then copy the page's address into **Open a link someone sent
+you**, or cut some characters off its end first. The link holds "this week" as a
+[period](#periods), so it means the reader's week, and people by id, whose names
+[load later](#loaded-choices).
+
 The applied expression is JSON, so a link can carry it. A link can also be
 edited or cut off, so read it like any saved filter:
 
@@ -309,7 +317,17 @@ function readFilter(): unknown {
 ```
 
 Pass `readFilter()` as `defaultExpression` with `apply-default`, or to
-`restore` when the user goes back. Both check it first. Links have a length
+`restore` when the user goes back. Both check it first. With server rendering, call
+it in `onMounted` and pass the result to `restore`, as the example does, because the
+server and the first client render have to agree.
+
+Say what happened to a link that did not open as it was sent. `restore` returns
+`{ ok: false }` for a damaged one and leaves the filter alone. For one that names a
+retired field it returns `applied: false`: the draft holds the link's filter, and
+the results still belong to the old one until the user [repairs](#repair) it and
+applies.
+
+Links have a length
 limit in some servers and mail programs. For large filters, save the filter and
 put its id in the link.
 
@@ -333,10 +351,97 @@ function removeChip(id: string) {
 }
 ```
 
-`restore` replaces the draft, so edits that were not applied are lost. Hide the
+The [example above](#url) shows them in a [`GhostTagGroup`](/components/tag), which
+keeps focus on the next chip when one is removed. Keep the group on the page when it
+is empty, so focus has a place to go after the last one.
+
+`restore` replaces the draft, so edits that were not applied are lost. Disable the
 remove buttons or ask first while `dirty` is `true`. When NOT is on for the root
 group or it matches any condition (OR), say so next to the chips, because a row
 of chips reads as "all of these".
+
+### Suggest a filter from a sentence {#suggested-filters}
+
+<GhostExample id="query-builder/suggested-filter" />
+
+An app with its own language model can turn a sentence into a filter. Treat the answer
+as untrusted input, and as a suggestion:
+
+1. Check it with `validateQueryExpression(answer, fields)`. Only the status `valid` is
+   ready to show. For `needs-repair`, look in `result.draft` for a field that `fields`
+   does not have and name it, so the user knows what the list cannot filter by.
+2. Preview it in a second builder with `readonly`. Give that builder a `key` for each
+   answer, because `defaultExpression` is read once.
+3. Change nothing until the user takes it. "Use this filter" passes it to
+   `restore(expression, { apply: true })`.
+
+Count the requests and ignore an answer to an older sentence. Send the model the ids,
+operators and options of your fields, not the records.
+
+## Duplicate and move conditions {#duplicate-move}
+
+The `item-actions` slot adds the app's own controls to every condition and nested
+group, before the Remove button. Without it nothing is added. The
+[saved filters example](#restore) puts a
+[`GhostDropdownMenu`](/components/dropdown-menu) there:
+
+```vue
+<template #item-actions="item">
+  <GhostDropdownMenu>
+    <GhostDropdownMenuTrigger
+      :disabled="item.disabled"
+      :aria-label="
+        item.summary
+          ? `Actions for ${item.name}: ${item.summary}`
+          : `Actions for ${item.name}`
+      "
+    >
+      Actions
+    </GhostDropdownMenuTrigger>
+    <GhostDropdownMenuContent>
+      <GhostDropdownMenuItem @select="item.duplicate()">
+        Duplicate
+      </GhostDropdownMenuItem>
+      <GhostDropdownMenuItem
+        :disabled="!item.canMoveUp"
+        @select="item.move(-1)"
+      >
+        Move up
+      </GhostDropdownMenuItem>
+      <GhostDropdownMenuItem
+        :disabled="!item.canMoveDown"
+        @select="item.move(1)"
+      >
+        Move down
+      </GhostDropdownMenuItem>
+      <GhostDropdownMenuItem
+        v-for="group in item.groups"
+        :key="group.id"
+        @select="item.moveTo(group.id)"
+      >
+        Move to {{ group.name }}
+      </GhostDropdownMenuItem>
+    </GhostDropdownMenuContent>
+  </GhostDropdownMenu>
+</template>
+```
+
+- **Name each control for its item.** `name` is "Condition 2" and `summary` is
+  "Priority is High", so a screen reader user can tell the menus apart. `summary` is
+  empty while a condition has no field.
+- **Duplicate** puts a copy right after the original, a group with everything in it.
+  Text that an editor has not committed yet is not copied.
+- **`move(-1)` and `move(1)`** go one place up or down in the same group. That never
+  changes which records match.
+- **`moveTo(id)`** goes to the end of another group, which can change the results.
+  `groups` lists only allowed targets: not the group itself, not a group inside it, and
+  none that would nest deeper than `maxDepth`. Editor text that is not committed is
+  dropped.
+- Both change the draft only. The results stay until Apply.
+- A group that lost its last item stays, and Apply asks for a condition in it.
+- The slot also gets `kind`, `id` and `disabled`. It is not rendered while `readonly`.
+
+There is no drag and drop. The same buttons work with a keyboard, touch and a mouse.
 
 ## Repair a saved filter {#repair}
 
@@ -640,6 +745,10 @@ native implicit submission.
 - **Remove** moves focus, when it was inside the removed item, to the remove
   button of the item now at that position, else the previous item's, else
   the group's Add condition button.
+- **[Duplicate](#duplicate-move)** moves focus to the Field control of the copy.
+- **[Move](#duplicate-move)** keeps focus on the button that was used, so it can be
+  pressed again. When that button is gone or disabled, or was a menu item, focus goes
+  to the first control in the item's `item-actions`, else to its Remove button.
 - A failed Apply focuses the first invalid control in document order: the
   missing To control of a half range, or the checked (else first) radio of a
   yes/no value. Pass `apply({ focus: false })` to leave focus alone.
@@ -660,7 +769,7 @@ report how many a group holds; the AND/OR connectors are hidden from
 assistive technology because the group name states the combinator. A shown
 issue is rendered next to its control, which gets `aria-invalid` and an
 `aria-describedby` reference to it. One polite status region announces
-additions, removals, Apply results and restore results.
+additions, copies, moves, removals, Apply results and restore results.
 
 ## Disabled and read-only {#states}
 
@@ -682,6 +791,10 @@ A condition's Remove button shows `messages.removeRuleLabel` ("Remove") and
 takes its accessible name, such as "Remove condition 2: Priority is High",
 from `messages.removeRule`. Start the name with the visible text so
 speech-input users can activate the button by what they see.
+
+With the [`item-actions` slot](#duplicate-move), also translate
+`announceDuplicated`, `announceMoved` and `rootName` ("Top level"), the name of the
+root group in the list of targets and in announcements.
 
 ## Advanced: headless composition {#advanced-headless-composition}
 
@@ -805,7 +918,7 @@ host must be on `<html>` or `<body>` for the recipes to reach them.
 
 Style the builder's `data-part` values: `root`, `group`, `group-header`,
 `group-name`, `combinator`, `not`, `children`, `connector`, `rule`, `field`,
-`operator`, `value`, `value-text`, `label`, `remove`, `add-rule`, `add-group`, `issue`,
+`operator`, `value`, `value-text`, `label`, `item-actions`, `remove`, `add-rule`, `add-group`, `issue`,
 `empty` and
 `status`. Groups carry `data-combinator`, `data-negated` and `data-depth`;
 rules carry `data-depth` and `data-retired`; both carry `data-invalid` while
@@ -814,7 +927,7 @@ The nested primitives keep their own parts (a select's `trigger` and `value`,
 a radio group's `root`), so scope selectors with child combinators, as the
 examples do. For example, `[data-part='value']` alone also matches the
 selected text inside every Field and Operator select. A rule's `field`,
-`operator`, `value` and `remove` cells are direct children of `rule`, so a
+`operator`, `value`, `item-actions` and `remove` cells are direct children of `rule`, so a
 child combinator reaches only the rule's own cell:
 
 ```css
@@ -838,24 +951,25 @@ Select on these attributes instead of element structure. They are stable public 
 | ------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GhostQueryBuilder` | `data-part="root"`             | The element with role="group" named by the consumer's aria-label or aria-labelledby. Consumer class, style and attributes land here.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `GhostQueryBuilder` | `data-part="group"`            | Every group, the root group included. Nested groups have role="group" named by their group-name heading.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `GhostQueryBuilder` | `data-part="group-header"`     | Header of a group: its name, the Match radio group, the NOT checkbox and Remove group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `GhostQueryBuilder` | `data-part="group-header"`     | Header of a group: its name, the Match radio group, the NOT checkbox, the app's own actions and Remove group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `GhostQueryBuilder` | `data-part="group-name"`       | Visible heading that names a nested group, such as "Group 2: Any condition (OR)".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `GhostQueryBuilder` | `data-part="combinator"`       | The Match label and its All/Any GhostRadioGroup; in read-only mode, the root's combinator text.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `GhostQueryBuilder` | `data-part="not"`              | The label wrapping the NOT GhostCheckbox; in read-only mode, the root's NOT text.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `GhostQueryBuilder` | `data-part="children"`         | The &lt;ul&gt; of a group's conditions and nested groups. Each item is an &lt;li&gt;.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `GhostQueryBuilder` | `data-part="connector"`        | Visible AND/OR text between the items of a group, aria-hidden because the group name states it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `GhostQueryBuilder` | `data-part="rule"`             | A condition: role="group" named "Condition N", holding the field, operator and value parts and its remove button. Those cells are direct children of rule, so select them with a child combinator, such as [data-part='rule'] &gt; [data-part='value'].                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `GhostQueryBuilder` | `data-part="rule"`             | A condition: role="group" named "Condition N", holding the field, operator and value parts, the app's own actions and its remove button. Those cells are direct children of rule, so select them with a child combinator, such as [data-part='rule'] &gt; [data-part='value'].                                                                                                                                                                                                                                                                                                                                                                                   |
 | `GhostQueryBuilder` | `data-part="field"`            | Wrapper of a condition's Field GhostSelect, its label and its issue; static text in read-only mode. Its popup, and the Operator popup, are portaled to &lt;body&gt; and carry the class ghost-query-builder-listbox. The nested GhostSelect renders its own trigger and value parts, so select this cell as [data-part='rule'] &gt; [data-part='field'].                                                                                                                                                                                                                                                                                                         |
 | `GhostQueryBuilder` | `data-part="operator"`         | Wrapper of a condition's Operator GhostSelect, or the operator as static text for an unavailable field or in read-only mode. The nested GhostSelect renders its own trigger and value parts, so select this cell as [data-part='rule'] &gt; [data-part='operator'].                                                                                                                                                                                                                                                                                                                                                                                              |
 | `GhostQueryBuilder` | `data-part="value"`            | Wrapper of a condition's value editor (the `value` slot or the built-in editor), its label and its issue; static text in read-only mode or for an unavailable field. A range editor holds a role="group" named by the Value label with "From" and "To" labels and controls. Date popups are portaled to &lt;body&gt; and carry the class ghost-query-builder-calendar; choice popups carry ghost-query-builder-listbox. The Field, Operator and choice Value GhostSelects each render their own value part inside the condition, so [data-part='value'] alone also matches their selected text; select this cell as [data-part='rule'] &gt; [data-part='value']. |
 | `GhostQueryBuilder` | `data-part="value-text"`       | Text of a retained value the built-in editor cannot show in its control, such as a restored unparseable date or a value kept across an operator change. It is part of the control's description and disappears once an edit replaces the value.                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `GhostQueryBuilder` | `data-part="label"`            | Visible Field, Operator and Value label of a condition's control, and the From and To labels of a range editor, referenced by the control's aria-labelledby.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `GhostQueryBuilder` | `data-part="item-actions"`     | Wrapper of the `item-actions` slot, before the remove button of a condition or nested group. Rendered only when the slot is used, and never while read-only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `GhostQueryBuilder` | `data-part="remove"`           | Native button that removes a condition or a nested group. Its name includes the position and a summary. Carries the ghost-button class with data-tone="neutral", so a theme scope styles it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `GhostQueryBuilder` | `data-part="add-rule"`         | Native button that appends a condition to a group and focuses its Field control. Carries the ghost-button class with data-tone="neutral".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `GhostQueryBuilder` | `data-part="add-group"`        | Native button that appends a group with one condition. Absent at maxDepth. Carries the ghost-button class with data-tone="neutral".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `GhostQueryBuilder` | `data-part="issue"`            | Text of a shown issue, rendered next to its control and referenced by that control's aria-describedby.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `GhostQueryBuilder` | `data-part="empty"`            | Default content inside an empty root group (messages.emptyRoot), replaced by the `empty` slot.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `GhostQueryBuilder` | `data-part="status"`           | Visually hidden polite status region that announces additions, removals, Apply results and restore results. It starts empty.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `GhostQueryBuilder` | `data-part="status"`           | Visually hidden polite status region that announces additions, copies, moves, removals, Apply results and restore results. It starts empty.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `GhostQueryBuilder` | `data-combinator`: `and`, `or` | On groups: the group's combinator.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `GhostQueryBuilder` | `data-negated` (presence)      | Present on groups with NOT turned on.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `GhostQueryBuilder` | `data-depth`: `1`, `2`, `3`    | On groups and rules: nesting level, counting the root group as 1. Restored filters can be deeper than maxDepth.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -870,6 +984,9 @@ Select on these attributes instead of element structure. They are stable public 
 
 `useGhostQueryBuilder` holds all behavior: the draft and applied state, tree
 edits, Apply, restore, reset and clear. Call it to render your own markup.
+`duplicateNode(nodeId)` returns the id of the copy, or `null` when nothing was
+inserted. `moveNode(nodeId, groupId, index?)` returns whether the item moved; `index`
+counts without the moved item, and the default is the end of the group.
 Names, issue relationships, focus movement and announcements are then yours
 to provide, as described in [Accessibility](#accessibility) and
 [Keyboard and focus](#keyboard).
@@ -895,11 +1012,12 @@ to provide, as described in [Accessibility](#accessibility) and
 | ------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apply` | `GhostQueryApplyEvent<Fields>` | After every successful Apply, including a programmatic one, a restore with `apply: true` and an Apply of an unchanged draft. The expression is a fresh, frozen, deep copy; `revision` increases by one each time. A failed Apply emits nothing. |
 
-| Slot      | Slot props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Description                                                                                         |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `actions` | `applied: { readonly version: 1; readonly root: { readonly kind: 'group'; readonly id: string; readonly combinator: 'and' \| 'or'; readonly not: boolean; readonly children: readonly (any \| GhostQueryDeepReadonly<GhostQueryRuleForField<Fields[number]>>)[]; }; } \| null`, `appliedIssues: readonly GhostQueryIssue[]`, `apply: (options?: { focus?: boolean; }) => GhostQueryApplyResult<Fields>`, `clear: () => void`, `dirty: boolean`, `issues: readonly GhostQueryIssue[]`, `reset: () => void`, `revision: number`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Renders after the root group, typically Apply, Reset and the app's Save button.                     |
-| `empty`   | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Renders inside an empty root group, before its Add condition button.                                |
-| `value`   | `controlProps: GhostQueryValueControlProps`, `DefaultEditor: Component`, `field: Extract<Fields[number], { id: Fields[number]['id']; }>`, `fieldId: Fields[number]['id']`, `fieldType: Extract<Fields[number], { id: Fields[number]['id']; }>['type']`, `operator: string`, `rule: { readonly kind: 'rule'; readonly id: string; readonly field: string \| null; readonly operator: string \| null; readonly value?: string \| number \| boolean \| readonly string[] \| { readonly start: string; readonly end: string; } \| { readonly min: number; readonly max: number; } \| { readonly start: string \| null; readonly end: string \| null; } \| { readonly min: number \| null; readonly max: number \| null; } \| { readonly kind: 'stored'; readonly raw: unknown; }; }`, `setPending: (message: null \| string) => void`, `setValue: (value: GhostQueryDraftValueForField<Extract<Fields[number], { id: Fields[number]['id']; }>> \| undefined) => void`, `value: GhostQueryDeepReadonly<GhostQueryDraftValueReadFor<Fields, Fields[number]['id']>> \| undefined` | Replaces the value editor of every rule that has a usable field and an operator that takes a value. |
+| Slot           | Slot props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Description                                                                                                                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `actions`      | `applied: { readonly version: 1; readonly root: { readonly kind: 'group'; readonly id: string; readonly combinator: 'and' \| 'or'; readonly not: boolean; readonly children: readonly (any \| GhostQueryDeepReadonly<GhostQueryRuleForField<Fields[number]>>)[]; }; } \| null`, `appliedIssues: readonly GhostQueryIssue[]`, `apply: (options?: { focus?: boolean; }) => GhostQueryApplyResult<Fields>`, `clear: () => void`, `dirty: boolean`, `issues: readonly GhostQueryIssue[]`, `reset: () => void`, `revision: number`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Renders after the root group, typically Apply, Reset and the app's Save button.                                                                                                              |
+| `empty`        | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Renders inside an empty root group, before its Add condition button.                                                                                                                         |
+| `item-actions` | `canMoveDown: boolean`, `canMoveUp: boolean`, `disabled: boolean`, `duplicate: () => void`, `groups: readonly { id: string; name: string; }[]`, `id: string`, `kind: 'group' \| 'rule'`, `move: (by: -1 \| 1) => void`, `moveTo: (groupId: string) => void`, `name: string`, `summary: string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Renders for every condition and nested group, before its Remove button: the app's own duplicate and move controls. Not rendered while read-only. Bindings: `GhostQueryItemActionsSlotProps`. |
+| `value`        | `controlProps: GhostQueryValueControlProps`, `DefaultEditor: Component`, `field: Extract<Fields[number], { id: Fields[number]['id']; }>`, `fieldId: Fields[number]['id']`, `fieldType: Extract<Fields[number], { id: Fields[number]['id']; }>['type']`, `operator: string`, `rule: { readonly kind: 'rule'; readonly id: string; readonly field: string \| null; readonly operator: string \| null; readonly value?: string \| number \| boolean \| readonly string[] \| { readonly start: string; readonly end: string; } \| { readonly min: number; readonly max: number; } \| { readonly start: string \| null; readonly end: string \| null; } \| { readonly min: number \| null; readonly max: number \| null; } \| { readonly kind: 'stored'; readonly raw: unknown; }; }`, `setPending: (message: null \| string) => void`, `setValue: (value: GhostQueryDraftValueForField<Extract<Fields[number], { id: Fields[number]['id']; }>> \| undefined) => void`, `value: GhostQueryDeepReadonly<GhostQueryDraftValueReadFor<Fields, Fields[number]['id']>> \| undefined` | Replaces the value editor of every rule that has a usable field and an operator that takes a value.                                                                                          |
 
 <!-- @generated docs-api:vue/ghost-query-builder end -->
 
@@ -912,7 +1030,8 @@ The template ref exposes `apply(options?)`, `restore(input, options?)`,
 members except `restore` and `draft` (`GhostQueryActionsSlotProps<Fields>`).
 The `value` slot binds `GhostQueryValueSlotProps<Fields>`: `fieldId`,
 `fieldType`, `field`, `rule`, `operator`, `value`, `setValue`, `setPending`,
-`controlProps` and `DefaultEditor`.
+`controlProps` and `DefaultEditor`. The `item-actions` slot binds
+`GhostQueryItemActionsSlotProps`.
 
 ### Issue codes {#issue-codes}
 

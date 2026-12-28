@@ -50,7 +50,7 @@ const PROP_NAME = /^[a-z][A-Za-z0-9]*$/
 const EVENT_NAME = /^[a-z][A-Za-z0-9:]*$/
 // A slot can hand over a component to render, such as `DefaultEditor`.
 const SLOT_PROP_NAME = /^[A-Za-z][A-Za-z0-9]*$/
-const SLOT_NAME = /^(default|[a-z][A-Za-z0-9]*)$/
+const SLOT_NAME = /^[a-z][A-Za-z0-9]*(-[a-z0-9]+)*$/
 const EXPOSED_NAME = /^[a-z][A-Za-z0-9]*$/
 const UPDATE_EVENT = /^update:([a-z][A-Za-z0-9]*)$/
 

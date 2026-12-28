@@ -20,7 +20,8 @@
  * Layout: groups wrap their header, conditions and messages onto full rows,
  * with Add condition and Add group sharing the last one. A condition's
  * Field, Operator and Value share a row and wrap onto separate lines when
- * the condition is narrower than three columns. Nesting indents with a
+ * the condition is narrower than three columns. The app's own controls
+ * (`item-actions`) sit beside Remove. Nesting indents with a
  * percentage capped by a space token, so deep groups give back indentation
  * on narrow screens and the page never scrolls sideways. No container
  * query is used: size containment would collapse a builder placed in a
@@ -271,6 +272,23 @@
     }
 
     /*
+     * With the app's own controls, the last column takes a row of its own in a
+     * narrow condition, so those controls and Remove stay together below it. In
+     * a wide one the columns give up some width, so all fit on one row.
+     */
+    &
+      :where([data-part='rule'][data-depth]:has(> [data-part='item-actions']))
+      > :where([data-part='field'], [data-part='operator']) {
+      flex-basis: 8rem;
+    }
+
+    &
+      :where([data-part='rule'][data-depth])
+      > :where(:has(+ [data-part='item-actions'])) {
+      flex-basis: clamp(8rem, (37rem - 100%) * 999, 100%);
+    }
+
+    /*
      * A date value: GhostDatePicker renders no element of its own, so its
      * input and calendar button are siblings of the label, either in the
      * Value cell (one date) or in the `between` editor's group (each end
@@ -322,6 +340,20 @@
       > :where([data-part='label']) {
       color: var(--ghost-text-muted);
       font-size: var(--ghost-control-size-sm-font);
+    }
+
+    /* The app's own controls, beside Remove. */
+    &
+      :where([data-part='group'][data-depth])
+      > :where([data-part='group-header'])
+      > :where([data-part='item-actions']),
+    &
+      :where([data-part='rule'][data-depth])
+      > :where([data-part='item-actions']) {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-sm);
     }
 
     /* An issue with no column of its own (read-only) takes a full row. */

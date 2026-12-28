@@ -3,6 +3,7 @@ import {
   shallowRef,
   watch,
   type ComputedRef,
+  type FunctionalComponent,
   type InjectionKey,
   type Ref,
   type Slot,
@@ -11,6 +12,7 @@ import {
 import type {
   GhostQueryBuilderMessages,
   GhostQueryDeepReadonly,
+  GhostQueryDraftGroup,
   GhostQueryDraftRule,
   GhostQueryDraftValue,
   GhostQueryField,
@@ -60,6 +62,10 @@ function rangeText(
   const side = (value: string | number | null): string =>
     value === null ? '…' : String(value)
   return `${side(start)} to ${side(end)}`
+}
+
+function itemKind(kind: 'rule' | 'group'): string {
+  return kind === 'rule' ? 'Condition' : 'Group'
 }
 
 /** English defaults for every component-owned string (spec §Messages). */
@@ -125,6 +131,10 @@ export const defaultQueryBuilderMessages: GhostQueryBuilderMessages = {
     kind === 'rule'
       ? `Condition ${String(index)} removed.`
       : `Group ${path} removed.`,
+  announceDuplicated: (kind) => `${itemKind(kind)} duplicated.`,
+  announceMoved: (kind, position, groupName) =>
+    `${itemKind(kind)} moved to position ${String(position)} in ${groupName}.`,
+  rootName: 'Top level',
   emptyRoot: 'No conditions. All issues match.',
 }
 
@@ -143,6 +153,11 @@ export function queryDomKey(nodeId: string): string {
       : `_${(char.codePointAt(0) ?? 0).toString(16)}_`
   }
   return key
+}
+
+/** Dotted 1-based position of a child: `2` in the root, `2.1` in group `2`. */
+export function queryChildPath(path: string, index: number): string {
+  return path === '' ? String(index + 1) : `${path}.${String(index + 1)}`
 }
 
 /** DOM ids of one node's parts. */
@@ -165,6 +180,8 @@ export interface QueryNodeDomIds {
   valueEnd: string
   valueStartLabel: string
   valueEndLabel: string
+  /** Wrapper of the `item-actions` slot. */
+  actions: string
   remove: string
   addRule: string
   addGroup: string
@@ -190,6 +207,7 @@ export function queryNodeDomIds(base: string, nodeId: string): QueryNodeDomIds {
     valueEnd: `${prefix}-value-end`,
     valueStartLabel: `${prefix}-value-start-label`,
     valueEndLabel: `${prefix}-value-end-label`,
+    actions: `${prefix}-actions`,
     remove: `${prefix}-remove`,
     addRule: `${prefix}-add-rule`,
     addGroup: `${prefix}-add-group`,
@@ -204,6 +222,14 @@ export interface QueryNodeIssues {
   operator?: GhostQueryIssue
   value?: GhostQueryIssue
   group?: GhostQueryIssue
+}
+
+/** What a condition or group tells the `item-actions` outlet about itself. */
+export interface QueryItemActionsProps {
+  node: FrozenRule | GhostQueryDeepReadonly<GhostQueryDraftGroup>
+  /** `Condition 2` or `Group 2`. */
+  name: string
+  summary: string
 }
 
 /** State and actions the private parts read from the builder. */
@@ -235,6 +261,10 @@ export interface QueryBuilderContext {
   ): string
   valueSlot: () => Slot | undefined
   emptySlot: () => Slot | undefined
+  /** Heading of every nested group and the root's name, by group id. */
+  groupNames: ComputedRef<ReadonlyMap<string, string>>
+  /** Outlet of the `item-actions` slot, or `undefined` without that slot. */
+  itemActions: () => FunctionalComponent<QueryItemActionsProps> | undefined
   addRule(groupId: string): void
   addGroup(groupId: string): void
   removeNode(nodeId: string): void

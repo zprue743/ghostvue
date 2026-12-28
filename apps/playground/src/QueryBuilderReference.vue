@@ -18,12 +18,16 @@ import {
  * one while focus stays inside the builder, plus a right-to-left builder.
  *
  * It mounts only on `?query-builder`, so the default playground page and its
- * visual baselines are unchanged.
+ * visual baselines are unchanged. `?query-builder=actions` adds plain buttons
+ * in the `item-actions` slot, for tests/e2e/query-builder-item-actions.spec.ts.
  */
 
-const show =
-  typeof window !== 'undefined' &&
-  new URLSearchParams(window.location.search).has('query-builder')
+const mode =
+  typeof window === 'undefined'
+    ? null
+    : new URLSearchParams(window.location.search).get('query-builder')
+const show = mode !== null
+const showActions = mode === 'actions'
 
 const baseFields = defineQueryFields([
   { id: 'title', label: 'Title', type: 'text' },
@@ -191,6 +195,40 @@ if (show) window.__ghostQueryBuilder = hooks
         :default-expression="saved"
         @apply="lastApply = $event"
       >
+        <template v-if="showActions" #item-actions="item">
+          <button
+            type="button"
+            :aria-label="`Duplicate ${item.name}`"
+            @click="item.duplicate()"
+          >
+            Duplicate
+          </button>
+          <button
+            type="button"
+            :aria-label="`Move up ${item.name}`"
+            :disabled="!item.canMoveUp"
+            @click="item.move(-1)"
+          >
+            Up
+          </button>
+          <button
+            type="button"
+            :aria-label="`Move down ${item.name}`"
+            :disabled="!item.canMoveDown"
+            @click="item.move(1)"
+          >
+            Down
+          </button>
+          <button
+            v-for="group in item.groups"
+            :key="group.id"
+            type="button"
+            :aria-label="`Move ${item.name} to ${group.name}`"
+            @click="item.moveTo(group.id)"
+          >
+            To {{ group.name }}
+          </button>
+        </template>
         <template #actions="{ dirty, revision, appliedIssues }">
           <p>
             <button type="submit">Apply filter</button>

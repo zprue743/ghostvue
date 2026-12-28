@@ -143,6 +143,69 @@
       "description": "Renders inside an empty root group, before its Add condition button."
     },
     {
+      "name": "item-actions",
+      "receivesBindings": true,
+      "bindingType": "GhostQueryItemActionsSlotProps",
+      "props": [
+        {
+          "name": "canMoveDown",
+          "type": "boolean",
+          "description": "`false` for the last item of its group."
+        },
+        {
+          "name": "canMoveUp",
+          "type": "boolean",
+          "description": "`false` for the first item of its group."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "The builder is disabled: every function here does nothing."
+        },
+        {
+          "name": "duplicate",
+          "type": "() => void",
+          "description": "Inserts a copy right after the item and focuses its first Field control."
+        },
+        {
+          "name": "groups",
+          "type": "readonly { id: string; name: string; }[]",
+          "description": "Groups the item can move to, in document order, without its own. The name is the visible heading, such as `Group 2: Any condition (OR)`."
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Draft id of the item."
+        },
+        {
+          "name": "kind",
+          "type": "'group' | 'rule'",
+          "description": "`rule` for a condition."
+        },
+        {
+          "name": "move",
+          "type": "(by: -1 | 1) => void",
+          "description": "One place up (`-1`) or down (`1`) in its group."
+        },
+        {
+          "name": "moveTo",
+          "type": "(groupId: string) => void",
+          "description": "Moves the item to the end of that group."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "From the existing messages, such as `Condition 2` or `Group 2`."
+        },
+        {
+          "name": "summary",
+          "type": "string",
+          "description": "Such as `Priority is High`, or `Any condition (OR)` for a group. Empty while a condition has no field."
+        }
+      ],
+      "description": "Renders for every condition and nested group, before its Remove button: the app's own duplicate and move controls. Not rendered while read-only. Bindings: `GhostQueryItemActionsSlotProps`."
+    },
+    {
       "name": "value",
       "receivesBindings": true,
       "bindingType": "GhostQueryValueSlotProps<Fields>",
@@ -293,7 +356,7 @@
       },
       {
         "name": "group-header",
-        "description": "Header of a group: its name, the Match radio group, the NOT checkbox and Remove group."
+        "description": "Header of a group: its name, the Match radio group, the NOT checkbox, the app's own actions and Remove group."
       },
       {
         "name": "group-name",
@@ -317,7 +380,7 @@
       },
       {
         "name": "rule",
-        "description": "A condition: role=\"group\" named \"Condition N\", holding the field, operator and value parts and its remove button. Those cells are direct children of rule, so select them with a child combinator, such as [data-part='rule'] > [data-part='value']."
+        "description": "A condition: role=\"group\" named \"Condition N\", holding the field, operator and value parts, the app's own actions and its remove button. Those cells are direct children of rule, so select them with a child combinator, such as [data-part='rule'] > [data-part='value']."
       },
       {
         "name": "field",
@@ -338,6 +401,10 @@
       {
         "name": "label",
         "description": "Visible Field, Operator and Value label of a condition's control, and the From and To labels of a range editor, referenced by the control's aria-labelledby."
+      },
+      {
+        "name": "item-actions",
+        "description": "Wrapper of the `item-actions` slot, before the remove button of a condition or nested group. Rendered only when the slot is used, and never while read-only."
       },
       {
         "name": "remove",
@@ -361,7 +428,7 @@
       },
       {
         "name": "status",
-        "description": "Visually hidden polite status region that announces additions, removals, Apply results and restore results. It starts empty."
+        "description": "Visually hidden polite status region that announces additions, copies, moves, removals, Apply results and restore results. It starts empty."
       }
     ],
     "states": [],
@@ -415,7 +482,7 @@
     "role": "group",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/",
     "keyboard": {
-      "Tab": "Moves through the builder in document order: each group header (Match, NOT, Remove group), its conditions (Field, Operator, Value or From and To, Remove condition), then Add condition and Add group. Every control is its own Tab stop; there is no roving tabindex.",
+      "Tab": "Moves through the builder in document order: each group header (Match, NOT, the controls of the `item-actions` slot, Remove group), its conditions (Field, Operator, Value or From and To, the controls of the `item-actions` slot, Remove condition), then Add condition and Add group. Every control is its own Tab stop; there is no roving tabindex.",
       "Shift+Tab": "Moves backward through the same order.",
       "ArrowRight": "On the Match radio group or a yes/no value, selects the other option (GhostRadioGroup contract); the group name and connectors update. In a text, number or date value, moves the caret.",
       "ArrowLeft": "On the Match radio group or a yes/no value, selects the other option. In a text, number or date value, moves the caret.",
@@ -612,6 +679,8 @@
     "query-builder/custom-editor",
     "query-builder/issue-triage",
     "query-builder/people-filter",
+    "query-builder/shared-filter",
+    "query-builder/suggested-filter",
     "query-builder/text-filter",
     "query-builder/themed-custom-editor",
     "query-builder/themed-issue-report",

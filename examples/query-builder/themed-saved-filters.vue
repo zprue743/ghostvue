@@ -14,6 +14,13 @@ import {
   GhostBadge,
   GhostButton,
   GhostCard,
+  GhostDropdownMenu,
+  GhostDropdownMenuContent,
+  GhostDropdownMenuGroup,
+  GhostDropdownMenuItem,
+  GhostDropdownMenuLabel,
+  GhostDropdownMenuSeparator,
+  GhostDropdownMenuTrigger,
   GhostInlineAlert,
   GhostSelect,
   GhostSelectContent,
@@ -406,6 +413,58 @@ function describeTicket({ workspace, labels }: Ticket): string {
           apply-default
           @apply="onApply"
         >
+          <!--
+            One menu for each condition and group. The builder moves focus after
+            a choice: to the copy, or back to this button. It also announces
+            the result.
+          -->
+          <template #item-actions="item">
+            <GhostDropdownMenu>
+              <GhostDropdownMenuTrigger
+                :as="GhostButton"
+                variant="ghost"
+                tone="neutral"
+                :disabled="item.disabled"
+                :aria-label="`Actions for ${item.name}${item.summary && `: ${item.summary}`}`"
+              >
+                Actions
+              </GhostDropdownMenuTrigger>
+              <GhostDropdownMenuContent placement="bottom-end" :offset="4">
+                <GhostDropdownMenuItem @select="item.duplicate()">
+                  Duplicate
+                </GhostDropdownMenuItem>
+                <GhostDropdownMenuItem
+                  :disabled="!item.canMoveUp"
+                  @select="item.move(-1)"
+                >
+                  Move up
+                </GhostDropdownMenuItem>
+                <GhostDropdownMenuItem
+                  :disabled="!item.canMoveDown"
+                  @select="item.move(1)"
+                >
+                  Move down
+                </GhostDropdownMenuItem>
+                <template v-if="item.groups.length > 0">
+                  <GhostDropdownMenuSeparator />
+                  <GhostDropdownMenuGroup
+                    :aria-labelledby="`qb-saved-move-${item.id}`"
+                  >
+                    <GhostDropdownMenuLabel :id="`qb-saved-move-${item.id}`">
+                      Move to
+                    </GhostDropdownMenuLabel>
+                    <GhostDropdownMenuItem
+                      v-for="group in item.groups"
+                      :key="group.id"
+                      @select="item.moveTo(group.id)"
+                    >
+                      {{ group.name }}
+                    </GhostDropdownMenuItem>
+                  </GhostDropdownMenuGroup>
+                </template>
+              </GhostDropdownMenuContent>
+            </GhostDropdownMenu>
+          </template>
           <template #actions="{ reset, dirty, applied, appliedIssues, issues }">
             <!--
               The alert is not a live region: the builder's status region
