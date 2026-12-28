@@ -3651,7 +3651,7 @@ None is recorded.
 >
 > - The [`canceled` outcome](#scheduler-additions-0-10-series) and the
 >   [example](#scheduler-additions-0-10-examples) for weekly appointments are implemented in
->   [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
+>   [PR #1345](https://github.com/zprue743/ghostvue/pull/1345).
 > - Day columns, resources, all-day events and the month example are **not implemented
 >   yet**. Until then, the text above describes the component.
 >
