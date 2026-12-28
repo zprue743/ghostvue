@@ -290,4 +290,35 @@ describe('useGhostStepper', () => {
       expect(warn).toHaveBeenCalledTimes(2)
     })
   })
+
+  it('has no current step for null in a status display, without a warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const value = ref<string | null>(null)
+    const stepper = run({
+      steps: wizard(['dates', 'guests', 'room', 'contact', 'review']),
+      modelValue: value,
+      navigation: 'none',
+    })
+    expect(stepper.currentValue.value).toBeUndefined()
+    expect(stepper.currentIndex.value).toBe(-1)
+    expect(stepper.items.value.map((item) => item.state)).toEqual(
+      Array.from({ length: 5 }, () => 'complete'),
+    )
+    value.value = 'review'
+    await nextTick()
+    expect(stepper.currentIndex.value).toBe(4)
+    value.value = null
+    await nextTick()
+    expect(stepper.currentIndex.value).toBe(-1)
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it.each(['linear', 'free'] as const)(
+    'keeps the first step current for null with %s navigation',
+    (navigation) => {
+      const stepper = run({ steps: wizard(), modelValue: null, navigation })
+      expect(stepper.currentValue.value).toBe('dates')
+      expect(navigable(stepper)[0]).toBe(true)
+    },
+  )
 })

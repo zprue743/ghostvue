@@ -484,3 +484,22 @@ describe('GhostStepper', () => {
     })
   })
 })
+
+describe('GhostStepper with no current step', () => {
+  it('marks no step current and says which are completed', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const wrapper = mount(GhostStepper, {
+      props: {
+        steps: booking(['dates', 'guests', 'room', 'contact', 'review']),
+        modelValue: 'review',
+        navigation: 'none' as const,
+      },
+    })
+    await wrapper.setProps({ modelValue: null })
+    expect(wrapper.find('[aria-current]').exists()).toBe(false)
+    expect(wrapper.find('[data-state="current"]').exists()).toBe(false)
+    expect(names(wrapper).at(-1)).toBe('✓Step 5 of 5, Review, Completed')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(warn).not.toHaveBeenCalled()
+  })
+})

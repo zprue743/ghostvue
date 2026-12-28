@@ -144,6 +144,7 @@ const largeTextExamples = [
   'input-group/unit',
   'input/character-count',
   'line-chart/zoom',
+  'line-chart/value-links',
   'line-chart/page-table',
   'password-input/headless',
   'password-input/new-password',

@@ -6,6 +6,7 @@ components:
   - GhostTreeItem
   - GhostTreeTrigger
   - GhostTreeGroup
+  - GhostTreeVirtualItems
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
@@ -17,6 +18,7 @@ manifests:
   - packages/vue/manifests/ghost-tree-item.manifest.json
   - packages/vue/manifests/ghost-tree-trigger.manifest.json
   - packages/vue/manifests/ghost-tree-group.manifest.json
+  - packages/vue/manifests/ghost-tree-virtual-items.manifest.json
   - packages/themes/manifests/ghost-tree.manifest.json
 sections:
   purpose:
@@ -59,8 +61,8 @@ and per @zprue743's instructions GHO-105 was marked `ready` in the
 [GHO-105](https://linear.app/ghost-vue/issue/GHO-105).
 **Predecessor:** [GhostCollapsible specification](/specs/collapsible) (GHO-86).
 
-> **Amendment (approved 2026-12-27, not implemented):** trees with thousands of items. See
-> [Very long trees](#long-trees-amendment).
+> **Amendment (approved 2026-12-27, ships in 0.10.0):** trees with thousands of items. See
+> [Very long trees](#long-trees-amendment), which wins where it differs from the text above it.
 
 > **Amendment (approved 2026-12-25, implemented):** a moved row keeps focus,
 > `v-model` types follow the mode, and rows can be checkboxes. See the
@@ -73,7 +75,7 @@ and per @zprue743's instructions GHO-105 was marked `ready` in the
 
 ## Non-goals
 
-- Built-in row virtualization or windowed DOM recycling (deferred per `GHO-105` Option A).
+- Mounting only some rows of a tree that is written with nested `GhostTreeItem`s. [`GhostTreeVirtualItems`](#long-trees-amendment) does it for a tree that is given as data.
 - Built-in async lazy-loading state machines or transport callbacks (consumers own async child fetching and render `GhostTreeGroup` children when available).
 - Cascading parent-child selection (`propagateSelect` / `bubbleSelect`). The tree [shows partly checked items](#tree-checkbox-rows), and the application computes them.
 - Implicit `Shift+Arrow` / `Shift+Click` contiguous range selection or `Ctrl/Cmd+A` shortcut interception in v1.
@@ -91,6 +93,7 @@ Headless exports from `@ghostvue/vue`:
 - `GhostTreeTrigger` — non-focusable row header or disclosure toggle target inside `GhostTreeItem` (`as="span"` default) providing the item's accessible label (`aria-labelledby`) and pointer action (`'both' | 'toggle' | 'select'`).
 - `GhostTreeGroup` — nested `role="group"` child container inside `GhostTreeItem` (`as="ul"` default) reusing `GhostCollapsible`'s `hidden` and themed height-transition semantics.
 - `useGhostTree` — headless composable managing selection, expansion, node registration, parent/child relationships, roving focus, arrow-key navigation, and typeahead.
+- `GhostTreeVirtualItems` — the rows of a [very long tree](#long-trees-amendment), given as data.
 - `resolveTreeDir` — pure SSR-safe helper resolving `'ltr' | 'rtl'`.
 - Types: `GhostTreeSelectionMode`, `GhostTreeValue`, `GhostTreeDirection`, `GhostTreeElement`, `GhostTreeProps`, `GhostTreeSlotProps`, `GhostTreeExposed`, `GhostTreeItemElement`, `GhostTreeItemProps`, `GhostTreeItemSlotProps`, `GhostTreeItemExposed`, `GhostTreeTriggerElement`, `GhostTreeTriggerAction`, `GhostTreeTriggerProps`, `GhostTreeTriggerSlotProps`, `GhostTreeTriggerExposed`, `GhostTreeGroupElement`, `GhostTreeGroupProps`, `GhostTreeGroupExposed`, `GhostTreeSelectPayload`, `GhostTreeTogglePayload`, `GhostTreeNodeRecord`, `UseGhostTreeOptions`, `UseGhostTreeReturn`, `GhostTreeContext`, `GhostTreeItemContext`, `ghostTreeContextKey`, `ghostTreeItemContextKey`.
 
@@ -542,14 +545,12 @@ Each becomes a runnable example with a browser test. None adds an export.
 - **A tree from an `items` prop.** It would be a second way to write every tree.
   A recursive component of about fifteen lines does it, and
   [`GhostTreeSelect`](/specs/tree-select) takes `items` where a field needs
-  the data.
+  the data. [Very long trees](#long-trees-amendment) are the exception.
 - **Dragging rows.** Drop targets between and inside rows, branches that open
   while hovering, scrolling at the edges and refusal need the shared drag
   session and a contract of their own. Moving by keyboard and menu comes first.
-- **Windowing.** It needs a flat list with `aria-level`, `aria-posinset` and
-  `aria-setsize` in place of nested groups. That is a different rendering of the
-  tree and needs the item data. Deferred children cover large trees that are
-  mostly closed.
+- **Windowing.** Replaced by [Very long trees](#long-trees-amendment). Deferred
+  children still cover large trees that are mostly closed.
 - **Range selection with Shift.** Still a non-goal, and no request names it.
 
 ### Evidence {#tree-0-9-0-evidence}
@@ -587,14 +588,15 @@ Each becomes a runnable example with a browser test. None adds an export.
 
 1. The tree shows checkboxes, and the cascade stays in the application.
 2. Loading, filtering and moving are examples and not props.
-3. Dragging and windowing wait for contracts of their own.
+3. Dragging and windowing wait for contracts of their own. Windowing has one since
+   2026-12-27: [Very long trees](#long-trees-amendment).
 
 ## Very long trees (approved) {#long-trees-amendment}
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Not implemented yet: until it is,
-> the text above describes the component.
+> [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Implemented in
+> [PR #1347](https://github.com/zprue743/ghostvue/pull/1347).
 
 ### Problem
 

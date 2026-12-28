@@ -307,7 +307,8 @@
     "tree/lazy-children",
     "tree/filter",
     "tree/move",
-    "tree/deferred-children"
+    "tree/deferred-children",
+    "tree/long-list"
   ],
   "spec": {
     "path": "docs/components/tree-spec.md",

@@ -587,6 +587,20 @@ export const ghostCodes = {
     relatedDocs: './components/gantt.md',
   },
   // Reserved range GHOST087–GHOST096: GhostBoard
+  GHOST087: {
+    level: 'warn',
+    title: 'GhostBoard lanes without cardLane',
+    message:
+      'GhostBoard has lanes but no cardLane, so it cannot tell which lane a card is in and shows no lanes. Pass card-lane, a function that returns the lane ID of a card.',
+    relatedDocs: './components/board.md',
+  },
+  GHOST088: {
+    level: 'warn',
+    title: 'GhostBoard card without a known lane',
+    message:
+      'GhostBoard cardLane returned {lane} for card "{id}", which names no lane in lanes, so the card and others like it are not rendered. Add a lane for such cards, for example "No team".',
+    relatedDocs: './components/board.md',
+  },
   // Reserved range GHOST097–GHOST111: GhostScheduler
   GHOST097: {
     level: 'warn',
@@ -655,7 +669,7 @@ export const ghostCodes = {
     level: 'warn',
     title: 'GhostScheduler requestReschedule failed',
     message:
-      "GhostScheduler requestReschedule for event \"{id}\" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.",
+      "GhostScheduler requestReschedule for event \"{id}\" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' }, { status: 'rejected', message } or { status: 'canceled' }.",
     relatedDocs: './components/scheduler.md',
   },
   GHOST107: {
@@ -1461,6 +1475,28 @@ export const ghostCodes = {
       'GhostCombobox has more than one option with the value "{value}". Highlight, position and label belong to one of them. Give every option in the combobox its own value.',
     relatedDocs: './components/combobox.md#very-long-lists',
   },
+  // Reserved range GHOST280–GHOST284: GhostTree long lists
+  GHOST280: {
+    level: 'warn',
+    title: 'GhostTreeVirtualItems without a scrolling tree',
+    message:
+      'GhostTreeVirtualItems mounted all {count} rows, because no element around it scrolls. Give GhostTree, or an element around it, a limited height and overflow: auto.',
+    relatedDocs: './components/tree.md#very-long-trees',
+  },
+  GHOST281: {
+    level: 'warn',
+    title: 'Duplicate value in GhostTreeVirtualItems',
+    message:
+      'GhostTreeVirtualItems has more than one item with the value "{value}". Only the first one is shown. Give every item in the tree its own value.',
+    relatedDocs: './components/tree.md#very-long-trees',
+  },
+  GHOST282: {
+    level: 'warn',
+    title: 'Other items beside GhostTreeVirtualItems',
+    message:
+      'GhostTreeVirtualItems is not the only content of its GhostTree. The keys and the Tab stop cannot follow items from two places. Put every item in items, and remove the GhostTreeItem or second GhostTreeVirtualItems beside it.',
+    relatedDocs: './components/tree.md#very-long-trees',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1582,6 +1618,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   // Long lists (docs/components/combobox-spec.md#long-lists-amendment). The gap
   // leaves room for components developed at the same time.
   { component: 'GhostCombobox', first: 'GHOST275', last: 'GHOST279' },
+  // Long lists (docs/components/tree-spec.md#long-trees-amendment).
+  { component: 'GhostTree', first: 'GHOST280', last: 'GHOST284' },
 ]
 
 /**

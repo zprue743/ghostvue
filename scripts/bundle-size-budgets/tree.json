@@ -1,10 +1,16 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/tree.css": 1500,
-    "@ghostvue/themes:GhostTree": 5000,
+    "@ghostvue/themes:GhostTree": 5200,
     "@ghostvue/vue:GhostTree": 4900,
     "@ghostvue/vue:GhostTreeGroup": 1800,
     "@ghostvue/vue:GhostTreeItem": 2500,
-    "@ghostvue/vue:GhostTreeTrigger": 1200
+    "@ghostvue/vue:GhostTreeTrigger": 1200,
+    "@ghostvue/vue:GhostTreeVirtualItems": 8200
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes": 2190,
+    "@ghostvue/themes/components": 2190,
+    "@ghostvue/vue": 2210
   }
 }

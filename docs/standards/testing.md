@@ -123,7 +123,27 @@ Playwright container image (`mcr.microsoft.com/playwright:<version>-noble`, matc
 ### Local Vitest runs
 
 Local runs and watch sessions use half the available logical CPUs, rounded down
-to between one and eight workers. Each test file runs in an isolated fork.
+to between one and eight workers.
+
+`tests/test-projects.ts` splits the files into Vitest projects:
+
+- `dom` runs in the `vmForks` pool. Files share worker processes, and each file
+  gets its own VM context with a fresh jsdom window and module graph.
+- `process` runs in the `forks` pool, one process per file. It holds every file
+  marked `/** @vitest-environment node */` and the few DOM files listed in
+  `processIsolatedDomTests`.
+- `heavy` and `packed` hold the slow build and scaffold tests listed in
+  `scripts/ci-heavy-integration-tests.mjs`, which CI runs in other jobs.
+
+Leave a project out with `--project`, for example
+`pnpm test --project dom --project process` for everything but the slow tests.
+Vitest ignores `--exclude` here.
+
+Mark a test that needs no DOM with the comment. Add a DOM test to the list when
+it replaces `document` or `location`, or when it runs a compiler or bundler: a
+VM context has its own `Error`, `Array` and `RegExp`, which native modules
+reject. Restart watch mode after adding a test file or changing its environment.
+
 Watch mode skips the workspace's `reports/`, `coverage/`, and `playwright-report/`
 output directories.
 
@@ -433,7 +453,8 @@ the update workflow are in the
 
 ## Benchmarks
 
-`*.bench.ts` files under `tests/bench/` run with `vitest bench`. They are
+`*.bench.ts` files under `tests/bench/` run with `vitest bench`. Register each
+measurement with `bench` from `tests/bench/bench.ts`. They are
 informational: timings depend on the host, so they are not part of `pnpm test`,
 `pnpm verify`, or CI. Compare a change against `master` on the same machine.
 

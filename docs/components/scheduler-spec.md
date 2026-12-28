@@ -73,9 +73,9 @@ unresolvedQuestions: []
 > drawing a span for a new event. See
 > [0.9.0 additions](#scheduler-additions).
 
-> **Additions (approved 2026-12-27 for 0.10.0, not implemented yet):** day columns, resource
-> columns, all-day events, and an outcome for a request that the user gave up. See
-> [0.10.0 additions](#scheduler-additions-0-10).
+> **Additions (approved 2026-12-27 for 0.10.0):** an outcome for a request that the user
+> gave up, which is implemented, and day columns, resource columns and all-day events,
+> which are not implemented yet. See [0.10.0 additions](#scheduler-additions-0-10).
 
 ## Purpose and user problems
 
@@ -247,6 +247,8 @@ export type SchedulerOutcome =
       /** Complete, localized sentence. Shown visibly and announced. */
       readonly message: string
     }
+  /** The user gave up in a dialog of the application. Nothing is announced. */
+  | { readonly status: 'canceled' }
 
 /**
  * Whether two shown events whose times intersect count as overlapping.
@@ -682,6 +684,10 @@ their fields, so an event supplied in UTC and the same event supplied in
 - **Rejection means the records are restored.** An application that updated
   its records optimistically restores them **before or in the same tick
   as** returning or resolving `{ status: 'rejected' }`.
+- **`canceled` is "never mind".** The user gave up in a dialog that the
+  application opened during the request. It follows the rules of a rejection,
+  without a reason to show or announce
+  ([details](#scheduler-additions-0-10-series)).
 - **Changes while a request is outstanding.** Time changes to an event whose
   own request is outstanding, such as an optimistic update, are rendered but
   never announced as `changedElsewhere`, and never reset or refresh a pending
@@ -3641,8 +3647,15 @@ None is recorded.
 > [!IMPORTANT]
 > **Approved 2026-12-27** by @zprue743 in
 > [PR #1323](https://github.com/zprue743/ghostvue/pull/1323), with decisions S23 to S29.
-> **Not implemented yet.** Each addition ships as its own change. Until then, the text
-> above describes the component. Where this section differs from the
+> Each addition ships as its own change:
+>
+> - The [`canceled` outcome](#scheduler-additions-0-10-series) and the
+>   [example](#scheduler-additions-0-10-examples) for weekly appointments are implemented in
+>   [PR #1345](https://github.com/zprue743/ghostvue/pull/1345).
+> - Day columns, resources, all-day events and the month example are **not implemented
+>   yet**. Until then, the text above describes the component.
+>
+> Where this section differs from the
 > [non-goals](#non-goals), [S2](#scheduler-decisions), S9 or the
 > [0.9.0 answers](#scheduler-additions-answers), this section applies.
 
@@ -3908,8 +3921,10 @@ in it and saves what the user chose. The only thing missing is an answer for
   the days outside the month, and focus. Its `cell` slot shows two titles and "2 more".
   Choosing a day sets the scheduler's `range`, and the agenda below lists that day with
   Reschedule. The scheduler already contains the calendar for its date field, so an application that uses
-  both downloads almost nothing more (25 bytes, measured). What it cannot do: a cell's name is its
-  date, so the example says the day's count in a status text, and events cannot be dragged between days. A month in the
+  both downloads almost nothing more (25 bytes, measured). The example says the day's count in a status
+  text. Titles in a cell also have to be in the cell's name. Today that name is only the date, so the
+  example waits for an [approved prop of the calendar](/specs/calendar#calendar-cell-text). What it cannot do: events
+  cannot be dragged between days. A month in the
   scheduler would be a second layout with its own keys, estimated at 3 to 4 kB for everyone.
 - **Weekly appointments.** `start.add({ weeks: n })` keeps 9:00 AM when clocks change. The
   example makes the occurrences in `range`, each with its own ID. It names two

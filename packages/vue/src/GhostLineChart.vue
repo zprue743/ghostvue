@@ -34,6 +34,7 @@ import {
   type CSSProperties,
 } from 'vue'
 
+import ChartTableAction from './ChartTableAction.vue'
 import { refKey } from './chart-model'
 import { logGhostCode } from './dev-codes'
 import { useConfigMessages } from './ghost-config-provider'
@@ -103,6 +104,7 @@ const props = withDefaults(
     locale: undefined,
     dir: undefined,
     activatable: false,
+    getValueHref: undefined,
     openedPoint: undefined,
     directLabels: 'auto',
     narrowBelow: 480,
@@ -176,7 +178,8 @@ const placement = computed(() =>
     : {},
 )
 
-const { formatMeasured, formatNumber, isActivatable } = useChartValues(props)
+const { formatMeasured, formatNumber, isActivatable, tableHref } =
+  useChartValues(props)
 
 const referenceLines = computed(() => keepReferenceLines(props.referenceLines))
 const referenceBands = computed(() => keepReferenceBands(props.referenceBands))
@@ -1002,21 +1005,16 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
               >
             </th>
             <td v-for="entry in tableRow.cells" :key="entry.key">
-              <button
+              <ChartTableAction
                 v-if="entry.cell.activatable"
-                :ref="tableButtonRef(entry.key, tableRow.key)"
-                type="button"
-                tabindex="-1"
-                data-part="table-button"
-                :aria-current="
-                  openedKey === entry.cell.key ? 'true' : undefined
-                "
-                :data-opened="openedKey === entry.cell.key ? '' : undefined"
-                @click="onTableButtonClick(entry.key, tableRow.key)"
+                :register="tableButtonRef(entry.key, tableRow.key)"
+                :href="tableHref(entry.cell.observation)"
+                :opened="openedKey === entry.cell.key"
+                @press="onTableButtonClick(entry.key, tableRow.key)"
               >
                 {{ entry.cell.valueText
                 }}<GhostVisuallyHidden>{{ entry.context }}</GhostVisuallyHidden>
-              </button>
+              </ChartTableAction>
               <template v-else>{{ entry.cell.valueText }}</template>
             </td>
           </tr>

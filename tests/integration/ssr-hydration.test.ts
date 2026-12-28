@@ -50,6 +50,7 @@ import GhostTree from '../../packages/vue/src/GhostTree.vue'
 import GhostTreeGroup from '../../packages/vue/src/GhostTreeGroup.vue'
 import GhostTreeItem from '../../packages/vue/src/GhostTreeItem.vue'
 import GhostTreeTrigger from '../../packages/vue/src/GhostTreeTrigger.vue'
+import GhostTreeVirtualItems from '../../packages/vue/src/GhostTreeVirtualItems.vue'
 import { expectSsrHydration, ssrHydrationRoot } from '../support/ssr-hydration'
 
 describe('SSR hydration harness', () => {
@@ -374,6 +375,74 @@ describe('SSR hydration harness', () => {
         expect(html).toContain('data-dir="ltr"')
       },
     })
+  })
+
+  it('hydrates the first rows of a long GhostTree and a Tab stop far below them', async () => {
+    const folder = (at: number) => ({
+      value: `folder-${String(at)}`,
+      label: `Folder ${String(at)}`,
+      children: Array.from({ length: 10 }, (_, file) => ({
+        value: `file-${String(at)}-${String(file + 1)}`,
+        label: `File ${String(at)}.${String(file + 1)}`,
+      })),
+    })
+    const items = Array.from({ length: 100 }, (_, at) => folder(at + 1))
+    const createTree = (props: Record<string, unknown>) =>
+      defineComponent({
+        name: 'LongTreeFixture',
+        setup() {
+          return () =>
+            h(GhostTree, { 'aria-label': 'Files', ...props }, () =>
+              h(GhostTreeVirtualItems, { items }),
+            )
+        },
+      })
+    const readRows = (html: string) =>
+      [
+        ...new DOMParser()
+          .parseFromString(html, 'text/html')
+          .querySelectorAll<HTMLElement>('[role="treeitem"]'),
+      ].map((row) => ({
+        value: row.dataset['ghostTreeValue'],
+        isTabStop: row.tabIndex === 0,
+      }))
+
+    await expectSsrHydration(
+      createTree({ defaultExpanded: items.map(({ value }) => value) }),
+      {
+        assertServerHtml(html) {
+          const rows = readRows(html)
+          expect(rows).toHaveLength(20)
+          expect(rows[0]).toEqual({ value: 'folder-1', isTabStop: true })
+          expect(rows[19]?.value).toBe('file-2-8')
+        },
+        async assertHydrated(container) {
+          await nextTick()
+          await nextTick()
+          // Nothing scrolls here, so every row is mounted.
+          expect(container.querySelectorAll('[role="treeitem"]')).toHaveLength(
+            1100,
+          )
+        },
+      },
+    )
+
+    await expectSsrHydration(
+      createTree({
+        defaultExpanded: ['folder-90'],
+        defaultValue: 'file-90-4',
+      }),
+      {
+        assertServerHtml(html) {
+          const rows = readRows(html)
+          expect(rows).toHaveLength(21)
+          expect(rows.filter(({ isTabStop }) => isTabStop)).toEqual([
+            { value: 'file-90-4', isTabStop: true },
+          ])
+          expect(html).toContain('data-virtual-spacer')
+        },
+      },
+    )
   })
 
   it('hydrates GhostCalendar month grid without mismatch', async () => {

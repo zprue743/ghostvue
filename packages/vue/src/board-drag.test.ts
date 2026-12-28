@@ -8,6 +8,7 @@ import {
 import { describe, expect, it } from 'vitest'
 
 import {
+  pickLane,
   resolveDropTarget,
   sameDropTarget,
   visibleBox,
@@ -320,5 +321,66 @@ describe('sameDropTarget', () => {
         placement: { kind: 'before', cardId: 'vue' },
       }),
     ).toBe(false)
+  })
+})
+
+describe('lanes', () => {
+  // A tall lane, a gap of 20, a short lane.
+  const lanes = [
+    { id: 'a', box: box(0, 0, 600, 500) },
+    { id: 'b', box: box(0, 520, 600, 580) },
+  ]
+
+  it('picks the lane under the pointer, or else the nearest', () => {
+    const at = (y: number) => pickLane(y, lanes)
+    expect([at(-50), at(499), at(505), at(515), at(550), at(900)]).toEqual([
+      'a',
+      'a',
+      'a',
+      'b',
+      'b',
+      'b',
+    ])
+    expect(at(510)).toBe('a')
+    expect(pickLane(10, [])).toBeUndefined()
+    // A lane without a box, such as a hidden one, is never picked.
+    expect(
+      pickLane(0, [{ id: 'hidden', box: box(0, 0, 0, 0) }, ...lanes]),
+    ).toBe('a')
+  })
+
+  it('resolves placements among the cards of the lane', () => {
+    const byLane = indexBoard(COLUMNS, CARDS, {
+      lanes: [
+        { id: 'a', title: 'Team A' },
+        { id: 'b', title: 'Team B' },
+      ],
+      cardLane: ({ id }) => (id === 'docs' ? 'b' : 'a'),
+    })
+    const boxes: Record<string, BoardDragBox> = {
+      login: box(0, 0, 300, 40),
+      auth: box(0, 50, 300, 90),
+      docs: box(0, 0, 300, 40),
+    }
+    const target = (laneId: string, y: number) =>
+      resolveDropTarget(
+        byLane,
+        input('crash', 100, y, {
+          laneId,
+          columns: [{ id: 'todo', box: box(0, 0, 300, 300) }],
+          cardBox: (id) => boxes[id] ?? null,
+        }),
+      )
+    expect(target('a', 10)).toEqual({
+      columnId: 'todo',
+      laneId: 'a',
+      placement: { kind: 'before', cardId: 'login' },
+    })
+    expect(target('b', 10)?.placement).toEqual({
+      kind: 'before',
+      cardId: 'docs',
+    })
+    expect(target('b', 200)?.placement).toEqual({ kind: 'end' })
+    expect(sameDropTarget(target('a', 200), target('b', 200))).toBe(false)
   })
 })

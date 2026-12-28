@@ -53,7 +53,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-26 and implemented):** two wizard recipes, with no change to the component,
 > are specified in the [Wizard recipes amendment](#wizard-recipes-amendment).
 
-> **Amendment (approved 2026-12-27, not implemented):** a read-only stepper can say that no
+> **Amendment (approved 2026-12-27, implemented):** a read-only stepper can say that no
 > step is current. See [No current step](#no-current-step-amendment).
 
 ## Purpose and user problems
@@ -974,8 +974,8 @@ is not left.
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
-> the text above describes the component.
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Implemented in
+> [PR #1342](https://github.com/zprue743/ghostvue/pull/1342).
 
 **Problem.** A stepper with `navigation="none"` shows the progress of a job. When the job is
 done, or has not started, no step is current. Without `modelValue` the first step

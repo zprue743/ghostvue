@@ -851,7 +851,7 @@ export function snapResizeEnd(
 export function isSchedulerOutcome(value: unknown): value is SchedulerOutcome {
   if (typeof value !== 'object' || value === null) return false
   const status: unknown = Reflect.get(value, 'status')
-  if (status === 'accepted') return true
+  if (status === 'accepted' || status === 'canceled') return true
   return (
     status === 'rejected' && typeof Reflect.get(value, 'message') === 'string'
   )

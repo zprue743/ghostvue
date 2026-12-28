@@ -207,6 +207,8 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST082'
       | 'GHOST083'
       // Reserved range GHOST087–GHOST096: GhostBoard
+      | 'GHOST087'
+      | 'GHOST088'
       // Reserved range GHOST097–GHOST111: GhostScheduler
       | 'GHOST097'
       | 'GHOST098'
@@ -351,6 +353,10 @@ describe('ghost diagnostic codes', () => {
       // Reserved range GHOST275–GHOST279: GhostCombobox long lists
       | 'GHOST275'
       | 'GHOST276'
+      // Reserved range GHOST280–GHOST284: GhostTree long lists
+      | 'GHOST280'
+      | 'GHOST281'
+      | 'GHOST282'
     >()
   })
 
