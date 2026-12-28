@@ -74,8 +74,8 @@ unresolvedQuestions: []
 > [0.9.0 additions](#scheduler-additions).
 
 > **Additions (approved 2026-12-27 for 0.10.0):** an outcome for a request that the user
-> gave up, day columns, resource columns and all-day events, which are implemented, and
-> an example of a month, which is not implemented yet. See
+> gave up, day columns, resource columns, all-day events and an example of a month. All
+> are implemented; the manual screen reader checks are not done yet. See
 > [0.10.0 additions](#scheduler-additions-0-10).
 
 ## Purpose and user problems
@@ -3669,7 +3669,8 @@ None is recorded.
 >   a banner has its first column in `--ghost-scheduler-column` and how many it covers in
 >   `--ghost-scheduler-column-span`. The parts `title` and `time` are inside an item in every
 >   view.
-> - The month example is **not implemented yet**.
+> - The [month example](#scheduler-additions-0-10-examples), `scheduler/month-overview`, is
+>   implemented in [PR #1350](https://github.com/zprue743/ghostvue/pull/1350).
 >
 > Where this section differs from the
 > [non-goals](#non-goals), [S2](#scheduler-decisions), S9 or the
@@ -3938,8 +3939,8 @@ in it and saves what the user chose. The only thing missing is an answer for
   Choosing a day sets the scheduler's `range`, and the agenda below lists that day with
   Reschedule. The scheduler already contains the calendar for its date field, so an application that uses
   both downloads almost nothing more (25 bytes, measured). The example says the day's count in a status
-  text. Titles in a cell also have to be in the cell's name. Today that name is only the date, so the
-  example waits for an [approved prop of the calendar](/specs/calendar#calendar-cell-text). What it cannot do: events
+  text. Titles in a cell also have to be in the cell's name, which the calendar's
+  [`cellText`](/specs/calendar#calendar-cell-text) adds after the date. What it cannot do: events
   cannot be dragged between days. A month in the
   scheduler would be a second layout with its own keys, estimated at 3 to 4 kB for everyone.
 - **Weekly appointments.** `start.add({ weeks: n })` keeps 9:00 AM when clocks change. The

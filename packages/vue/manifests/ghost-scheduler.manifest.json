@@ -960,6 +960,7 @@
     "scheduler/work-week",
     "scheduler/rooms",
     "scheduler/all-day-events",
+    "scheduler/month-overview",
     "scheduler/overnight-shift",
     "scheduler/two-resources",
     "scheduler/read-only-day",

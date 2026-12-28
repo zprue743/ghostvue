@@ -14,6 +14,7 @@ import {
 import {
   ghostCalendarContextKey,
   resolveCalendarHtmlElement,
+  type GhostCalendarCellText,
   type GhostCalendarContext,
   type GhostCalendarGridCellSlotProps,
   type GhostCalendarGridElement,
@@ -29,9 +30,16 @@ withDefaults(
   defineProps<
     {
       as?: GhostCalendarGridElement
+      /**
+       * Returns the text that a day shows, day number included, when the
+       * `#cell` slot adds more than the number. The day's name is then the full
+       * date, a comma and this text, so what people see is in the name (WCAG
+       * 2.5.3). Without side effects.
+       */
+      cellText?: GhostCalendarCellText | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
-  { as: 'div' },
+  { as: 'div', cellText: undefined },
 )
 
 const injected = inject(ghostCalendarContextKey)
@@ -108,75 +116,39 @@ function handleKeydown(event: KeyboardEvent) {
     return
   }
   const rtl = resolveTextDirection(element.value) === 'rtl'
-  const key = event.key
-  const shift = event.shiftKey
-
-  if (key === 'ArrowRight') {
-    event.preventDefault()
-    moveKeyboardFocus(() => {
+  const turnPage = event.shiftKey
+    ? context.focusNextYear
+    : context.focusNextMonth
+  const moves: Partial<Record<string, () => void>> = {
+    ArrowRight: () => {
       context.focusNextDay(rtl)
-    })
-    return
-  }
-  if (key === 'ArrowLeft') {
-    event.preventDefault()
-    moveKeyboardFocus(() => {
+    },
+    ArrowLeft: () => {
       context.focusNextDay(!rtl)
-    })
-    return
-  }
-  if (key === 'ArrowDown') {
-    event.preventDefault()
-    moveKeyboardFocus(() => {
+    },
+    ArrowDown: () => {
       context.focusNextWeek(false)
-    })
-    return
-  }
-  if (key === 'ArrowUp') {
-    event.preventDefault()
-    moveKeyboardFocus(() => {
+    },
+    ArrowUp: () => {
       context.focusNextWeek(true)
-    })
-    return
-  }
-  if (key === 'Home') {
-    event.preventDefault()
-    moveKeyboardFocus(() => {
+    },
+    Home: () => {
       context.focusWeekBoundary(false)
-    })
-    return
-  }
-  if (key === 'End') {
-    event.preventDefault()
-    moveKeyboardFocus(() => {
+    },
+    End: () => {
       context.focusWeekBoundary(true)
-    })
-    return
+    },
+    PageDown: () => {
+      turnPage(false)
+    },
+    PageUp: () => {
+      turnPage(true)
+    },
   }
-  if (key === 'PageDown') {
+  const move = moves[event.key]
+  if (move) {
     event.preventDefault()
-    if (shift) {
-      moveKeyboardFocus(() => {
-        context.focusNextYear(false)
-      })
-    } else {
-      moveKeyboardFocus(() => {
-        context.focusNextMonth(false)
-      })
-    }
-    return
-  }
-  if (key === 'PageUp') {
-    event.preventDefault()
-    if (shift) {
-      moveKeyboardFocus(() => {
-        context.focusNextYear(true)
-      })
-    } else {
-      moveKeyboardFocus(() => {
-        context.focusNextMonth(true)
-      })
-    }
+    moveKeyboardFocus(move)
   }
 }
 
@@ -281,6 +253,7 @@ defineExpose<GhostCalendarPartExposed>({
           v-for="date in week"
           :key="date.toString()"
           :date="date"
+          :cell-text="cellText"
         >
           <template #default="slotProps">
             <slot name="cell" v-bind="slotProps" />
@@ -295,6 +268,7 @@ defineExpose<GhostCalendarPartExposed>({
           v-for="date in week"
           :key="date.toString()"
           :date="date"
+          :cell-text="cellText"
         />
       </template>
     </div>

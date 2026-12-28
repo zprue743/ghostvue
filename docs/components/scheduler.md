@@ -233,6 +233,27 @@ const allDayEvents: SchedulerAllDayEvent[] = [
 An event that has times and lasts for days, such as a night shift or a rental, belongs in
 `events`. One whose `end` is before its `start` is left out, and development builds warn.
 
+## A month with a day's agenda {#month}
+
+The scheduler has no month view. [`GhostCalendar`](./calendar.md#custom-day-cells)
+already has the month grid, its keys and its focus, and its `cell` slot can show
+the first events of each day. Let the chosen day set the scheduler's `range`, and
+the agenda below lists that day.
+
+<GhostExample id="scheduler/month-overview" />
+
+- **A day is from local midnight to the next one.** `toZoned(date, timeZone)`
+  gives both ends, also on a day with 23 or 25 hours. An event over midnight
+  belongs to each day it touches.
+- **Give each day its text as a name too.** Pass
+  [`cellText`](./calendar.md#cell-text) to the grid with what the day shows, at most two
+  titles and "2 more", and keep the shown titles `aria-hidden`. Say the number of events
+  of the chosen day in a status text, as the example does.
+- **Follow an event that moves to another day.** Set the chosen day and the
+  visible month before you answer `accepted`, and focus goes to the event there.
+- Events cannot be dragged from one day to another in the calendar. Reschedule in
+  the agenda has a date field.
+
 ## Business hours and scrolling to a time {#business-hours}
 
 `shadedIntervals` draws spans behind the events, such as the hours an office is
@@ -1136,7 +1157,8 @@ and so do the target and direction of its overlays.
   them in your own form.
 - Recurrence rules. See [Weekly appointments](#weekly-appointments) for what to
   do instead.
-- A month view. [Day columns](#days) show a day, a work week or a week.
+- A month view. [Day columns](#days) show a day, a work week or a week, and
+  [a calendar with the agenda of a day](#month) shows a month.
 - Columns for days and [resources](#resources) at the same time. Show one day with
   rooms, or a week with the room as text.
 - Rows for resources on a horizontal time axis, groups of resources, and one event in

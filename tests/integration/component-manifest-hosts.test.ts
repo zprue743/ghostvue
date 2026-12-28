@@ -131,6 +131,14 @@ const partMounts: Record<string, Component> = {
   ),
 }
 
+/**
+ * A manifest names one part for native attributes: the one of the default view.
+ * Parts that take them in another view of the same component.
+ */
+const otherViews: Partial<Record<string, readonly string[]>> = {
+  GhostScheduler: ['agenda'],
+}
+
 const manifests = ['vue', 'themes'].flatMap((directory) => {
   const folder = join(process.cwd(), 'packages', directory, 'manifests')
   return readdirSync(folder)
@@ -190,9 +198,13 @@ describe('host records', () => {
       const inherited = manifest.host
         ? []
         : (observed.get(`@ghostvue/vue:${wrapped}`) ?? [])
-      return hostViolations(host, [...observations, ...inherited]).map(
-        (violation) => `${key} ${violation}`,
+      const parts = otherViews[manifest.name] ?? []
+      const all = [...observations, ...inherited].map((observation) =>
+        parts.includes(String(observation.part))
+          ? { ...observation, part: host.attributesPart }
+          : observation,
       )
+      return hostViolations(host, all).map((violation) => `${key} ${violation}`)
     })
     expect(violations).toEqual([])
   })
