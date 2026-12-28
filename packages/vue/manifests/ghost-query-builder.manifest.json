@@ -143,7 +143,7 @@
       "description": "Renders inside an empty root group, before its Add condition button."
     },
     {
-      "name": "item-actions",
+      "name": "itemActions",
       "receivesBindings": true,
       "bindingType": "GhostQueryItemActionsSlotProps",
       "props": [
@@ -404,7 +404,7 @@
       },
       {
         "name": "item-actions",
-        "description": "Wrapper of the `item-actions` slot, before the remove button of a condition or nested group. Rendered only when the slot is used, and never while read-only."
+        "description": "Wrapper of the `itemActions` slot, before the remove button of a condition or nested group. Rendered only when the slot is used, and never while read-only."
       },
       {
         "name": "remove",
@@ -482,7 +482,7 @@
     "role": "group",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/",
     "keyboard": {
-      "Tab": "Moves through the builder in document order: each group header (Match, NOT, the controls of the `item-actions` slot, Remove group), its conditions (Field, Operator, Value or From and To, the controls of the `item-actions` slot, Remove condition), then Add condition and Add group. Every control is its own Tab stop; there is no roving tabindex.",
+      "Tab": "Moves through the builder in document order: each group header (Match, NOT, the controls of the `itemActions` slot, Remove group), its conditions (Field, Operator, Value or From and To, the controls of the `itemActions` slot, Remove condition), then Add condition and Add group. Every control is its own Tab stop; there is no roving tabindex.",
       "Shift+Tab": "Moves backward through the same order.",
       "ArrowRight": "On the Match radio group or a yes/no value, selects the other option (GhostRadioGroup contract); the group name and connectors update. In a text, number or date value, moves the caret.",
       "ArrowLeft": "On the Match radio group or a yes/no value, selects the other option. In a text, number or date value, moves the caret.",

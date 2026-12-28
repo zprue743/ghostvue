@@ -647,7 +647,7 @@ function itemActionsProps({
 }
 
 const ItemActions: FunctionalComponent<QueryItemActionsProps> = (item) =>
-  slots['item-actions']?.(itemActionsProps(item))
+  slots['itemActions']?.(itemActionsProps(item))
 ItemActions.props = ['node', 'name', 'summary']
 
 // --- Context -------------------------------------------------------------------
@@ -669,7 +669,7 @@ const context: QueryBuilderContext = {
   valueText,
   valueSlot: () => slots['value'],
   emptySlot: () => slots['empty'],
-  itemActions: () => slots['item-actions'] && ItemActions,
+  itemActions: () => slots['itemActions'] && ItemActions,
   groupNames,
   addRule,
   addGroup,

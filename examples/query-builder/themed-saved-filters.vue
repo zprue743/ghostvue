@@ -418,7 +418,7 @@ function describeTicket({ workspace, labels }: Ticket): string {
             a choice: to the copy, or back to this button. It also announces
             the result.
           -->
-          <template #item-actions="item">
+          <template #itemActions="item">
             <GhostDropdownMenu>
               <GhostDropdownMenuTrigger
                 :as="GhostButton"

@@ -5,7 +5,7 @@ import { waitForExamplePreview } from '../support/examples'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
- * Duplicate and move through the `item-actions` slot
+ * Duplicate and move through the `itemActions` slot
  * (docs/components/query-builder-spec.md, "Duplicate and move amendment").
  * The menu runs on examples/query-builder/themed-saved-filters, plain buttons
  * on the playground's `?query-builder=actions` fixture. Every key is pressed on

@@ -3,7 +3,7 @@
 '@ghostvue/themes': minor
 ---
 
-`GhostQueryBuilder` has an `item-actions` slot for buttons or a menu on every
+`GhostQueryBuilder` has an `itemActions` slot for buttons or a menu on every
 condition and nested group. It gives you functions to duplicate the item, move it up or
 down, and move it to another group. Focus stays with the item and each action is
 announced. `useGhostQueryBuilder` has the same edits as `duplicateNode` and

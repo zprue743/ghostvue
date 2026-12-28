@@ -559,7 +559,7 @@
         "name": {
           "type": "string",
           "description": "Slot name. default is the primary content slot; other names are camelCase semantic structure (icon, title).",
-          "pattern": "^[a-z][A-Za-z0-9]*(-[a-z0-9]+)*$"
+          "pattern": "^(default|[a-z][A-Za-z0-9]*)$"
         },
         "props": {
           "type": "array",

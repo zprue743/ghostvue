@@ -180,7 +180,7 @@ export interface QueryNodeDomIds {
   valueEnd: string
   valueStartLabel: string
   valueEndLabel: string
-  /** Wrapper of the `item-actions` slot. */
+  /** Wrapper of the `itemActions` slot. */
   actions: string
   remove: string
   addRule: string
@@ -224,7 +224,7 @@ export interface QueryNodeIssues {
   group?: GhostQueryIssue
 }
 
-/** What a condition or group tells the `item-actions` outlet about itself. */
+/** What a condition or group tells the `itemActions` outlet about itself. */
 export interface QueryItemActionsProps {
   node: FrozenRule | GhostQueryDeepReadonly<GhostQueryDraftGroup>
   /** `Condition 2` or `Group 2`. */
@@ -263,7 +263,7 @@ export interface QueryBuilderContext {
   emptySlot: () => Slot | undefined
   /** Heading of every nested group and the root's name, by group id. */
   groupNames: ComputedRef<ReadonlyMap<string, string>>
-  /** Outlet of the `item-actions` slot, or `undefined` without that slot. */
+  /** Outlet of the `itemActions` slot, or `undefined` without that slot. */
   itemActions: () => FunctionalComponent<QueryItemActionsProps> | undefined
   addRule(groupId: string): void
   addGroup(groupId: string): void

@@ -17,7 +17,7 @@ function groupLevels(node: FrozenNode): number {
 
 /**
  * Whether a rule or nested group may move into a group. The one rule behind
- * `moveNode` and the `groups` of the `item-actions` slot, so a refused target
+ * `moveNode` and the `groups` of the `itemActions` slot, so a refused target
  * is never offered (docs/components/query-builder-spec.md
  * §Duplicate and move amendment):
  *

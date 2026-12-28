@@ -111,7 +111,7 @@ The component solves these problems:
 - **Dragging rules or groups.** New rules and groups are appended, and restored
   order is always kept. Moving and duplicating were a non-goal of the first slice
   (see Q4). They are possible through the
-  [`item-actions` slot](#query-item-actions-amendment).
+  [`itemActions` slot](#query-item-actions-amendment).
 - **A themed recipe** in `@ghostvue/themes` in the first slice (see Q6). An
   opt-in recipe stylesheet follows; see the
   [themed recipe amendment](#query-builder-themed-recipe-amendment).
@@ -773,7 +773,7 @@ type GhostQueryIssueCode =
   [Value editor customization](#value-editor-customization).
 - `empty` renders inside an empty root group, before its Add rule action.
   Default content is `messages.emptyRoot` ("No conditions. All issues match.").
-- `item-actions` renders for every condition and nested group, before its Remove
+- `itemActions` renders for every condition and nested group, before its Remove
   button, for the app's own duplicate and move controls. See the
   [Duplicate and move amendment](#query-item-actions-contract).
 
@@ -1416,18 +1416,18 @@ The builder is a structured form, not a composite widget. There is no roving
 tabindex across conditions and no custom shortcut. Every control is its own
 Tab stop and keeps the keyboard contract of the primitive it uses.
 
-| Focus                           | Key                     | Result                                                                                                                  |
-| ------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Anywhere in the builder         | Tab / Shift+Tab         | Moves in document order: group header (Match, NOT, `item-actions`, Remove group), conditions, Add condition, Add group. |
-| Match radio group               | Arrow keys              | Selects All or Any (`GhostRadioGroup` contract). The group name and connectors update.                                  |
-| NOT checkbox                    | Space                   | Toggles NOT for the whole group. Disabled while the group is empty.                                                     |
-| Field, operator, choice value   | `GhostSelect` keys      | Opens, moves and selects as in the [Select spec](/specs/select). Escape closes only the popup.                          |
-| Yes/no value                    | Arrow keys              | Selects Yes or No (`GhostRadioGroup`).                                                                                  |
-| Text value                      | Native editing          | Enter performs native implicit submission when the builder is inside a `<form>`.                                        |
-| Number value                    | `GhostNumberInput` keys | Arrow Up/Down step; Enter as for text.                                                                                  |
-| Date value                      | `GhostDatePicker` keys  | As in the [date picker spec](/specs/date-picker); Enter commits typed text.                                             |
-| Add condition / Add group       | Enter / Space           | Appends a condition (or a group with one empty condition) and focuses its Field control.                                |
-| Remove condition / Remove group | Enter / Space           | Removes the item and recovers focus as below.                                                                           |
+| Focus                           | Key                     | Result                                                                                                                 |
+| ------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Anywhere in the builder         | Tab / Shift+Tab         | Moves in document order: group header (Match, NOT, `itemActions`, Remove group), conditions, Add condition, Add group. |
+| Match radio group               | Arrow keys              | Selects All or Any (`GhostRadioGroup` contract). The group name and connectors update.                                 |
+| NOT checkbox                    | Space                   | Toggles NOT for the whole group. Disabled while the group is empty.                                                    |
+| Field, operator, choice value   | `GhostSelect` keys      | Opens, moves and selects as in the [Select spec](/specs/select). Escape closes only the popup.                         |
+| Yes/no value                    | Arrow keys              | Selects Yes or No (`GhostRadioGroup`).                                                                                 |
+| Text value                      | Native editing          | Enter performs native implicit submission when the builder is inside a `<form>`.                                       |
+| Number value                    | `GhostNumberInput` keys | Arrow Up/Down step; Enter as for text.                                                                                 |
+| Date value                      | `GhostDatePicker` keys  | As in the [date picker spec](/specs/date-picker); Enter commits typed text.                                            |
+| Add condition / Add group       | Enter / Space           | Appends a condition (or a group with one empty condition) and focuses its Field control.                               |
+| Remove condition / Remove group | Enter / Space           | Removes the item and recovers focus as below.                                                                          |
 
 The recommended composition wraps the builder in a `<form>` whose submit
 handler calls `apply()` and whose submit button is "Apply filter". Enter in a
@@ -1478,7 +1478,7 @@ From simplest to most flexible:
 1. **Props and messages.** Field schema, operator subsets, labels and all
    component-owned text.
 2. **Slots.** `actions` for Apply, Reset and the app's Save button; `value` for
-   custom editors; `empty` for the empty root; `item-actions` for controls on
+   custom editors; `empty` for the empty root; `itemActions` for controls on
    each condition and nested group.
 3. **Styling hooks.** Stable `data-part` values: `root`, `group`,
    `group-header`, `group-name`, `combinator`, `not`, `children`,
@@ -2361,7 +2361,8 @@ Resolved 2026-12-25: accepted as written.
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Implemented in [PR #1335](https://github.com/zprue743/ghostvue/pull/1335). It replaces the non-goal about reordering and [Q4](#open-architectural-questions),
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Implemented in [PR #1335](https://github.com/zprue743/ghostvue/pull/1335). The slot was approved as `item-actions`. It is named
+> `itemActions`, because public slot names are camelCase. It replaces the non-goal about reordering and [Q4](#open-architectural-questions),
 > and it decides the matching rows of the
 > [ideas left on hold](#query-values-on-hold). The other rows there stay on hold.
 
@@ -2385,7 +2386,7 @@ condition, and `restore` checks a whole filter and drops unapplied editor text.
 
 ### Contract {#query-item-actions-contract}
 
-One new slot on `GhostQueryBuilder`, `item-actions`. The builder renders it for
+One new slot on `GhostQueryBuilder`, `itemActions`. The builder renders it for
 every condition and nested group, before its Remove button, inside an element with
 `data-part="item-actions"`. Without the slot nothing is rendered and nothing
 changes. The app brings its own buttons or `GhostDropdownMenu`, so the builder
@@ -2505,7 +2506,7 @@ translation that it runs in production.
   previews it, and "Use this filter" passes it to `restore`. An unknown field is
   explained and nothing changes. A late answer to an older sentence is ignored.
 
-The themed saved-filter example gains the `item-actions` menu.
+The themed saved-filter example gains the `itemActions` menu.
 
 ### Size {#query-item-actions-size}
 

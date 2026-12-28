@@ -307,7 +307,7 @@ export interface GhostQueryBuilderMessages {
     position: number,
     groupName: string,
   ): string
-  /** Name of the root group in `item-actions` move targets and announcements. Default `Top level`. */
+  /** Name of the root group in `itemActions` move targets and announcements. Default `Top level`. */
   rootName: string
   /** Default content of the `empty` slot. Default `No conditions. All issues match.` */
   emptyRoot: string
@@ -383,7 +383,7 @@ export interface GhostQueryActionsSlotProps<
   appliedIssues: readonly GhostQueryIssue[]
 }
 
-/** Bindings of the `item-actions` slot, for one condition or nested group. */
+/** Bindings of the `itemActions` slot, for one condition or nested group. */
 export interface GhostQueryItemActionsSlotProps {
   /** `rule` for a condition. */
   kind: 'rule' | 'group'
@@ -480,7 +480,7 @@ export interface GhostQueryBuilderSlots<
    * the app's own duplicate and move controls. Not rendered while read-only.
    * Bindings: `GhostQueryItemActionsSlotProps`.
    */
-  'item-actions'?(props: GhostQueryItemActionsSlotProps): unknown
+  itemActions?(props: GhostQueryItemActionsSlotProps): unknown
   /** Renders inside an empty root group, before its Add condition button. */
   empty?(): unknown
 }

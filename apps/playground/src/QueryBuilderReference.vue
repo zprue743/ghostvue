@@ -19,7 +19,7 @@ import {
  *
  * It mounts only on `?query-builder`, so the default playground page and its
  * visual baselines are unchanged. `?query-builder=actions` adds plain buttons
- * in the `item-actions` slot, for tests/e2e/query-builder-item-actions.spec.ts.
+ * in the `itemActions` slot, for tests/e2e/query-builder-item-actions.spec.ts.
  */
 
 const mode =
@@ -195,7 +195,7 @@ if (show) window.__ghostQueryBuilder = hooks
         :default-expression="saved"
         @apply="lastApply = $event"
       >
-        <template v-if="showActions" #item-actions="item">
+        <template v-if="showActions" #itemActions="item">
           <button
             type="button"
             :aria-label="`Duplicate ${item.name}`"

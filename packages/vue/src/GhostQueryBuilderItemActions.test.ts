@@ -7,7 +7,7 @@ import type { GhostQueryItemActionsSlotProps } from './ghost-query-builder'
 import { defineQueryFields } from '@ghostvue/core/query'
 
 /*
- * The `item-actions` slot of GhostQueryBuilder
+ * The `itemActions` slot of GhostQueryBuilder
  * (docs/components/query-builder-spec.md §Duplicate and move amendment).
  * Focus with real key presses, and with a menu, is covered in the browser by
  * tests/e2e/query-builder-item-actions.spec.ts.
@@ -71,7 +71,7 @@ function mountBuilder(props: Record<string, unknown> = {}, withSlot = true) {
     props: { fields, defaultExpression: SAVED, applyDefault: true, ...props },
     slots: withSlot
       ? {
-          'item-actions': (slot: GhostQueryItemActionsSlotProps) => {
+          itemActions: (slot: GhostQueryItemActionsSlotProps) => {
             slots.set(slot.id, slot)
             const button = (
               label: string,
@@ -131,7 +131,7 @@ function mountBuilder(props: Record<string, unknown> = {}, withSlot = true) {
   return { wrapper, slot, press, status }
 }
 
-describe('GhostQueryBuilder item-actions slot', () => {
+describe('GhostQueryBuilder itemActions slot', () => {
   it('describes each condition and nested group', () => {
     const { wrapper, slot } = mountBuilder()
     expect(slot('p')).toMatchObject({
@@ -237,7 +237,7 @@ describe('GhostQueryBuilder item-actions slot', () => {
       attrs: { 'aria-label': 'Filter' },
       props: { fields, defaultExpression: SAVED },
       slots: {
-        'item-actions': (slot: GhostQueryItemActionsSlotProps) => {
+        itemActions: (slot: GhostQueryItemActionsSlotProps) => {
           if (slot.id === 'p') actions = slot
           return 'Drag'
         },

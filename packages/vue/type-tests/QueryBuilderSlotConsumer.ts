@@ -10,7 +10,7 @@ import { defineQueryFields } from '../src'
 import { markUsed } from './mark-used'
 
 /*
- * Compile-time contract for GhostQueryBuilder's `value` and `item-actions`
+ * Compile-time contract for GhostQueryBuilder's `value` and `itemActions`
  * slots and template ref (docs/components/query-builder-spec.md §Test plan, "Type tests"). Each
  * `@ts-expect-error` fails vue-tsc as an unused directive if the error it
  * guards against stops being reported.
