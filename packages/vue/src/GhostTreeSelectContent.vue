@@ -392,7 +392,11 @@ defineExpose<GhostTreeSelectPartExposed>({
           @toggle="context.onToggle"
           @select="({ value }) => context.activate(value)"
         >
-          <TreeSelectRows :context="context" :rows="rows" />
+          <TreeSelectRows
+            :context="context"
+            :rows="rows"
+            :animated="shown !== null"
+          />
         </GhostTree>
       </div>
     </div>

@@ -11,6 +11,8 @@ import type { TreeSelectRow } from './tree-select-view'
 const props = defineProps<{
   context: GhostTreeSelectContext
   rows: readonly TreeSelectRow[]
+  /** Off while the content opens, so open branches have their full height. */
+  animated: boolean
 }>()
 
 const isLoading = (row: TreeSelectRow): boolean =>
@@ -52,11 +54,12 @@ RowLabel.props = ['row']
       ></span>
       <span data-part="label"><RowLabel :row="row" /></span>
     </GhostTreeTrigger>
-    <GhostTreeGroup v-if="row.node.branch">
+    <GhostTreeGroup v-if="row.node.branch" :disable-animation="!animated">
       <TreeSelectRows
         v-if="row.expanded"
         :context="context"
         :rows="row.children"
+        :animated="animated"
       />
       <li v-if="isLoading(row)" role="none" data-part="loading">
         {{ context.messages.value.loading }}

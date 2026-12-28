@@ -654,8 +654,9 @@ nothing scrolled the list and the keys moved the active option out of view.
   between its edge at the input and the end of the window, or of the clipping
   ancestor, on the side it opened on. It follows scroll and resize, is removed
   on close, and is public API. The headless part sets no size itself.
-- **Themed size.** The recipe caps the list at that height. Width and placement
-  do not change.
+- **Themed size.** The recipe caps the list at that height less 8px, so a long
+  list does not look cut off at the window edge. Width and placement do not
+  change.
 - **Keyboard.** `ArrowUp`, `ArrowDown`, `Home` and `End` scroll the list by the
   least that shows the active option. A list that a key opened shows the option
   that key moved to.

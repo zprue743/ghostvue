@@ -195,10 +195,11 @@
     font-variant-numeric: tabular-nums;
     display: flex;
     flex-direction: column;
-    /* About eight times, or the room on the side it opened on. */
+    /* About eight times, or the room on its side, 8px short of the window edge. */
     max-block-size: min(
       20rem,
-      var(--ghost-time-picker-available-height, 100dvh)
+      var(--ghost-time-picker-available-height, 100dvh) - 2 *
+        var(--ghost-space-inset-2xs)
     );
     max-inline-size: calc(100vw - 2 * var(--ghost-space-inset-lg));
     min-inline-size: 8rem;

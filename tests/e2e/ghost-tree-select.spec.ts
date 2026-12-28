@@ -443,6 +443,43 @@ test.describe('GhostTreeSelect @component:GhostTreeSelect', () => {
     expect(overflow).toBe(0)
   })
 
+  test('a branch grows when the user opens it, not when the list opens', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await load(
+      page,
+      playgroundUrl,
+      'tree-select/category-field',
+    )
+    await page.evaluate(() => {
+      document.addEventListener('transitionrun', ({ target, propertyName }) => {
+        if (
+          /height|block-size/.test(propertyName) &&
+          target instanceof Element &&
+          target.matches('.ghost-tree-group')
+        ) {
+          const { dataset } = document.body
+          dataset['grown'] = String(Number(dataset['grown'] ?? 0) + 1)
+        }
+      })
+    })
+    const field = fieldIn(preview, 'Category')
+    await field.focus()
+    await pressSequence(page, ['Enter', 'ArrowDown', '*'])
+    await expect(page.locator('body')).toHaveAttribute('data-grown', /\d/)
+
+    await page.keyboard.press('Escape')
+    await expect(popupOf(page)).toBeHidden()
+    await page.evaluate(() => delete document.body.dataset['grown'])
+    await field.click()
+    await expect(
+      popupOf(page).locator('.ghost-tree-group[data-state="open"]').first(),
+    ).toBeVisible()
+    await expect(searchOf(page)).toBeFocused()
+    await expect(page.locator('body')).not.toHaveAttribute('data-grown')
+  })
+
   test('every example passes axe in light and dark, closed and open', async ({
     page,
     playgroundUrl,
