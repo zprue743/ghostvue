@@ -101,27 +101,6 @@ same as for [a tooltip](./tooltip.md#disabled).
 Use the headless parts when your application supplies the preview surface and
 focus styling. The same delay, positioning, and dismissal behavior applies.
 
-### Long cards {#long-cards}
-
-A card with more content than fits on its side of the trigger is capped to that
-room and scrolls. While it scrolls, `Tab` from the trigger moves to the card
-itself, so the arrow keys and `End` can reach all of it. A shared card starts at
-its top at each trigger.
-
-Without a theme, the content gives your CSS the same two hooks. Scroll only a
-card that needs it, because scrolling cuts off a menu rendered inside it with
-`:portal="false"`:
-
-```css
-.my-card[data-overflow='vertical'] {
-  max-block-size: var(--ghost-hover-card-available-height);
-  overflow: auto;
-}
-```
-
-A long card is a sign that a [popover](./popover.md) fits better, and what people
-need belongs on the page.
-
 ### Styling hooks
 
 <!-- @generated docs-api:styling/ghost-hover-card begin -->
@@ -130,16 +109,14 @@ need belongs on the page.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component               | Hook                                  | Description                                                                                                                                                      |
-| ----------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostHoverCardContent` | `data-part="content"`                 | The role=dialog floating card with class ghost-hover-card-content. It stays mounted while its exit motion plays.                                                 |
-| `GhostHoverCardContent` | `data-state="open"`                   | Applied on data-state while mounted and open.                                                                                                                    |
-| `GhostHoverCardContent` | `data-state="closed"`                 | Applied on data-state while the surface plays its exit motion after logical close; the surface is also inert with inline pointer-events: none until it unmounts. |
-| `GhostHoverCardContent` | `data-overflow`: `none`, `vertical`   | Set while open and positioned: vertical when the content needs more room than --ghost-hover-card-available-height. Scroll the card only then.                    |
-| `GhostHoverCardContent` | `--ghost-hover-card-available-height` | Set by the component while open: room in pixels for the card on the side it opened on. Cap a long one's max-block-size with it.                                  |
-| `GhostHoverCardTrigger` | `data-part="trigger"`                 | The element that opens the card on hover or focus; aria-expanded mirrors the open state.                                                                         |
-| `GhostHoverCardTrigger` | `data-state="open"`                   | The card is open for this trigger.                                                                                                                               |
-| `GhostHoverCardTrigger` | `data-state="closed"`                 | The card is closed, or open for another trigger that shares it.                                                                                                  |
+| Component               | Hook                  | Description                                                                                                                                                      |
+| ----------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostHoverCardContent` | `data-part="content"` | The role=dialog floating card with class ghost-hover-card-content. It stays mounted while its exit motion plays.                                                 |
+| `GhostHoverCardContent` | `data-state="open"`   | Applied on data-state while mounted and open.                                                                                                                    |
+| `GhostHoverCardContent` | `data-state="closed"` | Applied on data-state while the surface plays its exit motion after logical close; the surface is also inert with inline pointer-events: none until it unmounts. |
+| `GhostHoverCardTrigger` | `data-part="trigger"` | The element that opens the card on hover or focus; aria-expanded mirrors the open state.                                                                         |
+| `GhostHoverCardTrigger` | `data-state="open"`   | The card is open for this trigger.                                                                                                                               |
+| `GhostHoverCardTrigger` | `data-state="closed"` | The card is closed, or open for another trigger that shares it.                                                                                                  |
 
 The components on this page also set `[aria-expanded]`; you can select on them too.
 
@@ -213,9 +190,8 @@ card is open for it.
 ### `GhostHoverCardContent`
 
 Keeps `visibility: hidden` until `useFloating().isPositioned` resolves. Sets
-`role="dialog"`, `tabindex="-1"` (`0` while it [scrolls](#long-cards)),
-`data-part="content"`, `data-hoverable`, `data-state="open"`, `data-placement`,
-and `data-overflow`. Interactive descendants are allowed.
+`role="dialog"`, `tabindex="-1"`, `data-part="content"`, `data-hoverable`,
+`data-state="open"`, and `data-placement`. Interactive descendants are allowed.
 The default slot receives `{ value: string | undefined }`, the `triggerValue` of
 the trigger the card belongs to.
 Exposes `{ element, focus, blur }`.
@@ -235,8 +211,7 @@ Exposes `{ element, focus, blur }`.
   the trigger, and `Shift+Tab` from its first control returns to the trigger.
   `Tab` never closes the card itself: it closes `closeDelay` after focus and
   pointer leave both the trigger and the card. Pressing `Tab` before
-  `openDelay` elapses moves on without entering the card. A card that
-  [scrolls](#long-cards) is a stop itself, before its controls.
+  `openDelay` elapses moves on without entering the card.
 
 ## Specification
 

@@ -113,7 +113,7 @@ const anchor = computed<HTMLElement | null>(
     context.triggerElement.value,
 )
 
-const availableHeightProperty = '--ghost-date-picker-available-height'
+const availableHeightProperty = '--_ghost-date-picker-available-height'
 const floating = useFloatingWithMiddleware(
   anchor,
   contentElement,

@@ -4,7 +4,7 @@ import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { useFloating, useFloatingWithMiddleware } from './use-floating'
+import { useFloating } from './use-floating'
 
 const floatingDomMocks = vi.hoisted(() => ({
   cleanup: vi.fn(),
@@ -191,42 +191,6 @@ describe('useFloating', () => {
     ).toBe('bottom')
 
     await floatingState?.update()
-  })
-
-  it('tells extra middleware whether a cleanup is for new options or the last one', async () => {
-    const flip = ref(false)
-    const cleanup = vi.fn()
-    const wrapper = mount(
-      defineComponent({
-        setup() {
-          const anchor = ref<HTMLElement | null>(null)
-          const floating = ref<HTMLElement | null>(null)
-          useFloatingWithMiddleware(
-            anchor,
-            floating,
-            { flip },
-            { create: () => ({ name: 'extra', fn: () => ({}) }), cleanup },
-          )
-          return () => [
-            h('button', { ref: anchor }),
-            h('div', { ref: floating }),
-          ]
-        },
-      }),
-      { attachTo: document.body },
-    )
-    await flushPromises()
-    const element = wrapper.get('div').element
-
-    flip.value = true
-    await flushPromises()
-    expect(cleanup.mock.calls).toEqual([[element, false]])
-
-    wrapper.unmount()
-    expect(cleanup.mock.calls).toEqual([
-      [element, false],
-      [element, true],
-    ])
   })
 
   it('cleans up autoUpdate and removes data-placement when floating closes or unmounts', async () => {

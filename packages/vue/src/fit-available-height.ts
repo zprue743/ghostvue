@@ -80,9 +80,7 @@ export function fitAvailableHeight(
         },
       })
     },
-    cleanup(surface, isDone) {
-      // For new options `create` lifts the cap and keeps the scroll position.
-      if (!isDone) return
+    cleanup(surface) {
       snapshot = undefined
       surface.style.removeProperty(options.property)
       options.onCleanup?.(surface)

@@ -181,36 +181,34 @@ right-to-left page, `data-dir="rtl"` on the panel tells you to mirror them.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                 | Hook                                | Description                                                                                                                                   |
-| ------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostColorPickerContent` | `data-part="content"`               | The floating dialog, a GhostPopoverContent. data-placement names the resolved side.                                                           |
-| `GhostColorPickerContent` | `data-state="open"`                 | The content is open.                                                                                                                          |
-| `GhostColorPickerContent` | `data-state="closed"`               | The content is closing.                                                                                                                       |
-| `GhostColorPickerContent` | `data-overflow`: `none`, `vertical` | Set while open and positioned: vertical when the content needs more room than --ghost-popover-available-height. Scroll the content only then. |
-| `GhostColorPickerContent` | `--ghost-popover-available-height`  | Set by the component while open: room in pixels for the content on the side it opened on. Cap a long one's max-block-size with it.            |
-| `GhostColorPickerPanel`   | `data-part="panel"`                 | Group around the controls. data-dir is the text direction.                                                                                    |
-| `GhostColorPickerPanel`   | `data-part="swatches"`              | Radio group of the prepared colors. Absent without swatches.                                                                                  |
-| `GhostColorPickerPanel`   | `data-part="swatch-option"`         | Label around one native radio and its GhostColorSwatch.                                                                                       |
-| `GhostColorPickerPanel`   | `data-part="area"`                  | Square for the pointer: saturation from start to end, brightness from bottom to top. Hidden from assistive technology.                        |
-| `GhostColorPickerPanel`   | `data-part="area-thumb"`            | Mark at the current point of the area. Its start corner is the point.                                                                         |
-| `GhostColorPickerPanel`   | `data-part="hue"`                   | A GhostSlider, as the three below. Its track and thumb have the hooks of GhostSlider.                                                         |
-| `GhostColorPickerPanel`   | `data-part="saturation"`            | Saturation slider.                                                                                                                            |
-| `GhostColorPickerPanel`   | `data-part="brightness"`            | Brightness slider.                                                                                                                            |
-| `GhostColorPickerPanel`   | `data-part="opacity"`               | Opacity slider. Absent without alpha.                                                                                                         |
-| `GhostColorPickerPanel`   | `data-part="hex"`                   | The text field, a GhostInput.                                                                                                                 |
-| `GhostColorPickerPanel`   | `data-part="error"`                 | Message below the text field. Always rendered, and empty without an error.                                                                    |
-| `GhostColorPickerPanel`   | `data-state="checked"`              | On the swatch option of the current color.                                                                                                    |
-| `GhostColorPickerPanel`   | `data-state="unchecked"`            | On every other swatch option.                                                                                                                 |
-| `GhostColorPickerPanel`   | `data-disabled` (presence)          | Present while the picker is disabled.                                                                                                         |
-| `GhostColorPickerPanel`   | `--ghost-color-picker-hue`          | Current hue in degrees, for your own gradients.                                                                                               |
-| `GhostColorPickerPanel`   | `--ghost-color-picker-color`        | Current color without its opacity, as #rrggbb.                                                                                                |
-| `GhostColorPickerTrigger` | `data-part="trigger"`               | The combobox, a button by default.                                                                                                            |
-| `GhostColorPickerTrigger` | `data-part="swatch"`                | Decorative swatch of the default content.                                                                                                     |
-| `GhostColorPickerTrigger` | `data-part="value"`                 | Text of the default content: the label of the matching swatch, the hex value or the empty text.                                               |
-| `GhostColorPickerTrigger` | `data-state="open"`                 | The content is open.                                                                                                                          |
-| `GhostColorPickerTrigger` | `data-state="closed"`               | The content is closed.                                                                                                                        |
-| `GhostColorPickerTrigger` | `data-disabled` (presence)          | Present while the field or the trigger is disabled.                                                                                           |
-| `GhostColorPickerTrigger` | `data-placeholder` (presence)       | Present on the value while there is no color.                                                                                                 |
+| Component                 | Hook                          | Description                                                                                                            |
+| ------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `GhostColorPickerContent` | `data-part="content"`         | The floating dialog, a GhostPopoverContent. data-placement names the resolved side.                                    |
+| `GhostColorPickerContent` | `data-state="open"`           | The content is open.                                                                                                   |
+| `GhostColorPickerContent` | `data-state="closed"`         | The content is closing.                                                                                                |
+| `GhostColorPickerPanel`   | `data-part="panel"`           | Group around the controls. data-dir is the text direction.                                                             |
+| `GhostColorPickerPanel`   | `data-part="swatches"`        | Radio group of the prepared colors. Absent without swatches.                                                           |
+| `GhostColorPickerPanel`   | `data-part="swatch-option"`   | Label around one native radio and its GhostColorSwatch.                                                                |
+| `GhostColorPickerPanel`   | `data-part="area"`            | Square for the pointer: saturation from start to end, brightness from bottom to top. Hidden from assistive technology. |
+| `GhostColorPickerPanel`   | `data-part="area-thumb"`      | Mark at the current point of the area. Its start corner is the point.                                                  |
+| `GhostColorPickerPanel`   | `data-part="hue"`             | A GhostSlider, as the three below. Its track and thumb have the hooks of GhostSlider.                                  |
+| `GhostColorPickerPanel`   | `data-part="saturation"`      | Saturation slider.                                                                                                     |
+| `GhostColorPickerPanel`   | `data-part="brightness"`      | Brightness slider.                                                                                                     |
+| `GhostColorPickerPanel`   | `data-part="opacity"`         | Opacity slider. Absent without alpha.                                                                                  |
+| `GhostColorPickerPanel`   | `data-part="hex"`             | The text field, a GhostInput.                                                                                          |
+| `GhostColorPickerPanel`   | `data-part="error"`           | Message below the text field. Always rendered, and empty without an error.                                             |
+| `GhostColorPickerPanel`   | `data-state="checked"`        | On the swatch option of the current color.                                                                             |
+| `GhostColorPickerPanel`   | `data-state="unchecked"`      | On every other swatch option.                                                                                          |
+| `GhostColorPickerPanel`   | `data-disabled` (presence)    | Present while the picker is disabled.                                                                                  |
+| `GhostColorPickerPanel`   | `--ghost-color-picker-hue`    | Current hue in degrees, for your own gradients.                                                                        |
+| `GhostColorPickerPanel`   | `--ghost-color-picker-color`  | Current color without its opacity, as #rrggbb.                                                                         |
+| `GhostColorPickerTrigger` | `data-part="trigger"`         | The combobox, a button by default.                                                                                     |
+| `GhostColorPickerTrigger` | `data-part="swatch"`          | Decorative swatch of the default content.                                                                              |
+| `GhostColorPickerTrigger` | `data-part="value"`           | Text of the default content: the label of the matching swatch, the hex value or the empty text.                        |
+| `GhostColorPickerTrigger` | `data-state="open"`           | The content is open.                                                                                                   |
+| `GhostColorPickerTrigger` | `data-state="closed"`         | The content is closed.                                                                                                 |
+| `GhostColorPickerTrigger` | `data-disabled` (presence)    | Present while the field or the trigger is disabled.                                                                    |
+| `GhostColorPickerTrigger` | `data-placeholder` (presence) | Present on the value while there is no color.                                                                          |
 
 The components on this page also set `[aria-expanded]`; you can select on them too.
 

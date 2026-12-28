@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the 0.9.0 review, which adds nothing, on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long popovers amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Implemented in PR #1326: https://github.com/zprue743/ghostvue/pull/1326.'
+  evidence: 'Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the 0.9.0 review, which adds nothing, on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long popovers amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-popover.manifest.json
   - packages/vue/manifests/ghost-popover-trigger.manifest.json
@@ -57,7 +57,7 @@ unresolvedQuestions: []
 > implemented): the surface [arrives on the snappy
 > spring](/specs/presence#rendering-and-customization) from 96% scale.
 
-> **Amendment (approved 2026-12-27, implemented):** a popover taller than its
+> **Amendment (approved 2026-12-27, not implemented):** a popover taller than its
 > room can be scrolled, also with the keyboard. See the
 > [Long popovers amendment](#long-popovers-amendment).
 
@@ -220,15 +220,10 @@ Follows WAI-ARIA APG disclosure / non-modal dialog guidance:
 | `Escape`            | Topmost open `GhostPopoverContent`                                             | Closes the topmost popover layer via `useDismissableLayer` and restores focus to the trigger.                                     |
 | `Enter` / `Space`   | `GhostPopoverClose`                                                            | Closes the popover and restores focus to the trigger.                                                                             |
 | `Tab`               | `GhostPopoverTrigger` while open                                               | Moves focus to the first stop in the content. Content with no stops is skipped (see [Tab order amendment](#tab-order-amendment)). |
-| `Tab`               | `GhostPopoverContent` itself while it scrolls                                  | Moves focus to its first control, else to the stop after the trigger.                                                             |
 | `Tab`               | Last stop in `GhostPopoverContent`, or the content itself when it has no stops | Moves focus to the stop after the trigger. The popover stays open.                                                                |
 | `Shift+Tab`         | First stop in `GhostPopoverContent`, or the content itself                     | Moves focus to the trigger. The popover stays open.                                                                               |
 | `Shift+Tab`         | The stop after the trigger, while open                                         | Moves focus to the last stop in the content, or to the trigger when the content has no stops.                                     |
 | `Tab` / `Shift+Tab` | Any other stop inside `GhostPopoverContent`                                    | Moves between the content's stops. Focus is never trapped.                                                                        |
-
-Content that scrolls is a stop itself, before its controls (see
-[Long popovers amendment](#long-popovers-amendment)). The browser's own scroll keys
-work on it.
 
 ### Focus behavior
 
@@ -239,8 +234,7 @@ work on it.
   removed) so `getTabbableElements()` and `.focus()` succeed reliably.
 - On open, focus moves to `[data-autofocus]` if present and focusable, else the
   first tabbable descendant inside `GhostPopoverContent`, else
-  `GhostPopoverContent` itself (`tabindex="-1"`). A control below the visible part
-  of a long popover is scrolled into view, without scrolling the page.
+  `GhostPopoverContent` itself (`tabindex="-1"`).
 - On close via Escape, `GhostPopoverClose`, trigger toggle, or outside click on a
   non-focusable target, focus restores to the trigger (the active element at
   open). Outside clicks targeting another focusable element allow focus to move
@@ -381,8 +375,7 @@ the last stop goes to the stop after the trigger's position. With `portal=false`
 this is the browser's own order and the component handles no key. With a
 portaled surface the component moves focus itself on the four edges above.
 
-The content element itself is not a tab stop (`tabindex="-1"`), unless it
-[scrolls](#long-popovers-amendment). It holds focus
+The content element itself is not a tab stop (`tabindex="-1"`). It holds focus
 only when it was focused on open because it has no stops; from there `Tab`
 and `Shift+Tab` follow the first two rows. Content with no stops is therefore
 skipped by `Tab` from the trigger, which then reaches the stop after the
@@ -449,7 +442,7 @@ shared neighbor helper.
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Implemented in [PR #1326](https://github.com/zprue743/ghostvue/pull/1326). It covers `GhostPopoverContent` in `@ghostvue/vue` and `@ghostvue/themes`,
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. Not implemented yet. It covers `GhostPopoverContent` in `@ghostvue/vue` and `@ghostvue/themes`,
 > and through it the content of `GhostColorPicker` and `GhostBreadcrumbEllipsis`.
 > The [hover card](/specs/hover-card#long-cards-amendment) follows the same rules.
 
@@ -539,8 +532,7 @@ Measured in a prototype, gzip:
 
 The code is the one that menus and lists already use. An app that has one of them
 pays about 0.15 kB, and any other app 0.7 kB. The three part limits have to be
-raised. The build stays within 0.1 kB of this table, or explains why not: it measured
-14.42 kB, 16.08 kB and 14.83 kB for the three parts.
+raised. The build stays within 0.1 kB of this table, or explains why not.
 
 ### Left out {#long-popovers-left-out}
 

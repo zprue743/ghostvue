@@ -214,24 +214,6 @@ on a part. Its slot receives the value, the errors and actions such as `clear()`
 Let the `listbox` part scroll, not the `content` part around it. The picker scrolls
 the list to the time in the field and follows the arrow keys.
 
-While the list is open, `--ghost-time-picker-available-height` is the room on its
-side of the field. Cap the `content` part with it, so that the list stays inside a
-low window:
-
-```css
-.my-times {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  max-block-size: var(--ghost-time-picker-available-height);
-}
-
-.my-times [data-part='listbox'] {
-  max-block-size: 12rem;
-  overflow: auto;
-}
-```
-
 ### Composable
 
 `useGhostTimePicker` holds the value, the text, the rules and the list for markup of
@@ -262,23 +244,22 @@ content's `element` is `null` while the list is closed.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                | Hook                                   | Description                                                                                                                           |
-| ------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostTimePicker`        | `data-part="error-description"`        | Visually hidden errors that no GhostField shows. They describe the input.                                                             |
-| `GhostTimePickerContent` | `data-part="content"`                  | The positioned surface around the list. Rendered only while it is open.                                                               |
-| `GhostTimePickerContent` | `data-part="listbox"`                  | The list of times inside the content.                                                                                                 |
-| `GhostTimePickerContent` | `data-part="option"`                   | One time.                                                                                                                             |
-| `GhostTimePickerContent` | `data-state="open"`                    | The list is open. On the trigger and the content.                                                                                     |
-| `GhostTimePickerContent` | `data-state="checked"`                 | The option is the committed time.                                                                                                     |
-| `GhostTimePickerContent` | `data-state="disabled"`                | The input is disabled, or isTimeDisabled excludes the option.                                                                         |
-| `GhostTimePickerContent` | `--ghost-time-picker-available-height` | Set by the component while open: room in pixels for the list on the side it opened on. Cap the max-block-size of the content with it. |
-| `GhostTimePickerInput`   | `data-part="input"`                    | The text field.                                                                                                                       |
-| `GhostTimePickerInput`   | `data-state="invalid"`                 | The input has an error, or the invalid prop is set.                                                                                   |
-| `GhostTimePickerInput`   | `data-state="disabled"`                | The input is disabled, or isTimeDisabled excludes the option.                                                                         |
-| `GhostTimePickerInput`   | `data-state="readonly"`                | The input is read-only.                                                                                                               |
-| `GhostTimePickerTrigger` | `data-part="trigger"`                  | The button that opens the list.                                                                                                       |
-| `GhostTimePickerTrigger` | `data-state="open"`                    | The list is open. On the trigger and the content.                                                                                     |
-| `GhostTimePickerTrigger` | `data-state="closed"`                  | The list is closed. On the trigger.                                                                                                   |
+| Component                | Hook                            | Description                                                               |
+| ------------------------ | ------------------------------- | ------------------------------------------------------------------------- |
+| `GhostTimePicker`        | `data-part="error-description"` | Visually hidden errors that no GhostField shows. They describe the input. |
+| `GhostTimePickerContent` | `data-part="content"`           | The positioned surface around the list. Rendered only while it is open.   |
+| `GhostTimePickerContent` | `data-part="listbox"`           | The list of times inside the content.                                     |
+| `GhostTimePickerContent` | `data-part="option"`            | One time.                                                                 |
+| `GhostTimePickerContent` | `data-state="open"`             | The list is open. On the trigger and the content.                         |
+| `GhostTimePickerContent` | `data-state="checked"`          | The option is the committed time.                                         |
+| `GhostTimePickerContent` | `data-state="disabled"`         | The input is disabled, or isTimeDisabled excludes the option.             |
+| `GhostTimePickerInput`   | `data-part="input"`             | The text field.                                                           |
+| `GhostTimePickerInput`   | `data-state="invalid"`          | The input has an error, or the invalid prop is set.                       |
+| `GhostTimePickerInput`   | `data-state="disabled"`         | The input is disabled, or isTimeDisabled excludes the option.             |
+| `GhostTimePickerInput`   | `data-state="readonly"`         | The input is read-only.                                                   |
+| `GhostTimePickerTrigger` | `data-part="trigger"`           | The button that opens the list.                                           |
+| `GhostTimePickerTrigger` | `data-state="open"`             | The list is open. On the trigger and the content.                         |
+| `GhostTimePickerTrigger` | `data-state="closed"`           | The list is closed. On the trigger.                                       |
 
 The components on this page also set `[aria-expanded]`, `[aria-invalid]`, `[aria-selected]`, `[aria-disabled]`; you can select on them too.
 

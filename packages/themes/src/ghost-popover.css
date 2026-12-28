@@ -20,17 +20,6 @@
     font-feature-settings: var(--ghost-type-feature-default);
     padding: var(--ghost-space-inset-md);
     z-index: 50;
-
-    /*
-     * Only content longer than the room on its side scrolls. Scrolling clips
-     * an inline menu or list, so any other stays as it is. The padding keeps
-     * a focus ring clear of the edge.
-     */
-    &:where([data-overflow='vertical']) {
-      max-block-size: var(--ghost-popover-available-height);
-      overflow: auto;
-      scroll-padding-block: var(--ghost-space-inset-md);
-    }
   }
 
   :where(

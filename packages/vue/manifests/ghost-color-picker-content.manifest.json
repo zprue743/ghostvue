@@ -123,22 +123,7 @@
         "description": "The content is closing."
       }
     ],
-    "cssProperties": [
-      {
-        "name": "--ghost-popover-available-height",
-        "description": "Set by the component while open: room in pixels for the content on the side it opened on. Cap a long one's max-block-size with it."
-      }
-    ],
-    "attributes": [
-      {
-        "name": "data-overflow",
-        "values": [
-          "none",
-          "vertical"
-        ],
-        "description": "Set while open and positioned: vertical when the content needs more room than --ghost-popover-available-height. Scroll the content only then."
-      }
-    ]
+    "cssProperties": []
   },
   "accessibility": {
     "role": "dialog",

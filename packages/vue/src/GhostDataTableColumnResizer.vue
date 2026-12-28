@@ -1,0 +1,262 @@
+<script setup lang="ts">
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from 'vue'
+
+import { isColumnWidth } from './data-table-column-sizing'
+import { logGhostCode } from './dev-codes'
+import type {
+  GhostDataTableColumnResizerEmits,
+  GhostDataTableColumnResizerExposed,
+  GhostDataTableColumnResizerProps,
+} from './ghost-data-table-column-resizer'
+import type { GhostHostAttributes } from './ghost-host-attributes'
+import { startHandleDrag } from './handle-drag'
+import { clamp } from './splitter-layout'
+import { resolveTextDirection } from './text-direction'
+
+/*
+ * The handle that changes the width of one column (DataTable spec "Column
+ * widths and pins"). It finds its header cell and the other rendered columns
+ * by `data-column-id`, which the default renderers set. It never changes the
+ * table: the app hands the emitted record to `columnWidths`.
+ */
+const props = withDefaults(
+  defineProps<
+    GhostDataTableColumnResizerProps &
+      /* @vue-ignore */ GhostHostAttributes<'div'>
+  >(),
+  {
+    min: 48,
+    max: 1000,
+    step: 16,
+    valueText: (width: number) => `${String(width)} pixels`,
+  },
+)
+
+const emit = defineEmits<GhostDataTableColumnResizerEmits>()
+
+defineSlots<{
+  /** Decoration only, such as a grip. It must hold no controls. */
+  default?(): unknown
+}>()
+
+const element = useTemplateRef<HTMLElement>('element')
+const isDragging = shallowRef(false)
+
+/*
+ * The last record emitted while `widths` is not set. A bound record that goes
+ * back to `undefined`, as when a layout is reset, must not bring it back.
+ */
+const own = shallowRef<Record<string, number>>()
+watch(
+  () => props.widths,
+  () => {
+    own.value = undefined
+  },
+  { flush: 'sync' },
+)
+const widths = computed(() => props.widths ?? own.value ?? {})
+
+function setWidths(next: Record<string, number>): void {
+  if (props.widths === undefined) own.value = next
+  emit('update:widths', next)
+}
+
+const cell = (): HTMLElement | null =>
+  element.value?.closest<HTMLElement>('[data-column-id]') ?? null
+
+const drawnWidth = (header: Element): number =>
+  Math.round(header.getBoundingClientRect().width * 100) / 100
+
+/** Width of a column that the browser sized, read when it can be needed. */
+const drawn = shallowRef<number>()
+
+const stored = computed(() => {
+  const width = widths.value[props.columnId]
+  return isColumnWidth(width) ? width : undefined
+})
+const value = computed(() => {
+  const width = stored.value ?? drawn.value
+  return width === undefined ? undefined : Math.round(width)
+})
+
+/** Reads the drawn width and returns the width to start from. */
+function measure(): number {
+  const header = cell()
+  if (header) drawn.value = drawnWidth(header)
+  return stored.value ?? drawn.value ?? props.min
+}
+
+/**
+ * The given width for this column beside the width of every other one. A
+ * rendered column without an entry gets the width it has on the screen, so
+ * the switch to a fixed layout moves nothing.
+ */
+function widthsWith(width: number): Record<string, number> {
+  const next: Record<string, number> = { ...widths.value }
+  for (const header of cell()?.parentElement?.children ?? []) {
+    const id = header.getAttribute('data-column-id')
+    if (id !== null && !isColumnWidth(next[id])) next[id] = drawnWidth(header)
+  }
+  next[props.columnId] = width
+  return next
+}
+
+const limit = (width: number): number =>
+  Math.round(clamp(width, props.min, Math.max(props.min, props.max)))
+
+/** 1 when moving right makes the column wider. */
+function getSign(): 1 | -1 {
+  const header = cell()
+  // An `end` column has its handle on the inner edge.
+  const isReversed =
+    (resolveTextDirection(header) === 'rtl') !==
+    (header?.getAttribute('data-pinned') === 'end')
+  return isReversed ? -1 : 1
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+  if (
+    event.defaultPrevented ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.metaKey ||
+    props.disabled ||
+    isDragging.value
+  ) {
+    return
+  }
+  const { key } = event
+  const direction = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0
+  if (!direction && key !== 'Home' && key !== 'End') return
+  event.preventDefault()
+
+  const width = measure()
+  const change = direction * getSign() * props.step
+  const next = limit(
+    direction ? width + change : key === 'Home' ? props.min : props.max,
+  )
+  // Beyond a limit, a key never goes the other way.
+  if (next === width || (next - width) * change < 0) return
+  setWidths(widthsWith(next))
+  emit('resizeEnd', { columnId: props.columnId, width: next })
+}
+
+/** Ends the drag that is running. `true` keeps the result. */
+let stopDrag: ((keep: boolean) => void) | undefined
+
+function cancelDrag(): void {
+  stopDrag?.(false)
+}
+
+function handlePointerdown(event: PointerEvent): void {
+  const target = element.value
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    !event.isPrimary ||
+    props.disabled ||
+    stopDrag ||
+    !target
+  ) {
+    return
+  }
+  const { columnId } = props
+  const start = measure()
+  const sign = getSign()
+  const before = { ...widths.value }
+  let width = start
+  let hasChanged = false
+
+  stopDrag = startHandleDrag(
+    event,
+    target,
+    true,
+    (distance) => {
+      const change = distance * sign
+      const wanted = limit(start + change)
+      // As with the keys, beyond a limit nothing goes the other way. Back at
+      // the press, the column has exactly the width it had.
+      const next = (wanted - start) * change > 0 ? wanted : start
+      if (next === width) return
+      width = next
+      hasChanged = true
+      setWidths(widthsWith(next))
+    },
+    (isKept) => {
+      stopDrag = undefined
+      isDragging.value = false
+      if (!hasChanged) return
+      if (!isKept) setWidths(before)
+      else if (width !== start) emit('resizeEnd', { columnId, width })
+    },
+  )
+  isDragging.value = true
+}
+
+/** Keeps the press from selecting text, which also stops the focus it gives. */
+function handleMousedown(event: MouseEvent): void {
+  if (event.button !== 0 || props.disabled) return
+  event.preventDefault()
+  element.value?.focus({ preventScroll: true })
+}
+
+watch([() => props.disabled, () => props.columnId], cancelDrag, {
+  flush: 'sync',
+})
+
+// The browser sizes the column again when its entry goes away.
+watch(
+  [stored, () => props.columnId],
+  () => {
+    if (stored.value === undefined) measure()
+  },
+  { flush: 'post' },
+)
+
+onMounted(() => {
+  measure()
+  if (process.env.NODE_ENV !== 'production' && !cell()) {
+    logGhostCode('GHOST072', { columnId: props.columnId })
+  }
+})
+onBeforeUnmount(cancelDrag)
+
+defineExpose<GhostDataTableColumnResizerExposed>({
+  get element() {
+    return element.value ?? null
+  },
+})
+</script>
+
+<template>
+  <div
+    ref="element"
+    class="ghost-data-table-column-resizer"
+    data-part="column-resizer"
+    role="separator"
+    aria-orientation="vertical"
+    :aria-label="label"
+    :tabindex="disabled ? undefined : 0"
+    :aria-valuenow="value"
+    :aria-valuemin="min"
+    :aria-valuemax="max"
+    :aria-valuetext="value === undefined ? undefined : valueText(value)"
+    :aria-disabled="disabled || undefined"
+    :data-dragging="isDragging ? '' : undefined"
+    :data-disabled="disabled ? '' : undefined"
+    :style="{ touchAction: 'none', userSelect: 'none' }"
+    @focus="measure"
+    @keydown="handleKeydown"
+    @pointerdown="handlePointerdown"
+    @mousedown="handleMousedown"
+  >
+    <slot />
+  </div>
+</template>

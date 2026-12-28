@@ -198,7 +198,7 @@
     /* About eight times, or the room on the side it opened on. */
     max-block-size: min(
       20rem,
-      var(--ghost-time-picker-available-height, 100dvh)
+      var(--_ghost-time-picker-available-height, 100dvh)
     );
     max-inline-size: calc(100vw - 2 * var(--ghost-space-inset-lg));
     min-inline-size: 8rem;

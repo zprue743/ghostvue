@@ -14,7 +14,6 @@ import {
 } from '@floating-ui/dom'
 import {
   computed,
-  onBeforeUnmount,
   onMounted,
   onUnmounted,
   shallowRef,
@@ -108,11 +107,7 @@ export function useFloating(
 export interface AdditionalFloatingMiddleware {
   /** Called before each measurement of `floating`. */
   create(isCurrent: () => boolean, floating: HTMLElement): Middleware
-  /**
-   * Called when `element` closes or moves to another anchor, and also, with
-   * `isDone` false, before it is measured with new options.
-   */
-  cleanup(element: HTMLElement, isDone: boolean): void
+  cleanup(element: HTMLElement): void
 }
 
 /** Internal extension for component-specific collision middleware. */
@@ -135,7 +130,6 @@ export function useFloatingWithMiddleware(
   let latestCallId = 0
   let currentUpdate: (() => Promise<void>) | undefined
   let stopWatch: (() => void) | undefined
-  let isUnmounting = false
 
   onMounted(() => {
     stopWatch = watch(
@@ -212,24 +206,20 @@ export function useFloatingWithMiddleware(
           }
           stopAutoUpdate()
           floatingEl.removeAttribute('data-placement')
+          additional?.cleanup(floatingEl)
           // Reset readiness on close or target swap so reopened/retarged
           // layers hide until new coordinates resolve, without flickering on
           // option-only updates for the same active targets.
-          const isDone =
-            isUnmounting ||
+          if (
             toValue(anchor) !== anchorEl ||
             toValue(floating) !== floatingEl
-          additional?.cleanup(floatingEl, isDone)
-          if (isDone) internalPositioned.value = false
+          ) {
+            internalPositioned.value = false
+          }
         })
       },
       { immediate: true },
     )
-  })
-
-  // Before Vue stops the watcher above, which runs its cleanup.
-  onBeforeUnmount(() => {
-    isUnmounting = true
   })
 
   onUnmounted(() => {

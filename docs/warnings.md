@@ -590,6 +590,14 @@ useGhostDataTableVirtualizer needs <span v-bind="focusCatcherProps" /> as the la
 
 Related: [./components/data-table.md](./components/data-table.md)
 
+## GHOST072
+
+**Warning:** GhostDataTableColumnResizer outside a column header
+
+The GhostDataTableColumnResizer for column "{columnId}" is not inside an element with data-column-id, so it cannot read the width of any column. Put it in the headerControl slot of GhostDataTableTable or GhostDataTablePreset, or set data-column-id on each header cell of your own table.
+
+Related: [./components/data-table.md#column-widths-and-pins](./components/data-table.md#column-widths-and-pins)
+
 <!-- Reserved range GHOST077–GHOST086: GhostGantt -->
 
 ## GHOST077

@@ -32,11 +32,10 @@ import {
   keepFocusAfterPress,
 } from './outside-press-focus'
 import { useContentPartId } from './registration-owner'
-import { revealInContainer } from './reveal-in-container'
 import { useBranchDismissableLayer } from './use-dismissable-layer'
+import { useFloating } from './use-floating'
 import { isLeavingTabSequence, useFocusScope } from './use-focus-scope'
 import { useGhostPresence } from './use-ghost-presence'
-import { useScrollableFloating } from './use-scrollable-floating'
 
 defineOptions({
   inheritAttrs: false,
@@ -110,7 +109,7 @@ const contentId = useContentPartId(context, () => context.isOpen.value)
 
 // Bound to the mounted surface so coordinates, `data-placement` and scroll
 // tracking persist through the exit instead of snapping to (0, 0).
-const floating = useScrollableFloating(
+const floating = useFloating(
   () => context.triggerElement.value,
   presentElement,
   {
@@ -119,7 +118,6 @@ const floating = useScrollableFloating(
     flip: () => props.flip,
     shift: () => props.shift,
     strategy: () => props.strategy,
-    property: '--ghost-popover-available-height',
   },
 )
 
@@ -242,17 +240,6 @@ useFocusScope(focusTarget, {
     opener?.isConnected ? null : context.triggerElement.value,
 })
 
-// The first control of a long popover can be below the part that shows. `post`,
-// so focus on open has run.
-watch(
-  focusTarget,
-  (content) => {
-    const control = content?.querySelector<HTMLElement>(':focus')
-    if (content && control) revealInContainer(control, content, 'nearest')
-  },
-  { flush: 'post' },
-)
-
 const hasExplicitLabel = computed(
   () =>
     attrs['aria-label'] !== undefined || attrs['aria-labelledby'] !== undefined,
@@ -278,11 +265,7 @@ const contentAttrs = computed(() => {
     ...portalDirection(),
     id: contentId.value,
     role: attrs['role'] ?? 'dialog',
-    // Not before focus on open has run: it would take the content for its first
-    // control.
-    tabindex:
-      attrs['tabindex'] ??
-      (floating.isScrollable.value && focusTarget.value ? 0 : -1),
+    tabindex: attrs['tabindex'] ?? -1,
     'data-part': 'content',
     'data-state': presence.dataState.value,
   }

@@ -143,12 +143,7 @@
         "description": "Applied on data-state while the surface plays its exit motion after logical close; the surface is also inert with inline pointer-events: none until it unmounts."
       }
     ],
-    "cssProperties": [
-      {
-        "name": "--ghost-popover-available-height",
-        "description": "Set by the component while open: room in pixels for the popover on the side it opened on. Cap a long one's max-block-size with it."
-      }
-    ],
+    "cssProperties": [],
     "attributes": [
       {
         "name": "data-placement",
@@ -167,14 +162,6 @@
           "left-end"
         ],
         "description": "Resolved placement after flip and shift. Written in the browser once the surface is positioned, so it is absent during SSR and before the first position."
-      },
-      {
-        "name": "data-overflow",
-        "values": [
-          "none",
-          "vertical"
-        ],
-        "description": "Set while open and positioned: vertical when the content needs more room than --ghost-popover-available-height. Scroll the popover only then."
       }
     ]
   },
@@ -183,7 +170,7 @@
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
     "keyboard": {
       "Escape": "Dismisses the topmost open popover and restores focus to the trigger.",
-      "Tab": "Moves freely without trapping (non-modal). Content that scrolls is a stop itself, before its controls."
+      "Tab": "Moves freely without trapping (non-modal)."
     },
     "requiredAriaAttributes": [
       "aria-labelledby"
@@ -193,6 +180,6 @@
   "spec": {
     "path": "docs/components/popover-spec.md",
     "status": "approved",
-    "evidence": "Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the 0.9.0 review, which adds nothing, on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long popovers amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Implemented in PR #1326: https://github.com/zprue743/ghostvue/pull/1326."
+    "evidence": "Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the 0.9.0 review, which adds nothing, on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only. zprue743 approved the long popovers amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only."
   }
 }

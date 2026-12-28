@@ -144,7 +144,7 @@ const today = new CalendarDate(2026, 11, 17)
 /*
  * An opaque, layered surface above page content. Inline position, left and
  * top come from the picker's floating layer, which anchors the surface to
- * the input; this rule only paints it and keeps it inside small screens.
+ * the input; this rule only paints it and caps its width on small screens.
  */
 .date-picker-demo__popup {
   background-color: var(--ghost-elevation-3-bg, Canvas);
@@ -156,7 +156,6 @@ const today = new CalendarDate(2026, 11, 17)
   display: grid;
   gap: 0.5rem;
   inline-size: max-content;
-  max-block-size: var(--ghost-date-picker-available-height);
   max-inline-size: calc(100vw - 1rem);
   overflow: auto;
   padding: 0.75rem;

@@ -5,6 +5,7 @@ components:
   - GhostDataTable
   - GhostDataTableTable
   - GhostDataTablePreset
+  - GhostDataTableColumnResizer
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
@@ -18,6 +19,8 @@ manifests:
   - packages/themes/manifests/ghost-data-table.manifest.json
   - packages/themes/manifests/ghost-data-table-preset.manifest.json
   - packages/themes/manifests/ghost-data-table-table.manifest.json
+  - packages/vue/manifests/ghost-data-table-column-resizer.manifest.json
+  - packages/themes/manifests/ghost-data-table-column-resizer.manifest.json
 sections:
   purpose:
     applicable: true
@@ -70,7 +73,7 @@ approved in chat on 2026-11-23; recorded in
 > which stays deferred to `0.3.0`). @zprue743 recorded approval in
 > [PR #374](https://github.com/zprue743/ghostvue/pull/374).
 
-> **Approved amendment, for 0.10.0, not implemented yet:** an opt-in header control
+> **Approved amendment, for 0.10.0, implemented:** an opt-in header control
 > beside the label and sort button of both default renderers is specified in
 > the [Header filter-control amendment](#header-filter-control-amendment).
 
@@ -104,8 +107,8 @@ approved in chat on 2026-11-23; recorded in
 
 > **Amendment** ([approved
 > 2026-12-27](https://github.com/zprue743/ghostvue/pull/1322) by @zprue743,
-> for 0.10.0, not implemented yet): column widths and pins,
-> filter choices with counts, nested rows and a total row, all opt-in. See the
+> for 0.10.0): column widths and pins, which are implemented, and
+> filter choices with counts, nested rows and a total row, which are not yet. All are opt-in. See the
 > [Report and layout amendment](#report-layout-amendment).
 
 ## Purpose and user problems
@@ -132,7 +135,7 @@ states.
 
 Phase one explicitly excludes:
 
-- Row virtualization, frozen columns, and scroll-synced footers (separate future
+- Row virtualization, frozen columns (now [pins](#column-widths-and-pins)), and scroll-synced footers (separate future
   specs; see [Child work decomposition](#child-work-decomposition)). Phase one
   also excluded sticky headers; opt-in CSS `stickyHeader` on themed
   `GhostDataTable` (`0.1.0`) is specified in the
@@ -154,7 +157,8 @@ Phase one explicitly excludes:
   ([amendment](#query-wide-server-selection-amendment)); the server owns
   membership and execution.
 - Column resize/reorder drag handles, grouping, pivoting, aggregation, and
-  built-in query builders.
+  built-in query builders. Since 0.10.0, columns can be resized with
+  [a handle](#column-widths-and-pins). Dragging to reorder stays out.
 - Data fetching, caching, SWR, optimistic updates, and error UI (consumer-owned).
 - Built-in filter debouncing (consumer-owned).
 - Cloning or deep-watching the consumer `data` array; mutating row objects.
@@ -2546,14 +2550,14 @@ When `enableMultiSort` is `true`:
 ## Header filter-control amendment (approved) {#header-filter-control-amendment}
 
 > [!IMPORTANT]
-> **Approved for 0.10.0, not implemented yet.** On 2026-12-01, zprue743 approved the
+> **Approved for 0.10.0 and implemented in
+> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).** On 2026-12-01, zprue743 approved the
 > recommended option for each
 > [contract decision](#header-filter-control-contract-decision). On 2026-12-27
 > @zprue743 assigned it to 0.10.0 with the
-> [Report and layout amendment](#report-layout-amendment). Until it ships, neither
-> renderer changes. The contract and its test plan are below. Runtime code, a
-> public table context, and exported matcher or comparator functions stay out
-> of scope.
+> [Report and layout amendment](#report-layout-amendment). The contract and its test plan are below. A
+> public table context and exported matcher or comparator functions stay out of scope.
+> NVDA and VoiceOver have not been checked by hand yet.
 
 ### Why a header control
 
@@ -4232,18 +4236,18 @@ region never says two things.
 
 The approval of this amendment does not cover these. Each needs its own decision.
 
-| Idea                               | Why it waits                                                                                                                                                                          |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Resizing and pinning columns       | It needs a saved width per column, a keyboard resizer and measured offsets, which is best added to the column layout once that has been used. Widths can be set in CSS by column id.  |
-| Reordering rows                    | An order the user sets conflicts with sorting, filtering and pages, and `GhostBoard` already moves items by pointer and keyboard.                                                     |
-| Groups and nested rows             | It changes the row model that selection, paging and virtualization share, and belongs with the deferred treegrid work. One level of detail rows exists.                               |
-| Group aggregates and pinned totals | It depends on groups. A manual composition can already show a total in a `<tfoot>`.                                                                                                   |
-| Faceted header filters             | It needs the approved [header filter control](#header-filter-control-amendment), which has not been built. Counts can then be a separate import that reads the rows.                  |
-| Browser history                    | Covered: the [server example](/components/data-table#server-data) syncs sort, filters and page with the router, including Back. A built-in version would tie the table to one router. |
-| CSV and JSON export                | Covered: [CSV export](/plans/csv-export) was decided as a recipe outside the table, and JSON needs only `JSON.stringify` of the same records, with any bigint turned into text.       |
-| Rows that cannot be selected       | Not one of the thirteen; it came up with ranges. It has to cover the checkbox, select all, query selection and the counts at once.                                                    |
-| Excel export                       | It needs a workbook dependency. Excel opens the CSV file.                                                                                                                             |
-| Rendering only the visible columns | It pays off with hundreds of columns and depends on pinning. Hiding columns with the column layout lowers the number of cells first.                                                  |
+| Idea                               | Why it waits                                                                                                                                                                                                                                                           |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resizing and pinning columns       | Since built: [Column widths and pins](#column-widths-and-pins). It waited because it needs a saved width per column, a keyboard resizer and measured offsets, which is best added to the column layout once that has been used. Widths can be set in CSS by column id. |
+| Reordering rows                    | An order the user sets conflicts with sorting, filtering and pages, and `GhostBoard` already moves items by pointer and keyboard.                                                                                                                                      |
+| Groups and nested rows             | It changes the row model that selection, paging and virtualization share, and belongs with the deferred treegrid work. One level of detail rows exists.                                                                                                                |
+| Group aggregates and pinned totals | It depends on groups. A manual composition can already show a total in a `<tfoot>`.                                                                                                                                                                                    |
+| Faceted header filters             | It needs the approved [header filter control](#header-filter-control-amendment), which has since been built. Counts can then be a separate import that reads the rows.                                                                                                 |
+| Browser history                    | Covered: the [server example](/components/data-table#server-data) syncs sort, filters and page with the router, including Back. A built-in version would tie the table to one router.                                                                                  |
+| CSV and JSON export                | Covered: [CSV export](/plans/csv-export) was decided as a recipe outside the table, and JSON needs only `JSON.stringify` of the same records, with any bigint turned into text.                                                                                        |
+| Rows that cannot be selected       | Not one of the thirteen; it came up with ranges. It has to cover the checkbox, select all, query selection and the counts at once.                                                                                                                                     |
+| Excel export                       | It needs a workbook dependency. Excel opens the CSV file.                                                                                                                                                                                                              |
+| Rendering only the visible columns | It pays off with hundreds of columns and depends on pinning. Hiding columns with the column layout lowers the number of cells first.                                                                                                                                   |
 
 ### Documentation plan {#table-additions-documentation}
 
@@ -4301,8 +4305,10 @@ The approval of this amendment does not cover these. Each needs its own decision
 > [!IMPORTANT]
 > **Approved 2026-12-27** by @zprue743 in
 > [PR #1322](https://github.com/zprue743/ghostvue/pull/1322), for 0.10.0.
-> **Not implemented yet.** Each part ships as its own change. Until then, the text
-> above describes the component. It answers the
+> Each part ships as its own change. [Column widths and pins](#column-widths-and-pins) and the
+> header control are implemented in
+> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). The other parts are **not
+> implemented yet**, and until then the text above describes the component. It answers the
 > [ideas left on hold](#table-additions-on-hold) by the last amendment.
 
 ### What was considered {#report-layout-considered}
@@ -4333,6 +4339,22 @@ measures, and stops to ask if it needs more.
 | `GhostDataTableColumnResizer` (new)        | None         | About 2 kB, as `GhostSplitterHandle` (1.90 kB)         |
 | `useGhostDataTableSubRows` (new)           | None         | About 1.5 kB                                           |
 | `getDataTableFilterChoices` (new, in core) | None         | About 0.4 kB beside the filter code it uses            |
+
+**Measured** for the header slot, widths and pins, without the total row. The
+table is 0.15 kB over its estimate, and the shared 1.0 kB is used up in both
+renderers, so the total row needs an answer of its own before it is built.
+
+| Entry                                    | Before   | After    | New limit |
+| ---------------------------------------- | -------- | -------- | --------- |
+| `GhostDataTable`                         | 9.30 kB  | 9.30 kB  | 9.40 kB   |
+| `GhostDataTableTable`                    | 3.75 kB  | 4.95 kB  | 5.00 kB   |
+| `GhostDataTablePreset`                   | 16.26 kB | 17.35 kB | 17.40 kB  |
+| `GhostDataTableColumnResizer`            | None     | 1.97 kB  | 2.10 kB   |
+| `GhostSplitterHandle`, which shares code | 1.86 kB  | 1.91 kB  | 1.95 kB   |
+| `@ghostvue/themes` `data-table.css`      | 3.10 kB  | 4.26 kB  | 4.40 kB   |
+
+A table without widths, pins and header controls also loads this code. The
+handle is only loaded where an app imports it.
 
 ### Column widths and pins {#column-widths-and-pins}
 
@@ -4414,7 +4436,8 @@ its own, only tables that let people resize pay for it.
 - Pins do not reorder. The helper below puts pinned columns at the edges.
 - Focus is never covered. On its own scroll container (`containHorizontal` or
   the virtual viewport) the renderer sets `scroll-padding-inline` to the pinned
-  widths. When another element scrolls, the app sets it there.
+  widths. Chromium does not scroll to a control that is partly inside that padding, so there
+  the renderer also scrolls a control that gets keyboard focus out from under the pinned cells. When another element scrolls, the app sets it there.
 - **Narrow screens.** While the pinned columns would cover more than half of
   the scroll container, no column is pinned. Columns keep their order.
 - A pinned cell needs a background that is not see-through, also when its row is
@@ -4494,7 +4517,11 @@ handle there too.
 
 **Already observed** in a throwaway page in Chromium: `<col>` widths include padding
 and border with both border models. `scroll-padding-inline-start` keeps a focused button
-clear of a pinned column that covered it without the padding.
+clear of a pinned column that covered it without the padding. A partly covered button stays
+where it is, which the build found and handles.
+
+**Not checked by hand yet:** how NVDA with Firefox and VoiceOver with Safari speak the name and the
+value of the handle.
 
 #### Not included {#column-widths-not-included}
 

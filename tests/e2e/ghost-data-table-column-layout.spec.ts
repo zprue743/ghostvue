@@ -118,6 +118,76 @@ test.describe('DataTable column chooser @component:GhostDataTablePreset', () => 
     ])
   })
 
+  test('resizes and pins columns without dragging, and stores a drag once it ends @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { table, trigger, chooser } = await openExample(page, playgroundUrl)
+    const headers = table.locator('thead th')
+    const widths = (): Promise<number[]> =>
+      headers.evaluateAll((cells) =>
+        cells.map((cell) => Math.round(cell.getBoundingClientRect().width)),
+      )
+    const stored = (): Promise<unknown> =>
+      page.evaluate(
+        (key): unknown => JSON.parse(localStorage.getItem(key) ?? 'null'),
+        STORAGE_KEY,
+      )
+
+    const [customer = 0, ...others] = await widths()
+    await trigger.click()
+    await chooser.getByRole('button', { name: 'Make Customer wider' }).click()
+    await expect.poll(async () => (await widths())[0]).toBe(customer + 32)
+    const after = (await widths()).slice(1)
+    others.forEach((width, index) => {
+      expect(Math.abs((after[index] ?? 0) - width)).toBeLessThanOrEqual(1)
+    })
+    await expect(chooser.getByRole('status')).toHaveText(
+      `Customer, ${String(customer + 32)} pixels wide`,
+    )
+
+    // Pinning moves the column to the edge and keeps focus on the button.
+    const pin = chooser.getByRole('button', { name: 'Pin Status' })
+    await pin.focus()
+    await page.keyboard.press('Enter')
+    await expect(pin).toBeFocused()
+    await expect(pin).toHaveAttribute('aria-pressed', 'true')
+    await expect(chooser.getByRole('status')).toHaveText(
+      'Status, column 1 of 5, pinned',
+    )
+    await expect(headers.first()).toHaveText('Status')
+    await expect(headers.first()).toHaveAttribute('data-pinned', 'start')
+    await expect(
+      chooser.getByRole('button', { name: 'Move Status later' }),
+    ).toHaveAttribute('aria-disabled', 'true')
+    await page.keyboard.press('Escape')
+
+    const handle = table.getByRole('separator', { name: 'Width of Customer' })
+    const box = await handle.boundingBox()
+    if (!box) throw new Error('The handle is not drawn')
+    const y = box.y + box.height / 2
+    await page.mouse.move(box.x + 12, y)
+    await page.mouse.down()
+    await page.mouse.move(box.x - 8, y)
+    await expect(handle).toHaveAttribute('aria-valuenow', String(customer + 12))
+    expect(await stored()).toMatchObject({
+      widths: { customer: customer + 32 },
+    })
+    await page.mouse.up()
+    expect(await stored()).toMatchObject({
+      widths: { customer: customer + 12 },
+      pinned: { status: 'start' },
+    })
+
+    const reopened = await openExample(page, playgroundUrl)
+    await expect(
+      reopened.table.getByRole('separator', { name: 'Width of Customer' }),
+    ).toHaveAttribute('aria-valuenow', String(customer + 12))
+    await expect(reopened.table.locator('thead th').first()).toHaveText(
+      'Status',
+    )
+  })
+
   test('clearing the sort of a column saved as hidden keeps the column and its focus', async ({
     page,
     playgroundUrl,

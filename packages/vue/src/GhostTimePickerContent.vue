@@ -111,7 +111,7 @@ const floating = useFloatingWithMiddleware(
     strategy: () => props.strategy,
   },
   fitAvailableHeight({
-    property: '--ghost-time-picker-available-height',
+    property: '--_ghost-time-picker-available-height',
     activeItem: (surface) =>
       findOptionElement(surface, context.nearestOption.value),
   }),

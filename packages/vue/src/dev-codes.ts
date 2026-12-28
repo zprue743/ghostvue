@@ -529,6 +529,13 @@ export const ghostCodes = {
       'useGhostDataTableVirtualizer needs <span v-bind="focusCatcherProps" /> as the last child of the element bound with viewportProps, after the table. Without it, Shift+Tab from the control after the table lands on a mounted row in the middle of the table instead of the last row.',
     relatedDocs: './components/data-table.md',
   },
+  GHOST072: {
+    level: 'warn',
+    title: 'GhostDataTableColumnResizer outside a column header',
+    message:
+      'The GhostDataTableColumnResizer for column "{columnId}" is not inside an element with data-column-id, so it cannot read the width of any column. Put it in the headerControl slot of GhostDataTableTable or GhostDataTablePreset, or set data-column-id on each header cell of your own table.',
+    relatedDocs: './components/data-table.md#column-widths-and-pins',
+  },
   // Reserved range GHOST077–GHOST086: GhostGantt
   GHOST077: {
     level: 'warn',
