@@ -50,6 +50,23 @@ description and error are associated.
 restores that mounted value. Try the native reset in the
 [headless form recipe](#headless-field-and-form-recipes).
 
+## No choice and clearing {#clearing}
+
+<GhostExample id="radio-group/clear-answer" />
+
+A radio cannot be unchecked by selecting it again. When "nothing" is a valid answer,
+offer an option for it, such as "No preference". To let people take an answer back,
+add a button that sets the model to `undefined`. The group then submits nothing, and
+`required` fails again until something is chosen.
+
+Focus stays where it is, and screen readers announce nothing on their own, so say in a
+status message that the answer was cleared. On a form reset, a group without a
+`defaultValue` keeps your model. Set it to `undefined` in your `reset` handler.
+
+Start the model at `''` instead of `undefined` if its first value can come from your
+app, for example from saved data that arrives late. Otherwise the group reports
+[GHOST001](../warnings.md#ghost001).
+
 ## Choice cards
 
 <GhostExample id="radio-group/room-chooser" />
@@ -128,16 +145,16 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-radio-group.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                         | Default      | Description                                                                                 |
-| -------------- | ---------------------------- | ------------ | ------------------------------------------------------------------------------------------- |
-| `as`           | `GhostRadioGroupElement`     | `"fieldset"` | Root host. Non-fieldset hosts use `role="radiogroup"`.                                      |
-| `defaultValue` | `string`                     | —            | Initial value when uncontrolled; omitted means none checked. Form reset restores this seed. |
-| `disabled`     | `boolean`                    | `false`      | Disables the group.                                                                         |
-| `invalid`      | `boolean`                    | `false`      | Sets `aria-invalid` on the root for Field.                                                  |
-| `modelValue`   | `string`                     | —            | Controlled selected value. Omit for uncontrolled use.                                       |
-| `name`         | `string`                     | —            | Shared native `name`; generated when omitted.                                               |
-| `orientation`  | `GhostRadioGroupOrientation` | `"vertical"` | Themed layout (`data-orientation`); not keyboard behavior.                                  |
-| `required`     | `boolean`                    | `false`      | Native required on item inputs.                                                             |
+| Prop           | Type                         | Default      | Description                                                                                       |
+| -------------- | ---------------------------- | ------------ | ------------------------------------------------------------------------------------------------- |
+| `as`           | `GhostRadioGroupElement`     | `"fieldset"` | Root host. Non-fieldset hosts use `role="radiogroup"`.                                            |
+| `defaultValue` | `string`                     | —            | Initial value when uncontrolled; omitted means none checked. Form reset restores this seed.       |
+| `disabled`     | `boolean`                    | `false`      | Disables the group.                                                                               |
+| `invalid`      | `boolean`                    | `false`      | Sets `aria-invalid` on the root for Field.                                                        |
+| `modelValue`   | `string`                     | —            | Controlled selected value. Omit for uncontrolled use. After a value, `undefined` means no choice. |
+| `name`         | `string`                     | —            | Shared native `name`; generated when omitted.                                                     |
+| `orientation`  | `GhostRadioGroupOrientation` | `"vertical"` | Themed layout (`data-orientation`); not keyboard behavior.                                        |
+| `required`     | `boolean`                    | `false`      | Native required on item inputs.                                                                   |
 
 | Slot      | Slot props | Description                                                                      |
 | --------- | ---------- | -------------------------------------------------------------------------------- |
