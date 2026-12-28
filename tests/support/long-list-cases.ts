@@ -312,8 +312,10 @@ export function testLongList(host: LongListHost): void {
         )
         const after = await readList(page, host)
         expectSoundList(after, host)
-        expect(clippedKey(after)).toBe(next)
-        expect(Math.abs(after.visible[0]?.top ?? 99)).toBeLessThanOrEqual(1)
+        // Looked up, because a part of a pixel of the item above can show.
+        const top = after.visible.find(({ key }) => key === next)?.top
+        expect(top, `${String(next)} is visible`).toBeDefined()
+        expect(Math.abs(top ?? 0)).toBeLessThanOrEqual(1)
       })
     },
   )

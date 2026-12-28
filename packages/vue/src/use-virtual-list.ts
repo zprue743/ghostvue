@@ -7,7 +7,7 @@ import {
   type ShallowRef,
 } from 'vue'
 
-import { getPaintScale, revealInContainer } from './reveal-in-container'
+import { getLayoutScale, revealInContainer } from './reveal-in-container'
 import { trackReactiveReads } from './track-reactive-reads'
 import {
   computeVirtualWindow,
@@ -201,8 +201,8 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   function topOf(element: HTMLElement, container: HTMLElement): number {
     return (
       (element.getBoundingClientRect().top -
-        container.getBoundingClientRect().top) /
-        getPaintScale(container) -
+        container.getBoundingClientRect().top) *
+        getLayoutScale(container) -
       container.clientTop
     )
   }
@@ -266,11 +266,11 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
 
   /** Records the mounted items' sizes. Returns whether one is new. */
   function measure(container: HTMLElement): boolean {
-    const scale = getPaintScale(container)
+    const scale = getLayoutScale(container)
     let changed = false
     let total = 0
     for (const [key, element] of elements) {
-      const size = element.getBoundingClientRect().height / scale
+      const size = element.getBoundingClientRect().height * scale
       total += size
       if (size > 0 && Math.abs((sizes.get(key) ?? 0) - size) > 0.05) {
         sizes.set(key, size)

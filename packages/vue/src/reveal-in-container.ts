@@ -2,7 +2,8 @@
 export type RevealAlignment = 'center' | 'nearest'
 
 /**
- * Painted size of `scroller` relative to its layout size.
+ * What turns a painted length in `scroller` into a layout length. 0 without a
+ * height: a box without a layout, and every box in an app's jsdom tests.
  *
  * Rects are painted sizes and `scrollTop` is a layout length. They differ while
  * an enter transition scales the surface, by enough to miss an item in a long
@@ -12,14 +13,16 @@ export type RevealAlignment = 'center' | 'nearest'
  * a scrollbar, `offsetHeight` stands in. That one is rounded, so less than a
  * pixel between it and the painted height is no scale.
  */
-export function getPaintScale(scroller: HTMLElement): number {
+export function getLayoutScale(scroller: HTMLElement): number {
   const { offsetHeight } = scroller
-  if (!offsetHeight) return 1
-  const painted = scroller.getBoundingClientRect().height
+  const outer = scroller.getBoundingClientRect()
   const style = getComputedStyle(scroller)
   const height =
-    style.boxSizing === 'border-box' ? parseFloat(style.height) : painted
-  return painted / (Math.abs(height - offsetHeight) < 1 ? height : offsetHeight)
+    style.boxSizing === 'border-box' ? parseFloat(style.height) : outer.height
+  return (
+    (Math.abs(height - offsetHeight) < 1 ? height : offsetHeight) /
+      outer.height || 0
+  )
 }
 
 function scrollOffset(
@@ -27,20 +30,18 @@ function scrollOffset(
   scroller: HTMLElement,
   align: RevealAlignment,
 ): number {
-  // No height, so nothing to show: a box without a layout, and every box in an
-  // app's jsdom tests.
-  if (!scroller.offsetHeight) return 0
+  const scale = getLayoutScale(scroller)
   const outer = scroller.getBoundingClientRect()
+  const style = getComputedStyle(scroller)
   const rect = item.getBoundingClientRect()
-  const scale = getPaintScale(scroller)
   // `scroll-padding` keeps an outline drawn outside the item clear of the edge.
-  const inset =
-    parseFloat(getComputedStyle(scroller).scrollPaddingBlockStart) || 0
-  const top = (rect.top - outer.top) / scale - scroller.clientTop - inset
-  const room = scroller.clientHeight - 2 * inset - rect.height / scale
+  const inset = parseFloat(style.scrollPaddingBlockStart) || 0
+  const top = (rect.top - outer.top) * scale - scroller.clientTop - inset
+  const room = scroller.clientHeight - 2 * inset - rect.height * scale
   // Engines snap `scrollTop` to whole or device pixels, so an item can stay
-  // clipped by a fraction of one after a reveal. That counts as shown.
-  if (top > -1 && top < room + 1) {
+  // clipped by a fraction of one after a reveal. That counts as shown. Without
+  // a height there is nothing to show.
+  if (!scale || (top > -1 && top < room + 1)) {
     return 0
   }
   if (align === 'center') {
