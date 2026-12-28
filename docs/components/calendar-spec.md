@@ -16,7 +16,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defects were fixed, which PR #893 (https://github.com/zprue743/ghostvue/pull/893) did for the grid Tab stop and the PageUp/PageDown bounds. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only."
+  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defects were fixed, which PR #893 (https://github.com/zprue743/ghostvue/pull/893) did for the grid Tab stop and the PageUp/PageDown bounds. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only. zprue743 approved the amendment for the text in the name of a day on 2026-12-28, as written in PR #1346: https://github.com/zprue743/ghostvue/pull/1346. Design approval only."
 manifests:
   - packages/vue/manifests/ghost-calendar.manifest.json
   - packages/vue/manifests/ghost-calendar-header.manifest.json
@@ -77,7 +77,7 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > [amendment](#calendar-0-9-0-amendment), which also says what stays a recipe and
 > what waits.
 
-> **Amendment (proposed for 0.10.0, not approved):** the text that an application
+> **Amendment (approved 2026-12-28 for 0.10.0, not implemented):** the text that an application
 > shows in a day becomes part of that day's name. See
 > [Text in the name of a day](#calendar-cell-text).
 
@@ -762,10 +762,12 @@ VoiceOver in Safari and on iOS.
 4. The selects are named with `aria-label`, as an exception to the messages
    convention.
 
-## Text in the name of a day amendment {#calendar-cell-text}
+## Text in the name of a day (approved) {#calendar-cell-text}
 
-> [!IMPORTANT] **Proposed for `0.10.0`, not approved and not implemented.** Until it
-> is, the text above describes the component.
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-28 for `0.10.0`**, as written in
+> [PR #1346](https://github.com/zprue743/ghostvue/pull/1346). Design approval only. Not implemented yet: until it is,
+> the text above describes the component.
 
 ### User problem
 
@@ -896,7 +898,7 @@ dark mode.
   `GhostCalendarGrid` from 2.71 to 2.80 kB, and the calendar in the date picker from 10.24 to
   10.33 kB. Only the budget of `GhostCalendarCell` rises, from 1.8 to 1.9 kB.
 
-### Decision for review
+### Approved decision
 
 **Give a day's visible text to its name, with the date first.** Without it, the month example
 of the scheduler can show marks but no titles, or is left out of 0.10.0.
