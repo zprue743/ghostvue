@@ -28,6 +28,7 @@ const root = process.cwd()
 const recipeExamples = [
   'line-chart/themed',
   'line-chart/zoom',
+  'line-chart/value-links',
   'line-chart/page-table',
 ]
 const lineChartExamples = ghostExamples.filter(

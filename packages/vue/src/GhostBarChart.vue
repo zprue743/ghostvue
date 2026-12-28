@@ -57,6 +57,7 @@ import type {
 } from './ghost-bar-chart'
 import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
+import ChartTableAction from './ChartTableAction.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import {
   useChartInteraction,
@@ -100,6 +101,7 @@ const props = withDefaults(
     locale: undefined,
     dir: undefined,
     activatable: false,
+    getValueHref: undefined,
     openedPoint: undefined,
     valuesTable: 'toggle',
     valuesTableOpen: undefined,
@@ -163,7 +165,7 @@ const {
 const emptyText = computed(() =>
   allHidden.value ? text.value.allHidden : text.value.empty,
 )
-const { locale, formatMeasured, formatNumber, isActivatable } =
+const { locale, formatMeasured, formatNumber, isActivatable, tableHref } =
   useChartValues(props)
 
 const stacks = computed(() =>
@@ -1047,20 +1049,17 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
               >
             </th>
             <td v-for="cell in row.cells" :key="cell.key">
-              <button
+              <ChartTableAction
                 v-if="cell.activatable"
-                :ref="
+                :register="
                   tableButtonRef(
                     cell.observation.seriesKey,
                     cell.observation.pointKey,
                   )
                 "
-                type="button"
-                tabindex="-1"
-                data-part="table-button"
-                :aria-current="openedKey === cell.key ? 'true' : undefined"
-                :data-opened="openedKey === cell.key ? '' : undefined"
-                @click="
+                :href="tableHref(cell.observation)"
+                :opened="openedKey === cell.key"
+                @press="
                   onTableButtonClick(
                     cell.observation.seriesKey,
                     cell.observation.pointKey,
@@ -1071,7 +1070,7 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
                 }}<GhostVisuallyHidden>{{
                   text.tableButtonContext(cell.observation)
                 }}</GhostVisuallyHidden>
-              </button>
+              </ChartTableAction>
               <template v-else>{{ cell.valueText }}</template>
             </td>
             <td v-if="row.total">{{ row.total.text }}</td>

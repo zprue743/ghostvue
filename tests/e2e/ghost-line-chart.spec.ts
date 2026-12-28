@@ -637,6 +637,7 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
         'line-chart/show-and-hide',
         'line-chart/linked-charts',
         'line-chart/zoom',
+        'line-chart/value-links',
         'line-chart/page-table',
         'line-chart/themed',
       ] as const) {

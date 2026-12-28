@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333, except links in the table.'
+  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333 and, for links in the table, PR #1341: https://github.com/zprue743/ghostvue/pull/1341.'
 manifests:
   - packages/vue/manifests/ghost-line-chart.manifest.json
 sections:
@@ -75,7 +75,7 @@ unresolvedQuestions: []
 > and a period that survives new data. See
 > [Zoom, pan and brush review](#zoom-review).
 
-> **Amendment (approved 2026-12-27, implemented except links in the table):** a chart without its values table,
+> **Amendment (approved 2026-12-27, implemented):** a chart without its values table,
 > for a page that has its own, a table that starts open, links in the table, and no legend
 > for a single series, for the line, bar, combo and scatter charts. See
 > [Values table, links and legend](#values-table-amendment).
@@ -2476,8 +2476,9 @@ gets. In a scatter chart the app passes the points of the period with a matching
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
 > [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Implemented in
-> [PR #1333](https://github.com/zprue743/ghostvue/pull/1333), except [links in the table](#values-table-links), which
-> are not implemented yet.
+> [PR #1333](https://github.com/zprue743/ghostvue/pull/1333) and, for
+> [links in the table](#values-table-links),
+> [PR #1341](https://github.com/zprue743/ghostvue/pull/1341).
 
 Four small changes for a page that is built around its charts. They apply like this:
 

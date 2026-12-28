@@ -68,6 +68,14 @@ function activatable(
   return observation.value > 0 && observation.series.teamId !== ''
 }
 
+// The records of the app reach the address, and a value may have none.
+function valueHref({
+  series,
+  point,
+}: LineChartMeasuredObservation<Team, Week>): string | undefined {
+  return series.teamId === '' ? undefined : `/${series.teamId}/${point.start}`
+}
+
 function formatValue(
   value: number,
   observation?: LineChartMeasuredObservation<Team, Week>,
@@ -154,6 +162,7 @@ markUsed(save)
     :points="points"
     :series="series"
     :activatable="activatable"
+    :get-value-href="valueHref"
     :format-value="formatValue"
     :opened-point="opened"
     :messages="messages"

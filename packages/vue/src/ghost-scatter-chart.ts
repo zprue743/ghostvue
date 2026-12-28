@@ -169,6 +169,18 @@ export interface GhostScatterChartProps<
   activatable?:
     boolean | ((observation: GhostScatterChartObservation<TSeries>) => boolean)
   /**
+   * The address of a value. In the values table it is then a link, with the
+   * name of its button. Called for activatable values only, while the table is
+   * rendered; `undefined` or an empty string keeps the button. A link emits no
+   * `activate`, and is a Tab stop. The plot does not change.
+   * @default undefined
+   */
+  getValueHref?:
+    | ((
+        observation: GhostScatterChartObservation<TSeries>,
+      ) => string | undefined)
+    | undefined
+  /**
    * The point whose record the application is showing. Marks its cell and
    * table button with `aria-current="true"` and `data-opened`. An unknown
    * point is ignored.
