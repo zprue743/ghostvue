@@ -211,14 +211,20 @@ export function useGhostDataTableSubRows<TData>(
 
   const hasSubRows = (entry: TreeRow<TData>): boolean =>
     keptRows.value.has(entry)
-  const isOpen = (entry: TreeRow<TData>): boolean =>
-    hasSubRows(entry) &&
-    (matches.value
-      ? !closedIds.value?.has(entry.rowId)
-      : savedIds.value.has(entry.rowId))
+  const isOpen = computed(() => {
+    // Read without a filter too. Otherwise nothing notices that a filter ended,
+    // and the rows closed in it stay closed when the same filter comes back.
+    const closed = closedIds.value
+    return (entry: TreeRow<TData>): boolean =>
+      hasSubRows(entry) &&
+      (matches.value
+        ? !closed?.has(entry.rowId)
+        : savedIds.value.has(entry.rowId))
+  })
 
   const visibleRecords = computed(() => {
     const records: TData[] = []
+    const isRowOpen = isOpen.value
     const add = (parent: TreeRow<TData> | undefined): void => {
       const siblings = sortDataTableRows(
         keptRows.value.get(parent) ?? [],
@@ -229,7 +235,7 @@ export function useGhostDataTableSubRows<TData>(
       for (const { row, rowId } of siblings) {
         records.push(row)
         const entry = rowsById.value.get(rowId)
-        if (entry && isOpen(entry)) add(entry)
+        if (entry && isRowOpen(entry)) add(entry)
       }
     }
     add(undefined)
@@ -250,7 +256,7 @@ export function useGhostDataTableSubRows<TData>(
     return {
       depth: entry?.depth ?? 0,
       hasSubRows: !!entry && hasSubRows(entry),
-      open: !!entry && isOpen(entry),
+      open: !!entry && isOpen.value(entry),
     }
   }
 

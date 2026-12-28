@@ -254,6 +254,31 @@ describe('filters', () => {
     expect(ids()).toEqual([])
   })
 
+  it.each(['', 'zzz'])(
+    'forgets the closed rows when the filter comes back after "%s"',
+    (between) => {
+      const { rows, ids, globalFilter, columnFilters } = setup()
+      const search = (value: string): void => {
+        globalFilter.value = value
+      }
+      const pick = (value: string): void => {
+        columnFilters.value = value ? [{ id: 'name', value }] : []
+      }
+      for (const filterBy of [search, pick]) {
+        filterBy('audit')
+        expect(ids()).toEqual(['acme', 'a1'])
+        rows.setRowOpen('acme', false)
+        expect(ids()).toEqual(['acme'])
+
+        filterBy(between)
+        expect(ids()).toEqual(between ? [] : ['north', 'acme', 'solo'])
+        filterBy('audit')
+        expect(ids()).toEqual(['acme', 'a1'])
+        filterBy('')
+      }
+    },
+  )
+
   it('closes rows for one filter only and leaves the saved rows alone', () => {
     const { rows, globalFilter, columnFilters, ids, onOpenRowIdsChange } =
       setup({ defaultOpenRowIds: ['acme'] })
