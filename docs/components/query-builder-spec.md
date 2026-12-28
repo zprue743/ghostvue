@@ -2361,7 +2361,7 @@ Resolved 2026-12-25: accepted as written.
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Implemented in [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). It replaces the non-goal about reordering and [Q4](#open-architectural-questions),
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Implemented in [PR #1335](https://github.com/zprue743/ghostvue/pull/1335). It replaces the non-goal about reordering and [Q4](#open-architectural-questions),
 > and it decides the matching rows of the
 > [ideas left on hold](#query-values-on-hold). The other rows there stay on hold.
 
