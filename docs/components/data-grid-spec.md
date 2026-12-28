@@ -2597,7 +2597,7 @@ Resolved 2026-12-25: accepted as written.
 > **Approved 2026-12-27** by @zprue743 in
 > [PR #1322](https://github.com/zprue743/ghostvue/pull/1322), for 0.10.0.
 > Each part ships as its own change. [Header controls](#grid-header-controls) are implemented in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). The other parts are **not
+> [PR #1360](https://github.com/zprue743/ghostvue/pull/1360). The other parts are **not
 > implemented yet**, and until then the text above describes the component. It answers the
 > [ideas left on hold](#grid-cell-entry-on-hold) by the last amendment.
 
