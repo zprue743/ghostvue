@@ -158,7 +158,8 @@ beforeAll(async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   observed = await observeHosts(partMounts)
   warn.mockRestore()
-}, 60_000)
+  // Mounts every example: 35 to 50 seconds on CI, more on a slow runner.
+}, 180_000)
 
 afterAll(() => {
   vi.unstubAllGlobals()
