@@ -3,8 +3,10 @@ import { fromAbsolute } from '@internationalized/date'
 import { computed, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
 
 import type {
+  SchedulerCreateContext,
   SchedulerEvent,
   SchedulerInterval,
+  SchedulerResource,
   SchedulerView,
 } from './ghost-scheduler'
 import {
@@ -30,7 +32,7 @@ import { followScreenShift, type ScreenShift } from './screen-shift'
  * `pointer-drag-session.ts`, as for a dragged event.
  *
  * Both ends are kept as instants. The first one is read from the axis when
- * the gesture activates, so scrolling later cannot move it. In day columns the
+ * the gesture activates, so scrolling later cannot move it. With columns the
  * span stays in the column of the press.
  */
 
@@ -44,12 +46,17 @@ export interface SchedulerDrawOptions {
   layout: ComputedRef<SchedulerLayout<SchedulerEvent>>
   /** The shared axis of the day columns; not set in the other views. */
   days: ComputedRef<SchedulerDayAxis | undefined>
+  /** The columns of the timeline, if it has any, and their IDs in order. */
+  resources: ComputedRef<readonly SchedulerResource[] | undefined>
+  resourceIds: ComputedRef<string>
   timeZone: ComputedRef<string>
   surface: Readonly<Ref<HTMLElement | null>>
   head: Readonly<Ref<HTMLElement | null>>
   view: () => SchedulerView
   snapMinutes: () => number
-  startCreate: () => ((interval: SchedulerInterval) => void) | undefined
+  startCreate: () =>
+    | ((interval: SchedulerInterval, context: SchedulerCreateContext) => void)
+    | undefined
   /** Whether a press may start drawing now; ends a pending press if so. */
   begin: () => boolean
 }
@@ -62,7 +69,7 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
   let session: PointerDragSession | null = null
   let shift: ScreenShift | null = null
   let touch = false
-  /** The day column of the press. */
+  /** The column of the press. */
   let column = 0
 
   const enabled = computed(
@@ -81,6 +88,7 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
       layout.value.startMs,
       layout.value.endMs,
       timeZone.value,
+      options.resourceIds.value,
     ].join(),
   )
 
@@ -116,6 +124,12 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
         end: fromAbsolute(span.value.endMs, timeZone.value),
       },
   )
+
+  /** Where the span is: the resource, when columns are resources. */
+  const context = computed<SchedulerCreateContext>(() => {
+    const id = points.value && options.resources.value?.[column]?.id
+    return id == null ? {} : { resourceId: id }
+  })
 
   function cancel(): void {
     session?.dispose()
@@ -166,10 +180,10 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
       axis: 'y',
       canActivate: () => {
         hourSize = measureHourSize(surface)
-        if (options.days.value) {
-          const columns = measureColumns(options.head.value, surface)
-          column = columnAt(columns, event.clientX)
-          // The hour labels beside the columns belong to no day.
+        const columns = measureColumns(options.head.value, surface)
+        column = columnAt(columns, event.clientX)
+        if (columns.length > 0) {
+          // The hour labels beside the columns belong to none.
           const sides = columns[column]
           if (
             !sides ||
@@ -198,10 +212,11 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
         const released = result.type === 'release' && basis.value === pressedOn
         if (released) follow(result.point.clientY)
         const drawn = released ? interval.value : undefined
+        const where = context.value
         // Everything goes before the call: the application may refuse, throw
         // or open its form, and nothing of the gesture is left either way.
         cancel()
-        if (drawn) options.startCreate()?.(drawn)
+        if (drawn) options.startCreate()?.(drawn, where)
       },
     })
   }
@@ -213,5 +228,13 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
 
   watch(basis, cancel)
 
-  return { enabled, active, interval, cancel, onPointerDown, onContextMenu }
+  return {
+    enabled,
+    active,
+    interval,
+    context,
+    cancel,
+    onPointerDown,
+    onContextMenu,
+  }
 }

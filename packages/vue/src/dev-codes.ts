@@ -1475,6 +1475,21 @@ export const ghostCodes = {
       'GhostCombobox has more than one option with the value "{value}". Highlight, position and label belong to one of them. Give every option in the combobox its own value.',
     relatedDocs: './components/combobox.md#very-long-lists',
   },
+  // Reserved range GHOST285–GHOST289: GhostScheduler additions
+  GHOST285: {
+    level: 'warn',
+    title: 'GhostScheduler event without a known resource',
+    message:
+      'GhostScheduler does not show the event "{id}", because `eventResource` gives it a resource that is not in `resources`. Add the resource, or one named "Unassigned" that `eventResource` returns for such events.',
+    relatedDocs: './components/scheduler.md#resources',
+  },
+  GHOST286: {
+    level: 'warn',
+    title: 'GhostScheduler resources without eventResource',
+    message:
+      'GhostScheduler ignores `resources`, because `eventResource` is not set. Supply a function that returns the resource ID of an event.',
+    relatedDocs: './components/scheduler.md#resources',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1596,6 +1611,10 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   // Long lists (docs/components/combobox-spec.md#long-lists-amendment). The gap
   // leaves room for components developed at the same time.
   { component: 'GhostCombobox', first: 'GHOST275', last: 'GHOST279' },
+  // Resources and all-day events
+  // (docs/components/scheduler-spec.md#scheduler-additions-0-10). The gap leaves
+  // room for components developed at the same time.
+  { component: 'GhostScheduler', first: 'GHOST285', last: 'GHOST289' },
 ]
 
 /**

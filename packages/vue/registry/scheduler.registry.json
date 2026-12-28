@@ -12,7 +12,7 @@
   "vueBarrel": [
     "export { default as GhostScheduler } from './GhostScheduler.vue'",
     "export { parseZonedDateTime, toZoned } from './calendar-public-date'",
-    "export type {\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerSlots,\n  SchedulerClockChange,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventAttrs,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerOverlapPredicate,\n  SchedulerRequest,\n  SchedulerSelectionMode,\n  SchedulerShadedInterval,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n} from './ghost-scheduler'"
+    "export type {\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerSlots,\n  SchedulerClockChange,\n  SchedulerCreateContext,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventAttrs,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerOverlapPredicate,\n  SchedulerRequest,\n  SchedulerResource,\n  SchedulerResourceId,\n  SchedulerSelectedInterval,\n  SchedulerSelectionMode,\n  SchedulerShadedInterval,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n} from './ghost-scheduler'"
   ],
   "examples": [
     {
@@ -25,6 +25,12 @@
       "id": "scheduler/work-week",
       "title": "Work week",
       "description": "One column for each day, with one clock axis for all of them. Choose a day, a work week or a week, and drag an event to another day at the same time. In the full week the clocks go forward on Sunday: the hour that does not exist is hatched there, and events keep their clock time and length.",
+      "layer": "themed"
+    },
+    {
+      "id": "scheduler/rooms",
+      "title": "Rooms side by side",
+      "description": "One column for each room over one time axis. Drag a booking to another room, or choose the room in the editor; the page saves the new room with the times, and refuses a room that is taken or being cleaned.",
       "layer": "themed"
     },
     {

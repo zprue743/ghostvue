@@ -102,6 +102,7 @@
         [data-part='axis'] > [data-part='clock-change'],
         [data-part='event'] > [data-part='title'],
         [data-part='time'] > span,
+        [data-part='resource'],
         [data-part='overlaps'],
         [data-part='item'] > [data-part='title'],
         [data-part='item'] > [data-part='time'],
@@ -719,17 +720,18 @@
       position: absolute;
     }
 
-    /* ---- Day columns ----------------------------------------------------- */
+    /* ---- Day and resource columns ---------------------------------------- */
 
     /*
+     * Only a timeline with columns has a head before it.
+     *
      * The head and the timeline are containers of one width, so a column has
      * one size and place in each. Both always have a vertical scroll bar, not
      * seen in the head: with `scrollbar-gutter`, Chromium starts a box without
      * a bar off by its width in RTL. `cqi` is resolved where the size is used,
      * never inside an event, which is a container itself.
      */
-    & > :where([data-part='head']),
-    &:where([data-view='days']) > :where([data-part='timeline']) {
+    & > :where([data-part='head'], [data-part='head'] + *) {
       --_ghost-scheduler-column-size: max(
         var(--ghost-scheduler-column-min-size, 8rem),
         (100cqi - var(--_ghost-scheduler-gutter)) /
@@ -752,7 +754,7 @@
       scrollbar-color: transparent transparent;
     }
 
-    &:where([data-view='days']) > :where([data-part='timeline']) {
+    & > :where([data-part='head'] + *) {
       border-start-end-radius: 0;
       border-start-start-radius: 0;
       overflow: auto scroll;
@@ -762,8 +764,7 @@
 
     /* The hour labels stay in view, and columns scroll away below them. */
     & > :where([data-part='head'])::before,
-    &:where([data-view='days'])
-      :where([data-part='timeline'] > [data-part='axis'])::before {
+    & > :where([data-part='head'] + *) > :where([data-part='axis'])::before {
       background-color: var(--ghost-surface-bg);
       block-size: 100%;
       border-inline-end: var(--_ghost-scheduler-line);
@@ -798,7 +799,7 @@
       font-weight: var(--ghost-type-weight-semibold);
     }
 
-    &:where([data-view='days']) :where([data-part='axis']) {
+    & > :where([data-part='head'] + *) > :where([data-part='axis']) {
       inline-size: calc(
         var(--_ghost-scheduler-gutter) + var(--_ghost-scheduler-column-size) *
           var(--ghost-scheduler-columns)
@@ -806,7 +807,7 @@
     }
 
     /* A line on the left of each column, which is one between any two. */
-    &:where([data-view='days']) :where([data-part='axis'])::after {
+    & > :where([data-part='head'] + *) > :where([data-part='axis'])::after {
       background-image: repeating-linear-gradient(
         90deg,
         var(--_ghost-scheduler-column-line, var(--ghost-border-muted)) 0
@@ -820,31 +821,31 @@
       position: absolute;
     }
 
-    &:where([data-view='days'])
-      :where([data-part='axis'] > *, [data-part='timeline'] > [data-event-id]) {
+    /* What has a column. The rest goes over all of them. */
+    & > :where([data-part='head'] + *) :where([style*='-column:']) {
       --_ghost-scheduler-column-start: calc(
         var(--_ghost-scheduler-gutter) + var(--_ghost-scheduler-column-size) *
           var(--ghost-scheduler-column)
       );
     }
 
-    &:where([data-view='days'])
-      :where([data-part='axis'])
-      > :where(:not([data-part='hour'])) {
+    &
+      > :where([data-part='head'] + *)
+      > :where([data-part='axis'])
+      > :where([style*='-column:']) {
       inline-size: var(--_ghost-scheduler-column-size);
       inset-inline: var(--_ghost-scheduler-column-start) auto;
       padding-inline: var(--ghost-space-inset-2xs);
     }
 
-    &:where([data-view='days'])
-      :where([data-part='timeline'] > [data-event-id]) {
+    & > :where([data-part='head'] + *) > :where([data-event-id]) {
       --_ghost-scheduler-lanes-size: calc(
         var(--_ghost-scheduler-column-size) - var(--_ghost-scheduler-lane-end)
       );
     }
 
     /* Behind the events: text wraps in a column, and the line would cross it. */
-    &:where([data-view='days']) :where([data-part='clock-change']) {
+    & > :where([data-part='head'] + *) :where([data-part='clock-change']) {
       white-space: normal;
 
       &::before {
@@ -853,17 +854,17 @@
     }
 
     /* The line of an hour spans the columns, and its label stays in view. */
-    &:where([data-view='days']) :where([data-part='hour']) {
+    & > :where([data-part='head'] + *) :where([data-part='hour']) {
       inline-size: auto;
       inset-inline-end: 0;
       padding: 0;
     }
 
-    &:where([data-view='days']) :where([data-part='hour'])::after {
+    & > :where([data-part='head'] + *) :where([data-part='hour'])::after {
       content: none;
     }
 
-    &:where([data-view='days']) :where([data-part='hour'] > span) {
+    & > :where([data-part='head'] + *) :where([data-part='hour'] > span) {
       border-block-start: var(--_ghost-scheduler-line);
       box-sizing: border-box;
       inline-size: var(--_ghost-scheduler-gutter);
@@ -935,7 +936,7 @@
       :where([data-part='item'])
       > :where([data-part='reschedule-button'], [data-part='select-button']) {
       grid-column: 2;
-      grid-row: 1 / span 4;
+      grid-row: 1 / span 5;
     }
 
     & :where([data-part='item']) > :where([data-part='select-button']) {
@@ -954,7 +955,11 @@
 
     &
       :where([data-part='item'])
-      > :where([data-part='time'], [data-part='overlaps']),
+      > :where(
+        [data-part='time'],
+        [data-part='resource'],
+        [data-part='overlaps']
+      ),
     & :where([data-part='day']) > :where([data-part='empty-day']) {
       color: var(--ghost-text-muted);
       font-size: var(--ghost-type-size-xs);
@@ -1182,6 +1187,11 @@
       > :where([data-scheduler-part='date-field'])
       > :where([data-part='trigger']) {
       grid-column: 2;
+    }
+
+    /* The browser draws the arrow that the input recipe takes away. */
+    & > :where(form) :where(select) {
+      appearance: auto;
     }
 
     /* Tones through the alert's input properties, so import order is free. */

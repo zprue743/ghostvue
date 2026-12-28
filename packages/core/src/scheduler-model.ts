@@ -47,9 +47,12 @@ export interface SchedulerEvent extends SchedulerInterval {
   readonly editable?: boolean
 }
 
+/** Identifies a room, person or machine of the application. */
+export type SchedulerResourceId = string
+
 /**
- * The single request made for a confirmed, changed move or length. Both
- * intervals are expressed in the display time zone at the moment of the
+ * The single request made for a confirmed, changed move, length or resource.
+ * Both intervals are expressed in the display time zone at the moment of the
  * request, so each `ZonedDateTime` names one instant and its offset
  * unambiguously. `proposed` always has the same elapsed duration as
  * `original`, unless `resizable` allows this event to change it.
@@ -59,6 +62,14 @@ export interface SchedulerRequest {
   /** The event's authoritative times when the request was made. */
   readonly original: SchedulerInterval
   readonly proposed: SchedulerInterval
+  /**
+   * Present when `resources` is supplied. Equal IDs mean that the resource
+   * does not change, which is always so unless `reassignable` allows it.
+   */
+  readonly resource?: {
+    readonly original: SchedulerResourceId
+    readonly proposed: SchedulerResourceId
+  }
 }
 
 /** The application's answer to one request. */

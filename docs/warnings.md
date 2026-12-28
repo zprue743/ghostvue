@@ -1694,6 +1694,24 @@ GhostCombobox has more than one option with the value "{value}". Highlight, posi
 
 Related: [./components/combobox.md#very-long-lists](./components/combobox.md#very-long-lists)
 
+<!-- Reserved range GHOST285–GHOST289: GhostScheduler -->
+
+## GHOST285
+
+**Warning:** GhostScheduler event without a known resource
+
+GhostScheduler does not show the event "{id}", because `eventResource` gives it a resource that is not in `resources`. Add the resource, or one named "Unassigned" that `eventResource` returns for such events.
+
+Related: [./components/scheduler.md#resources](./components/scheduler.md#resources)
+
+## GHOST286
+
+**Warning:** GhostScheduler resources without eventResource
+
+GhostScheduler ignores `resources`, because `eventResource` is not set. Supply a function that returns the resource ID of an event.
+
+Related: [./components/scheduler.md#resources](./components/scheduler.md#resources)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.

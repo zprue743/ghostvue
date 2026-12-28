@@ -4,8 +4,8 @@
   "name": "GhostScheduler",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless scheduler for timed, app-owned appointments, shown in one labeled, app-selected time zone as a timeline (a grid on an elapsed-time axis, so a clock-change day is 23 or 25 hours tall and a repeated hour appears twice with its offsets), as one column for each day on a shared clock axis, or as a compact agenda of headed days. Overlapping events sit side by side in lanes and each row says what it overlaps; countsAsOverlap can narrow which events count, for example to those on one resource, and eventAttrs marks each event for application CSS. Editable events offer a Reschedule action in both views that opens a modal editor with Date and Start time fields; a typed time that occurs twice needs an explicit occurrence and one that does not occur is explained. Editable timeline events can also be dragged with a pointer or touch (a 4 px move, or a 500 ms hold), with wall-clock snapping, overlap feedback at the preview times and edge auto-scroll inside the timeline. The editor notes, without blocking, a draft that starts outside the visible range. Save, or a drop, calls requestReschedule once with the original and proposed intervals in the display zone, keeping the elapsed duration, and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. The scheduler never books, sorts, clones or mutates events, keeps focus on an event by ID, and announces outcomes through a polite status element.",
-  "summary": "Headless timeline, day columns and agenda for appointments, with Reschedule and dragging.",
+  "description": "Headless scheduler for timed, app-owned appointments, shown in one labeled, app-selected time zone as a timeline (a grid on an elapsed-time axis, so a clock-change day is 23 or 25 hours tall and a repeated hour appears twice with its offsets), as one column for each day on a shared clock axis, or as a compact agenda of headed days. With resources, such as rooms, the timeline has one column for each, and reassignable lets a drag or the editor's Resource field change it. Overlapping events sit side by side in lanes and each row says what it overlaps; events of different resources do not overlap, countsAsOverlap can narrow which events count further, and eventAttrs marks each event for application CSS. Editable events offer a Reschedule action in both views that opens a modal editor with Date and Start time fields; a typed time that occurs twice needs an explicit occurrence and one that does not occur is explained. Editable timeline events can also be dragged with a pointer or touch (a 4 px move, or a 500 ms hold), with wall-clock snapping, overlap feedback at the preview times and edge auto-scroll inside the timeline. The editor notes, without blocking, a draft that starts outside the visible range. Save, or a drop, calls requestReschedule once with the original and proposed intervals in the display zone, keeping the elapsed duration, and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. The scheduler never books, sorts, clones or mutates events, keeps focus on an event by ID, and announces outcomes through a polite status element.",
+  "summary": "Headless timeline, day or resource columns and agenda for draggable appointments.",
   "relations": {
     "family": "scheduler",
     "root": "GhostScheduler"
@@ -37,6 +37,13 @@
       "type": "((event: TEvent) => SchedulerEventAttrs | undefined)",
       "required": false,
       "description": "Adds a `class` and `data-*` attributes to each shown event's root\nelement, the timeline row or the agenda item, for application CSS. Called\nduring render, on the server too, so it must be pure. Any other name, and\nthe scheduler's own `data-*` names, are dropped.",
+      "deprecated": false
+    },
+    {
+      "name": "eventResource",
+      "type": "((event: TEvent) => string | undefined)",
+      "required": false,
+      "description": "The resource of an event. Synchronous, without side effects. An event\nwhose resource is not in `resources` is not shown in any view, so an\napplication that has such events adds a resource such as \"Unassigned\".",
       "deprecated": false
     },
     {
@@ -104,6 +111,14 @@
       "deprecated": false
     },
     {
+      "name": "reassignable",
+      "type": "((event: TEvent) => boolean) | boolean",
+      "default": false,
+      "required": false,
+      "description": "Which editable events can also change their resource: `true` for all of\nthem, or a function that answers for one record. Synchronous, without\nside effects. An allowed event can be dragged into another resource's\ncolumn and has a Resource field in the editor, and its requests can change\n`resource.proposed`, so an application that turns this on must save it as\nwell as `proposed.start`. No effect without `resources`.",
+      "deprecated": false
+    },
+    {
       "name": "requestReschedule",
       "type": "((request: SchedulerRequest) => PromiseLike<SchedulerOutcome> | SchedulerOutcome)",
       "required": false,
@@ -119,6 +134,13 @@
       "deprecated": false
     },
     {
+      "name": "resources",
+      "type": "readonly SchedulerResource[]",
+      "required": false,
+      "description": "The rooms, people or machines that events belong to, in column order. In\n`timeline` each one is a column over the same time axis. In the other\nviews it is text on the event. Events of different resources never\noverlap. Needs `eventResource`; without it, `resources` is ignored.",
+      "deprecated": false
+    },
+    {
       "name": "selectedEvents",
       "type": "readonly string[]",
       "required": false,
@@ -127,7 +149,7 @@
     },
     {
       "name": "selectedInterval",
-      "type": "SchedulerInterval",
+      "type": "SchedulerSelectedInterval",
       "required": false,
       "description": "App-supplied selected time span. Display only; the scheduler never\nchanges it.",
       "deprecated": false
@@ -158,7 +180,7 @@
     },
     {
       "name": "startCreate",
-      "type": "((interval: SchedulerInterval) => void)",
+      "type": "((interval: SchedulerInterval, context: SchedulerCreateContext) => void)",
       "required": false,
       "description": "Makes the empty timeline a place to draw a time span with a pointer.\nCalled once for each span, in the display zone. The scheduler creates\nnothing and keeps nothing: the application takes over from there, for\nexample by opening its own form. Drawing needs a pointer, so the\napplication must also have a control, such as a New appointment button,\nthat opens the same form.",
       "deprecated": false
@@ -239,6 +261,11 @@
           "description": "The reason from a rejection that the editor did not show: one that arrived after the editor closed, or one that closed a pending editor because the event is no longer editable."
         },
         {
+          "name": "resource",
+          "type": "SchedulerResource | undefined",
+          "description": "The event's resource, or the proposed one while it is dragged. `undefined` without `resources`."
+        },
+        {
           "name": "selected",
           "type": "boolean | undefined",
           "description": "Whether the event is selected; `undefined` when events cannot be selected."
@@ -307,7 +334,9 @@
     "GHOST109",
     "GHOST110",
     "GHOST111",
-    "GHOST123"
+    "GHOST123",
+    "GHOST285",
+    "GHOST286"
   ],
   "styling": {
     "parts": [
@@ -325,15 +354,15 @@
       },
       {
         "name": "head",
-        "description": "Only with day columns: the headings, above the grid. It and the grid scroll sideways together."
+        "description": "Only with day or resource columns: the headings, above the grid. It and the grid scroll sideways together."
       },
       {
         "name": "column-heading",
-        "description": "The heading of a day column, positioned by --ghost-scheduler-column. aria-hidden, because the time text of each event has its date. data-day is the date, and data-today is on the one of now."
+        "description": "The heading of a day or resource column, positioned by --ghost-scheduler-column. aria-hidden, because the time text of each event has its date, or its row the resource. On a day, data-day is the date, and data-today is on the one of now."
       },
       {
         "name": "timeline",
-        "description": "The named role=\"grid\" scroll surface of the timeline and of the day columns. Every fallthrough attribute other than class and style lands here; it sets --ghost-scheduler-range-minutes, and --ghost-scheduler-columns with day columns."
+        "description": "The named role=\"grid\" scroll surface of the timeline and of the day columns. Every fallthrough attribute other than class and style lands here; it sets --ghost-scheduler-range-minutes, and --ghost-scheduler-columns with day or resource columns."
       },
       {
         "name": "axis",
@@ -341,7 +370,7 @@
       },
       {
         "name": "hour",
-        "description": "An hour label at a whole-hour wall-clock instant, positioned by --ghost-scheduler-offset. With day columns its text is in a span, which can stay in view while the columns scroll sideways."
+        "description": "An hour label at a whole-hour wall-clock instant, positioned by --ghost-scheduler-offset. With day or resource columns its text is in a span, which can stay in view while the columns scroll sideways."
       },
       {
         "name": "day-start",
@@ -373,7 +402,7 @@
       },
       {
         "name": "row",
-        "description": "A timeline event row (role=\"row\"), the roving focus target, positioned by --ghost-scheduler-offset, --ghost-scheduler-length, --ghost-scheduler-lane, --ghost-scheduler-lanes and, with day columns, --ghost-scheduler-column. An editable, non-pending row is also the drag target, with behavioral touch-action and user-select inline styles. The empty grid's row also uses this part. An event row also carries the class and data-* attributes from eventAttrs."
+        "description": "A timeline event row (role=\"row\"), the roving focus target, positioned by --ghost-scheduler-offset, --ghost-scheduler-length, --ghost-scheduler-lane, --ghost-scheduler-lanes and, with day or resource columns, --ghost-scheduler-column. An editable, non-pending row is also the drag target, with behavioral touch-action and user-select inline styles. The empty grid's row also uses this part. An event row also carries the class and data-* attributes from eventAttrs."
       },
       {
         "name": "continuation",
@@ -394,6 +423,10 @@
       {
         "name": "time",
         "description": "Event time text: the Time cell in the timeline (with the pending text, rejection reason and buttons), a line in the agenda."
+      },
+      {
+        "name": "resource",
+        "description": "Only with resources: the title of the event's resource. A cell after Time in the grid, visually hidden with an inline style in resource columns, whose headings show it; a line after the time in the agenda."
       },
       {
         "name": "overlaps",
@@ -449,7 +482,7 @@
       },
       {
         "name": "header",
-        "description": "Visually hidden header row of the timeline grid (Event, Time, Overlaps)."
+        "description": "Visually hidden header row of the timeline grid (Event, Time, Resource with resources, Overlaps)."
       },
       {
         "name": "occurrence-option",
@@ -473,7 +506,7 @@
       },
       {
         "name": "--ghost-scheduler-column-min-size",
-        "description": "Set by your stylesheet: the least width of a day column, as a CSS length. Read by the scheduler recipe; 8rem when unset. Narrower than all columns, the timeline scrolls sideways."
+        "description": "Set by your stylesheet: the least width of a day or resource column, as a CSS length. Read by the scheduler recipe; 8rem when unset. Narrower than all columns, the timeline scrolls sideways."
       },
       {
         "name": "--ghost-scheduler-range-minutes",
@@ -497,11 +530,11 @@
       },
       {
         "name": "--ghost-scheduler-column",
-        "description": "Set with day columns on headings, rows, continuations and markers: the column, from 0."
+        "description": "Set with day or resource columns on headings, rows, continuations and markers: the column, from 0."
       },
       {
         "name": "--ghost-scheduler-columns",
-        "description": "Set with day columns on the head and the timeline: how many columns there are."
+        "description": "Set with day or resource columns on the head and the timeline: how many columns there are."
       }
     ],
     "attributes": [
@@ -602,6 +635,7 @@
           "time-field",
           "occurrence-field",
           "duration-field",
+          "resource-field",
           "ends-at",
           "draft-overlaps",
           "draft-outside-range",
@@ -626,14 +660,14 @@
       "Shift+Tab": "The same order backward.",
       "ArrowDown": "Timeline: next row in display order. No wrap. In the occurrence group, the next occurrence.",
       "ArrowUp": "Timeline: previous row in display order. No wrap. In the occurrence group, the previous occurrence.",
-      "ArrowRight": "Day columns: the event with the nearest start, by its height on the axis, in the next column that has events. The earlier one in a tie. ArrowLeft in RTL. No wrap, and not handled with one column.",
-      "ArrowLeft": "Day columns: the same in the previous column that has events. ArrowRight in RTL.",
+      "ArrowRight": "Day and resource columns: the event with the nearest start, by its height on the axis, in the next column that has events. The earlier one in a tie. ArrowLeft in RTL. No wrap, and not handled with one column.",
+      "ArrowLeft": "Day and resource columns: the same in the previous column that has events. ArrowRight in RTL.",
       "Home": "Timeline: first row.",
       "End": "Timeline: last row.",
       "Ctrl+Home": "Timeline: first row.",
       "Ctrl+End": "Timeline: last row.",
-      "PageDown": "Timeline: the first row whose start is at least one visible timeline height of elapsed time later, else the last row. With day columns, by height on the axis and inside the column.",
-      "PageUp": "Timeline: the nearest earlier row whose start is at least one visible timeline height of elapsed time earlier, else the first row. With day columns, by height on the axis and inside the column.",
+      "PageDown": "Timeline: the first row whose start is at least one visible timeline height of elapsed time later, else the last row. With day or resource columns, by height on the axis and inside the column.",
+      "PageUp": "Timeline: the nearest earlier row whose start is at least one visible timeline height of elapsed time earlier, else the first row. With day or resource columns, by height on the axis and inside the column.",
       "Enter": "Timeline: on an editable row, opens Reschedule with focus in the Date field; otherwise nothing. On a Reschedule or Select button, activates it. In Start time, Duration in minutes, the Date input with its calendar closed, or the occurrence group, commits the field and saves.",
       "F2": "Timeline: same as Enter on a row.",
       "Space": "Timeline: when selectedEvents is bound or defaultSelectedEvents is supplied, toggles the row's selection (single mode selects it, or clears it when it is the selected event). On a button, activates it.",
@@ -890,6 +924,7 @@
   "examples": [
     "scheduler/team-calendar",
     "scheduler/work-week",
+    "scheduler/rooms",
     "scheduler/overnight-shift",
     "scheduler/two-resources",
     "scheduler/read-only-day",

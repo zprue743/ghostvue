@@ -74,7 +74,7 @@ unresolvedQuestions: []
 > [0.9.0 additions](#scheduler-additions).
 
 > **Additions (approved 2026-12-27 for 0.10.0):** an outcome for a request that the user
-> gave up and day columns, which are implemented, and resource columns and all-day events,
+> gave up, day columns and resource columns, which are implemented, and all-day events,
 > which are not implemented yet. See [0.10.0 additions](#scheduler-additions-0-10).
 
 ## Purpose and user problems
@@ -3657,7 +3657,13 @@ None is recorded.
 >   properties say where a column is: `--ghost-scheduler-column` on headings, rows,
 >   continuations and markers, from 0, and `--ghost-scheduler-columns` on the head and the
 >   grid. The grid keeps the part `timeline`. Times of a day outside `range` are hatched too.
-> - Resources, all-day events and the month example are **not implemented
+> - [Resource columns](#scheduler-additions-0-10-resources) are implemented in
+>   [PR #PRNUM2](https://github.com/zprue743/ghostvue/pull/PRNUM2). Details from the build:
+>   the Resource cell and the agenda line are the part `resource`. In `days`, events of
+>   different resources at one time are side by side, and neither the text nor
+>   `data-overlapping` calls that an overlap. A selected or shaded interval whose
+>   `resourceId` is not in `resources` is left out, in the text too.
+> - All-day events and the month example are **not implemented
 >   yet**. Until then, the text above describes the component.
 >
 > Where this section differs from the

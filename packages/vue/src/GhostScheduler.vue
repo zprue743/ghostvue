@@ -3,7 +3,6 @@ import type {
   SchedulerEntry,
   SchedulerEvent,
   SchedulerEventId,
-  SchedulerInterval,
 } from '@ghostvue/core/scheduler'
 import { toCalendarDate, toTimeZone } from '@internationalized/date'
 import {
@@ -29,6 +28,7 @@ import type {
   GhostSchedulerProps,
   GhostSchedulerSlots,
   SchedulerExposed,
+  SchedulerSelectedInterval,
   SchedulerView,
 } from './ghost-scheduler'
 import GhostButton from './GhostButton.vue'
@@ -80,13 +80,15 @@ import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
  * timed events render in a timeline (a `grid` on an elapsed-time axis, spec
  * S2, S9), in the same grid with a column for each day on a shared clock axis
  * (spec S23), or in a compact agenda (headed days of lists in a named region),
- * in one labeled display zone. Editable events offer a Reschedule action that
+ * in one labeled display zone. `resources` divide the timeline into a column
+ * for each, on its own axis, and are text in the other views (spec S24). Editable events offer a Reschedule action that
  * opens a modal editor; Save calls `requestReschedule` once and the
  * application answers with an outcome (spec S4). Editable timeline events
  * can also be dragged with a pointer or touch; a drop makes the same request
  * as the editor. With `resizable`, an allowed event also gets an end edge to
  * drag and a Duration field in the editor, which change its length through
- * the same request. With `startCreate`, a span can be drawn on the empty
+ * the same request. With `reassignable`, it can be dragged into another
+ * resource's column and gets a Resource field. With `startCreate`, a span can be drawn on the empty
  * timeline and is handed to the application. The scheduler never writes
  * `events`.
  *
@@ -116,6 +118,9 @@ const props = withDefaults(
   >(),
   {
     view: 'timeline',
+    resources: undefined,
+    eventResource: undefined,
+    reassignable: false,
     countsAsOverlap: undefined,
     eventAttrs: undefined,
     requestReschedule: undefined,
@@ -165,6 +170,8 @@ const scheduler = useSchedulerController<TEvent>({
   timeZone: () => props.timeZone,
   range: () => props.range,
   view: () => props.view,
+  resources: () => props.resources,
+  eventResource: () => props.eventResource,
   countsAsOverlap: () => props.countsAsOverlap,
   onOverlapProblem:
     process.env.NODE_ENV === 'production'
@@ -186,6 +193,7 @@ const scheduler = useSchedulerController<TEvent>({
         },
   requestReschedule: () => props.requestReschedule,
   resizable: () => props.resizable,
+  reassignable: () => props.reassignable,
   startCreate: () => props.startCreate,
   selectedEvents: () => props.selectedEvents,
   defaultSelectedEvents: () => props.defaultSelectedEvents,
@@ -263,16 +271,34 @@ const clockChangeTexts = computed(() =>
   })),
 )
 
+/* Without its resource, an interval would seem to be in all of them. */
+const isKnown = ({ resourceId }: SchedulerSelectedInterval) =>
+  resourceId === undefined ||
+  !scheduler.resources.value ||
+  scheduler.resourceById(resourceId) !== undefined
+
+const selected = computed(() =>
+  props.selectedInterval && isKnown(props.selectedInterval)
+    ? props.selectedInterval
+    : undefined,
+)
+
 const selectedIntervalText = computed(() =>
-  props.selectedInterval
-    ? text.value.selectedInterval(props.selectedInterval, format.value)
+  selected.value
+    ? text.value.selectedInterval(
+        selected.value,
+        format.value,
+        scheduler.resourceById(selected.value.resourceId),
+      )
     : undefined,
 )
 
 /* The shaded intervals that meet `range`, in time order. */
 const shaded = computed(() =>
   props.shadedIntervals
-    .filter((interval) => clipToRange(layout.value, interval))
+    .filter(
+      (interval) => clipToRange(layout.value, interval) && isKnown(interval),
+    )
     .sort((a, b) => a.start.compare(b.start) || a.end.compare(b.end)),
 )
 
@@ -361,19 +387,40 @@ function position({
   }
 }
 
-/* An interval's bands on the axis: one, or one for each day that it meets. */
-const bandsOf = (interval: SchedulerInterval | undefined) =>
-  interval ? scheduler.placesOf(interval).map(position) : []
+/*
+ * An interval's bands on the axis: one, or one for each column that it meets.
+ * In a day column, the band of one resource would cover them all.
+ */
+const bandsOf = (interval: SchedulerSelectedInterval | undefined) =>
+  !interval ||
+  (scheduler.days.value &&
+    scheduler.resources.value &&
+    interval.resourceId !== undefined)
+    ? []
+    : scheduler.placesOf(interval, interval.resourceId).map(position)
 
-// ---- Day columns -------------------------------------------------------------------------
+// ---- Columns -----------------------------------------------------------------------------
+
+/* The days or the resources. Empty for a timeline without resources. */
+const columns = computed<
+  readonly { key: string; heading: string; day?: string | undefined }[]
+>(
+  () =>
+    scheduler.days.value?.columns.map(({ key, date }) => ({
+      key,
+      heading: text.value.dayHeading(date, format.value),
+      day: key,
+    })) ??
+    scheduler.resourceColumns.value?.map(({ id, title }) => ({
+      key: id,
+      heading: title,
+    })) ??
+    [],
+)
 
 const columnsStyle = computed(() =>
-  scheduler.days.value
-    ? {
-        '--ghost-scheduler-columns': String(
-          scheduler.days.value.columns.length,
-        ),
-      }
+  columns.value.length > 0
+    ? { '--ghost-scheduler-columns': String(columns.value.length) }
     : {},
 )
 
@@ -496,12 +543,15 @@ const drawListeners = computed(() =>
 /* The span being drawn (spec "Drawing a new event"). */
 const draftBand = computed(() => {
   const interval = scheduler.drawnInterval.value
-  const [style] = bandsOf(interval)
+  const [style] = bandsOf(
+    interval && { ...interval, ...scheduler.drawnContext.value },
+  )
   return interval && style && { style, text: format.value.interval(interval) }
 })
 
 function rowDescribedBy(entry: SchedulerEntry<TEvent>): string {
   const ids = [idFor(entry, 'overlaps')]
+  if (scheduler.resources.value) ids.unshift(idFor(entry, 'resource'))
   if (scheduler.statusText(entry.id) !== undefined)
     ids.push(idFor(entry, 'status'))
   return ids.join(' ')
@@ -509,6 +559,18 @@ function rowDescribedBy(entry: SchedulerEntry<TEvent>): string {
 
 function overlapsText(entry: SchedulerEntry<TEvent>): string {
   return text.value.overlaps(scheduler.overlapsOf(entry))
+}
+
+/* A column shows its resource, so there only the text for assistive technology
+   is needed. */
+const resourceStyle = computed(() =>
+  scheduler.resourceColumns.value ? visuallyHiddenStyle : undefined,
+)
+
+function onResourceChange(event: Event): void {
+  if (event.target instanceof HTMLSelectElement) {
+    scheduler.setDraftResource(event.target.value)
+  }
 }
 
 function onSelectClick(id: SchedulerEventId): void {
@@ -800,6 +862,26 @@ if (process.env.NODE_ENV !== 'production') {
     { immediate: true },
   )
   watch(
+    scheduler.unknownResources,
+    ([id]) => {
+      if (id === undefined) return
+      warnOnce('resource', () => {
+        logGhostCode('GHOST285', { id })
+      })
+    },
+    { immediate: true },
+  )
+  watch(
+    () => props.resources !== undefined && !props.eventResource,
+    (ignored) => {
+      if (!ignored) return
+      warnOnce('resources', () => {
+        logGhostCode('GHOST286')
+      })
+    },
+    { immediate: true },
+  )
+  watch(
     () => props.range,
     (range) => {
       if (!(instantMs(range.end) > instantMs(range.start))) {
@@ -908,27 +990,33 @@ defineExpose<SchedulerExposed>({
       :style="currentView === 'agenda' ? undefined : visuallyHiddenStyle"
     >
       <li v-for="(interval, index) in shaded" :key="index">
-        {{ text.shadedInterval(interval, format) }}
+        {{
+          text.shadedInterval(
+            interval,
+            format,
+            scheduler.resourceById(interval.resourceId),
+          )
+        }}
       </li>
     </ul>
     <div
-      v-if="scheduler.days.value?.columns.length"
+      v-if="columns.length > 0"
       ref="head"
       data-part="head"
       :style="columnsStyle"
       @scroll.passive="scrollTogether(head, surface)"
     >
-      <!-- Visual only: the time text of each row has its date. -->
+      <!-- Visual only: the text of each row has its date or its resource. -->
       <div
-        v-for="(day, column) in scheduler.days.value.columns"
-        :key="day.key"
+        v-for="({ key, heading, day }, column) in columns"
+        :key="key"
         aria-hidden="true"
         data-part="column-heading"
-        :data-day="day.key"
-        :data-today="flag(day.key === today)"
+        :data-day="day"
+        :data-today="flag(day !== undefined && day === today)"
         :style="{ '--ghost-scheduler-column': String(column) }"
       >
-        {{ text.dayHeading(day.date, format) }}
+        {{ heading }}
       </div>
     </div>
     <div
@@ -962,6 +1050,9 @@ defineExpose<SchedulerExposed>({
       >
         <span role="columnheader">{{ text.columnEvent }}</span>
         <span role="columnheader">{{ text.columnTime }}</span>
+        <span v-if="scheduler.resources.value" role="columnheader">{{
+          text.columnResource
+        }}</span>
         <span role="columnheader">{{ text.columnOverlaps }}</span>
       </div>
       <div aria-hidden="true" data-part="axis">
@@ -989,7 +1080,7 @@ defineExpose<SchedulerExposed>({
           data-part="hour"
           :data-repeated="flag(hour.repeated)"
           :style="hour.style"
-          ><span v-if="scheduler.days.value">{{ hour.label }}</span
+          ><span v-if="columns.length > 0">{{ hour.label }}</span
           ><template v-else>{{ hour.label }}</template></span
         >
         <span
@@ -1008,7 +1099,7 @@ defineExpose<SchedulerExposed>({
           >{{ change.text }}</span
         >
         <span
-          v-for="(band, index) in bandsOf(props.selectedInterval)"
+          v-for="(band, index) in bandsOf(selected)"
           :key="index"
           data-part="selected-interval"
           :style="band"
@@ -1101,6 +1192,15 @@ defineExpose<SchedulerExposed>({
                        that already include the title. -->
                   {{ text.selectButtonLabel }}
                 </button>
+              </div>
+              <div
+                v-if="scheduler.resources.value"
+                :id="idFor(entry, 'resource')"
+                role="gridcell"
+                data-part="resource"
+                :style="resourceStyle"
+              >
+                {{ scheduler.shownResource(entry)?.title }}
               </div>
               <div
                 :id="idFor(entry, 'overlaps')"
@@ -1196,6 +1296,9 @@ defineExpose<SchedulerExposed>({
               </div>
               <div data-part="time">
                 {{ scheduler.timeText(entry, day.date) }}
+              </div>
+              <div v-if="scheduler.resources.value" data-part="resource">
+                {{ scheduler.shownResource(entry)?.title }}
               </div>
               <div v-if="entry.overlaps.length > 0" data-part="overlaps">
                 {{ overlapsText(entry) }}
@@ -1426,6 +1529,31 @@ defineExpose<SchedulerExposed>({
             <GhostFieldError>{{
               scheduler.editor.value.errors.duration
             }}</GhostFieldError>
+          </GhostField>
+          <!-- A native select, so it adds little to every scheduler (S27). -->
+          <GhostField
+            v-if="scheduler.editorReassignable.value"
+            :disabled="pendingOpen"
+            data-scheduler-part="resource-field"
+          >
+            <GhostFieldLabel>{{ text.columnResource }}</GhostFieldLabel>
+            <GhostFieldControl v-slot="field">
+              <select
+                :id="field.id"
+                class="ghost-input"
+                :disabled="field.disabled"
+                @change="onResourceChange"
+              >
+                <option
+                  v-for="option in scheduler.resources.value"
+                  :key="option.id"
+                  :value="option.id"
+                  :selected="option.id === scheduler.editor.value.resourceId"
+                >
+                  {{ option.title }}
+                </option>
+              </select>
+            </GhostFieldControl>
           </GhostField>
           <GhostInlineAlert
             v-if="endsAtText !== undefined"

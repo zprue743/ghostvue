@@ -1,15 +1,37 @@
-import type {
-  SchedulerEvent,
-  SchedulerInterval,
-  SchedulerRequest,
-} from '@ghostvue/core/scheduler'
-import { parseZonedDateTime, type ZonedDateTime } from '@internationalized/date'
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import type { SchedulerInterval } from '@ghostvue/core/scheduler'
+import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick, shallowReactive } from 'vue'
 
+import {
+  at,
+  CHICAGO,
+  cleanUp,
+  COLUMN,
+  drag,
+  drop,
+  event,
+  fire,
+  focused,
+  frame,
+  GUTTER,
+  HOUR,
+  key,
+  later,
+  mountColumns,
+  mountLaidOut as mountPointer,
+  part,
+  parts,
+  place,
+  point,
+  press,
+  proposed,
+  range,
+  row,
+  settle,
+  track,
+  type ColumnProps,
+} from '../test-fixtures/scheduler-columns'
 import GhostScheduler from './GhostScheduler.vue'
-import type { GhostSchedulerProps, SchedulerExposed } from './ghost-scheduler'
 
 /*
  * The view `days` of GhostScheduler
@@ -17,29 +39,9 @@ import type { GhostSchedulerProps, SchedulerExposed } from './ghost-scheduler'
  * The axis itself is tested in scheduler-days.test.ts.
  */
 
-const CHICAGO = 'America/Chicago'
-const at = (text: string) => parseZonedDateTime(`${text}[${CHICAGO}]`)
-const range = (from: string, to: string): SchedulerInterval => ({
-  start: at(`${from}T00:00`),
-  end: at(`${to}T00:00`),
-})
 const WEEK = range('2027-06-07', '2027-06-14')
 const SPRING = range('2027-03-08', '2027-03-15')
 const FALL = range('2027-11-01', '2027-11-08')
-
-const event = (
-  id: string,
-  start: string,
-  end: string,
-  more: Partial<SchedulerEvent> = {},
-): SchedulerEvent => ({
-  id,
-  title: id.charAt(0).toUpperCase() + id.slice(1),
-  start: at(start),
-  end: at(end),
-  editable: true,
-  ...more,
-})
 
 /* Monday, Wednesday and Friday have rows. The night shift goes on on Thursday. */
 const events = () => [
@@ -50,97 +52,16 @@ const events = () => [
   event('retro', '2027-06-11T16:00', '2027-06-11T17:00'),
 ]
 
-type Props = Partial<GhostSchedulerProps<SchedulerEvent>> &
-  Record<string, unknown>
-
-const mounted: VueWrapper[] = []
-afterEach(() => {
-  for (const wrapper of mounted.splice(0)) wrapper.unmount()
-  document.body.innerHTML = ''
-  document.documentElement.removeAttribute('dir')
-  vi.restoreAllMocks()
+const week = (options: ColumnProps): ColumnProps => ({
+  events: events(),
+  range: WEEK,
+  view: 'days',
+  ...options,
 })
+const mountDays = (options: ColumnProps = {}) => mountColumns(week(options))
+const mountLaidOut = (options: ColumnProps = {}) => mountPointer(week(options))
 
-function mountDays(options: Props = {}) {
-  const requestReschedule = vi.fn<
-    (request: SchedulerRequest) => Promise<never>
-  >(() => new Promise(() => undefined))
-  const props = shallowReactive<Props>({
-    'aria-label': 'Schedule',
-    events: events(),
-    range: WEEK,
-    timeZone: CHICAGO,
-    view: 'days',
-    requestReschedule,
-    ...options,
-  })
-  let exposed: SchedulerExposed | null = null
-  const wrapper = mount(
-    {
-      render: () =>
-        h(GhostScheduler, {
-          ...(props as unknown as GhostSchedulerProps<SchedulerEvent>),
-          ref: (value: unknown) => {
-            exposed = value as SchedulerExposed | null
-          },
-        }),
-    },
-    { attachTo: document.body },
-  )
-  mounted.push(wrapper)
-  return {
-    props,
-    requestReschedule,
-    api: () => {
-      if (!exposed) throw new Error('not mounted')
-      return exposed
-    },
-  }
-}
-
-const parts = (name: string) => [
-  ...document.querySelectorAll<HTMLElement>(`[data-part="${name}"]`),
-]
-const part = (name: string) => {
-  const [first] = parts(name)
-  if (!first) throw new Error(`no part ${name}`)
-  return first
-}
-const row = (id: string) => {
-  const found = parts('row').find(({ dataset }) => dataset['eventId'] === id)
-  if (!found) throw new Error(`no row ${id}`)
-  return found
-}
-const later = (id: string) =>
-  parts('continuation').filter(({ dataset }) => dataset['eventId'] === id)
-
-const NAMES = ['column', 'offset', 'length', 'lane', 'lanes'] as const
-/* The geometry of an element, by the variables that it carries. */
-const place = (element: HTMLElement) =>
-  Object.fromEntries(
-    NAMES.flatMap((name) => {
-      const value = element.style.getPropertyValue(`--ghost-scheduler-${name}`)
-      return value === '' ? [] : [[name, Number(value)]]
-    }),
-  )
-
-async function settle(): Promise<void> {
-  await flushPromises()
-  await nextTick()
-}
-
-function key(name: string, init: KeyboardEventInit = {}): KeyboardEvent {
-  const pressed = new KeyboardEvent('keydown', {
-    key: name,
-    bubbles: true,
-    cancelable: true,
-    ...init,
-  })
-  document.activeElement?.dispatchEvent(pressed)
-  return pressed
-}
-const focused = () =>
-  (document.activeElement as HTMLElement | null)?.dataset['eventId']
+afterEach(cleanUp)
 
 describe('GhostScheduler day columns', () => {
   describe('rendering', () => {
@@ -387,7 +308,7 @@ describe('GhostScheduler day columns', () => {
           },
         },
       })
-      mounted.push(wrapper as VueWrapper)
+      track(wrapper)
       expect(views).toEqual(['days'])
     })
   })
@@ -537,93 +458,6 @@ describe('GhostScheduler day columns', () => {
   })
 
   describe('pointer', () => {
-    const HOUR = 48
-    const GUTTER = 100
-    const COLUMN = 90
-    let pointerId = 0
-
-    /*
-     * jsdom has no layout: an hour is HOUR pixels, a column COLUMN pixels
-     * after the labels, and nothing is scrolled.
-     */
-    function mountLaidOut(options: Props = {}) {
-      vi.spyOn(
-        HTMLElement.prototype,
-        'getBoundingClientRect',
-      ).mockImplementation(function (this: HTMLElement) {
-        const probe = this.style.cssText.includes('--ghost-scheduler-hour-size')
-        if (this.dataset['part'] === 'column-heading') {
-          const column = Number(
-            this.style.getPropertyValue('--ghost-scheduler-column'),
-          )
-          return new DOMRect(GUTTER + column * COLUMN, 0, COLUMN, 20)
-        }
-        const grid = this.closest('[role="grid"]')
-        const top =
-          this.dataset['part'] === 'axis' ? -(grid?.scrollTop ?? 0) : 0
-        return new DOMRect(0, top, 0, probe ? HOUR : 0)
-      })
-      const harness = mountDays(options)
-      const grid = part('timeline')
-      Object.defineProperty(grid, 'clientHeight', { value: 4000 })
-      Object.defineProperty(grid, 'clientWidth', { value: 4000 })
-      return harness
-    }
-
-    const frame = async () => {
-      await new Promise((resolve) => {
-        requestAnimationFrame(resolve)
-      })
-      await flushPromises()
-    }
-
-    function fire(
-      type: string,
-      target: EventTarget,
-      point: readonly [x: number, y: number],
-    ): void {
-      target.dispatchEvent(
-        new PointerEvent(type, {
-          bubbles: true,
-          cancelable: true,
-          isPrimary: true,
-          button: 0,
-          buttons: type === 'pointerup' ? 0 : 1,
-          pointerType: 'mouse',
-          pointerId,
-          clientX: point[0],
-          clientY: point[1],
-        }),
-      )
-    }
-
-    /* The middle of a column at a height in hours of the axis. */
-    const point = (column: number, hours: number) =>
-      [GUTTER + (column + 0.5) * COLUMN, hours * HOUR] as const
-
-    async function drag(
-      target: Element,
-      from: readonly [number, number],
-      to: readonly [number, number],
-    ): Promise<void> {
-      pointerId += 1
-      fire('pointerdown', target, from)
-      fire('pointermove', window, to)
-      await frame()
-    }
-    async function drop(at: readonly [number, number]): Promise<void> {
-      fire('pointerup', window, at)
-      await settle()
-    }
-
-    const proposed = (request: SchedulerRequest | undefined) => {
-      const text = (value: ZonedDateTime) =>
-        value.toString().replace(/\[.*/, '')
-      return (
-        request && [text(request.proposed.start), text(request.proposed.end)]
-      )
-    }
-
     it('moves an event to another day at the same clock time (trace 1)', async () => {
       const { requestReschedule } = mountLaidOut({
         range: SPRING,
@@ -673,8 +507,7 @@ describe('GhostScheduler day columns', () => {
       const { requestReschedule } = mountLaidOut()
       const [piece] = later('shift')
       if (!piece) throw new Error('no continuation')
-      pointerId += 1
-      fire('pointerdown', piece, point(3, 1))
+      press(piece, point(3, 1))
       fire('pointerup', window, point(3, 1))
       piece.click()
       await settle()

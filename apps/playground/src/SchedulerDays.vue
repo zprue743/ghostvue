@@ -5,23 +5,27 @@ import {
   GhostScheduler,
   parseZonedDateTime,
   type SchedulerEvent,
+  type SchedulerCreateContext,
   type SchedulerExposed,
   type SchedulerInterval,
   type SchedulerOutcome,
   type SchedulerRequest,
+  type SchedulerResource,
   type SchedulerView,
 } from '@ghostvue/vue'
 
 /*
- * Browser fixture for the day columns of GhostScheduler
- * (tests/e2e/scheduler-days.spec.ts) with the recipe. The address says what is
- * shown, so each test names its own events:
+ * Browser fixture for the day and resource columns of GhostScheduler
+ * (tests/e2e/scheduler-days.spec.ts and scheduler-resources.spec.ts) with the
+ * recipe. The address says what is shown, so each test names its own events:
  *
  * - `from` and `to`: the dates of the range, `to` excluded.
- * - `events`: a JSON list of `[id, start, end]` in America/Chicago. The title
- *   is the ID.
- * - `shaded`: a JSON list of `[start, end]`.
- * - `now`, `resizable`, `create` and `view`: the props with those names.
+ * - `events`: a JSON list of `[id, start, end, resource]` in America/Chicago.
+ *   The title is the ID.
+ * - `resources`: the titles of the resources, with commas. Each is its ID too.
+ * - `shaded`: a JSON list of `[start, end, resource]`.
+ * - `now`, `resizable`, `reassignable`, `create` and `view`: the props with
+ *   those names.
  * - `hour`: the pixels of an hour. The timeline then shows the whole day, so
  *   a drag across it never scrolls.
  *
@@ -36,19 +40,37 @@ const range: SchedulerInterval = {
   end: at(`${params.get('to') ?? '2027-06-14'}T00:00`),
 }
 const now = params.get('now')
+const resources = params
+  .get('resources')
+  ?.split(',')
+  .map((title): SchedulerResource => ({ id: title, title }))
 const shaded = (
-  JSON.parse(params.get('shaded') ?? '[]') as [string, string][]
-).map(([start, end]) => ({ start: at(start), end: at(end) }))
-const events = shallowRef<readonly SchedulerEvent[]>(
-  (JSON.parse(params.get('events') ?? '[]') as [string, string, string][]).map(
-    ([id, start, end]) => ({
-      id,
-      title: id,
-      start: at(start),
-      end: at(end),
-      editable: true,
-    }),
-  ),
+  JSON.parse(params.get('shaded') ?? '[]') as [string, string, string?][]
+).map(([start, end, resourceId]) => ({
+  label: 'Closed',
+  start: at(start),
+  end: at(end),
+  ...(resourceId && { resourceId }),
+}))
+interface Booking extends SchedulerEvent {
+  readonly room: string | undefined
+}
+const events = shallowRef<readonly Booking[]>(
+  (
+    JSON.parse(params.get('events') ?? '[]') as [
+      string,
+      string,
+      string,
+      string?,
+    ][]
+  ).map(([id, start, end, room]) => ({
+    id,
+    title: id,
+    start: at(start),
+    end: at(end),
+    room,
+    editable: true,
+  })),
 )
 const view = shallowRef<SchedulerView>(
   (params.get('view') as SchedulerView | null) ?? 'days',
@@ -59,20 +81,26 @@ const text = ({ start, end }: SchedulerInterval) =>
   [start, end].map((value) => value.toString().replace(/\[.*/, '')).join(' to ')
 
 function requestReschedule(request: SchedulerRequest): SchedulerOutcome {
-  const { eventId, original, proposed } = request
+  const { eventId, original, proposed, resource } = request
+  const rooms = resource
+    ? `, ${resource.original} becomes ${resource.proposed}`
+    : ''
   requests.value = [
     ...requests.value,
-    `${eventId}: ${text(original)} becomes ${text(proposed)}`,
+    `${eventId}: ${text(original)} becomes ${text(proposed)}${rooms}`,
   ]
   events.value = events.value.map((event) =>
-    event.id === eventId ? { ...event, ...proposed } : event,
+    event.id === eventId
+      ? { ...event, ...proposed, room: resource?.proposed ?? event.room }
+      : event,
   )
   return { status: 'accepted' }
 }
 
 const startCreate = params.has('create')
-  ? (interval: SchedulerInterval) => {
-      requests.value = [...requests.value, `drawn: ${text(interval)}`]
+  ? (interval: SchedulerInterval, { resourceId }: SchedulerCreateContext) => {
+      const room = resourceId === undefined ? '' : `, ${resourceId}`
+      requests.value = [...requests.value, `drawn: ${text(interval)}${room}`]
     }
   : undefined
 
@@ -110,6 +138,9 @@ const scheduler = useTemplateRef<SchedulerExposed>('scheduler')
       :events="events"
       :range="range"
       :view="view"
+      :resources="resources"
+      :event-resource="resources ? (event) => event.room : undefined"
+      :reassignable="params.has('reassignable')"
       :shaded-intervals="shaded"
       :now="now === null ? undefined : at(now)"
       :resizable="params.has('resizable')"

@@ -353,6 +353,9 @@ describe('ghost diagnostic codes', () => {
       // Reserved range GHOST275–GHOST279: GhostCombobox long lists
       | 'GHOST275'
       | 'GHOST276'
+      // Reserved range GHOST285–GHOST289: GhostScheduler additions
+      | 'GHOST285'
+      | 'GHOST286'
     >()
   })
 

@@ -3075,6 +3075,46 @@ describe('GhostScheduler', () => {
       },
     )
 
+    it.each(['timeline', 'days', 'agenda'] as const)(
+      'hydrates the %s with resources',
+      async (view) => {
+        const Page = defineComponent({
+          setup: () => () =>
+            h(GhostScheduler<ResourceEvent>, {
+              'aria-label': 'Telescopes',
+              events: twoResourceEvents().filter(
+                ({ resource }) => resource !== 'both',
+              ),
+              range: twoResourceRange,
+              timeZone: CHICAGO,
+              view,
+              resources: [
+                { id: 'north', title: 'North telescope' },
+                { id: 'south', title: 'South telescope' },
+              ],
+              eventResource: ({ resource }: ResourceEvent) => resource,
+              reassignable: true,
+              selectedInterval: { ...twoResourceRange, resourceId: 'south' },
+              requestReschedule: () => ({ status: 'accepted' as const }),
+            }),
+        })
+        const host = document.createElement('div')
+        document.body.append(host)
+        host.innerHTML = await renderToString(createSSRApp(Page))
+        const serverHtml = host.innerHTML
+        expect(serverHtml).toContain('data-part="resource"')
+        const warn = vi
+          .spyOn(console, 'warn')
+          .mockImplementation(() => undefined)
+        const client = createSSRApp(Page)
+        client.mount(host)
+        await settle()
+        expect(warn).not.toHaveBeenCalled()
+        expect(host.innerHTML).toBe(serverHtml)
+        client.unmount()
+      },
+    )
+
     it.each(['timeline', 'agenda'] as const)(
       'hydrates the %s with an overlap predicate and event attributes',
       async (view) => {

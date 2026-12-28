@@ -6,6 +6,7 @@ import type {
   SchedulerOutcome,
   SchedulerOverlapPredicate,
   SchedulerRequest,
+  SchedulerResourceId,
   SchedulerSkippedTime,
 } from '@ghostvue/core/scheduler'
 import type { CalendarDate, Time, ZonedDateTime } from '@internationalized/date'
@@ -27,13 +28,42 @@ export type {
   SchedulerOutcome,
   SchedulerOverlapPredicate,
   SchedulerRequest,
+  SchedulerResourceId,
   SchedulerSkippedTime,
 } from '@ghostvue/core/scheduler'
+
+/** A room, person or machine that an event belongs to. */
+export interface SchedulerResource {
+  /** Unique among the resources. */
+  readonly id: SchedulerResourceId
+  /** Plain text, such as "Room A". */
+  readonly title: string
+}
+
+/** The type of `selectedInterval`. */
+export interface SchedulerSelectedInterval extends SchedulerInterval {
+  /**
+   * With `resources`, only this resource's column shows it. Without it, every
+   * column does. An ID that is not in `resources` leaves the interval out.
+   */
+  readonly resourceId?: SchedulerResourceId
+}
 
 /** A time span with a meaning, such as "Closed". Display only. */
 export interface SchedulerShadedInterval extends SchedulerInterval {
   /** Plain text. What the shading means. */
   readonly label: string
+  /**
+   * With `resources`, only this resource's column shows it. Without it, every
+   * column does. An ID that is not in `resources` leaves the interval out.
+   */
+  readonly resourceId?: SchedulerResourceId
+}
+
+/** Where a span was drawn. */
+export interface SchedulerCreateContext {
+  /** Set when it was drawn in a resource column. */
+  readonly resourceId?: SchedulerResourceId
 }
 
 /**
@@ -121,6 +151,11 @@ export interface SchedulerEventSlotProps<
   /** Proposed times while this event is being dragged. */
   readonly preview: SchedulerInterval | undefined
   /**
+   * The event's resource, or the proposed one while this event is dragged.
+   * `undefined` without `resources`.
+   */
+  readonly resource: SchedulerResource | undefined
+  /**
    * Titles of the other shown events that overlap the shown times, as
    * `countsAsOverlap` decides.
    */
@@ -172,6 +207,8 @@ export interface SchedulerMessages {
   columnEvent: string
   /** Timeline column header. "Time" */
   columnTime: string
+  /** Timeline column header and label of the editor's field. "Resource" */
+  columnResource: string
   /** Timeline column header. "Overlaps" */
   columnOverlaps: string
   /** "Overlaps Design review", "Overlaps Standup and Design review", "" */
@@ -182,20 +219,26 @@ export interface SchedulerMessages {
    * "Clocks go back 1 hour at 2:00 AM on Sunday, November 7 (UTC-5 to UTC-6)."
    */
   clockChange: (change: SchedulerClockChange, format: SchedulerFormat) => string
-  /** "Selected time: 9:00 AM to 10:00 AM." */
+  /**
+   * "Selected time: 9:00 AM to 10:00 AM.", and with the resource of its
+   * `resourceId`, "Selected time: Room B, 9:00 AM to 10:00 AM."
+   */
   selectedInterval: (
-    interval: SchedulerInterval,
+    interval: SchedulerSelectedInterval,
     format: SchedulerFormat,
+    resource?: SchedulerResource,
   ) => string
   /** Name of the list of shaded intervals. "Shaded times" */
   shadedIntervals: string
   /**
-   * One entry of that list: the label and `SchedulerFormat.interval`.
-   * "Closed, Tuesday, June 8 at 6:00 PM to Wednesday, June 9 at 12:00 AM"
+   * One entry of that list: the label, the resource of its `resourceId`, and
+   * `SchedulerFormat.interval`. "Closed, Room B, Tuesday, June 8 at 6:00 PM to
+   * Wednesday, June 9 at 12:00 AM"
    */
   shadedInterval: (
     interval: SchedulerShadedInterval,
     format: SchedulerFormat,
+    resource?: SchedulerResource,
   ) => string
   /**
    * Heading of a day column. Visual only, because each row's time text has its
@@ -321,6 +364,16 @@ export interface SchedulerMessages {
     overlaps: readonly string[],
     format: SchedulerFormat,
   ) => string
+  /**
+   * Acceptance after which the event has another resource. "Workshop moved to
+   * Room B, 9:00 AM to 10:00 AM. Overlaps Standup."
+   */
+  reassigned: (
+    event: SchedulerEvent,
+    resource: SchedulerResource,
+    overlaps: readonly string[],
+    format: SchedulerFormat,
+  ) => string
   /** A `requestReschedule` that threw or whose promise rejected. "Workshop was not changed. Try again." */
   requestFailed: (event: SchedulerEvent) => string
   /** The event is no longer shown. "Workshop is no longer shown." */
@@ -337,6 +390,15 @@ export interface SchedulerMessages {
    * during a drag, and `reviewDraft` in an open editor with an edited field.
    */
   changedElsewhere: (event: SchedulerEvent, format: SchedulerFormat) => string
+  /**
+   * Used in place of `changedElsewhere` when another cause changed the event's
+   * resource. "Workshop changed to Room B, 9:00 AM to 10:00 AM."
+   */
+  reassignedElsewhere: (
+    event: SchedulerEvent,
+    resource: SchedulerResource,
+    format: SchedulerFormat,
+  ) => string
   /** "Review your changes and save again." */
   reviewDraft: string
 }
@@ -390,9 +452,36 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
    */
   view?: SchedulerView
   /**
+   * The rooms, people or machines that events belong to, in column order. In
+   * `timeline` each one is a column over the same time axis. In the other
+   * views it is text on the event. Events of different resources never
+   * overlap. Needs `eventResource`; without it, `resources` is ignored.
+   * @default undefined
+   */
+  resources?: readonly SchedulerResource[] | undefined
+  /**
+   * The resource of an event. Synchronous, without side effects. An event
+   * whose resource is not in `resources` is not shown in any view, so an
+   * application that has such events adds a resource such as "Unassigned".
+   * @default undefined
+   */
+  eventResource?:
+    ((event: TEvent) => SchedulerResourceId | undefined) | undefined
+  /**
+   * Which editable events can also change their resource: `true` for all of
+   * them, or a function that answers for one record. Synchronous, without
+   * side effects. An allowed event can be dragged into another resource's
+   * column and has a Resource field in the editor, and its requests can change
+   * `resource.proposed`, so an application that turns this on must save it as
+   * well as `proposed.start`. No effect without `resources`.
+   * @default false
+   */
+  reassignable?: boolean | ((event: TEvent) => boolean)
+  /**
    * Narrows which events overlap. Called for each pair of shown events whose
    * times intersect; return `false` when the pair does not count, for example
-   * because the events belong to different resources. Drives the timeline
+   * because one of them is tentative. With `resources` it is called only for
+   * events of one resource. Drives the timeline
    * lanes and every overlap text and announcement. Define it once: a new
    * function on every render recomputes the layout every time. Without it,
    * every intersecting pair overlaps.
@@ -410,8 +499,8 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
   eventAttrs?: ((event: TEvent) => SchedulerEventAttrs | undefined) | undefined
   /**
    * Makes editable events reschedulable. Called at most once per confirmed,
-   * changed move or length with the original and proposed intervals in the
-   * display zone. Return or resolve `{ status: 'accepted' }` after applying the move
+   * changed move, length or resource with the original and proposed intervals in
+   * the display zone. Return or resolve `{ status: 'accepted' }` after applying the move
    * to `events`, `{ status: 'rejected', message }`, or
    * `{ status: 'canceled' }` when the user gave up in a dialog of the
    * application. Without it no event offers Reschedule. Read when called, so
@@ -435,14 +524,17 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
   resizable?: boolean | ((event: TEvent) => boolean)
   /**
    * Makes the empty timeline a place to draw a time span with a pointer.
-   * Called once for each span, in the display zone. The scheduler creates
+   * Called once for each span, in the display zone, with the resource of the
+   * column when it was drawn in one. The scheduler creates
    * nothing and keeps nothing: the application takes over from there, for
    * example by opening its own form. Drawing needs a pointer, so the
    * application must also have a control, such as a New appointment button,
    * that opens the same form.
    * @default undefined
    */
-  startCreate?: ((interval: SchedulerInterval) => void) | undefined
+  startCreate?:
+    | ((interval: SchedulerInterval, context: SchedulerCreateContext) => void)
+    | undefined
   /**
    * Controlled event selection (`v-model:selectedEvents`). Omit it for a
    * selection the scheduler keeps (`defaultSelectedEvents`), or for no
@@ -468,7 +560,7 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
    * changes it.
    * @default undefined
    */
-  selectedInterval?: SchedulerInterval | undefined
+  selectedInterval?: SchedulerSelectedInterval | undefined
   /**
    * App-supplied spans with a meaning, such as the hours an office is
    * closed, drawn behind the events and listed as text. Display only: events
@@ -539,8 +631,8 @@ export interface GhostSchedulerEmits {
 export interface GhostSchedulerSlots<TEvent extends SchedulerEvent> {
   /**
    * Event content in every view. Bindings: `SchedulerEventSlotProps<TEvent>`
-   * (`event`, `view`, `preview`, `overlaps`, `selected`, `pending`,
-   * `rescheduleError`). Default: `event.title`. In the timeline it must not
+   * (`event`, `view`, `preview`, `resource`, `overlaps`, `selected`,
+   * `pending`, `rescheduleError`). Default: `event.title`. In the timeline it must not
    * contain focusable content, because the row is the focus unit; in the
    * agenda it may hold the app's own links and buttons.
    */

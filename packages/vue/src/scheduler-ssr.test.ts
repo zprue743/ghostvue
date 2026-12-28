@@ -224,6 +224,47 @@ describe('GhostScheduler SSR', () => {
     expect(tabindexes(html)).toEqual(['0'])
   })
 
+  it('renders resources on the server, identical in every runtime time zone', async () => {
+    const renderRooms = (view: SchedulerView) =>
+      renderToString(
+        createSSRApp(
+          defineComponent({
+            setup: () => () =>
+              h(GhostScheduler<ResourceEvent>, {
+                'aria-label': 'Telescopes',
+                events: twoResourceEvents().filter(
+                  ({ resource }) => resource !== 'both',
+                ),
+                range: twoResourceRange,
+                timeZone: 'America/Chicago',
+                view,
+                resources: [
+                  { id: 'north', title: 'North telescope' },
+                  { id: 'south', title: 'South telescope' },
+                ],
+                eventResource: ({ resource }: ResourceEvent) => resource,
+                reassignable: true,
+                selectedInterval: { ...twoResourceRange, resourceId: 'south' },
+                requestReschedule: () => ({ status: 'accepted' as const }),
+              }),
+          }),
+        ),
+      )
+    for (const view of ['timeline', 'days', 'agenda'] as const) {
+      setHostTimeZone('America/Los_Angeles')
+      const losAngeles = await renderRooms(view)
+      expect(losAngeles).toMatch(/data-part="resource"[^>]*>South telescope</)
+      expect(
+        losAngeles.match(/data-part="column-heading"/g) ?? [],
+      ).toHaveLength({ timeline: 2, days: 1, agenda: 0 }[view])
+      expect(losAngeles).not.toContain('<select')
+      setHostTimeZone('Pacific/Kiritimati')
+      expect(await renderRooms(view)).toBe(losAngeles)
+      setHostTimeZone('Pacific/Pago_Pago')
+      expect(await renderRooms(view)).toBe(losAngeles)
+    }
+  })
+
   it('renders the clock changes and repeated hours on the server', async () => {
     const spring = await render('spring')
     expect(spring).toContain(

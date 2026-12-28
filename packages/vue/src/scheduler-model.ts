@@ -21,6 +21,7 @@ import {
 import type {
   SchedulerFormat,
   SchedulerMessages,
+  SchedulerResource,
   SchedulerView,
 } from './ghost-scheduler'
 import {
@@ -199,6 +200,13 @@ function plural(count: number, one: string, many: string): string {
   return `${String(count)} ${count === 1 ? one : many}`
 }
 
+const withOverlaps = (sentence: string, titles: readonly string[]) =>
+  titles.length === 0 ? sentence : `${sentence} Overlaps ${joinTitles(titles)}.`
+
+/** "Room B, " ahead of a time. */
+const inResource = (resource: SchedulerResource | undefined) =>
+  resource ? `${resource.title}, ` : ''
+
 /** "Tue, Jun 8" in the order of `locale`. */
 function shortDate(date: CalendarDate, locale: string): string {
   return normalizeSpaces(
@@ -228,6 +236,7 @@ export const defaultSchedulerMessages: SchedulerMessages = {
     `Times in ${format.zoneName()} (${timeZone}).`,
   columnEvent: 'Event',
   columnTime: 'Time',
+  columnResource: 'Resource',
   columnOverlaps: 'Overlaps',
   overlaps: (titles) =>
     titles.length === 0 ? '' : `Overlaps ${joinTitles(titles)}`,
@@ -244,11 +253,11 @@ export const defaultSchedulerMessages: SchedulerMessages = {
       change.offsetBefore,
     )} to ${format.offsetMs(change.offsetAfter)}).`
   },
-  selectedInterval: (interval, format) =>
-    `Selected time: ${format.interval(interval)}.`,
+  selectedInterval: (interval, format, resource) =>
+    `Selected time: ${inResource(resource)}${format.interval(interval)}.`,
   shadedIntervals: 'Shaded times',
-  shadedInterval: (interval, format) =>
-    `${interval.label}, ${format.interval(interval)}`,
+  shadedInterval: (interval, format, resource) =>
+    `${interval.label}, ${inResource(resource)}${format.interval(interval)}`,
   dayHeading: (date) => shortDate(date, 'en-US'),
   emptyDay: 'No appointments',
   rescheduleButton: 'Reschedule',
@@ -344,19 +353,22 @@ export const defaultSchedulerMessages: SchedulerMessages = {
     }`
   },
   pending: 'Rescheduling…',
-  moved: (event, overlaps, format) => {
-    const base = `${event.title} moved to ${format.interval(event)}.`
-    return overlaps.length === 0
-      ? base
-      : `${base} Overlaps ${joinTitles(overlaps)}.`
-  },
+  moved: (event, overlaps, format) =>
+    withOverlaps(
+      `${event.title} moved to ${format.interval(event)}.`,
+      overlaps,
+    ),
   movedOutOfView: (title) => `${title} moved. It is no longer shown.`,
-  resized: (event, overlaps, format) => {
-    const base = `${event.title} is now ${format.interval(event)}, ${format.duration(event)}.`
-    return overlaps.length === 0
-      ? base
-      : `${base} Overlaps ${joinTitles(overlaps)}.`
-  },
+  resized: (event, overlaps, format) =>
+    withOverlaps(
+      `${event.title} is now ${format.interval(event)}, ${format.duration(event)}.`,
+      overlaps,
+    ),
+  reassigned: (event, resource, overlaps, format) =>
+    withOverlaps(
+      `${event.title} moved to ${inResource(resource)}${format.interval(event)}.`,
+      overlaps,
+    ),
   requestFailed: (event) => `${event.title} was not changed. Try again.`,
   noLongerShown: (title) => `${title} is no longer shown.`,
   moveCanceled: 'Move canceled.',
@@ -364,6 +376,8 @@ export const defaultSchedulerMessages: SchedulerMessages = {
   noLongerEditable: (title) => `${title} can no longer be rescheduled.`,
   changedElsewhere: (event, format) =>
     `${event.title} changed to ${format.interval(event)}.`,
+  reassignedElsewhere: (event, resource, format) =>
+    `${event.title} changed to ${inResource(resource)}${format.interval(event)}.`,
   reviewDraft: 'Review your changes and save again.',
 }
 
@@ -583,6 +597,24 @@ export function overlapRelation<TEvent extends SchedulerEvent>(
       threw = true
     }
     return true
+  }
+}
+
+/**
+ * A layout whose rows go column by column, and by today's order in each (spec
+ * "Resource columns").
+ */
+export function orderByColumn<TEvent extends SchedulerEvent>(
+  layout: SchedulerLayout<TEvent>,
+  columnOf: (event: TEvent) => number,
+): SchedulerLayout<TEvent> {
+  const entries = [...layout.entries]
+    .sort((a, b) => columnOf(a.event) - columnOf(b.event) || a.index - b.index)
+    .map((entry, index) => ({ ...entry, index }))
+  return {
+    ...layout,
+    entries,
+    entryById: new Map(entries.map((entry) => [entry.id, entry])),
   }
 }
 

@@ -11,6 +11,7 @@ import {
   type SchedulerOutcome,
   type SchedulerOverlapPredicate,
   type SchedulerRequest,
+  type SchedulerResourceId,
   type SchedulerTypedTime,
 } from '@ghostvue/core/scheduler'
 import {
@@ -33,8 +34,10 @@ import {
 
 import { logGhostCode } from './dev-codes'
 import type {
+  SchedulerCreateContext,
   SchedulerEventSlotProps,
   SchedulerMessages,
+  SchedulerResource,
   SchedulerSelectionMode,
   SchedulerView,
 } from './ghost-scheduler'
@@ -50,6 +53,7 @@ import {
   instantMs,
   isSchedulerOutcome,
   nextSelection,
+  orderByColumn,
   overlapRelation,
   recoveryTarget,
   rememberPosition,
@@ -150,6 +154,12 @@ export interface SchedulerEditorState {
    * after an edit to a value Save would refuse. Typing does not change it.
    */
   readonly durationMs: number | undefined
+  /**
+   * The resource is a draft of its own too (spec "Resource columns"). Until
+   * the planner chooses one, it stands for the event's own and follows it.
+   */
+  readonly resourceId: SchedulerResourceId | undefined
+  readonly resourceEdited: boolean
   /*
    * `durationMs` is a length the editor kept, not one read from typed
    * minutes: a reopened pending request's, which may have seconds. Any input
@@ -162,6 +172,7 @@ export interface SchedulerEditorState {
   /** Authoritative times last seen, to tell another cause's change. */
   readonly seenStartMs: number
   readonly seenEndMs: number
+  readonly seenResourceId: SchedulerResourceId | undefined
   /** Title last seen, so an announcement can name an event that left. */
   readonly title: string
   /** Bumped to re-create the date picker after its value is rewritten. */
@@ -185,6 +196,9 @@ export interface SchedulerDragState {
   /** Authoritative times at the press; another cause's change cancels. */
   readonly startMs: number
   readonly endMs: number
+  readonly resourceId: SchedulerResourceId | undefined
+  /** The resources at the press; other ones, or another order, cancel. */
+  readonly resourceIds: string
   /** Title last seen, so an announcement can name an event that left. */
   readonly title: string
   /**
@@ -192,6 +206,8 @@ export interface SchedulerDragState {
    * start of a move, or the preview end of a resize.
    */
   readonly previewMs: number | undefined
+  /** The resource whose column the pointer is over, for an event it may have. */
+  readonly previewResourceId: SchedulerResourceId | undefined
 }
 
 /** The preview of the active drag, derived from the current records. */
@@ -200,12 +216,13 @@ interface SchedulerDragPreview {
   readonly interval: SchedulerInterval
   readonly startMs: number
   readonly endMs: number
+  readonly resource: SchedulerResource | undefined
   readonly overlaps: readonly string[]
 }
 
 /** One block of an event: the part of it that one column shows. */
 export interface SchedulerPiece {
-  /** The day column; not set in the timeline, which has none. */
+  /** The day or the resource; not set in a timeline without resources. */
   readonly column?: number
   /** Minutes on the axis. */
   readonly offset: number
@@ -218,7 +235,7 @@ export interface SchedulerPiece {
 interface SchedulerTravel {
   /** Vertical movement in CSS pixels. */
   readonly distance: number
-  /** Day columns between the press and the pointer. */
+  /** Columns between the press and the pointer. */
   readonly columns: number
 }
 
@@ -293,27 +310,35 @@ interface OutstandingRequest<TEvent extends SchedulerEvent> {
   /** The record when the request was made, for out-of-view announcements. */
   readonly event: TEvent
   /*
-   * Which of the two drafts the request changed. A reopened pending editor
+   * Which of the drafts the request changed. A reopened pending editor
    * takes them from here, not from the records, which an optimistic update
    * may already show, nor from the field text, which drops seconds.
    */
   readonly edits: RequestEdits
 }
 
-/** Which drafts a request changed: the start, the length, or both. */
+/** Which drafts a request changed. */
 interface RequestEdits {
   readonly start: boolean
   readonly duration: boolean
+  readonly resource: boolean
 }
 
 /** A focus target resolved by ID at the moment focus moves. */
 type FocusTarget = SchedulerRecovery
+
+/** Allows something for every editable event, or for those it names. */
+type SchedulerEventRule<TEvent> =
+  boolean | ((event: TEvent) => boolean) | undefined
 
 export interface SchedulerControllerOptions<TEvent extends SchedulerEvent> {
   events: () => readonly TEvent[]
   timeZone: () => string
   range: () => SchedulerInterval
   view: () => SchedulerView
+  resources: () => readonly SchedulerResource[] | undefined
+  eventResource: () =>
+    ((event: TEvent) => SchedulerResourceId | undefined) | undefined
   countsAsOverlap: () => SchedulerOverlapPredicate<TEvent> | undefined
   /** Reports an unusable `countsAsOverlap` in development. */
   onOverlapProblem: ((problem: SchedulerOverlapProblem) => void) | undefined
@@ -322,12 +347,15 @@ export interface SchedulerControllerOptions<TEvent extends SchedulerEvent> {
         request: SchedulerRequest,
       ) => SchedulerOutcome | PromiseLike<SchedulerOutcome>)
     | undefined
-  resizable: () => boolean | ((event: TEvent) => boolean) | undefined
+  resizable: () => SchedulerEventRule<TEvent>
+  reassignable: () => SchedulerEventRule<TEvent>
   selectedEvents: () => readonly SchedulerEventId[] | undefined
   defaultSelectedEvents: () => readonly SchedulerEventId[] | undefined
   selectionMode: () => SchedulerSelectionMode
   snapMinutes: () => number
-  startCreate: () => ((interval: SchedulerInterval) => void) | undefined
+  startCreate: () =>
+    | ((interval: SchedulerInterval, context: SchedulerCreateContext) => void)
+    | undefined
   locale: () => string
   parseTime: () => ((text: string) => Time | undefined) | undefined
   formatTime: () => ((time: Time) => string) | undefined
@@ -335,7 +363,7 @@ export interface SchedulerControllerOptions<TEvent extends SchedulerEvent> {
   root: Readonly<Ref<HTMLElement | null>>
   /** The current view's named scroll surface: the grid or the agenda region. */
   surface: Readonly<Ref<HTMLElement | null>>
-  /** The headings over the day columns. */
+  /** The headings over the columns. */
   head: Readonly<Ref<HTMLElement | null>>
   onUpdateSelected: (next: SchedulerEventId[]) => void
   /**
@@ -417,6 +445,14 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     }),
   )
   const format = computed(() => formatters.value.format)
+  /** Nothing without `eventResource`, which would leave every event out. */
+  const resources = computed(() =>
+    options.eventResource() ? options.resources() : undefined,
+  )
+  /** The resources by ID and order, not by title. */
+  const resourceIds = computed(() =>
+    JSON.stringify(resources.value?.map(({ id }) => id)),
+  )
   // A draft and a drag preview ask the relation that the layout used, so an
   // error is reported once for all three.
   const schedule = computed(() => {
@@ -424,17 +460,50 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       options.countsAsOverlap(),
       options.onOverlapProblem,
     )
+    const eventResource = options.eventResource()
+    const columnByResource = new Map(
+      resources.value?.map(({ id }, column) => [id, column]),
+    )
+    /** The place of each event's resource among the resources. */
+    const columns = new Map<SchedulerEventId, number>()
+    const unknown: SchedulerEventId[] = []
+    const events =
+      eventResource && resources.value
+        ? options.events().filter((event) => {
+            const column = columnByResource.get(eventResource(event) ?? '')
+            if (column === undefined) unknown.push(event.id)
+            else if (!columns.has(event.id)) columns.set(event.id, column)
+            return column !== undefined
+          })
+        : options.events()
+    const columnOf = ({ id }: { id: SchedulerEventId }) => columns.get(id) ?? 0
+    const layout = layoutSchedule(
+      events,
+      options.range(),
+      timeZone.value,
+      // Events of different resources do not overlap, in any view.
+      (a, b) => columnOf(a) === columnOf(b) && counts(a, b),
+    )
     return {
       counts,
-      layout: layoutSchedule(
-        options.events(),
-        options.range(),
-        timeZone.value,
-        counts,
-      ),
+      columns,
+      columnOf,
+      unknown,
+      layout:
+        columns.size > 0 && options.view() === 'timeline'
+          ? orderByColumn(layout, columnOf)
+          : layout,
     }
   })
   const layout = computed<SchedulerLayout<TEvent>>(() => schedule.value.layout)
+  /** The columns of the timeline; `days` has its own. */
+  const resourceColumns = computed(() =>
+    options.view() === 'timeline' ? resources.value : undefined,
+  )
+  const resourceOf = (event: SchedulerEvent): SchedulerResource | undefined =>
+    resources.value?.[schedule.value.columns.get(event.id) ?? -1]
+  const resourceById = (id: SchedulerResourceId | undefined) =>
+    resources.value?.find((resource) => resource.id === id)
   /** The shared axis of the day columns; not set in the other views. */
   const days = computed(() =>
     options.view() === 'days'
@@ -443,7 +512,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   )
   /*
    * Each day column is laid out on its own, so an event takes a lane only
-   * beside the events that its column shows.
+   * beside the events that its column shows. Events of different resources
+   * share the column, so they do not cover each other either.
    */
   const columnEntries = computed(() =>
     days.value?.columns.map(
@@ -458,7 +528,10 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
             ),
           },
           timeZone.value,
-          schedule.value.counts,
+          (a, b) => {
+            const { columnOf, counts } = schedule.value
+            return columnOf(a) !== columnOf(b) || counts(a, b)
+          },
         ).entryById,
     ),
   )
@@ -475,14 +548,17 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     return bound.value && event.editable === true
   }
 
-  /** An editable event whose length `resizable` allows to change. */
-  function isResizable(event: TEvent): boolean {
+  function allows(rule: SchedulerEventRule<TEvent>, event: TEvent): boolean {
     if (!isEditable(event)) return false
-    const resizable = options.resizable()
-    return typeof resizable === 'function'
-      ? resizable(event)
-      : resizable === true
+    return typeof rule === 'function' ? rule(event) : rule === true
   }
+
+  /** An editable event whose length `resizable` allows to change. */
+  const isResizable = (event: TEvent) => allows(options.resizable(), event)
+
+  /** An editable event whose resource `reassignable` allows to change. */
+  const isReassignable = (event: TEvent) =>
+    resources.value !== undefined && allows(options.reassignable(), event)
 
   /*
    * Events have a selection state with `selectedEvents` or
@@ -725,11 +801,14 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     return (surface.clientHeight / hourSizePx(surface)) * 60
   }
 
-  /** Where the row of an event starts. The timeline is one column. */
+  /** Where the row of an event starts. Without columns, all are in one. */
   function rowPlace(entry: SchedulerEntry<TEvent>): {
     readonly column: number
     readonly at: number
   } {
+    if (resourceColumns.value) {
+      return { column: schedule.value.columnOf(entry), at: entry.offset }
+    }
     const axis = days.value
     const place =
       axis && placeInDays(axis, Math.max(entry.startMs, layout.value.startMs))
@@ -793,7 +872,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         break
       case 'ArrowRight':
       case 'ArrowLeft': {
-        if (ctrl || (days.value?.columns.length ?? 0) < 2) return
+        const columns = days.value?.columns ?? resourceColumns.value ?? []
+        if (ctrl || columns.length < 2) return
         const rtl =
           getComputedStyle(event.currentTarget as HTMLElement).direction ===
           'rtl'
@@ -895,10 +975,23 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     }
   }
 
+  /** An unedited resource: the event's own. */
+  const resourceFields = (event: SchedulerEvent) => ({
+    resourceId: resourceOf(event)?.id,
+    resourceEdited: false,
+  })
+
+  /** Whether the chosen resource has left `resources`. */
+  const choiceLeft = (state: SchedulerEditorState) =>
+    state.resourceEdited &&
+    resources.value !== undefined &&
+    !resourceById(state.resourceId)
+
   /*
    * A draft whose start is the authoritative one. An edited length in `kept`
-   * is kept with its error, because the two drafts are separate (spec
-   * "Changing the length"); otherwise the length is the event's own.
+   * is kept with its error, and so is an edited resource, because the drafts
+   * are separate (spec "Changing the length"); otherwise they are the event's
+   * own.
    */
   function untouchedState(
     base: Pick<SchedulerEditorState, 'eventId' | 'error' | 'title' | 'dateKey'>,
@@ -924,12 +1017,16 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
             durationRetained: kept.durationRetained,
           }
         : durationFields(event)),
+      ...(kept?.resourceEdited === true
+        ? { resourceId: kept.resourceId, resourceEdited: true }
+        : resourceFields(event)),
       errors:
         keepDuration && kept.errors.duration !== undefined
           ? { duration: kept.errors.duration }
           : {},
       seenStartMs: instantMs(event.start),
       seenEndMs: instantMs(event.end),
+      seenResourceId: resourceOf(event)?.id,
       dateKey: base.dateKey + 1,
     }
   }
@@ -966,10 +1063,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
           durationEdited: request.edits.duration && isResizable(entry.event),
           durationMs: requestedMs,
           durationRetained: true,
+          resourceId: request.request.resource?.proposed,
+          resourceEdited: request.edits.resource && isReassignable(entry.event),
           errors: {},
           error: undefined,
           seenStartMs: entry.startMs,
           seenEndMs: entry.endMs,
+          seenResourceId: resourceOf(entry.event)?.id,
           title: entry.event.title,
           dateKey: 0,
           requested: request.request.proposed.start,
@@ -1163,6 +1263,12 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     )
   }
 
+  function setDraftResource(resourceId: SchedulerResourceId): void {
+    const state = editor.value
+    if (state?.phase !== 'editing') return
+    editor.value = { ...state, resourceId, resourceEdited: true }
+  }
+
   /** Asks the component to focus a field after the next render. */
   const fieldFocusRequests = shallowRef<{
     field: SchedulerEditorField
@@ -1190,10 +1296,12 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     }
     // The length counts only while `resizable` allows this event.
     const durationEdited = state.durationEdited && isResizable(entry.event)
+    // So does the resource.
+    const resourceEdited = state.resourceEdited && isReassignable(entry.event)
     // Date text the picker could not commit is an edit too, even though the
     // picker emitted no value for it, so it is validated below.
     const startUntouched = state.untouched && dateProblem === undefined
-    if (startUntouched && !durationEdited) {
+    if (startUntouched && !durationEdited && !resourceEdited) {
       // The draft is the authoritative instant itself: nothing to request.
       closeEditor({ kind: 'event', id: state.eventId })
       return
@@ -1260,21 +1368,24 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
             : typed.first
           : undefined
     if (!instant || durationMs === undefined) return
-    // A request is made when the start or the end differs (spec "Requests").
+    const ownResource = resourceOf(entry.event)?.id
+    const resourceId = resourceEdited ? state.resourceId : ownResource
+    // A request is made when the start, the end or the resource differs (spec
+    // "Requests").
     if (
       instant.compare(entry.event.start) === 0 &&
-      durationMs === exactDuration(entry.event)
+      durationMs === exactDuration(entry.event) &&
+      resourceId === ownResource
     ) {
       closeEditor({ kind: 'event', id: state.eventId })
       return
     }
     const requestReschedule = options.requestReschedule()
     if (!requestReschedule) return
-    const request: SchedulerRequest = buildSchedulerRequest(
+    const request = withResource(
+      buildSchedulerRequest(entry.event, instant, timeZone.value, durationMs),
       entry.event,
-      instant,
-      timeZone.value,
-      durationMs,
+      resourceId,
     )
     // `Enter` in Start time reaches Save without a blur, so this is also the
     // commit that can show the note. The request is never held back for it.
@@ -1291,7 +1402,20 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     issueRequest(entry.event, request, requestReschedule, {
       start: !startUntouched,
       duration: durationEdited,
+      resource: resourceEdited,
     })
+  }
+
+  /** The request with the resources of an event that has one. */
+  function withResource(
+    request: SchedulerRequest,
+    event: TEvent,
+    proposed: SchedulerResourceId | undefined,
+  ): SchedulerRequest {
+    const original = resourceOf(event)?.id
+    return original === undefined || proposed === undefined
+      ? request
+      : { ...request, resource: { original, proposed } }
   }
 
   /*
@@ -1378,13 +1502,14 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         : { kind: 'surface' }
 
     if (outcome?.status === 'accepted') {
+      const { original, proposed, resource } = request.request
       if (process.env.NODE_ENV !== 'production') {
         const record = findRecord(id)
         if (
           record &&
-          instantMs(record.start) ===
-            instantMs(request.request.original.start) &&
-          instantMs(record.end) === instantMs(request.request.original.end)
+          instantMs(record.start) === instantMs(original.start) &&
+          instantMs(record.end) === instantMs(original.end) &&
+          resourceOf(record)?.id === resource?.original
         ) {
           logGhostCode('GHOST105', { id })
         }
@@ -1392,16 +1517,21 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       if (state) {
         closeEditor(entry ? { kind: 'event', id } : recovery())
       }
-      // A request that kept the start changed only the length.
-      const { original, proposed } = request.request
-      const announcement =
-        proposed.start.compare(original.start) === 0
-          ? messages.value.resized
-          : messages.value.moved
+      const text = messages.value
+      if (!entry) {
+        announce(text.movedOutOfView(request.event.title))
+        return
+      }
+      // The resource is read from the record, as the times are.
+      const { event, overlaps } = entry
+      const now = resourceOf(event)
       announce(
-        entry
-          ? announcement(entry.event, entry.overlaps, format.value)
-          : messages.value.movedOutOfView(request.event.title),
+        resource && now && now.id !== resource.original
+          ? text.reassigned(event, now, overlaps, format.value)
+          : // A request that kept the start changed only the length.
+            (proposed.start.compare(original.start) === 0
+              ? text.resized
+              : text.moved)(event, overlaps, format.value),
       )
       return
     }
@@ -1439,6 +1569,11 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         state.durationEdited && isResizable(entry.event)
           ? {}
           : durationFields(entry.event)
+      const choiceGone = choiceLeft(state)
+      const resourceDraft =
+        state.resourceEdited && isReassignable(entry.event) && !choiceGone
+          ? {}
+          : resourceFields(entry.event)
       // An unedited start is retried as the authoritative instant, so its
       // fields must not keep showing the start that was requested.
       const startMoved =
@@ -1448,11 +1583,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       const next: SchedulerEditorState = {
         ...state,
         ...durationDraft,
+        ...resourceDraft,
         phase: 'editing',
         requested: undefined,
         error: reason,
         seenStartMs: entry.startMs,
         seenEndMs: entry.endMs,
+        seenResourceId: resourceOf(entry.event)?.id,
         title: entry.event.title,
       }
       editor.value = startMoved
@@ -1468,6 +1605,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
           )
         : next
       announce(reason)
+      if (choiceGone) announce(messages.value.reviewDraft)
       return
     }
     if (entry) {
@@ -1501,6 +1639,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   const draw = useSchedulerDraw({
     layout,
     days,
+    resources: resourceColumns,
+    resourceIds,
     timeZone,
     surface: options.surface,
     head: options.head,
@@ -1617,18 +1757,41 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     )
   }
 
+  /**
+   * The resource of the column that the pointer is over (spec "Resource
+   * columns"), or the event's own while it may not change.
+   */
+  function targetResource(
+    state: SchedulerDragState,
+    event: TEvent,
+  ): SchedulerResource | undefined {
+    const own = resourceOf(event)
+    return state.gesture === 'move' && isReassignable(event)
+      ? (resourceColumns.value?.[
+          schedule.value.columnOf(event) + travel.columns
+        ] ?? own)
+      : own
+  }
+
   function updatePreview(): void {
     const state = drag.value
     if (state?.phase !== 'active') return
     const previewMs = snappedPreview(state)
-    if (previewMs === undefined) {
+    const event = layout.value.entryById.get(state.eventId)?.event
+    if (previewMs === undefined || !event) {
       // The range changed under the drag and left the event no target.
       cancelDrag()
       return
     }
     // Not reactive: it changes every frame, the preview only per target.
     previewBasis = snapBasis(state)
-    if (previewMs !== state.previewMs) drag.value = { ...state, previewMs }
+    const previewResourceId = targetResource(state, event)?.id
+    if (
+      previewMs !== state.previewMs ||
+      previewResourceId !== state.previewResourceId
+    ) {
+      drag.value = { ...state, previewMs, previewResourceId }
+    }
   }
 
   /*
@@ -1712,27 +1875,34 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     }
     // An unchanged result ends the drag and calls nothing (spec "Requests").
     if (previewMs === undefined) return
-    if (previewMs === (resize ? entry.endMs : entry.startMs)) return
+    const moved = previewMs !== (resize ? entry.endMs : entry.startMs)
+    const resourceId = targetResource(state, entry.event)?.id
+    const reassigned = resourceId !== state.resourceId
+    if (!moved && !reassigned) return
     const requestReschedule = options.requestReschedule()
     if (!requestReschedule) return
     issueRequest(
       entry.event,
-      resize
-        ? // The start is kept as the exact authoritative instant.
-          buildSchedulerRequest(
-            entry.event,
-            entry.event.start,
-            timeZone.value,
-            previewMs - entry.startMs,
-          )
-        : buildSchedulerRequest(
-            entry.event,
-            fromAbsolute(previewMs, timeZone.value),
-            timeZone.value,
-          ),
+      withResource(
+        resize
+          ? // The start is kept as the exact authoritative instant.
+            buildSchedulerRequest(
+              entry.event,
+              entry.event.start,
+              timeZone.value,
+              previewMs - entry.startMs,
+            )
+          : buildSchedulerRequest(
+              entry.event,
+              fromAbsolute(previewMs, timeZone.value),
+              timeZone.value,
+            ),
+        entry.event,
+        resourceId,
+      ),
       requestReschedule,
-      // The end edge changes only the length; a move only the start.
-      { start: !resize, duration: resize },
+      // The end edge changes only the length.
+      { start: moved && !resize, duration: resize, resource: reassigned },
     )
   }
 
@@ -1760,21 +1930,25 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     travel = { distance: 0, columns: 0 }
     dragHourSize = 0
     previewBasis = undefined
+    const gesture = onEdge && hasEndEdge(entry) ? 'resize' : 'move'
     drag.value = {
       eventId: id,
-      gesture: onEdge && hasEndEdge(entry) ? 'resize' : 'move',
+      gesture,
       pointerType: event.pointerType,
       phase: 'pending',
       startMs: entry.startMs,
       endMs: entry.endMs,
+      resourceId: resourceOf(entry.event)?.id,
+      resourceIds: resourceIds.value,
       title: entry.event.title,
       previewMs: undefined,
+      previewResourceId: undefined,
     }
     let zone: PointerDragZone | null = null
     /*
      * Sideways movement counts in columns, between the press and the pointer.
-     * The timeline has none and ignores it: lanes are presentation (spec
-     * "Targets").
+     * Without columns, and for an event that keeps its resource, it does
+     * nothing: lanes are presentation (spec "Targets").
      */
     let columns: SchedulerColumnSides[] = []
     const toTravel = (point: PointerDragPoint): SchedulerTravel => ({
@@ -1798,7 +1972,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     session = startPointerDragSession({
       event,
       container: surface,
-      axis: days.value ? 'both' : 'y',
+      axis:
+        days.value ||
+        (resourceColumns.value &&
+          gesture === 'move' &&
+          isReassignable(entry.event))
+          ? 'both'
+          : 'y',
       canActivate: () => {
         dragHourSize = measureHourSize(surface)
         // Nothing to snap to (for example a hidden or unstyled timeline).
@@ -1869,10 +2049,27 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     const event = layout.value.entryById.get(state.eventId)?.event
     return event ? isResizable(event) : undefined
   })
+  const dragReassignable = computed(() => {
+    const state = drag.value
+    const event = state
+      ? layout.value.entryById.get(state.eventId)?.event
+      : undefined
+    return event ? isReassignable(event) : undefined
+  })
 
   watch(
-    [layout, bound, dragEditable, dragResizable, () => options.view()],
-    ([current, , , , view], [previous, , , , previousView]) => {
+    [
+      layout,
+      () => options.view(),
+      dragReassignable,
+      bound,
+      dragEditable,
+      dragResizable,
+    ],
+    (
+      [current, view, reassignable],
+      [previous, previousView, previouslyReassignable],
+    ) => {
       const state = drag.value
       if (!state) return
       if (view !== previousView) {
@@ -1890,7 +2087,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       }
       // A new range moves the clamp bounds. A zone change keeps the preview
       // start as the same instant; its snap targets follow at the next move.
+      // An event that must keep its resource goes back to its own column.
       if (
+        reassignable !== previouslyReassignable ||
         current.startMs !== previous.startMs ||
         current.endMs !== previous.endMs
       ) {
@@ -1900,8 +2099,30 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   )
 
   /**
+   * What another cause changed on an event since `startMs`, `endMs` and
+   * `resourceId` were seen, or `undefined` when all are the same. Supplying
+   * `resources` or taking them away changes no event.
+   */
+  function changeText(
+    entry: SchedulerEntry<TEvent>,
+    startMs: number,
+    endMs: number,
+    resourceId: SchedulerResourceId | undefined,
+  ): string | undefined {
+    const { event } = entry
+    const resource = resourceOf(event)
+    if (resource && resourceId !== undefined && resource.id !== resourceId) {
+      return messages.value.reassignedElsewhere(event, resource, format.value)
+    }
+    return entry.startMs !== startMs || entry.endMs !== endMs
+      ? messages.value.changedElsewhere(event, format.value)
+      : undefined
+  }
+
+  /**
    * Ends a drag whose record no longer matches the press (spec "Source data
-   * changes mid-drag"): removed, its times changed, or no longer editable.
+   * changes mid-drag"): removed, its times or its resource changed, or no
+   * longer editable. Other resources, or another order of them, end it too.
    * Announces only for an active drag. Returns whether it ended the drag.
    * Used on every update and again at release, because an app can change
    * the record in its own `pointerup` handler before the update is watched.
@@ -1924,10 +2145,16 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       }
       return true
     }
-    if (entry.startMs !== state.startMs || entry.endMs !== state.endMs) {
+    const change = changeText(
+      entry,
+      state.startMs,
+      state.endMs,
+      state.resourceId,
+    )
+    if (change !== undefined || resourceIds.value !== state.resourceIds) {
       cancelDrag()
       if (active) {
-        announce(messages.value.changedElsewhere(entry.event, format.value))
+        announce(change)
         announce(canceledText(state.gesture))
       }
       return true
@@ -1974,28 +2201,45 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       timeZone.value,
       endMs - startMs,
     ).proposed
+    const resource = resourceById(state.previewResourceId)
     return {
       id: entry.id,
       interval,
       startMs,
       endMs,
-      overlaps: findScheduleOverlaps(
-        layout.value,
-        entry.event,
-        interval,
-        schedule.value.counts,
-      ).map((event) => event.title),
+      resource,
+      overlaps: overlapTitles(entry.event, interval, resource?.id),
     }
   })
+
+  /** Titles of what an event would overlap at a proposed time and resource. */
+  function overlapTitles(
+    event: TEvent,
+    interval: SchedulerInterval,
+    resourceId: SchedulerResourceId | undefined,
+  ): string[] {
+    return findScheduleOverlaps(
+      layout.value,
+      event,
+      interval,
+      (moved, other) =>
+        resourceOf(other)?.id === resourceId &&
+        schedule.value.counts(moved, other),
+    ).map(({ title }) => title)
+  }
 
   function previewOf(id: SchedulerEventId): SchedulerDragPreview | undefined {
     const preview = dragPreview.value
     return preview?.id === id ? preview : undefined
   }
 
-  /** The parts of an interval that the grid shows, by column. */
+  /**
+   * The parts of an interval that the grid shows, by column. In resource
+   * columns, one without a resource is in all of them.
+   */
   function placesOf(
     interval: SchedulerInterval,
+    resourceId?: SchedulerResourceId,
   ): readonly (Omit<SchedulerDayPiece, 'column'> & { column?: number })[] {
     if (days.value) {
       return dayPieces(
@@ -2005,8 +2249,17 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       )
     }
     const place = clipToRange(layout.value, interval)
-    return place ? [place] : []
+    if (!place) return []
+    return (
+      resourceColumns.value?.flatMap(({ id }, column) =>
+        id === (resourceId ?? id) ? [{ ...place, column }] : [],
+      ) ?? [place]
+    )
   }
+
+  /** The resource that an event shows: the proposed one while it is dragged. */
+  const shownResource = ({ id, event }: SchedulerEntry<TEvent>) =>
+    previewOf(id)?.resource ?? resourceOf(event)
 
   /*
    * The blocks of an event, at its preview while it is dragged. The first one
@@ -2019,7 +2272,10 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       columnEntries.value
         ?.find((entries) => entries.has(entry.id))
         ?.get(entry.id) ?? entry
-    return placesOf(preview?.interval ?? entry.event).map((place) => {
+    return placesOf(
+      preview?.interval ?? entry.event,
+      shownResource(entry)?.id,
+    ).map((place) => {
       const own = preview
         ? undefined
         : columnEntries.value?.[place.column ?? 0]?.get(entry.id)
@@ -2120,13 +2376,24 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         entry.event.title === state.title
           ? state
           : { ...state, title: entry.event.title }
-      if (
-        entry.startMs !== state.seenStartMs ||
-        entry.endMs !== state.seenEndMs
-      ) {
-        // Another cause changed the times (spec S14). The start and the
-        // length are separate drafts: each unedited one follows the change,
-        // and each edited one is kept (spec "Changing the length").
+      const change = changeText(
+        entry,
+        state.seenStartMs,
+        state.seenEndMs,
+        state.seenResourceId,
+      )
+      const seenResourceId = resourceOf(entry.event)?.id
+      if (seenResourceId !== state.seenResourceId) {
+        next = { ...next, seenResourceId }
+        if (!next.resourceEdited) {
+          next = { ...next, ...resourceFields(entry.event) }
+        }
+      }
+      if (change !== undefined) {
+        // Another cause changed the times or the resource (spec S14). The
+        // start, the length and the resource are separate drafts: each
+        // unedited one follows the change, and each edited one is kept (spec
+        // "Changing the length").
         next = { ...next, seenStartMs: entry.startMs, seenEndMs: entry.endMs }
         if (state.untouched) {
           next = classify(
@@ -2151,12 +2418,18 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         if (!next.durationEdited) {
           next = { ...next, ...durationFields(entry.event) }
         }
-        announce(messages.value.changedElsewhere(entry.event, format.value))
-        if (!state.untouched || state.durationEdited) {
-          announce(messages.value.reviewDraft)
-        }
+        announce(change)
       } else if (zone !== previousZone) {
         next = rewriteForZone(next, entry.event, previousZone)
+      }
+      const choiceGone = choiceLeft(next)
+      if (choiceGone) next = { ...next, ...resourceFields(entry.event) }
+      if (
+        choiceGone ||
+        (change !== undefined &&
+          (!state.untouched || state.durationEdited || state.resourceEdited))
+      ) {
+        announce(messages.value.reviewDraft)
       }
       if (next !== state) editor.value = next
     },
@@ -2279,28 +2552,46 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     return event ? isResizable(event) : false
   })
 
+  /** The same for the Resource field (spec "Resource columns"). */
+  const editorReassignable = computed(() => {
+    const event = editorRecord.value
+    return event ? isReassignable(event) : false
+  })
+
   /*
-   * When `resizable` stops allowing the event, the field and any edit in it
-   * go away and the start is kept. Focus in the field moves to Start time,
-   * so it is not left on a removed control.
+   * When `resizable` or `reassignable` stops allowing the event, the field and
+   * any edit in it go away and the start is kept. Focus in the field moves to
+   * Start time, so it is not left on a removed control.
    */
-  watch(editorResizable, (resizable) => {
+  function dropField(
+    allowed: boolean,
+    field: string,
+    own: (
+      state: SchedulerEditorState,
+      event: TEvent,
+    ) => Partial<SchedulerEditorState>,
+  ): void {
     const state = editor.value
     const event = editorRecord.value
     // Also while pending: the request already made is unchanged, but the
     // draft a rejection returns to must not keep the discarded edit.
-    if (resizable || !state || !event) return
+    if (allowed || !state || !event) return
     const active = activeDocument()?.activeElement
     const inField =
       active instanceof HTMLElement &&
-      active.closest('[data-scheduler-part="duration-field"]') !== null
-    editor.value = {
-      ...state,
-      ...durationFields(event),
-      errors: { ...state.errors, duration: undefined },
-    }
+      active.closest(`[data-scheduler-part="${field}-field"]`) !== null
+    editor.value = { ...state, ...own(state, event) }
     // A pending editor's fields are disabled, so focus is on its buttons.
     if (inField && state.phase === 'editing') focusField('time')
+  }
+  watch(editorResizable, (allowed) => {
+    dropField(allowed, 'duration', (state, event) => ({
+      ...durationFields(event),
+      errors: { ...state.errors, duration: undefined },
+    }))
+  })
+  watch(editorReassignable, (allowed) => {
+    dropField(allowed, 'resource', (_, event) => resourceFields(event))
   })
 
   /** The proposed interval while the draft names one instant and a usable length. */
@@ -2339,12 +2630,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     const proposal = draftProposal.value
     const event = editorRecord.value
     if (!proposal || !event) return []
-    return findScheduleOverlaps(
-      layout.value,
-      event,
-      proposal,
-      schedule.value.counts,
-    ).map((other) => other.title)
+    return overlapTitles(event, proposal, editor.value?.resourceId)
   })
 
   /*
@@ -2602,6 +2888,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       event: entry.event,
       view,
       preview: view !== 'agenda' ? previewOf(entry.id)?.interval : undefined,
+      resource: shownResource(entry),
       overlaps: view !== 'agenda' ? overlapsOf(entry) : entry.overlaps,
       selected: isSelected(entry.id),
       pending: outstanding.value.has(entry.id),
@@ -2686,6 +2973,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     editorEntry,
     editorRecord,
     editorResizable,
+    editorReassignable,
+    setDraftResource,
     draftProposal,
     draftOverlapTitles,
     draftNote,
@@ -2703,10 +2992,16 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     onRowTouchMove,
     drawable: draw.enabled,
     drawnInterval: draw.interval,
+    drawnContext: draw.context,
     onSurfacePointerDown: draw.onPointerDown,
     onSurfaceContextMenu: draw.onContextMenu,
     onRowContextMenu,
     dragStyle,
+    resources,
+    resourceById,
+    resourceColumns,
+    shownResource,
+    unknownResources: computed(() => schedule.value.unknown),
     days,
     placesOf,
     piecesOf,
