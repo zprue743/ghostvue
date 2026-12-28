@@ -106,7 +106,7 @@
     "globals": "17.15.1",
     "gpt-tokenizer": "4.1.2",
     "jsdom": "31.0.1",
-    "prettier": "3.10.1",
+    "prettier": "3.10.3",
     "publint": "0.3.25",
     "shiki": "2.5.0",
     "tailwindcss": "4.3.5",
