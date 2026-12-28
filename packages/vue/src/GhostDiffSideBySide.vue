@@ -338,7 +338,10 @@ defineExpose<GhostDiffExposed>({
                 <template v-for="side in DIFF_SIDES" :key="side">
                   <td v-if="!row[side]" data-part="empty" colspan="2"></td>
                   <template v-else>
-                    <td :data-part="`${side}-line`">
+                    <td
+                      :data-part="`${side}-line`"
+                      :data-change="row[side].change"
+                    >
                       {{ row[side][`${side}Line`] }}
                     </td>
                     <td

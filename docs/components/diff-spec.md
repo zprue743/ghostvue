@@ -927,12 +927,12 @@ left. The header and its controls stay in place in both cases. The root fills it
 
 **Parts.** The hooks of `GhostDiff`, and:
 
-| Hook                  | Values                                                          |
-| --------------------- | --------------------------------------------------------------- |
-| root `data-layout`    | `side-by-side`, `one-column`                                    |
-| content `data-side`   | `before`, `after`                                               |
-| content `data-change` | `added`, `removed`, `unchanged`, on the cell and not on the row |
-| `data-part="empty"`   | The cell across a side that has no line in this row             |
+| Hook                             | Values                                                                     |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| root `data-layout`               | `side-by-side`, `one-column`                                               |
+| content `data-side`              | `before`, `after`                                                          |
+| number and content `data-change` | `added`, `removed`, `unchanged`, on the cells of a side and not on the row |
+| `data-part="empty"`              | The cell across a side that has no line in this row                        |
 
 `GhostDiffMessages` gains `beforeContentHeader` (`'Old text'`) and `afterContentHeader`
 (`'New text'`) for the hidden column headers. `GhostDiff` does not use them.

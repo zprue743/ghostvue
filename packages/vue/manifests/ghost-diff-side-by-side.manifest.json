@@ -234,7 +234,7 @@
           "removed",
           "unchanged"
         ],
-        "description": "On the content cell of each side; in one column on each line row."
+        "description": "On the number and the content cell of each side; in one column on each line row."
       },
       {
         "name": "data-layout",

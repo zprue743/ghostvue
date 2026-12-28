@@ -866,9 +866,7 @@ test.describe('GhostDiffSideBySide @component:GhostDiffSideBySide', () => {
       expect(new Set(colors).size).toBe(4)
       // The number has the color of its line.
       expect(
-        await background(
-          '[data-part="before-line"]:has(+ [data-change="removed"])',
-        ),
+        await background('[data-part="before-line"][data-change="removed"]'),
       ).toBe(colors[0])
     })
   }
@@ -882,7 +880,7 @@ test.describe('GhostDiffSideBySide @component:GhostDiffSideBySide', () => {
     const diff = await openDiff(page, playgroundUrl, SIDES)
     const edge = (side: string, change: string) =>
       diff
-        .locator(`[data-part="${side}-line"]:has(+ [data-change="${change}"])`)
+        .locator(`[data-part="${side}-line"][data-change="${change}"]`)
         .first()
         .evaluate((cell) => getComputedStyle(cell).borderInlineStartColor)
     const plain = await edge('before', 'unchanged')

@@ -206,7 +206,9 @@
   /*
    * One private pair of custom properties per row: the edge at the row's start
    * and the sign share a color, and the tint sits under the line's text. Side by
-   * side, a row has two lines, so the number and the text of each have them.
+   * side, a row has two lines, so the number and the text of each have them. Both
+   * carry data-change: a `:has(+ …)` here makes the browser restyle all siblings
+   * of any changed element on the page.
    */
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
@@ -233,7 +235,7 @@
       > [data-part='table']
       > tbody
       > [data-part='line']
-      > :is([data-change='added'], :has(+ [data-change='added']))
+      > [data-change='added']
   ) {
     --_ghost-diff-edge: var(--ghost-status-success-fg);
     background-color: var(--ghost-status-success-bg);
@@ -252,7 +254,7 @@
       > [data-part='table']
       > tbody
       > [data-part='line']
-      > :is([data-change='removed'], :has(+ [data-change='removed']))
+      > [data-change='removed']
   ) {
     --_ghost-diff-edge: var(--ghost-status-danger-fg);
     background-color: var(--ghost-status-danger-bg);
@@ -442,11 +444,7 @@
         > [data-part='table']
         > tbody
         > [data-part='line']
-        > :is(
-          [data-change='added'],
-          [data-change='removed'],
-          :has(+ :is([data-change='added'], [data-change='removed']))
-        )
+        > :is([data-change='added'], [data-change='removed'])
     ) {
       --_ghost-diff-edge: CanvasText;
     }
