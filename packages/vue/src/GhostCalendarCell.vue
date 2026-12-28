@@ -8,6 +8,7 @@ import {
   ghostCalendarContextKey,
   resolveCalendarHtmlElement,
   type GhostCalendarCellElement,
+  type GhostCalendarCellText,
   type GhostCalendarContext,
   type GhostCalendarGridCellSlotProps,
   type GhostCalendarPartExposed,
@@ -21,9 +22,16 @@ const props = withDefaults(
     {
       as?: GhostCalendarCellElement
       date: CalendarDate
+      /**
+       * Returns the text that the day shows, day number included, when a slot
+       * adds more than the number. The cell's name is then the full date, a
+       * comma and this text, so what people see is in the name (WCAG 2.5.3).
+       * Without side effects.
+       */
+      cellText?: GhostCalendarCellText | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'button'>
   >(),
-  { as: 'button' },
+  { as: 'button', cellText: undefined },
 )
 
 defineSlots<{
@@ -56,7 +64,7 @@ const isToday = computed(() => {
   return today ? props.date.compare(today) === 0 : false
 })
 
-// The cell's accessible name: a full localized date, never the visible day.
+// What the cell's accessible name starts with: a full localized date.
 // The slot also passes it as `formattedDate`, a deprecated alias kept until
 // at least 1.0 so existing #cell templates keep compiling.
 const accessibleLabel = computed(() =>
@@ -70,10 +78,24 @@ const selected = computed(
 // Dates outside min/max, and every date of a disabled root, cannot take focus.
 const receivesTabStop = computed(() => focused.value && !focusDisabled.value)
 
+const slotProps = computed<GhostCalendarGridCellSlotProps>(() => ({
+  date: props.date,
+  disabled: selectionDisabled.value,
+  selected: selected.value,
+  focused: focused.value,
+  today: isToday.value,
+  outsideMonth: outsideMonth.value,
+  state: state.value,
+  accessibleLabel: accessibleLabel.value,
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- the alias must keep its value until removal.
+  formattedDate: accessibleLabel.value,
+}))
+
 const cellAttrs = computed(() => {
   const rest: Record<string, unknown> = { ...attrs }
   delete rest['type']
   delete rest['tabindex']
+  const text = props.cellText?.(slotProps.value)
   const base: Record<string, unknown> = {
     ...rest,
     role: 'gridcell',
@@ -87,7 +109,7 @@ const cellAttrs = computed(() => {
     'aria-current': isToday.value ? 'date' : undefined,
     'data-state': state.value,
     tabindex: receivesTabStop.value ? 0 : -1,
-    'aria-label': accessibleLabel.value,
+    'aria-label': accessibleLabel.value + (text ? `, ${text}` : ''),
     'aria-selected': state.value === 'none' ? 'false' : 'true',
   }
 
@@ -168,17 +190,7 @@ defineExpose<GhostCalendarPartExposed>({
     @focus="handleFocus"
     @keydown="handleKeydown"
   >
-    <slot
-      :date="date"
-      :disabled="selectionDisabled"
-      :selected="selected"
-      :focused="focused"
-      :today="isToday"
-      :outside-month="outsideMonth"
-      :state="state"
-      :accessible-label="accessibleLabel"
-      :formatted-date="accessibleLabel"
-    >
+    <slot v-bind="slotProps">
       {{ date.day }}
     </slot>
   </component>

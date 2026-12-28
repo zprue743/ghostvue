@@ -77,7 +77,7 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > [amendment](#calendar-0-9-0-amendment), which also says what stays a recipe and
 > what waits.
 
-> **Amendment (approved 2026-12-28 for 0.10.0, not implemented):** the text that an application
+> **Amendment (approved 2026-12-28 for 0.10.0, implemented):** the text that an application
 > shows in a day becomes part of that day's name. See
 > [Text in the name of a day](#calendar-cell-text).
 
@@ -274,8 +274,9 @@ dropped. Other attributes and listeners fall through.
   content; the cell keeps its role, state attributes, and `aria-label`. The
   fallback content is `date.day`, so a template that wants the day number
   renders `date.day` itself.
-  - `accessibleLabel` is the localized full date the cell already uses as its
-    accessible name (`aria-label`). It is not the visible day number.
+  - `accessibleLabel` is the localized full date that the cell's accessible
+    name (`aria-label`) starts with; [`cellText`](#calendar-cell-text) can add
+    the text of the day after it. It is not the visible day number.
   - `formattedDate` is **deprecated**: a same-value alias of
     `accessibleLabel`. Its name read as display text, so templates rendered
     the full date in every cell. Maintainer decision: add `accessibleLabel`,
@@ -766,8 +767,9 @@ VoiceOver in Safari and on iOS.
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-28 for `0.10.0`**, as written in
-> [PR #1346](https://github.com/zprue743/ghostvue/pull/1346). Design approval only. Not implemented yet: until it is,
-> the text above describes the component.
+> [PR #1346](https://github.com/zprue743/ghostvue/pull/1346). Design approval only. Implemented in
+> [PR #1350](https://github.com/zprue743/ghostvue/pull/1350). The manual checks at the end of the
+> [evidence](#calendar-cell-text-evidence) are not done yet.
 
 ### User problem
 

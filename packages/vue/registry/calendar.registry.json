@@ -22,7 +22,7 @@
     "export { useGhostCalendar } from './use-ghost-calendar'",
     "export { CalendarDate, parseDate } from './calendar-public-date'",
     "export type { DateValue } from '@internationalized/date'",
-    "export type {\n  GhostCalendarCellState,\n  GhostCalendarExposed,\n  GhostCalendarGridCellSlotProps,\n  GhostCalendarHeaderElement,\n  GhostCalendarHeadingElement,\n  GhostCalendarHeadingSlotProps,\n  GhostCalendarNavButtonElement,\n  GhostCalendarGridElement,\n  GhostCalendarCellElement,\n  GhostCalendarPartExposed,\n  GhostCalendarModelValue,\n  GhostCalendarProps,\n  GhostCalendarRangeValue,\n  GhostCalendarSelection,\n  GhostCalendarSelectionMode,\n  GhostCalendarSlotProps,\n  GhostCalendarValue,\n  UseGhostCalendarOptions,\n  UseGhostCalendarReturn,\n} from './ghost-calendar'"
+    "export type {\n  GhostCalendarCellState,\n  GhostCalendarCellText,\n  GhostCalendarExposed,\n  GhostCalendarGridCellSlotProps,\n  GhostCalendarHeaderElement,\n  GhostCalendarHeadingElement,\n  GhostCalendarHeadingSlotProps,\n  GhostCalendarNavButtonElement,\n  GhostCalendarGridElement,\n  GhostCalendarCellElement,\n  GhostCalendarPartExposed,\n  GhostCalendarModelValue,\n  GhostCalendarProps,\n  GhostCalendarRangeValue,\n  GhostCalendarSelection,\n  GhostCalendarSelectionMode,\n  GhostCalendarSlotProps,\n  GhostCalendarValue,\n  UseGhostCalendarOptions,\n  UseGhostCalendarReturn,\n} from './ghost-calendar'"
   ],
   "themesBarrel": [
     "export { CalendarDate, parseDate, type DateValue } from '@ghostvue/vue'",
@@ -33,7 +33,7 @@
     "export { GhostCalendarNextButton } from './ghost-calendar-next-button'",
     "export { GhostCalendarMonthSelect } from './ghost-calendar-month-select'",
     "export { GhostCalendarYearSelect } from './ghost-calendar-year-select'",
-    "export {\n  GhostCalendarGrid,\n  type GhostCalendarGridCellSlotProps,\n} from './ghost-calendar-grid'",
+    "export {\n  GhostCalendarGrid,\n  type GhostCalendarCellText,\n  type GhostCalendarGridCellSlotProps,\n} from './ghost-calendar-grid'",
     "export { GhostCalendarCell } from './ghost-calendar-cell'"
   ],
   "examples": [

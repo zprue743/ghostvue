@@ -38,3 +38,42 @@ export function measureGridZone(surface: HTMLElement): PointerDragZone {
     bottom: top + surface.clientHeight,
   }
 }
+
+/** The sides of a day column on screen. */
+export interface SchedulerColumnSides {
+  readonly left: number
+  readonly right: number
+}
+
+/*
+ * Where the day columns are on screen, read at activation. Each heading is as
+ * wide as its column and scrolls sideways with it. Empty without columns.
+ */
+export function measureColumns(
+  head: HTMLElement | null,
+  surface: HTMLElement,
+): SchedulerColumnSides[] {
+  if (!head) return []
+  // The head follows a scroll of the grid one event later.
+  head.scrollLeft = surface.scrollLeft
+  return [
+    ...head.querySelectorAll<HTMLElement>('[data-part="column-heading"]'),
+  ].map((heading) => heading.getBoundingClientRect())
+}
+
+/** The column at a horizontal position, or the nearest one. */
+export function columnAt(
+  columns: readonly SchedulerColumnSides[],
+  x: number,
+): number {
+  let nearest = 0
+  let distance = Infinity
+  for (const [index, { left, right }] of columns.entries()) {
+    const away = Math.max(left - x, x - right, 0)
+    if (away < distance) {
+      nearest = index
+      distance = away
+    }
+  }
+  return nearest
+}

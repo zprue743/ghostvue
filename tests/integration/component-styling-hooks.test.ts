@@ -886,6 +886,10 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     commit('[data-scheduler-part="time-field"] input', '1:15 AM'),
   ],
   'scheduler/new-appointment': drawASpan,
+  /* Only the week has the Sunday on which the clocks skip an hour. */
+  'scheduler/work-week': [
+    click('[aria-label="Days shown"] > button:last-of-type'),
+  ],
   /* Sending a prompt starts a reply, which shows Stop. */
   'prompt-composer/headless': [
     type('.composer-plain textarea', 'Hello'),

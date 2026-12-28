@@ -97,7 +97,8 @@ export interface GhostCalendarHeadingSlotProps {
 /**
  * Props of the `GhostCalendarGrid` `#cell` slot and the `GhostCalendarCell`
  * default slot. Slot content replaces the visible day only; the cell keeps its
- * own `aria-label`, role, and state attributes.
+ * own `aria-label`, role, and state attributes. Text that the content adds
+ * belongs in the name too, through `cellText`.
  */
 export interface GhostCalendarGridCellSlotProps {
   /** Day this cell represents. Render `date.day` for the visible day number. */
@@ -115,10 +116,10 @@ export interface GhostCalendarGridCellSlotProps {
   /** Selection state, also exposed as the cell's `data-state` attribute. */
   state: GhostCalendarCellState
   /**
-   * Localized full date the cell already uses as its accessible name
-   * (`aria-label`), such as "Sunday, November 29, 2026". The cell applies it
-   * itself; use this value only to repeat the name elsewhere, for example in
-   * a tooltip. It is not the visible day number.
+   * Localized full date that the cell's accessible name (`aria-label`) starts
+   * with, such as "Sunday, November 29, 2026". The cell applies it itself; use
+   * this value only to repeat the date elsewhere, for example in a tooltip. It
+   * is not the visible day number, and does not have the text of `cellText`.
    */
   accessibleLabel: string
   /**
@@ -129,6 +130,11 @@ export interface GhostCalendarGridCellSlotProps {
    */
   formattedDate: string
 }
+
+/** The text that a day shows, for its name. Empty or missing adds nothing. */
+export type GhostCalendarCellText = (
+  cell: GhostCalendarGridCellSlotProps,
+) => string | undefined
 
 export interface GhostCalendarExposed {
   readonly element: HTMLElement | null

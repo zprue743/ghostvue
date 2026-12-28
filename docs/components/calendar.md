@@ -178,7 +178,8 @@ and its ISO string stay the same.
 
 Pass a `#cell` template to `GhostCalendarGrid` to change what each day shows.
 The template replaces the cell's content only: the cell keeps its `gridcell`
-role, state attributes, keyboard behavior, and accessible name. Render
+role, state attributes, keyboard behavior, and accessible name (add
+[the text of a day](#cell-text) to that name yourself). Render
 `date.day` yourself when you still want the day number, then add markers next
 to or under it.
 
@@ -192,14 +193,47 @@ to or under it.
 ```
 
 The `accessibleLabel` slot prop is the full localized date, such as “Saturday,
-June 15, 2024”, that the cell already uses as its `aria-label`. It is not the
-visible day, and the cell applies it for you; use it only to repeat the name
-elsewhere, such as in a tooltip. Because that label names the cell, a screen
+June 15, 2024”, that the cell's name (`aria-label`) starts with. It is not the
+visible day, and the cell applies it for you; use it only to repeat the date
+elsewhere, such as in a tooltip. Because the cell has its own name, a screen
 reader does not announce text inside the template. Keep markers
 `aria-hidden` and write the information they stand for somewhere readable, as
 the example does in its status line. The older `formattedDate` slot prop is a
 deprecated alias of `accessibleLabel`: it is still passed, and it will not be
 removed before 1.0. See the [slot tables](#api) for every slot prop.
+
+### Text in a day {#cell-text}
+
+When a day shows words, such as the titles of its events, people who speak to
+their computer say those words, and people who listen need them too. Return them
+from `cellText`, and the day's name is the full date, a comma and your text:
+“Wednesday, December 15, 2027, 15 Yoga Seniors lunch 2 more”.
+
+```vue
+<GhostCalendarGrid :cell-text="({ date }) => partsOf(date).join(' ')">
+  <template #cell="{ date }">
+    <span aria-hidden="true">
+      {{ date.day }}
+      <span v-for="part in partsOf(date).slice(1)" :key="part">{{ part }} </span>
+    </span>
+  </template>
+</GhostCalendarGrid>
+```
+
+- **Return everything that can be read in the day, in the same order and as one
+  piece,** the day number included. Otherwise the name does not contain what the
+  day shows, which [WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html)
+  asks for and axe reports as `label-content-name-mismatch`. Extra words go before
+  or after it: a day that shows “15” and “4” can return “15 4 bookings”. Text that CSS hides
+  at a narrow width may stay in the name.
+- **Keep it short:** two titles and a count at most. A screen reader reads the
+  whole name on each arrow key, so put the details of the chosen day below the
+  calendar.
+- Return `undefined` or an empty text for a day without words, and its name stays
+  the date. The function gets the same props as the slot, `GhostCalendarCell`
+  takes `cellText` too, and the shown content stays `aria-hidden`.
+
+[A month with a day's agenda](./scheduler.md#month) is a complete example.
 
 ## Advanced: headless composition {#advanced-headless-composition}
 
@@ -310,14 +344,15 @@ See the [specification](/specs/calendar). Generated manifest data lives under
 
 <!-- Source: packages/vue/manifests/ghost-calendar-grid.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop | Type                       | Default | Description                                                  |
-| ---- | -------------------------- | ------- | ------------------------------------------------------------ |
-| `as` | `GhostCalendarGridElement` | `"div"` | Tag name or component rendered for the grid (default `div`). |
+| Prop       | Type                       | Default | Description                                                                                                                                                                                                                                 |
+| ---------- | -------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`       | `GhostCalendarGridElement` | `"div"` | Tag name or component rendered for the grid (default `div`).                                                                                                                                                                                |
+| `cellText` | `GhostCalendarCellText`    | —       | Returns the text that a day shows, day number included, when the `#cell` slot adds more than the number. The day's name is then the full date, a comma and this text, so what people see is in the name (WCAG 2.5.3). Without side effects. |
 
-| Slot      | Slot props                                                                                                                                                                                                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cell`    | `accessibleLabel: string`, `date: CalendarDate`, `disabled: boolean`, `focused: boolean`, `formattedDate: string`, `outsideMonth: boolean`, `selected: boolean`, `state: GhostCalendarCellState`, `today: boolean` | Replaces the content of every day cell; the cell keeps its role, state attributes, and accessible name. Without it, the cell shows `date.day`. Props: `date` is the day (render `date.day` for the number); `accessibleLabel` is the full localized date already used as the cell's `aria-label`, not the visible day; `disabled`, `selected`, `focused`, `today`, and `outsideMonth` report the cell's state, and `state` is its `data-state` value. `formattedDate` is a deprecated alias of `accessibleLabel`. |
-| `default` | —                                                                                                                                                                                                                  | Custom week-row content. When omitted, the grid renders a `GhostCalendarCell` for each date (or the `cell` slot inside each one).                                                                                                                                                                                                                                                                                                                                                                                 |
+| Slot      | Slot props                                                                                                                                                                                                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cell`    | `accessibleLabel: string`, `date: CalendarDate`, `disabled: boolean`, `focused: boolean`, `formattedDate: string`, `outsideMonth: boolean`, `selected: boolean`, `state: GhostCalendarCellState`, `today: boolean` | Replaces the content of every day cell; the cell keeps its role, state attributes, and accessible name (add the text that the content shows with `cellText`). Without it, the cell shows `date.day`. Props: `date` is the day (render `date.day` for the number); `accessibleLabel` is the full localized date that the cell's `aria-label` starts with, not the visible day; `disabled`, `selected`, `focused`, `today`, and `outsideMonth` report the cell's state, and `state` is its `data-state` value. `formattedDate` is a deprecated alias of `accessibleLabel`. |
+| `default` | —                                                                                                                                                                                                                  | Custom week-row content. When omitted, the grid renders a `GhostCalendarCell` for each date (or the `cell` slot inside each one).                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 <!-- @generated docs-api:vue/ghost-calendar-grid end -->
 
@@ -327,14 +362,15 @@ See the [specification](/specs/calendar). Generated manifest data lives under
 
 <!-- Source: packages/vue/manifests/ghost-calendar-cell.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop   | Type                       | Default    | Description                                                     |
-| ------ | -------------------------- | ---------- | --------------------------------------------------------------- |
-| `as`   | `GhostCalendarCellElement` | `"button"` | Tag name or component rendered for the cell (default `button`). |
-| `date` | `CalendarDate`             | Required   | Calendar day this cell represents.                              |
+| Prop       | Type                       | Default    | Description                                                                                                                                                                                                                          |
+| ---------- | -------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `as`       | `GhostCalendarCellElement` | `"button"` | Tag name or component rendered for the cell (default `button`).                                                                                                                                                                      |
+| `cellText` | `GhostCalendarCellText`    | —          | Returns the text that the day shows, day number included, when a slot adds more than the number. The cell's name is then the full date, a comma and this text, so what people see is in the name (WCAG 2.5.3). Without side effects. |
+| `date`     | `CalendarDate`             | Required   | Calendar day this cell represents.                                                                                                                                                                                                   |
 
-| Slot      | Slot props                                                                                                                                                                                                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `default` | `accessibleLabel: string`, `date: CalendarDate`, `disabled: boolean`, `focused: boolean`, `formattedDate: string`, `outsideMonth: boolean`, `selected: boolean`, `state: GhostCalendarCellState`, `today: boolean` | Content of this day cell; the cell keeps its role, state attributes, and accessible name. Without it, the cell shows `date.day`. Props: `date` is the day (render `date.day` for the number); `accessibleLabel` is the full localized date already used as the cell's `aria-label`, not the visible day; `disabled`, `selected`, `focused`, `today`, and `outsideMonth` report the cell's state, and `state` is its `data-state` value. `formattedDate` is a deprecated alias of `accessibleLabel`. |
+| Slot      | Slot props                                                                                                                                                                                                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | `accessibleLabel: string`, `date: CalendarDate`, `disabled: boolean`, `focused: boolean`, `formattedDate: string`, `outsideMonth: boolean`, `selected: boolean`, `state: GhostCalendarCellState`, `today: boolean` | Content of this day cell; the cell keeps its role, state attributes, and accessible name (add the text that the content shows with `cellText`). Without it, the cell shows `date.day`. Props: `date` is the day (render `date.day` for the number); `accessibleLabel` is the full localized date that the cell's `aria-label` starts with, not the visible day; `disabled`, `selected`, `focused`, `today`, and `outsideMonth` report the cell's state, and `state` is its `data-state` value. `formattedDate` is a deprecated alias of `accessibleLabel`. |
 
 <!-- @generated docs-api:vue/ghost-calendar-cell end -->
 
@@ -352,6 +388,7 @@ See the [specification](/specs/calendar). Generated manifest data lives under
 
 Keyboard support on the grid includes arrow keys (day/week), Home/End (week
 boundaries), Page Up/Down (month), and Shift+Page Up/Down (year); Enter or
-Space selects the focused date. The grid is a single Tab stop: the focused
+Space selects the focused date. Each day is named by its full date, and by the
+[text it shows](#cell-text) when you pass `cellText`. The grid is a single Tab stop: the focused
 date uses roving `tabindex`. Dates run from 0001-01-01 to 9999-12-31; keys and
 the month buttons stop there even without `minValue` / `maxValue`. See [the calendar specification](/specs/calendar#keyboard-interaction-on-grid-with-focus-inside).

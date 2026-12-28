@@ -225,7 +225,8 @@ the host as unknown. `dynamic` and `renderless` have no `element`, so a tool
 has nothing to assume. A component without a single root, such as
 `GhostSwitch` with its hidden input, records the element that native
 attributes land on. `attributesPart` is about attributes such as `maxlength`;
-`class`, `style` and `data-*` can stay on the root, as in `GhostEditable`. The `ghost-themed-scope` element around a themed component
+`class`, `style` and `data-*` can stay on the root, as in `GhostEditable`. A component
+with several views, such as `GhostScheduler`, records the part of its default view. The `ghost-themed-scope` element around a themed component
 is not its host.
 
 **Form.** `control: "none"` states that nothing is submitted, and then no
