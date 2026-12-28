@@ -84,7 +84,11 @@ function turnOff(clear: () => void): void {
   background: Canvas;
   border: 1px solid GrayText;
   border-radius: 0.25rem;
+  box-sizing: border-box;
   color: CanvasText;
+  display: flex;
+  flex-direction: column;
+  max-block-size: var(--ghost-time-picker-available-height);
   z-index: 50;
 }
 

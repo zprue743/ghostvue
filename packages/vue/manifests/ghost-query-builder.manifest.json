@@ -620,6 +620,6 @@
   "spec": {
     "path": "docs/components/query-builder-spec.md",
     "status": "approved",
-    "evidence": "zprue743 approved the public API on 2026-12-04, choosing the recommended option for each of Q1–Q7 (Q7: read-only renders static text with no form controls); recorded in PR #768: https://github.com/zprue743/ghostvue/pull/768. Design approval only; not merge approval of any implementation."
+    "evidence": "zprue743 approved the public API on 2026-12-04, choosing the recommended option for each of Q1–Q7 (Q7: read-only renders static text with no form controls); recorded in PR #768: https://github.com/zprue743/ghostvue/pull/768. Design approval only; not merge approval of any implementation. zprue743 approved the duplicate and move amendment, with what it leaves out, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only."
   }
 }

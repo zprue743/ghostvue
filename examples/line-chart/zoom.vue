@@ -186,6 +186,7 @@ function show(first: number, last: number): void {
 <style scoped>
 .chart-zoom__controls {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ghost-space-gap-sm);
   margin-block-start: var(--ghost-space-gap-md);
 }

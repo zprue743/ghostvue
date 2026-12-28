@@ -263,6 +263,20 @@
   }
 
   @media (forced-colors: active) {
+    /* The muted color of a row that only leads to a match, set above, would
+       otherwise replace the tree's own gray. */
+    :where(
+      .ghost-theme
+        .ghost-tree-select-content
+        .ghost-tree-trigger[data-disabled],
+      .ghost-themed-scope
+        .ghost-tree-select-content
+        .ghost-tree-trigger[data-disabled],
+      .ghost-tree-select-content[data-themed] .ghost-tree-trigger[data-disabled]
+    ) {
+      color: GrayText;
+    }
+
     /* Forced colors replace backgrounds, so the painted mark opts out. */
     :where(
       .ghost-theme .ghost-tree-select-content [data-part='toggle'],

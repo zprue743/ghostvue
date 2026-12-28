@@ -319,6 +319,27 @@ test.describe('long menus and combobox lists', () => {
     })
   }
 
+  test('a key late in the enter transition shows the whole item @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // The transition held at a step where the surface is less than a pixel
+    // short, but an item at its far end is two pixels off.
+    await openPage(page, playgroundUrl, '')
+    const held = await page.addStyleTag({
+      content:
+        '[data-testid="overflow-content"] { scale: 0.9985 !important; transition: none !important }',
+    })
+    await openMenu(page)
+    const { content, item } = parts(page)
+    await page.keyboard.type('Item 40')
+    await expect(item('Item 40')).toBeFocused()
+    await held.evaluate((node) => {
+      node.parentNode?.removeChild(node)
+    })
+    await expectItemIn(content, item('Item 40'), 4)
+  })
+
   test('an inline submenu open from the start lands beside its trigger', async ({
     page,
     playgroundUrl,

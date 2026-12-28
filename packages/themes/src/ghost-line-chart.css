@@ -63,10 +63,11 @@
       }
     }
 
+    /* gap-sm: compact density resolves gap-xs to 0, gluing swatches to names. */
     & > :where([data-part='legend']) {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-md);
+      gap: var(--ghost-space-gap-sm) var(--ghost-space-gap-md);
       list-style: none;
       margin: 0;
       padding: 0;
@@ -75,7 +76,7 @@
     & > :where([data-part='legend']) > :where([data-part='legend-item']) {
       align-items: center;
       display: inline-flex;
-      gap: var(--ghost-space-gap-xs);
+      gap: var(--ghost-space-gap-sm);
     }
 
     /*

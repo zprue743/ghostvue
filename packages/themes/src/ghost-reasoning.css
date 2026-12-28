@@ -138,14 +138,6 @@
   }
 
   @media (forced-colors: active) {
-    /* The muted token becomes GrayText, which would read as disabled. */
-    :where(
-      :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
-      .ghost-reasoning[data-themed]
-    ) {
-      color: CanvasText;
-    }
-
     :where(.ghost-reasoning > [data-part='trigger'][data-themed])::after {
       background: ButtonText;
       forced-color-adjust: none;

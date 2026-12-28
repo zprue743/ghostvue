@@ -29,10 +29,10 @@ import { getTabbableElements, isFocusable } from './get-tabbable-elements'
 import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
 import { useContentPartId } from './registration-owner'
 import { useBranchDismissableLayer } from './use-dismissable-layer'
-import { useFloating } from './use-floating'
 import { isLeavingTabSequence } from './use-focus-scope'
 import { useGhostPresence } from './use-ghost-presence'
 import { useMovedSurface } from './use-moved-surface'
+import { useScrollableFloating } from './use-scrollable-floating'
 
 defineOptions({
   inheritAttrs: false,
@@ -126,7 +126,7 @@ onUnmounted(() => {
 
 // Bound to the mounted surface so coordinates, `data-placement` and scroll
 // tracking persist through the exit instead of snapping to (0, 0).
-const floating = useFloating(
+const floating = useScrollableFloating(
   () => context.triggerElement.value,
   presentElement,
   {
@@ -135,6 +135,9 @@ const floating = useFloating(
     flip: () => props.flip,
     shift: () => props.shift,
     strategy: () => props.strategy,
+    property: '--ghost-hover-card-available-height',
+    // A shared card shows another record at its next trigger.
+    subject: () => context.sharedTriggers?.activeTrigger.value,
   },
 )
 
@@ -294,7 +297,7 @@ const contentAttrs = computed(() => {
     ...portalDirection(),
     id: contentId.value,
     role: attrs['role'] ?? 'dialog',
-    tabindex: attrs['tabindex'] ?? -1,
+    tabindex: attrs['tabindex'] ?? (floating.isScrollable.value ? 0 : -1),
     'data-part': 'content',
     'data-state': presence.dataState.value,
     'data-hoverable': '',

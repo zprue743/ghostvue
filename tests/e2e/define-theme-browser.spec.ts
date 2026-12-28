@@ -93,3 +93,43 @@ test('previews a picked color without a build step', async ({ page }) => {
   expect(await preview('#1d4ed8')).toBe(expected('#1d4ed8'))
   expect(expected('#0f766e')).not.toBe(expected('#1d4ed8'))
 })
+
+test('a lower motion intensity does not speed up endless motion', async ({
+  page,
+}) => {
+  await openPage(page)
+  /** Computed durations, in seconds, of a loop and of a one-time transition. */
+  const durations = async (css: string) => {
+    await page.setContent(
+      `<style>${css}
+      i {
+        animation: spin var(--ghost-action-spinner-duration) infinite;
+        transition-duration: var(--ghost-motion-duration-fast);
+      }
+      </style><main data-ghost-theme="acme"><i></i></main>`,
+    )
+    return page.locator('i').evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        loop: Number.parseFloat(style.animationDuration),
+        once: Number.parseFloat(style.transitionDuration),
+      }
+    })
+  }
+
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion })
+    const { loop, once } = await durations(
+      defineTheme({ name: 'acme', primary: 200 }).css,
+    )
+    expect(loop).toBe(0.7)
+    for (const motionIntensity of [1, 0.6, 0]) {
+      const theme = defineTheme({ name: 'acme', primary: 200, motionIntensity })
+      const actual = await durations(theme.css)
+      const label = `${String(motionIntensity)}, ${reducedMotion}`
+      // At 0 an endless animation has no duration, so it does not run.
+      expect(actual.loop, label).toBeCloseTo(motionIntensity === 0 ? 0 : loop)
+      expect(actual.once, label).toBeCloseTo(once * motionIntensity)
+    }
+  }
+})

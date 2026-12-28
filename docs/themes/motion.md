@@ -28,9 +28,11 @@ Set `--ghost-motion-intensity` (0–1, default 1) on any subtree to scale every
 duration without rewriting each property. Modes still nest through
 `data-ghost-mode`.
 
-Progress indicators use the same pace across bundled presets. Determinate
-progress updates and the shared spinner period scale relative to each preset's
-default intensity. For example, changing Calm from 0.6 to 0.3 halves both.
+Progress indicators start at the same pace in every theme, built-in or made
+with [`defineTheme`](./define-theme.md). Determinate progress updates and the
+shared spinner period scale relative to the theme's own `motionIntensity`, so a
+theme with less motion does not spin faster. Changing Calm from 0.6 to 0.3 on a
+subtree halves both. A theme with `motionIntensity: 0` has no endless motion.
 
 ## Durations and easing
 
