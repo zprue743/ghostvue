@@ -481,7 +481,8 @@ describe('recorded requirements', () => {
     stubObjectUrls()
     HTMLElement.prototype.scrollIntoView = vi.fn()
     observed = await observeStyles(await readRecipeFiles(root), mounts)
-  }, 120_000)
+    // Mounts every example: 80 to 90 seconds on a busy CI runner.
+  }, 240_000)
 
   afterAll(() => {
     vi.unstubAllGlobals()

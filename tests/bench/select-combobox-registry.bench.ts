@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { bench, describe } from 'vitest'
+import { describe } from 'vitest'
 
 import GhostCombobox from '../../packages/vue/src/GhostCombobox.vue'
 import GhostComboboxContent from '../../packages/vue/src/GhostComboboxContent.vue'
@@ -13,6 +13,7 @@ import GhostSelectTrigger from '../../packages/vue/src/GhostSelectTrigger.vue'
 import GhostSelectValue from '../../packages/vue/src/GhostSelectValue.vue'
 import { useGhostCombobox } from '../../packages/vue/src/use-ghost-combobox'
 import { useGhostSelect } from '../../packages/vue/src/use-ghost-select'
+import { bench } from './bench'
 
 /*
  * GHO-176: Select / Combobox option-registry churn for large dynamic lists.
