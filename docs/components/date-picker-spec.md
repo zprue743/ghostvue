@@ -12,7 +12,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved by zprue743 on 2026-11-17 (GHO-207); field and form error flow amendment (FE1–FE4) approved by zprue743 on 2026-12-02. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only. zprue743 approved the 0.9.0 size amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only. zprue743 approved the available height amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
+  evidence: 'Approved by zprue743 on 2026-11-17 (GHO-207); field and form error flow amendment (FE1–FE4) approved by zprue743 on 2026-12-02. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only. zprue743 approved the 0.9.0 size amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only. zprue743 approved the available height amendment on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Implemented in PR #1326: https://github.com/zprue743/ghostvue/pull/1326.'
 manifests:
   - packages/vue/manifests/ghost-date-picker.manifest.json
   - packages/vue/manifests/ghost-date-picker-input.manifest.json
@@ -73,7 +73,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-26 for `0.9.0`, implemented):** themed `size` and `block`.
 > See [Size and width](#date-picker-size-amendment).
 
-> **Amendment (approved 2026-12-27, not implemented):** a public name for the height
+> **Amendment (approved 2026-12-27, implemented):** a public name for the height
 > the open calendar has. See the
 > [Available height amendment](#available-height-amendment).
 
@@ -885,7 +885,7 @@ The cost is about 0.25 kB, script and CSS, gzipped (estimate).
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Design approval only. Not implemented yet. It covers `GhostDatePickerContent` and `GhostTimePickerContent`, also inside
+> [PR #1321](https://github.com/zprue743/ghostvue/pull/1321). Implemented in [PR #1326](https://github.com/zprue743/ghostvue/pull/1326). It covers `GhostDatePickerContent` and `GhostTimePickerContent`, also inside
 > `GhostDateTimePicker`.
 
 **Problem.** Both parts measure how much room they have beside the input, but only
