@@ -501,3 +501,29 @@ test.describe('GhostStepper on a phone @component:GhostStepper', () => {
     }
   })
 })
+
+test.describe('GhostStepper finished job', { tag: '@visual' }, () => {
+  test('matches the baseline with no current step', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'stepper/running-job',
+    )
+    const finish = preview.getByRole('button', { name: 'Finish step' })
+    await finish.click()
+    await finish.click()
+    await expect(preview.locator('[aria-current]')).toHaveCount(0)
+    await expectNoAxeViolations(page)
+    await page.mouse.move(0, 0)
+    await preview
+      .getByRole('button', { name: 'Run again' })
+      .evaluate((button: HTMLElement) => {
+        button.blur()
+      })
+    await expect(preview).toHaveScreenshot('stepper-finished-job.png')
+  })
+})

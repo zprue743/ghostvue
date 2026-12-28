@@ -415,8 +415,8 @@ None blocking. The approval of 2026-12-25 covers these choices:
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
-> the text above describes the component.
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Implemented in
+> PR_LINK.
 
 **Problem.** A headless app has to keep the popup inside the window itself. The number it needs is
 there, but under a private name. The select, the combobox and the menus have public

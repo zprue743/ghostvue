@@ -140,7 +140,12 @@
         "description": "On the row and the mark of a closed branch."
       }
     ],
-    "cssProperties": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-tree-select-available-height",
+        "description": "Set by the component while open: room in pixels for the popup on the side it opened on. Cap its max-block-size with it and let it scroll."
+      }
+    ],
     "attributes": [
       {
         "name": "data-match",
