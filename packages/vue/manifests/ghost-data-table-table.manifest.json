@@ -15,6 +15,11 @@
       "name": "TColumns",
       "constraint": "readonly DataTableTableColumnRef[]",
       "description": "Inferred from `columns`."
+    },
+    {
+      "name": "THeader",
+      "constraint": "TColumns[number]['id']",
+      "description": "Inferred from `headerControls`."
     }
   ],
   "props": [
@@ -26,10 +31,31 @@
       "deprecated": false
     },
     {
+      "name": "columnWidths",
+      "type": "Readonly<Record<string, number>>",
+      "required": false,
+      "description": "Width in CSS pixels by column id, padding and border included. From the\nfirst entry on, the table has a fixed layout, is as wide as its columns\ntogether, and gives a column without an entry 160 pixels. The table never\nchanges this record.",
+      "deprecated": false
+    },
+    {
       "name": "containHorizontal",
       "type": "boolean",
       "required": false,
       "description": "When true, wraps the table in a scroll container for explicit horizontal\noverflow. The table itself never receives implicit overflow.",
+      "deprecated": false
+    },
+    {
+      "name": "headerControls",
+      "type": "readonly THeader[]",
+      "required": false,
+      "description": "Ids of the columns whose header shows the `#headerControl` slot, beside\nthe label or sort button. A list that is not empty reserves that name, so\na column with the id `headerControl` then has no cell slot. Name the\ncontrol after the slot's `label`.",
+      "deprecated": false
+    },
+    {
+      "name": "pinnedColumns",
+      "type": "Readonly<Record<string, 'end' | 'start'>>",
+      "required": false,
+      "description": "The edge at which a column stays in view, by column id. It does not\nreorder columns, and it has the same effect on widths as `columnWidths`.\nWhile pinned columns would cover more than half of the element that\nscrolls, none is pinned.",
       "deprecated": false
     },
     {
@@ -66,7 +92,32 @@
   ],
   "models": [],
   "events": [],
-  "slots": [],
+  "slots": [
+    {
+      "name": "headerControl",
+      "enabledBy": "headerControls",
+      "receivesBindings": true,
+      "bindingType": "GhostDataTableHeaderControlSlotProps<NoInfer<THeader>>",
+      "props": [
+        {
+          "name": "columnId",
+          "type": "NoInfer<THeader>",
+          "description": "The listed column this header belongs to."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "`true` while the parent `GhostDataTable` is disabled."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "The header label the sort button shows (never empty; falls back to the column id). Use it to name the control, for example `Filter ${label}`."
+        }
+      ],
+      "description": "A control in the header of each column that `headerControls` lists, such as a filter button or `GhostDataTableColumnResizer`."
+    }
+  ],
   "dynamicSlots": [
     {
       "pattern": "${column.id}",
@@ -105,7 +156,7 @@
           "description": "This cell's value, read once from the column accessor."
         }
       ],
-      "description": "Slots of `GhostDataTableTable`: one optional cell slot per column id. With a `columns` array from `defineDataTableColumns`, each slot's `value` is typed from its column; otherwise slot names are any string and `value` is `unknown`."
+      "description": "One optional cell slot per column id. With a `columns` array from `defineDataTableColumns`, each slot's `value` is typed from its column; otherwise slot names are any string and `value` is `unknown`."
     }
   ],
   "exposed": [],
@@ -136,6 +187,10 @@
         "description": "Native button in each sortable header cell. The sort direction is set on its header cell (`aria-sort`, `data-sort`)."
       },
       {
+        "name": "header-control",
+        "description": "Holds what #headerControl renders, beside the sort button or the label of a listed column's header cell."
+      },
+      {
         "name": "sort-priority",
         "description": "Decorative (`aria-hidden`) rank badge inside a sort button while more than one column is sorted with `enableMultiSort`."
       },
@@ -159,6 +214,19 @@
         "name": "data-column-id",
         "values": [],
         "description": "On each data column's header cell: the column's id, exactly as given. With a fixed table layout, a width set on it applies to the whole column."
+      },
+      {
+        "name": "data-header-control",
+        "values": [],
+        "description": "On the header cell of each column listed in `headerControls`."
+      },
+      {
+        "name": "data-pinned",
+        "values": [
+          "start",
+          "end"
+        ],
+        "description": "On the header and body cells of a pinned column: the edge at which it stays in view. Absent while pins are switched off because they would cover more than half of the scroll container."
       }
     ]
   },

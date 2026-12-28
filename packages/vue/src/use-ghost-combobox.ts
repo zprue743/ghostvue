@@ -11,6 +11,11 @@ import {
 } from 'vue'
 
 import type {
+  ComboboxLongListOption,
+  ComboboxLongLists,
+  ComboboxRootInternals,
+} from './combobox-long-lists'
+import type {
   GhostComboboxFormInputProps,
   GhostComboboxLiveRegionProps,
   GhostComboboxOptionRecord,
@@ -113,6 +118,13 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
   /** Attributes for the live region that announces changes. */
   liveRegionProps: ComputedRef<GhostComboboxLiveRegionProps>
 } {
+  return useComboboxRoot(options)
+}
+
+/** {@link useGhostCombobox} and what {@link GhostCombobox} gives long lists. */
+export function useComboboxRoot(
+  options: UseGhostComboboxOptions,
+): ReturnType<typeof useGhostCombobox> & ComboboxRootInternals {
   const multiple = computed(() => Boolean(toValue(options.multiple)))
   const virtualized = computed(() => Boolean(toValue(options.virtualized)))
   const loading = computed(() => Boolean(toValue(options.loading)))
@@ -193,9 +205,7 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
   const registryVersion = shallowRef(0)
   const labelVersion = shallowRef(0)
   // The selected label outlives a filtered option.
-  const removedLabels = useRemovedOptionLabels(registryVersion, () =>
-    selectedArray().concat(toValue(options.defaultValue) ?? []),
-  )
+  const removedLabels = useRemovedOptionLabels(registryVersion, valuesInUse)
   const activeOptionValue = shallowRef<string | undefined>(undefined)
   const announceMessage = shallowRef('')
   const announcedLoading = shallowRef(false)
@@ -217,23 +227,27 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
     optionRegistry.set(record.value, record)
   }
 
-  /** Enabled registered options in registration order (navigation only). */
-  function enabledOptions(): GhostComboboxOptionRecord[] {
-    return [...toRaw(optionRegistry).values()].filter(
-      (entry) => !isOptionDisabled(entry.value),
-    )
+  const longLists = shallowRef<ComboboxLongLists>()
+
+  /** A registered option, or one that a long list knows from its items. */
+  function findOption(value: string): ComboboxLongListOption | undefined {
+    return optionRegistry.get(value) ?? longLists.value?.get(value)
   }
 
   /**
    * Enabled options in rendered DOM order for Arrow / Home / End. The registry
    * appends on mount, so after keyed reordering, insertion before existing
-   * options, filter-and-restore, or a virtualized window scrolling back,
-   * registration order no longer matches what the user sees. Sorting here (at
-   * key-press time, over the mounted subset only) keeps
+   * options, or filter-and-restore, registration order no longer matches what
+   * the user sees. Sorting here (at key-press time) keeps
    * `aria-activedescendant` moving in visual order.
    */
-  function enabledOptionsInOrder(): GhostComboboxOptionRecord[] {
-    return sortByDocumentOrder(enabledOptions(), (entry) => entry.getElement())
+  function enabledOptionsInOrder(): readonly { value: string }[] {
+    const inOrder =
+      longLists.value?.getOptions() ??
+      sortByDocumentOrder([...toRaw(optionRegistry).values()], (entry) =>
+        entry.getElement(),
+      )
+    return inOrder.filter((option) => !disabled.value && !option.disabled)
   }
 
   function queueAnnouncement(force = false): void {
@@ -250,10 +264,12 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
       return
     }
     announcedLoading.value = false
-    // Equals `enabledOptions().length` without walking the registry.
+    // The number of enabled options, without walking the registry.
     const count = disabled.value
       ? 0
-      : toRaw(optionRegistry).size - disabledValues.size
+      : toRaw(optionRegistry).size -
+        disabledValues.size +
+        (longLists.value?.count(true) ?? 0)
     if (count === 0) {
       announceMessage.value = resolvedMessages?.empty ?? 'No results available'
       return
@@ -347,7 +363,7 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
         if (
           isOpen.value &&
           activeOptionValue.value === undefined &&
-          optionRegistry.has(value)
+          findOption(value)
         ) {
           setActiveOptionByValue(value)
         }
@@ -362,6 +378,10 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
     }
   }
 
+  function valuesInUse(): string[] {
+    return selectedArray().concat(toValue(options.defaultValue) ?? [])
+  }
+
   function selectedArray(): string[] {
     if (multiple.value) {
       const v = selectedValue.value
@@ -372,7 +392,7 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
   }
 
   function isOptionDisabled(value: string): boolean {
-    return disabled.value || Boolean(optionRegistry.get(value)?.disabled)
+    return disabled.value || Boolean(findOption(value)?.disabled)
   }
 
   function open(): void {
@@ -471,45 +491,36 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
   })
 
   function getOptionText(value: string): string | undefined {
-    return optionRegistry.get(value)?.textValue ?? removedLabels.get(value)
+    return findOption(value)?.textValue ?? removedLabels.get(value)
   }
 
   function getOptionId(value: string): string | undefined {
-    return optionRegistry.get(value)?.optionId
+    return findOption(value)?.optionId
   }
 
-  const activeDescendantId = computed(() => {
+  const activeDescendantId = computed<string | undefined>((previous) => {
     trackReactiveReads(registryVersion)
     const active = activeOptionValue.value
-    if (!active) {
-      return undefined
-    }
-    return getOptionId(active)
+    const option = active ? findOption(active) : undefined
+    // An option of a long list mounts right after it becomes active, and gets
+    // its id then. Until that, the input keeps the last one.
+    return option && (option.optionId ?? previous)
   })
+
+  function activate(value: string | undefined): void {
+    activeOptionValue.value = value
+    if (value !== undefined) longLists.value?.reveal(value)
+  }
 
   function moveActive(direction: 1 | -1): void {
     const enabled = enabledOptionsInOrder()
-    if (enabled.length === 0) {
-      activeOptionValue.value = undefined
-      return
-    }
-    const current = activeOptionValue.value
-    let index = current
-      ? enabled.findIndex((e) => e.value === current)
-      : direction === 1
-        ? -1
-        : enabled.length
-    if (index < 0) {
-      index = direction === 1 ? -1 : enabled.length
-    }
-    let next = index + direction
-    if (next < 0) {
-      next = enabled.length - 1
-    } else if (next >= enabled.length) {
-      next = 0
-    }
-    const target = enabled[next]
-    activeOptionValue.value = target?.value
+    const count = enabled.length
+    let index = enabled.findIndex(
+      (option) => option.value === activeOptionValue.value,
+    )
+    // Without a highlight, ArrowDown starts at the top and ArrowUp at the end.
+    if (index < 0 && direction < 0) index = count
+    activate(enabled[(index + direction + count) % count]?.value)
   }
 
   function setActiveOptionByValue(value: string | undefined): void {
@@ -524,13 +535,11 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
   }
 
   function moveActiveFirst(): void {
-    const enabled = enabledOptionsInOrder()
-    activeOptionValue.value = enabled[0]?.value
+    activate(enabledOptionsInOrder()[0]?.value)
   }
 
   function moveActiveLast(): void {
-    const enabled = enabledOptionsInOrder()
-    activeOptionValue.value = enabled[enabled.length - 1]?.value
+    activate(enabledOptionsInOrder().at(-1)?.value)
   }
 
   function emitSearch(query: string): void {
@@ -667,6 +676,12 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
   }))
 
   return {
+    longLists,
+    optionRegistry,
+    registryVersion,
+    bumpRegistry,
+    valuesInUse,
+    removedLabels,
     multiple,
     virtualized,
     selectedValue,
@@ -690,7 +705,7 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
     }),
     optionCount: computed(() => {
       trackReactiveReads(registryVersion)
-      return toRaw(optionRegistry).size
+      return toRaw(optionRegistry).size + (longLists.value?.count() ?? 0)
     }),
     registerOption,
     unregisterOption,

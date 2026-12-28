@@ -32,11 +32,18 @@
   ) {
     --_ghost-data-table-block: var(--ghost-space-inset-sm);
     --_ghost-data-table-inline: var(--ghost-space-inset-md);
+    --_ghost-data-table-bg: var(--ghost-surface-bg);
     --_ghost-data-table-header-position: static;
+    --_ghost-data-table-header-inset: auto;
     --_ghost-data-table-header-bg: transparent;
     --_ghost-data-table-header-shadow: none;
     --_ghost-data-table-hover: var(--ghost-surface-subtle-bg);
     --_ghost-data-table-selection-hover: var(--ghost-state-layer-hover);
+    --_ghost-data-table-resizer: 1.5rem;
+
+    @media (pointer: coarse) {
+      --_ghost-data-table-resizer: var(--ghost-control-touch-min);
+    }
 
     &
       > :where(
@@ -88,8 +95,8 @@
         > :where(.ghost-table-row)
         > :where(.ghost-table-header-cell) {
         position: var(--_ghost-data-table-header-position);
-        inset-block-start: 0;
-        z-index: 1;
+        inset-block-start: var(--_ghost-data-table-header-inset);
+        z-index: 2;
         background: var(--_ghost-data-table-header-bg);
         box-shadow: var(--_ghost-data-table-header-shadow);
         padding-block: var(--_ghost-data-table-block);
@@ -204,6 +211,78 @@
           );
         }
 
+        /*
+         * `#headerControl`: the sort button gets as wide as its label, and one
+         * trigger stays beside it. In a column that someone made too narrow
+         * for both, the trigger moves below the label.
+         */
+        &:where([data-header-control]) {
+          --_ghost-data-table-header-control: calc(
+            var(--ghost-control-size-sm-min) + var(--ghost-space-gap-xs)
+          );
+
+          white-space: var(--_ghost-data-table-header-wrap, nowrap);
+
+          & > :where(button) {
+            inline-size: auto;
+            max-inline-size: max(
+              100% + 2 * var(--ghost-space-inset-xs) -
+                var(--_ghost-data-table-header-control),
+              min(
+                100% + 2 * var(--ghost-space-inset-xs),
+                var(--_ghost-data-table-header-label, 0px)
+              )
+            );
+            /* A small trigger leaves more room: never less than a word. */
+            min-inline-size: min-content;
+            white-space: normal;
+            vertical-align: middle;
+          }
+
+          & > :where([data-part='header-control']) {
+            display: inline-flex;
+            align-items: center;
+            margin-inline-start: var(--ghost-space-gap-xs);
+            vertical-align: middle;
+
+            &:where(
+              :has(> :where(.ghost-data-table-column-resizer):only-child)
+            ) {
+              margin: 0;
+            }
+          }
+
+          &:where(
+            :has(
+              > [data-part='header-control']
+                > .ghost-data-table-column-resizer:only-child
+            )
+          ) {
+            --_ghost-data-table-header-control: 0px;
+          }
+
+          /* Room for the handle, which lies at the edge of this cell. */
+          &:where(
+            :has(
+              > [data-part='header-control'] > .ghost-data-table-column-resizer
+            )
+          ) {
+            position: var(--_ghost-data-table-header-anchor, relative);
+            padding-inline-end: max(
+              var(--_ghost-data-table-inline),
+              var(--_ghost-data-table-resizer)
+            );
+
+            &:where([data-pinned='end']) {
+              padding-inline: max(
+                  var(--_ghost-data-table-inline),
+                  var(--_ghost-data-table-resizer)
+                )
+                var(--_ghost-data-table-inline);
+            }
+          }
+        }
+
         /* Multi-sort rank: decorative (aria-hidden), kept beside the mark. */
         & > :where(button) > :where([data-part='sort-priority']) {
           flex: none;
@@ -260,6 +339,73 @@
         )
         > :where(.ghost-table-cell, .ghost-table-header-cell) {
         background: var(--_ghost-data-table-hover);
+      }
+
+      /*
+       * Pinned columns. Other cells scroll below them, so they are never see
+       * through, and they carry their own borders: collapsed borders belong to
+       * the table and would scroll away. With a fixed layout, a long word
+       * breaks instead of running into the next column.
+       */
+      &:where(:has(> colgroup)) {
+        --_ghost-data-table-header-wrap: normal;
+        --_ghost-data-table-header-label: 6rem;
+
+        overflow-wrap: anywhere;
+
+        /* A touch-sized control needs the whole width of its column. */
+        &
+          > :where(.ghost-table-head, .ghost-table-body)
+          > :where(.ghost-table-row)
+          > :where(
+            :has(> [data-part='expand-button']:only-child),
+            :first-child:has(> .ghost-checkbox:only-child)
+          ) {
+          padding-inline: 0;
+          text-align: center;
+        }
+      }
+
+      &:where(:has(> .ghost-table-head > .ghost-table-row > [data-pinned])) {
+        border-collapse: separate;
+      }
+
+      &
+        > :where(.ghost-table-head, .ghost-table-body)
+        > :where(.ghost-table-row)
+        > :where([data-pinned]) {
+        z-index: 1;
+        background: var(--_ghost-data-table-bg);
+
+        &:where([data-pinned='start']:not(:has(+ [data-pinned='start']))) {
+          border-inline-end: var(--ghost-border-hairline-width) solid
+            var(--ghost-border-default);
+        }
+
+        &:where([data-pinned='end']:not([data-pinned='end'] + *)) {
+          border-inline-start: var(--ghost-border-hairline-width) solid
+            var(--ghost-border-default);
+        }
+      }
+
+      & > :where(.ghost-table-head) > :where(.ghost-table-row) > [data-pinned] {
+        z-index: 3;
+        background: var(
+          --_ghost-data-table-header-pinned-bg,
+          var(--_ghost-data-table-bg)
+        );
+      }
+
+      &
+        > :where(.ghost-table-body)
+        > :where(
+          .ghost-table-row:not([data-selected='true'], [data-detail-row]):hover
+        )
+        > :where([data-pinned]) {
+        background: var(
+          --_ghost-data-table-pinned-hover,
+          var(--_ghost-data-table-hover)
+        );
       }
 
       &
@@ -436,6 +582,14 @@
           min-block-size: var(--ghost-control-touch-min);
           min-inline-size: var(--ghost-control-touch-min);
         }
+
+        &
+          > :where(.ghost-table-head)
+          > :where(.ghost-table-row)
+          > :where([data-header-control])
+          > :where(button) {
+          min-inline-size: min-content;
+        }
       }
 
       @media (forced-colors: active) {
@@ -531,6 +685,14 @@
   }
 
   :where(
+    .ghost-data-table[data-themed][data-variant='card'],
+    .ghost-data-table[data-themed][data-variant='card']
+      > :is(.ghost-data-table-table, .ghost-data-table-preset)[data-themed]
+  ) {
+    --_ghost-data-table-bg: var(--ghost-elevation-1-bg);
+  }
+
+  :where(
     .ghost-data-table[data-themed][data-size='sm'],
     .ghost-data-table[data-themed][data-size='sm']
       > :is(.ghost-data-table-table, .ghost-data-table-preset)[data-themed]
@@ -558,6 +720,9 @@
       > :is(.ghost-data-table-table, .ghost-data-table-preset)[data-themed]
   ) {
     --_ghost-data-table-header-position: sticky;
+    --_ghost-data-table-header-anchor: sticky;
+    --_ghost-data-table-header-inset: 0;
+    --_ghost-data-table-header-pinned-bg: var(--ghost-surface-muted-bg);
     --_ghost-data-table-header-bg: var(--ghost-surface-muted-bg);
     --_ghost-data-table-header-shadow: inset 0
       calc(-1 * var(--ghost-border-hairline-width)) var(--ghost-border-default);
@@ -606,6 +771,10 @@
     }
 
     &:where([data-row-height-mode='fixed']) > :where(.ghost-table) {
+      /* One line for each row, so no trigger moves below its label. */
+      --_ghost-data-table-header-wrap: nowrap;
+      --_ghost-data-table-header-label: 0px;
+
       & > :where(.ghost-table-head) > :where(.ghost-table-row),
       &
         > :where(.ghost-table-body)
@@ -674,7 +843,85 @@
       > :is(.ghost-data-table-table, .ghost-data-table-preset)[data-themed]
   ) {
     --_ghost-data-table-hover: transparent;
+    --_ghost-data-table-pinned-hover: var(--_ghost-data-table-bg);
     --_ghost-data-table-selection-hover: 0;
+  }
+
+  /*
+   * GhostDataTableColumnResizer. The whole element takes the pointer; the line
+   * is only drawn at its edge. It lies inside its header cell, because the next
+   * cell can be a pinned one that covers whatever reaches into it.
+   */
+  :where(
+    .ghost-theme .ghost-data-table-column-resizer,
+    .ghost-themed-scope .ghost-data-table-column-resizer
+  ) {
+    --_ghost-column-resizer-line: var(--ghost-border-strong);
+    --_ghost-column-resizer-weight: var(--ghost-border-hairline-width);
+    --_ghost-column-resizer-gap: 25%;
+
+    cursor: col-resize;
+    inline-size: var(--_ghost-data-table-resizer, 1.5rem);
+    inset-block: 0;
+    inset-inline: auto 0;
+    outline: none;
+    position: absolute;
+
+    &::after {
+      background-color: var(--_ghost-column-resizer-line);
+      content: '';
+      inline-size: var(--_ghost-column-resizer-weight);
+      inset-block: var(--_ghost-column-resizer-gap);
+      inset-inline: auto 0;
+      position: absolute;
+    }
+
+    &:where([data-pinned='end'] *),
+    &:where([data-pinned='end'] *)::after {
+      inset-inline: 0 auto;
+    }
+
+    @media (hover: hover) {
+      &:where(:hover) {
+        --_ghost-column-resizer-weight: 2px;
+        --_ghost-column-resizer-gap: 0px;
+      }
+    }
+
+    &:where([data-dragging]) {
+      --_ghost-column-resizer-line: var(--ghost-border-primary);
+      --_ghost-column-resizer-weight: 2px;
+      --_ghost-column-resizer-gap: 0px;
+    }
+
+    /* The line is the focus ring, as on the handle of a splitter. */
+    &:where(:focus-visible) {
+      --_ghost-column-resizer-line: var(--ghost-focus-ring-color);
+      --_ghost-column-resizer-weight: var(--ghost-focus-ring-width);
+      --_ghost-column-resizer-gap: 0px;
+    }
+
+    &:where([data-disabled]) {
+      --_ghost-column-resizer-line: var(--ghost-border-default);
+      --_ghost-column-resizer-weight: var(--ghost-border-hairline-width);
+      --_ghost-column-resizer-gap: 25%;
+
+      cursor: default;
+    }
+
+    @media (forced-colors: active) {
+      --_ghost-column-resizer-line: CanvasText;
+
+      forced-color-adjust: none;
+
+      &:where(:hover, :focus-visible, [data-dragging]) {
+        --_ghost-column-resizer-line: Highlight;
+      }
+
+      &:where([data-disabled]) {
+        --_ghost-column-resizer-line: GrayText;
+      }
+    }
   }
 
   /*

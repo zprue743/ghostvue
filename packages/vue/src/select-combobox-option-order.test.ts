@@ -101,7 +101,7 @@ describe('GhostCombobox keyboard traversal follows DOM order', () => {
         return () =>
           h(
             GhostCombobox,
-            { virtualized: true },
+            {},
             {
               default: () => [
                 h(GhostComboboxInput, { 'aria-label': 'Fruit' }),

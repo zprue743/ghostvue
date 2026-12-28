@@ -18,8 +18,9 @@
     "export { default as GhostComboboxGroup } from './GhostComboboxGroup.vue'",
     "export { default as GhostComboboxLabel } from './GhostComboboxLabel.vue'",
     "export { default as GhostComboboxEmpty } from './GhostComboboxEmpty.vue'",
+    "export { default as GhostComboboxVirtualOptions } from './GhostComboboxVirtualOptions.vue'",
     "export { useGhostCombobox, useGhostComboboxAsyncSearch, type GhostComboboxRootProps } from './use-ghost-combobox'",
-    "export type {\n  GhostComboboxContentElement,\n  GhostComboboxContentExposed,\n  GhostComboboxContext,\n  GhostComboboxEmptyElement,\n  GhostComboboxFlipOptions,\n  GhostComboboxGroupElement,\n  GhostComboboxInputElement,\n  GhostComboboxInputExposed,\n  GhostComboboxLabelElement,\n  GhostComboboxMessages,\n  GhostComboboxModelValue,\n  GhostComboboxOffsetOptions,\n  GhostComboboxOptionElement,\n  GhostComboboxOptionExposed,\n  GhostComboboxPlacement,\n  GhostComboboxSearchPayload,\n  GhostComboboxShiftOptions,\n  GhostComboboxStrategy,\n  GhostComboboxTriggerElement,\n  GhostComboboxTriggerExposed,\n  GhostComboboxValue,\n  GhostComboboxExposed,\n  UseGhostComboboxOptions,\n} from './ghost-combobox'"
+    "export type {\n  GhostComboboxContentElement,\n  GhostComboboxContentExposed,\n  GhostComboboxContext,\n  GhostComboboxEmptyElement,\n  GhostComboboxFlipOptions,\n  GhostComboboxGroupElement,\n  GhostComboboxInputElement,\n  GhostComboboxInputExposed,\n  GhostComboboxLabelElement,\n  GhostComboboxMessages,\n  GhostComboboxModelValue,\n  GhostComboboxOffsetOptions,\n  GhostComboboxOptionElement,\n  GhostComboboxOptionExposed,\n  GhostComboboxPlacement,\n  GhostComboboxSearchPayload,\n  GhostComboboxShiftOptions,\n  GhostComboboxStrategy,\n  GhostComboboxTriggerElement,\n  GhostComboboxTriggerExposed,\n  GhostComboboxValue,\n  GhostComboboxVirtualItem,\n  GhostComboboxVirtualOptionsProps,\n  GhostComboboxExposed,\n  UseGhostComboboxOptions,\n} from './ghost-combobox'"
   ],
   "themesBarrel": [
     "export { GhostCombobox, type GhostComboboxExposed } from './ghost-combobox'",
@@ -27,14 +28,15 @@
     "export {\n  GhostComboboxInput,\n  type GhostComboboxInputElement,\n  type GhostComboboxInputExposed,\n} from './ghost-combobox-input'",
     "export {\n  GhostComboboxTrigger,\n  type GhostComboboxTriggerElement,\n  type GhostComboboxTriggerExposed,\n} from './ghost-combobox-trigger'",
     "export {\n  GhostComboboxContent,\n  type GhostComboboxContentElement,\n  type GhostComboboxContentExposed,\n  type GhostComboboxFlipOptions,\n  type GhostComboboxOffsetOptions,\n  type GhostComboboxPlacement,\n  type GhostComboboxShiftOptions,\n  type GhostComboboxStrategy,\n} from './ghost-combobox-content'",
-    "export {\n  GhostComboboxOption,\n  GhostComboboxGroup,\n  GhostComboboxLabel,\n  GhostComboboxEmpty,\n  type GhostComboboxMessages,\n  useGhostCombobox,\n  useGhostComboboxAsyncSearch,\n} from '@ghostvue/vue'"
+    "export {\n  GhostComboboxOption,\n  GhostComboboxGroup,\n  GhostComboboxLabel,\n  GhostComboboxEmpty,\n  GhostComboboxVirtualOptions,\n  type GhostComboboxMessages,\n  type GhostComboboxVirtualItem,\n  type GhostComboboxVirtualOptionsProps,\n  useGhostCombobox,\n  useGhostComboboxAsyncSearch,\n} from '@ghostvue/vue'"
   ],
   "themes": {
     "shared": [
       "GhostComboboxOption",
       "GhostComboboxGroup",
       "GhostComboboxLabel",
-      "GhostComboboxEmpty"
+      "GhostComboboxEmpty",
+      "GhostComboboxVirtualOptions"
     ]
   },
   "examples": [
@@ -99,8 +101,14 @@
       "layer": "themed"
     },
     {
+      "id": "combobox/long-list",
+      "title": "Very long list",
+      "description": "Invoice picker over 10,000 records that people can scroll from start to end. Only the options in view are in the page.",
+      "layer": "themed"
+    },
+    {
       "id": "combobox/capped-list",
-      "title": "Long list",
+      "title": "First matches only",
       "description": "Invoice picker over 2,000 records that renders the first 50 matches, with the full count in the group label and in the announcement.",
       "layer": "themed"
     }

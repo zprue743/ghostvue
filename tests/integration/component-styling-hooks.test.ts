@@ -15,6 +15,7 @@ import {
 } from 'vue'
 
 import * as themed from '../../packages/themes/src/index'
+import { DataTableHeaderContent } from '../../packages/vue/src/data-table-render'
 import {
   DiffBelowRow,
   DiffBelowSides,
@@ -110,13 +111,14 @@ for (const [name, value] of Object.entries(themed) as [string, unknown][]) {
 }
 
 /*
- * Internal SFCs (shared menu bases, overlay shells) and the function component
- * of the diff render parts on behalf of the exported component that uses them,
+ * Internal SFCs (shared menu bases, overlay shells) and the function
+ * components of the diff and of the data table headers render parts on behalf of the exported component that uses them,
  * so the creator chain walks through them. Any other non-exported component is consumer code and ends the chain.
  */
 const libraryTypes = new Set<unknown>([
   DiffBelowRow,
   DiffBelowSides,
+  DataTableHeaderContent,
   ...Object.values(
     import.meta.glob<{ default: Component }>('../../packages/vue/src/*.vue', {
       eager: true,
@@ -750,7 +752,12 @@ const tableColumns = [
 /** Two sorted columns, and a selection of all rows on the server. */
 const sortedTables = () =>
   [
-    () => h(headless.GhostDataTableTable, { columns: tableColumns }),
+    () =>
+      h(
+        headless.GhostDataTableTable,
+        { columns: tableColumns, headerControls: ['id'] },
+        { headerControl: () => 'Filter' },
+      ),
     () =>
       h(
         headless.GhostDataTablePreset,

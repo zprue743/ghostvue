@@ -16,10 +16,12 @@ const DataTableTable = Object.assign(
     <
       TColumns extends readonly DataTableTableColumnRef[] =
         readonly DataTableColumnDef<unknown>[],
+      THeader extends TColumns[number]['id'] = never,
     >(
       // Host attributes are type-only: the runtime props option lists the
       // declared props, so these stay fallthrough attributes.
-      props: GhostDataTableTableProps<TColumns> & GhostHostAttributes<'table'>,
+      props: GhostDataTableTableProps<TColumns, THeader> &
+        GhostHostAttributes<'table'>,
       { slots }: SetupContext,
     ) => {
       const themedScope = useThemedScopeWrapper('table', {
@@ -30,7 +32,7 @@ const DataTableTable = Object.assign(
     },
     { name: 'GhostDataTableTable', inheritAttrs: false },
   ),
-  { props: { columns: Array } },
+  { props: { columns: Array, headerControls: Array } },
 )
 
 /** Themed native table mapper with the same typed column slots as the headless mapper. */
@@ -38,9 +40,10 @@ const DataTableTable = Object.assign(
 export const GhostDataTableTable = DataTableTable as (new <
   TColumns extends readonly DataTableTableColumnRef[] =
     readonly DataTableColumnDef<unknown>[],
+  THeader extends TColumns[number]['id'] = never,
 >(
-  ...args: ConstructorParameters<typeof DataTableTable<TColumns>>
-) => InstanceType<typeof DataTableTable<TColumns>> & {
-  $slots: GhostDataTableTableSlots<TColumns>
+  ...args: ConstructorParameters<typeof DataTableTable<TColumns, THeader>>
+) => InstanceType<typeof DataTableTable<TColumns, THeader>> & {
+  $slots: GhostDataTableTableSlots<TColumns, NoInfer<THeader>>
 }) &
   Pick<typeof DataTableTable, 'props'>

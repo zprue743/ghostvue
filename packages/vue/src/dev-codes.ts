@@ -529,6 +529,13 @@ export const ghostCodes = {
       'useGhostDataTableVirtualizer needs <span v-bind="focusCatcherProps" /> as the last child of the element bound with viewportProps, after the table. Without it, Shift+Tab from the control after the table lands on a mounted row in the middle of the table instead of the last row.',
     relatedDocs: './components/data-table.md',
   },
+  GHOST072: {
+    level: 'warn',
+    title: 'GhostDataTableColumnResizer outside a column header',
+    message:
+      'The GhostDataTableColumnResizer for column "{columnId}" is not inside an element with data-column-id, so it cannot read the width of any column. Put it in the headerControl slot of GhostDataTableTable or GhostDataTablePreset, or set data-column-id on each header cell of your own table.',
+    relatedDocs: './components/data-table.md#column-widths-and-pins',
+  },
   // Reserved range GHOST077–GHOST086: GhostGantt
   GHOST077: {
     level: 'warn',
@@ -1439,6 +1446,21 @@ export const ghostCodes = {
       'GhostInteractiveSurface uses the first showcase. Choose only one of holographic, x-ray and deep-space. Accents still apply.',
     relatedDocs: './components/interactive-surface.md#combining-effects',
   },
+  // Reserved range GHOST275–GHOST279: GhostCombobox long lists
+  GHOST275: {
+    level: 'warn',
+    title: 'GhostComboboxVirtualOptions without a scrolling list',
+    message:
+      'GhostComboboxVirtualOptions mounted all {count} options, because no element around it scrolls. Give GhostComboboxContent a limited height and overflow: auto.',
+    relatedDocs: './components/combobox.md#very-long-lists',
+  },
+  GHOST276: {
+    level: 'warn',
+    title: 'Duplicate value in a long GhostCombobox list',
+    message:
+      'GhostCombobox has more than one option with the value "{value}". Highlight, position and label belong to one of them. Give every option in the combobox its own value.',
+    relatedDocs: './components/combobox.md#very-long-lists',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1557,6 +1579,9 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     last: 'GHOST269',
   },
   { component: 'GhostInteractiveSurface', first: 'GHOST270', last: 'GHOST270' },
+  // Long lists (docs/components/combobox-spec.md#long-lists-amendment). The gap
+  // leaves room for components developed at the same time.
+  { component: 'GhostCombobox', first: 'GHOST275', last: 'GHOST279' },
 ]
 
 /**

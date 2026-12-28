@@ -15,6 +15,7 @@ import {
   type GhostSplitterExposed,
   type GhostSplitterHandleProps,
 } from './ghost-splitter'
+import { startHandleDrag } from './handle-drag'
 import { clamp, roundSplitterSize } from './splitter-layout'
 import { resolveTextDirection } from './text-direction'
 
@@ -123,95 +124,38 @@ function handlePointerdown(event: PointerEvent): void {
   ) {
     return
   }
-  const { pointerId } = event
-  const view = target.ownerDocument.defaultView ?? window
-  const read = (pointer: PointerEvent): number =>
-    isHorizontal.value ? pointer.clientX : pointer.clientY
   const total = context.measure()
   if (total === 0) return
   const sign = getSign()
-  const origin = read(event)
   // From what is drawn, so the handle does not jump.
   const start = isCollapsed.value ? 0 : limits.value.now
   const startSize = context.size.value
   const restore = context.snapshot()
-  let position = origin
-  let hasMoved = false
-  let frame = 0
 
-  const apply = (): void => {
-    frame = 0
-    const size = start + ((position - origin) / total) * 100 * sign
-    const { min } = limits.value
-    if (context.isCollapsible.value && (size <= 0 || size < min / 2)) {
-      context.set({ collapsed: true })
-    } else {
-      context.set({
-        size: roundSplitterSize(size, limits.value),
-        collapsed: false,
-      })
-    }
-  }
-
-  const handleMove = (move: PointerEvent): void => {
-    if (move.pointerId !== pointerId) return
-    position = read(move)
-    if (position === origin && !hasMoved) return
-    hasMoved = true
-    // One size per frame.
-    frame ||= view.requestAnimationFrame(apply)
-  }
-  const handleUp = (up: PointerEvent): void => {
-    if (up.pointerId !== pointerId) return
-    handleMove(up)
-    stopDrag?.(true)
-  }
-  const handleLost = (lost: PointerEvent): void => {
-    if (lost.pointerId === pointerId) cancelDrag()
-  }
-  const handleOtherPointer = (other: PointerEvent): void => {
-    if (other.pointerId !== pointerId) cancelDrag()
-  }
-  const handleEscape = (press: KeyboardEvent): void => {
-    if (press.key !== 'Escape') return
-    // The key belongs to the drag, not to a dialog around the splitter.
-    press.preventDefault()
-    press.stopImmediatePropagation()
-    cancelDrag()
-  }
-
-  stopDrag = (keep) => {
-    stopDrag = undefined
-    if (frame) view.cancelAnimationFrame(frame)
-    target.removeEventListener('pointermove', handleMove)
-    target.removeEventListener('pointerup', handleUp)
-    target.removeEventListener('pointercancel', handleLost)
-    target.removeEventListener('lostpointercapture', handleLost)
-    view.removeEventListener('pointerdown', handleOtherPointer, true)
-    view.removeEventListener('keydown', handleEscape, true)
-    if (target.hasPointerCapture(pointerId)) {
-      target.releasePointerCapture(pointerId)
-    }
-    isDragging.value = false
-    if (!hasMoved) return
-    if (!keep) {
-      restore()
-      return
-    }
-    apply()
-    // On the way to the edge the size shrank to its minimum.
-    context.commit(startSize)
-  }
-
-  target.addEventListener('pointermove', handleMove)
-  target.addEventListener('pointerup', handleUp)
-  target.addEventListener('pointercancel', handleLost)
-  target.addEventListener('lostpointercapture', handleLost)
-  view.addEventListener('pointerdown', handleOtherPointer, true)
-  // On the window and first, before any handler of a dialog.
-  view.addEventListener('keydown', handleEscape, true)
-  // Also over an iframe, which would otherwise take the pointer.
-  target.setPointerCapture(pointerId)
+  stopDrag = startHandleDrag(
+    event,
+    target,
+    isHorizontal.value,
+    (distance) => {
+      const size = start + (distance / total) * 100 * sign
+      const { min } = limits.value
+      if (context.isCollapsible.value && (size <= 0 || size < min / 2)) {
+        context.set({ collapsed: true })
+      } else {
+        context.set({
+          size: roundSplitterSize(size, limits.value),
+          collapsed: false,
+        })
+      }
+    },
+    (isKept) => {
+      stopDrag = undefined
+      isDragging.value = false
+      // On the way to the edge the size shrank to its minimum.
+      if (isKept) context.commit(startSize)
+      else restore()
+    },
+  )
   isDragging.value = true
 }
 

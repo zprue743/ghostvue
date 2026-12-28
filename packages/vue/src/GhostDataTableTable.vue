@@ -3,10 +3,18 @@
   lang="ts"
   generic="
     TColumns extends readonly DataTableTableColumnRef[] =
-      readonly DataTableColumnDef<unknown>[]
+      readonly DataTableColumnDef<unknown>[],
+    THeader extends TColumns[number]['id'] = never
   "
 >
-import { computed, inject, useAttrs, useSlots, type VNodeChild } from 'vue'
+import {
+  computed,
+  inject,
+  useAttrs,
+  useSlots,
+  useTemplateRef,
+  type VNodeChild,
+} from 'vue'
 
 import GhostTable from './GhostTable.vue'
 import GhostTableBody from './GhostTableBody.vue'
@@ -15,11 +23,14 @@ import GhostTableHead from './GhostTableHead.vue'
 import GhostTableHeaderCell from './GhostTableHeaderCell.vue'
 import GhostTableRow from './GhostTableRow.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
+import { useDataTableColumnSizing } from './data-table-column-sizing'
 import {
   DataTableCellContent as CellContent,
+  DataTableHeaderContent as HeaderContent,
   createDataTableSortActivation,
   renderDataTable,
   renderDataTableCell,
+  renderDataTableHeaders,
   type DataTableRenderedCell,
 } from './data-table-render'
 import { defaultSelectionAnnouncementLabel } from './data-table-query-selection'
@@ -35,6 +46,7 @@ import {
   type GhostDataTableTableSlots,
 } from './ghost-data-table-table'
 import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostTableExposed } from './ghost-table'
 import { useGhostId } from './use-ghost-id'
 
 /*
@@ -63,7 +75,7 @@ defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<
-    GhostDataTableTableProps<TColumns> &
+    GhostDataTableTableProps<TColumns, THeader> &
       /* @vue-ignore */ GhostHostAttributes<'table'>
   >(),
   {
@@ -73,7 +85,7 @@ const props = withDefaults(
   },
 )
 
-defineSlots<GhostDataTableTableSlots<TColumns>>()
+defineSlots<GhostDataTableTableSlots<TColumns, NoInfer<THeader>>>()
 
 // Runtime lookup by column id (see renderCell); `defineSlots` carries the types.
 const slots = useSlots()
@@ -102,6 +114,11 @@ const rendered = computed(() => {
   )
 })
 
+const tableRef = useTemplateRef<GhostTableExposed>('tableRef')
+const sizing = useDataTableColumnSizing(props, tableRef, () =>
+  rendered.value.headers.map((header) => header.id),
+)
+
 const sortDescriptions = computed(() =>
   rendered.value.headers.flatMap((header) =>
     header.sortDescription ? [header.sortDescription] : [],
@@ -124,42 +141,51 @@ const tableProps = computed(() => ({
   ...(props.scrollLabel === undefined
     ? {}
     : { scrollLabel: props.scrollLabel }),
+  ...(sizing.value ? { style: [attrs.style, sizing.value.tableStyle] } : {}),
 }))
 
 const sortActivation = createDataTableSortActivation()
 
 function renderCell(cell: DataTableRenderedCell): VNodeChild {
-  return renderDataTableCell(slots, cell)
+  // With header controls, the name belongs to the header on this table.
+  return cell.columnId === 'headerControl' && props.headerControls?.length
+    ? cell.render()
+    : renderDataTableCell(slots, cell)
 }
 </script>
 
 <template>
-  <GhostTable v-bind="tableProps" :contain-horizontal="containHorizontal">
+  <GhostTable
+    ref="tableRef"
+    v-bind="tableProps"
+    :contain-horizontal="containHorizontal"
+  >
+    <colgroup v-if="sizing">
+      <col
+        v-for="(size, index) in sizing.cols"
+        :key="index"
+        :style="{ width: size }"
+      />
+    </colgroup>
     <GhostTableHead>
       <GhostTableRow v-bind="rendered.headerRowProps">
         <GhostTableHeaderCell
-          v-for="header in rendered.headers"
+          v-for="{ header, control, cellProps } in renderDataTableHeaders(
+            rendered.headers,
+            slots,
+            headerControls,
+            table.disabled(),
+            sizing,
+          )"
           :key="header.id"
-          v-bind="header.headerCellProps"
+          v-bind="cellProps"
           :data-column-id="header.id"
         >
-          <button
-            v-if="header.canSort"
-            data-part="sort-button"
-            v-bind="header.sortButtonProps"
-            @click="sortActivation.click(header, $event)"
-            @keydown="sortActivation.keydown(header.id, $event)"
-            @blur="sortActivation.blur(header.id)"
-          >
-            {{ header.label
-            }}<span
-              v-if="header.sortPriorityBadge"
-              aria-hidden="true"
-              data-part="sort-priority"
-              >{{ header.sortPriorityBadge }}</span
-            >
-          </button>
-          <template v-else>{{ header.label }}</template>
+          <HeaderContent
+            :header="header"
+            :activation="sortActivation"
+            :control="control"
+          />
         </GhostTableHeaderCell>
       </GhostTableRow>
     </GhostTableHead>
@@ -169,7 +195,11 @@ function renderCell(cell: DataTableRenderedCell): VNodeChild {
           <GhostTableCell :colspan="rendered.headers.length" />
         </GhostTableRow>
         <GhostTableRow v-else v-bind="item.rowProps">
-          <GhostTableCell v-for="cell in item.cells" :key="cell.columnId">
+          <GhostTableCell
+            v-for="cell in item.cells"
+            :key="cell.columnId"
+            v-bind="sizing?.cells.get(cell.columnId)"
+          >
             <CellContent :render="() => renderCell(cell)" />
           </GhostTableCell>
         </GhostTableRow>

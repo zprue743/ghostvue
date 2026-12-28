@@ -113,6 +113,22 @@ describe(
       expect(slot('entry')).not.toHaveProperty('enabledBy')
     })
 
+    it('reads a slot that a conditional type turns on', () => {
+      const { derived: optIn, violations } = derive('GhostOptIn')
+      expect(violations).toEqual([])
+      expect(optIn.slots).toEqual([
+        expect.objectContaining({
+          name: 'control',
+          enabledBy: 'listed',
+          receivesBindings: true,
+          description: "Beside each listed column's label.",
+        }),
+      ])
+      expect(optIn.dynamicSlots).toEqual([
+        expect.objectContaining({ source: 'columns[].id' }),
+      ])
+    })
+
     it('describes slots named by consumer data', () => {
       expect(derived.dynamicSlots).toEqual([
         {

@@ -8,6 +8,7 @@ import {
   createPrefixSizeIndex,
   createVirtualSizeCache,
   getAnchorAdjustment,
+  getOffsetForPlace,
   getScrollOffsetForIndex,
   normalizeItemSize,
   normalizeVirtualCount,
@@ -517,6 +518,96 @@ describe('getScrollOffsetForIndex', () => {
     expect(getScrollOffsetForIndex(index, 100, 400, 0)).toBeUndefined()
     expect(getScrollOffsetForIndex(index, -1, 400, 0)).toBeUndefined()
     expect(getScrollOffsetForIndex(index, 1.5, 400, 0)).toBeUndefined()
+  })
+})
+
+describe('getOffsetForPlace', () => {
+  // Heights follow from the key, so an item keeps its own when it moves.
+  const heights: Readonly<Record<string, number>> = {
+    a: 40,
+    b: 60,
+    c: 40,
+    d: 100,
+    e: 40,
+    f: 40,
+    x: 30,
+    y: 70,
+  }
+  const build = (
+    keys: string,
+    changed: Readonly<Record<string, number>> = {},
+  ) =>
+    createPrefixSizeIndex(keys.length, (at) => {
+      const key = keys[at] ?? ''
+      return changed[key] ?? heights[key] ?? 0
+    })
+
+  /** The new offset after the list `from` became `to`. */
+  function move(
+    from: string,
+    bodyOffset: number,
+    to: string,
+    changed?: Readonly<Record<string, number>>,
+    viewportSize = 100,
+  ): number | undefined {
+    return getOffsetForPlace(
+      { keys: from.split(''), index: build(from), bodyOffset, viewportSize },
+      (key) => to.indexOf(key),
+      build(to, changed),
+    )
+  }
+
+  it('keeps an unclipped first item where it is', () => {
+    // c starts at 100, exactly at the top.
+    expect(move('abcdef', 100, 'abcdef')).toBe(100)
+    expect(move('abcdef', 100, 'xyabcdef')).toBe(200)
+    expect(move('abcdef', 100, 'bcdef')).toBe(60)
+    expect(move('abcdef', 100, 'fedcba')).toBe(180)
+  })
+
+  it('keeps the clipped part of a clipped first item', () => {
+    // b starts at 40 and is clipped by 25.
+    expect(move('abcdef', 65, 'abcdef')).toBe(65)
+    expect(move('abcdef', 65, 'xyabcdef')).toBe(165)
+    expect(move('abcdef', 65, 'bcdef')).toBe(25)
+  })
+
+  it('leaves the next visible item in place when the first one is removed', () => {
+    // b is clipped by 25, so c is 35 below the top.
+    expect(move('abcdef', 65, 'acdef')).toBe(40 - 35)
+    expect(move('abcdef', 65, 'xyacdef')).toBe(140 - 35)
+  })
+
+  it('puts the next survivor on top when no visible item is left', () => {
+    // b and c fill the viewport together with a part of d.
+    expect(move('abcdef', 40, 'aef')).toBe(40)
+    expect(move('abcdef', 40, 'aefx')).toBe(40)
+  })
+
+  it('falls back to the last survivor before, and then to nothing', () => {
+    expect(move('abcdef', 240, 'xab')).toBe(70)
+    expect(move('abcdef', 240, 'xy')).toBeUndefined()
+    expect(move('abcdef', 240, '')).toBeUndefined()
+  })
+
+  it('leaves 1px of an item that is now shorter than its clipped part', () => {
+    // d starts at 140 and is clipped by 80.
+    expect(move('abcdef', 220, 'abcdef', { d: 50 })).toBe(140 + 49)
+    expect(move('abcdef', 220, 'abcdef', { d: 90 })).toBe(220)
+  })
+
+  it('does not move what is beside a list that is out of view', () => {
+    // The list starts below the viewport, so its start stays.
+    expect(move('abc', -150, 'xyabc')).toBe(-150)
+    // The list ended 10 above the viewport, so its end stays.
+    expect(move('abc', 150, 'xyabc')).toBe(250)
+    expect(move('abc', 150, '')).toBe(10)
+  })
+
+  it('handles a list that starts inside the viewport', () => {
+    // a is 30 below the top.
+    expect(move('abc', -30, 'xabc')).toBe(0)
+    expect(move('abc', -30, 'bc')).toBe(-70)
   })
 })
 

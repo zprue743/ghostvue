@@ -11,6 +11,7 @@
   },
   "vueBarrel": [
     "export { default as GhostDataTable } from './GhostDataTable.vue'",
+    "export { default as GhostDataTableColumnResizer } from './GhostDataTableColumnResizer.vue'",
     "export { default as GhostDataTablePreset } from './GhostDataTablePreset.vue'",
     "export { default as GhostDataTableTable } from './GhostDataTableTable.vue'",
     "export { default as GhostDataTableViewport } from './GhostDataTableViewport.vue'",
@@ -22,13 +23,15 @@
     "export { defineDataTableColumns } from './define-data-table-columns'",
     "export type {\n  DataTableAccessorFnColumn,\n  DataTableAccessorFnColumnDef,\n  DataTableAccessorKeyColumn,\n  DataTableAccessorKeyColumnDef,\n  DataTableColumnHelper,\n  DataTableTypedCellContext,\n} from './define-data-table-columns'",
     "export type {\n  DataTableCellContext,\n  DataTableColumnDef,\n  DataTableColumnFilter,\n  DataTableColumnSort,\n  DataTableControlLabelOptions,\n  DataTableDetailRowProps,\n  DataTableExpandButtonOptions,\n  DataTableExpandButtonProps,\n  DataTableFooterRowProps,\n  DataTableGetRowId,\n  DataTableHeader,\n  DataTableHeaderCellProps,\n  DataTableHeaderRowProps,\n  DataTableHeaderSelectionState,\n  DataTableIdSelection,\n  DataTableInteractionState,\n  DataTablePaginationState,\n  DataTableQuerySelection,\n  DataTableQueryState,\n  DataTableRow,\n  DataTableRowId,\n  DataTableRowProps,\n  DataTableSelectAllMatchingOptions,\n  DataTableSelection,\n  DataTableSelectionAnnouncementContext,\n  DataTableSelectionCheckboxProps,\n  DataTableSelectionCountKind,\n  DataTableSelectionQuery,\n  DataTableSlotRow,\n  DataTableSortAnnouncementEntry,\n  DataTableSortButtonOptions,\n  DataTableSortButtonProps,\n  DataTableSortDescriptionContext,\n  DataTableSortDirection,\n  DataTableSpacerKey,\n  DataTableSpacerKeys,\n  DataTableStateChangePayload,\n  DataTableTableRootProps,\n  DataTableToggleRowOptions,\n  DataTableVirtualItem,\n  DataTableVirtualRange,\n  DataTableVirtualRowItem,\n  DataTableVirtualSpacerItem,\n  DataTableVirtualSpacerProps,\n  GhostDataTableEmits,\n  GhostDataTableExposed,\n  GhostDataTableProps,\n  GhostDataTableSlotProps,\n  UseGhostDataTableBaseOptions,\n  UseGhostDataTableLocalPaginationOptions,\n  UseGhostDataTableManualPaginationOptions,\n  UseGhostDataTableOptions,\n  UseGhostDataTableReturn,\n  UseGhostDataTableServerRequestReturn,\n} from './ghost-data-table'",
+    "export type {\n  GhostDataTableColumnResizeEndEvent,\n  GhostDataTableColumnResizerEmits,\n  GhostDataTableColumnResizerExposed,\n  GhostDataTableColumnResizerProps,\n} from './ghost-data-table-column-resizer'",
     "export type {\n  DataTableColumnLayout,\n  DataTableColumnLayoutColumn,\n  DataTableColumnLayoutItem,\n  UseGhostDataTableColumnLayoutOptions,\n  UseGhostDataTableColumnLayoutReturn,\n} from './use-ghost-data-table-column-layout'",
-    "export type {\n  DataTableColumnRow,\n  DataTableColumnValue,\n  DataTableTableColumnRef,\n  GhostDataTableTableCellSlotProps,\n  GhostDataTableTableProps,\n  GhostDataTableTableSlots,\n} from './ghost-data-table-table'",
+    "export type {\n  DataTableColumnRow,\n  DataTableColumnValue,\n  DataTableTableColumnRef,\n  GhostDataTableHeaderControlSlotProps,\n  GhostDataTableTableCellSlotProps,\n  GhostDataTableTableProps,\n  GhostDataTableTableSlots,\n} from './ghost-data-table-table'",
     "export type {\n  GhostDataTablePresetBulkActionsSlotProps,\n  GhostDataTablePresetDetailSlotProps,\n  GhostDataTablePresetExpandIndicatorSlotProps,\n  GhostDataTablePresetExposed,\n  GhostDataTablePresetFooterSlotProps,\n  GhostDataTablePresetLayoutSlotName,\n  GhostDataTablePresetMessages,\n  GhostDataTablePresetProps,\n  GhostDataTablePresetSearchSlotProps,\n  GhostDataTablePresetSlots,\n  GhostDataTablePresetVirtualization,\n} from './ghost-data-table-preset'",
     "export type {\n  DataTableDetailRowVirtualProps,\n  DataTableFocusCatcherProps,\n  DataTableRowCountProps,\n  DataTableRowHeightMode,\n  DataTableRowVirtualProps,\n  DataTableScrollAlign,\n  DataTableScrollToOffsetOptions,\n  DataTableScrollToRowOptions,\n  DataTableViewportElementProps,\n  GhostDataTableViewportExposed,\n  GhostDataTableViewportProps,\n  GhostDataTableViewportSlotProps,\n  GhostDataTableViewportSlots,\n  UseGhostDataTableVirtualizerOptions,\n  UseGhostDataTableVirtualizerReturn,\n} from './ghost-data-table-viewport'"
   ],
   "themesBarrel": [
     "export {\n  GhostDataTable,\n  type GhostDataTableSize,\n  type GhostDataTableThemedExposed,\n  type GhostDataTableThemedProps,\n  type GhostDataTableVariant,\n} from './ghost-data-table'",
+    "export { GhostDataTableColumnResizer } from './ghost-data-table-column-resizer'",
     "export { GhostDataTablePreset } from './ghost-data-table-preset'",
     "export { GhostDataTableTable } from './ghost-data-table-table'",
     "export {\n  getDataTableHeaderCellProps,\n  getDataTableHeaderSelectionCheckboxProps,\n  getDataTableRowExpandButtonProps,\n  getDataTableRowSelectionCheckboxProps,\n  getDataTableSortButtonProps,\n} from '@ghostvue/vue'",
@@ -37,8 +40,9 @@
     "export { defineDataTableColumns } from '@ghostvue/vue'",
     "export type {\n  DataTableAccessorFnColumn,\n  DataTableAccessorFnColumnDef,\n  DataTableAccessorKeyColumn,\n  DataTableAccessorKeyColumnDef,\n  DataTableColumnHelper,\n  DataTableTypedCellContext,\n} from '@ghostvue/vue'",
     "export type {\n  DataTableCellContext,\n  DataTableColumnDef,\n  DataTableColumnFilter,\n  DataTableColumnSort,\n  DataTableControlLabelOptions,\n  DataTableDetailRowProps,\n  DataTableExpandButtonOptions,\n  DataTableExpandButtonProps,\n  DataTableGetRowId,\n  DataTableHeader,\n  DataTableHeaderCellProps,\n  DataTableHeaderSelectionState,\n  DataTableIdSelection,\n  DataTableInteractionState,\n  DataTablePaginationState,\n  DataTableQuerySelection,\n  DataTableQueryState,\n  DataTableRow,\n  DataTableRowId,\n  DataTableRowProps,\n  DataTableSelectAllMatchingOptions,\n  DataTableSelection,\n  DataTableSelectionAnnouncementContext,\n  DataTableSelectionCheckboxProps,\n  DataTableSelectionCountKind,\n  DataTableSelectionQuery,\n  DataTableSlotRow,\n  DataTableSortAnnouncementEntry,\n  DataTableSortButtonOptions,\n  DataTableSortButtonProps,\n  DataTableSortDescriptionContext,\n  DataTableSortDirection,\n  DataTableStateChangePayload,\n  DataTableTableRootProps,\n  DataTableToggleRowOptions,\n  GhostDataTableEmits,\n  GhostDataTableExposed,\n  GhostDataTableProps,\n  GhostDataTableSlotProps,\n  UseGhostDataTableBaseOptions,\n  UseGhostDataTableLocalPaginationOptions,\n  UseGhostDataTableManualPaginationOptions,\n  UseGhostDataTableOptions,\n  UseGhostDataTableReturn,\n  UseGhostDataTableServerRequestReturn,\n} from '@ghostvue/vue'",
+    "export type {\n  GhostDataTableColumnResizeEndEvent,\n  GhostDataTableColumnResizerEmits,\n  GhostDataTableColumnResizerExposed,\n  GhostDataTableColumnResizerProps,\n} from '@ghostvue/vue'",
     "export type {\n  DataTableColumnLayout,\n  DataTableColumnLayoutColumn,\n  DataTableColumnLayoutItem,\n  UseGhostDataTableColumnLayoutOptions,\n  UseGhostDataTableColumnLayoutReturn,\n} from '@ghostvue/vue'",
-    "export type {\n  DataTableColumnRow,\n  DataTableColumnValue,\n  DataTableTableColumnRef,\n  GhostDataTableTableCellSlotProps,\n  GhostDataTableTableProps,\n  GhostDataTableTableSlots,\n} from '@ghostvue/vue'",
+    "export type {\n  DataTableColumnRow,\n  DataTableColumnValue,\n  DataTableTableColumnRef,\n  GhostDataTableHeaderControlSlotProps,\n  GhostDataTableTableCellSlotProps,\n  GhostDataTableTableProps,\n  GhostDataTableTableSlots,\n} from '@ghostvue/vue'",
     "export type {\n  GhostDataTablePresetBulkActionsSlotProps,\n  GhostDataTablePresetDetailSlotProps,\n  GhostDataTablePresetExpandIndicatorSlotProps,\n  GhostDataTablePresetExposed,\n  GhostDataTablePresetFooterSlotProps,\n  GhostDataTablePresetLayoutSlotName,\n  GhostDataTablePresetMessages,\n  GhostDataTablePresetProps,\n  GhostDataTablePresetSearchSlotProps,\n  GhostDataTablePresetSlots,\n  GhostDataTablePresetVirtualization,\n} from '@ghostvue/vue'",
     "export { GhostDataTableViewport, dataTableSpacerKeys } from '@ghostvue/vue'",
     "export type {\n  DataTableRowHeightMode,\n  DataTableScrollAlign,\n  DataTableScrollToOffsetOptions,\n  DataTableScrollToRowOptions,\n  DataTableSpacerKey,\n  DataTableSpacerKeys,\n  DataTableVirtualItem,\n  DataTableVirtualRange,\n  DataTableVirtualRowItem,\n  DataTableVirtualSpacerItem,\n  GhostDataTableViewportExposed,\n  GhostDataTableViewportProps,\n  GhostDataTableViewportSlotProps,\n  GhostDataTableViewportSlots,\n} from '@ghostvue/vue'"
@@ -84,6 +88,12 @@
       "layer": "themed"
     },
     {
+      "id": "data-table/header-date-range",
+      "title": "Filter from a column header",
+      "description": "A themed preset with a filter button in the Issued column header: headerControls opts the column in, the button opens a popover with start and end dates, and Apply commits them through setColumnFilter. The button's name says which range is applied, and filtering never changes the sort.",
+      "layer": "themed"
+    },
+    {
       "id": "data-table/empty-clear-filters",
       "title": "Clear filters from the empty state",
       "description": "A themed preset that opts into the emptyDescription and emptyActions layout slots: when the search and a Past due only filter match nothing, the empty row explains which filters are active and offers Clear filters, which restores every row and moves focus to the search field.",
@@ -104,7 +114,7 @@
     {
       "id": "data-table/column-chooser",
       "title": "Choose and reorder columns",
-      "description": "A themed preset with a Columns popover in the toolbarEnd slot: checkboxes hide columns and buttons move them, all by keyboard. useGhostDataTableColumnLayout holds the layout, the browser stores it, and a sorted column stays visible.",
+      "description": "A themed preset with a Columns popover in the toolbarEnd slot: checkboxes hide columns, and buttons move, resize and pin them, all by keyboard. The Customer header also has a handle to drag. useGhostDataTableColumnLayout holds the layout, the browser stores it, and a sorted column stays visible.",
       "layer": "themed"
     },
     {

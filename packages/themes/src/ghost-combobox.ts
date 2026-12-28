@@ -23,6 +23,7 @@ interface ThemedComboboxProps<Multiple extends boolean = false> {
   // The explicit boolean lets a bare `multiple` attribute select
   // `Multiple = true`, as on the headless root.
   multiple?: Multiple & boolean
+  /** @deprecated No effect. Use `GhostComboboxVirtualOptions`. */
   virtualized?: boolean
   search?: string | undefined
   defaultSearch?: string
