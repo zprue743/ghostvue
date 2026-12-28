@@ -110,7 +110,7 @@ function onEditRequest({ taskId, proposed }: GanttEditRequest): void {
     <div class="plan">
       <label class="plan__toggle">
         <GhostCheckbox v-model="showsDependencies" />
-        Show dependencies
+        Show the Dependencies column
       </label>
       <GhostGantt
         class="plan__chart"

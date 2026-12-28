@@ -169,7 +169,9 @@ test.describe('Gantt columns @component:GhostGantt', () => {
     await expect(build).toHaveAccessibleDescription(/After Design finishes/)
     await expectNoAxeViolations(page)
 
-    await preview.getByRole('checkbox', { name: 'Show dependencies' }).click()
+    await preview
+      .getByRole('checkbox', { name: 'Show the Dependencies column' })
+      .click()
     await expect(dependencies).not.toHaveCSS('width', '1px')
     await expect(dependencies).toContainText('After Design finishes')
     await expect(build).toHaveAccessibleDescription(/After Design finishes/)
