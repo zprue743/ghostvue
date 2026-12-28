@@ -729,18 +729,23 @@ export function useBoardController<TCard extends BoardCard>(
    * trigger only when it was in the cleared field.
    */
   function applyDraftRules(
-    state: BoardDialogState,
+    draft: BoardDialogState,
     idx: BoardIndex<TCard>,
   ): void {
-    const lane = findLane(idx, state.laneId)
-    if (state.laneId !== undefined && !idx.lanes) {
-      // The app turned lanes off: the field is gone, so nothing to choose again.
-      applyDraftRules(
-        { ...state, laneId: undefined, laneError: undefined },
-        idx,
-      )
-      return
+    let state = draft
+    const hasLane = state.laneId !== undefined || state.laneError !== undefined
+    if (hasLane !== (idx.lanes !== undefined)) {
+      // The app turned lanes on or off, which adds or removes the field. Nobody
+      // has to choose again: the card's own lane is the start, as on opening.
+      state = {
+        ...state,
+        laneId: idx.lanes && state.seen.lane?.id,
+        laneError: undefined,
+      }
+      dialog.value = state
+      if (focusIsIn('lane')) focusField('column')
     }
+    const lane = findLane(idx, state.laneId)
     // One update can remove the lane and the column, so both are checked.
     let next = state
     let focus: BoardField | undefined

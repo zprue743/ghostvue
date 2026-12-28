@@ -441,6 +441,65 @@ describe('GhostBoard lanes', () => {
     )
   })
 
+  it('keeps the choice without its lane when the app turns lanes off', async () => {
+    const { props, requestMove } = mountBoard()
+    await open('login')
+    await choose('lane', 'Team B')
+    await choose('column', 'Done')
+    trigger('lane')?.focus()
+    props['lanes'] = undefined
+    await settle()
+    expect(field('lane')).toBeNull()
+    expect(document.activeElement).toBe(trigger('column'))
+    expect([chosen('column'), chosen('position')]).toEqual([
+      'Done',
+      'End of column',
+    ])
+    await submit()
+    expect(requestMove.mock.calls).toStrictEqual([
+      [
+        {
+          cardId: 'login',
+          fromColumnId: 'todo',
+          toColumnId: 'done',
+          placement: { kind: 'end' },
+        },
+      ],
+    ])
+  })
+
+  it('needs no lane after lanes are turned off with the field cleared', async () => {
+    const { props, requestMove } = mountBoard()
+    await open('login')
+    await choose('lane', 'Team B')
+    props['lanes'] = [TEAM_A]
+    await settle()
+    props['lanes'] = undefined
+    await settle()
+    await choose('position', 'End of column')
+    await submit()
+    expect(requestMove).toHaveBeenCalledTimes(1)
+  })
+
+  it('starts with the lane of the card when the app turns lanes on', async () => {
+    const { props, requestMove } = mountBoard({ lanes: undefined })
+    await open('login')
+    await choose('column', 'Done')
+    props['lanes'] = LANES
+    await settle()
+    expect([chosen('lane'), chosen('column'), chosen('position')]).toEqual([
+      'Team A',
+      'Done',
+      'End of column',
+    ])
+    await submit()
+    expect(requestMove.mock.calls[0]?.[0]).toMatchObject({
+      fromLaneId: 'a',
+      toLaneId: 'a',
+      toColumnId: 'done',
+    })
+  })
+
   it('clears a position whose card changes lane, and names the lane it left', async () => {
     const { props } = mountBoard()
     await open('login')

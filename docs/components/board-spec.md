@@ -2453,6 +2453,8 @@ The contract above left these open. Each one follows from it:
 - Each lane has `data-lane-id`, as a column has `data-column-id`. The Lane field and its list are `lane-field` in
   `data-board-part` and `lane` in `data-board-list`.
 - If the chosen lane and column leave in one update, both fields are cleared and both say so.
+- If the application turns lanes off while the dialog is open, the Lane field goes away and the other choices stay. If it
+  turns them on, the field starts with the card's own lane.
 - `GHOST087` is the warning for `lanes` without `cardLane`. `GHOST088` is the one for a card without a known lane, once for
   each missing lane. Two lanes with one ID give `GHOST052`, as columns do, and the first one is shown.
 - `@ghostvue/core/board` checks moves with lanes on a server: `indexBoard` takes the lanes and `cardLane`,
