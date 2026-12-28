@@ -127,21 +127,31 @@ function chooseSide(event: PointerEvent): void {
 /*
  * Writes the lines of a selection that spans more than one. Content below a line
  * would otherwise get in between: Chromium also copies the line breaks of a
- * comment on the other side. A selection inside one line or one comment, and one
- * made without a press, such as "select all", stay the browser's.
+ * comment on the other side. A selection inside one line or one comment, one made
+ * without a press, such as "select all", and one with text from around the table
+ * stay the browser's.
  */
 function copySide(event: ClipboardEvent): void {
   const selection = getSelection()
-  if (!selection?.rangeCount || !hasSides.value) return
+  if (!selection?.rangeCount || !hasSides.value || !table.value) return
   // Firefox has a range for each selectable part, in order.
   const { startContainer, startOffset } = selection.getRangeAt(0)
   const { endContainer, endOffset } = selection.getRangeAt(
     selection.rangeCount - 1,
   )
+  // Its text counts, not where it ends: a drag past the last line can end at the
+  // start of what follows. A range set to end before it starts is empty.
+  const around = document.createRange()
+  around.setStart(startContainer, startOffset)
+  around.setEndBefore(table.value)
+  const above = around.toString()
+  around.setEnd(endContainer, endOffset)
+  around.setStartAfter(table.value)
+  if ((above + around.toString()).trim()) return
   const lines = [
-    ...(table.value?.querySelectorAll(
+    ...table.value.querySelectorAll(
       `[data-side='${String(pressedSide.value)}'] > [data-part='text']`,
-    ) ?? []),
+    ),
   ].filter((line) => selection.containsNode(line, true))
   if (lines.length < 2) return
   const texts = lines.map((line) => {

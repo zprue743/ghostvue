@@ -682,6 +682,63 @@ test.describe('GhostDiffSideBySide @component:GhostDiffSideBySide', () => {
     }
   })
 
+  test('a selection that goes on beside the diff keeps the text there, and one that ends in the gap below does not @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const goesOn of [true, false]) {
+      const { parent, diff } = await openSides(page, playgroundUrl)
+      await parent.evaluate((element) => {
+        const next = document.createElement('p')
+        next.textContent = 'Text after the diff'
+        next.style.marginBlock = '40px'
+        element.after(next)
+      })
+      const next = page.getByText('Text after the diff')
+      const first = diff
+        .locator('[data-side="after"] > [data-part="text"]')
+        .filter({ hasText: 'timeout: 30' })
+      await next.scrollIntoViewIfNeeded()
+      const from = await first.boundingBox()
+      const table = await diff.locator('table').boundingBox()
+      const to = await next.boundingBox()
+      if (!from || !table || !to) throw new Error('The page is not laid out')
+      await page.mouse.move(from.x + 1, from.y + 5)
+      await page.mouse.down()
+      await page.mouse.move(
+        table.x + table.width - 6,
+        goesOn ? to.y + to.height - 3 : table.y + table.height + 12,
+        { steps: 40 },
+      )
+      await page.mouse.up()
+      const copied = await pasted(page)
+      const note = `note: ${'long '.repeat(60)}`
+      if (goesOn) {
+        for (const line of ['timeout: 30', 'retries: 3', note.trim()]) {
+          expect(copied.map((each) => each.trim())).toContain(line)
+        }
+        expect(copied.join('\n')).toContain('Text after')
+      } else {
+        expect(copied).toEqual(['timeout: 30', 'retries: 3', note])
+      }
+    }
+  })
+
+  test('selecting the whole page after a press in the diff copies the text around it @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { diff } = await openSides(page, playgroundUrl)
+    await diff
+      .locator('[data-side="after"] > [data-part="text"]')
+      .first()
+      .click()
+    await page.keyboard.press('ControlOrMeta+A')
+    const copied = (await pasted(page)).join('\n')
+    expect(copied).toContain('Old and new text beside each other')
+    expect(copied).toContain('retries: 3')
+  })
+
   test('a part of one line, and of a comment, copies as selected @cross-browser', async ({
     page,
     playgroundUrl,

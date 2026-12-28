@@ -906,7 +906,8 @@ and without numbers, signs or the other text. The side stays chosen until a pres
 one. Before any press, "select all" takes both sides, row by row. A selection of more than one line
 is written to the clipboard as text by the component, because Chromium also copies the line breaks of
 a comment on the other side. Content below a line is therefore not in it, on either side. A selection
-inside one line or one comment copies as usual.
+inside one line or one comment, or one that also holds text from above or below the table, copies as
+usual, so nothing in it is lost.
 
 **Slots.**
 
@@ -958,7 +959,7 @@ engines. Its manual screen reader checks are not done.
 **Cost.** `GhostDiff` stays at 5.07 kB compressed. The prototype was 6.25 kB **including**
 `GhostDiff`, which it needs for one column, so an app adds about 1.2 kB. The estimate for the finished
 component is up to 1.6 kB, because the prototype left out messages and the note. Measured on the
-finished component: 1.59 kB beside `GhostDiff`, or 5.34 kB on its own, as it draws the one column
+finished component: 1.64 kB beside `GhostDiff`, or 5.40 kB on its own, as it draws the one column
 itself. The header then stays in place when the layout changes. The styles are estimated at 0.3 kB in the diff recipe,
 which every app with `default.css` loads.
 
