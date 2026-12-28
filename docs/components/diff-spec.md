@@ -854,7 +854,7 @@ as `before` and `after` do.
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
 > [PR #1319](https://github.com/zprue743/ghostvue/pull/1319). Design approval only. Implemented in
-> [PR #SBSNUM](https://github.com/zprue743/ghostvue/pull/SBSNUM).
+> [PR #1343](https://github.com/zprue743/ghostvue/pull/1343).
 
 ### Problem
 
