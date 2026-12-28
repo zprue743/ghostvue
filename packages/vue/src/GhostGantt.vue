@@ -34,6 +34,7 @@ import type {
 } from './ghost-date-picker'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
+  GESTURE_STYLE,
   useGanttController,
   type GanttEditorField,
 } from './use-gantt-controller'
@@ -76,6 +77,7 @@ const props = withDefaults(
   >(),
   {
     dependencies: () => [],
+    startDependency: undefined,
     columns: () => ['dependencies'],
     expanded: undefined,
     defaultExpanded: 'all',
@@ -130,6 +132,7 @@ const gantt = useGanttController({
   onEditRequest: (request) => {
     emit('editRequest', request)
   },
+  startDependency: () => props.startDependency,
   onUpdateExpanded: (expanded) => {
     emit('update:expanded', expanded)
   },
@@ -248,7 +251,7 @@ const descriptionIds = (id: GanttTaskId) =>
 
 /* The chart's own `data-*` names, on any part, which `taskAttrs` cannot set. */
 const PROTECTED_DATA =
-  /^data-(?:(?:ghost|gantt)-|(?:part|time-scale|kind|level|expanded|selected|editable|state|invalid|clipped-start|clipped-finish|dangling|column-id)$)/
+  /^data-(?:(?:ghost|gantt)-|(?:part|time-scale|kind|level|expanded|selected|editable|state|invalid|clipped-start|clipped-finish|dangling|column-id|link-target)$)/
 
 /*
  * `taskAttrs` for a task's row. It gets the task as supplied, so a drag
@@ -611,6 +614,7 @@ defineExpose<GanttExposed>({
           :data-selected="flag(gantt.isSelected(entry.id))"
           :data-editable="flag(entry.task.editable)"
           :data-invalid="flag(gantt.getError(entry.id) !== undefined)"
+          :data-link-target="gantt.getLinkTarget(entry.id)"
           @keydown="gantt.onRowKeydown(entry, $event)"
           @focus="gantt.onRowFocus(entry.id, $event)"
         >
@@ -812,6 +816,25 @@ defineExpose<GanttExposed>({
               >
                 <slot name="bar" v-bind="gantt.getSlotProps(entry)" />
               </span>
+              <!-- Beside the bar, not in it: a press here never moves the task. -->
+              <template v-if="bar">
+                <span
+                  v-for="edge in gantt.getLinkEdges(entry.task, bar)"
+                  :key="edge"
+                  :data-part="`link-${edge}`"
+                  :data-kind="bar.kind"
+                  :style="[
+                    position(
+                      bar.offset,
+                      bar.kind === 'span' ? bar.days : undefined,
+                    ),
+                    GESTURE_STYLE,
+                  ]"
+                  @pointerdown="gantt.onLinkPointerDown(entry.id, edge, $event)"
+                  @touchmove="gantt.onGestureTouchMove"
+                  @contextmenu="gantt.onGestureContextMenu"
+                />
+              </template>
             </template>
           </div>
         </div>
@@ -858,6 +881,15 @@ defineExpose<GanttExposed>({
             '--ghost-gantt-from-row': String(connector.fromRow),
             '--ghost-gantt-to-day': String(connector.toDay),
             '--ghost-gantt-to-row': String(connector.toRow),
+          }"
+        />
+        <span
+          v-if="gantt.linkStart.value"
+          :ref="gantt.linkRef"
+          data-part="link-preview"
+          :style="{
+            '--ghost-gantt-from-day': String(gantt.linkStart.value.day),
+            '--ghost-gantt-from-row': String(gantt.linkStart.value.row),
           }"
         />
       </div>

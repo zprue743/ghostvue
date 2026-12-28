@@ -107,6 +107,13 @@
       "deprecated": false
     },
     {
+      "name": "startDependency",
+      "type": "((link: GanttDependencyDraft) => void)",
+      "required": false,
+      "description": "Turns on handles beside each bar and milestone, from which people draw a\nlink to another task. Called once for each link drawn; the chart keeps\nnone, so add it to `dependencies`. The pressed task is always the\npredecessor. Also offer a form that adds a link, for people who cannot drag.",
+      "deprecated": false
+    },
+    {
       "name": "taskAttrs",
       "type": "((task: GanttTask) => GanttTaskAttrs | undefined)",
       "required": false,
@@ -410,6 +417,18 @@
         "description": "Resize target for an editable span's finish, inside its bar. Absent on milestones, read-only tasks, and a finish clipped by range. Give it at least a 24×24 CSS pixel target."
       },
       {
+        "name": "link-start",
+        "description": "With startDependency: the handle in the timeline cell from which a link from the task's start is drawn. Positioned like the bar or milestone it belongs to, with the same data-kind. Place it beside that bar, clear of the edge targets, at 24×24 CSS pixels or more. Absent on a start that range cuts off."
+      },
+      {
+        "name": "link-finish",
+        "description": "With startDependency: the same handle for a link from the task's finish. Absent on a finish that range cuts off."
+      },
+      {
+        "name": "link-preview",
+        "description": "The line from the pressed handle to the pointer while a link is drawn, positioned like a connector. Its to-day and to-row are fractions that follow the pointer."
+      },
+      {
         "name": "connector",
         "description": "A connector between the linked edges of two visible, scheduled tasks, positioned by its from/to day and row custom properties."
       },
@@ -507,11 +526,11 @@
       },
       {
         "name": "--ghost-gantt-offset",
-        "description": "Set on bars, milestones, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start."
+        "description": "Set on bars, milestones, link handles, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start."
       },
       {
         "name": "--ghost-gantt-days",
-        "description": "Set on bars, baselines, non-working runs and header labels: visible day columns."
+        "description": "Set on bars, their link handles, baselines, non-working runs and header labels: visible day columns."
       },
       {
         "name": "--ghost-gantt-progress",
@@ -523,19 +542,19 @@
       },
       {
         "name": "--ghost-gantt-from-day",
-        "description": "Set on connectors: the predecessor's linked edge (or marker centre) in day columns."
+        "description": "Set on connectors and link-preview: the predecessor's linked edge (or marker centre) in day columns."
       },
       {
         "name": "--ghost-gantt-from-row",
-        "description": "Set on connectors: the predecessor's visible row index."
+        "description": "Set on connectors and link-preview: the predecessor's visible row index."
       },
       {
         "name": "--ghost-gantt-to-day",
-        "description": "Set on connectors: the successor's linked edge (or marker centre) in day columns."
+        "description": "Set on connectors: the successor's linked edge (or marker centre) in day columns. On link-preview: the pointer, as a fraction."
       },
       {
         "name": "--ghost-gantt-to-row",
-        "description": "Set on connectors: the successor's visible row index."
+        "description": "Set on connectors: the successor's visible row index. On link-preview: the pointer, as a fraction, where a whole number is the middle of a row."
       }
     ],
     "attributes": [
@@ -616,6 +635,14 @@
         "name": "data-column-id",
         "values": [],
         "description": "On a cell and column header of an application column: the column's id."
+      },
+      {
+        "name": "data-link-target",
+        "values": [
+          "start",
+          "finish"
+        ],
+        "description": "On the row under the pointer while a link is drawn: the end of its task that the link would join."
       },
       {
         "name": "data-gantt-layer",
@@ -829,6 +856,7 @@
     "gantt/undo",
     "gantt/time-scale",
     "gantt/dependency-types",
+    "gantt/draw-links",
     "gantt/working-days",
     "gantt/cascade-preview",
     "gantt/critical-path",

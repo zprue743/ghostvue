@@ -59,6 +59,8 @@
      * touch minimum under pointer: coarse).
      */
     --_ghost-gantt-edge-reach: 2.25rem;
+    /* The same for a link handle, which is 1.5rem wide beyond the edge. */
+    --_ghost-gantt-link-reach: 3.75rem;
     --_ghost-gantt-task: var(--ghost-gantt-task-width, 10rem);
     --_ghost-gantt-column: var(--ghost-gantt-column-width, 8rem);
     --_ghost-gantt-line: var(--ghost-border-hairline-width) solid
@@ -89,6 +91,7 @@
     @media (pointer: coarse) {
       --_ghost-gantt-edge: var(--ghost-control-touch-min);
       --_ghost-gantt-edge-reach: 4.125rem;
+      --_ghost-gantt-link-reach: 5.625rem;
     }
 
     /* The named treegrid is the one scroll surface for list and timeline. */
@@ -385,6 +388,13 @@
 
     &
       > :where([data-part='treegrid'])
+      > :where([data-part='row'])
+      > :where([data-part='timeline']:has(> [data-part^='link-'])) {
+      overflow-clip-margin: var(--_ghost-gantt-link-reach);
+    }
+
+    &
+      > :where([data-part='treegrid'])
       > :where([data-part='header'])
       > :where([data-part='timeline']) {
       background-image: none;
@@ -434,7 +444,7 @@
 
     &
       > :where([data-part='treegrid'])
-      > :where([data-part='row']:hover)
+      > :where([data-part='row']:hover, [data-part='row'][data-link-target])
       > :where(*) {
       background-color: var(--ghost-surface-subtle-bg);
     }
@@ -737,6 +747,98 @@
       position: absolute;
     }
 
+    /*
+     * Link handles, beside the bar and past its edge targets, also where those
+     * move outward. `--_ghost-gantt-link` is from the middle of the bar to a
+     * handle.
+     */
+    & :where([data-part='timeline'] > [data-part^='link-']) {
+      --_ghost-gantt-half: calc(
+        var(--ghost-gantt-days, 1) * var(--_ghost-gantt-day) / 2
+      );
+      --_ghost-gantt-link: max(
+        var(--_ghost-gantt-half) + var(--_ghost-gantt-edge) / 2,
+        1.5 * var(--_ghost-gantt-edge)
+      );
+
+      block-size: 1.5rem;
+      cursor: crosshair;
+      inline-size: 1.5rem;
+      inset-block-start: calc(50% - 0.75rem);
+      inset-inline-start: calc(
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-day) +
+          var(--_ghost-gantt-half) + var(--_ghost-gantt-link)
+      );
+      opacity: 0;
+      position: absolute;
+      z-index: 1;
+    }
+
+    /* No edge targets at these scales. */
+    &:where([data-time-scale='month'], [data-time-scale='quarter'])
+      :where([data-part='timeline'] > [data-part^='link-']) {
+      --_ghost-gantt-link: max(var(--_ghost-gantt-half), 0.25rem);
+    }
+
+    & :where([data-part^='link-'][data-kind='milestone']) {
+      --_ghost-gantt-link: calc(
+        max(var(--_ghost-gantt-bar), var(--_ghost-gantt-edge)) / 2
+      );
+    }
+
+    /* A milestone's text makes room for the handle beside its marker. */
+    @media not print {
+      & :where([data-part='milestone']:has(+ [data-part='link-start'])) {
+        padding-inline-start: calc(
+          max(var(--_ghost-gantt-bar), var(--_ghost-gantt-edge)) + 1.5rem +
+            var(--ghost-space-gap-xs)
+        );
+      }
+    }
+
+    & :where([data-part='timeline'] > [data-part='link-start']) {
+      inset-inline-start: calc(
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-day) +
+          var(--_ghost-gantt-half) - var(--_ghost-gantt-link) - 1.5rem
+      );
+    }
+
+    & :where([data-part='timeline'] > [data-part^='link-'])::before {
+      background-color: var(--ghost-surface-bg);
+      border: var(--ghost-focus-ring-width) solid var(--ghost-border-strong);
+      border-radius: var(--ghost-radius-pill);
+      content: '';
+      inset: 0.375rem;
+      position: absolute;
+    }
+
+    &
+      :where(
+        [data-part='row']:hover [data-part^='link-'],
+        [data-part='row']:focus [data-part^='link-'],
+        [data-link-target='start'] [data-part='link-start'],
+        [data-link-target='finish'] [data-part='link-finish']
+      ) {
+      opacity: 1;
+    }
+
+    /* The handle under the pointer, and the end that a drawn link would join. */
+    &
+      :where(
+        [data-part^='link-']:hover,
+        [data-link-target='start'] [data-part='link-start'],
+        [data-link-target='finish'] [data-part='link-finish']
+      )::before {
+      background-color: var(--ghost-action-primary-bg);
+      border-color: var(--ghost-action-primary-bg);
+    }
+
+    @media (pointer: coarse) {
+      & :where([data-part='timeline'] > [data-part^='link-']) {
+        opacity: 1;
+      }
+    }
+
     /* The bar or marker being dragged, drawn at its preview dates. */
     &
       :where(
@@ -844,13 +946,15 @@
      * edge, so the arrow tip lands outside the outline an invalid or
      * previewing bar draws there (bars paint over connectors).
      */
-    & > :where([data-part='treegrid']) :where([data-part='connector']) {
+    &
+      > :where([data-part='treegrid'])
+      :where([data-part='connector'], [data-part='link-preview']) {
       --_ghost-gantt-ring: calc(
         var(--ghost-focus-ring-offset) + var(--ghost-focus-ring-width)
       );
       --_ghost-gantt-up: clamp(
         0,
-        var(--ghost-gantt-from-row) - var(--ghost-gantt-to-row),
+        (var(--ghost-gantt-from-row) - var(--ghost-gantt-to-row)) * 1000,
         1
       );
       --_ghost-gantt-in: var(--ghost-space-inset-2xs);
@@ -928,12 +1032,24 @@
       --_ghost-gantt-tie: 0.25;
     }
 
+    /* A link being drawn: the same elbow, to where the pointer is. */
+    & > :where([data-part='treegrid']) :where([data-part='link-preview']) {
+      --_ghost-gantt-in: 0px;
+      --_ghost-gantt-ring: calc(var(--_ghost-gantt-bar) / -2);
+
+      border-style: dashed;
+      color: var(--ghost-text-default);
+      z-index: 1;
+    }
+
     /*
      * The arrow sits on the vertical run (the inline-end border, or the
      * inline-start one for a backward link) and points toward the bar. Its
      * tip ends exactly at the run's end, outside the successor's outline.
      */
-    & > :where([data-part='treegrid']) :where([data-part='connector'])::after {
+    &
+      > :where([data-part='treegrid'])
+      :where([data-part='connector'], [data-part='link-preview'])::after {
       block-size: 0;
       border-block-start: 0.3125rem solid currentColor;
       border-inline: 0.25rem solid transparent;
@@ -1019,6 +1135,16 @@
 
       & :where([data-part='timeline'] > [data-state='previewing']) {
         outline-color: Highlight;
+      }
+
+      &
+        :where(
+          [data-part^='link-']:hover,
+          [data-link-target='start'] [data-part='link-start'],
+          [data-link-target='finish'] [data-part='link-finish']
+        )::before {
+        background-color: Highlight;
+        border-color: Highlight;
       }
 
       &
@@ -1171,7 +1297,8 @@
         :where(
           [data-part='dates'] > [data-part='edit-button'],
           [data-part='bar'] > [data-part='start-edge'],
-          [data-part='bar'] > [data-part='finish-edge']
+          [data-part='bar'] > [data-part='finish-edge'],
+          [data-part='timeline'] > [data-part^='link-']
         ) {
         display: none;
       }

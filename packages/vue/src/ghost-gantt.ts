@@ -1,5 +1,6 @@
 import type {
   GanttDependency,
+  GanttDependencyType,
   GanttEditRequest,
   GanttRange,
   GanttSchedule,
@@ -173,6 +174,14 @@ export interface GanttTaskSlotProps {
   readonly error: string | undefined
 }
 
+/** A link that was drawn. The application gives it an ID. */
+export interface GanttDependencyDraft {
+  /** The task whose handle was pressed. */
+  readonly predecessorId: GanttTaskId
+  readonly successorId: GanttTaskId
+  readonly type: GanttDependencyType
+}
+
 /** A column that the application fills, such as Owner. */
 export interface GanttColumn {
   /** Unique, and not `dependencies`. */
@@ -220,6 +229,14 @@ export interface GhostGanttProps {
    * @default []
    */
   dependencies?: readonly GanttDependency[]
+  /**
+   * Turns on handles beside each bar and milestone, from which people draw a
+   * link to another task. Called once for each link drawn; the chart keeps
+   * none, so add it to `dependencies`. The pressed task is always the
+   * predecessor. Also offer a form that adds a link, for people who cannot drag.
+   * @default undefined
+   */
+  startDependency?: ((link: GanttDependencyDraft) => void) | undefined
   /**
    * Whether a date is not worked. The chart shades these days in the `day` and
    * `week` scales and counts the others in each span's details; dragging and

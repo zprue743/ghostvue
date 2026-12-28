@@ -6,6 +6,7 @@ import {
   GhostGantt,
   type GanttCellSlotProps,
   type GanttColumn,
+  type GanttDependencyDraft,
   type GanttDependency,
   type GanttDependencyType,
   type GanttEditRequest,
@@ -86,6 +87,12 @@ const owner: GanttColumn = {
 // @ts-expect-error A column says what its cells contain.
 const noText: GanttColumn = { id: 'status', header: 'Status' }
 
+function startDependency(draft: GanttDependencyDraft): GanttDependency {
+  // @ts-expect-error The application gives a drawn link its ID.
+  markUsed(draft.id)
+  return { id: 'new', ...draft }
+}
+
 function onCell(props: GanttCellSlotProps): string {
   return props.column.text(props.task)
 }
@@ -112,6 +119,7 @@ markUsed(
     :tasks="tasks"
     :range="range"
     :dependencies="[link]"
+    :start-dependency="startDependency"
     @edit-request="onEditRequest"
   >
     <template #task="{ task, level }">{{ task.title }} {{ level }}</template>

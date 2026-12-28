@@ -2173,8 +2173,11 @@ others for this component. None is recorded.
 > Each addition ships as its own change. **Implemented:** the
 > [functions](#gantt-additions-0-10-functions) with the examples for cascades, the critical path and resources
 > ([PR #1349](https://github.com/zprue743/ghostvue/pull/1349)), the [columns](#gantt-additions-0-10-columns)
-> ([PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM)), and [drawing dates](#gantt-additions-0-10-unscheduled)
-> for a task without any ([PR #PRNUM2](https://github.com/zprue743/ghostvue/pull/PRNUM2)). **Not implemented yet:** the others.
+> ([PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM)),
+> [drawing dates](#gantt-additions-0-10-unscheduled) for a task without any
+> ([PR #PRNUM2](https://github.com/zprue743/ghostvue/pull/PRNUM2)), and
+> [drawing links](#gantt-additions-0-10-links)
+> ([PR #PRNUM3](https://github.com/zprue743/ghostvue/pull/PRNUM3)). **Not implemented yet:** the others.
 > Until then, the text above describes the component. Where this section differs from the
 > [non-goals](#non-goals), [D8 or D9](#gantt-decisions) or the
 > [0.9.0 answers](#gantt-additions-answers), this section applies.
@@ -2276,6 +2279,10 @@ In `@ghostvue/core/gantt`, without Vue: the three
   [scheduler](/specs/scheduler#scheduler-additions-create), an application that supplies
   `startDependency` **must** also have a form that adds a link: two selects for the tasks and one for the
   type. The guide's example has it, and removing a link too.
+- **Details added with the build.** The other end of the line stays on the chart when the pointer leaves it. A new
+  `range` object with the same dates does not end the gesture, and neither do changes to other
+  tasks. The recipe moves the text of a milestone past its finish handle. When the pressed task is removed, the focus moves
+  on and that is announced, as for [every removed row](#gantt-focus-recovery).
 
 ### Drawing dates for an unscheduled task {#gantt-additions-0-10-unscheduled}
 

@@ -569,7 +569,7 @@ export interface GanttConnectorLayout {
 }
 
 /** Where an edge is drawn. A milestone has one date, so one place, for both. */
-function edgeDay(
+export function edgeDay(
   schedule: GanttScheduledDates,
   edge: GanttDependencyEdge,
   range: GanttRange,
@@ -580,6 +580,20 @@ function edgeDay(
   return edge === 'start'
     ? schedule.start.compare(range.start)
     : schedule.finish.compare(range.start) + 1
+}
+
+/**
+ * The edge that a link dropped at `day` joins: the nearer one of the unclipped
+ * dates, and always the start of a milestone.
+ */
+export function nearestEdge(
+  schedule: GanttScheduledDates,
+  day: number,
+  range: GanttRange,
+): GanttDependencyEdge {
+  const distance = (edge: GanttDependencyEdge) =>
+    Math.abs(day - edgeDay(schedule, edge, range))
+  return distance('start') <= distance('finish') ? 'start' : 'finish'
 }
 
 /**

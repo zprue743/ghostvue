@@ -642,6 +642,34 @@ const giveTheChartASize: readonly ExampleStep[] = [
   },
 ]
 
+/** Presses an element and moves the pointer down the page, without a release. */
+async function pressAndMove(
+  selector: string,
+  from: number,
+  to: number,
+): Promise<void> {
+  const pointer = (type: string, clientY: number, target: EventTarget) => {
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: 'mouse',
+        pointerId: 1,
+        clientX: 100,
+        clientY,
+      }),
+    )
+  }
+  pointer('pointerdown', from, find(selector))
+  pointer('pointermove', to, window)
+  await new Promise((resolve) => {
+    requestAnimationFrame(resolve)
+  })
+}
+
 /*
  * Draws a span on an empty timeline and leaves the pointer down, when the
  * draft shows. jsdom has no layout, so an hour is given a height.
@@ -657,30 +685,30 @@ const drawASpan: readonly ExampleStep[] = [
         return new DOMRect(0, 100, 0, probe ? 48 : 0)
       },
     )
-    const pointer = (type: string, clientY: number, target: EventTarget) => {
-      target.dispatchEvent(
-        new PointerEvent(type, {
-          bubbles: true,
-          cancelable: true,
-          isPrimary: true,
-          button: 0,
-          buttons: 1,
-          pointerType: 'mouse',
-          pointerId: 1,
-          clientX: 100,
-          clientY,
-        }),
-      )
-    }
-    pointer('pointerdown', 196, find('[data-part="axis"]'))
-    pointer('pointermove', 292, window)
-    await new Promise((resolve) => {
-      requestAnimationFrame(resolve)
-    })
+    await pressAndMove('[data-part="axis"]', 196, 292)
   },
   () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     vi.restoreAllMocks()
+  },
+]
+
+/* Draws a link from the first task to the last one, and cancels it. */
+const drawALink: readonly ExampleStep[] = [
+  async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 900, 40),
+    )
+    Object.defineProperty(document, 'elementsFromPoint', {
+      configurable: true,
+      value: () => [find('[data-part="row"]:has([data-kind="milestone"])')],
+    })
+    await pressAndMove('[data-part="link-finish"]', 20, 60)
+  },
+  () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    vi.restoreAllMocks()
+    Reflect.deleteProperty(document, 'elementsFromPoint')
   },
 ]
 
@@ -880,6 +908,7 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     commit('[data-gantt-field] input:not([type="hidden"])', ''),
     click('[data-part="save"]'),
   ],
+  'gantt/draw-links': drawALink,
   /* A typed time that happens twice asks which one is meant. */
   'scheduler/clock-change-week': [
     press('[data-part="row"][data-event-id="backup"]', 'Enter'),

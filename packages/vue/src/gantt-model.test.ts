@@ -27,6 +27,7 @@ import {
   hiddenInAncestor,
   layoutBar,
   layoutConnectors,
+  nearestEdge,
   moveOffsetBounds,
   nonWorkingRuns,
   progressFill,
@@ -680,6 +681,38 @@ describe('non-working days', () => {
     })
     expect(asked).toEqual([])
     expect(nonWorkingRuns(range, days)).toEqual([])
+  })
+})
+
+describe('nearestEdge', () => {
+  const at = (day: number, start: CalendarDate, finish: CalendarDate) =>
+    nearestEdge({ kind: 'span', start, finish }, day, JUNE)
+
+  it('is the nearer end of the dates, beside the bar too', () => {
+    const [start, finish] = [june(4), june(7)]
+    expect([0, 3, 4.9].map((day) => at(day, start, finish))).toEqual([
+      'start',
+      'start',
+      'start',
+    ])
+    expect([5.1, 7, 29].map((day) => at(day, start, finish))).toEqual([
+      'finish',
+      'finish',
+      'finish',
+    ])
+  })
+
+  it('counts from the dates that the range cuts off', () => {
+    // June 1 and 2 are the last two days of ten.
+    expect(at(0.1, new CalendarDate(2027, 5, 24), june(2))).toBe('finish')
+    expect(at(29.9, june(30), new CalendarDate(2027, 7, 9))).toBe('start')
+  })
+
+  it('is always the start of a milestone', () => {
+    const schedule = { kind: 'milestone', date: june(9) } as const
+    expect([0, 8.5, 30].map((day) => nearestEdge(schedule, day, JUNE))).toEqual(
+      ['start', 'start', 'start'],
+    )
   })
 })
 

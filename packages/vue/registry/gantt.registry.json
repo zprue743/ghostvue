@@ -11,7 +11,7 @@
   },
   "vueBarrel": [
     "export { default as GhostGantt } from './GhostGantt.vue'",
-    "export type {\n  GanttCellSlotProps,\n  GanttColumn,\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTimeScale,\n  GanttUnscheduled,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n} from './ghost-gantt'"
+    "export type {\n  GanttCellSlotProps,\n  GanttColumn,\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyDraft,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTimeScale,\n  GanttUnscheduled,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n} from './ghost-gantt'"
   ],
   "examples": [
     {
@@ -48,6 +48,12 @@
       "id": "gantt/dependency-types",
       "title": "Dependency types and lag",
       "description": "One link of each type with its lag. Each row says which edges a link joins, and the connector is drawn between the same two edges. The chart never moves a date to satisfy a link.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/draw-links",
+      "title": "Draw links between tasks",
+      "description": "Drag from a handle beside a bar to another task to say that one waits for the other. The form below adds the same links from the keyboard, and each link has a Remove button. The app refuses a second link between two tasks and one that closes a circle.",
       "layer": "themed"
     },
     {

@@ -6,8 +6,11 @@ import {
   GhostGantt,
   type GanttColumn,
   type GanttDependency,
+  type GanttDependencyDraft,
+  type GanttEditRequest,
   type GanttTask,
   type GanttTaskError,
+  type GanttTimeScale,
 } from '@ghostvue/vue'
 
 /*
@@ -25,6 +28,10 @@ import {
  * `?columns=none`, `one` or `three` changes the columns after Dates: no column,
  * one of the application's, or two of them around Dependencies.
  *
+ * `?links` turns on link handles, and `?scale=` sets the time scale. Requests
+ * and drawn links are listed below the chart and never applied, and
+ * `window.ganttFixture` changes the tasks in the middle of a gesture.
+ *
  * `?nested` puts the page in a theme scope of its own, dark calm inside the
  * light body, and opens the editor in that scope through `portalTo`.
  */
@@ -41,10 +48,10 @@ const nestedHost = nested
 const portalHost = useTemplateRef<HTMLElement>('portalHost')
 
 const day = (value: number) => new CalendarDate(2027, 6, value)
-const range = { start: day(1), finish: day(30) }
+const range = shallowRef({ start: day(1), finish: day(30) })
 const today = day(4)
 
-const tasks: readonly GanttTask[] = [
+const tasks = shallowRef<readonly GanttTask[]>([
   {
     id: 'discovery',
     title: 'Discovery',
@@ -94,7 +101,7 @@ const tasks: readonly GanttTask[] = [
     schedule: { kind: 'unscheduled' },
     editable: true,
   },
-]
+])
 
 const link = (id: string, from: string, to: string): GanttDependency => ({
   id,
@@ -137,6 +144,54 @@ const isColumnSet = (name: string): name is keyof typeof columnSets =>
 const columnSet = query.get('columns') ?? 'default'
 const columns = columnSets[isColumnSet(columnSet) ? columnSet : 'default']
 
+const scales = ['day', 'week', 'month', 'quarter'] as const
+const timeScale = shallowRef<GanttTimeScale>(
+  scales.find((scale) => scale === query.get('scale')) ?? 'day',
+)
+
+const log = shallowRef<readonly string[]>([])
+const startDependency = query.has('links')
+  ? (link: GanttDependencyDraft) => {
+      log.value = [
+        ...log.value,
+        `link ${link.predecessorId} ${link.type} ${link.successorId}`,
+      ]
+    }
+  : undefined
+function onEditRequest({ taskId, intent }: GanttEditRequest): void {
+  log.value = [...log.value, `edit ${taskId} ${intent}`]
+}
+const fixture = {
+  remove: (id: string) => {
+    tasks.value = tasks.value.filter((task) => task.id !== id)
+  },
+  unschedule: (id: string) => {
+    tasks.value = tasks.value.map((task) =>
+      task.id === id ? { ...task, schedule: { kind: 'unscheduled' } } : task,
+    )
+  },
+  /** A one-day bar at the end of the range. */
+  moveToLastDay: (id: string) => {
+    const schedule = { kind: 'span', start: day(30), finish: day(30) } as const
+    tasks.value = tasks.value.map((task) =>
+      task.id === id ? { ...task, schedule } : task,
+    )
+  },
+  /** The same tasks and range again, as an application's own update would. */
+  refresh: () => {
+    tasks.value = tasks.value.map((task) => ({ ...task }))
+    range.value = { ...range.value }
+  },
+  extendRange: () => {
+    range.value = { start: day(1), finish: new CalendarDate(2027, 7, 15) }
+  },
+  setScale: (scale: GanttTimeScale) => {
+    timeScale.value = scale
+  },
+}
+
+Object.assign(window, { ganttFixture: fixture })
+
 const selected = shallowRef<readonly string[]>(['build'])
 </script>
 
@@ -151,15 +206,21 @@ const selected = shallowRef<readonly string[]>(['build'])
       :tasks="tasks"
       :dependencies="dependencies"
       :columns="columns"
+      :time-scale="timeScale"
+      :start-dependency="startDependency"
       :range="range"
       :today="today"
       :task-errors="taskErrors"
       :portal-to="portalHost ?? 'body'"
+      @edit-request="onEditRequest"
     >
       <template #bar="{ task, level }">
         <template v-if="level > 1">{{ task.title }}</template>
       </template>
     </GhostGantt>
+    <ol v-if="startDependency" data-testid="gantt-log">
+      <li v-for="(entry, index) in log" :key="index">{{ entry }}</li>
+    </ol>
     <div v-if="nested" ref="portalHost" />
   </div>
 </template>
