@@ -265,7 +265,7 @@ const rows = useGhostDataTableSubRows({
   rotate: 90deg;
 }
 
-.entry__toggle:dir(rtl):not([aria-expanded='true']) svg {
+[dir='rtl'] .entry__toggle:not([aria-expanded='true']) svg {
   rotate: 180deg;
 }
 
