@@ -2,6 +2,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createSSRApp,
+  defineComponent,
   h,
   nextTick,
   type Component,
@@ -12,6 +13,7 @@ import { renderToString } from 'vue/server-renderer'
 import type { LineChartExposed } from './ghost-line-chart'
 import GhostBarChart from './GhostBarChart.vue'
 import GhostComboChart from './GhostComboChart.vue'
+import GhostConfigProvider from './GhostConfigProvider.vue'
 import GhostLineChart from './GhostLineChart.vue'
 import GhostScatterChart from './GhostScatterChart.vue'
 
@@ -261,4 +263,173 @@ describe.each(named({ line, bar, combo }))(
 it('keeps the legend of a scatter chart with one series', () => {
   const { all } = setup(scatter, scatter.only)
   expect(all('legend-item')).toHaveLength(1)
+})
+
+interface Value {
+  readonly seriesKey: string
+  readonly pointKey: string
+}
+const pathOf = ({ seriesKey, pointKey }: Value) => `/${seriesKey}/${pointKey}`
+
+describe.each(allCharts)('%s chart with links in the table', (_name, chart) => {
+  it('links the values that can be opened, and no others', () => {
+    const asked: string[] = []
+    const { mounted, all } = setup(chart, {
+      valuesTable: 'visible',
+      activatable: (value: Value) => value.pointKey !== 'w3',
+      getValueHref: (value: Value) => {
+        asked.push(pathOf(value))
+        if (value.pointKey === 'w2') {
+          return value.seriesKey === 'design' ? '' : undefined
+        }
+        return pathOf(value)
+      },
+    })
+    expect(new Set(asked)).toEqual(
+      new Set(['/platform/w1', '/platform/w2', '/design/w1', '/design/w2']),
+    )
+    const links = mounted.findAll('a')
+    expect(links.map((link) => link.attributes('href')).sort()).toEqual([
+      '/design/w1',
+      '/platform/w1',
+    ])
+    for (const link of links) {
+      expect(link.attributes('data-part')).toBe('table-button')
+      expect(link.attributes('tabindex')).toBeUndefined()
+      expect(link.attributes('type')).toBeUndefined()
+    }
+    // No address keeps the button; a value that cannot be opened stays text.
+    expect(all('table-button')).toHaveLength(4)
+    expect(mounted.findAll('td button, th button')).toHaveLength(2)
+  })
+
+  it('asks for addresses only while the table is rendered', async () => {
+    const getValueHref = vi.fn(pathOf)
+    const { mounted } = setup(chart, { getValueHref })
+    expect(getValueHref).not.toHaveBeenCalled()
+    await mounted.get('[data-part="table-toggle"]').trigger('click')
+    expect(getValueHref).toHaveBeenCalled()
+  })
+
+  it('has the name and the state of the button', async () => {
+    const openedPoint = { seriesKey: 'platform', pointKey: 'w2' }
+    const { mounted, all } = setup(chart, {
+      valuesTable: 'visible',
+      openedPoint,
+    })
+    const read = () =>
+      all('table-button').map((item) => [
+        item.element.textContent,
+        item.attributes('aria-current'),
+        item.attributes('data-opened'),
+      ])
+    const buttons = read()
+    await mounted.setProps({ getValueHref: pathOf })
+    expect(mounted.findAll('td a, th a')).toHaveLength(6)
+    expect(read()).toEqual(buttons)
+    const opened = mounted.get('a[data-opened]')
+    expect(opened.attributes('href')).toBe('/platform/w2')
+    expect(opened.attributes('aria-current')).toBe('true')
+  })
+
+  it('leaves a press on a link to the browser', async () => {
+    const { mounted, chart: exposed } = setup(chart, {
+      valuesTable: 'visible',
+      getValueHref: pathOf,
+    })
+    const press = new MouseEvent('click', { bubbles: true, cancelable: true })
+    let prevented: boolean | undefined
+    const stop = (event: Event) => {
+      prevented = event.defaultPrevented
+      event.preventDefault()
+    }
+    document.addEventListener('click', stop, { once: true })
+    mounted.get('a').element.dispatchEvent(press)
+    expect(prevented).toBe(false)
+    expect(mounted.emitted('activate')).toBeUndefined()
+
+    // The plot still emits, so the app goes to the same address there.
+    exposed.focusPoint({ seriesKey: 'platform', pointKey: 'w2' })
+    await mounted.get('[role="grid"]').trigger('keydown', { key: 'Enter' })
+    expect(mounted.emitted('activate')).toMatchObject([
+      [{ seriesKey: 'platform', pointKey: 'w2', origin: 'plot' }],
+    ])
+  })
+
+  it('keeps focus in the cell when a link turns into a button, or back', async () => {
+    const { mounted, chart: exposed } = setup(chart, {
+      valuesTable: 'visible',
+      getValueHref: pathOf,
+    })
+    const ref = { seriesKey: 'design', pointKey: 'w2' }
+    expect(exposed.focusPoint(ref, { origin: 'table' })).toBe(true)
+    const link = document.activeElement
+    const cell = link?.parentElement
+    expect(link?.getAttribute('href')).toBe('/design/w2')
+
+    await mounted.setProps({ getValueHref: undefined })
+    expect(document.activeElement?.tagName).toBe('BUTTON')
+    expect(document.activeElement?.parentElement).toBe(cell)
+
+    await mounted.setProps({ getValueHref: pathOf })
+    expect(document.activeElement?.getAttribute('href')).toBe('/design/w2')
+    expect(document.activeElement?.parentElement).toBe(cell)
+  })
+
+  it('uses the link of the config provider, and can focus it', () => {
+    const RouterLink = defineComponent({
+      props: { to: { type: String, required: true } },
+      setup: (props, { slots }) => {
+        return () => h('a', { href: `/app${props.to}` }, slots['default']?.())
+      },
+    })
+    const mounted = mount(
+      defineComponent({
+        setup: () => () =>
+          h(
+            GhostConfigProvider,
+            { resolveLink: (href: string) => ({ as: RouterLink, to: href }) },
+            () =>
+              h(chart.component as Component, {
+                label: 'Closures',
+                activatable: true,
+                ...chart.data,
+                valuesTable: 'visible',
+                getValueHref: pathOf,
+              }),
+          ),
+      }),
+      { attachTo: document.body },
+    )
+    wrapper = mounted
+    const exposed = mounted.getComponent(chart.component as DefineComponent)
+      .vm as unknown as LineChartExposed
+    const ref = { seriesKey: 'platform', pointKey: 'w3' }
+    expect(exposed.focusPoint(ref, { origin: 'table' })).toBe(true)
+    expect(document.activeElement?.getAttribute('href')).toBe(
+      '/app/platform/w3',
+    )
+    expect(focusedPart()).toBe('table-button')
+  })
+
+  it.each([{ valuesTable: 'visible' }, { defaultValuesTableOpen: true }])(
+    'has the links in the markup of the server: %o',
+    async (table) => {
+      const html = await renderToString(
+        createSSRApp(() =>
+          h(chart.component as Component, {
+            label: 'Closures',
+            activatable: true,
+            ...chart.data,
+            ...table,
+            getValueHref: pathOf,
+          }),
+        ),
+      )
+      const host = document.createElement('div')
+      host.innerHTML = html
+      expect(host.querySelectorAll('td a[href], th a[href]')).toHaveLength(6)
+      expect(host.querySelectorAll('td button, th button')).toHaveLength(0)
+    },
+  )
 })

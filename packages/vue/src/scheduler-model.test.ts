@@ -1428,6 +1428,7 @@ describe('scheduler model', () => {
   describe('outcomes, recovery and selection', () => {
     it('accepts only valid outcomes', () => {
       expect(isSchedulerOutcome({ status: 'accepted' })).toBe(true)
+      expect(isSchedulerOutcome({ status: 'canceled' })).toBe(true)
       expect(isSchedulerOutcome({ status: 'rejected', message: 'No.' })).toBe(
         true,
       )

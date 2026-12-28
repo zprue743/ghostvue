@@ -4,7 +4,7 @@
   "name": "GhostBoard",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless board over app-owned columns and cards: columns render as headed sections and cards as ordered lists inside one named, focusable scroll region. Each movable card offers a native Move to… button that opens a modal dialog with Column and Position fields; confirming calls requestMove once with stable IDs ({ cardId, fromColumnId, toColumnId, placement }) and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. Pointer and touch dragging (pointerDrag, on by default; false turns it off) ends in the same requestMove; Move to… stays the keyboard and assistive-technology path. The drag hooks show nothing without CSS: the @ghostvue/themes/recipes/board.css recipe or your own rules style them. The board never sorts, clones or mutates records, keeps focus on a card by ID through reorders, and announces outcomes. Screen reader review of dragging with NVDA and Firefox and with VoiceOver and Safari is pending.",
+  "description": "Headless board over app-owned columns and cards: columns render as headed sections and cards as ordered lists inside one named, focusable scroll region. With lanes and cardLane, each lane is a headed section that holds every column. Each movable card offers a native Move to… button that opens a modal dialog with Column and Position fields, and Lane first on a board with lanes; confirming calls requestMove once with stable IDs ({ cardId, fromColumnId, toColumnId, placement }, with fromLaneId and toLaneId when the board has lanes) and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. Pointer and touch dragging (pointerDrag, on by default; false turns it off) ends in the same requestMove; Move to… stays the keyboard and assistive-technology path. The drag hooks show nothing without CSS: the @ghostvue/themes/recipes/board.css recipe or your own rules style them. The board never sorts, clones or mutates records, keeps focus on a card by ID through reorders, and announces outcomes. Screen reader review of dragging with NVDA and Firefox and with VoiceOver and Safari is pending.",
   "summary": "Headless issue board with an accessible Move to… dialog.",
   "relations": {
     "family": "board",
@@ -18,6 +18,13 @@
     }
   ],
   "props": [
+    {
+      "name": "cardLane",
+      "type": "((card: TCard) => string | undefined)",
+      "required": false,
+      "description": "The ID of a card's lane. Synchronous and free of side effects. Required\nwith `lanes`. A card without a known lane is not rendered.",
+      "deprecated": false
+    },
     {
       "name": "cards",
       "type": "readonly TCard[]",
@@ -59,6 +66,13 @@
       "default": 3,
       "required": false,
       "description": "Level of each column heading.",
+      "deprecated": false
+    },
+    {
+      "name": "lanes",
+      "type": "readonly BoardLane[]",
+      "required": false,
+      "description": "App-owned lanes, such as teams. Lane order is array order. Any array, also\nan empty one, turns lanes on: each lane shows every column with the cards\nthat `cardLane` puts in it, moves can change the lane, and each request\ncarries `fromLaneId` and `toLaneId`, which the application must save.",
       "deprecated": false
     },
     {
@@ -157,6 +171,11 @@
           "name": "count",
           "type": "number",
           "description": "Number of cards supplied for the column."
+        },
+        {
+          "name": "lane",
+          "type": "BoardLane",
+          "description": "The app's lane record, unchanged. Present when `lanes` is supplied."
         }
       ],
       "description": "Content of a column with no cards. Default: `messages.emptyColumn`."
@@ -175,6 +194,11 @@
           "name": "count",
           "type": "number",
           "description": "Number of cards supplied for the column."
+        },
+        {
+          "name": "lane",
+          "type": "BoardLane",
+          "description": "The app's lane record, unchanged. Present when `lanes` is supplied."
         }
       ],
       "description": "Content after the cards of every column, including empty ones, such as a\nquick-add form or a load-more button. Renders outside the card list, so\nthe list count stays the card count. Without the slot there is no\nelement. The app adds records and moves focus itself."
@@ -193,6 +217,11 @@
           "name": "count",
           "type": "number",
           "description": "Number of cards supplied for the column."
+        },
+        {
+          "name": "lane",
+          "type": "BoardLane",
+          "description": "The app's lane record, unchanged. Present when `lanes` is supplied."
         }
       ],
       "description": "Column heading content. Must render text; it names the column. Default: the title and count."
@@ -202,6 +231,24 @@
       "receivesBindings": false,
       "props": [],
       "description": "Content of the scroll region when `columns` is empty."
+    },
+    {
+      "name": "laneHeading",
+      "receivesBindings": true,
+      "bindingType": "BoardLaneSlotProps",
+      "props": [
+        {
+          "name": "count",
+          "type": "number",
+          "description": "Cards in the lane."
+        },
+        {
+          "name": "lane",
+          "type": "BoardLane",
+          "description": "The app's lane record, unchanged."
+        }
+      ],
+      "description": "Content of the lane's heading. Must render text; it names the lane. Default: `lane.title`."
     }
   ],
   "exposed": [
@@ -243,6 +290,8 @@
     "GHOST054",
     "GHOST055",
     "GHOST056",
+    "GHOST087",
+    "GHOST088",
     "GHOST123"
   ],
   "styling": {
@@ -254,6 +303,14 @@
       {
         "name": "region",
         "description": "The named role=\"region\" scroll surface (tabindex=\"0\"). Every other fallthrough attribute, including aria-label or aria-labelledby, lands here. Lay out columns with CSS on this part. With pointerDrag, it holds pointer capture and auto-scrolls on both axes during a drag; give it a block size so vertical auto-scroll can reach every card."
+      },
+      {
+        "name": "lane",
+        "description": "With lanes only: a <section> in the region for each lane, named by its heading. It holds every column. The region then holds the lanes, not the columns, so lay out columns with CSS on this part."
+      },
+      {
+        "name": "lane-heading",
+        "description": "The lane heading at headingLevel; column headings are one level deeper, 6 at most. Holds the laneHeading slot."
       },
       {
         "name": "column",
@@ -326,6 +383,16 @@
         "description": "Present on the root."
       },
       {
+        "name": "data-lanes",
+        "values": [],
+        "description": "Present on the root while the board has lanes."
+      },
+      {
+        "name": "data-lane-id",
+        "values": [],
+        "description": "On lanes: the lane ID."
+      },
+      {
         "name": "data-card-id",
         "values": [],
         "description": "On cards: the card ID."
@@ -343,7 +410,7 @@
       {
         "name": "data-collapsed",
         "values": [],
-        "description": "Present on a collapsed column. It renders only its heading and toggle."
+        "description": "Present on a collapsed column, in every lane. It renders only its heading and toggle."
       },
       {
         "name": "data-movable",
@@ -392,6 +459,7 @@
         "name": "data-board-part",
         "values": [
           "dialog",
+          "lane-field",
           "column-field",
           "position-field",
           "move-notice",
@@ -409,10 +477,11 @@
       {
         "name": "data-board-list",
         "values": [
+          "lane",
           "column",
           "position"
         ],
-        "description": "On the Column and Position select lists, which are teleported with portalTo."
+        "description": "On the Lane, Column and Position select lists, which are teleported with portalTo."
       },
       {
         "name": "data-tone",
@@ -433,13 +502,13 @@
     "role": "region",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
     "keyboard": {
-      "Tab": "Moves through the scroll region, then for each column its toggle, each card's own focusable content and its Move to… button, and the footer. Inside the dialog, moves between its fields and buttons; focus stays in the dialog.",
+      "Tab": "Moves through the scroll region, then, lane by lane, for each column its toggle, each card's own focusable content and its Move to… button, and the footer. Inside the dialog, moves between its fields and buttons; focus stays in the dialog.",
       "Shift+Tab": "The same order backward.",
-      "Enter": "On a column toggle, hides or shows the cards. On a Move to… button, opens the dialog. On Column or Position, opens the list or chooses the focused option. On Move, confirms; on Cancel or Close, activates.",
+      "Enter": "On a column toggle, hides or shows the cards. On a Move to… button, opens the dialog. On Lane, Column or Position, opens the list or chooses the focused option. On Move, confirms; on Cancel or Close, activates.",
       "Space": "On a column toggle, hides or shows the cards. On a Move to… button, opens the dialog. On a dialog button, activates it.",
       "Escape": "In the dialog: an open list closes first; otherwise Cancel while choosing and Close while a request is outstanding. Focus returns to the card's Move to… button.",
-      "ArrowDown": "In an open Column or Position list, the next option. On the focused scroll region, native scrolling.",
-      "ArrowUp": "In an open Column or Position list, the previous option. On the focused scroll region, native scrolling.",
+      "ArrowDown": "In an open Lane, Column or Position list, the next option. On the focused scroll region, native scrolling.",
+      "ArrowUp": "In an open Lane, Column or Position list, the previous option. On the focused scroll region, native scrolling.",
       "ArrowRight": "On the focused scroll region, native horizontal scrolling.",
       "ArrowLeft": "On the focused scroll region, native horizontal scrolling.",
       "Home": "In an open list, the first option. On the focused scroll region, native scrolling to the start.",
@@ -620,7 +689,8 @@
     "board/one-issue-several-views",
     "board/limits",
     "board/quick-add",
-    "board/columns"
+    "board/columns",
+    "board/lanes"
   ],
   "spec": {
     "path": "docs/components/board-spec.md",

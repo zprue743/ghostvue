@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type {
   BoardCard,
   BoardColumn,
+  BoardLane,
   BoardMoveOutcome,
 } from '../../packages/vue/src/ghost-board'
 import GhostBoard from '../../packages/vue/src/GhostBoard.vue'
@@ -33,9 +34,11 @@ const requestMove = (): BoardMoveOutcome => ({ status: 'accepted' })
 
 const board = (
   pointerDrag?: boolean,
-  collapse: {
+  props: {
     collapsedColumns?: readonly string[]
     defaultCollapsedColumns?: readonly string[]
+    lanes?: readonly BoardLane[]
+    cardLane?: (card: BoardCard) => string | undefined
   } = {},
 ) =>
   defineComponent({
@@ -50,7 +53,7 @@ const board = (
             requestMove,
             headingLevel: 2,
             ...(pointerDrag === undefined ? {} : { pointerDrag }),
-            ...collapse,
+            ...props,
           }),
         ])
     },
@@ -145,6 +148,44 @@ describe('GhostBoard SSR hydration', () => {
           )
         },
       })
+    }
+  })
+
+  it('renders the same lanes on the server and the client, with an empty lane and a collapsed column', async () => {
+    const lanes = [
+      { id: 'a', title: 'Team A' },
+      { id: 'b', title: 'Team B' },
+      { id: 'empty', title: 'Platform' },
+    ]
+    const cardLane = ({ id }: BoardCard) => (id === 'login' ? 'b' : 'a')
+    for (const collapse of [{}, { defaultCollapsedColumns: ['todo'] }]) {
+      const hidden = 'defaultCollapsedColumns' in collapse
+      await expectSsrHydration(
+        board(undefined, { lanes, cardLane, ...collapse }),
+        {
+          assertServerHtml: (html) => {
+            expect(html.match(/data-part="lane"/g)).toHaveLength(3)
+            expect(
+              html.match(/<h2[^>]*data-part="lane-heading"/g),
+            ).toHaveLength(3)
+            expect(
+              html.match(/<h3[^>]*data-part="column-heading"/g),
+            ).toHaveLength(9)
+            expect(html.match(/data-part="card"/g)).toHaveLength(hidden ? 1 : 3)
+          },
+          assertHydrated: (container) => {
+            expect(document.activeElement).toBe(document.body)
+            expect(container.querySelectorAll('[data-collapsed]')).toHaveLength(
+              hidden ? 3 : 0,
+            )
+            expect(
+              container.querySelectorAll(
+                '[data-lane-id="empty"] [data-part="card"]',
+              ),
+            ).toHaveLength(0)
+          },
+        },
+      )
     }
   })
 })

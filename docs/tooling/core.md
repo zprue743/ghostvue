@@ -145,6 +145,10 @@ export async function moveCard(
   duplicate ids and unknown columns in `problems`. Pass the cards that the
   person saw if the board shows a filtered list.
 - `boardPosition` gives the place of a card, for example "2 of 5".
+- For a board with [lanes](../components/board.md#lanes), pass
+  `{ lanes, cardLane }` to `indexBoard` as the third argument, and `request.toLaneId` as the
+  last argument of both checks. A placement in a lane that is missing or gone is then not
+  valid. `boardCards(board, toColumnId, toLaneId)` gives the cards beside which the card goes.
 
 ## Check a new event time {#scheduler}
 

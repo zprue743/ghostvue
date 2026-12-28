@@ -37,6 +37,7 @@ import {
 } from '@ghostvue/core/chart-parts'
 import { computed, useTemplateRef, watch, type CSSProperties } from 'vue'
 
+import ChartTableAction from './ChartTableAction.vue'
 import { refKey } from './chart-model'
 import {
   DEFAULT_COMBO_GEOMETRY,
@@ -101,6 +102,7 @@ const props = withDefaults(
     locale: undefined,
     dir: undefined,
     activatable: false,
+    getValueHref: undefined,
     openedPoint: undefined,
     valuesTable: 'toggle',
     valuesTableOpen: undefined,
@@ -221,6 +223,9 @@ const isActivatable = (observation: Measured) =>
   typeof props.activatable === 'function'
     ? props.activatable(observation)
     : props.activatable
+/* Called for activatable values only, and those are measured. */
+const tableHref = (observation: Observation) =>
+  props.getValueHref?.(observation as Measured)
 
 /* Of the bars, by point; `undefined` when totals are not shown. */
 const totals = computed(() => {
@@ -1236,20 +1241,17 @@ defineExpose<GhostComboChartExposed>({ focusPoint, focusPlot })
               >
             </th>
             <td v-for="{ key, cell, text: value } in row.cells" :key="key">
-              <button
+              <ChartTableAction
                 v-if="cell?.activatable"
-                :ref="
+                :register="
                   tableButtonRef(
                     cell.observation.seriesKey,
                     cell.observation.pointKey,
                   )
                 "
-                type="button"
-                tabindex="-1"
-                data-part="table-button"
-                :aria-current="openedKey === key ? 'true' : undefined"
-                :data-opened="openedKey === key ? '' : undefined"
-                @click="
+                :href="tableHref(cell.observation)"
+                :opened="openedKey === key"
+                @press="
                   onTableButtonClick(
                     cell.observation.seriesKey,
                     cell.observation.pointKey,
@@ -1260,7 +1262,7 @@ defineExpose<GhostComboChartExposed>({ focusPoint, focusPlot })
                 }}<GhostVisuallyHidden>{{
                   text.tableButtonContext(cell.observation)
                 }}</GhostVisuallyHidden>
-              </button>
+              </ChartTableAction>
               <template v-else>{{ value }}</template>
             </td>
           </tr>

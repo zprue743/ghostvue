@@ -1,10 +1,13 @@
 <script setup lang="ts" generic="TCard extends BoardCard">
 import {
+  boardCards,
   boardPosition,
   type BoardCard,
   type BoardCardId,
   type BoardColumn,
   type BoardColumnId,
+  type BoardLane,
+  type BoardMoveRequest,
 } from '@ghostvue/core/board'
 import {
   computed,
@@ -14,12 +17,15 @@ import {
   useAttrs,
   useTemplateRef,
   watch,
+  type Slots,
 } from 'vue'
 
+import { findLane } from './board-model'
 import { logGhostCode } from './dev-codes'
 import type {
   BoardColumnSlotProps,
   BoardExposed,
+  BoardLaneSlotProps,
   GhostBoardProps,
   GhostBoardSlots,
 } from './ghost-board'
@@ -53,6 +59,8 @@ import { useGhostId } from './use-ghost-id'
  * native Move to… button that opens a modal dialog with Column and Position
  * fields; confirming calls `requestMove` once and the application answers
  * with an outcome (spec B2). The board never writes `columns` or `cards`.
+ * With `lanes`, each lane is a headed section that holds every column (spec
+ * B16), and the dialog has a Lane field first.
  *
  * `class` and `style` go to the root; every other fallthrough attribute,
  * including the required `aria-label` or `aria-labelledby`, goes to the
@@ -73,6 +81,8 @@ const props = withDefaults(
     GhostBoardProps<TCard> & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
+    lanes: undefined,
+    cardLane: undefined,
     requestMove: undefined,
     suggestPlacement: undefined,
     describeMove: undefined,
@@ -129,6 +139,10 @@ function toggleColumn(id: BoardColumnId): void {
 const board = useBoardController<TCard>({
   columns: () => props.columns,
   cards: () => props.cards,
+  lanes: () =>
+    props.lanes && props.cardLane
+      ? { lanes: props.lanes, cardLane: props.cardLane }
+      : undefined,
   requestMove: () => props.requestMove,
   suggestPlacement: () => props.suggestPlacement,
   describeMove: () => props.describeMove,
@@ -155,7 +169,34 @@ const regionAttrs = computed(() => {
   return merged
 })
 
-const headingTag = computed(() => `h${String(props.headingLevel)}`)
+/*
+ * Lanes (spec board-additions-0-10-lanes). Each row renders every column: one
+ * row for each lane, or a single row without an element of its own, so a board
+ * without lanes keeps its markup. A row's `id` starts the IDs of its columns
+ * and is the ID of its lane heading.
+ */
+const rows = computed<
+  readonly { readonly id: string; readonly lane: BoardLane | undefined }[]
+>(
+  () =>
+    board.index.value.lanes?.map((lane, ordinal) => ({
+      id: `${baseId.value}-lane-${String(ordinal)}`,
+      lane,
+    })) ?? [{ id: baseId.value, lane: undefined }],
+)
+
+const NoLane = Object.assign(
+  (_: unknown, context: { slots: Slots }) => context.slots['default']?.(),
+  { inheritAttrs: false },
+)
+
+const laneTag = computed(() => `h${String(props.headingLevel)}`)
+/* One level below the lane heading, as far as HTML has levels. */
+const headingTag = computed(() =>
+  board.index.value.lanes
+    ? `h${String(Math.min(props.headingLevel + 1, 6))}`
+    : laneTag.value,
+)
 
 /* SSR-stable IDs from record order; no measurements and no random values. */
 const cardOrdinals = computed(() => {
@@ -166,16 +207,20 @@ const cardOrdinals = computed(() => {
   return ordinals
 })
 
-const headingId = (ordinal: number) =>
-  `${baseId.value}-column-${String(ordinal)}`
-const cardsId = (ordinal: number) => `${baseId.value}-cards-${String(ordinal)}`
+const headingId = (rowId: string, ordinal: number) =>
+  `${rowId}-column-${String(ordinal)}`
+const cardsId = (rowId: string, ordinal: number) =>
+  `${rowId}-cards-${String(ordinal)}`
 const statusId = (id: BoardCardId) =>
   `${baseId.value}-card-${String(cardOrdinals.value.get(id) ?? 'x')}-status`
 
 const flag = (value: boolean) => (value ? '' : undefined)
 
-function cardsOf(column: BoardColumn): readonly TCard[] {
-  return board.index.value.cardsByColumn.get(column.id) ?? []
+function cardsOf(
+  column: BoardColumn,
+  lane: BoardLane | undefined,
+): readonly TCard[] {
+  return boardCards(board.index.value, column.id, lane?.id) ?? []
 }
 
 /*
@@ -187,8 +232,21 @@ function cardsOf(column: BoardColumn): readonly TCard[] {
  * continuity already restores. There is no element without the slot, so
  * existing boards render the same markup.
  */
-function columnSlotProps(column: BoardColumn): BoardColumnSlotProps {
-  return { column, count: cardsOf(column).length }
+function columnSlotProps(
+  column: BoardColumn,
+  lane: BoardLane | undefined,
+): BoardColumnSlotProps {
+  return { column, count: cardsOf(column, lane).length, ...(lane && { lane }) }
+}
+
+function laneSlotProps(lane: BoardLane): BoardLaneSlotProps {
+  return {
+    lane,
+    count: board.index.value.columns.reduce(
+      (count, column) => count + cardsOf(column, lane).length,
+      0,
+    ),
+  }
 }
 
 /* Inferred as BoardCardSlotProps<TCard>, checked by the slot type. */
@@ -207,6 +265,18 @@ function cardSlotProps(card: TCard) {
   }
 }
 
+/** The current titles of the destination, or those when the request was made. */
+function pendingText(id: BoardCardId): string | undefined {
+  const held = board.outstanding.value.get(id)
+  if (!held) return undefined
+  const { toColumnId, toLaneId }: BoardMoveRequest = held.request
+  const index = board.index.value
+  return text.value.pending(
+    index.columnById.get(toColumnId) ?? held.toColumn,
+    findLane(index, toLaneId) ?? held.toLane,
+  )
+}
+
 /**
  * Pending text while a request is outstanding; during a drag of the card,
  * the move notice for its target; otherwise a late rejection.
@@ -215,14 +285,7 @@ function moveStatus(card: TCard): string | undefined {
   if (drag.isDragged(card.id) && drag.dropNotice.value) {
     return drag.dropNotice.value.message
   }
-  const request = board.outstanding.value.get(card.id)
-  if (request) {
-    const column =
-      board.index.value.columnById.get(request.request.toColumnId) ??
-      request.toColumn
-    return text.value.pending(column)
-  }
-  return board.lateErrors.value.get(card.id)
+  return pendingText(card.id) ?? board.lateErrors.value.get(card.id)
 }
 
 // ---- Pointer drag ----------------------------------------------------------------
@@ -247,10 +310,12 @@ function cardListeners(card: TCard): Record<string, unknown> {
   return drag.cardStyle(card) ? { touchmove: drag.onCardTouchMove } : {}
 }
 
-/** `data-drop-*` of a column: the current changed drop target. */
-function dropTarget(column: BoardColumn) {
+/** `data-drop-*` of a column in its lane: the current changed drop target. */
+function dropTarget(column: BoardColumn, lane: BoardLane | undefined) {
   const target = drag.target.value
-  return target?.columnId === column.id ? target : undefined
+  return target?.columnId === column.id && target.laneId === lane?.id
+    ? target
+    : undefined
 }
 
 function dropBefore(card: TCard): boolean {
@@ -286,28 +351,41 @@ const confirmDescribedBy = computed(() => {
   return ids.length > 0 ? ids.join(' ') : undefined
 })
 
-const pendingText = computed(() => {
-  const state = board.dialog.value
-  if (!state) return undefined
-  const request = board.outstanding.value.get(state.cardId)
-  if (!request) return undefined
-  return text.value.pending(
-    board.index.value.columnById.get(request.request.toColumnId) ??
-      request.toColumn,
-  )
-})
+/** The field whose list is open. */
+const openField = shallowRef<BoardField>()
 
-const columnOpen = shallowRef(false)
-const positionOpen = shallowRef(false)
+function setFieldOpen(field: BoardField, open: boolean): void {
+  if (open) openField.value = field
+  else if (openField.value === field) openField.value = undefined
+}
 
 watch(dialogOpen, (open) => {
-  if (!open) {
-    columnOpen.value = false
-    positionOpen.value = false
-  }
+  if (!open) openField.value = undefined
 })
 
-const columnValue = computed(() => board.dialog.value?.columnId)
+/** The fields before Position: Lane, on a board with lanes, and Column. */
+const placeFields = computed(() => {
+  const state = board.dialog.value
+  if (!state) return []
+  const { lanes, columns } = board.index.value
+  const lane = {
+    name: 'lane',
+    label: text.value.laneField,
+    key: state.laneKey,
+    value: state.laneId,
+    error: state.laneError,
+    options: lanes ?? [],
+  } as const
+  const column = {
+    name: 'column',
+    label: text.value.columnField,
+    key: state.columnKey,
+    value: state.columnId,
+    error: state.columnError,
+    options: columns,
+  } as const
+  return lanes ? [lane, column] : [column]
+})
 const positionValue = computed(() => {
   const placement = board.dialog.value?.placement
   if (!placement) return undefined
@@ -347,7 +425,7 @@ function initialFocus(): HTMLElement | null {
       ) ?? null
     )
   }
-  return fieldTrigger('column')
+  return fieldTrigger(board.index.value.lanes ? 'lane' : 'column')
 }
 
 function onDialogOpenChange(open: boolean): void {
@@ -358,8 +436,7 @@ function onDialogOpenChange(open: boolean): void {
 watch(
   board.fieldFocusRequests,
   ({ field }) => {
-    if (field === 'column') columnOpen.value = false
-    else positionOpen.value = false
+    setFieldOpen(field, false)
     void nextTick(() => {
       fieldTrigger(field)?.focus()
     })
@@ -377,14 +454,9 @@ watch(
     if (!dialogOpen.value || typeof document === 'undefined') return
     const active = document.activeElement
     if (active && active !== document.body) return
-    const field: BoardField | undefined = positionOpen.value
-      ? 'position'
-      : columnOpen.value
-        ? 'column'
-        : undefined
+    const field = openField.value
     if (!field) return
-    if (field === 'position') positionOpen.value = false
-    else columnOpen.value = false
+    openField.value = undefined
     void nextTick(() => {
       fieldTrigger(field)?.focus()
     })
@@ -414,8 +486,30 @@ if (process.env.NODE_ENV !== 'production') {
     }
   })
   watch(
-    [board.index, () => props.cards, () => props.requestMove],
-    ([idx, cards, requestMove]) => {
+    [
+      board.index,
+      () => props.cards,
+      () => props.requestMove,
+      () => props.lanes && !props.cardLane,
+    ],
+    ([idx, cards, requestMove, lanesIgnored]) => {
+      if (lanesIgnored) {
+        warnOnce('lanes', () => {
+          logGhostCode('GHOST087')
+        })
+      }
+      for (const id of idx.problems.duplicateLaneIds ?? []) {
+        warnOnce(`lane:${id}`, () => {
+          logGhostCode('GHOST052', { kind: 'lane', id })
+        })
+      }
+      // Once for each lane that is missing, not for each of its cards.
+      for (const { id, laneId } of idx.problems.unknownLanes ?? []) {
+        const lane = laneId === undefined ? 'undefined' : `"${laneId}"`
+        warnOnce(`unknown-lane:${lane}`, () => {
+          logGhostCode('GHOST088', { id, lane })
+        })
+      }
       for (const id of idx.problems.duplicateColumnIds) {
         warnOnce(`column:${id}`, () => {
           logGhostCode('GHOST052', { kind: 'column', id })
@@ -458,6 +552,7 @@ defineExpose<BoardExposed>({
     v-bind="rootAttrs"
     data-part="root"
     data-ghost-board
+    :data-lanes="flag(board.index.value.lanes !== undefined)"
     :data-dragging="flag(drag.active.value)"
   >
     <div
@@ -469,135 +564,165 @@ defineExpose<BoardExposed>({
       v-on="regionListeners"
     >
       <template v-if="board.index.value.columns.length > 0">
-        <section
-          v-for="(column, columnOrdinal) in board.index.value.columns"
-          :key="column.id"
-          tabindex="-1"
-          :aria-labelledby="headingId(columnOrdinal)"
-          data-part="column"
-          :data-column-id="column.id"
-          :data-empty="flag(cardsOf(column).length === 0)"
-          :data-collapsed="flag(board.isCollapsed(column.id))"
-          :data-drop-target="flag(dropTarget(column) !== undefined)"
-          :data-drop-end="flag(dropTarget(column)?.placement.kind === 'end')"
-          :data-drop-notice="
-            dropTarget(column) ? drag.dropNotice.value?.tone : undefined
-          "
+        <component
+          :is="lane ? 'section' : NoLane"
+          v-for="{ id: rowId, lane } in rows"
+          :key="lane?.id"
+          :aria-labelledby="rowId"
+          data-part="lane"
+          :data-lane-id="lane?.id"
         >
           <component
-            :is="headingTag"
-            :id="headingId(columnOrdinal)"
-            data-part="column-heading"
+            :is="laneTag"
+            v-if="lane"
+            :id="rowId"
+            data-part="lane-heading"
+            ><slot name="laneHeading" v-bind="laneSlotProps(lane)">{{
+              lane.title
+            }}</slot></component
           >
-            <slot name="columnHeading" v-bind="columnSlotProps(column)"
-              >{{ column.title }}{{ ' '
-              }}<span data-part="column-count">{{
-                text.columnCount(cardsOf(column).length)
-              }}</span></slot
-            >
-          </component>
-          <button
-            v-if="collapsedIds"
-            type="button"
-            class="ghost-button"
-            data-part="column-toggle"
-            data-tone="neutral"
-            data-size="sm"
-            :aria-expanded="!board.isCollapsed(column.id)"
-            :aria-controls="
-              !board.isCollapsed(column.id) && cardsOf(column).length > 0
-                ? cardsId(columnOrdinal)
-                : undefined
+          <section
+            v-for="(column, columnOrdinal) in board.index.value.columns"
+            :key="column.id"
+            tabindex="-1"
+            :aria-labelledby="
+              headingId(rowId, columnOrdinal) + (lane ? ` ${rowId}` : '')
             "
-            @click="toggleColumn(column.id)"
+            data-part="column"
+            :data-column-id="column.id"
+            :data-empty="flag(cardsOf(column, lane).length === 0)"
+            :data-collapsed="flag(board.isCollapsed(column.id))"
+            :data-drop-target="flag(dropTarget(column, lane) !== undefined)"
+            :data-drop-end="
+              flag(dropTarget(column, lane)?.placement.kind === 'end')
+            "
+            :data-drop-notice="
+              dropTarget(column, lane) ? drag.dropNotice.value?.tone : undefined
+            "
           >
-            {{ text.columnToggle
-            }}<GhostVisuallyHidden>{{
-              ' ' + text.columnToggleContext(column)
-            }}</GhostVisuallyHidden>
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 12 12"
-              width="12"
-              height="12"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
+            <component
+              :is="headingTag"
+              :id="headingId(rowId, columnOrdinal)"
+              data-part="column-heading"
             >
-              <path
-                :d="
-                  board.isCollapsed(column.id) ? 'm2 4 4 4 4-4' : 'm2 8 4-4 4 4'
-                "
-              />
-            </svg>
-          </button>
-          <template v-if="!board.isCollapsed(column.id)">
-            <ol
-              v-if="cardsOf(column).length > 0"
-              :id="collapsedIds ? cardsId(columnOrdinal) : undefined"
-              data-part="cards"
-            >
-              <li
-                v-for="card in cardsOf(column)"
-                :key="card.id"
-                tabindex="-1"
-                data-part="card"
-                :data-card-id="card.id"
-                :data-pending="flag(board.outstanding.value.has(card.id))"
-                :data-move-error="flag(board.lateErrors.value.has(card.id))"
-                :data-movable="flag(board.isMovable(card))"
-                :data-dragging="flag(drag.isDragged(card.id))"
-                :data-drop-before="flag(dropBefore(card))"
-                :data-drop-notice="
-                  drag.isDragged(card.id)
-                    ? drag.dropNotice.value?.tone
-                    : undefined
-                "
-                :style="drag.cardStyle(card)"
-                v-on="cardListeners(card)"
+              <slot name="columnHeading" v-bind="columnSlotProps(column, lane)"
+                >{{ column.title }}{{ ' '
+                }}<span data-part="column-count">{{
+                  text.columnCount(cardsOf(column, lane).length)
+                }}</span></slot
               >
-                <div data-part="card-content">
-                  <slot name="card" v-bind="cardSlotProps(card)">{{
-                    card.title
-                  }}</slot>
-                </div>
-                <button
-                  v-if="board.isMovable(card)"
-                  type="button"
-                  class="ghost-button"
-                  data-part="move-button"
-                  data-tone="neutral"
-                  data-size="sm"
-                  :aria-describedby="
-                    moveStatus(card) !== undefined
-                      ? statusId(card.id)
+            </component>
+            <button
+              v-if="collapsedIds"
+              type="button"
+              class="ghost-button"
+              data-part="column-toggle"
+              data-tone="neutral"
+              data-size="sm"
+              :aria-expanded="!board.isCollapsed(column.id)"
+              :aria-controls="
+                !board.isCollapsed(column.id) &&
+                cardsOf(column, lane).length > 0
+                  ? cardsId(rowId, columnOrdinal)
+                  : undefined
+              "
+              @click="toggleColumn(column.id)"
+            >
+              {{ text.columnToggle
+              }}<GhostVisuallyHidden>{{
+                ' ' + text.columnToggleContext(column, lane)
+              }}</GhostVisuallyHidden>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 12 12"
+                width="12"
+                height="12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  :d="
+                    board.isCollapsed(column.id)
+                      ? 'm2 4 4 4 4-4'
+                      : 'm2 8 4-4 4 4'
+                  "
+                />
+              </svg>
+            </button>
+            <template v-if="!board.isCollapsed(column.id)">
+              <ol
+                v-if="cardsOf(column, lane).length > 0"
+                :id="collapsedIds ? cardsId(rowId, columnOrdinal) : undefined"
+                data-part="cards"
+              >
+                <li
+                  v-for="card in cardsOf(column, lane)"
+                  :key="card.id"
+                  tabindex="-1"
+                  data-part="card"
+                  :data-card-id="card.id"
+                  :data-pending="flag(board.outstanding.value.has(card.id))"
+                  :data-move-error="flag(board.lateErrors.value.has(card.id))"
+                  :data-movable="flag(board.isMovable(card))"
+                  :data-dragging="flag(drag.isDragged(card.id))"
+                  :data-drop-before="flag(dropBefore(card))"
+                  :data-drop-notice="
+                    drag.isDragged(card.id)
+                      ? drag.dropNotice.value?.tone
                       : undefined
                   "
-                  @click="board.openMove(card.id)"
+                  :style="drag.cardStyle(card)"
+                  v-on="cardListeners(card)"
                 >
-                  {{ text.moveButton
-                  }}<GhostVisuallyHidden>{{
-                    ' ' + text.moveButtonContext(card)
-                  }}</GhostVisuallyHidden>
-                </button>
-                <span
-                  v-if="moveStatus(card) !== undefined"
-                  :id="statusId(card.id)"
-                  data-part="move-status"
-                  >{{ moveStatus(card) }}</span
+                  <div data-part="card-content">
+                    <slot name="card" v-bind="cardSlotProps(card)">{{
+                      card.title
+                    }}</slot>
+                  </div>
+                  <button
+                    v-if="board.isMovable(card)"
+                    type="button"
+                    class="ghost-button"
+                    data-part="move-button"
+                    data-tone="neutral"
+                    data-size="sm"
+                    :aria-describedby="
+                      moveStatus(card) !== undefined
+                        ? statusId(card.id)
+                        : undefined
+                    "
+                    @click="board.openMove(card.id)"
+                  >
+                    {{ text.moveButton
+                    }}<GhostVisuallyHidden>{{
+                      ' ' + text.moveButtonContext(card)
+                    }}</GhostVisuallyHidden>
+                  </button>
+                  <span
+                    v-if="moveStatus(card) !== undefined"
+                    :id="statusId(card.id)"
+                    data-part="move-status"
+                    >{{ moveStatus(card) }}</span
+                  >
+                </li>
+              </ol>
+              <div v-else data-part="column-empty">
+                <slot
+                  name="columnEmpty"
+                  v-bind="columnSlotProps(column, lane)"
+                  >{{ text.emptyColumn }}</slot
                 >
-              </li>
-            </ol>
-            <div v-else data-part="column-empty">
-              <slot name="columnEmpty" v-bind="columnSlotProps(column)">{{
-                text.emptyColumn
-              }}</slot>
-            </div>
-            <div v-if="slots.columnFooter" data-part="column-footer">
-              <slot name="columnFooter" v-bind="columnSlotProps(column)" />
-            </div>
-          </template>
-        </section>
+              </div>
+              <div v-if="slots.columnFooter" data-part="column-footer">
+                <slot
+                  name="columnFooter"
+                  v-bind="columnSlotProps(column, lane)"
+                />
+              </div>
+            </template>
+          </section>
+        </component>
       </template>
       <slot v-else-if="slots.empty" name="empty" />
     </div>
@@ -625,36 +750,41 @@ defineExpose<BoardExposed>({
         </GhostDialogDescription>
         <form novalidate @submit="submitMove">
           <GhostField
-            :key="`column-${String(board.dialog.value.columnKey)}`"
-            :invalid="board.dialog.value.columnError !== undefined"
-            data-board-part="column-field"
+            v-for="field in placeFields"
+            :key="`${field.name}-${String(field.key)}`"
+            :invalid="field.error !== undefined"
+            :data-board-part="`${field.name}-field`"
           >
-            <GhostFieldLabel>{{ text.columnField }}</GhostFieldLabel>
-            <GhostFieldControl v-slot="field">
+            <GhostFieldLabel>{{ field.label }}</GhostFieldLabel>
+            <GhostFieldControl v-slot="control">
               <GhostSelect
-                v-model:open="columnOpen"
-                :model-value="columnValue"
+                :open="openField === field.name"
+                :model-value="field.value"
                 :disabled="pendingOpen"
-                @update:model-value="board.setColumn($event)"
+                @update:open="setFieldOpen(field.name, $event)"
+                @update:model-value="board.setPlace(field.name, $event)"
               >
-                <GhostSelectTrigger v-bind="field" class="ghost-select-trigger">
+                <GhostSelectTrigger
+                  v-bind="control"
+                  class="ghost-select-trigger"
+                >
                   <GhostSelectValue />
                 </GhostSelectTrigger>
                 <GhostSelectContent
                   :portal-to="portalTo"
-                  data-board-list="column"
+                  :data-board-list="field.name"
                 >
                   <GhostSelectOption
-                    v-for="column in board.index.value.columns"
-                    :key="column.id"
-                    :value="column.id"
-                    >{{ column.title }}</GhostSelectOption
+                    v-for="option in field.options"
+                    :key="option.id"
+                    :value="option.id"
+                    >{{ option.title }}</GhostSelectOption
                   >
                 </GhostSelectContent>
               </GhostSelect>
             </GhostFieldControl>
-            <GhostFieldError v-if="board.dialog.value.columnError">{{
-              board.dialog.value.columnError
+            <GhostFieldError v-if="field.error">{{
+              field.error
             }}</GhostFieldError>
           </GhostField>
           <GhostField
@@ -665,11 +795,12 @@ defineExpose<BoardExposed>({
             <GhostFieldLabel>{{ text.positionField }}</GhostFieldLabel>
             <GhostFieldControl v-slot="field">
               <GhostSelect
-                v-model:open="positionOpen"
+                :open="openField === 'position'"
                 :model-value="positionValue"
                 :disabled="
-                  pendingOpen || board.dialog.value.columnId === undefined
+                  pendingOpen || board.dialogPositionOptions.value.length === 0
                 "
+                @update:open="setFieldOpen('position', $event)"
                 @update:model-value="board.setPlacement($event)"
               >
                 <GhostSelectTrigger v-bind="field" class="ghost-select-trigger">
@@ -721,7 +852,9 @@ defineExpose<BoardExposed>({
             :aria-describedby="confirmDescribedBy"
             data-board-part="move-confirm"
             >{{
-              pendingOpen ? (pendingText ?? text.confirm) : text.confirm
+              pendingOpen
+                ? (pendingText(board.dialog.value.cardId) ?? text.confirm)
+                : text.confirm
             }}</GhostButton
           >
           <GhostButton
