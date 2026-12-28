@@ -17,40 +17,26 @@ interface Entry extends GhostTreeVirtualItem {
   readonly size?: string
 }
 
-const areas = [
-  'accounts',
-  'billing',
-  'catalog',
-  'checkout',
-  'inventory',
-  'messages',
-  'orders',
-  'reports',
-  'search',
-  'support',
-]
-const kinds = [
-  'api',
-  'components',
-  'composables',
-  'fixtures',
-  'layouts',
-  'pages',
-  'stores',
-  'styles',
-  'tests',
-  'utils',
-]
+const words = (text: string) => text.trim().split(/\s+/)
+const areas = words(`
+  accounts billing calendar catalog checkout contacts dashboard documents
+  inventory invoices messages notifications orders payments products reports
+  search settings shipping support
+`)
+const kinds = words(`
+  api assets components composables constants docs fixtures forms hooks icons
+  layouts models pages queries routes stores styles tests types utils
+`)
 
-// 10,000 generated files stand in for a real project: 100 in each of 100 folders.
+// 10,000 generated files stand in for a real project: 25 in each of 400 folders.
 const entries = areas.map((area): Entry => ({
   value: area,
   label: area,
   children: kinds.map((kind) => ({
     value: `${area}/${kind}`,
     label: kind,
-    children: Array.from({ length: 100 }, (_, index) => {
-      const label = `${area}-${String(index + 1).padStart(3, '0')}.ts`
+    children: Array.from({ length: 25 }, (_, index) => {
+      const label = `${area}-${String(index + 1).padStart(2, '0')}.ts`
       return {
         value: `${area}/${kind}/${label}`,
         label,

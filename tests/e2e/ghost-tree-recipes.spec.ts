@@ -296,17 +296,17 @@ test.describe('GhostTree recipes', { tag: '@component:GhostTree' }, () => {
       'long-list',
     )
     const rows = page.getByRole('treeitem')
-    const last = 'support/utils/support-100.ts'
+    const last = 'support/utils/support-25.ts'
     await page.getByRole('button', { name: 'Open all folders' }).click()
     await item('accounts').focus()
     await page.keyboard.press('End')
     await expect(item(last)).toBeFocused()
     await expect(item(last)).toBeInViewport()
     await expect(item(last)).toHaveAttribute('aria-level', '3')
-    await expect(item(last)).toHaveAttribute('aria-setsize', '100')
+    await expect(item(last)).toHaveAttribute('aria-setsize', '25')
     expect(await rows.count()).toBeLessThan(40)
     await page.keyboard.press('Enter')
-    await expect(status).toHaveText('support-100.ts')
+    await expect(status).toHaveText('support-25.ts')
     await expectNoViolations()
 
     // Typing finds a folder that is not in the page.
