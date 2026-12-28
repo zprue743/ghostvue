@@ -926,7 +926,7 @@ export function useChartValues<
 >(
   props: Pick<
     GhostLineChartProps<TSeries, TPoint>,
-    'activatable' | 'formatValue' | 'locale'
+    'activatable' | 'formatValue' | 'getValueHref' | 'locale'
   >,
 ): {
   /** The `locale` prop, or what a config provider sets. */
@@ -939,6 +939,10 @@ export function useChartValues<
   isActivatable: (
     observation: LineChartMeasuredObservation<TSeries, TPoint>,
   ) => boolean
+  /** Address of a value in the table. Call it for activatable values only. */
+  tableHref: (
+    observation: LineChartObservation<TSeries, TPoint>,
+  ) => string | undefined
 } {
   const locale = useConfigLocale(props)
   const numberFormat = computed(() => new Intl.NumberFormat(locale.value))
@@ -956,6 +960,10 @@ export function useChartValues<
       typeof props.activatable === 'function'
         ? props.activatable(observation)
         : props.activatable === true,
+    tableHref: (observation) => {
+      const measured = asMeasured(observation)
+      return measured && props.getValueHref?.(measured)
+    },
   }
 }
 
