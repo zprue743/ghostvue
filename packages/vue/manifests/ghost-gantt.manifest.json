@@ -756,7 +756,10 @@
     "gantt/undo",
     "gantt/time-scale",
     "gantt/dependency-types",
-    "gantt/working-days"
+    "gantt/working-days",
+    "gantt/cascade-preview",
+    "gantt/critical-path",
+    "gantt/resources"
   ],
   "spec": {
     "path": "docs/components/gantt-spec.md",

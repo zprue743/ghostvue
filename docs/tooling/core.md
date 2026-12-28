@@ -8,23 +8,24 @@ same answer as the screen.
 pnpm add @ghostvue/core
 ```
 
-An app that uses `@ghostvue/vue` already has it: the Vue package is built on it
-and exports the same functions. Install it by name only where you do not use
-Vue, and keep both packages on the same version.
+`@ghostvue/vue` is built on it and exports the functions that a component
+needs. Install it by name where you do not use Vue, or when you import from it
+yourself, as for the [planning functions](#gantt-planning) of the Gantt chart.
+Keep both packages on the same version.
 
 Each part has its own entry point, so a server loads only what it imports.
 There is no `@ghostvue/core` root import.
 
-| Entry point                  | What it does                                                                | Component                                                                                  |
-| ---------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `@ghostvue/core/board`       | Groups cards into columns and checks a move                                 | [GhostBoard](../components/board.md)                                                       |
-| `@ghostvue/core/chart`       | Places the axes, lines, bars and labels of a chart                          | [GhostLineChart](../components/line-chart.md), [GhostBarChart](../components/bar-chart.md) |
-| `@ghostvue/core/chart-parts` | Building blocks for a chart of your own                                     | All charts                                                                                 |
-| `@ghostvue/core/diff`        | Compares two texts line by line                                             | [GhostDiff](../components/diff.md)                                                         |
-| `@ghostvue/core/gantt`       | Checks a date change, the task tree and dependencies                        | [GhostGantt](../components/gantt.md)                                                       |
-| `@ghostvue/core/query`       | Checks a filter, and tells whether a record matches it                      | [GhostQueryBuilder](../components/query-builder.md)                                        |
-| `@ghostvue/core/scheduler`   | Finds overlaps, lays out a day, and checks typed times across clock changes | [GhostScheduler](../components/scheduler.md)                                               |
-| `@ghostvue/core/table`       | Filters, sorts and pages rows for the query of a table                      | [GhostDataTable](../components/data-table.md)                                              |
+| Entry point                  | What it does                                                                             | Component                                                                                  |
+| ---------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `@ghostvue/core/board`       | Groups cards into columns and checks a move                                              | [GhostBoard](../components/board.md)                                                       |
+| `@ghostvue/core/chart`       | Places the axes, lines, bars and labels of a chart                                       | [GhostLineChart](../components/line-chart.md), [GhostBarChart](../components/bar-chart.md) |
+| `@ghostvue/core/chart-parts` | Building blocks for a chart of your own                                                  | All charts                                                                                 |
+| `@ghostvue/core/diff`        | Compares two texts line by line                                                          | [GhostDiff](../components/diff.md)                                                         |
+| `@ghostvue/core/gantt`       | Checks a date change, the task tree and dependencies; finds slack and what a delay moves | [GhostGantt](../components/gantt.md)                                                       |
+| `@ghostvue/core/query`       | Checks a filter, and tells whether a record matches it                                   | [GhostQueryBuilder](../components/query-builder.md)                                        |
+| `@ghostvue/core/scheduler`   | Finds overlaps, lays out a day, and checks typed times across clock changes              | [GhostScheduler](../components/scheduler.md)                                               |
+| `@ghostvue/core/table`       | Filters, sorts and pages rows for the query of a table                                   | [GhostDataTable](../components/data-table.md)                                              |
 
 The functions take plain data and return plain data. They keep no state and do
 not read the clock, the time zone or the language of the machine.
@@ -251,6 +252,34 @@ export async function changeDates(
   not whole days. It does not check dates or loops, and neither does the chart:
   `GANTT_DEPENDENCY_EDGES` tells which edges a type links, so that you can apply
   your own rule.
+
+### Plan with links {#gantt-planning}
+
+Three functions work out dates from the links between tasks, for example in a
+nightly check:
+
+```ts
+import {
+  findGanttSlack,
+  pushGanttSuccessors,
+  rollUpGanttParents,
+} from '@ghostvue/core/gantt'
+
+const { changes, problems } = pushGanttSuccessors(tasks, dependencies, {
+  isNonWorkingDay,
+  from: ['design'],
+})
+const { slack } = findGanttSlack(tasks, dependencies, { isNonWorkingDay })
+const parents = rollUpGanttParents(tasks)
+```
+
+- `changes` and `parents` hold new dates by task id. Nothing is saved, and `tasks`
+  stays as it was.
+- `slack` is a `Map` with the working days that each task can slip.
+- `problems` lists the links that were not counted, for example in a circle.
+
+The [Gantt guide](../components/gantt.md#planning) explains the rules and shows
+them in a chart.
 
 ## Draw a chart {#chart}
 

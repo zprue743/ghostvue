@@ -20,7 +20,10 @@ import {
   deriveGanttEditIntent,
   effectiveGanttSchedule,
   parseDate,
+  pushGanttSuccessors,
+  type GanttDependency,
   type GanttEditIntent,
+  type GanttScheduleChange,
   type GanttTask,
 } from '@ghostvue/core/gantt'
 import {
@@ -99,6 +102,15 @@ export function editIntent(
     start: parseDate(start),
     finish: parseDate(finish),
   })
+}
+
+/** What a planning server does with a late task. */
+export function cascade(
+  tasks: readonly GanttTask[],
+  dependencies: readonly GanttDependency[],
+  late: string,
+): readonly GanttScheduleChange[] {
+  return pushGanttSuccessors(tasks, dependencies, { from: [late] }).changes
 }
 
 /** What a booking server does with a proposed time. */

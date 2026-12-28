@@ -2170,8 +2170,10 @@ others for this component. None is recorded.
 > [!IMPORTANT]
 > **Approved 2026-12-27** by @zprue743 in
 > [PR #1323](https://github.com/zprue743/ghostvue/pull/1323), with decisions D14 to D19.
-> **Not implemented yet.** Each addition ships as its own change. Until then, the text
-> above describes the component. Where this section differs from the
+> Each addition ships as its own change. **Implemented:** the
+> [functions](#gantt-additions-0-10-functions) with the examples for cascades, the critical path and resources
+> ([PR #1349](https://github.com/zprue743/ghostvue/pull/1349)). **Not implemented yet:** the others.
+> Until then, the text above describes the component. Where this section differs from the
 > [non-goals](#non-goals), [D8 or D9](#gantt-decisions) or the
 > [0.9.0 answers](#gantt-additions-answers), this section applies.
 
@@ -2376,6 +2378,11 @@ export function findGanttSlack(
   length of all tasks after it. It is negative when the task
   already finishes after that. A broken link alone does not make it negative, because there can be room before
   `finish`. `pushGanttSuccessors` finds broken links: it then returns changes.
+- **Slack, details added with the build.** The default `finish` counts only tasks without
+  children, so out-of-date dates of a parent add no slack. The count is exact when every
+  task begins and ends on a working day. It can be a day too high in one rare case: a task has
+  two links to the same later task, one that limits its start and one that limits its finish, and that later
+  task is planned to end on a day off.
 - **Parents.** Only tasks without children move or have slack. A link from a parent uses the
   dates of the tasks below it, whatever the parent's own say. `finish-to-start` works
   both from and to a parent, `start-to-start` to one and `finish-to-finish` from one. The others

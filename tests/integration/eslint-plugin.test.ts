@@ -27,7 +27,8 @@ const config: Linter.Config[] = [
   ...vue.configs['flat/base'],
   {
     files: ['**/*.vue'],
-    languageOptions: { parserOptions: { parser: tseslint.parser } },
+    // Without the types of the standard library, which no rule here reads.
+    languageOptions: { parserOptions: { parser: tseslint.parser, lib: [] } },
   },
   ghostvue.configs.recommended,
 ]
@@ -47,6 +48,24 @@ async function collectVueFiles(directory: string): Promise<string[]> {
   }
   return files
 }
+
+/** The repository's SFCs: each family of examples, the playground, and the docs. */
+const sfcGroups = (
+  await Promise.all(
+    [
+      ...(
+        await readdir(join(repositoryRoot, 'examples'), { withFileTypes: true })
+      )
+        .filter((entry) => entry.isDirectory())
+        .map(({ name }) => `examples/${name}`),
+      'apps/playground/src',
+      'apps/docs/.vitepress',
+    ].map(async (directory) => ({
+      directory,
+      files: await collectVueFiles(join(repositoryRoot, directory)),
+    })),
+  )
+).filter(({ files }) => files.length > 0)
 
 /** Runtime prop and v-model names a compiled component actually accepts. */
 function runtimeContract(component: unknown): {
@@ -72,28 +91,35 @@ function runtimeContract(component: unknown): {
 }
 
 describe('@ghostvue/eslint-plugin', () => {
-  // Lints every repository SFC in sequence: ~1.5s alone, but it has reached
-  // the 5s default under CI's parallel coverage load, and it grows with each
-  // new example.
-  it('reports no GhostVue usage errors across examples, playground, and docs SFCs', async () => {
-    const files = [
-      ...(await collectVueFiles(join(repositoryRoot, 'examples'))),
-      ...(await collectVueFiles(join(repositoryRoot, 'apps/playground/src'))),
-      ...(await collectVueFiles(join(repositoryRoot, 'apps/docs/.vitepress'))),
-    ]
-    expect(files.length).toBeGreaterThan(150)
-
-    const problems: string[] = []
-    for (const file of files) {
-      const messages = lint(await readFile(file, 'utf8'), file)
-      for (const message of messages) {
-        problems.push(
-          `${relative(repositoryRoot, file)}:${String(message.line)} ${message.ruleId ?? 'fatal'}: ${message.message}`,
-        )
+  // One test for each family of examples, so that a new example adds to the time
+  // of its own family and not to one test that lints every SFC in sequence.
+  it.each(sfcGroups)(
+    'reports no GhostVue usage errors in $directory',
+    async ({ files }) => {
+      const problems: string[] = []
+      for (const file of files) {
+        const messages = lint(await readFile(file, 'utf8'), file)
+        for (const message of messages) {
+          problems.push(
+            `${relative(repositoryRoot, file)}:${String(message.line)} ${message.ruleId ?? 'fatal'}: ${message.message}`,
+          )
+        }
       }
-    }
-    expect(problems).toEqual([])
-  }, 30_000)
+      expect(problems).toEqual([])
+    },
+    30_000,
+  )
+
+  it('finds the examples, playground, and docs SFCs', () => {
+    expect(sfcGroups.flatMap(({ files }) => files).length).toBeGreaterThan(150)
+    expect(sfcGroups.map(({ directory }) => directory)).toEqual(
+      expect.arrayContaining([
+        'examples/button',
+        'apps/playground/src',
+        'apps/docs/.vitepress',
+      ]),
+    )
+  })
 
   it('reports each rule through the recommended config with a TypeScript script', () => {
     const messages = lint(`<script setup lang="ts">

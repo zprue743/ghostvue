@@ -55,6 +55,24 @@
       "title": "Working days, progress and baseline",
       "description": "Weekends and a holiday are hatched, and a worked Saturday is not. A line in each bar shows how much is done, and a thin line below it the approved dates. Each row's description says the same in words.",
       "layer": "themed"
+    },
+    {
+      "id": "gantt/cascade-preview",
+      "title": "Preview what a delay moves",
+      "description": "The app works out which later tasks a change moves, skipping weekends, and draws the new plan over the accepted dates. Accept saves all of it at once, and Cancel brings the accepted plan back.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/critical-path",
+      "title": "Critical path and slack",
+      "description": "Each row says how many working days the task can slip before the launch moves, or that it is critical. Critical tasks also get a color of their own. The app calculates both again after each change.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/resources",
+      "title": "Work by person",
+      "description": "Each person is a parent row with their tasks below it. The app adds an Overloaded row for each period in which someone has more than a full day of work, and the rows follow when a task gets new dates or another person.",
+      "layer": "themed"
     }
   ]
 }

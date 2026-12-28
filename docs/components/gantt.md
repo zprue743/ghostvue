@@ -43,7 +43,7 @@ calls `new Date()`, so server and client markup match. A task partly outside
 
 Parent rows come from `parentId`. Sibling order is the order of `tasks`, and a
 parent's span is your data: the chart draws it as supplied and never rolls up
-its children.
+its children. [`rollUpGanttParents`](#planning) works it out for you.
 
 ## Link tasks {#dependencies}
 
@@ -238,6 +238,71 @@ approved dates were. The chart draws all three and describes them with the row.
   Baseline June 3 to June 4, 2 days." Change it with `messages.taskDetails`, for
   example to add the difference from the baseline. The theme recipe hides it visually.
   To show the percent on screen, write it in the `bar` slot, as the example does.
+
+## Work out what else moves {#planning}
+
+The chart draws the dates you give it and calculates none. Three functions in
+`@ghostvue/core/gantt` do the arithmetic that people expect from a planning tool. They
+take the same `tasks`, `dependencies` and `isNonWorkingDay` as the chart, return what
+they found, and change nothing. They need no Vue, so a server can use them too. Install
+`@ghostvue/core` in the same version as `@ghostvue/vue`.
+
+| Function              | Answers                                                       |
+| --------------------- | ------------------------------------------------------------- |
+| `pushGanttSuccessors` | Which later tasks must move so that no link is broken?        |
+| `rollUpGanttParents`  | Which dates does each parent get from the tasks below it?     |
+| `findGanttSlack`      | How many working days can each task slip before the end does? |
+
+### Preview a delay {#cascade}
+
+<GhostExample id="gantt/cascade-preview" />
+
+Give **Design** a later finish. The page calls `pushGanttSuccessors` with that task in
+`from`, rolls up Release, and shows the result with the accepted dates as `baseline`.
+**Accept** saves all of it at once. **Cancel** renders the accepted plan again.
+
+- **Only later.** A push never moves a task earlier and closes no gaps. A moved task
+  starts on the first working day that keeps all its links, and keeps its number of
+  working days.
+- **`from`** names the tasks that changed. Only what follows them is looked at. Leave
+  it out to check the whole plan.
+- **Links** count as in [this table](/specs/gantt#gantt-additions-0-10-functions), with
+  `lagDays` in calendar days.
+- **Read-only tasks** are in the result like all others. Look through `changes` before
+  you save, and refuse the edit if one of them must not move.
+
+### Critical path {#critical-path}
+
+<GhostExample id="gantt/critical-path" />
+
+`findGanttSlack` returns a number of working days for each task. 0 or less is critical.
+Mark those tasks with [`taskAttrs`](#task-attrs), and say it in words in the `task` slot.
+Pass `finish` to measure against a deadline instead of the last date in the plan. A task
+that already ends after it has a negative number.
+
+### Parents, circles and missing dates {#planning-problems}
+
+- **Parents never move and have no slack.** A link from or to a parent counts for the
+  tasks below it, whatever dates the parent itself has. That works for
+  `finish-to-start` in both directions, `start-to-start` to a parent and
+  `finish-to-finish` from one. The other combinations have no single answer.
+- **`problems`** lists each link that was not counted, with a `reason`: `cycle`,
+  `missing-task`, `unscheduled` or `parent-link`. Tasks in a circle of links, and those
+  after one, stay where they are. Tell people when the list is not empty, because the
+  answer is then not complete.
+- **Not a scheduling engine.** The functions know no resources, no fixed dates, no hours
+  and no calendar for each person. If your server has such rules, let it decide.
+
+### Work by person {#resources}
+
+What counts as too much work differs in each app, so this is an example and not an API.
+Each person is a parent row. The page adds up the work of each day and adds an
+**Overloaded** row for each period above 100%.
+
+<GhostExample id="gantt/resources" />
+
+Give **Icons** to Sam: the Overloaded row goes away, and the page says so with
+`announce()`.
 
 ## Selection {#selection}
 

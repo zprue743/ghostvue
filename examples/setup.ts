@@ -10,6 +10,9 @@ export const extraPackages: Readonly<Record<string, readonly string[]>> = {
   'data-table/header-filter-choices': ['@ghostvue/core'],
   'form/formkit': ['@formkit/core', '@formkit/vue'],
   'form/vee-validate': ['vee-validate'],
+  'gantt/cascade-preview': ['@ghostvue/core', '@internationalized/date'],
+  'gantt/critical-path': ['@ghostvue/core', '@internationalized/date'],
+  'gantt/resources': ['@ghostvue/core'],
   'gantt/working-days': ['@internationalized/date'],
 }
 

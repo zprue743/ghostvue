@@ -52,6 +52,9 @@ export function exampleSandbox(example: {
     scripts: { dev: 'vite', build: 'vite build' },
     dependencies: {
       '@ghostvue/vue': vueVersion,
+      ...(extra.includes('@ghostvue/core')
+        ? { '@ghostvue/core': coreVersion }
+        : {}),
       ...(layer === 'themed' ? { '@ghostvue/themes': themesVersion } : {}),
       ...Object.fromEntries(
         Object.entries(versions).filter(([name]) => extra.includes(name)),

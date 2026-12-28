@@ -14,6 +14,11 @@ export {
   isSameGanttSchedule,
   isValidGanttRange,
 } from './gantt-model.js'
+export {
+  findGanttSlack,
+  pushGanttSuccessors,
+  rollUpGanttParents,
+} from './gantt-plan.js'
 // The date value above, so a server needs no second copy of the library.
 export { parseDate, type CalendarDate } from '@internationalized/date'
 export type {
@@ -36,3 +41,8 @@ export type {
   GanttTaskId,
   GanttUnscheduled,
 } from './gantt-model.js'
+export type {
+  GanttPlanOptions,
+  GanttPlanProblem,
+  GanttScheduleChange,
+} from './gantt-plan.js'
