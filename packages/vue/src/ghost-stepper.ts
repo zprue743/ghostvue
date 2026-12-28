@@ -89,8 +89,11 @@ export interface GhostStepperMessages {
 export interface GhostStepperProps<TStep extends GhostStepperStep> {
   /** Ordered steps. `value` must be unique and non-empty. Read, never mutated. */
   steps: readonly TStep[]
-  /** Controlled current step `value`. Omit for uncontrolled mode. */
-  modelValue?: GhostStepperValue<TStep> | undefined
+  /**
+   * Controlled current step `value`. Omit for uncontrolled mode. With
+   * `navigation="none"`, `null` means that no step is current.
+   */
+  modelValue?: GhostStepperValue<TStep> | null | undefined
   /**
    * Initial current step when `modelValue` is omitted. Read once at setup.
    * Omitted, the first step of the current `steps` is current until the user
@@ -186,7 +189,10 @@ export interface GhostStepperExposed {
 /** Options for {@link useGhostStepper}. */
 export interface UseGhostStepperOptions<TStep extends GhostStepperStep> {
   readonly steps: MaybeRefOrGetter<readonly TStep[]>
-  readonly modelValue: MaybeRefOrGetter<GhostStepperValue<TStep> | undefined>
+  /** With `navigation: 'none'`, `null` means that no step is current. */
+  readonly modelValue: MaybeRefOrGetter<
+    GhostStepperValue<TStep> | null | undefined
+  >
   /** Read once at setup. */
   readonly defaultValue?: GhostStepperValue<TStep> | undefined
   readonly navigation?: MaybeRefOrGetter<GhostStepperNavigation | undefined>

@@ -1,6 +1,6 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, effectScope, h, nextTick, toValue } from 'vue'
-import { bench, describe } from 'vitest'
+import { describe } from 'vitest'
 
 import GhostTable from '../../packages/vue/src/GhostTable.vue'
 import GhostTableBody from '../../packages/vue/src/GhostTableBody.vue'
@@ -27,6 +27,7 @@ import {
   createPrefixSizeIndex,
   type VirtualSizeIndex,
 } from '../../packages/vue/src/virtual-window'
+import { bench } from './bench'
 
 /*
  * GHO-240: DataTable local-processing bench (spec §Performance).

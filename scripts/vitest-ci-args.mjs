@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import {
-  ciBuildCoveredIntegrationTestFiles,
   docsCheckTestFiles,
   heavyIntegrationTestFiles,
 } from './ci-heavy-integration-tests.mjs'
@@ -15,12 +14,8 @@ if (mode === 'docs-check') {
   process.exit(0)
 }
 if (mode === 'unit-exclude') {
-  for (const file of [
-    ...heavyIntegrationTestFiles,
-    ...ciBuildCoveredIntegrationTestFiles,
-  ]) {
-    process.stdout.write(` --exclude ${JSON.stringify(file)}`)
-  }
+  // Projects from vitest.config.ts. Vitest ignores `--exclude` with projects.
+  process.stdout.write('--project dom --project process')
   process.exit(0)
 }
 

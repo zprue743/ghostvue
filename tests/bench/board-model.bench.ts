@@ -3,9 +3,10 @@ import {
   type BoardCard,
   type BoardColumn,
 } from '../../packages/core/src/board'
-import { bench, describe } from 'vitest'
+import { describe } from 'vitest'
 
 import { positionOptions } from '../../packages/vue/src/board-model'
+import { bench } from './bench'
 
 /*
  * GhostBoard grouping and indexing at the representative scale

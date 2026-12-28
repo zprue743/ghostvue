@@ -7,7 +7,8 @@ You render your own nested data with keyed `GhostTreeItem` parts; the tree
 tracks only their `value` strings and never reads or mutates your objects.
 Import `GhostTree`, `GhostTreeItem`, `GhostTreeTrigger`, and `GhostTreeGroup`
 from `@ghostvue/themes` for styled rows. The [headless customization](#headless-customization)
-examples use the same interface from `@ghostvue/vue`.
+examples use the same interface from `@ghostvue/vue`. For thousands of open rows,
+see [Large trees](#large-trees).
 
 ## Explore a workspace
 
@@ -190,7 +191,17 @@ item's `value` when you change your data: a moved row keeps focus, selection and
 its open children. Announce the new position, and say why when a move isn't
 possible.
 
-## Large trees {#deferred-children}
+## Large trees {#large-trees}
+
+A nested tree has a row in the page for every item you render, which gets slow after a few
+hundred. There are two ways to show more:
+
+| Your tree                                    | Use                                              |
+| -------------------------------------------- | ------------------------------------------------ |
+| Most branches are closed                     | [Rows only in open branches](#deferred-children) |
+| Thousands of rows can be open, or one branch | [`GhostTreeVirtualItems`](#very-long-trees)      |
+
+### Rows only in open branches {#deferred-children}
 
 <GhostExample id="tree/deferred-children" />
 
@@ -198,6 +209,65 @@ Put `v-if="expanded"` on the content of a `GhostTreeGroup`, not on the group, to
 keep the rows of closed branches out of the page. Here 168 rows exist only while
 their month is open. A selected row in a closed branch stays in the model.
 Closing is instant, because there is nothing left to animate.
+
+### Every row of a very long tree {#very-long-trees}
+
+<GhostExample id="tree/long-list" />
+
+Choose **Open all folders** and scroll through 10,000 files, or focus a row and press
+<kbd>End</kbd> to jump to the last one. Select a file, scroll away or close its folder, and
+**Show in tree** brings it back.
+
+Pass the tree to `GhostTreeVirtualItems` as `items` instead of nesting `GhostTreeItem`. It
+puts only the rows near the visible ones in the page. The [keys](#keyboard), typing to find
+a row, and the levels and positions for screen readers cover every row in an open branch.
+
+```vue
+<GhostTree
+  v-model="file"
+  v-model:expanded="open"
+  class="files"
+  aria-label="Files"
+>
+  <GhostTreeVirtualItems v-slot="{ item }" :items="files">
+    <GhostTreeTrigger>{{ item.label }}</GhostTreeTrigger>
+  </GhostTreeVirtualItems>
+</GhostTree>
+
+<style scoped>
+.files {
+  max-block-size: 30rem;
+  overflow: auto;
+}
+</style>
+```
+
+- **Items.** Each has a `value` that no other item of the tree uses, and a `label`. An item
+  with `children` is a branch. `disabled` is optional. Add your own fields for the slot,
+  which also gets the slot props of `GhostTreeItem`. Without a slot, the row shows its
+  `label`. These are the items of [GhostTreeSelect](./tree-select.md), so the same data
+  works in both.
+- **A limited height.** Give the tree, or an element around it, a limited height and
+  `overflow: auto`. Without a scrolling element, every row is mounted.
+- **Only content.** Put the whole tree in `items`. Another `GhostTreeItem` beside this part
+  logs [GHOST282](../warnings.md#ghost282) in development.
+- **Place.** When rows are added, removed, opened or closed, the first visible row stays
+  where it is. That includes a filter: scroll to the first match yourself if you want it in
+  view.
+- **Loading children.** Set `hasChildren` on a branch whose children you don't have yet.
+  When it opens, set `loading`, then fill `children`. A loading row has `aria-busy="true"`.
+  [Load children on demand](#lazy-children) has the rest of the recipe.
+- **Checkboxes.** In a [`checkable`](#checkbox-rows) tree, pass the values of partly checked
+  items as `indeterminate` on this part.
+- **Showing a row.** `scrollToItem(value)` on a template ref scrolls to a row and leaves
+  focus alone. It returns `false` for a row in a closed branch. Open its branches first,
+  then call it after `nextTick`, as the example does.
+- **Spacing.** Rows may differ in height. Space them with padding, because a margin or a
+  `gap` between them is not counted.
+
+Opening and closing is not animated. The browser's own search on the page and printing reach
+only the rows that are in the page. In tests that run without a layout, such as jsdom, every
+row is mounted.
 
 ## Right-to-left
 
@@ -283,6 +353,9 @@ hydrate without mismatches. To get branch ARIA in server HTML, put
 plain elements is fine); parts nested inside your own wrapper components are
 recognized after hydration.
 
+A [very long tree](#very-long-trees) renders its first 20 rows on the server, and the row
+with the Tab stop if that comes later.
+
 ## Headless customization
 
 Use these examples from `@ghostvue/vue` when your application supplies its own
@@ -308,39 +381,41 @@ styling. Each remains available in the playground and as copyable source.
 
 <!-- @generated docs-api:styling/ghost-tree begin -->
 
-<!-- Source: styling in packages/vue/manifests/ghost-tree.manifest.json, packages/vue/manifests/ghost-tree-group.manifest.json, packages/vue/manifests/ghost-tree-item.manifest.json, packages/vue/manifests/ghost-tree-trigger.manifest.json. Run pnpm docs:api:write after they change. -->
+<!-- Source: styling in packages/vue/manifests/ghost-tree.manifest.json, packages/vue/manifests/ghost-tree-group.manifest.json, packages/vue/manifests/ghost-tree-item.manifest.json, packages/vue/manifests/ghost-tree-trigger.manifest.json, packages/vue/manifests/ghost-tree-virtual-items.manifest.json. Run pnpm docs:api:write after they change. -->
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component          | Hook                                     | Description                                                                                                                                                                                                     |
-| ------------------ | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostTree`        | `data-part="root"`                       | role="tree" container rendered by GhostTree.                                                                                                                                                                    |
-| `GhostTree`        | `data-ghost-tree` (presence)             | Marker present on the GhostTree root.                                                                                                                                                                           |
-| `GhostTree`        | `data-dir`: `ltr`, `rtl`                 | Resolved writing direction on the GhostTree root.                                                                                                                                                               |
-| `GhostTree`        | `data-disabled` (presence)               | Present on the root when the whole tree is disabled.                                                                                                                                                            |
-| `GhostTreeGroup`   | `data-part="group"`                      | role="group" child container rendered by GhostTreeGroup.                                                                                                                                                        |
-| `GhostTreeGroup`   | `data-part="group-inner"`                | Animation shell wrapping the slot, rendered only when the group carries data-themed on a block or component host so the theme can transition its height. A headless group without data-themed never renders it. |
-| `GhostTreeGroup`   | `data-state="open"`                      | Owning branch is expanded.                                                                                                                                                                                      |
-| `GhostTreeGroup`   | `data-state="closed"`                    | Owning branch is collapsed.                                                                                                                                                                                     |
-| `GhostTreeGroup`   | `data-animation`: `off`                  | Set when disableAnimation is true; themed height transitions are skipped.                                                                                                                                       |
-| `GhostTreeItem`    | `data-part="item"`                       | role="treeitem" node rendered by GhostTreeItem.                                                                                                                                                                 |
-| `GhostTreeItem`    | `data-state="checked"`                   | data-state on a selected item.                                                                                                                                                                                  |
-| `GhostTreeItem`    | `data-state="disabled"`                  | data-state on a disabled, unselected item.                                                                                                                                                                      |
-| `GhostTreeItem`    | `data-state="indeterminate"`             | data-state on a partly checked item in a checkable tree.                                                                                                                                                        |
-| `GhostTreeItem`    | `data-ghost-tree-value` (presence)       | GhostTreeItem element; carries the item value string (free-form, so no fixed values are listed).                                                                                                                |
-| `GhostTreeItem`    | `data-selected` (presence)               | Present on GhostTreeItem and its GhostTreeTrigger while the item is selected.                                                                                                                                   |
-| `GhostTreeItem`    | `data-expanded`: `true`, `false`         | On branch GhostTreeItem elements only; mirrors aria-expanded.                                                                                                                                                   |
-| `GhostTreeItem`    | `data-disabled` (presence)               | Present on the root, items, and triggers that are disabled (root or own flag).                                                                                                                                  |
-| `GhostTreeItem`    | `data-level`: `1`, `2`, `3`              | 1-based depth on each GhostTreeItem (any positive integer; first levels listed).                                                                                                                                |
-| `GhostTreeItem`    | `--ghost-tree-level`                     | 1-based depth set inline on each GhostTreeItem; themes use it for logical indentation. Consumers may override it.                                                                                               |
-| `GhostTreeTrigger` | `data-part="trigger"`                    | Row or disclosure target rendered by GhostTreeTrigger.                                                                                                                                                          |
-| `GhostTreeTrigger` | `data-state="open"`                      | Owning branch is expanded.                                                                                                                                                                                      |
-| `GhostTreeTrigger` | `data-state="closed"`                    | Owning branch is collapsed.                                                                                                                                                                                     |
-| `GhostTreeTrigger` | `data-state="checked"`                   | Owning leaf item is selected.                                                                                                                                                                                   |
-| `GhostTreeTrigger` | `data-state="indeterminate"`             | Owning leaf item is partly checked in a checkable tree.                                                                                                                                                         |
-| `GhostTreeTrigger` | `data-selected` (presence)               | Present while the owning item is selected.                                                                                                                                                                      |
-| `GhostTreeTrigger` | `data-checked`: `true`, `false`, `mixed` | Checked state of the owning item in a checkable tree. Absent on action="toggle" triggers.                                                                                                                       |
-| `GhostTreeTrigger` | `data-disabled` (presence)               | Present when the trigger, its item, or the tree is disabled.                                                                                                                                                    |
+| Component               | Hook                                     | Description                                                                                                                                                                                                     |
+| ----------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostTree`             | `data-part="root"`                       | role="tree" container rendered by GhostTree.                                                                                                                                                                    |
+| `GhostTree`             | `data-ghost-tree` (presence)             | Marker present on the GhostTree root.                                                                                                                                                                           |
+| `GhostTree`             | `data-dir`: `ltr`, `rtl`                 | Resolved writing direction on the GhostTree root.                                                                                                                                                               |
+| `GhostTree`             | `data-disabled` (presence)               | Present on the root when the whole tree is disabled.                                                                                                                                                            |
+| `GhostTreeGroup`        | `data-part="group"`                      | role="group" child container rendered by GhostTreeGroup.                                                                                                                                                        |
+| `GhostTreeGroup`        | `data-part="group-inner"`                | Animation shell wrapping the slot, rendered only when the group carries data-themed on a block or component host so the theme can transition its height. A headless group without data-themed never renders it. |
+| `GhostTreeGroup`        | `data-state="open"`                      | Owning branch is expanded.                                                                                                                                                                                      |
+| `GhostTreeGroup`        | `data-state="closed"`                    | Owning branch is collapsed.                                                                                                                                                                                     |
+| `GhostTreeGroup`        | `data-animation`: `off`                  | Set when disableAnimation is true; themed height transitions are skipped.                                                                                                                                       |
+| `GhostTreeItem`         | `data-part="item"`                       | role="treeitem" node rendered by GhostTreeItem.                                                                                                                                                                 |
+| `GhostTreeItem`         | `data-state="checked"`                   | data-state on a selected item.                                                                                                                                                                                  |
+| `GhostTreeItem`         | `data-state="disabled"`                  | data-state on a disabled, unselected item.                                                                                                                                                                      |
+| `GhostTreeItem`         | `data-state="indeterminate"`             | data-state on a partly checked item in a checkable tree.                                                                                                                                                        |
+| `GhostTreeItem`         | `data-ghost-tree-value` (presence)       | GhostTreeItem element; carries the item value string (free-form, so no fixed values are listed).                                                                                                                |
+| `GhostTreeItem`         | `data-selected` (presence)               | Present on GhostTreeItem and its GhostTreeTrigger while the item is selected.                                                                                                                                   |
+| `GhostTreeItem`         | `data-expanded`: `true`, `false`         | On branch GhostTreeItem elements only; mirrors aria-expanded.                                                                                                                                                   |
+| `GhostTreeItem`         | `data-disabled` (presence)               | Present on the root, items, and triggers that are disabled (root or own flag).                                                                                                                                  |
+| `GhostTreeItem`         | `data-level`: `1`, `2`, `3`              | 1-based depth on each GhostTreeItem (any positive integer; first levels listed).                                                                                                                                |
+| `GhostTreeItem`         | `--ghost-tree-level`                     | 1-based depth set inline on each GhostTreeItem; themes use it for logical indentation. Consumers may override it.                                                                                               |
+| `GhostTreeTrigger`      | `data-part="trigger"`                    | Row or disclosure target rendered by GhostTreeTrigger.                                                                                                                                                          |
+| `GhostTreeTrigger`      | `data-state="open"`                      | Owning branch is expanded.                                                                                                                                                                                      |
+| `GhostTreeTrigger`      | `data-state="closed"`                    | Owning branch is collapsed.                                                                                                                                                                                     |
+| `GhostTreeTrigger`      | `data-state="checked"`                   | Owning leaf item is selected.                                                                                                                                                                                   |
+| `GhostTreeTrigger`      | `data-state="indeterminate"`             | Owning leaf item is partly checked in a checkable tree.                                                                                                                                                         |
+| `GhostTreeTrigger`      | `data-selected` (presence)               | Present while the owning item is selected.                                                                                                                                                                      |
+| `GhostTreeTrigger`      | `data-checked`: `true`, `false`, `mixed` | Checked state of the owning item in a checkable tree. Absent on action="toggle" triggers.                                                                                                                       |
+| `GhostTreeTrigger`      | `data-disabled` (presence)               | Present when the trigger, its item, or the tree is disabled.                                                                                                                                                    |
+| `GhostTreeVirtualItems` | `data-part="item"`                       | role="treeitem" node of each mounted row, from GhostTreeItem.                                                                                                                                                   |
+| `GhostTreeVirtualItems` | `data-virtual-spacer` (presence)         | On the hidden blocks that stand in for rows that are not mounted. Do not size or space them.                                                                                                                    |
 
 The components on this page also set `[aria-selected]`; you can select on them too.
 
@@ -425,7 +500,14 @@ Props: `as` (default `'ul'`) and `disableAnimation`. Sets `role="group"`,
 `data-part="group"`, `data-state="open" | "closed"`, `hidden` while closed, and
 `data-animation="off"`.
 
-Every part exposes `{ element, focus, blur }`.
+### `GhostTreeVirtualItems`
+
+The rows of a [very long tree](#very-long-trees). Props: `items` (required),
+`indeterminate`, and `overscan` (default `5`). The default slot receives the slot
+props of `GhostTreeItem` and `item`. It exposes `scrollToItem(value)`. See its
+[generated reference](/reference/vue/ghost-tree-virtual-items).
+
+Every other part exposes `{ element, focus, blur }`.
 
 ### `useGhostTree(options?)` and `resolveTreeDir(dir?, element?)`
 

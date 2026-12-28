@@ -176,6 +176,11 @@ The parts from `@ghostvue/vue` have the same behavior without styles. Draw the
 mark of a branch on `[data-part="toggle"]`, which is empty, and indent rows with
 `--ghost-tree-level`.
 
+While it is open the content carries
+`--ghost-tree-select-available-height`, the room between the field and the edge
+of the window. Cap its `max-block-size` with it and let it scroll, as the
+example does, so a long tree or large text stays inside the window.
+
 ## Styling hooks
 
 <!-- @generated docs-api:styling/ghost-tree-select begin -->
@@ -184,27 +189,28 @@ mark of a branch on `[data-part="toggle"]`, which is empty, and indent rows with
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                | Hook                          | Description                                                                                                                          |
-| ------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `GhostTreeSelectContent` | `data-part="content"`         | The floating dialog. data-placement names the resolved side.                                                                         |
-| `GhostTreeSelectContent` | `data-part="search"`          | The search field, a GhostInput. Absent without searchable.                                                                           |
-| `GhostTreeSelectContent` | `data-part="tree"`            | Scroll container around a GhostTree, whose items and rows have the hooks of GhostTreeItem and GhostTreeTrigger. Absent without rows. |
-| `GhostTreeSelectContent` | `data-part="toggle"`          | Empty mark of a branch that only opens or closes it. Draw it yourself; its data-state is open or closed.                             |
-| `GhostTreeSelectContent` | `data-part="label"`           | The label, or the item slot.                                                                                                         |
-| `GhostTreeSelectContent` | `data-part="loading"`         | Text while the tree, or the children of a branch, are loading.                                                                       |
-| `GhostTreeSelectContent` | `data-part="empty"`           | Text while there is nothing to show.                                                                                                 |
-| `GhostTreeSelectContent` | `data-state="open"`           | On the content, and on the row and the mark of an open branch.                                                                       |
-| `GhostTreeSelectContent` | `data-state="closed"`         | On the row and the mark of a closed branch.                                                                                          |
-| `GhostTreeSelectContent` | `data-match` (presence)       | Present on an item that matches the search.                                                                                          |
-| `GhostTreeSelectContent` | `data-selected` (presence)    | Present on the chosen item and its row.                                                                                              |
-| `GhostTreeSelectContent` | `data-disabled` (presence)    | Present on an item that cannot be chosen, and its row.                                                                               |
-| `GhostTreeSelectTrigger` | `data-part="trigger"`         | The combobox, a button by default.                                                                                                   |
-| `GhostTreeSelectTrigger` | `data-state="open"`           | The content is open.                                                                                                                 |
-| `GhostTreeSelectTrigger` | `data-state="closed"`         | The content is closed.                                                                                                               |
-| `GhostTreeSelectTrigger` | `data-disabled` (presence)    | Present while the field or the trigger is disabled.                                                                                  |
-| `GhostTreeSelectValue`   | `data-part="value"`           | The text element.                                                                                                                    |
-| `GhostTreeSelectValue`   | `data-state="checked"`        | There is a choice.                                                                                                                   |
-| `GhostTreeSelectValue`   | `data-placeholder` (presence) | Present while there is no choice.                                                                                                    |
+| Component                | Hook                                   | Description                                                                                                                               |
+| ------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostTreeSelectContent` | `data-part="content"`                  | The floating dialog. data-placement names the resolved side.                                                                              |
+| `GhostTreeSelectContent` | `data-part="search"`                   | The search field, a GhostInput. Absent without searchable.                                                                                |
+| `GhostTreeSelectContent` | `data-part="tree"`                     | Scroll container around a GhostTree, whose items and rows have the hooks of GhostTreeItem and GhostTreeTrigger. Absent without rows.      |
+| `GhostTreeSelectContent` | `data-part="toggle"`                   | Empty mark of a branch that only opens or closes it. Draw it yourself; its data-state is open or closed.                                  |
+| `GhostTreeSelectContent` | `data-part="label"`                    | The label, or the item slot.                                                                                                              |
+| `GhostTreeSelectContent` | `data-part="loading"`                  | Text while the tree, or the children of a branch, are loading.                                                                            |
+| `GhostTreeSelectContent` | `data-part="empty"`                    | Text while there is nothing to show.                                                                                                      |
+| `GhostTreeSelectContent` | `data-state="open"`                    | On the content, and on the row and the mark of an open branch.                                                                            |
+| `GhostTreeSelectContent` | `data-state="closed"`                  | On the row and the mark of a closed branch.                                                                                               |
+| `GhostTreeSelectContent` | `data-match` (presence)                | Present on an item that matches the search.                                                                                               |
+| `GhostTreeSelectContent` | `data-selected` (presence)             | Present on the chosen item and its row.                                                                                                   |
+| `GhostTreeSelectContent` | `data-disabled` (presence)             | Present on an item that cannot be chosen, and its row.                                                                                    |
+| `GhostTreeSelectContent` | `--ghost-tree-select-available-height` | Set by the component while open: room in pixels for the popup on the side it opened on. Cap its max-block-size with it and let it scroll. |
+| `GhostTreeSelectTrigger` | `data-part="trigger"`                  | The combobox, a button by default.                                                                                                        |
+| `GhostTreeSelectTrigger` | `data-state="open"`                    | The content is open.                                                                                                                      |
+| `GhostTreeSelectTrigger` | `data-state="closed"`                  | The content is closed.                                                                                                                    |
+| `GhostTreeSelectTrigger` | `data-disabled` (presence)             | Present while the field or the trigger is disabled.                                                                                       |
+| `GhostTreeSelectValue`   | `data-part="value"`                    | The text element.                                                                                                                         |
+| `GhostTreeSelectValue`   | `data-state="checked"`                 | There is a choice.                                                                                                                        |
+| `GhostTreeSelectValue`   | `data-placeholder` (presence)          | Present while there is no choice.                                                                                                         |
 
 The components on this page also set `[aria-expanded]`; you can select on them too.
 

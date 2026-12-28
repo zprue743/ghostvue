@@ -1,13 +1,20 @@
 import {
+  boardCards,
   currentBoardPlacement,
   isValidBoardPlacement,
   sameBoardPlacement,
   type BoardCard,
+  type BoardCardEntry,
   type BoardCardId,
+  type BoardColumn,
   type BoardColumnId,
   type BoardIndex,
+  type BoardLane,
+  type BoardLaneId,
   type BoardMoveOutcome,
+  type BoardMoveRequest,
   type BoardPlacement,
+  type BoardPosition,
 } from '@ghostvue/core/board'
 import type { BoardMessages, BoardMoveInitial } from './ghost-board'
 
@@ -18,14 +25,22 @@ import type { BoardMessages, BoardMoveInitial } from './ghost-board'
  * are in `@ghostvue/core/board`.
  */
 
+/* "Done", or "Done in Team B" with lanes. */
+const placeName = (column: BoardColumn, lane: BoardLane | undefined) =>
+  lane ? `${column.title} in ${lane.title}` : column.title
+
+/* "Done in Team B, 1 of 2". */
+const positionName = ({ column, lane, index, count }: BoardPosition) =>
+  `${placeName(column, lane)}, ${String(index)} of ${String(count)}`
+
 export const defaultBoardMessages: BoardMessages = {
   columnToggle: 'Cards',
-  columnToggleContext: (column) => `in ${column.title}`,
+  columnToggleContext: (column, lane) => `in ${placeName(column, lane)}`,
   moveButton: 'Move to…',
   moveButtonContext: (card) => card.title,
   dialogTitle: (card) => `Move ${card.title}`,
-  currentPosition: (position) =>
-    `Currently in ${position.column.title}, ${String(position.index)} of ${String(position.count)}.`,
+  currentPosition: (position) => `Currently in ${positionName(position)}.`,
+  laneField: 'Lane',
   columnField: 'Column',
   positionField: 'Position',
   beforeOption: (anchor) => `Before ${anchor.title}`,
@@ -34,22 +49,24 @@ export const defaultBoardMessages: BoardMessages = {
   confirm: 'Move',
   cancel: 'Cancel',
   close: 'Close',
-  pending: (toColumn) => `Moving to ${toColumn.title}…`,
+  pending: (toColumn, toLane) => `Moving to ${placeName(toColumn, toLane)}…`,
+  chooseLane: 'Choose a lane.',
   chooseColumn: 'Choose a column.',
   choosePosition: 'Choose a position.',
-  anchorLeft: (anchorTitle, column) =>
-    `${anchorTitle} is no longer in ${column.title}. Choose a new position.`,
+  anchorLeft: (anchorTitle, column, lane) =>
+    `${anchorTitle} is no longer in ${placeName(column, lane)}. Choose a new position.`,
+  laneLeft: (laneTitle) => `${laneTitle} is no longer shown. Choose a lane.`,
   columnLeft: (columnTitle) =>
     `${columnTitle} is no longer shown. Choose a column.`,
   moved: (card, position) =>
-    `${card.title} moved to ${position.column.title}, ${String(position.index)} of ${String(position.count)}.`,
+    `${card.title} moved to ${positionName(position)}.`,
   movedOutOfView: (title) => `${title} moved. It is no longer shown.`,
   moveFailed: (card) => `${card.title} was not moved. Try again.`,
   noLongerShown: (title) => `${title} is no longer shown.`,
   moveCanceled: 'Move canceled.',
   noLongerMovable: (title) => `${title} can no longer be moved.`,
   movedElsewhere: (card, position) =>
-    `${card.title} is now in ${position.column.title}, ${String(position.index)} of ${String(position.count)}.`,
+    `${card.title} is now in ${positionName(position)}.`,
   emptyColumn: 'No cards',
   columnCount: (count) => (count === 1 ? '1 card' : `${String(count)} cards`),
 }
@@ -62,16 +79,52 @@ export function resolveBoardMessages(
     : defaultBoardMessages
 }
 
+/** The lane with this ID; `undefined` without lanes. */
+export function findLane(
+  index: BoardIndex,
+  id: BoardLaneId | undefined,
+): BoardLane | undefined {
+  return index.lanes?.find((lane) => lane.id === id)
+}
+
+/** Whether both are in the same column and, with lanes, the same lane. */
+export function sameCell(
+  a: BoardCardEntry | undefined,
+  b: BoardCardEntry | undefined,
+): boolean {
+  return a?.column.id === b?.column.id && a?.lane?.id === b?.lane?.id
+}
+
+/** The one shape of a request, from the dialog and from a drop. */
+export function moveRequest(
+  entry: BoardCardEntry,
+  toColumnId: BoardColumnId,
+  toLaneId: BoardLaneId | undefined,
+  placement: BoardPlacement,
+): BoardMoveRequest {
+  return {
+    cardId: entry.card.id,
+    fromColumnId: entry.column.id,
+    toColumnId,
+    placement,
+    // Without lanes the members are left out, not `undefined`.
+    ...(entry.lane &&
+      toLaneId !== undefined && { fromLaneId: entry.lane.id, toLaneId }),
+  }
+}
+
 /**
  * The silent fallback for a missing or invalid suggestion: the card's
- * current position in its own column, and the end of any other column.
+ * current position in its own column (and lane), and the end of any other.
  */
 export function fallbackPlacement(
   index: BoardIndex,
   cardId: BoardCardId,
   columnId: BoardColumnId,
+  laneId?: BoardLaneId,
 ): BoardPlacement {
-  if (index.entryById.get(cardId)?.column.id === columnId) {
+  const entry = index.entryById.get(cardId)
+  if (entry?.column.id === columnId && entry.lane?.id === laneId) {
     return currentBoardPlacement(index, cardId) ?? { kind: 'end' }
   }
   return { kind: 'end' }
@@ -83,10 +136,11 @@ export function resolvePlacement(
   cardId: BoardCardId,
   columnId: BoardColumnId,
   suggestion: BoardPlacement | undefined,
+  laneId?: BoardLaneId,
 ): BoardPlacement {
-  return isValidBoardPlacement(index, cardId, columnId, suggestion)
+  return isValidBoardPlacement(index, cardId, columnId, suggestion, laneId)
     ? suggestion
-    : fallbackPlacement(index, cardId, columnId)
+    : fallbackPlacement(index, cardId, columnId, laneId)
 }
 
 /**
@@ -124,11 +178,13 @@ export function positionOptions<TCard extends BoardCard>(
   index: BoardIndex<TCard>,
   cardId: BoardCardId,
   columnId: BoardColumnId,
+  laneId?: BoardLaneId,
 ): BoardPositionOption<TCard>[] {
-  const list = index.cardsByColumn.get(columnId)
+  const list = boardCards(index, columnId, laneId)
   if (!list) return []
   const here = currentBoardPlacement(index, cardId)
-  const own = index.entryById.get(cardId)?.column.id === columnId
+  const entry = index.entryById.get(cardId)
+  const own = entry?.column.id === columnId && entry.lane?.id === laneId
   const options: BoardPositionOption<TCard>[] = []
   for (const card of list) {
     if (card.id === cardId) continue
@@ -184,11 +240,15 @@ export function isBoardMoveOutcome(value: unknown): value is BoardMoveOutcome {
  * Focus recovery after a card leaves (spec "Recovery after removal"),
  * against the order before the update: the next card of its former column
  * that is still in that column, else the previous one, else the column
- * itself. `undefined` column means the column is gone too.
+ * itself. The region means that the column, or its lane, is gone too.
  */
 export type BoardRecoveryTarget =
   | { readonly kind: 'card'; readonly id: BoardCardId }
-  | { readonly kind: 'column'; readonly id: BoardColumnId }
+  | {
+      readonly kind: 'column'
+      readonly id: BoardColumnId
+      readonly laneId?: BoardLaneId | undefined
+    }
   | { readonly kind: 'region' }
 
 export function recoveryTarget(
@@ -197,13 +257,14 @@ export function recoveryTarget(
   removedId: BoardCardId,
 ): BoardRecoveryTarget {
   const entry = previous.entryById.get(removedId)
-  if (!entry || !current.columnById.has(entry.column.id)) {
+  const id = entry?.column.id
+  const laneId = entry?.lane?.id
+  if (!entry || id === undefined || !boardCards(current, id, laneId)) {
     return { kind: 'region' }
   }
-  const columnId = entry.column.id
-  const before = previous.cardsByColumn.get(columnId) ?? []
+  const before = boardCards(previous, id, laneId) ?? []
   const stillThere = (card: BoardCard) =>
-    current.entryById.get(card.id)?.column.id === columnId
+    sameCell(current.entryById.get(card.id), entry)
   for (let i = entry.index + 1; i < before.length; i += 1) {
     const card = before[i]
     if (card && stillThere(card)) return { kind: 'card', id: card.id }
@@ -212,5 +273,5 @@ export function recoveryTarget(
     const card = before[i]
     if (card && stillThere(card)) return { kind: 'card', id: card.id }
   }
-  return { kind: 'column', id: columnId }
+  return { kind: 'column', id, laneId }
 }

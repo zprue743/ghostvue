@@ -69,6 +69,11 @@ export type SchedulerOutcome =
       /** Complete, localized sentence. Shown visibly and announced. */
       readonly message: string
     }
+  /**
+   * The user gave up in a dialog of the application, such as "This one or
+   * all?". Nothing is shown or announced, and an open editor keeps its draft.
+   */
+  | { readonly status: 'canceled' }
 
 /**
  * Whether two shown events whose times intersect count as overlapping.

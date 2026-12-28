@@ -8,6 +8,8 @@ import {
   type BoardColumn,
   type BoardColumnId,
   type BoardIndex,
+  type BoardLane,
+  type BoardLaneId,
   type BoardMoveRequest,
 } from '@ghostvue/core/board'
 import {
@@ -21,12 +23,14 @@ import {
 } from 'vue'
 
 import {
+  pickLane,
   resolveDropTarget,
   sameDropTarget,
   visibleBox,
   type BoardDragBox,
   type BoardDropTarget,
 } from './board-drag'
+import { findLane, moveRequest, sameCell } from './board-model'
 import type { BoardMessages, BoardMoveNotice } from './ghost-board'
 import {
   startPointerDragSession,
@@ -71,8 +75,8 @@ const DRAG_Y = '--ghost-board-drag-y'
 
 interface BoardDragState {
   readonly cardId: BoardCardId
-  /** The card's column at the press; another column later cancels. */
-  readonly columnId: BoardColumnId
+  /** The card's place at the press; another column or lane later cancels. */
+  readonly from: BoardCardEntry
   readonly pointerType: string
   readonly pointerId: number
   readonly phase: 'pending' | 'active'
@@ -104,8 +108,20 @@ export interface BoardDragOptions<TCard extends BoardCard> {
     entry: BoardCardEntry<TCard>,
     request: BoardMoveRequest,
     toColumn: BoardColumn,
+    toLane: BoardLane | undefined,
     notice: string | undefined,
   ) => void
+}
+
+/**
+ * The lane that a column element is in, `undefined` without lanes. A column is
+ * a child of its lane, so a board nested in another board's lane is not misread.
+ */
+export function laneIdOf(column: HTMLElement): BoardLaneId | undefined {
+  const parent = column.parentElement
+  return parent?.dataset['part'] === 'lane'
+    ? parent.dataset['laneId']
+    : undefined
 }
 
 const activeDocument = () => (typeof document === 'undefined' ? null : document)
@@ -214,28 +230,17 @@ export function useBoardDrag<TCard extends BoardCard>(
     }
   }
 
-  /* This board's own column elements, by ID (a nested board is skipped). */
-  function columnElements(): Map<BoardColumnId, HTMLElement> {
-    const map = new Map<BoardColumnId, HTMLElement>()
-    const root = options.root.value
-    if (!root) return map
-    for (const element of root.querySelectorAll<HTMLElement>(
-      '[data-part="column"][data-column-id]',
-    )) {
-      const id = element.dataset['columnId']
-      if (id !== undefined && element.closest('[data-ghost-board]') === root) {
-        map.set(id, element)
-      }
-    }
-    return map
-  }
-
-  function cardElements(column: HTMLElement): Map<BoardCardId, HTMLElement> {
-    const map = new Map<BoardCardId, HTMLElement>()
-    for (const element of column.querySelectorAll<HTMLElement>(
-      ':scope > [data-part="cards"] > [data-part="card"][data-card-id]',
-    )) {
-      const id = element.dataset['cardId']
+  /* The parts below `parent` that `selector` names, by the ID they carry. */
+  function elementsById(
+    parent: HTMLElement | null | undefined,
+    selector: string,
+    key: string,
+  ): Map<string, HTMLElement> {
+    const map = new Map<string, HTMLElement>()
+    for (const element of parent?.querySelectorAll<HTMLElement>(
+      `:scope > ${selector}`,
+    ) ?? []) {
+      const id = element.dataset[key]
       if (id !== undefined) map.set(id, element)
     }
     return map
@@ -246,16 +251,33 @@ export function useBoardDrag<TCard extends BoardCard>(
     x: number,
     y: number,
   ): BoardDropTarget | null {
-    const columns = columnElements()
     const idx = index.value
+    const region = options.region.value
+    const lanes = elementsById(region, '[data-part="lane"]', 'laneId')
+    // The pointer gives the lane first, then the column in that lane.
+    const laneId = idx.lanes
+      ? pickLane(
+          y,
+          Array.from(lanes, ([id, element]) => ({
+            id,
+            box: rectBox(element.getBoundingClientRect()),
+          })),
+        )
+      : undefined
+    const columns = elementsById(
+      laneId === undefined ? region : lanes.get(laneId),
+      '[data-part="column"]',
+      'columnId',
+    )
     let cards = new Map<BoardCardId, HTMLElement>()
     let cardsOf: BoardColumnId | undefined
     const cardsIn = (columnId: BoardColumnId) => {
       if (cardsOf !== columnId) {
-        const column = columns.get(columnId)
-        cards = column
-          ? cardElements(column)
-          : new Map<BoardCardId, HTMLElement>()
+        cards = elementsById(
+          columns.get(columnId),
+          '[data-part="cards"] > [data-part="card"]',
+          'cardId',
+        )
         cardsOf = columnId
       }
       return cards
@@ -264,6 +286,7 @@ export function useBoardDrag<TCard extends BoardCard>(
       x,
       y,
       zone: zone(),
+      laneId,
       columns: idx.columns.map((column) => {
         const element = columns.get(column.id)
         return {
@@ -471,7 +494,7 @@ export function useBoardDrag<TCard extends BoardCard>(
     if (event.pointerType !== 'touch') event.preventDefault()
     const state: BoardDragState = {
       cardId: entry.card.id,
-      columnId: entry.column.id,
+      from: entry,
       pointerType: event.pointerType,
       pointerId: event.pointerId,
       phase: 'pending',
@@ -492,7 +515,8 @@ export function useBoardDrag<TCard extends BoardCard>(
         const current = index.value.entryById.get(state.cardId)
         return (
           drag.value === state &&
-          current?.column.id === state.columnId &&
+          current !== undefined &&
+          sameCell(current, state.from) &&
           isTarget(current.card)
         )
       },
@@ -565,29 +589,30 @@ export function useBoardDrag<TCard extends BoardCard>(
     if (endStale(state, idx, true)) return
     const entry = idx.entryById.get(state.cardId)
     if (!entry || !released || options.blocked(state.cardId)) return
-    const { columnId, placement } = released
+    const { columnId, laneId, placement } = released
     const toColumn = idx.columnById.get(columnId)
-    // A target column or anchor that left requests nothing, silently.
+    // A target column, lane or anchor that left requests nothing, silently.
     if (
       !toColumn ||
-      !isValidBoardPlacement(idx, state.cardId, columnId, placement) ||
-      isUnchangedBoardMove(idx, state.cardId, columnId, placement)
+      !isValidBoardPlacement(idx, state.cardId, columnId, placement, laneId) ||
+      isUnchangedBoardMove(idx, state.cardId, columnId, placement, laneId)
     ) {
       return
     }
-    const request: BoardMoveRequest = {
-      cardId: state.cardId,
-      fromColumnId: entry.column.id,
-      toColumnId: columnId,
-      placement,
-    }
+    const request = moveRequest(entry, columnId, laneId, placement)
     const notice = options.describeMove()?.(request, entry.card)
-    options.request(entry, request, toColumn, notice?.message)
+    options.request(
+      entry,
+      request,
+      toColumn,
+      findLane(idx, laneId),
+      notice?.message,
+    )
   }
 
   /**
    * The record rules (spec "Source data changes"): a card that is no longer
-   * rendered, changed column by another cause, or can no longer move ends
+   * rendered, changed column or lane by another cause, or can no longer move ends
    * the drag. Only an active drag is announced. Returns whether it ended.
    * Used on every update and again at release, because an app can change
    * records in its own `pointerup` handler before an update renders.
@@ -609,7 +634,7 @@ export function useBoardDrag<TCard extends BoardCard>(
       }
       return true
     }
-    if (entry.column.id !== state.columnId) {
+    if (!sameCell(entry, state.from)) {
       cancel()
       const position = boardPosition(idx, state.cardId)
       if (active && position) {
@@ -699,12 +724,7 @@ export function useBoardDrag<TCard extends BoardCard>(
     const entry = index.value.entryById.get(state.cardId)
     if (!entry) return undefined
     return describe(
-      {
-        cardId: state.cardId,
-        fromColumnId: entry.column.id,
-        toColumnId: current.columnId,
-        placement: current.placement,
-      },
+      moveRequest(entry, current.columnId, current.laneId, current.placement),
       entry.card,
     )
   })

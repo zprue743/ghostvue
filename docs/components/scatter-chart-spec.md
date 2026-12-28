@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-25, accepting each of the decisions S1–S5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. Design approval only; not merge approval of any implementation. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333, except links in the table.'
+  evidence: 'zprue743 approved the specification on 2026-12-25, accepting each of the decisions S1–S5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. Design approval only; not merge approval of any implementation. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333 and, for links in the table, PR #1341: https://github.com/zprue743/ghostvue/pull/1341.'
 manifests:
   - packages/vue/manifests/ghost-scatter-chart.manifest.json
 sections:
@@ -47,7 +47,7 @@ unresolvedQuestions: []
 > specification on 2026-12-25, accepting each of the [decisions](#scatter-chart-decisions) as
 > written; see [Approval](#approval).
 
-> **Amendment (approved 2026-12-27, implemented except links in the table):** `valuesTable="none"` and links in the
+> **Amendment (approved 2026-12-27, implemented):** `valuesTable="none"` and links in the
 > table. See
 > [Values table, links and legend](/specs/line-chart#values-table-amendment) in the line
 > chart, which covers this chart too.

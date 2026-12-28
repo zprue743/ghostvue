@@ -130,7 +130,7 @@ renders overlays inline.
 | `dir`         | Every overlay below, on the surface it teleports                                                                                                                       | No attribute: the surface takes the direction of its target |
 | `portalTo`    | `GhostPortal`, and every menu, dialog, drawer, popover, hover card, tooltip, list and toast viewport it moves                                                          | `'body'`                                                    |
 | `messages`    | Every component with a `messages` prop, except the tag                                                                                                                 | English strings                                             |
-| `resolveLink` | `GhostLink` and `GhostBreadcrumbLink` without `as`, and the page links of `GhostPagination`                                                                            | A native anchor                                             |
+| `resolveLink` | `GhostLink` and `GhostBreadcrumbLink` without `as`, the page links of `GhostPagination`, and the links in the values table of a chart                                  | A native anchor                                             |
 
 An overlay belongs to the provider around the component, not to the one around
 the place it mounts.

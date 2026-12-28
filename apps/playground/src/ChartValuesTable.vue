@@ -15,12 +15,25 @@ import {
  * options, so a test can do it while focus is in the chart, which a control on
  * the page would take away.
  */
-defineProps<{ chart: string }>()
+defineProps<{ chart: string; visits: readonly string[] }>()
+const emit = defineEmits<{ open: [path: string] }>()
 
 type Options = Pick<
   GhostLineChartProps,
-  'valuesTable' | 'defaultValuesTableOpen' | 'interactiveLegend'
-> & { oneSeries?: boolean }
+  | 'valuesTable'
+  | 'valuesTableOpen'
+  | 'defaultValuesTableOpen'
+  | 'interactiveLegend'
+> & {
+  oneSeries?: boolean
+  /** Gives every value an address, or every value but the first of a series. */
+  links?: 'all' | 'some' | undefined
+}
+
+interface Value {
+  readonly seriesKey: string
+  readonly pointKey: string
+}
 
 const options = shallowRef<Options>({})
 function change(event: Event): void {
@@ -61,10 +74,26 @@ const dots = teams.map(({ key, label, counts }) => ({
 const shown = <T,>(list: readonly T[]) =>
   options.value.oneSeries ? list.slice(0, 1) : list
 
+const pathOf = ({ seriesKey, pointKey }: Value) => `/${seriesKey}/${pointKey}`
+const hrefOf = (value: Value) =>
+  options.value.links === 'some' && value.pointKey === 'w1'
+    ? undefined
+    : `#${pathOf(value)}`
+
 const shared = () => {
   const props: Options = { ...options.value }
   delete props.oneSeries
-  return { class: 'chart', label: 'Closures', activatable: true, ...props }
+  delete props.links
+  return {
+    class: 'chart',
+    label: 'Closures',
+    activatable: true,
+    ...props,
+    ...(options.value.links && { getValueHref: hrefOf }),
+    onActivate: (value: Value) => {
+      emit('open', pathOf(value))
+    },
+  }
 }
 </script>
 
@@ -99,6 +128,7 @@ const shared = () => {
     :series="shown(dots)"
   />
   <button type="button">After the chart</button>
+  <output data-testid="visits">{{ visits.join(' ') }}</output>
 </template>
 
 <style>

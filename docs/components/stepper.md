@@ -162,6 +162,12 @@ current step". Use it for a progress header that is not a navigation.
 
 <GhostExample id="stepper/running-job" />
 
+A job that has not started or is done has no current step. With
+`navigation="none"`, `:model-value="null"` says so: no step has `aria-current`,
+and each one says whether it is completed, the last one too. Leaving
+`modelValue` out is different, because then the first step is current. With
+`linear` or `free`, `null` makes the first step current.
+
 The stepper has no loading state of its own. To show that the current step is
 running, put a `GhostSpinner` in the `indicator` slot. The indicator is
 `aria-hidden`, so also say it in text: here the running step has the
@@ -283,7 +289,7 @@ The components on this page also set `[aria-current]`; you can select on them to
 | `getPositionLabel` | `((position: number, count: number) => string)` | —              | Visually hidden text that starts each trigger's accessible name. Return text without trailing punctuation; the stepper adds the separator. Wins over `messages.position`. Falls back to `Step ${position} of ${count}`. |
 | `invalidLabel`     | `string`                                        | —              | Visually hidden status text for any invalid step, including the current one. Takes precedence over the complete text. Wins over `messages.invalid`. Falls back to 'Has errors'.                                         |
 | `messages`         | `Partial<GhostStepperMessages>`                 | —              | Built-in names and hidden text. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults.                                                                                            |
-| `modelValue`       | `GhostStepperValue<TStep>`                      | —              | Controlled current step `value`. Omit for uncontrolled mode.                                                                                                                                                            |
+| `modelValue`       | `GhostStepperValue<TStep> \| null`              | —              | Controlled current step `value`. Omit for uncontrolled mode.                                                                                                                                                            |
 | `navigation`       | `GhostStepperNavigation`                        | `"linear"`     | `linear`: back to any earlier step, to completed steps, and to the first step that is neither completed nor disabled. `free`: every enabled step. `none`: status only; nothing is interactive.                          |
 | `orientation`      | `GhostStepperOrientation`                       | `"horizontal"` | Layout only. Sets `data-orientation`.                                                                                                                                                                                   |
 | `steps`            | `readonly TStep[]`                              | Required       | Ordered steps. `value` must be unique and non-empty. Read, never mutated.                                                                                                                                               |

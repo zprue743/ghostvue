@@ -93,6 +93,11 @@ markUsed(focusStepper, currentValue, literal, plain)
     @update:model-value="goToPlain"
   />
 
+  <GhostStepper :steps="wizard" :model-value="null" navigation="none" />
+
+  <!-- @vue-expect-error a value that is no step of the wizard fails. -->
+  <GhostStepper :steps="wizard" model-value="room" navigation="none" />
+
   <!-- @vue-expect-error navigation rejects unknown strings. -->
   <GhostStepper :steps="plainSteps" navigation="jump" />
 

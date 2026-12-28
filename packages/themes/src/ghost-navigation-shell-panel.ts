@@ -1,4 +1,4 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, h, ref, type Component, type PropType } from 'vue'
 
 import {
   GhostNavigationShellPanel as GhostUnstyledNavigationShellPanel,
@@ -20,6 +20,12 @@ const GhostNavigationShellPanelComponent = defineComponent({
     },
     closeLabel: {
       type: String as PropType<string | undefined>,
+      default: undefined,
+    },
+    closeAs: {
+      type: [String, Object, Function] as PropType<
+        Component | string | undefined
+      >,
       default: undefined,
     },
     portalTo: {
@@ -52,6 +58,8 @@ const GhostNavigationShellPanelComponent = defineComponent({
           label: props.label,
           closeLabel: props.closeLabel,
           portalTo: props.portalTo,
+          // The headless default is `'button'`, which unset must keep.
+          ...(props.closeAs === undefined ? {} : { closeAs: props.closeAs }),
           'data-themed': '',
         },
         slots as {

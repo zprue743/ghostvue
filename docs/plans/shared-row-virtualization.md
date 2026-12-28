@@ -10,7 +10,8 @@ Section 8 was added on 2026-12-25. It proposes one contract for every long list
 that windows its rows, and extends the prototype with removal, filtering and
 resizing. @zprue743 approved it on
 2026-12-25 as merged in [PR #1098](https://github.com/zprue743/ghostvue/pull/1098).
-The [combobox](/specs/combobox#long-lists-amendment) is the first component that follows it.
+The [combobox](/specs/combobox#long-lists-amendment) and the [tree](/specs/tree#long-trees-amendment)
+follow it.
 
 **Related:** [DataTable virtualization](/specs/data-table-virtualization)
 (shipped in [PR 864](https://github.com/zprue743/ghostvue/pull/864)),

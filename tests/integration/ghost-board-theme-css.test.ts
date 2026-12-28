@@ -114,6 +114,8 @@ describe('@ghostvue/themes recipes/board.css', () => {
     const scopes = new Set(
       [
         ':where(.ghost-theme [data-ghost-board], .ghost-themed-scope [data-ghost-board])',
+        // What holds the columns: the region, or each lane.
+        ":where(.ghost-theme, .ghost-themed-scope) :where([data-ghost-board] > [data-part='region'], [data-ghost-board] > [data-part='region'] > [data-part='lane'])",
         ":where(.ghost-theme [data-board-part='dialog'], .ghost-themed-scope [data-board-part='dialog'])",
       ].map(compact),
     )

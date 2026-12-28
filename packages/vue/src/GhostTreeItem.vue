@@ -87,7 +87,11 @@ const itemId = computed(() => {
     : defaultItemId.value
 })
 
-const level = computed(() => (parentItem?.level.value ?? 0) + 1)
+// A row of a long list has its place from the data, not from the markup.
+const row = computed(() => context.getRow?.(props.value))
+const level = computed(
+  () => row.value?.level ?? (parentItem?.level.value ?? 0) + 1,
+)
 
 interface PartRegistration {
   token: symbol
@@ -105,7 +109,11 @@ const slotGroupId = shallowRef<string | undefined>(undefined)
 const slotHasLabelTrigger = shallowRef(false)
 const slotLabelTriggerId = shallowRef<string | undefined>(undefined)
 
-const expandable = computed(() => groups.value.length > 0 || slotHasGroup.value)
+const expandable = computed(
+  () =>
+    row.value?.isExpandable() ??
+    (groups.value.length > 0 || slotHasGroup.value),
+)
 const groupId = computed(
   () => groups.value[0]?.id() ?? slotGroupId.value ?? defaultGroupId.value,
 )
@@ -366,7 +374,9 @@ function resolveItemAttrs(): Record<string, unknown> {
   }
   if (expandable.value) {
     own['aria-expanded'] = expanded.value ? 'true' : 'false'
-    own['aria-controls'] = groupId.value
+    if (!row.value) {
+      own['aria-controls'] = groupId.value
+    }
     own['data-expanded'] = expanded.value ? 'true' : 'false'
   }
   if (!hasExplicitLabel() && labelTriggerId.value !== undefined) {

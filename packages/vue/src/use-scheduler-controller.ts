@@ -510,8 +510,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
    * own status element, because a modal dialog hides the rest of the page
    * from some screen readers.
    */
-  function announce(message: string): void {
-    enqueue(message, false)
+  function announce(message: string | undefined): void {
+    if (message !== undefined) enqueue(message, false)
   }
 
   function enqueue(text: string, note: boolean): void {
@@ -1302,10 +1302,14 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       return
     }
 
+    // `canceled` follows the rules of a rejection, without a reason to show or
+    // announce (spec "Series and the `canceled` outcome").
     const reason =
-      outcome?.status === 'rejected'
-        ? outcome.message
-        : messages.value.requestFailed(entry?.event ?? request.event)
+      outcome?.status === 'canceled'
+        ? undefined
+        : outcome?.status === 'rejected'
+          ? outcome.message
+          : messages.value.requestFailed(entry?.event ?? request.event)
     if (state && !entry) {
       closeEditor(recovery())
       announce(reason)
