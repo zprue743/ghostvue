@@ -18,7 +18,11 @@ import {
   type ZonedDateTime,
 } from '@internationalized/date'
 
-import type { SchedulerFormat, SchedulerMessages } from './ghost-scheduler'
+import type {
+  SchedulerFormat,
+  SchedulerMessages,
+  SchedulerView,
+} from './ghost-scheduler'
 import {
   formatOffset,
   instantMs,
@@ -195,6 +199,18 @@ function plural(count: number, one: string, many: string): string {
   return `${String(count)} ${count === 1 ? one : many}`
 }
 
+/** "Tue, Jun 8" in the order of `locale`. */
+function shortDate(date: CalendarDate, locale: string): string {
+  return normalizeSpaces(
+    new Intl.DateTimeFormat(locale, {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    }).format(date.toDate('UTC')),
+  )
+}
+
 /** English defaults for every message (spec "Types"). */
 export const defaultSchedulerMessages: SchedulerMessages = {
   timeRange: (start, end) => `${start} to ${end}`,
@@ -233,6 +249,7 @@ export const defaultSchedulerMessages: SchedulerMessages = {
   shadedIntervals: 'Shaded times',
   shadedInterval: (interval, format) =>
     `${interval.label}, ${format.interval(interval)}`,
+  dayHeading: (date) => shortDate(date, 'en-US'),
   emptyDay: 'No appointments',
   rescheduleButton: 'Reschedule',
   rescheduleButtonContext: (event) => event.title,
@@ -350,25 +367,23 @@ export const defaultSchedulerMessages: SchedulerMessages = {
   reviewDraft: 'Review your changes and save again.',
 }
 
-/*
- * The default hints name the 24-hour form first in a 24-hour locale, matching
- * the prefill `defaultFormatTime` writes there. They stay plain strings so the
- * `SchedulerMessages` types do not change; the default set is picked from the
- * locale instead. Built on first use, not at module scope: a top-level object
- * spread counts as a side effect, so bundlers would keep these messages, and
- * everything they import, in apps that never render a scheduler.
+/**
+ * The English defaults for `locale`. Day headings write their date in it, and
+ * the time hints name the 24-hour form first in a 24-hour locale, matching
+ * the prefill `defaultFormatTime` writes there. The hints stay plain strings,
+ * so the default set is picked from the locale instead.
  */
-let twentyFourHourDefaults: SchedulerMessages | undefined
-
-/** The English defaults for `locale`'s hour cycle. */
 export function defaultSchedulerMessagesFor(locale: string): SchedulerMessages {
-  if (!usesTwentyFourHourClock(locale)) return defaultSchedulerMessages
-  twentyFourHourDefaults ??= {
+  return {
     ...defaultSchedulerMessages,
-    timeHint: 'For example, 09:30 or 21:30.',
-    timeUnreadable: 'Enter a time like 09:30 or 21:30.',
+    dayHeading: (date) => shortDate(date, locale),
+    ...(usesTwentyFourHourClock(locale)
+      ? {
+          timeHint: 'For example, 09:30 or 21:30.',
+          timeUnreadable: 'Enter a time like 09:30 or 21:30.',
+        }
+      : {}),
   }
-  return twentyFourHourDefaults
 }
 
 export function resolveSchedulerMessages(
@@ -900,7 +915,7 @@ export function rememberPosition<TEvent extends SchedulerEvent>(
 }
 
 /**
- * Recovery target (spec "Recovery after removal"). Timeline: the next row
+ * Recovery target (spec "Recovery after removal"). In the grid: the next row
  * after the remembered position still shown, else the previous, else the
  * empty grid. Agenda: the next event that day, else the previous, else the
  * day's section, or the region when the day left the range.
@@ -908,10 +923,10 @@ export function rememberPosition<TEvent extends SchedulerEvent>(
 export function recoveryTarget<TEvent extends SchedulerEvent>(
   position: SchedulerRememberedPosition,
   layout: SchedulerLayout<TEvent>,
-  view: 'timeline' | 'agenda',
+  view: SchedulerView,
 ): SchedulerRecovery {
   const shown = (id: SchedulerEventId) => layout.entryById.has(id)
-  if (view === 'timeline') {
+  if (view !== 'agenda') {
     const next = position.after.find(shown)
     if (next !== undefined) return { kind: 'event', id: next }
     const previous = [...position.before].reverse().find(shown)

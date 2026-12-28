@@ -49,8 +49,12 @@ export interface SchedulerEventAttrs {
     string | number | boolean | null | undefined
 }
 
-/** Which view renders. App-owned; the scheduler never changes it. */
-export type SchedulerView = 'timeline' | 'agenda'
+/**
+ * Which view renders. App-owned; the scheduler never changes it. `timeline` is
+ * one column of elapsed time, `days` has a column for each local date, and
+ * `agenda` lists the events of each date.
+ */
+export type SchedulerView = 'timeline' | 'days' | 'agenda'
 
 /** Selection behavior when `selectedEvents` is bound. */
 export type SchedulerSelectionMode = 'single' | 'multiple'
@@ -106,7 +110,7 @@ export interface SchedulerFormat {
   zoneName: () => string
 }
 
-/** Props of the `event` slot in both views. */
+/** Props of the `event` slot in every view. */
 export interface SchedulerEventSlotProps<
   TEvent extends SchedulerEvent = SchedulerEvent,
 > {
@@ -193,6 +197,11 @@ export interface SchedulerMessages {
     interval: SchedulerShadedInterval,
     format: SchedulerFormat,
   ) => string
+  /**
+   * Heading of a day column. Visual only, because each row's time text has its
+   * date. "Tue, Jun 8"
+   */
+  dayHeading: (date: CalendarDate, format: SchedulerFormat) => string
   /** Agenda day with no events. "No appointments" */
   emptyDay: string
   /** Visible text of the Reschedule button. "Reschedule" */
@@ -200,7 +209,7 @@ export interface SchedulerMessages {
   /** Visually hidden text after it, so the name is "Reschedule Workshop". */
   rescheduleButtonContext: (event: SchedulerEvent) => string
   /**
-   * Selection toggle accessible name (`aria-label`) in both views. "Select
+   * Selection toggle accessible name (`aria-label`) in every view. "Select
    * Workshop". Start it with the `selectButtonLabel` text so the visible
    * label stays part of the name (WCAG 2.5.3 Label in Name).
    */
@@ -392,7 +401,8 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
   countsAsOverlap?: SchedulerOverlapPredicate<TEvent> | undefined
   /**
    * Adds a `class` and `data-*` attributes to each shown event's root
-   * element, the timeline row or the agenda item, for application CSS. Called
+   * element, the row or the agenda item, and to the `continuation` parts of a
+   * row in day columns, for application CSS. Called
    * during render, on the server too, so it must be pure. Any other name, and
    * the scheduler's own `data-*` names, are dropped.
    * @default undefined
@@ -528,7 +538,7 @@ export interface GhostSchedulerEmits {
 /** Slots of {@link GhostScheduler}. */
 export interface GhostSchedulerSlots<TEvent extends SchedulerEvent> {
   /**
-   * Event content in both views. Bindings: `SchedulerEventSlotProps<TEvent>`
+   * Event content in every view. Bindings: `SchedulerEventSlotProps<TEvent>`
    * (`event`, `view`, `preview`, `overlaps`, `selected`, `pending`,
    * `rescheduleError`). Default: `event.title`. In the timeline it must not
    * contain focusable content, because the row is the focus unit; in the

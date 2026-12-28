@@ -74,7 +74,7 @@ unresolvedQuestions: []
 > [0.9.0 additions](#scheduler-additions).
 
 > **Additions (approved 2026-12-27 for 0.10.0):** an outcome for a request that the user
-> gave up, which is implemented, and day columns, resource columns and all-day events,
+> gave up and day columns, which are implemented, and resource columns and all-day events,
 > which are not implemented yet. See [0.10.0 additions](#scheduler-additions-0-10).
 
 ## Purpose and user problems
@@ -279,7 +279,7 @@ export interface SchedulerEventAttrs {
     string | number | boolean | null | undefined
 }
 
-export type SchedulerView = 'timeline' | 'agenda'
+export type SchedulerView = 'timeline' | 'days' | 'agenda'
 
 /** The kind of local time a typed date and time produce in the display zone. */
 export type SchedulerLocalTimeKind = 'unique' | 'repeated' | 'skipped'
@@ -3652,7 +3652,12 @@ None is recorded.
 > - The [`canceled` outcome](#scheduler-additions-0-10-series) and the
 >   [example](#scheduler-additions-0-10-examples) for weekly appointments are implemented in
 >   [PR #1345](https://github.com/zprue743/ghostvue/pull/1345).
-> - Day columns, resources, all-day events and the month example are **not implemented
+> - [Day columns](#scheduler-additions-0-10-days) are implemented in
+>   [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). Two custom
+>   properties say where a column is: `--ghost-scheduler-column` on headings, rows,
+>   continuations and markers, from 0, and `--ghost-scheduler-columns` on the head and the
+>   grid. The grid keeps the part `timeline`. Times of a day outside `range` are hatched too.
+> - Resources, all-day events and the month example are **not implemented
 >   yet**. Until then, the text above describes the component.
 >
 > Where this section differs from the

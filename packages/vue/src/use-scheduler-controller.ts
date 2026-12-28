@@ -63,7 +63,20 @@ import {
   type SchedulerRecovery,
   type SchedulerRememberedPosition,
 } from './scheduler-model'
-import { measureGridZone, measureHourSize } from './scheduler-measure'
+import {
+  dayPieces,
+  layoutDayAxis,
+  placeInDays,
+  snapInDays,
+  type SchedulerDayPiece,
+} from './scheduler-days'
+import {
+  columnAt,
+  measureColumns,
+  measureGridZone,
+  measureHourSize,
+  type SchedulerColumnSides,
+} from './scheduler-measure'
 import {
   startPointerDragSession,
   type PointerDragPoint,
@@ -190,6 +203,25 @@ interface SchedulerDragPreview {
   readonly overlaps: readonly string[]
 }
 
+/** One block of an event: the part of it that one column shows. */
+export interface SchedulerPiece {
+  /** The day column; not set in the timeline, which has none. */
+  readonly column?: number
+  /** Minutes on the axis. */
+  readonly offset: number
+  readonly length: number
+  readonly lane: number
+  readonly lanes: number
+}
+
+/** How far the pointer has moved on the grid. */
+interface SchedulerTravel {
+  /** Vertical movement in CSS pixels. */
+  readonly distance: number
+  /** Day columns between the press and the pointer. */
+  readonly columns: number
+}
+
 /*
  * Behavioral inline styles of an event body with a drag target (spec
  * "Touch", "Rendering and customization"): scrolling stays available before
@@ -301,8 +333,10 @@ export interface SchedulerControllerOptions<TEvent extends SchedulerEvent> {
   formatTime: () => ((time: Time) => string) | undefined
   messages: () => Partial<SchedulerMessages> | undefined
   root: Readonly<Ref<HTMLElement | null>>
-  /** The current view's named scroll surface: the timeline grid or the agenda region. */
+  /** The current view's named scroll surface: the grid or the agenda region. */
   surface: Readonly<Ref<HTMLElement | null>>
+  /** The headings over the day columns. */
+  head: Readonly<Ref<HTMLElement | null>>
   onUpdateSelected: (next: SchedulerEventId[]) => void
   /**
    * Whether the open editor's Date field holds text its picker has not
@@ -401,6 +435,33 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     }
   })
   const layout = computed<SchedulerLayout<TEvent>>(() => schedule.value.layout)
+  /** The shared axis of the day columns; not set in the other views. */
+  const days = computed(() =>
+    options.view() === 'days'
+      ? layoutDayAxis(layout.value, timeZone.value)
+      : undefined,
+  )
+  /*
+   * Each day column is laid out on its own, so an event takes a lane only
+   * beside the events that its column shows.
+   */
+  const columnEntries = computed(() =>
+    days.value?.columns.map(
+      ({ parts }) =>
+        layoutSchedule(
+          layout.value.entries.map((entry) => entry.event),
+          {
+            start: fromAbsolute(parts[0]?.startMs ?? 0, timeZone.value),
+            end: fromAbsolute(
+              parts[parts.length - 1]?.endMs ?? 0,
+              timeZone.value,
+            ),
+          },
+          timeZone.value,
+          schedule.value.counts,
+        ).entryById,
+    ),
+  )
   const bound = computed(() => options.requestReschedule() !== undefined)
   const parseTime = (text: string) =>
     (options.parseTime() ?? defaultParseTime)(text)
@@ -622,7 +683,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       case 'day':
         return dayElement(target.key) ?? options.surface.value
       case 'surface':
-        return options.view() === 'timeline'
+        return options.view() !== 'agenda'
           ? (tabTargetElement() ?? options.surface.value)
           : options.surface.value
     }
@@ -655,13 +716,49 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   }
 
   /*
-   * PageDown and PageUp move by one visible timeline height of elapsed time
-   * (spec "Keyboard interaction"), measured at the keypress.
+   * PageDown and PageUp move by one visible height of the axis (spec "Keyboard
+   * interaction"), measured at the keypress, in minutes.
    */
-  function visibleElapsedMs(): number {
+  function visibleMinutes(): number {
     const surface = options.surface.value
     if (!surface) return 0
-    return (surface.clientHeight / hourSizePx(surface)) * 3_600_000
+    return (surface.clientHeight / hourSizePx(surface)) * 60
+  }
+
+  /** Where the row of an event starts. The timeline is one column. */
+  function rowPlace(entry: SchedulerEntry<TEvent>): {
+    readonly column: number
+    readonly at: number
+  } {
+    const axis = days.value
+    const place =
+      axis && placeInDays(axis, Math.max(entry.startMs, layout.value.startMs))
+    return place
+      ? { column: place.column, at: place.offset }
+      : { column: 0, at: entry.startMs / MINUTE_MS }
+  }
+
+  /*
+   * ArrowRight and ArrowLeft go to the next or previous column that has rows,
+   * to the one whose start is nearest on the axis (spec "Keyboard and screen
+   * readers"). Display order puts the earlier one first, so it wins a tie.
+   */
+  function besideRow(entry: SchedulerEntry<TEvent>, toEnd: boolean): number {
+    const from = rowPlace(entry)
+    let best = entry.index
+    let bestColumn = toEnd ? Infinity : -Infinity
+    let distance = Infinity
+    for (const candidate of layout.value.entries) {
+      const { column, at } = rowPlace(candidate)
+      if (toEnd ? column <= from.column : column >= from.column) continue
+      if (toEnd ? column > bestColumn : column < bestColumn) continue
+      const away = Math.abs(at - from.at)
+      if (column === bestColumn && away >= distance) continue
+      best = candidate.index
+      bestColumn = column
+      distance = away
+    }
+    return best
   }
 
   function onRowKeydown(
@@ -694,32 +791,39 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         if (ctrl) return
         go(index - 1)
         break
+      case 'ArrowRight':
+      case 'ArrowLeft': {
+        if (ctrl || (days.value?.columns.length ?? 0) < 2) return
+        const rtl =
+          getComputedStyle(event.currentTarget as HTMLElement).direction ===
+          'rtl'
+        go(besideRow(entry, (event.key === 'ArrowLeft') === rtl))
+        break
+      }
       case 'Home':
         go(0)
         break
       case 'End':
         go(entries.length - 1)
         break
-      case 'PageDown': {
-        if (ctrl) return
-        const threshold = entry.startMs + visibleElapsedMs()
-        const target = entries.findIndex(
-          (candidate) =>
-            candidate.index > index && candidate.startMs >= threshold,
-        )
-        go(target === -1 ? entries.length - 1 : target)
-        break
-      }
+      case 'PageDown':
       case 'PageUp': {
         if (ctrl) return
-        const threshold = entry.startMs - visibleElapsedMs()
-        let target = -1
-        for (const candidate of entries) {
-          if (candidate.index < index && candidate.startMs <= threshold) {
-            target = candidate.index
-          }
-        }
-        go(target === -1 ? 0 : target)
+        const down = event.key === 'PageDown'
+        const { column, at } = rowPlace(entry)
+        const same = entries.filter(
+          (candidate) => rowPlace(candidate).column === column,
+        )
+        // Away from the current row, so the first match is the nearest.
+        const ahead = down
+          ? same.filter((candidate) => candidate.index > index)
+          : same.filter((candidate) => candidate.index < index).reverse()
+        const height = visibleMinutes()
+        const target =
+          ahead.find(
+            (candidate) => Math.abs(rowPlace(candidate).at - at) >= height,
+          ) ?? ahead[ahead.length - 1]
+        go(target?.index ?? index)
         break
       }
       case 'Enter':
@@ -769,7 +873,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     void nextTick(() => {
       const element = resolveTarget(target)
       if (element) {
-        if (target?.kind === 'event' && options.view() === 'timeline') {
+        if (target?.kind === 'event' && options.view() !== 'agenda') {
           activeId.value = target.id
         }
         focusAndReveal(element)
@@ -1396,8 +1500,10 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
 
   const draw = useSchedulerDraw({
     layout,
+    days,
     timeZone,
     surface: options.surface,
+    head: options.head,
     view: options.view,
     snapMinutes: () => snapMinutes(),
     startCreate: options.startCreate,
@@ -1420,7 +1526,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
    * Vertical pointer movement plus timeline scroll, minus the timeline's own
    * movement on screen (spec "Dragging"), in CSS pixels.
    */
-  let dragDistance = 0
+  let travel: SchedulerTravel = { distance: 0, columns: 0 }
   /*
    * What the shown preview was snapped from, other than the zone (see
    * `snapBasis`). Release reuses the preview only while it is unchanged.
@@ -1451,12 +1557,12 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   }
 
   /*
-   * An editable, non-pending, shown event in the timeline whose drag range
+   * An editable, non-pending, shown event in the grid whose drag range
    * is not empty has one drag target: its whole body (spec "Targets").
    */
   function hasDragTarget(entry: SchedulerEntry<TEvent>): boolean {
     return (
-      options.view() === 'timeline' &&
+      options.view() !== 'agenda' &&
       isEditable(entry.event) &&
       !outstanding.value.has(entry.id) &&
       dragBounds(layout.value, entry.startMs, entry.endMs) !== undefined
@@ -1487,12 +1593,25 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
    */
   function snappedPreview(state: SchedulerDragState): number | undefined {
     if (!(dragHourSize > 0)) return undefined
-    const snap = state.gesture === 'resize' ? snapResizeEnd : snapDragStart
+    const { startMs, endMs } = state
+    const resize = state.gesture === 'resize'
+    const hours = travel.distance / dragHourSize
+    if (days.value) {
+      return snapInDays(
+        days.value,
+        layout.value,
+        { startMs, endMs, resize },
+        { columns: travel.columns, minutes: hours * 60 },
+        snapMinutes(),
+        timeZone.value,
+      )
+    }
+    const snap = resize ? snapResizeEnd : snapDragStart
     return snap(
       layout.value,
-      state.startMs,
-      state.endMs,
-      (dragDistance / dragHourSize) * HOUR_MS,
+      startMs,
+      endMs,
+      hours * HOUR_MS,
       snapMinutes(),
       timeZone.value,
     )
@@ -1521,7 +1640,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
    */
   function snapBasis(state: SchedulerDragState): string {
     return [
-      dragDistance,
+      travel.distance,
+      travel.columns,
       dragHourSize,
       layout.value.startMs,
       layout.value.endMs,
@@ -1547,14 +1667,14 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
 
   function finishDrag(
     result: PointerDragResult,
-    toDistance: (point: PointerDragPoint) => number,
+    toTravel: (point: PointerDragPoint) => SchedulerTravel,
   ): void {
     const state = drag.value
     session = null
     // Release uses the scroll positions at that moment, page included.
     shift?.measure()
-    const distance =
-      result.type === 'release' ? toDistance(result.point) : undefined
+    const released =
+      result.type === 'release' ? toTravel(result.point) : undefined
     stopShift()
     // The preview goes before the request (spec "Release").
     drag.value = null
@@ -1571,7 +1691,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         suppressClick = false
       }, 0)
     }
-    if (distance === undefined) return
+    if (!released) return
     // The records may have changed in this same task, before the update
     // watcher ran: a changed record cancels and announces, never requests.
     if (endStaleDrag(state, layout.value)) return
@@ -1585,7 +1705,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     // snapping again in the new zone could pick another target. A final
     // movement no frame reported, or a range, record or snap step changed in
     // this same task, re-snaps against the current inputs instead.
-    dragDistance = distance
+    travel = released
     let previewMs = state.previewMs
     if (previewMs === undefined || snapBasis(state) !== previewBasis) {
       previewMs = snappedPreview(state)
@@ -1637,7 +1757,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     // Mouse and pen: no text selection, native drag, or focus on press.
     // Touch keeps its default so a swipe still scrolls.
     if (event.pointerType !== 'touch') event.preventDefault()
-    dragDistance = 0
+    travel = { distance: 0, columns: 0 }
     dragHourSize = 0
     previewBasis = undefined
     drag.value = {
@@ -1651,9 +1771,18 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       previewMs: undefined,
     }
     let zone: PointerDragZone | null = null
-    // Horizontal movement is ignored; lanes are presentation (spec "Targets").
-    const toDistance = (point: PointerDragPoint) =>
-      point.clientY - event.clientY + point.scrollY - (shift?.y ?? 0)
+    /*
+     * Sideways movement counts in columns, between the press and the pointer.
+     * The timeline has none and ignores it: lanes are presentation (spec
+     * "Targets").
+     */
+    let columns: SchedulerColumnSides[] = []
+    const toTravel = (point: PointerDragPoint): SchedulerTravel => ({
+      distance: point.clientY - event.clientY + point.scrollY - (shift?.y ?? 0),
+      columns:
+        columnAt(columns, point.clientX + point.scrollX - (shift?.x ?? 0)) -
+        columnAt(columns, event.clientX),
+    })
     // The last reported point, for a page scroll under a still pointer.
     let last: PointerDragPoint = {
       clientX: event.clientX,
@@ -1663,18 +1792,19 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     }
     const follow = (point: PointerDragPoint) => {
       last = point
-      dragDistance = toDistance(point)
+      travel = toTravel(point)
       updatePreview()
     }
     session = startPointerDragSession({
       event,
       container: surface,
-      axis: 'y',
+      axis: days.value ? 'both' : 'y',
       canActivate: () => {
         dragHourSize = measureHourSize(surface)
         // Nothing to snap to (for example a hidden or unstyled timeline).
         if (!(dragHourSize > 0)) return false
         zone = measureGridZone(surface)
+        columns = measureColumns(options.head.value, surface)
         shift = followScreenShift(surface, () => {
           follow(last)
         })
@@ -1700,7 +1830,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       },
       onMove: follow,
       onFinish: (result) => {
-        finishDrag(result, toDistance)
+        finishDrag(result, toTravel)
       },
     })
   }
@@ -1742,11 +1872,11 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
 
   watch(
     [layout, bound, dragEditable, dragResizable, () => options.view()],
-    ([current, , , , view], [previous]) => {
+    ([current, , , , view], [previous, , , , previousView]) => {
       const state = drag.value
       if (!state) return
-      if (view !== 'timeline') {
-        // A change to the agenda view cancels without an announcement.
+      if (view !== previousView) {
+        // A change of the view cancels without an announcement.
         cancelDrag()
         return
       }
@@ -1863,19 +1993,38 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     return preview?.id === id ? preview : undefined
   }
 
-  /** Elapsed-minute position of an event: at its preview while it is dragged. */
-  function positionOf(entry: SchedulerEntry<TEvent>): {
-    offset: number
-    length: number
-  } {
+  /** The parts of an interval that the grid shows, by column. */
+  function placesOf(
+    interval: SchedulerInterval,
+  ): readonly (Omit<SchedulerDayPiece, 'column'> & { column?: number })[] {
+    if (days.value) {
+      return dayPieces(
+        days.value,
+        instantMs(interval.start),
+        instantMs(interval.end),
+      )
+    }
+    const place = clipToRange(layout.value, interval)
+    return place ? [place] : []
+  }
+
+  /*
+   * The blocks of an event, at its preview while it is dragged. The first one
+   * is its row, and the others go on in later day columns. Lanes do not change
+   * during a drag (spec "Preview").
+   */
+  function piecesOf(entry: SchedulerEntry<TEvent>): SchedulerPiece[] {
     const preview = previewOf(entry.id)
-    if (!preview) return { offset: entry.offset, length: entry.length }
-    return (
-      clipToRange(layout.value, preview.interval) ?? {
-        offset: entry.offset,
-        length: entry.length,
-      }
-    )
+    const { lane, lanes } =
+      columnEntries.value
+        ?.find((entries) => entries.has(entry.id))
+        ?.get(entry.id) ?? entry
+    return placesOf(preview?.interval ?? entry.event).map((place) => {
+      const own = preview
+        ? undefined
+        : columnEntries.value?.[place.column ?? 0]?.get(entry.id)
+      return { ...place, lane: own?.lane ?? lane, lanes: own?.lanes ?? lanes }
+    })
   }
 
   /** Overlap titles of the shown times, or of the preview while dragged. */
@@ -2352,14 +2501,14 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
           if (current.entryById.has(focus.id)) {
             const target = focusTargetOf(focus.id)
             if (target) {
-              if (view === 'timeline') activeId.value = focus.id
+              if (view !== 'agenda') activeId.value = focus.id
               focusAndReveal(target)
             }
           }
           return
         }
         const target =
-          view === 'timeline'
+          view !== 'agenda'
             ? (tabTargetElement() ?? options.surface.value)
             : options.surface.value
         if (target) focusAndReveal(target)
@@ -2367,7 +2516,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       }
       if (
         focus.kind === 'surface' &&
-        view === 'timeline' &&
+        view !== 'agenda' &&
         previous.entries.length === 0 &&
         current.entries.length > 0
       ) {
@@ -2409,7 +2558,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       )
       if (target) {
         const id = target.dataset['eventId']
-        if (view === 'timeline' && id !== undefined) activeId.value = id
+        if (view !== 'agenda' && id !== undefined) activeId.value = id
         focusAndReveal(target)
       }
       announce(messages.value.noLongerShown(title))
@@ -2452,8 +2601,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     return {
       event: entry.event,
       view,
-      preview: view === 'timeline' ? previewOf(entry.id)?.interval : undefined,
-      overlaps: view === 'timeline' ? overlapsOf(entry) : entry.overlaps,
+      preview: view !== 'agenda' ? previewOf(entry.id)?.interval : undefined,
+      overlaps: view !== 'agenda' ? overlapsOf(entry) : entry.overlaps,
       selected: isSelected(entry.id),
       pending: outstanding.value.has(entry.id),
       rescheduleError: lateErrors.value.get(entry.id),
@@ -2468,7 +2617,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     }
     const target = focusTargetOf(id)
     if (!target) return false
-    if (options.view() === 'timeline') activeId.value = id
+    if (options.view() !== 'agenda') activeId.value = id
     focusAndReveal(target)
     return true
   }
@@ -2487,9 +2636,11 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     if (!surface) return true
     let anchor: HTMLElement | null
     let offset = 0
-    if (options.view() === 'timeline') {
+    const place = days.value && placeInDays(days.value, ms)
+    if (options.view() !== 'agenda') {
       anchor = childPart(surface, 'axis')
-      offset = ((ms - startMs) / HOUR_MS) * measureHourSize(surface)
+      const hours = place ? place.offset / 60 : (ms - startMs) / HOUR_MS
+      offset = hours * measureHourSize(surface)
     } else {
       const day = toCalendarDate(inZone(instant, timeZone.value)).toString()
       anchor = childPart(dayElement(day), 'day-heading')
@@ -2502,6 +2653,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
           offset -
           surface.getBoundingClientRect().top -
           surface.clientTop,
+      )
+    }
+    if (place) {
+      // The first column is beside the hour labels when nothing is scrolled.
+      const sides = measureColumns(options.head.value, surface)
+      surface.scrollLeft = Math.round(
+        (sides[place.column]?.left ?? 0) - (sides[0]?.left ?? 0),
       )
     }
     return true
@@ -2549,7 +2707,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     onSurfaceContextMenu: draw.onContextMenu,
     onRowContextMenu,
     dragStyle,
-    positionOf,
+    days,
+    placesOf,
+    piecesOf,
     overlapsOf,
     isPreviewing,
     previewGesture,

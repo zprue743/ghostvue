@@ -3038,7 +3038,7 @@ describe('GhostScheduler', () => {
   })
 
   describe('hydration', () => {
-    it.each(['timeline', 'agenda'] as const)(
+    it.each(['timeline', 'days', 'agenda'] as const)(
       'hydrates the %s without mismatches, announcements or focus moves',
       async (view) => {
         const Page = defineComponent({

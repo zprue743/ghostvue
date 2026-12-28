@@ -3,7 +3,9 @@ import type {
   SchedulerEntry,
   SchedulerEvent,
   SchedulerEventId,
+  SchedulerInterval,
 } from '@ghostvue/core/scheduler'
+import { toCalendarDate, toTimeZone } from '@internationalized/date'
 import {
   computed,
   nextTick,
@@ -55,6 +57,7 @@ import GhostInput from './GhostInput.vue'
 import GhostRadioGroup from './GhostRadioGroup.vue'
 import GhostRadioGroupItem from './GhostRadioGroupItem.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
+import { placeInDays } from './scheduler-days'
 import {
   clipToRange,
   dayStartMarks,
@@ -75,8 +78,9 @@ import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
 /*
  * Headless GhostScheduler (docs/components/scheduler-spec.md). App-owned,
  * timed events render in a timeline (a `grid` on an elapsed-time axis, spec
- * S2, S9) or a compact agenda (headed days of lists in a named region), in
- * one labeled display zone. Editable events offer a Reschedule action that
+ * S2, S9), in the same grid with a column for each day on a shared clock axis
+ * (spec S23), or in a compact agenda (headed days of lists in a named region),
+ * in one labeled display zone. Editable events offer a Reschedule action that
  * opens a modal editor; Save calls `requestReschedule` once and the
  * application answers with an outcome (spec S4). Editable timeline events
  * can also be dragged with a pointer or touch; a drop makes the same request
@@ -144,6 +148,7 @@ const resolvedLocale = useConfigLocale(props)
 const baseId = useGhostId('ghost-scheduler')
 const root = useTemplateRef<HTMLElement>('root')
 const surface = useTemplateRef<HTMLElement>('surface')
+const head = useTemplateRef<HTMLElement>('head')
 
 /* Runs a development warning once per key for this scheduler. */
 const warned = new Set<string>()
@@ -192,6 +197,7 @@ const scheduler = useSchedulerController<TEvent>({
   messages: () => configMessages.value,
   root,
   surface,
+  head,
   onUpdateSelected: (next) => {
     emit('update:selectedEvents', next)
   },
@@ -221,10 +227,10 @@ const surfaceAttrs = computed(() => {
   for (const [key, value] of Object.entries(attrs)) {
     if (key !== 'class' && key !== 'style') merged[key] = value
   }
-  // Both views are described by the zone label, clock changes, the selected
+  // Every view is described by the zone label, clock changes, the selected
   // interval and the current time (spec "Semantics").
   const ids = [zoneId.value]
-  if (props.view === 'timeline' && isEmpty.value) ids.push(emptyId.value)
+  if (props.view !== 'agenda' && isEmpty.value) ids.push(emptyId.value)
   const described = attrs['aria-describedby']
   merged['aria-describedby'] =
     typeof described === 'string' && described.length > 0
@@ -251,16 +257,10 @@ const zoneLabel = computed(() =>
 const clockChangeTexts = computed(() =>
   layout.value.clockChanges.map((change) => ({
     key: String(instantMs(change.at)),
-    offset: (instantMs(change.at) - layout.value.startMs) / 60_000,
+    style: position(changePlace(instantMs(change.at))),
     direction: change.direction,
     text: text.value.clockChange(change, format.value),
   })),
-)
-
-const selectedBand = computed(() =>
-  props.selectedInterval
-    ? clipToRange(layout.value, props.selectedInterval)
-    : undefined,
 )
 
 const selectedIntervalText = computed(() =>
@@ -269,73 +269,167 @@ const selectedIntervalText = computed(() =>
     : undefined,
 )
 
-/* The shaded intervals that meet `range`, clipped, in time order. */
-const shadedBands = computed(() =>
+/* The shaded intervals that meet `range`, in time order. */
+const shaded = computed(() =>
   props.shadedIntervals
-    .flatMap((interval) => {
-      const band = clipToRange(layout.value, interval)
-      return band ? [{ interval, ...band }] : []
-    })
-    .sort(
-      (a, b) =>
-        a.interval.start.compare(b.interval.start) ||
-        a.interval.end.compare(b.interval.end),
-    ),
+    .filter((interval) => clipToRange(layout.value, interval))
+    .sort((a, b) => a.start.compare(b.start) || a.end.compare(b.end)),
 )
 
-const nowOffset = computed(() => {
-  const now = props.now
-  if (!now || !layout.value.validRange) return undefined
-  const ms = instantMs(now)
-  if (ms < layout.value.startMs || ms >= layout.value.endMs) return undefined
-  return (ms - layout.value.startMs) / 60_000
-})
+const nowPlace = computed(() =>
+  props.now ? placeOf(instantMs(props.now)) : undefined,
+)
 
 const currentTimeText = computed(() =>
-  props.now && nowOffset.value !== undefined
+  props.now && nowPlace.value
     ? text.value.currentTime(props.now, format.value)
     : undefined,
 )
 
 // ---- Axis -----------------------------------------------------------------------------
 
+/* A place on the axis, in the column that has it when there are day columns. */
+interface AxisPlace {
+  readonly column?: number
+  readonly offset: number
+  readonly length?: number
+}
+
+/* Where the grid shows an instant, if it does. */
+function placeOf(ms: number): AxisPlace | undefined {
+  if (scheduler.days.value) return placeInDays(scheduler.days.value, ms)
+  const { validRange, startMs, endMs } = layout.value
+  return validRange && ms >= startMs && ms < endMs
+    ? { offset: (ms - startMs) / 60_000 }
+    : undefined
+}
+
+/* A clock change is marked where the time that it skips starts. */
+function changePlace(ms: number): AxisPlace {
+  const place = placeOf(ms) ?? { offset: 0 }
+  const skipped = scheduler.days.value?.columns[
+    place.column ?? 0
+  ]?.missing.find(({ offset, length }) => offset + length === place.offset)
+  return skipped ? { ...place, offset: skipped.offset } : place
+}
+
 const hours = computed(() =>
-  hourMarks(layout.value, scheduler.timeZone.value).map((mark) => ({
-    ...mark,
-    repeated: repeatedOccurrence(mark.instant) !== undefined,
-    label: format.value.time(mark.instant),
+  (
+    scheduler.days.value?.hours ??
+    hourMarks(layout.value, scheduler.timeZone.value)
+  ).map(({ offset, instant }) => ({
+    key: String(instantMs(instant)),
+    style: position({ offset }),
+    repeated: repeatedOccurrence(instant) !== undefined,
+    label: format.value.time(instant),
   })),
 )
 
 const dayStarts = computed(() =>
-  dayStartMarks(layout.value, scheduler.timeZone.value).map((mark) => ({
-    ...mark,
-    label: format.value.calendarDate(mark.date),
+  // Day columns have headings instead.
+  (scheduler.days.value
+    ? []
+    : dayStartMarks(layout.value, scheduler.timeZone.value)
+  ).map(({ key, offset, date }) => ({
+    key,
+    style: position({ offset }),
+    label: format.value.calendarDate(date),
   })),
 )
 
-const position = (offset: number, length?: number) =>
-  length === undefined
-    ? { '--ghost-scheduler-offset': String(offset) }
-    : {
-        '--ghost-scheduler-offset': String(offset),
-        '--ghost-scheduler-length': String(length),
+/* The clock times of the axis that a day does not have. */
+const missingTimes = computed(() =>
+  (scheduler.days.value?.columns ?? []).flatMap(({ missing }, column) =>
+    missing.map((time) => position({ column, ...time })),
+  ),
+)
+
+/* The geometry that a stylesheet reads, in the order of its variables. */
+function position({
+  column,
+  offset,
+  length,
+}: AxisPlace): Record<string, string> {
+  return {
+    ...(column === undefined
+      ? {}
+      : { '--ghost-scheduler-column': String(column) }),
+    '--ghost-scheduler-offset': String(offset),
+    ...(length === undefined
+      ? {}
+      : { '--ghost-scheduler-length': String(length) }),
+  }
+}
+
+/* An interval's bands on the axis: one, or one for each day that it meets. */
+const bandsOf = (interval: SchedulerInterval | undefined) =>
+  interval ? scheduler.placesOf(interval).map(position) : []
+
+// ---- Day columns -------------------------------------------------------------------------
+
+const columnsStyle = computed(() =>
+  scheduler.days.value
+    ? {
+        '--ghost-scheduler-columns': String(
+          scheduler.days.value.columns.length,
+        ),
       }
+    : {},
+)
+
+const today = computed(() =>
+  props.now
+    ? toCalendarDate(toTimeZone(props.now, scheduler.timeZone.value)).toString()
+    : undefined,
+)
+
+/*
+ * The head and the grid scroll sideways together. Each remembers its last
+ * position, so the report of a scroll that this caused does nothing. It can
+ * come after a later scroll of the other one, which it must not undo.
+ */
+const lefts = new WeakMap<HTMLElement, number>()
+function scrollTogether(from: HTMLElement | null, to: HTMLElement | null) {
+  if (!from || !to || from.scrollLeft === lefts.get(from)) return
+  to.scrollLeft = from.scrollLeft
+  for (const box of [from, to]) lefts.set(box, box.scrollLeft)
+}
 
 /*
  * A dragged event is drawn at its preview interval; lanes do not change
  * during a drag (spec "Preview"). Events with a drag target also carry the
- * behavioral touch and selection styles, which are not theming hooks.
+ * behavioral touch and selection styles, which are not theming hooks. The
+ * first block of an event is its row, and later day columns go on with it.
  */
-function rowStyle(entry: SchedulerEntry<TEvent>): Record<string, string> {
-  const { offset, length } = scheduler.positionOf(entry)
-  return {
-    ...position(offset, length),
-    '--ghost-scheduler-lane': String(entry.lane),
-    '--ghost-scheduler-lanes': String(entry.lanes),
-    ...scheduler.dragStyle(entry),
-  }
-}
+const blocks = computed(() =>
+  layout.value.entries.map((entry) => {
+    const pieces = scheduler.piecesOf(entry).map((piece) => ({
+      column: piece.column,
+      style: {
+        ...position(piece),
+        '--ghost-scheduler-lane': String(piece.lane),
+        '--ghost-scheduler-lanes': String(piece.lanes),
+        ...scheduler.dragStyle(entry),
+      },
+    }))
+    return { entry, place: pieces[0]?.style, later: pieces.slice(1) }
+  }),
+)
+
+/* What a row and its later blocks have in common, for the stylesheet. */
+const stateAttrs = (entry: SchedulerEntry<TEvent>) => ({
+  'data-event-id': entry.id,
+  'data-editable': flag(scheduler.isEditable(entry.event)),
+  'data-selected': flag(scheduler.isSelected(entry.id)),
+  'data-pending': flag(scheduler.outstanding.value.has(entry.id)),
+  'data-reschedule-error': flag(scheduler.lateErrors.value.has(entry.id)),
+  'data-overlapping': flag(scheduler.overlapsOf(entry).length > 0),
+  'data-clipped-start': flag(entry.clippedStart),
+  'data-clipped-end': flag(entry.clippedEnd),
+  'data-state': scheduler.isPreviewing(entry.id) ? 'previewing' : undefined,
+  'data-resizable': flag(scheduler.hasEndEdge(entry)),
+  'data-gesture': scheduler.previewGesture(entry.id),
+})
 
 /*
  * The names an application cannot set through `eventAttrs`: anything but
@@ -343,7 +437,7 @@ function rowStyle(entry: SchedulerEntry<TEvent>): Record<string, string> {
  * (spec "Protected attributes").
  */
 const PROTECTED_DATA =
-  /^data-(?:(?:ghost|scheduler)-|(?:part|event-id|editable|resizable|selected|pending|reschedule-error|overlapping|clipped-start|clipped-end|state|gesture|repeated|direction|view|day)$)/
+  /^data-(?:(?:ghost|scheduler)-|(?:part|event-id|editable|resizable|selected|pending|reschedule-error|overlapping|clipped-start|clipped-end|state|gesture|repeated|direction|view|day|today)$)/
 
 /*
  * `eventAttrs` for an event's root element. It gets the record as supplied,
@@ -402,8 +496,8 @@ const drawListeners = computed(() =>
 /* The span being drawn (spec "Drawing a new event"). */
 const draftBand = computed(() => {
   const interval = scheduler.drawnInterval.value
-  const band = interval && clipToRange(layout.value, interval)
-  return band && { ...band, text: format.value.interval(interval) }
+  const [style] = bandsOf(interval)
+  return interval && style && { style, text: format.value.interval(interval) }
 })
 
 function rowDescribedBy(entry: SchedulerEntry<TEvent>): string {
@@ -807,18 +901,38 @@ defineExpose<SchedulerExposed>({
          same labels. It stays out of the surface's description, which would
          read every shaded time on each entry. -->
     <ul
-      v-if="shadedBands.length > 0"
+      v-if="shaded.length > 0"
       role="list"
       :aria-label="text.shadedIntervals"
       data-part="shaded-list"
-      :style="currentView === 'timeline' ? visuallyHiddenStyle : undefined"
+      :style="currentView === 'agenda' ? undefined : visuallyHiddenStyle"
     >
-      <li v-for="(band, index) in shadedBands" :key="index">
-        {{ text.shadedInterval(band.interval, format) }}
+      <li v-for="(interval, index) in shaded" :key="index">
+        {{ text.shadedInterval(interval, format) }}
       </li>
     </ul>
     <div
-      v-if="currentView === 'timeline'"
+      v-if="scheduler.days.value?.columns.length"
+      ref="head"
+      data-part="head"
+      :style="columnsStyle"
+      @scroll.passive="scrollTogether(head, surface)"
+    >
+      <!-- Visual only: the time text of each row has its date. -->
+      <div
+        v-for="(day, column) in scheduler.days.value.columns"
+        :key="day.key"
+        aria-hidden="true"
+        data-part="column-heading"
+        :data-day="day.key"
+        :data-today="flag(day.key === today)"
+        :style="{ '--ghost-scheduler-column': String(column) }"
+      >
+        {{ text.dayHeading(day.date, format) }}
+      </div>
+    </div>
+    <div
+      v-if="currentView !== 'agenda'"
       ref="surface"
       v-bind="surfaceAttrs"
       role="grid"
@@ -831,10 +945,14 @@ defineExpose<SchedulerExposed>({
           : undefined
       "
       :style="{
-        '--ghost-scheduler-range-minutes': String(layout.rangeMinutes),
+        ...columnsStyle,
+        '--ghost-scheduler-range-minutes': String(
+          scheduler.days.value?.minutes ?? layout.rangeMinutes,
+        ),
         ...(scheduler.drawable.value ? DRAG_STYLE : {}),
       }"
       v-on="drawListeners"
+      @scroll.passive="scrollTogether(surface, head)"
     >
       <div
         role="row"
@@ -848,26 +966,37 @@ defineExpose<SchedulerExposed>({
       </div>
       <div aria-hidden="true" data-part="axis">
         <!-- First, so hour labels, markers and events are drawn over it. -->
+        <template v-for="(interval, index) in shaded" :key="index">
+          <span
+            v-for="(band, piece) in bandsOf(interval)"
+            :key="piece"
+            data-part="shaded-interval"
+            :style="band"
+            >{{ interval.label }}</span
+          >
+        </template>
         <span
-          v-for="(band, index) in shadedBands"
+          v-for="(band, index) in missingTimes"
           :key="index"
-          data-part="shaded-interval"
-          :style="position(band.offset, band.length)"
-          >{{ band.interval.label }}</span
-        >
+          data-part="missing-time"
+          :style="band"
+        />
+        <!-- With day columns, a label of its own stays in view when they
+             scroll sideways below it. -->
         <span
           v-for="hour in hours"
           :key="hour.key"
           data-part="hour"
           :data-repeated="flag(hour.repeated)"
-          :style="position(hour.offset)"
-          >{{ hour.label }}</span
+          :style="hour.style"
+          ><span v-if="scheduler.days.value">{{ hour.label }}</span
+          ><template v-else>{{ hour.label }}</template></span
         >
         <span
           v-for="day in dayStarts"
           :key="day.key"
           data-part="day-start"
-          :style="position(day.offset)"
+          :style="day.style"
           >{{ day.label }}</span
         >
         <span
@@ -875,54 +1004,34 @@ defineExpose<SchedulerExposed>({
           :key="change.key"
           data-part="clock-change"
           :data-direction="change.direction"
-          :style="position(change.offset)"
+          :style="change.style"
           >{{ change.text }}</span
         >
         <span
-          v-if="selectedBand"
+          v-for="(band, index) in bandsOf(props.selectedInterval)"
+          :key="index"
           data-part="selected-interval"
-          :style="position(selectedBand.offset, selectedBand.length)"
+          :style="band"
         />
         <span
           v-if="draftBand"
           data-part="draft-interval"
-          :style="position(draftBand.offset, draftBand.length)"
+          :style="draftBand.style"
           >{{ draftBand.text }}</span
         >
-        <span
-          v-if="nowOffset !== undefined"
-          data-part="now"
-          :style="position(nowOffset)"
-        />
+        <span v-if="nowPlace" data-part="now" :style="position(nowPlace)" />
       </div>
-      <template v-if="!isEmpty">
+      <template v-for="{ entry, place, later } in blocks" :key="entry.id">
         <div
-          v-for="entry in layout.entries"
-          :key="entry.id"
-          v-bind="consumerAttrs(entry)"
+          v-bind="{ ...consumerAttrs(entry), ...stateAttrs(entry) }"
           role="row"
           data-part="row"
-          :data-event-id="entry.id"
           :tabindex="scheduler.tabTargetId.value === entry.id ? 0 : -1"
           :aria-rowindex="entry.index + 2"
           :aria-selected="scheduler.isSelected(entry.id)"
           :aria-labelledby="`${idFor(entry, 'title')} ${idFor(entry, 'time')}`"
           :aria-describedby="rowDescribedBy(entry)"
-          :data-editable="flag(scheduler.isEditable(entry.event))"
-          :data-selected="flag(scheduler.isSelected(entry.id))"
-          :data-pending="flag(scheduler.outstanding.value.has(entry.id))"
-          :data-reschedule-error="
-            flag(scheduler.lateErrors.value.has(entry.id))
-          "
-          :data-overlapping="flag(scheduler.overlapsOf(entry).length > 0)"
-          :data-clipped-start="flag(entry.clippedStart)"
-          :data-clipped-end="flag(entry.clippedEnd)"
-          :data-state="
-            scheduler.isPreviewing(entry.id) ? 'previewing' : undefined
-          "
-          :data-resizable="flag(scheduler.hasEndEdge(entry))"
-          :data-gesture="scheduler.previewGesture(entry.id)"
-          :style="rowStyle(entry)"
+          :style="place"
           v-on="dragListeners(entry)"
           @keydown="scheduler.onRowKeydown(entry, $event)"
           @focus="scheduler.onRowFocus(entry.id, $event)"
@@ -932,7 +1041,7 @@ defineExpose<SchedulerExposed>({
             <div :id="idFor(entry, 'title')" role="rowheader" data-part="title">
               <slot
                 name="event"
-                v-bind="scheduler.slotProps(entry, 'timeline')"
+                v-bind="scheduler.slotProps(entry, currentView)"
                 >{{ entry.event.title }}</slot
               >
             </div>
@@ -1006,13 +1115,32 @@ defineExpose<SchedulerExposed>({
                path is the editor's Duration field (spec "Changing the
                length"), so the edge is not focusable and not exposed. -->
           <div
-            v-if="scheduler.hasEndEdge(entry)"
+            v-if="later.length === 0 && scheduler.hasEndEdge(entry)"
             aria-hidden="true"
             data-part="end-edge"
           />
         </div>
+        <!-- The same event in later days, for the eye and the pointer. -->
+        <div
+          v-for="(piece, index) in later"
+          :key="piece.column"
+          v-bind="{ ...consumerAttrs(entry), ...stateAttrs(entry) }"
+          aria-hidden="true"
+          data-part="continuation"
+          :style="piece.style"
+          v-on="dragListeners(entry)"
+          @click="scheduler.onRowClick(entry.id, $event)"
+        >
+          <div data-part="event">
+            <div data-part="title">{{ entry.event.title }}</div>
+          </div>
+          <div
+            v-if="index === later.length - 1 && scheduler.hasEndEdge(entry)"
+            data-part="end-edge"
+          />
+        </div>
       </template>
-      <div v-else role="row" aria-rowindex="2" data-part="row">
+      <div v-if="isEmpty" role="row" aria-rowindex="2" data-part="row">
         <div :id="emptyId" role="gridcell" data-part="empty">
           <slot name="empty" />
         </div>

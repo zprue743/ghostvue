@@ -99,6 +99,22 @@ const fixtures: Record<
       },
     ],
   },
+  /* From another zone, over midnight and over the day the clocks go forward. */
+  week: {
+    range: {
+      start: chicago('2027-03-08T00:00', '-06:00'),
+      end: chicago('2027-03-15T00:00', '-05:00'),
+    },
+    events: [
+      {
+        id: 'on-call',
+        title: 'On call',
+        start: parseZonedDateTime('2027-03-13T22:00+00:00[UTC]'),
+        end: parseZonedDateTime('2027-03-14T14:00+00:00[UTC]'),
+        editable: true,
+      },
+    ],
+  },
 }
 
 function render(name: string, view: SchedulerView = 'timeline') {
@@ -149,10 +165,10 @@ describe('GhostScheduler SSR', () => {
     expect(html).toContain('Times in Central Time (America/Chicago).')
   })
 
-  it.each(['day', 'spring', 'fall'])(
-    'renders identical %s markup in every runtime time zone, in both views',
+  it.each(['day', 'spring', 'fall', 'week'])(
+    'renders identical %s markup in every runtime time zone, in each view',
     async (name) => {
-      for (const view of ['timeline', 'agenda'] as const) {
+      for (const view of ['timeline', 'days', 'agenda'] as const) {
         setHostTimeZone('America/Los_Angeles')
         const losAngeles = await render(name, view)
         setHostTimeZone('Pacific/Kiritimati')
@@ -197,6 +213,15 @@ describe('GhostScheduler SSR', () => {
       setHostTimeZone('Pacific/Pago_Pago')
       expect(await renderResources(view)).toBe(losAngeles)
     }
+  })
+
+  it('renders the day columns on the server', async () => {
+    const html = await render('week', 'days')
+    expect(html.match(/data-part="column-heading"/g)).toHaveLength(7)
+    expect(html).toMatch(/data-today[^>]*>\s*Mon, Mar 8\s*</)
+    expect(html.match(/data-part="continuation"/g)).toHaveLength(1)
+    expect(html.match(/data-part="missing-time"/g)).toHaveLength(1)
+    expect(tabindexes(html)).toEqual(['0'])
   })
 
   it('renders the clock changes and repeated hours on the server', async () => {
