@@ -87,7 +87,7 @@
     --ghost-type-weight-regular: 400;
     --ghost-type-weight-semibold: 600;
     --ghost-action-duration: calc(120ms * var(--ghost-motion-intensity, 1));
-    --ghost-action-spinner-duration: calc(700ms * min(1, var(--ghost-motion-intensity, 1) * 1000));
+    --ghost-action-spinner-duration: calc(700ms * min(1, var(--ghost-motion-intensity, 1) * 1e9));
     --ghost-focus-ring-duration: calc(120ms * var(--ghost-motion-intensity, 1));
     --ghost-interactive-leave-spring-duration: calc(504ms * var(--ghost-motion-intensity, 1));
     --ghost-motion-duration-expressive: calc(700ms * var(--ghost-motion-intensity, 1));
@@ -105,14 +105,14 @@
     --ghost-radius-none: calc(0px * var(--ghost-roundness, 1));
     --ghost-radius-pill: calc(999px * var(--ghost-roundness, 1));
     --_ghost-duration-scale: var(--ghost-motion-intensity, 1);
-    --_ghost-duration-own: calc(120ms * var(--ghost-motion-intensity, 1)) calc(700ms * min(1, var(--ghost-motion-intensity, 1) * 1000)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(700ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-update-baseline, 1)) calc(0ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(400ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(1204ms * var(--ghost-motion-intensity, 1)) calc(583ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(40ms * var(--ghost-motion-intensity, 1));
+    --_ghost-duration-own: calc(120ms * var(--ghost-motion-intensity, 1)) calc(700ms * min(1, var(--ghost-motion-intensity, 1) * 1e9)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(700ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-update-baseline, 1)) calc(0ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(400ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(1204ms * var(--ghost-motion-intensity, 1)) calc(583ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(40ms * var(--ghost-motion-intensity, 1));
     --_ghost-radius-scale: var(--ghost-roundness, 1);
   }
 
   @scope (:where(.ghost-theme, [data-ghost-theme])) to (.ghost-theme, [data-ghost-theme]) {
     :where(*) {
       --ghost-action-duration: calc(120ms * var(--ghost-motion-intensity, 1));
-      --ghost-action-spinner-duration: calc(700ms * min(1, var(--ghost-motion-intensity, 1) * 1000));
+      --ghost-action-spinner-duration: calc(700ms * min(1, var(--ghost-motion-intensity, 1) * 1e9));
       --ghost-focus-ring-duration: calc(120ms * var(--ghost-motion-intensity, 1));
       --ghost-interactive-leave-spring-duration: calc(504ms * var(--ghost-motion-intensity, 1));
       --ghost-motion-duration-expressive: calc(700ms * var(--ghost-motion-intensity, 1));
@@ -130,7 +130,7 @@
       --ghost-radius-none: calc(0px * var(--ghost-roundness, 1));
       --ghost-radius-pill: calc(999px * var(--ghost-roundness, 1));
       --_ghost-duration-scale: var(--ghost-motion-intensity, 1);
-      --_ghost-duration-own: calc(120ms * var(--ghost-motion-intensity, 1)) calc(700ms * min(1, var(--ghost-motion-intensity, 1) * 1000)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(700ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-update-baseline, 1)) calc(0ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(400ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(1204ms * var(--ghost-motion-intensity, 1)) calc(583ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(40ms * var(--ghost-motion-intensity, 1));
+      --_ghost-duration-own: calc(120ms * var(--ghost-motion-intensity, 1)) calc(700ms * min(1, var(--ghost-motion-intensity, 1) * 1e9)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(700ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-update-baseline, 1)) calc(0ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(400ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(1204ms * var(--ghost-motion-intensity, 1)) calc(583ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(40ms * var(--ghost-motion-intensity, 1));
       --_ghost-radius-scale: var(--ghost-roundness, 1);
     }
   }

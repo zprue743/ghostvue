@@ -595,7 +595,7 @@ function cssRuntimeValue(token, value) {
     // keeps its pace above 0 and stops at 0. Set here so a consumer's
     // replacement duration still wins verbatim.
     if (token.name === 'action.spinner.duration') {
-      return `calc(${value} * min(1, var(${MOTION_INTENSITY_VAR}, 1) * 1000))`
+      return `calc(${value} * min(1, var(${MOTION_INTENSITY_VAR}, 1) * 1e9))`
     }
     // The update of a progress value ends, so it scales, relative to the
     // theme's own intensity.

@@ -84,7 +84,7 @@ test.describe('pace of loops', () => {
         active: '1.4s',
         update: '0.12s',
       })
-      for (const intensity of ['0.3', '0.5', '1', '0']) {
+      for (const intensity of ['0.00001', '0.3', '0.5', '1', '0']) {
         await part.evaluate((element, value) => {
           element.style.setProperty('--ghost-motion-intensity', value)
         }, intensity)
