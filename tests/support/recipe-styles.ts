@@ -211,6 +211,13 @@ export async function observeStyles(
     }
   }
 
+  /** Data attributes that a selector names. The others change no match. */
+  const styledData = new Set(
+    Object.values(stylesheets).flatMap(
+      (css) => css.match(/\bdata-[\w-]+/gu) ?? [],
+    ),
+  )
+
   // Most elements repeat.
   const checked = new Set<string>()
   await visitExamples(extra, {
@@ -225,7 +232,7 @@ export async function observeStyles(
           component,
           element.localName,
           ...[...element.attributes].flatMap(({ name, value }) =>
-            name === 'class' || name.startsWith('data-') ? [name, value] : [],
+            name === 'class' || styledData.has(name) ? [name, value] : [],
           ),
         ].join(' ')
         if (checked.has(key)) continue
