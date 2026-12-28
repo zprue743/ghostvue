@@ -199,12 +199,10 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
 
   /** Where an element starts, from the top of the viewport. */
   function topOf(element: HTMLElement, container: HTMLElement): number {
-    return (
-      (element.getBoundingClientRect().top -
-        container.getBoundingClientRect().top) *
-        getLayoutScale(container) -
-      container.clientTop
-    )
+    const painted =
+      element.getBoundingClientRect().top -
+      container.getBoundingClientRect().top
+    return (painted * getLayoutScale(container) || 0) - container.clientTop
   }
 
   function readOffset(container: HTMLElement): number {
