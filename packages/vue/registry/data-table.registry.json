@@ -110,6 +110,12 @@
       "layer": "themed"
     },
     {
+      "id": "data-table/move-rows",
+      "title": "Move rows up and down",
+      "description": "A themed preset for a list whose order people set. Two buttons in each row move the record in the app's own list, focus stays on the button that was pressed, and a polite status says the new place.",
+      "layer": "themed"
+    },
+    {
       "id": "data-table/empty-clear-filters",
       "title": "Clear filters from the empty state",
       "description": "A themed preset that opts into the emptyDescription and emptyActions layout slots: when the search and a Past due only filter match nothing, the empty row explains which filters are active and offers Clear filters, which restores every row and moves focus to the search field.",

@@ -896,6 +896,49 @@ The [CSV export note](/plans/csv-export#scope) is the full contract: the
 compare byte for byte. The serializer is example code, not a package export:
 copy `csvColumns`, `toCsv` and `exportStatusText` from the example's source.
 
+### Export a table with local data {#export-local-data}
+
+When the browser has every row, no request is needed. `getPrePaginationRowModel()` on the
+table's [template ref](#template-ref) gives the rows that match the filters, on all pages and in
+the order that the table shows. Use it with the functions from the example above:
+
+```ts
+function exportCsv(): void {
+  const rows = table.value?.getPrePaginationRowModel() ?? []
+  const fileColumns = csvColumns(columns, visibleColumns.value)
+  download(
+    'invoices.csv',
+    toCsv(
+      rows.map(({ row }) => row),
+      fileColumns,
+    ),
+  )
+}
+```
+
+JSON needs no columns and no escaping. Pick the fields you want in the file, because a record can hold more
+than the table shows:
+
+```ts
+function toJson(rows: readonly Invoice[]): string {
+  const records = rows.map(({ id, customer, amount }) => ({
+    id,
+    customer,
+    amount,
+  }))
+  return JSON.stringify(records, null, 2)
+}
+```
+
+- **Only the selected rows:** keep the entries whose `rowId` is in your `selectedRowIds`. Start from
+  `data` and not from `getPrePaginationRowModel()` if the file should also have selected
+  rows that a filter hides.
+- **`download` in the example writes CSV.** For JSON, change the type to `application/json` and leave
+  out the byte order mark at the start.
+- **Values that JSON does not have:** a `Date` becomes text, `undefined` is left out, and a `bigint`
+  throws. Turn it into text first.
+- **With server data**, these rows are one page. Ask the server, as the example does.
+
 ## Sort by several columns {#multi-sort}
 
 <GhostExample id="data-table/multi-sort-invoices" />
@@ -1349,6 +1392,33 @@ have to lie above its other cells:
   z-index: 3;
 }
 ```
+
+## Move rows up and down {#move-rows}
+
+<GhostExample id="data-table/move-rows" />
+
+For a list whose order people set, such as steps of an approval, give each row two buttons.
+The table shows `data` in the order you pass, so moving a row is a change to your own list:
+
+```ts
+function move(step: ApprovalStep, by: -1 | 1): void {
+  const to = steps.value.indexOf(step) + by
+  if (to < 0 || to >= steps.value.length) return
+  const next = steps.value.filter(({ id }) => id !== step.id)
+  next.splice(to, 0, step)
+  steps.value = next
+}
+```
+
+- **Turn sorting off** with `enableSorting: false` on every column. A sorted table would hide the order
+  that people set. Leave pages and filters out too, because "up" is unclear when the row above
+  is not shown.
+- **Focus stays on the button** that was pressed, because `getRowId` tells the table that the row is the
+  same one. Use `aria-disabled` and not `disabled` for the first and last row, or
+  focus is lost when a row gets there.
+- **Name each button after its row**, such as "Move Procurement up", and say the new place in a
+  `role="status"` element.
+- **For dragging**, use a [board](./board.md). It moves cards by pointer and by keyboard.
 
 ## Drill into workload by period {#workload-drill-down}
 

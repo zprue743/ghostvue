@@ -77,6 +77,7 @@
     "data-table/header-date-range",
     "data-table/header-filter-choices",
     "data-table/nested-invoices",
+    "data-table/move-rows",
     "data-table/multi-sort-invoices",
     "data-table/column-chooser",
     "data-table/themed-virtual-invoices",

@@ -7,7 +7,7 @@ import { expect, playgroundTest as test } from '../support/playground'
 /*
  * Total row, nested rows and filter choices (DataTable spec "Report and layout
  * amendment", evidence tables) on apps/playground/data-table-report.html and
- * on the two examples of the guide.
+ * on the examples of the guide.
  */
 
 interface ReportFixture {
@@ -378,5 +378,54 @@ test.describe('DataTable filter choices @component:GhostDataTablePreset', () => 
       page.getByRole('dialog', { name: 'Filter Status' }),
     ).toBeVisible()
     await expectNoAxeViolations(page)
+  })
+})
+
+test.describe('DataTable rows that move @component:GhostDataTablePreset', () => {
+  test('focus stays on the pressed button up to the last place @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'data-table/move-rows',
+    )
+    const table = preview.getByRole('table', { name: 'Approval steps' })
+    const approvers = (): Promise<string[]> =>
+      table
+        .locator('tbody tr')
+        .evaluateAll((rows) =>
+          rows.map((row) => row.children[1]?.textContent.trim() ?? ''),
+        )
+    const down = table.getByRole('button', { name: 'Move Procurement down' })
+    const status = preview.locator('.approval__status')
+    await down.focus()
+
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Procurement is now step 4 of 5')
+    await expect(down).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(status).toHaveText('Procurement is now step 5 of 5')
+    await expect(down).toBeFocused()
+    await expect(down).toHaveAttribute('aria-disabled', 'true')
+
+    // Nothing below it: the order and focus stay.
+    await page.keyboard.press('Enter')
+    await expect(down).toBeFocused()
+    expect(await approvers()).toEqual([
+      'Team manager',
+      'Budget owner',
+      'Finance lead',
+      'Legal',
+      'Procurement',
+    ])
+
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Procurement is now step 4 of 5')
+    await expect(
+      table.getByRole('button', { name: 'Move Procurement up' }),
+    ).toBeFocused()
   })
 })
