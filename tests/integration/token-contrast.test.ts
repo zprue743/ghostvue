@@ -401,6 +401,58 @@ describe('semantic contrast gate', () => {
     }
   })
 
+  it('keeps default and muted text readable at the peak of a Spotlight on every elevation', async () => {
+    const channels = (hex: string) =>
+      [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16))
+    const seeds = ['#000000', '#0f766e', '#15803d', '#0000ff', '#facc15']
+    const themes = [
+      {
+        name: 'default',
+        tokens: (await compileThemeTokens(tokensDir)).tokens,
+      },
+      ...FLAGSHIP_THEME_INPUTS.map((input) => ({
+        name: input.name,
+        tokens: defineTheme(input).tokens,
+      })),
+      ...seeds.flatMap((primary) =>
+        (['fixed', 'tinted'] as const).map((ink) => ({
+          name: `expressive ${primary}, ${ink}`,
+          tokens: defineTheme({
+            name: 'acme',
+            primary,
+            ink,
+            interactivity: 'expressive',
+          }).tokens,
+        })),
+      ),
+    ]
+    for (const { name, tokens } of themes) {
+      for (const mode of ['light', 'dark'] as const) {
+        const read = (token: string) =>
+          tokens.find((entry) => entry.name === token)?.value[mode] ?? ''
+        // Without the motion intensity, which an app can raise to 1.
+        const peak = Number(read('interactive.spotlight.opacity'))
+        const glow = channels(read('action.primary.bg'))
+        for (const elevation of [0, 1, 2, 3, 4, 5]) {
+          const surface = channels(read(`elevation.${String(elevation)}.bg`))
+          const painted = surface
+            .map((channel, index) =>
+              Math.round(channel * (1 - peak) + (glow[index] ?? 0) * peak)
+                .toString(16)
+                .padStart(2, '0'),
+            )
+            .join('')
+          for (const text of ['text.default', 'text.muted']) {
+            expect(
+              wcagContrastRatio(read(text), `#${painted}`),
+              `${name}, ${mode}, elevation ${String(elevation)}, ${text}`,
+            ).toBeGreaterThanOrEqual(4.5)
+          }
+        }
+      }
+    }
+  })
+
   it('maintains a distinct, monotonic dark surface and elevation hierarchy', async () => {
     const compiled = await compileThemeTokens(tokensDir)
     const byName = new Map(
