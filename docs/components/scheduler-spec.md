@@ -3921,8 +3921,10 @@ in it and saves what the user chose. The only thing missing is an answer for
   the days outside the month, and focus. Its `cell` slot shows two titles and "2 more".
   Choosing a day sets the scheduler's `range`, and the agenda below lists that day with
   Reschedule. The scheduler already contains the calendar for its date field, so an application that uses
-  both downloads almost nothing more (25 bytes, measured). What it cannot do: a cell's name is its
-  date, so the example says the day's count in a status text, and events cannot be dragged between days. A month in the
+  both downloads almost nothing more (25 bytes, measured). The example says the day's count in a status
+  text. Titles in a cell also have to be in the cell's name. Today that name is only the date, so the
+  example waits for an [approved prop of the calendar](/specs/calendar#calendar-cell-text). What it cannot do: events
+  cannot be dragged between days. A month in the
   scheduler would be a second layout with its own keys, estimated at 3 to 4 kB for everyone.
 - **Weekly appointments.** `start.add({ weeks: n })` keeps 9:00 AM when clocks change. The
   example makes the occurrences in `range`, each with its own ID. It names two
