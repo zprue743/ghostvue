@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import type { GhostExampleId } from '../../examples/registry'
 import { axeScan, expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
+import { waitForAnimationsToSettle } from '../support/animations'
 import { addFocusSentinels, pressSequence } from '../support/keyboard'
 import { expect, playgroundTest as test } from '../support/playground'
 
@@ -294,6 +295,9 @@ test.describe('GhostTreeSelect @component:GhostTreeSelect', () => {
     await rowOf(page, 'home').locator('[data-part="toggle"]').click()
     await expect(rowOf(page, 'kitchen')).toBeVisible()
     await expect(field).toHaveText('Choose a category')
+    // A forced click does not wait for a still target, and the rows below an
+    // opening branch slide down: an early press lands on the row above.
+    await waitForAnimationsToSettle(page, '.ghost-tree-select-content')
     // The disabled item is inert.
     await rowOf(page, 'archive').click({ force: true })
     await expect(popupOf(page)).toBeVisible()

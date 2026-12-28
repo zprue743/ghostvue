@@ -2,6 +2,7 @@ import { defineComponent, h, ref, type SlotsType } from 'vue'
 
 import {
   GhostCalendarGrid as GhostUnstyledCalendarGrid,
+  type GhostCalendarCellText,
   type GhostCalendarGridCellSlotProps,
   type GhostCalendarPartExposed,
 } from '@ghostvue/vue'
@@ -49,6 +50,7 @@ export const GhostCalendarGrid =
   >
 
 export type {
+  GhostCalendarCellText,
   GhostCalendarGridCellSlotProps,
   GhostCalendarPartExposed as GhostCalendarGridExposed,
 }

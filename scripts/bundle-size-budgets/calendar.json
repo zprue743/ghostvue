@@ -3,7 +3,7 @@
     "@ghostvue/themes/recipes/calendar.css": 1500,
     "@ghostvue/themes:GhostCalendar": 8100,
     "@ghostvue/vue:GhostCalendar": 7700,
-    "@ghostvue/vue:GhostCalendarCell": 1800,
+    "@ghostvue/vue:GhostCalendarCell": 1900,
     "@ghostvue/vue:GhostCalendarGrid": 2900,
     "@ghostvue/vue:GhostCalendarHeader": 700,
     "@ghostvue/vue:GhostCalendarHeading": 1000,
@@ -11,5 +11,10 @@
     "@ghostvue/vue:GhostCalendarNextButton": 900,
     "@ghostvue/vue:GhostCalendarPrevButton": 900,
     "@ghostvue/vue:GhostCalendarYearSelect": 4700
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes": 50,
+    "@ghostvue/themes/components": 50,
+    "@ghostvue/vue": 50
   }
 }

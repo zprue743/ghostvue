@@ -1720,6 +1720,32 @@ GhostTreeVirtualItems is not the only content of its GhostTree. The keys and the
 
 Related: [./components/tree.md#very-long-trees](./components/tree.md#very-long-trees)
 
+<!-- Reserved range GHOST285–GHOST289: GhostScheduler -->
+
+## GHOST285
+
+**Warning:** GhostScheduler event without a known resource
+
+GhostScheduler does not show the event "{id}", because `eventResource` gives it a resource that is not in `resources`. Add the resource, or one named "Unassigned" that `eventResource` returns for such events.
+
+Related: [./components/scheduler.md#resources](./components/scheduler.md#resources)
+
+## GHOST286
+
+**Warning:** GhostScheduler resources without eventResource
+
+GhostScheduler ignores `resources`, because `eventResource` is not set. Supply a function that returns the resource ID of an event.
+
+Related: [./components/scheduler.md#resources](./components/scheduler.md#resources)
+
+## GHOST287
+
+**Warning:** GhostScheduler all-day event ends before it starts
+
+GhostScheduler leaves out the all-day event "{id}", because its end is before its start. Both dates are included, so an event of one day has the same start and end.
+
+Related: [./components/scheduler.md#all-day](./components/scheduler.md#all-day)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.

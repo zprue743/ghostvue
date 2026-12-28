@@ -9,7 +9,7 @@
  * It styles only the documented hooks: the `[data-ghost-scheduler]` root
  * marker, `data-part` values, state attributes, the geometry custom
  * properties the component sets inline (`--ghost-scheduler-offset`, `-length`,
- * `-lane`, `-lanes` and `-range-minutes`), and the editor's
+ * `-lane`, `-lanes`, `-column`, `-columns` and `-range-minutes`), and the editor's
  * `data-scheduler-part` hooks. Every rule starts at a theme scope, so outside
  * `.ghost-theme` or `.ghost-themed-scope` the recipe does nothing.
  *
@@ -19,6 +19,8 @@
  * one exception: the recipe declares a density default on the root, because a
  * drag cancels when the variable does not resolve. It has zero specificity, so
  * a consumer rule on the root or the timeline still wins.
+ * `--ghost-scheduler-column-min-size` is the app's too: the least width of a day
+ * column, 8rem without it.
  *
  * Built-in controls: Reschedule, Select, Save and Cancel carry `ghost-button`
  * and the editor carries the dialog, field, input, date picker, radio group
@@ -100,6 +102,8 @@
         [data-part='axis'] > [data-part='clock-change'],
         [data-part='event'] > [data-part='title'],
         [data-part='time'] > span,
+        [data-part='all-day-event'] > span,
+        [data-part='resource'],
         [data-part='overlaps'],
         [data-part='item'] > [data-part='title'],
         [data-part='item'] > [data-part='time'],
@@ -150,6 +154,7 @@
         [data-part='day-start'],
         [data-part='clock-change'],
         [data-part='shaded-interval'],
+        [data-part='missing-time'],
         [data-part='selected-interval'],
         [data-part='draft-interval'],
         [data-part='now']
@@ -237,11 +242,18 @@
     /*
      * A hatch, so a shaded time does not depend on color. Its label sits at
      * the inline end, because day starts and clock changes put theirs at the
-     * inline start.
+     * inline start. Clock times that a day does not have are hatched the
+     * other way.
      */
-    & :where([data-part='axis']) > :where([data-part='shaded-interval']) {
+    & :where([data-part='axis']) > :where([data-part='missing-time']) {
+      --_ghost-scheduler-hatch-angle: 45deg;
+    }
+
+    &
+      :where([data-part='axis'])
+      > :where([data-part='shaded-interval'], [data-part='missing-time']) {
       background-image: repeating-linear-gradient(
-        135deg,
+        var(--_ghost-scheduler-hatch-angle, 135deg),
         var(--_ghost-scheduler-hatch) 0 var(--ghost-border-hairline-width),
         transparent var(--ghost-border-hairline-width) 0.5rem
       );
@@ -318,9 +330,15 @@
      * block size. No row gets a minimum block size, which would misstate its
      * duration (spec S16).
      */
-    & :where([data-part='timeline'] > [data-part='row'][data-event-id]) {
+    & :where([data-part='timeline'] > [data-event-id]) {
       --_ghost-scheduler-lanes-size: calc(
         100% - var(--_ghost-scheduler-gutter) - var(--_ghost-scheduler-lane-end)
+      );
+
+      /* Lanes of the earlier columns, and of this one before the event. */
+      --_ghost-scheduler-lanes-before: calc(
+        var(--ghost-scheduler-lanes) * var(--ghost-scheduler-column, 0) +
+          var(--ghost-scheduler-lane)
       );
 
       block-size: calc(
@@ -335,27 +353,24 @@
         var(--ghost-scheduler-offset) * var(--ghost-scheduler-hour-size) / 60
       );
       inset-inline-start: calc(
-        var(--_ghost-scheduler-gutter) + var(--_ghost-scheduler-lanes-size) *
-          var(--ghost-scheduler-lane) / var(--ghost-scheduler-lanes)
+        var(--_ghost-scheduler-column-start, var(--_ghost-scheduler-gutter)) +
+          var(--_ghost-scheduler-lanes-size) * var(--ghost-scheduler-lane) /
+          var(--ghost-scheduler-lanes)
       );
       outline: none;
       padding: var(--ghost-border-hairline-width);
       position: absolute;
     }
 
-    &
-      :where(
-        [data-part='timeline']
-          > [data-part='row'][data-editable]:not([data-pending])
-      ) {
+    & :where([data-part='timeline'] > [data-editable]:not([data-pending])) {
       cursor: grab;
     }
 
     /* Stacking: pending and rejected, then focus, then the dragged row. */
     &
       :where(
-        [data-part='timeline'] > [data-part='row'][data-pending],
-        [data-part='timeline'] > [data-part='row'][data-reschedule-error]
+        [data-part='timeline'] > [data-pending],
+        [data-part='timeline'] > [data-reschedule-error]
       ) {
       z-index: 1;
     }
@@ -364,10 +379,7 @@
       z-index: 2;
     }
 
-    &
-      :where(
-        [data-part='timeline'] > [data-part='row'][data-state='previewing']
-      ) {
+    & :where([data-part='timeline'] > [data-state='previewing']) {
       cursor: grabbing;
       z-index: 3;
     }
@@ -379,9 +391,7 @@
      * alone. It may be below the 24px target size because the editor's
      * Duration field does the same with a full-size control.
      */
-    &
-      :where([data-part='row'][data-event-id])
-      > :where([data-part='end-edge']) {
+    & :where([data-event-id]) > :where([data-part='end-edge']) {
       block-size: max(8px, 0.5rem);
       cursor: ns-resize;
       inset-block-end: 0;
@@ -390,9 +400,7 @@
       z-index: 1;
     }
 
-    &
-      :where([data-part='row'][data-event-id])
-      > :where([data-part='end-edge'])::after {
+    & :where([data-event-id]) > :where([data-part='end-edge'])::after {
       border-block-end: calc(var(--ghost-border-hairline-width) * 2) solid
         var(--ghost-border-primary);
       border-radius: var(--ghost-radius-sm);
@@ -405,22 +413,20 @@
     }
 
     @media (pointer: coarse) {
-      &
-        :where([data-part='row'][data-event-id])
-        > :where([data-part='end-edge']) {
+      & :where([data-event-id]) > :where([data-part='end-edge']) {
         block-size: max(24px, 1.5rem);
       }
     }
 
-    &
-      :where(
-        [data-part='timeline']
-          > [data-part='row'][data-state='previewing'][data-gesture='resize']
-      ) {
+    & :where([data-part='timeline'] > [data-gesture='resize']) {
       cursor: ns-resize;
     }
 
-    & :where([data-part='row'][data-event-id]) > :where([data-part='event']) {
+    &
+      :where(
+        [data-event-id] > [data-part='event'],
+        [data-part='all-day-event']
+      ) {
       align-content: flex-start;
       background-color: var(--_ghost-scheduler-event-fill);
       block-size: 100%;
@@ -445,7 +451,7 @@
      * past the block on the event fill, above their neighbors; the block
      * keeps its true length. Short blocks use the panel below instead.
      */
-    & :where([data-part='row'][data-event-id]) > :where([data-part='event']) {
+    & :where([data-event-id]) > :where([data-part='event']) {
       overflow: hidden;
     }
 
@@ -496,12 +502,12 @@
     }
 
     /* Not color alone: a selected block has a thicker border. */
-    & :where([data-part='row'][data-selected]) > :where([data-part='event']) {
+    & :where([data-selected]) > :where([data-part='event']) {
       border-width: var(--_ghost-scheduler-marker);
       border-inline-start-width: calc(var(--_ghost-scheduler-marker) * 2);
     }
 
-    & :where([data-part='row'][data-pending]) > :where([data-part='event']) {
+    & :where([data-pending]) > :where([data-part='event']) {
       border-style: dashed;
     }
 
@@ -545,15 +551,13 @@
       font-weight: var(--ghost-type-weight-medium);
     }
 
-    &
-      :where([data-part='row'][data-state='previewing'])
-      > :where([data-part='event']) {
+    & :where([data-state='previewing']) > :where([data-part='event']) {
       box-shadow: var(--ghost-elevation-2-shadow);
     }
 
     /* A clipped edge is square and dashed: the event continues off the range. */
     &
-      :where([data-part='row'][data-clipped-start])
+      :where([data-clipped-start], [data-part='continuation'])
       > :where([data-part='event']) {
       border-block-start-style: dashed;
       border-start-end-radius: 0;
@@ -561,7 +565,7 @@
     }
 
     &
-      :where([data-part='row'][data-clipped-end])
+      :where([data-clipped-end], :has(+ [data-part='continuation']))
       > :where([data-part='event']) {
       border-block-end-style: dashed;
       border-end-end-radius: 0;
@@ -620,25 +624,30 @@
         inline-size: max-content;
         inset-block-start: 100%;
         /*
-         * Starts at the block and spans at most every lane (percentages are
-         * of the event's lane-wide box). It moves toward the first lane only
-         * by as much as a full-width panel would cross the timeline's inline
-         * end, and never past the first lane, so it stays attached to its
-         * block when there is room and inside the timeline when there is
-         * not.
+         * Starts at the block and spans at most every lane of every column
+         * (percentages are of the event's lane-wide box). It moves toward the
+         * first lane only by as much as a full-width panel would cross the
+         * timeline's inline end, and never past the first lane, so it stays
+         * attached to its block when there is room and inside the timeline
+         * when there is not.
          */
         inset-inline-start: max(
-          -100% * var(--ghost-scheduler-lane),
+          -100% * var(--_ghost-scheduler-lanes-before),
           min(
             0px,
             100% *
-              (var(--ghost-scheduler-lanes) - var(--ghost-scheduler-lane)) -
+              (
+                var(--ghost-scheduler-lanes) *
+                  var(--ghost-scheduler-columns, 1) -
+                  var(--_ghost-scheduler-lanes-before)
+              ) -
               var(--_ghost-scheduler-panel-size)
           )
         );
         max-inline-size: min(
           var(--_ghost-scheduler-panel-size),
-          100% * var(--ghost-scheduler-lanes)
+          100% * var(--ghost-scheduler-lanes) *
+            var(--ghost-scheduler-columns, 1)
         );
         overflow: visible;
         padding: var(--ghost-space-inset-2xs) var(--ghost-space-inset-xs);
@@ -716,6 +725,163 @@
       position: absolute;
     }
 
+    /* ---- Day and resource columns ---------------------------------------- */
+
+    /*
+     * Only a timeline with columns has a head before it.
+     *
+     * Both have one width, so a column has one size and place in each. Both
+     * always have a vertical scroll bar, not seen in the head: with
+     * `scrollbar-gutter`, Chromium starts a box without a bar off by its width
+     * in RTL. `cqi` is resolved where the size is used, never inside an event,
+     * which is a container itself.
+     */
+    & > :where([data-part='head'] + *) {
+      --_ghost-scheduler-column-size: max(
+        var(--ghost-scheduler-column-min-size, 8rem),
+        (100cqi - var(--_ghost-scheduler-gutter)) /
+          var(--ghost-scheduler-columns)
+      );
+    }
+
+    /* One box with the timeline below it. */
+    & > :where([data-part='head']) {
+      background-color: var(--ghost-surface-bg);
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-default);
+      border-block-end: none;
+      border-start-end-radius: var(--ghost-radius-md);
+      border-start-start-radius: var(--ghost-radius-md);
+      display: grid;
+      grid-template-columns: var(--_ghost-scheduler-gutter) repeat(
+          var(--ghost-scheduler-columns),
+          minmax(var(--ghost-scheduler-column-min-size, 8rem), 1fr)
+        );
+      margin-block-end: calc(var(--ghost-space-gap-xs) * -1);
+      overflow: hidden scroll;
+      /* What gets focus stops beside the hour labels, not below them. */
+      scroll-padding-inline-start: var(--_ghost-scheduler-gutter);
+      scrollbar-color: transparent transparent;
+    }
+
+    & > :where([data-part='head'] + *) {
+      border-start-end-radius: 0;
+      border-start-start-radius: 0;
+      overflow: auto scroll;
+      scroll-padding-inline-start: var(--_ghost-scheduler-gutter);
+    }
+
+    /* The hour labels stay in view, and columns scroll away below them. */
+    & > :where([data-part='head'])::before,
+    & > :where([data-part='head'] + *) > :where([data-part='axis'])::before {
+      background-color: var(--ghost-surface-bg);
+      block-size: 100%;
+      border-inline-end: var(--_ghost-scheduler-line);
+      box-sizing: border-box;
+      content: '';
+      display: block;
+      flex: none;
+      inline-size: var(--_ghost-scheduler-gutter);
+      inset-inline-start: 0;
+      position: sticky;
+      z-index: 4;
+    }
+
+    & > :where([data-part='head'])::before {
+      block-size: auto;
+      grid-area: 1 / 1 / 3;
+    }
+
+    & :where([data-part='head']) > :where([data-part='column-heading']) {
+      overflow: hidden;
+      padding: var(--ghost-space-inset-2xs) var(--ghost-space-inset-xs);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Not color alone: the date of now has a line and a heavier text. */
+    & :where([data-part='column-heading'][data-today]) {
+      border-block-end: var(--_ghost-scheduler-marker) solid
+        var(--ghost-border-primary);
+      font-weight: var(--ghost-type-weight-semibold);
+    }
+
+    & > :where([data-part='head'] + *) > :where([data-part='axis']) {
+      inline-size: calc(
+        var(--_ghost-scheduler-gutter) + var(--_ghost-scheduler-column-size) *
+          var(--ghost-scheduler-columns)
+      );
+    }
+
+    /* A line on the left of each column, which is one between any two. */
+    & > :where([data-part='head'] + *) > :where([data-part='axis'])::after {
+      background-image: repeating-linear-gradient(
+        90deg,
+        var(--_ghost-scheduler-column-line, var(--ghost-border-muted)) 0
+          var(--ghost-border-hairline-width),
+        transparent var(--ghost-border-hairline-width)
+          var(--_ghost-scheduler-column-size)
+      );
+      content: '';
+      inset-block: 0;
+      inset-inline: var(--_ghost-scheduler-gutter) 0;
+      position: absolute;
+    }
+
+    /* What has a column. The rest goes over all of them. */
+    & > :where([data-part='head'] + *) :where([style*='-column:']) {
+      --_ghost-scheduler-column-start: calc(
+        var(--_ghost-scheduler-gutter) + var(--_ghost-scheduler-column-size) *
+          var(--ghost-scheduler-column)
+      );
+    }
+
+    &
+      > :where([data-part='head'] + *)
+      > :where([data-part='axis'])
+      > :where([style*='-column:']) {
+      inline-size: var(--_ghost-scheduler-column-size);
+      inset-inline: var(--_ghost-scheduler-column-start) auto;
+      padding-inline: var(--ghost-space-inset-2xs);
+    }
+
+    & > :where([data-part='head'] + *) > :where([data-event-id]) {
+      --_ghost-scheduler-lanes-size: calc(
+        var(--_ghost-scheduler-column-size) - var(--_ghost-scheduler-lane-end)
+      );
+    }
+
+    /* Behind the events: text wraps in a column, and the line would cross it. */
+    & > :where([data-part='head'] + *) :where([data-part='clock-change']) {
+      white-space: normal;
+
+      &::before {
+        z-index: auto;
+      }
+    }
+
+    /* The line of an hour spans the columns, and its label stays in view. */
+    & > :where([data-part='head'] + *) :where([data-part='hour']) {
+      inline-size: auto;
+      inset-inline-end: 0;
+      padding: 0;
+    }
+
+    & > :where([data-part='head'] + *) :where([data-part='hour'])::after {
+      content: none;
+    }
+
+    & > :where([data-part='head'] + *) :where([data-part='hour'] > span) {
+      border-block-start: var(--_ghost-scheduler-line);
+      box-sizing: border-box;
+      inline-size: var(--_ghost-scheduler-gutter);
+      inset-inline-start: 0;
+      margin-block-start: calc(var(--ghost-border-hairline-width) * -1);
+      padding-inline: var(--ghost-space-inset-2xs);
+      position: sticky;
+      z-index: 5;
+    }
+
     /* ---- Agenda ---------------------------------------------------------- */
 
     & > :where([data-part='agenda']) {
@@ -739,7 +905,11 @@
       margin: 0 0 var(--ghost-space-stack-sm);
     }
 
-    & :where([data-part='day']) > :where([data-part='day-events']) {
+    &
+      :where(
+        [data-part='day'] > [data-part='day-events'],
+        [data-part='all-day-list']
+      ) {
       display: grid;
       gap: var(--ghost-space-stack-sm);
       list-style: none;
@@ -777,14 +947,16 @@
       :where([data-part='item'])
       > :where([data-part='reschedule-button'], [data-part='select-button']) {
       grid-column: 2;
-      grid-row: 1 / span 4;
+      grid-row: 1 / span 5;
     }
 
     & :where([data-part='item']) > :where([data-part='select-button']) {
       grid-column: 3;
     }
 
-    & :where([data-part='item']) > :where([data-part='title']) {
+    &
+      :where([data-part='item'], [data-part='all-day-event'])
+      > :where([data-part='title']) {
       font-weight: var(--ghost-type-weight-semibold);
     }
 
@@ -796,7 +968,11 @@
 
     &
       :where([data-part='item'])
-      > :where([data-part='time'], [data-part='overlaps']),
+      > :where(
+        [data-part='time'],
+        [data-part='resource'],
+        [data-part='overlaps']
+      ),
     & :where([data-part='day']) > :where([data-part='empty-day']) {
       color: var(--ghost-text-muted);
       font-size: var(--ghost-type-size-xs);
@@ -818,23 +994,49 @@
       }
     }
 
+    /* ---- All-day events ------------------------------------------------- */
+
+    /*
+     * Banners over their columns. Each goes to the first line with room, and
+     * they come by start, so no more lines than needed.
+     */
+    & > :where([data-part='head']) > :where([data-part='all-day-list']) {
+      gap: var(--ghost-border-hairline-width) 0;
+      grid-area: 2 / 1 / 3 / -1;
+      grid-auto-flow: dense;
+      grid-template-columns: inherit;
+      padding-block-end: var(--ghost-space-inset-2xs);
+
+      & > :where([data-part='all-day-event']) {
+        grid-column: calc(var(--ghost-scheduler-column) + 2) / span
+          var(--ghost-scheduler-column-span);
+        margin-inline-end: var(--_ghost-scheduler-lane-end);
+      }
+
+      & > :where([data-clipped-start]) {
+        border-inline-start-style: dashed;
+      }
+
+      & > :where([data-clipped-end]) {
+        border-inline-end-style: dashed;
+      }
+    }
+
     /*
      * Forced colors drop fills and shadows, so blocks, the band and the
      * marker lines are drawn with borders in system colors, and each keeps
      * its own line style or width.
      */
     @media (forced-colors: active) {
-      & :where([data-part='row'][data-event-id]) > :where([data-part='event']) {
+      & :where([data-event-id]) > :where([data-part='event']) {
         border-color: CanvasText;
       }
 
-      &
-        :where([data-part='row'][data-state='previewing'])
-        > :where([data-part='event']) {
+      & :where([data-state='previewing']) > :where([data-part='event']) {
         border-width: calc(var(--_ghost-scheduler-marker) + 1px);
       }
 
-      & :where([data-part='row'][data-selected]) > :where([data-part='event']),
+      & :where([data-selected]) > :where([data-part='event']),
       & :where([data-part='item'][data-selected]) {
         border-color: Highlight;
       }
@@ -857,8 +1059,17 @@
         border: var(--_ghost-scheduler-marker) solid Highlight;
       }
 
-      & :where([data-part='axis']) > :where([data-part='shaded-interval']) {
+      /* Forced colors take gradients away, and these are the hatches and lines. */
+      & :where([data-part='axis'])::after,
+      &
+        :where([data-part='axis'])
+        > :where([data-part='shaded-interval'], [data-part='missing-time']) {
+        --_ghost-scheduler-column-line: GrayText;
         --_ghost-scheduler-hatch: GrayText;
+
+        border-color: GrayText;
+        color: CanvasText;
+        forced-color-adjust: none;
       }
 
       & :where([data-part='axis']) > :where([data-part='draft-interval']) {
@@ -894,7 +1105,16 @@
      * there.
      */
     @media print {
-      & > :where([data-part='timeline'], [data-part='agenda']) {
+      &
+        > :where(
+          [data-part='all-day-list'],
+          [data-part='head'],
+          [data-part='timeline'],
+          [data-part='agenda']
+        ) {
+        /* Every day column on the page. */
+        --ghost-scheduler-column-min-size: 0px;
+
         max-block-size: none;
         overflow: visible;
         print-color-adjust: exact;
@@ -1009,6 +1229,11 @@
       > :where([data-scheduler-part='date-field'])
       > :where([data-part='trigger']) {
       grid-column: 2;
+    }
+
+    /* The browser draws the arrow that the input recipe takes away. */
+    & > :where(form) :where(select) {
+      appearance: auto;
     }
 
     /* Tones through the alert's input properties, so import order is free. */

@@ -127,6 +127,33 @@ describe('themed GhostCalendar', () => {
     wrapper.unmount()
   })
 
+  it('passes the text of a day to its name from the themed grid and cell', () => {
+    const date = new CalendarDate(2024, 6, 10)
+    const cellText = () => '10 Yoga'
+    const host = defineComponent({
+      setup: () => () =>
+        h(
+          GhostCalendar,
+          { defaultVisibleMonth: date, today: date },
+          {
+            default: () => [
+              h(GhostCalendarGrid, { cellText }),
+              h('div', { role: 'grid' }, [
+                h(GhostCalendarCell, { date, cellText }),
+              ]),
+            ],
+          },
+        ),
+    })
+    const wrapper = mount(host)
+    const cells = wrapper.findAll('[data-ghost-calendar-date="2024-06-10"]')
+    expect(cells.map((cell) => cell.attributes('aria-label'))).toEqual([
+      'Monday, June 10, 2024, 10 Yoga',
+      'Monday, June 10, 2024, 10 Yoga',
+    ])
+    wrapper.unmount()
+  })
+
   it('forwards controlled-empty null and the select event', async () => {
     const onUpdate = vi.fn()
     const onSelect = vi.fn()

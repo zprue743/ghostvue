@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import { AxeBuilder } from '../support'
+import { AxeBuilder, waitForAnimationsToSettle } from '../support'
 
 /*
  * The Select page leads with the `select/billing-preferences` showcase. These
@@ -159,6 +159,8 @@ test.describe('docs Select billing preferences showcase', () => {
 
       // Clicking the disabled option changes nothing.
       await openList(plan, listbox)
+      // A forced click does not wait for the list to finish opening.
+      await waitForAnimationsToSettle(page, '.ghost-select-content')
       await option('Enterprise').click({ force: true })
       await expect(listbox).toBeVisible()
       await page.keyboard.press('Escape')

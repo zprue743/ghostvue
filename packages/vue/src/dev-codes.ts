@@ -1497,6 +1497,28 @@ export const ghostCodes = {
       'GhostTreeVirtualItems is not the only content of its GhostTree. The keys and the Tab stop cannot follow items from two places. Put every item in items, and remove the GhostTreeItem or second GhostTreeVirtualItems beside it.',
     relatedDocs: './components/tree.md#very-long-trees',
   },
+  // Reserved range GHOST285–GHOST289: GhostScheduler additions
+  GHOST285: {
+    level: 'warn',
+    title: 'GhostScheduler event without a known resource',
+    message:
+      'GhostScheduler does not show the event "{id}", because `eventResource` gives it a resource that is not in `resources`. Add the resource, or one named "Unassigned" that `eventResource` returns for such events.',
+    relatedDocs: './components/scheduler.md#resources',
+  },
+  GHOST286: {
+    level: 'warn',
+    title: 'GhostScheduler resources without eventResource',
+    message:
+      'GhostScheduler ignores `resources`, because `eventResource` is not set. Supply a function that returns the resource ID of an event.',
+    relatedDocs: './components/scheduler.md#resources',
+  },
+  GHOST287: {
+    level: 'warn',
+    title: 'GhostScheduler all-day event ends before it starts',
+    message:
+      'GhostScheduler leaves out the all-day event "{id}", because its end is before its start. Both dates are included, so an event of one day has the same start and end.',
+    relatedDocs: './components/scheduler.md#all-day',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1620,6 +1642,10 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   { component: 'GhostCombobox', first: 'GHOST275', last: 'GHOST279' },
   // Long lists (docs/components/tree-spec.md#long-trees-amendment).
   { component: 'GhostTree', first: 'GHOST280', last: 'GHOST284' },
+  // Resources and all-day events
+  // (docs/components/scheduler-spec.md#scheduler-additions-0-10). The gap leaves
+  // room for components developed at the same time.
+  { component: 'GhostScheduler', first: 'GHOST285', last: 'GHOST289' },
 ]
 
 /**
