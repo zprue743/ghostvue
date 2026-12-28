@@ -239,146 +239,160 @@ function reset(): void {
               aria-label="Columns"
             >
               <div class="columns">
-                <ol class="columns__list">
-                  <li
-                    v-for="(item, index) in items"
-                    :key="item.id"
-                    class="columns__item"
-                  >
-                    <label class="columns__label">
-                      <GhostCheckbox
-                        :model-value="item.visible"
-                        :disabled="item.visible && !item.canHide"
-                        @update:model-value="
-                          setColumnVisible(item.id, $event === true)
-                        "
-                      />
-                      {{ item.label }}
-                    </label>
-                    <div class="columns__actions">
-                      <!--
-                        aria-disabled, not disabled: a column that reaches the
-                        end of its group keeps focus on the button that moved it.
-                      -->
-                      <GhostButton
-                        icon-only
-                        size="sm"
-                        tone="neutral"
-                        variant="ghost"
-                        :aria-label="`Move ${item.label} earlier`"
-                        :aria-disabled="canMove(index, -1) ? undefined : 'true'"
-                        @click="move($event, item.id, index - 1)"
-                      >
-                        <svg
-                          data-part="icon"
-                          aria-hidden="true"
-                          viewBox="0 0 16 16"
-                          width="16"
-                          height="16"
+                <div
+                  class="columns__scroll"
+                  role="region"
+                  aria-label="Column list"
+                >
+                  <ol class="columns__list">
+                    <li
+                      v-for="(item, index) in items"
+                      :key="item.id"
+                      class="columns__item"
+                    >
+                      <label class="columns__label">
+                        <GhostCheckbox
+                          :model-value="item.visible"
+                          :disabled="item.visible && !item.canHide"
+                          @update:model-value="
+                            setColumnVisible(item.id, $event === true)
+                          "
+                        />
+                        {{ item.label }}
+                      </label>
+                      <div class="columns__actions">
+                        <!--
+                          aria-disabled, not disabled: a column that reaches the
+                          end of its group keeps focus on the button that moved it.
+                        -->
+                        <GhostButton
+                          icon-only
+                          size="sm"
+                          tone="neutral"
+                          variant="ghost"
+                          :aria-label="`Move ${item.label} earlier`"
+                          :aria-disabled="
+                            canMove(index, -1) ? undefined : 'true'
+                          "
+                          @click="move($event, item.id, index - 1)"
                         >
-                          <path
-                            d="M8 13V3M4 7l4-4 4 4"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                          />
-                        </svg>
-                      </GhostButton>
-                      <GhostButton
-                        icon-only
-                        size="sm"
-                        tone="neutral"
-                        variant="ghost"
-                        :aria-label="`Move ${item.label} later`"
-                        :aria-disabled="canMove(index, 1) ? undefined : 'true'"
-                        @click="move($event, item.id, index + 1)"
-                      >
-                        <svg
-                          data-part="icon"
-                          aria-hidden="true"
-                          viewBox="0 0 16 16"
-                          width="16"
-                          height="16"
+                          <svg
+                            data-part="icon"
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            width="16"
+                            height="16"
+                          >
+                            <path
+                              d="M8 13V3M4 7l4-4 4 4"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.5"
+                            />
+                          </svg>
+                        </GhostButton>
+                        <GhostButton
+                          icon-only
+                          size="sm"
+                          tone="neutral"
+                          variant="ghost"
+                          :aria-label="`Move ${item.label} later`"
+                          :aria-disabled="
+                            canMove(index, 1) ? undefined : 'true'
+                          "
+                          @click="move($event, item.id, index + 1)"
                         >
-                          <path
-                            d="M8 3v10M4 9l4 4 4-4"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                          />
-                        </svg>
-                      </GhostButton>
-                      <GhostButton
-                        icon-only
-                        size="sm"
-                        tone="neutral"
-                        variant="ghost"
-                        :aria-label="`Make ${item.label} narrower`"
-                        :disabled="!item.visible"
-                        @click="resize(item.id, -32)"
-                        ><svg
-                          data-part="icon"
-                          aria-hidden="true"
-                          viewBox="0 0 16 16"
-                          width="16"
-                          height="16"
-                        >
-                          <path
-                            d="M1 8h5M4 5.5 6.5 8 4 10.5M15 8h-5M12 5.5 9.5 8l2.5 2.5"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                          /></svg
-                      ></GhostButton>
-                      <GhostButton
-                        icon-only
-                        size="sm"
-                        tone="neutral"
-                        variant="ghost"
-                        :aria-label="`Make ${item.label} wider`"
-                        :disabled="!item.visible"
-                        @click="resize(item.id, 32)"
-                        ><svg
-                          data-part="icon"
-                          aria-hidden="true"
-                          viewBox="0 0 16 16"
-                          width="16"
-                          height="16"
-                        >
-                          <path
-                            d="M7 8H1.5M4 5.5 1.5 8 4 10.5M9 8h5.5M12 5.5 14.5 8 12 10.5"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                          /></svg
-                      ></GhostButton>
-                      <GhostButton
-                        icon-only
-                        size="sm"
-                        tone="neutral"
-                        variant="ghost"
-                        :aria-label="`Pin ${item.label}`"
-                        :aria-pressed="item.pinned !== undefined"
-                        @click="
-                          togglePin($event, item.id, item.pinned !== undefined)
-                        "
-                        ><svg
-                          data-part="icon"
-                          aria-hidden="true"
-                          viewBox="0 0 16 16"
-                          width="16"
-                          height="16"
-                        >
-                          <path
-                            d="M5.5 2.5h5M6.5 2.5v4L4 9.5h8l-2.5-3v-4M8 9.5v4"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                          /></svg
-                      ></GhostButton>
-                    </div>
-                  </li>
-                </ol>
+                          <svg
+                            data-part="icon"
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            width="16"
+                            height="16"
+                          >
+                            <path
+                              d="M8 3v10M4 9l4 4 4-4"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.5"
+                            />
+                          </svg>
+                        </GhostButton>
+                        <GhostButton
+                          icon-only
+                          size="sm"
+                          tone="neutral"
+                          variant="ghost"
+                          :aria-label="`Make ${item.label} narrower`"
+                          :disabled="!item.visible"
+                          @click="resize(item.id, -32)"
+                          ><svg
+                            data-part="icon"
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            width="16"
+                            height="16"
+                          >
+                            <path
+                              d="M1 8h5M4 5.5 6.5 8 4 10.5M15 8h-5M12 5.5 9.5 8l2.5 2.5"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.5"
+                            /></svg
+                        ></GhostButton>
+                        <GhostButton
+                          icon-only
+                          size="sm"
+                          tone="neutral"
+                          variant="ghost"
+                          :aria-label="`Make ${item.label} wider`"
+                          :disabled="!item.visible"
+                          @click="resize(item.id, 32)"
+                          ><svg
+                            data-part="icon"
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            width="16"
+                            height="16"
+                          >
+                            <path
+                              d="M7 8H1.5M4 5.5 1.5 8 4 10.5M9 8h5.5M12 5.5 14.5 8 12 10.5"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.5"
+                            /></svg
+                        ></GhostButton>
+                        <GhostButton
+                          icon-only
+                          size="sm"
+                          tone="neutral"
+                          variant="ghost"
+                          :aria-label="`Pin ${item.label}`"
+                          :aria-pressed="item.pinned !== undefined"
+                          @click="
+                            togglePin(
+                              $event,
+                              item.id,
+                              item.pinned !== undefined,
+                            )
+                          "
+                          ><svg
+                            data-part="icon"
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            width="16"
+                            height="16"
+                          >
+                            <path
+                              d="M5.5 2.5h5M6.5 2.5v4L4 9.5h8l-2.5-3v-4M8 9.5v4"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.5"
+                            /></svg
+                        ></GhostButton>
+                      </div>
+                    </li>
+                  </ol>
+                </div>
                 <GhostButton
                   size="sm"
                   tone="neutral"
@@ -421,14 +435,18 @@ function reset(): void {
   min-inline-size: 15rem;
 }
 
+.columns__scroll {
+  max-block-size: 50dvh;
+  overflow-y: auto;
+  /* Room for focus rings, which the scrolling area would cut off. */
+  padding: var(--ghost-focus-ring-width);
+}
+
 .columns__list {
   display: grid;
   gap: var(--ghost-space-gap-xs);
-  max-block-size: 50dvh;
   margin: 0;
-  overflow-y: auto;
-  /* Room for focus rings, which the scrolling list would cut off. */
-  padding: var(--ghost-focus-ring-width);
+  padding: 0;
   list-style: none;
 }
 
