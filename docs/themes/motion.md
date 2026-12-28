@@ -28,11 +28,15 @@ Set `--ghost-motion-intensity` (0–1, default 1) on any subtree to scale every
 duration without rewriting each property. Modes still nest through
 `data-ghost-mode`.
 
-Progress indicators start at the same pace in every theme, built-in or made
-with [`defineTheme`](./define-theme.md). Determinate progress updates and the
-shared spinner period scale relative to the theme's own `motionIntensity`, so a
-theme with less motion does not spin faster. Changing Calm from 0.6 to 0.3 on a
-subtree halves both. A theme with `motionIntensity: 0` has no endless motion.
+A loop is never over, so a shorter one would only turn faster. The shared
+spinner period, `--ghost-action-spinner-duration`, is 700ms for every intensity
+above 0, and nothing loops on it at 0. That covers spinners, loading buttons,
+progress without a value and the `active` band. Set the token for another pace.
+The update of a progress bar with a value ends, so it does scale: it starts at
+the same pace in every theme, built-in or made with
+[`defineTheme`](./define-theme.md), and changing Calm from 0.6 to 0.3 on a
+subtree halves it. The skeleton shimmer, chat typing dots and the pulses of
+reasoning and tool calls use other tokens and still scale.
 
 ## Durations and easing
 
@@ -150,7 +154,8 @@ exit has no duration and the surface unmounts in the same frame.
 }
 ```
 
-Every duration on that subtree, including nested springs, halves. `0` freezes
+Every duration on that subtree, including nested springs, halves, except the
+period of spinner loops. `0` freezes
 interpolation; state changes remain in the end values.
 
 ## Live readings

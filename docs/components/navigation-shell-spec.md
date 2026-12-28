@@ -595,8 +595,8 @@ A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. Estimate: 15 B gzi
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-27 for `0.10.0`**, as written in
-> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Not implemented yet: until it is,
-> the text above describes the component.
+> [PR #1327](https://github.com/zprue743/ghostvue/pull/1327). Design approval only. Implemented in
+> PR_LINK.
 
 **Problem.** The panel renders the drawer's close button itself. An app can change its
 content, but not use its own button component, so it looks unlike the rest of the app or
