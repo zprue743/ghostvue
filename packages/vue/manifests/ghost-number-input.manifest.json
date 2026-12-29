@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostNumberInput",
   "package": "@ghostvue/vue",
@@ -94,6 +94,10 @@
     {
       "name": "outOfRange",
       "type": "GhostNumberInputOutOfRange",
+      "values": [
+        "clamp",
+        "keep"
+      ],
       "default": "clamp",
       "required": false,
       "description": "What blur and Enter do with a typed number beyond `min` or `max`: `clamp` commits the nearest bound, `keep` commits the number as typed, for a schema or `invalid` to explain.",

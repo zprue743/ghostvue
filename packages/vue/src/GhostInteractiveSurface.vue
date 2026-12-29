@@ -14,7 +14,11 @@ const props = withDefaults(
     {
       /** Root tag. Default `div`. */
       as?: InteractiveSurfaceElement
-      /** Combine any accents and one showcase. Omit for Spotlight or pass [] to disable. */
+      /**
+       * Any of the accents `spotlight`, `edge-light`, `tilt` and `magnetic`, and
+       * one showcase of `holographic`, `x-ray` and `deep-space`. Omit for
+       * Spotlight or pass [] to disable.
+       */
       effects?: InteractiveEffect[]
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostSkeleton",
   "package": "@ghostvue/themes",
@@ -18,6 +18,14 @@
     {
       "name": "as",
       "type": "'span' | 'div' | 'p' | 'li' | 'td' | 'th'",
+      "values": [
+        "span",
+        "div",
+        "p",
+        "li",
+        "td",
+        "th"
+      ],
       "default": "span",
       "required": false,
       "description": "Rendered root element, forwarded to the unstyled GhostSkeleton.",
@@ -26,6 +34,11 @@
     {
       "name": "shape",
       "type": "'text' | 'rect' | 'circle'",
+      "values": [
+        "text",
+        "rect",
+        "circle"
+      ],
       "default": "text",
       "required": false,
       "description": "Visual treatment. The default omits data-shape so CSS can treat a missing hook as a text line.",

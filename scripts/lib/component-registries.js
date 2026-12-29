@@ -10,7 +10,7 @@ import { join, posix } from 'node:path'
 import { format, resolveConfig } from 'prettier'
 import ts from 'typescript'
 
-import { propLiterals, readTypeAliases } from './prop-literals.js'
+import { propLiterals } from './prop-literals.js'
 import { replaceFile } from './replace-file.js'
 import {
   buildThemesCoverageTable,
@@ -752,7 +752,7 @@ const ESLINT_INDEX_PACKAGES = [
  *   name: string
  *   status?: string
  *   description?: string
- *   props?: { name: string, type: string, description: string, deprecated?: boolean }[]
+ *   props?: { name: string, type: string, values?: import('./component-manifest-values.js').PropValue[], description: string, deprecated?: boolean }[]
  *   models?: { prop: string, event: string }[]
  *   events?: { name: string }[]
  *   slots?: { name: string }[]
@@ -890,11 +890,6 @@ async function buildEslintComponentIndex(repositoryRoot, primitives, families) {
       await readManifestContracts(repositoryRoot, pkg.manifests),
     )
   }
-  const typeAliases = await readTypeAliases(
-    ['vue', 'themes'].map((name) =>
-      join(repositoryRoot, 'packages', name, 'src'),
-    ),
-  )
   const headless = byPackage.get('@ghostvue/vue') ?? new Map()
   const themedExports = publicValueExportNames(primitives, families)[
     '@ghostvue/themes'
@@ -929,7 +924,7 @@ async function buildEslintComponentIndex(repositoryRoot, primitives, families) {
           .map((prop) => [prop.name, prop]),
       )
       const values = sortedUnique(props.keys()).flatMap((prop) => {
-        const literals = propLiterals(props.get(prop).type, typeAliases)
+        const literals = propLiterals(props.get(prop))
         return literals ? [[prop, literals]] : []
       })
       const deprecated = eslintDeprecations(sources)

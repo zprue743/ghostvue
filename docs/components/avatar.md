@@ -153,12 +153,12 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-avatar.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop   | Type                 | Default  | Description                                             |
-| ------ | -------------------- | -------- | ------------------------------------------------------- |
-| `alt`  | `string`             | —        | `img` accessible name; defaults to `name`.              |
-| `as`   | `GhostAvatarElement` | `"span"` | Root host.                                              |
-| `name` | `string`             | —        | Initials source and default `alt`.                      |
-| `src`  | `string`             | —        | Image URL. Load is confirmed after mount on the client. |
+| Prop   | Type                                   | Default  | Description                                             |
+| ------ | -------------------------------------- | -------- | ------------------------------------------------------- |
+| `alt`  | `string`                               | —        | `img` accessible name; defaults to `name`.              |
+| `as`   | `GhostAvatarElement` `'div' \| 'span'` | `"span"` | Root host.                                              |
+| `name` | `string`                               | —        | Initials source and default `alt`.                      |
+| `src`  | `string`                               | —        | Image URL. Load is confirmed after mount on the client. |
 
 | Slot       | Slot props | Description                            |
 | ---------- | ---------- | -------------------------------------- |

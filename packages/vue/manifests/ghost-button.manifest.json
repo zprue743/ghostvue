@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostButton",
   "package": "@ghostvue/vue",
@@ -30,6 +30,11 @@
     {
       "name": "type",
       "type": "GhostButtonType",
+      "values": [
+        "button",
+        "reset",
+        "submit"
+      ],
       "default": "button",
       "required": false,
       "description": "Native button behavior. Defaults to button so a control inside a form does not submit unless the consumer opts in.",

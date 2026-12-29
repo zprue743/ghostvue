@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostGantt",
   "package": "@ghostvue/vue",
@@ -45,6 +45,10 @@
     {
       "name": "dir",
       "type": "GanttDirection",
+      "values": [
+        "ltr",
+        "rtl"
+      ],
       "required": false,
       "description": "Timeline and arrow direction. When omitted, read from the root's computed\n`direction` in the browser.",
       "deprecated": false
@@ -108,6 +112,10 @@
     {
       "name": "selectionMode",
       "type": "GanttSelectionMode",
+      "values": [
+        "multiple",
+        "single"
+      ],
       "default": "single",
       "required": false,
       "description": "Used only when `selected` is bound.",
@@ -145,6 +153,12 @@
     {
       "name": "timeScale",
       "type": "GanttTimeScale",
+      "values": [
+        "day",
+        "month",
+        "quarter",
+        "week"
+      ],
       "default": "day",
       "required": false,
       "description": "What the timeline header counts. Bars can be dragged in `day` and `week`;\nin `month` and `quarter` a day is too narrow, and Edit dates is the path.\nThe application renders the control that changes it.",

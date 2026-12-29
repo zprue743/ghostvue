@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostSplitter",
   "package": "@ghostvue/vue",
@@ -59,12 +59,16 @@
       "type": "GhostSplitterLength",
       "default": 10,
       "required": false,
-      "description": "Smallest size of the primary panel, in percent or pixels.",
+      "description": "Smallest size of the primary panel, in percent (`20`) or pixels (`'200px'`).",
       "deprecated": false
     },
     {
       "name": "orientation",
       "type": "'horizontal' | 'vertical'",
+      "values": [
+        "horizontal",
+        "vertical"
+      ],
       "default": "horizontal",
       "required": false,
       "description": "`horizontal` puts the panels side by side, `vertical` puts one above the\nother. A vertical splitter needs a height.",
@@ -73,6 +77,10 @@
     {
       "name": "primary",
       "type": "GhostSplitterSide",
+      "values": [
+        "end",
+        "start"
+      ],
       "default": "start",
       "required": false,
       "description": "The panel that `size`, `min` and `collapsed` are about. The other one takes\nthe rest.",
@@ -83,7 +91,7 @@
       "type": "GhostSplitterLength",
       "default": 10,
       "required": false,
-      "description": "Smallest size of the other panel, in percent or pixels. This limits how\nlarge the primary panel can get.",
+      "description": "Smallest size of the other panel, in percent (`20`) or pixels (`'200px'`). This limits how large the primary panel can get.",
       "deprecated": false
     },
     {

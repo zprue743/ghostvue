@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostHeatmap",
   "package": "@ghostvue/vue",
@@ -34,6 +34,10 @@
     {
       "name": "dir",
       "type": "LineChartDirection",
+      "values": [
+        "ltr",
+        "rtl"
+      ],
       "required": false,
       "description": "Direction of the columns and the arrow keys. When omitted, read from the\nroot's computed `direction` in the browser.",
       "deprecated": false

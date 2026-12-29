@@ -85,6 +85,9 @@ export const manifestFieldsSchema = z.looseObject({
     z.looseObject({
       ...described,
       type: z.string(),
+      values: z
+        .array(z.union([z.string(), z.number(), z.boolean(), z.null()]))
+        .optional(),
       default: z.unknown().optional(),
       required: z.boolean(),
       deprecated: z.boolean(),
