@@ -29,7 +29,10 @@ focus moves to the next message.
 
 ```vue
 <GhostToolbar label="Message actions">
-  <GhostButton :disabled="!selected" @click="archive(selected)">Archive</GhostButton>
+  <!-- aria-disabled, not disabled: the last message leaves focus here. -->
+  <GhostButton :aria-disabled="selected ? undefined : 'true'" @click="archive(selected)">
+    Archive
+  </GhostButton>
 </GhostToolbar>
 <GhostContextMenu>
   <GhostContextMenuTrigger as="div" focus-target="descendant">
