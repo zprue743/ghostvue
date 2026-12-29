@@ -967,8 +967,10 @@ and bidirectional text; the grid handles no arrow keys there.
   when the `data` or `columns` reference changes, so every movement key is
   O(1), and recovery is O(n) once per update, never per keypress.
 - **Movement cost.** An arrow key updates the attributes of the mounted cells and
-  renders the content of none. The `cell`, `headerCell` and `toDraftText` hooks run to
-  render a cell when its row, its column or reactive state that they read changes.
+  renders the content of none. The hooks that render content run again for a new `data`
+  array, a new column object, or a change of reactive state that they read. `cell` also
+  runs again when `columns` or `cellErrors` changes, and `cell` and `headerCell` when a
+  control is entered or left.
 - **Editing cost.** The draft lives in the editor; typing re-renders no other
   cell. Invalidation evaluates `toDraftText` for the one editing cell per
   update.

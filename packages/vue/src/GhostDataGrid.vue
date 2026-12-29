@@ -102,12 +102,14 @@ const gridAttrs = computed(() => {
     ...grid.getGridProps(),
     // An undefined style would become an empty `style` attribute.
     ...(sizing.value && { style: sizing.value.tableStyle }),
+    // For a render that changes the content of no cell.
+    onVnodeUpdated: grid.settleControl,
   })
   if (!grid.hasDataCell.value) {
     // The focused empty grid describes itself with its empty state.
     const described = attrs['aria-describedby']
     merged['aria-describedby'] =
-      typeof described === 'string' && described.length > 0
+      typeof described === 'string' && described
         ? `${described} ${emptyId.value}`
         : emptyId.value
   }

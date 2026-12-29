@@ -82,6 +82,41 @@ describe('data grid cell content', () => {
     expect(countRuns()).toEqual([0, 0, 0])
   })
 
+  it('gets the error and whether the cell is editable as they are now', async () => {
+    const locked = ref(false)
+    const grid = mount(GhostDataGrid<Task>, {
+      props: {
+        data: TASKS,
+        columns: [
+          {
+            id: 'estimate',
+            header: 'Estimate',
+            editable: ({ id }: Task) => id === 'build' && !locked.value,
+            cell: ({ editable, error }: DataGridCellContext<Task>) =>
+              `${editable ? 'open' : 'locked'}, ${error ?? 'no error'};`,
+          },
+        ],
+        getRowId: (task: Task) => task.id,
+        'aria-label': 'Tasks',
+      },
+    })
+    wrapper = grid
+    const readContent = () =>
+      grid
+        .findAll('tbody [data-part="cell"]')
+        .map((item) => item.text().split(';')[0])
+    expect(readContent()).toEqual(['locked, no error', 'open, no error'])
+
+    await grid.setProps({
+      cellErrors: [{ rowId: 'design', columnId: 'estimate', message: 'Late' }],
+    })
+    expect(readContent()).toEqual(['locked, Late', 'open, no error'])
+
+    locked.value = true
+    await nextTick()
+    expect(readContent()).toEqual(['locked, Late', 'locked, no error'])
+  })
+
   it('follows its row, its column and the state it reads', async () => {
     const data = ref(TASKS.map((task) => ({ ...task })))
     const { grid, unit, columns, countRuns, readCells } = mountGrid(data.value)

@@ -367,6 +367,21 @@ describe('GhostDataGrid header controls', () => {
     }
   })
 
+  it('keeps one Tab stop when a pressed control takes no focus', async () => {
+    mountGrid([
+      { ...TASK_COLUMN, headerCell: (context) => control(context, 'sort') },
+      DAYS_COLUMN,
+    ])
+    get('#sort-task').focus()
+    await nextTick()
+    // Safari does not focus a pressed button.
+    get('#sort-days').click()
+    await nextTick()
+    await nextTick()
+    expect(focused()).toBe(header('days'))
+    expect(tabStops()).toEqual([header('days')])
+  })
+
   it('focusCell leaves the header and never goes to one', async () => {
     const { grid } = mountGrid()
     cell(0, 'days').focus()
