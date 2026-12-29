@@ -633,6 +633,34 @@ describe('GhostTreeSelect', () => {
     expect(value.textContent).toBe(' (lyon, undefined)')
   })
 
+  it('emits the default value, never undefined, on a reset in controlled mode', async () => {
+    const team = ref<string | undefined>('lyon')
+    const emitted: (string | undefined)[] = []
+    const wrapper = mount(
+      () =>
+        h('form', [
+          h(GhostTreeSelect, {
+            items: places(),
+            name: 'place',
+            modelValue: team.value,
+            defaultValue: 'nice',
+            'onUpdate:modelValue': (next: string | undefined) => {
+              emitted.push(next)
+              team.value = next
+            },
+          }),
+        ]),
+      { attachTo: document.body },
+    )
+    const form = wrapper.element as HTMLFormElement
+    form.reset()
+    await waitForFormResetDeferral()
+    await nextTick()
+    expect(emitted).toEqual(['nice'])
+    expect(new FormData(form).get('place')).toBe('nice')
+    wrapper.unmount()
+  })
+
   it('submits one value, resets it, and validates a required field', async () => {
     const wrapper = mount(
       () =>

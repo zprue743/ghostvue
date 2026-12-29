@@ -20,6 +20,11 @@
       "name": "TItem",
       "constraint": "GhostTreeSelectItem",
       "description": "Inferred from `items`."
+    },
+    {
+      "name": "Seed",
+      "constraint": "string | undefined",
+      "description": "Inferred from `defaultValue`, `onUpdate:modelValue`."
     }
   ],
   "props": [
@@ -51,7 +56,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Initial uncontrolled value. A form reset restores the current one.",
+      "description": "Initial uncontrolled value. A form reset restores the current one, also in controlled mode. A string narrows the v-model type to string.",
       "deprecated": false
     },
     {

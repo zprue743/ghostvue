@@ -1,4 +1,11 @@
-<script setup lang="ts" generic="TItem extends GhostTreeSelectItem">
+<script
+  setup
+  lang="ts"
+  generic="
+    TItem extends GhostTreeSelectItem,
+    Seed extends string | undefined = string | undefined
+  "
+>
 import {
   computed,
   onBeforeUpdate,
@@ -18,6 +25,7 @@ import {
   ghostTreeSelectContextKey,
   type GhostTreeSelectExposed,
   type GhostTreeSelectItem,
+  type GhostTreeSelectModelValue,
   type GhostTreeSelectProps,
   type GhostTreeSelectSlots,
 } from './ghost-tree-select'
@@ -42,9 +50,11 @@ if (process.env.NODE_ENV !== 'production') {
   )
 }
 
-const props = withDefaults(defineProps<GhostTreeSelectProps<TItem>>(), {
+// `Seed` is the type of `defaultValue`, as in GhostSelect. `defaultValue` has no
+// default entry, because `undefined` is not assignable to a string `Seed`; an
+// omitted optional prop is `undefined` at runtime anyway.
+const props = withDefaults(defineProps<GhostTreeSelectProps<TItem, Seed>>(), {
   modelValue: undefined,
-  defaultValue: undefined,
   open: undefined,
   defaultOpen: false,
   expanded: undefined,
@@ -66,7 +76,7 @@ const props = withDefaults(defineProps<GhostTreeSelectProps<TItem>>(), {
 
 const emit = defineEmits<{
   /** Once per new choice, and when a form reset restores `defaultValue`. */
-  'update:modelValue': [value: string | undefined]
+  'update:modelValue': [value: GhostTreeSelectModelValue<Seed>]
   'update:open': [open: boolean]
   /** The expanded branches after the user, or opening, changed them. */
   'update:expanded': [expanded: string[]]
@@ -97,7 +107,10 @@ const select = useGhostSelect({
   form: () => props.form,
   messages: () => ({ required: allMessages.value.required }),
   onValueChange: (value) => {
-    emit('update:modelValue', value)
+    // Sound: only a form reset writes `undefined`, and it restores
+    // `defaultValue`, so with a string `Seed` it writes a string.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- ESLint does not resolve the generic type.
+    emit('update:modelValue', value as GhostTreeSelectModelValue<Seed>)
   },
   onOpenChange: (open) => {
     emit('update:open', open)
