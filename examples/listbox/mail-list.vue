@@ -84,10 +84,12 @@ function removeMessage(id: string | undefined, verb: string): void {
   <div class="mail-list-example">
     <h2 :id="`${uid}-heading`" class="mail-list-example__heading">Inbox</h2>
     <GhostToolbar label="Message actions">
+      <!-- aria-disabled, not disabled: the last message leaves focus here. -->
       <GhostButton
         size="sm"
         variant="outline"
-        :disabled="!current"
+        :aria-disabled="current ? undefined : 'true'"
+        :data-state="current ? undefined : 'disabled'"
         @click="removeMessage(selected, 'Archived')"
       >
         Archive
@@ -95,7 +97,8 @@ function removeMessage(id: string | undefined, verb: string): void {
       <GhostButton
         size="sm"
         variant="outline"
-        :disabled="!current"
+        :aria-disabled="current ? undefined : 'true'"
+        :data-state="current ? undefined : 'disabled'"
         @click="removeMessage(selected, 'Deleted')"
       >
         Delete

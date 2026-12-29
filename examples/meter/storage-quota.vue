@@ -26,6 +26,10 @@ const used = shallowRef(38)
 const quota = { max: 50, low: 35, high: 45, optimum: 0 }
 const { context } = useGhostMeter({ ...quota, value: used })
 
+function remove(): void {
+  if (used.value >= 5) used.value -= 5
+}
+
 const status = computed(() => {
   switch (context.value?.level) {
     case 'critical':
@@ -57,12 +61,14 @@ const amount = computed(() => `${String(used.value)} of 50 GB used`)
       <GhostButton size="sm" variant="outline" @click="used += 5">
         Upload 5 GB
       </GhostButton>
+      <!-- aria-disabled, not disabled: a disabled button would lose keyboard focus. -->
       <GhostButton
         size="sm"
         variant="ghost"
         tone="neutral"
-        :disabled="used < 5"
-        @click="used -= 5"
+        :aria-disabled="used < 5 ? 'true' : undefined"
+        :data-state="used < 5 ? 'disabled' : undefined"
+        @click="remove"
       >
         Delete 5 GB
       </GhostButton>

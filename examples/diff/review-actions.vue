@@ -245,9 +245,13 @@ function startAgain(): void {
       <span>Use the new line endings</span>
     </label>
     <div class="diff-review__actions">
-      <!-- One button for both, so it keeps the focus after a press. -->
+      <!--
+        One button for both, and aria-disabled instead of disabled, so it keeps
+        the focus after a press.
+      -->
       <GhostButton
-        :disabled="!isSubmitted && !isComplete"
+        :aria-disabled="!isSubmitted && !isComplete ? 'true' : undefined"
+        :data-state="!isSubmitted && !isComplete ? 'disabled' : undefined"
         @click="isSubmitted ? startAgain() : submit()"
       >
         {{ isSubmitted ? 'Start again' : 'Submit review' }}

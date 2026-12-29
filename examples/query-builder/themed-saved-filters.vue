@@ -494,11 +494,17 @@ function describeTicket({ workspace, labels }: Ticket): string {
               >
                 {{ dirty ? 'Save applied filter' : 'Save a copy' }}
               </GhostButton>
+              <!--
+                aria-disabled, not disabled: a disabled button would lose
+                keyboard focus when it is pressed. Without edits, it changes
+                nothing.
+              -->
               <GhostButton
                 variant="ghost"
                 tone="neutral"
-                :disabled="!dirty"
-                @click="resetDraft(reset)"
+                :aria-disabled="dirty ? undefined : 'true'"
+                :data-state="dirty ? undefined : 'disabled'"
+                @click="dirty && resetDraft(reset)"
               >
                 Reset
               </GhostButton>
