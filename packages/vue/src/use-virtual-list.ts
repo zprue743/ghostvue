@@ -351,8 +351,11 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
 
   /** Whether the browser moved the scroll position because the content shrank. */
   function isClamped(container: HTMLElement): boolean {
-    const { scrollTop: top, scrollHeight, clientHeight } = container
-    return top < scrollTop && top >= scrollHeight - clientHeight - 1
+    const top = container.scrollTop
+    return (
+      top < scrollTop &&
+      top >= container.scrollHeight - container.clientHeight - 1
+    )
   }
 
   /**
@@ -460,20 +463,17 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   }
 
   function settle(): void {
+    if (!scroller) return
     // In a container query, WebKit does a layout in the middle of the style
     // update after a render. It leaves out the new items and cuts the scroll
     // position to what is left.
-    if (
-      scroller &&
-      positionBefore !== undefined &&
-      scroller.scrollTop !== positionBefore
-    ) {
+    if (positionBefore !== undefined && scroller.scrollTop !== positionBefore) {
       scroller.scrollTop = positionBefore
     }
     positionBefore = undefined
     // A popup that fits its height to the window measures itself without a
     // limit first and scrolls back at the end. That is over by the next frame.
-    if (scroller && getViewportSize(scroller) !== viewportSize.value) {
+    if (getViewportSize(scroller) !== viewportSize.value) {
       updateInFrame()
     } else {
       update()
@@ -501,11 +501,9 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     }
     scroller = null
     observer?.disconnect()
-    observer = undefined
-    if (frame !== undefined) cancelAnimationFrame(frame)
-    frame = undefined
+    cancelAnimationFrame(frame ?? 0)
     clearTimeout(warning)
-    place = undefined
+    observer = frame = place = positionBefore = undefined
     keysChanged = hasStandIn = false
     // Reopened lists measure again: their content or font may have changed.
     sizes.clear()
