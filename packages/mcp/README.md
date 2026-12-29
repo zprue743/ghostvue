@@ -21,7 +21,7 @@ Node 22 or later is required. Register the server with your agent host; for
 Claude Code:
 
 ```bash
-claude mcp add ghostvue -- npx -y -p @ghostvue/mcp@0.9.0 ghostvue-mcp
+claude mcp add ghostvue -- npx -y -p @ghostvue/mcp@0.10.0 ghostvue-mcp
 ```
 
 Hosts that read an `mcpServers` JSON file (Cursor, Claude Desktop) take:
@@ -31,14 +31,14 @@ Hosts that read an `mcpServers` JSON file (Cursor, Claude Desktop) take:
   "mcpServers": {
     "ghostvue": {
       "command": "npx",
-      "args": ["-y", "-p", "@ghostvue/mcp@0.9.0", "ghostvue-mcp"]
+      "args": ["-y", "-p", "@ghostvue/mcp@0.10.0", "ghostvue-mcp"]
     }
   }
 }
 ```
 
 Pin the same version as the `@ghostvue/vue` and `@ghostvue/themes` packages
-in your app (for example `@ghostvue/mcp@0.9.0`) so the manifests and tokens
+in your app (for example `@ghostvue/mcp@0.10.0`) so the manifests and tokens
 match the components you use.
 
 `ghostvue-mcp --help` prints this setup and the tool names, and
@@ -52,7 +52,7 @@ is also a command that prints its result as JSON and exits. Install the package 
 your project first:
 
 ```bash
-npm install --save-dev @ghostvue/mcp@0.9.0
+npm install --save-dev @ghostvue/mcp@0.10.0
 npx ghostvue-mcp get-component GhostSelect --package @ghostvue/themes
 npx ghostvue-mcp get-examples --component select
 npx ghostvue-mcp get-examples --id select/billing-preferences

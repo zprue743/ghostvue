@@ -1,5 +1,48 @@
 # @ghostvue/core
 
+## 0.10.0
+
+### Minor Changes
+
+- 4a693cd: Show which values a prop accepts when its type has a name. Component manifests (schema 1.4.0) list them in a new `values` field, for example `end`, `start`, `top` and `bottom` for `GhostDrawerSide`. MCP `get_component` answers show them in place of the type name, and the full answer has both. The ESLint rule `no-invalid-literals` now also checks props such as the `placement` of an overlay, so it can report a wrong value that it skipped before.
+- dcf7bda: `requestReschedule` of `GhostScheduler` can answer `{ status: 'canceled' }`, for an app
+  that asks something first, such as "This one or all?", and gets "never mind". An open
+  editor keeps its draft, a dragged event shows its saved times again, and nothing is shown
+  as an error or announced.
+
+  `SchedulerOutcome` has one more member. A `switch` over its `status` that must cover
+  every case no longer compiles until you add `'canceled'`.
+
+- 4435ae5: **Filters can say how many rows each choice has.** `getDataTableFilterChoices` from `@ghostvue/core/table` lists the values of one table column with their number of rows, such as "Paid, 48 rows". It counts what the other filters leave, and also gives the number of rows without a value and the range of the numbers. It works in the browser and on a server. The data table guide shows it in a column header.
+- b28dd84: `@ghostvue/core/gantt` has three functions for plans with links. `pushGanttSuccessors`
+  finds the later tasks that must move after a delay, `rollUpGanttParents` the dates of
+  parents from the tasks below them, and `findGanttSlack` how many working days each task
+  can slip. They skip the days off that you name, report circles and links they could not
+  count, and change none of your data. New types: `GanttPlanOptions`,
+  `GanttScheduleChange` and `GanttPlanProblem`.
+- fef54cb: `GhostScheduler` shows rooms, people or machines side by side. Pass `resources` and
+  `eventResource`, and the timeline has one column for each, with its title above it. Events
+  of different resources no longer count as overlapping, and day columns and the agenda name
+  the resource as text. Shaded and selected intervals can belong to one resource with
+  `resourceId`, and `startCreate` gets the column that a span was drawn in.
+
+  With `reassignable`, a drag sideways or the new Resource field in the editor moves an
+  event to another resource. The request then has `resource: { original, proposed }`: save
+  `resource.proposed` with the times, or the event goes back to its old one. It is off
+  unless you set it, and without `resources` nothing changes.
+
+  Your CSS meets one new part, `resource`, and the editor's new field has
+  `data-scheduler-part="resource-field"`.
+
+- 2eeff54: `GhostBoard` can show lanes, such as one for each team. Pass `lanes` and `cardLane`,
+  and every lane shows every column. **Move to…** starts with a Lane field, and a card can
+  be dragged to another lane. Each request then has `fromLaneId` and `toLaneId`, and your
+  app must save `toLaneId`. The `laneHeading` slot replaces a lane's heading. Nothing
+  changes without `lanes`. If you translate all messages, add `laneField`, `chooseLane` and
+  `laneLeft`. The board recipe lays out the lanes and keeps their columns in line, also
+  with a long lane name, and `@ghostvue/core/board` checks moves between them on a server
+  (`boardCards` is new).
+
 ## 0.9.0
 
 ### Minor Changes
