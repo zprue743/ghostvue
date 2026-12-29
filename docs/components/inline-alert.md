@@ -23,6 +23,23 @@ Dismissing the usage notice moves focus to **Restore dismissed**, and
 restoring moves it back to **Dismiss**, because each press removes the button
 that was pressed.
 
+## Put text in the named slots {#named-slots}
+
+```vue
+<GhostInlineAlert tone="danger">
+  <template #title>Not possible</template>
+  <template #message>The booking already started.</template>
+</GhostInlineAlert>
+```
+
+Use `#title`, `#message` or both. The alert does not show text that you write
+directly between its tags, and `title="…"` is the native tooltip, not a heading.
+Development builds log [GHOST290](../warnings.md#ghost290) for text outside the
+slots and [GHOST291](../warnings.md#ghost291) for an alert with neither slot. An
+alert with `announce="status"` or `"alert"` may start without them, because a
+live region has to exist before its text changes. With a `title` attribute they
+log GHOST291 too.
+
 ## Announce changes in place {#live-regions}
 
 Set `announce` to `status` or `alert` only when copy **appears or changes after
