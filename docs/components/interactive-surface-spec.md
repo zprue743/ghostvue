@@ -45,10 +45,7 @@ unresolvedQuestions: []
 
 # GhostInteractiveSurface specification
 
-**Status:** Approved for 0.10.0 and implemented in
-[PR #1317](https://github.com/zprue743/ghostvue/pull/1317),
-[PR #1318](https://github.com/zprue743/ghostvue/pull/1318) and
-[PR #1361](https://github.com/zprue743/ghostvue/pull/1361). The [0.9.0 review](#interactive-surface-0-9-0-review)
+**Status:** Approved for 0.10.0. The [0.9.0 review](#interactive-surface-0-9-0-review)
 remains the basis for keeping action targets stationary.
 
 ## Purpose and user problems
