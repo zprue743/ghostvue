@@ -10,6 +10,7 @@ import * as themed from '../../packages/themes/src/index'
 import * as headless from '../../packages/vue/src/index'
 
 import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
+import { giveLongListALayout } from '../support/long-list-layout'
 import { stubObjectUrls } from '../support/object-urls'
 
 /*
@@ -101,6 +102,7 @@ describe('every exported component root carries data-part', () => {
     // optional labels in deliberately minimal samples); they are not under
     // test here.
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const removeLayout = giveLongListALayout(id)
     const wrapper = mount(example, {
       attachTo: document.body,
       global: { mixins: [recordRoots] },
@@ -115,6 +117,7 @@ describe('every exported component root carries data-part', () => {
     } finally {
       wrapper.unmount()
       warn.mockRestore()
+      removeLayout()
     }
   })
 

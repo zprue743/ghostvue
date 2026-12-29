@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import { beforeAll, afterAll, describe, it, vi } from 'vitest'
 
+import { giveLongListALayout } from '../support/long-list-layout'
 import { stubObjectUrls } from '../support/object-urls'
 import { expectSsrHydration } from '../support/ssr-hydration'
 
@@ -30,8 +31,14 @@ describe('examples hydrate without warnings', () => {
   // The first example also loads the whole library, which is slow on CI.
   it.each(examples)(
     '%s',
-    async (_id, load) => {
-      await expectSsrHydration((await load()).default)
+    async (id, load) => {
+      const example = (await load()).default
+      const removeLayout = giveLongListALayout(id)
+      try {
+        await expectSsrHydration(example)
+      } finally {
+        removeLayout()
+      }
     },
     30_000,
   )
