@@ -174,22 +174,22 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-editable.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop             | Type                                       | Default  | Description                                                            |
-| ---------------- | ------------------------------------------ | -------- | ---------------------------------------------------------------------- |
-| `commitOn`       | `GhostEditableCommitOn`                    | `"blur"` | Whether leaving the field commits, or only Enter and the Save button.  |
-| `defaultEditing` | `boolean`                                  | `false`  | Initial edit mode when `editing` is omitted.                           |
-| `defaultValue`   | `string`                                   | `""`     | Initial uncontrolled value and form reset baseline. Captured at setup. |
-| `disabled`       | `boolean`                                  | `false`  | Disables the edit button. The value is not submitted.                  |
-| `editing`        | `boolean`                                  | —        | Controlled edit mode.                                                  |
-| `form`           | `string`                                   | —        | Id of an external form.                                                |
-| `invalid`        | `boolean`                                  | `false`  | Error state of the app, for example after a refused save.              |
-| `label`          | `string`                                   | Required | What the value is, for example "Project title". Names the text field.  |
-| `messages`       | `Partial<GhostEditableMessages>`           | —        | Text overrides.                                                        |
-| `modelValue`     | `string`                                   | —        | Controlled committed value.                                            |
-| `name`           | `string`                                   | —        | Submits the committed value under this form field name.                |
-| `placeholder`    | `string`                                   | —        | Shown when the value is empty, in both modes.                          |
-| `readonly`       | `boolean`                                  | `false`  | Shows plain text without an edit button. The value is submitted.       |
-| `validate`       | `((draft: string) => string \| undefined)` | —        | Runs on commit. A returned message blocks the commit and is shown.     |
+| Prop             | Type                                         | Default  | Description                                                            |
+| ---------------- | -------------------------------------------- | -------- | ---------------------------------------------------------------------- |
+| `commitOn`       | `GhostEditableCommitOn` `'action' \| 'blur'` | `"blur"` | Whether leaving the field commits, or only Enter and the Save button.  |
+| `defaultEditing` | `boolean`                                    | `false`  | Initial edit mode when `editing` is omitted.                           |
+| `defaultValue`   | `string`                                     | `""`     | Initial uncontrolled value and form reset baseline. Captured at setup. |
+| `disabled`       | `boolean`                                    | `false`  | Disables the edit button. The value is not submitted.                  |
+| `editing`        | `boolean`                                    | —        | Controlled edit mode.                                                  |
+| `form`           | `string`                                     | —        | Id of an external form.                                                |
+| `invalid`        | `boolean`                                    | `false`  | Error state of the app, for example after a refused save.              |
+| `label`          | `string`                                     | Required | What the value is, for example "Project title". Names the text field.  |
+| `messages`       | `Partial<GhostEditableMessages>`             | —        | Text overrides.                                                        |
+| `modelValue`     | `string`                                     | —        | Controlled committed value.                                            |
+| `name`           | `string`                                     | —        | Submits the committed value under this form field name.                |
+| `placeholder`    | `string`                                     | —        | Shown when the value is empty, in both modes.                          |
+| `readonly`       | `boolean`                                    | `false`  | Shows plain text without an edit button. The value is submitted.       |
+| `validate`       | `((draft: string) => string \| undefined)`   | —        | Runs on commit. A returned message blocks the commit and is shown.     |
 
 | Event    | Payload                     | Description                                                                                                      |
 | -------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------- |

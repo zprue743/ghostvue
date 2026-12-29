@@ -102,15 +102,15 @@ behavior.
 
 <!-- Source: packages/vue/manifests/ghost-toggle-group.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                          | Default        | Description                                                                                                |
-| -------------- | ----------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
-| `as`           | `GhostToggleGroupElement`     | `"div"`        | Root host element.                                                                                         |
-| `defaultValue` | `readonly string[] \| string` | —              | Initial selection when `modelValue` is omitted.                                                            |
-| `dir`          | `'ltr' \| 'rtl'`              | —              | Explicit text direction for horizontal arrow keys. When omitted, they follow the computed CSS `direction`. |
-| `disabled`     | `boolean`                     | `false`        | Disables every item.                                                                                       |
-| `modelValue`   | `readonly Value[] \| Value`   | —              | Controlled selection; shape follows `type`.                                                                |
-| `orientation`  | `'horizontal' \| 'vertical'`  | `"horizontal"` | Arrow-key roving layout.                                                                                   |
-| `type`         | `GhostToggleGroupType`        | `"single"`     | `single` presses at most one item, `multiple` any number. Sets the `update:modelValue` payload.            |
+| Prop           | Type                                            | Default        | Description                                                                                                |
+| -------------- | ----------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `as`           | `GhostToggleGroupElement`                       | `"div"`        | Root host element.                                                                                         |
+| `defaultValue` | `readonly string[] \| string`                   | —              | Initial selection when `modelValue` is omitted.                                                            |
+| `dir`          | `'ltr' \| 'rtl'`                                | —              | Explicit text direction for horizontal arrow keys. When omitted, they follow the computed CSS `direction`. |
+| `disabled`     | `boolean`                                       | `false`        | Disables every item.                                                                                       |
+| `modelValue`   | `readonly Value[] \| Value`                     | —              | Controlled selection; shape follows `type`.                                                                |
+| `orientation`  | `'horizontal' \| 'vertical'`                    | `"horizontal"` | Arrow-key roving layout.                                                                                   |
+| `type`         | `GhostToggleGroupType` `'multiple' \| 'single'` | `"single"`     | `single` presses at most one item, `multiple` any number. Sets the `update:modelValue` payload.            |
 
 | Slot      | Slot props | Description         |
 | --------- | ---------- | ------------------- |

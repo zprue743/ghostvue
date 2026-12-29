@@ -226,12 +226,12 @@ Root: class `ghost-field`, `data-ghost-field`, `data-part="root"`, optional
 
 <!-- Source: packages/vue/manifests/ghost-field-label.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                       | Default       | Description                                     |
-| -------------- | -------------------------- | ------------- | ----------------------------------------------- |
-| `as`           | `GhostFieldLabelElement`   | `"label"`     | Label element.                                  |
-| `associate`    | `GhostFieldLabelAssociate` | `"reference"` | `for` association or nested labeling.           |
-| `required`     | `boolean`                  | `false`       | Shows the required marker with root `required`. |
-| `showRequired` | `boolean`                  | `true`        | Toggles the visual required indicator.          |
+| Prop           | Type                                               | Default       | Description                                     |
+| -------------- | -------------------------------------------------- | ------------- | ----------------------------------------------- |
+| `as`           | `GhostFieldLabelElement`                           | `"label"`     | Label element.                                  |
+| `associate`    | `GhostFieldLabelAssociate` `'reference' \| 'wrap'` | `"reference"` | `for` association or nested labeling.           |
+| `required`     | `boolean`                                          | `false`       | Shows the required marker with root `required`. |
+| `showRequired` | `boolean`                                          | `true`        | Toggles the visual required indicator.          |
 
 | Slot      | Slot props | Description                                                          |
 | --------- | ---------- | -------------------------------------------------------------------- |

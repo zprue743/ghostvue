@@ -15,6 +15,7 @@ import { join } from 'node:path'
 import { format, resolveConfig } from 'prettier'
 import ts from 'typescript'
 
+import { typeParts } from './component-manifest-values.js'
 import { referenceCode, referenceText } from './component-reference.js'
 
 export const COMPONENT_DOCS_DIRECTORY = 'docs/components'
@@ -88,7 +89,7 @@ export function endMarker(block) {
 }
 
 /**
- * @param {{ name: string; type: string; default?: unknown; required: boolean; description: string; deprecated?: boolean }} prop
+ * @param {{ name: string; type: string; values?: readonly import('./component-manifest-values.js').PropValue[]; default?: unknown; required: boolean; description: string; deprecated?: boolean }} prop
  */
 function propRow(prop) {
   let defaultCell = '—'
@@ -99,7 +100,12 @@ function propRow(prop) {
   const description = prop.deprecated
     ? `**Deprecated.** ${text(prop.description)}`
     : text(prop.description)
-  return [code(prop.name), code(prop.type), defaultCell, description]
+  return [
+    code(prop.name),
+    typeParts(prop).map(code).join(' '),
+    defaultCell,
+    description,
+  ]
 }
 
 /**

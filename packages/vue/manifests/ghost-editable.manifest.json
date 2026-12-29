@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostEditable",
   "package": "@ghostvue/vue",
@@ -14,6 +14,10 @@
     {
       "name": "commitOn",
       "type": "GhostEditableCommitOn",
+      "values": [
+        "action",
+        "blur"
+      ],
       "default": "blur",
       "required": false,
       "description": "Whether leaving the field commits, or only Enter and the Save button.",

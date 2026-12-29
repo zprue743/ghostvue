@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostKbd",
   "package": "@ghostvue/vue",
@@ -22,6 +22,11 @@
     {
       "name": "platform",
       "type": "GhostKbdPlatform",
+      "values": [
+        "apple",
+        "auto",
+        "pc"
+      ],
       "default": "auto",
       "required": false,
       "description": "Modifier label set. auto uses PC labels until after mount, then Apple labels when the browser looks like Apple. Explicit apple and pc are deterministic from the prop.",

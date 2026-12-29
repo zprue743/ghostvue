@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostToast",
   "package": "@ghostvue/themes",
@@ -25,6 +25,10 @@
     {
       "name": "variant",
       "type": "'surface' | 'solid'",
+      "values": [
+        "surface",
+        "solid"
+      ],
       "default": "surface",
       "required": false,
       "description": "Visual treatment. The default omits data-variant.",
@@ -33,6 +37,13 @@
     {
       "name": "tone",
       "type": "'neutral' | 'accent' | 'danger' | 'success' | 'warning'",
+      "values": [
+        "neutral",
+        "accent",
+        "danger",
+        "success",
+        "warning"
+      ],
       "required": false,
       "description": "Semantic color intent. When unset, the record's type picks it: success, warning, danger for 'error', otherwise neutral. success and warning use the status tokens, as on GhostInlineAlert; there is no info tone. Visual only: it never changes persistence, announcement, or roles. Neutral omits data-tone.",
       "deprecated": false
