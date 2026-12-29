@@ -658,6 +658,25 @@
       scale: 1;
     }
 
+    /* Pressed is only a tint otherwise, and forced colors drop tints. */
+    :where(
+      .ghost-theme
+        .ghost-button[aria-pressed='true']:not(:disabled):not(
+          [aria-disabled='true']
+        ),
+      .ghost-themed-scope
+        .ghost-button[aria-pressed='true']:not(:disabled):not(
+          [aria-disabled='true']
+        )
+    ) {
+      --_ghost-button-color: HighlightText;
+
+      background-color: Highlight;
+      border-color: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+
     :where(
       .ghost-theme
         :is(.ghost-button, .ghost-link[data-appearance='button']):is(
@@ -689,6 +708,8 @@
         )[data-state='loading']
     ) {
       color: transparent;
+      /* Otherwise the label is painted under the spinner. */
+      forced-color-adjust: none;
     }
 
     :where(
