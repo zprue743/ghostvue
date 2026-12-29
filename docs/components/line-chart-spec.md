@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333 and, for links in the table, PR #1341: https://github.com/zprue743/ghostvue/pull/1341. The amendment for readable reference labels was accepted on 2026-12-28 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #PRNUM: https://github.com/zprue743/ghostvue/pull/PRNUM. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333 and, for links in the table, PR #1341: https://github.com/zprue743/ghostvue/pull/1341. The amendment for readable reference labels was accepted on 2026-12-28 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #1371: https://github.com/zprue743/ghostvue/pull/1371. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-line-chart.manifest.json
 sections:
@@ -2666,7 +2666,7 @@ line chart with one series has no legend, and that its plot moves up by that hei
 ## Readable reference labels (approved) {#reference-labels-amendment}
 
 > [!IMPORTANT]
-> **Approved for `0.10.0`, not implemented yet**, as written in [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
+> **Approved for `0.10.0`, not implemented yet**, as written in [PR #1371](https://github.com/zprue743/ghostvue/pull/1371).
 > @zprue743 approved the direction for the label of a reference line on 2026-12-27: draw it after the series, with a casing
 > in the surface color, and leave the line behind the series. The wording and the labels of bands and marked points were added
 > after that. They were accepted after an independent review, under the instruction @zprue743 gave on 2026-12-28 to go
