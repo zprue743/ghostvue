@@ -119,31 +119,123 @@ changes the words. The year above changes `cellName`, so that a cell says its da
 />
 ```
 
+## Theme recipe {#theme-recipe}
+
+Apps that use `@ghostvue/themes` don't need the CSS below. Import the recipe once, next to
+the theme, and put the chart inside a theme scope: `.ghost-theme` on the app, or a
+`.ghost-themed-scope` wrapper as in the examples on this page.
+
+```ts
+// main.ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/heatmap.css'
+```
+
+The recipe is opt-in: neither `default.css` nor any import from `@ghostvue/themes` loads it.
+Your own CSS always wins over it.
+
+- **Colors.** The levels take the five
+  [heatmap shades](../architecture/tokens.md#heatmap-shades) of the palette. With fewer
+  levels, they are spread so that the highest one has the strongest shade.
+- **Size.** The text and the number of cells decide it. A heatmap wider than its parent
+  scrolls sideways, and the row names stay in view.
+- **Width.** The heatmap adapts to its own width, so give it a parent that has one: a flex
+  item may need `flex: 1`.
+- **Print.** The recipe asks the browser to print the shades. A heatmap that is wider than the
+  page is cut off at its edge.
+- **Forced colors** remove the shades. Every cell has a border there, and a dashed one when it
+  has no value.
+
 ## Styling {#styling}
 
 The component ships no colors: without a stylesheet the numbers show and the shades do not.
 The themes have five [heatmap shades](../architecture/tokens.md#heatmap-shades) and a text
-color for each. The style block of the examples uses them, and it is made to be copied.
+color for each, and the [recipe](#theme-recipe) uses them.
 
-- With fewer than five levels, spread them so that the highest one has the strongest
-  shade. `data-level-count` on the root says how many there are.
 - The shades are blue. In a theme of your own, `chartScaleHue` gives them
   [another hue](../themes/define-theme.md#chart-scale-hue) with the same contrast.
 - Put a heatmap on the page or on a card. On a muted panel the faintest shade nearly blends
   in.
-- Keep the row names in view with `position: sticky`. When a cell gets focus, the heatmap
-  scrolls until it is clear of them.
 - Cells are at least 24 pixels wide and high.
 
+Without a GhostVue theme, this CSS has what the shades need. Put `class="heatmap"` on the
+heatmap itself, and your own colors in place of the ones here:
+
 ```css
-.heatmap [data-level='0'] {
-  background: var(--ghost-chart-scale-0);
-  color: var(--ghost-chart-scale-0-text);
+.heatmap {
+  --shade-0: #dbeafe;
+  --shade-1: #93c5fd;
+  --shade-2: #3b82f6;
+  --shade-3: #1d4ed8;
+  --shade-4: #1e3a8a;
 }
+.heatmap [data-level] {
+  --shade: var(--shade-0);
+  --text: #0f172a;
+}
+.heatmap [data-level='1'] {
+  --shade: var(--shade-1);
+}
+.heatmap [data-level='2'] {
+  --shade: var(--shade-2);
+}
+.heatmap [data-level='3'] {
+  --shade: var(--shade-3);
+  --text: #ffffff;
+}
+.heatmap [data-level='4'] {
+  --shade: var(--shade-4);
+  --text: #ffffff;
+}
+
+/* Fewer levels: spread them, so that the highest one has the strongest shade. */
+.heatmap[data-level-count='3'] [data-level='1'] {
+  --shade: var(--shade-2);
+}
+.heatmap[data-level-count='4'] [data-level='2'] {
+  --shade: var(--shade-3);
+  --text: #ffffff;
+}
+.heatmap[data-level-count='1'] [data-level='0'],
+.heatmap[data-level-count='2'] [data-level='1'],
+.heatmap[data-level-count='3'] [data-level='2'],
+.heatmap[data-level-count='4'] [data-level='3'] {
+  --shade: var(--shade-4);
+  --text: #ffffff;
+}
+
+.heatmap [data-part='legend-sample'],
+.heatmap [data-part='cell'] {
+  background: var(--shade);
+  color: var(--text);
+  print-color-adjust: exact;
+}
+.heatmap [data-part='legend-sample'] {
+  block-size: 1rem;
+  display: inline-block;
+  inline-size: 1rem;
+}
+.heatmap [data-part='cell'][data-missing] {
+  border: 1px dashed;
+  color: inherit;
+}
+
+/* The names stay in view. A cell that gets focus scrolls until it is clear of them. */
 .heatmap [data-part='row-header'] {
-  background: var(--ghost-surface-bg);
+  background: #ffffff;
   inset-inline-start: 0;
   position: sticky;
+}
+
+/* The browser removes the shades. */
+@media (forced-colors: active) {
+  .heatmap [data-part='cell'] {
+    border: 1px solid CanvasText;
+    color: CanvasText;
+  }
+  .heatmap [data-part='cell'][data-missing] {
+    border-style: dashed;
+  }
 }
 ```
 
@@ -180,7 +272,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostHeatmap` | `data-state="data-inspected"`       | On cell: the pointer is on it, or it has focus.                                                                                                                          |
 | `GhostHeatmap` | `data-state="data-focus-visible"`   | On cell: focused by keyboard, so it needs a focus indicator.                                                                                                             |
 | `GhostHeatmap` | `data-state="data-press-activates"` | On grid: a click where the pointer is would activate a value.                                                                                                            |
-| `GhostHeatmap` | `data-ghost-heatmap` (presence)     | Present on the root.                                                                                                                                                     |
+| `GhostHeatmap` | `data-ghost-heatmap` (presence)     | Present on the root. The recipe starts at it.                                                                                                                            |
 
 The components on this page also set `[aria-readonly]`, `[aria-current]`; you can select on them too.
 

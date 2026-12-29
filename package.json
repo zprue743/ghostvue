@@ -33,6 +33,7 @@
     "docs:build": "pnpm --filter @ghostvue/docs build",
     "docs:dev": "pnpm --filter @ghostvue/docs dev",
     "docs:api": "node scripts/check-docs-api.mjs",
+    "chart-recipes:write": "node scripts/write-chart-recipes.mjs",
     "docs:api:write": "node scripts/check-docs-api.mjs --write",
     "docs:links": "node scripts/check-docs-internal-links.mjs",
     "eval": "node scripts/eval.mjs",

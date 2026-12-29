@@ -35,6 +35,15 @@ async function openChart(
   await page.goto(new URL(`/chart-recipe.html?${search}`, playgroundUrl).href)
   const root = page.locator('.my-chart')
   await expect(root.getByRole('grid')).toBeVisible()
+  // Whole pixels, to compare pictures, and an app's own transition.
+  await page.addStyleTag({
+    content: `.my-chart {
+      line-height: 20px;
+      --ghost-combo-chart-plot-height: 320px;
+      --ghost-scatter-chart-plot-height: 320px;
+      & [data-dimmed] { transition: opacity 150ms; }
+    }`,
+  })
   await page.evaluate(() => document.fonts.ready)
   // Until then the drawing has the size for server rendering.
   await expect

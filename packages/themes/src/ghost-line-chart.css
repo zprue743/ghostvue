@@ -20,6 +20,9 @@
  * stay the cue that needs no color. An app replaces a color by setting
  * `--ghost-chart-series-0` to `-3` on the chart.
  *
+ * The rules between `@part` and `@endpart` come from `chart-parts.css`. Change
+ * them there.
+ *
  * Motion: none, so reduced motion needs no override.
  */
 @layer ghostvue-theme {
@@ -32,12 +35,14 @@
 
     /* The rules for the room above the plot are a container query on the chart's own width. */
     container: ghost-line-chart / inline-size;
+    /* @part root */
     color: var(--ghost-surface-fg);
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
     font-size: var(--ghost-type-size-sm);
     line-height: var(--ghost-type-line-snug);
     min-inline-size: 0;
+    /* @endpart */
 
     & > :where([data-part='plot']) {
       block-size: var(--ghost-line-chart-plot-height, 20rem);
@@ -65,6 +70,7 @@
       }
     }
 
+    /* @part legend */
     /* gap-sm: compact density resolves gap-xs to 0, gluing swatches to names. */
     & > :where([data-part='legend']) {
       display: flex;
@@ -80,7 +86,9 @@
       display: inline-flex;
       gap: var(--ghost-space-gap-sm);
     }
+    /* @endpart */
 
+    /* @part buttons */
     /*
      * The chart's own buttons: a series toggle in an interactive legend, Show
      * table, and an activatable value in the table.
@@ -131,7 +139,9 @@
       > :where(span) {
       text-decoration: line-through;
     }
+    /* @endpart */
 
+    /* @part dimmed */
     /* The other series, while a legend button has the pointer or focus. */
     &
       > :where([data-part='plot'])
@@ -139,6 +149,7 @@
       :where([data-dimmed]) {
       opacity: 0.25;
     }
+    /* @endpart */
 
     & > :where([data-part='legend']) > :where([data-series-index]),
     &
@@ -154,23 +165,41 @@
       > :where([data-part='readout-band'])
       > :where([data-part='readout'])
       > :where([data-series-index]) {
+      /* @part series-color */
       color: var(--_ghost-line-chart-series);
 
-      &:where([data-series-index='0'], [data-series-index='4']) {
+      &:where(
+        [data-series-index='0'],
+        [data-series-index='4'],
+        [data-series-index='8']
+      ) {
         --_ghost-line-chart-series: var(--ghost-chart-series-0);
       }
 
-      &:where([data-series-index='1'], [data-series-index='5']) {
+      &:where(
+        [data-series-index='1'],
+        [data-series-index='5'],
+        [data-series-index='9']
+      ) {
         --_ghost-line-chart-series: var(--ghost-chart-series-1);
       }
 
-      &:where([data-series-index='2'], [data-series-index='6']) {
+      &:where(
+        [data-series-index='2'],
+        [data-series-index='6'],
+        [data-series-index='10']
+      ) {
         --_ghost-line-chart-series: var(--ghost-chart-series-2);
       }
 
-      &:where([data-series-index='3'], [data-series-index='7']) {
+      &:where(
+        [data-series-index='3'],
+        [data-series-index='7'],
+        [data-series-index='11']
+      ) {
         --_ghost-line-chart-series: var(--ghost-chart-series-3);
       }
+      /* @endpart */
     }
 
     &
@@ -180,6 +209,7 @@
       color: var(--ghost-surface-fg);
     }
 
+    /* @part ticks */
     &
       > :where([data-part='plot'])
       > :where([data-part='drawing'])
@@ -187,6 +217,7 @@
       fill: var(--ghost-text-muted);
       font-size: 0.75rem;
     }
+    /* @endpart */
 
     /* Reference lines and bands, and marked points, are not series: a neutral color. */
     &
@@ -214,6 +245,7 @@
      * The focused cell's own box is the focus indicator: a ring around the
      * marker, or a column band for a missing value.
      */
+    /* @part cell-base-ring */
     &
       > :where([data-part='plot'])
       > :where([data-part='grid'])
@@ -222,6 +254,7 @@
       border-radius: var(--ghost-radius-pill);
       outline: none;
     }
+    /* @endpart */
 
     &
       > :where([data-part='plot'])
@@ -231,6 +264,7 @@
       border-radius: var(--ghost-radius-sm);
     }
 
+    /* @part cell-states-ring */
     &
       > :where([data-part='plot'])
       > :where([data-part='grid'])
@@ -246,6 +280,7 @@
       > :where([data-part='cell'][data-focus-visible]) {
       outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
     }
+    /* @endpart */
 
     &
       > :where([data-part='plot'])
@@ -259,11 +294,13 @@
       );
     }
 
+    /* @part press */
     &
       > :where([data-part='plot'])
       > :where([data-part='grid'][data-press-activates]) {
       cursor: pointer;
     }
+    /* @endpart */
 
     /*
      * The readout sits in its band above the plot, beside the guide line.
@@ -273,11 +310,16 @@
       > :where([data-part='plot'])
       > :where([data-part='readout-band'])
       > :where([data-part='readout']) {
+      /* @part readout-x */
       --_ghost-line-chart-readout-start: var(--ghost-line-chart-readout-x);
       --_ghost-line-chart-readout-end: calc(
         100% - var(--ghost-line-chart-readout-x)
       );
+      /* @endpart */
 
+      inset-block-end: 0.25rem;
+
+      /* @part readout-box */
       background-color: var(--ghost-surface-bg);
       border: var(--_ghost-line-chart-hairline);
       border-radius: var(--ghost-radius-md);
@@ -287,11 +329,11 @@
       flex-wrap: wrap;
       font-size: 0.75rem;
       gap: 0 var(--ghost-space-gap-md);
-      inset-block-end: 0.25rem;
       max-inline-size: calc(100% - 0.5rem);
       padding-block: var(--ghost-space-inset-2xs);
       padding-inline: var(--ghost-space-inset-xs);
       position: absolute;
+      /* @endpart */
       white-space: nowrap;
     }
 
@@ -317,6 +359,7 @@
       );
     }
 
+    /* @part readout-sides-rtl */
     &:where([data-dir='rtl'])
       > :where([data-part='plot'])
       > :where([data-part='readout-band'])
@@ -326,6 +369,7 @@
       );
       --_ghost-line-chart-readout-end: var(--ghost-line-chart-readout-x);
     }
+    /* @endpart */
 
     &:where([data-layout='narrow'])
       > :where([data-part='plot'])
@@ -342,6 +386,7 @@
       font-weight: var(--ghost-type-weight-semibold);
     }
 
+    /* @part table */
     & > :where([data-part='table-toggle']) {
       margin-block-start: var(--ghost-space-stack-sm);
     }
@@ -357,17 +402,20 @@
       text-align: start;
     }
 
-    & > :where([data-part='table']) :where([data-part^='caption-reference-']) {
-      display: block;
-      font-weight: var(--ghost-type-weight-regular);
-    }
-
     & > :where([data-part='table']) :where(th, td) {
       border-block-end: var(--_ghost-line-chart-hairline);
       padding-block: var(--ghost-space-inset-2xs);
       padding-inline: var(--ghost-space-inset-sm);
       text-align: start;
     }
+    /* @endpart */
+
+    /* @part table-references */
+    & > :where([data-part='table']) :where([data-part^='caption-reference-']) {
+      display: block;
+      font-weight: var(--ghost-type-weight-regular);
+    }
+    /* @endpart */
 
     /* Tighter columns, so more series fit. */
     &:where([data-layout='narrow'])
@@ -376,6 +424,7 @@
       padding-inline: var(--ghost-space-inset-2xs);
     }
 
+    /* @part table-buttons */
     /* A value with an address is a link: a box as high as the buttons. */
     & > :where([data-part='table']) :where(a[data-part='table-button']) {
       display: inline-grid;
@@ -388,11 +437,14 @@
       border-color: var(--ghost-border-strong);
       font-weight: var(--ghost-type-weight-semibold);
     }
+    /* @endpart */
 
     & > :where([data-part='empty'], [data-part='all-hidden']) {
+      /* @part empty */
       color: var(--ghost-text-muted);
       padding: var(--ghost-space-inset-lg);
       text-align: center;
+      /* @endpart */
     }
 
     /*
@@ -418,12 +470,14 @@
         color: CanvasText;
       }
 
+      /* @part forced-ticks */
       &
         > :where([data-part='plot'])
         > :where([data-part='drawing'])
         :where([data-part='tick'], [data-part='axis-title']) {
         fill: CanvasText;
       }
+      /* @endpart */
 
       &
         > :where([data-part='plot'])
@@ -442,6 +496,7 @@
       }
     }
 
+    /* @part print */
     /* Paper has no use for the button, and a page break would split the plot. */
     @media print {
       & > :where([data-part='plot']) {
@@ -452,5 +507,6 @@
         display: none;
       }
     }
+    /* @endpart */
   }
 }

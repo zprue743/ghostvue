@@ -23,6 +23,8 @@ describe('theme recipe token references', () => {
 
     const cssFiles = readdirSync(themesSrcDir)
       .filter((name) => name.endsWith('.css'))
+      // The recipes have a copy of its rules, with the name of their own chart.
+      .filter((name) => name !== 'chart-parts.css')
       .sort()
     expect(cssFiles.length).toBeGreaterThan(0)
 

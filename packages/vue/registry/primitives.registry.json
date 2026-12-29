@@ -486,13 +486,19 @@
   "themesOptInCssRecipes": [
     "ghost-bar-chart.css",
     "ghost-board.css",
+    "ghost-bullet-chart.css",
+    "ghost-combo-chart.css",
     "ghost-data-grid.css",
     "ghost-gantt.css",
+    "ghost-heatmap.css",
     "ghost-layout.css",
     "ghost-line-chart.css",
+    "ghost-pie-chart.css",
     "ghost-progress-ring.css",
     "ghost-query-builder.css",
-    "ghost-scheduler.css"
+    "ghost-scatter-chart.css",
+    "ghost-scheduler.css",
+    "ghost-sparkline.css"
   ],
   "themesCssVariants": {
     "ghost-progress-ring.css": "ghost-progress.css"

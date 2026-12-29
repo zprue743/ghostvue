@@ -7,13 +7,19 @@ import '@ghostvue/themes/calm.css'
 import '@ghostvue/themes/vibrant.css'
 import '@ghostvue/themes/mono.css'
 import '@ghostvue/themes/recipes/bar-chart.css'
+import '@ghostvue/themes/recipes/bullet-chart.css'
+import '@ghostvue/themes/recipes/combo-chart.css'
+import '@ghostvue/themes/recipes/heatmap.css'
 import '@ghostvue/themes/recipes/line-chart.css'
+import '@ghostvue/themes/recipes/pie-chart.css'
+import '@ghostvue/themes/recipes/scatter-chart.css'
+import '@ghostvue/themes/recipes/sparkline.css'
 
 import ChartRecipe from './ChartRecipe.vue'
 import { applyExamplesHost, resolveExamplesHost } from './examples-host'
 
 /*
- * Browser fixture for the opt-in line and bar chart recipes
+ * Browser fixture for the opt-in chart recipes
  * (tests/e2e/chart-recipe.spec.ts) and the image export
  * (tests/e2e/chart-export.spec.ts), which calls the two functions on `window`.
  * Token host attributes go on <body> beside

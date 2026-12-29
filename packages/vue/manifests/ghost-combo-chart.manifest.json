@@ -574,13 +574,17 @@
       {
         "name": "--ghost-combo-chart-readout-x",
         "description": "Set on the readout: the inspected column as a percentage of the plot width."
+      },
+      {
+        "name": "--ghost-combo-chart-plot-height",
+        "description": "Set by your stylesheet, for the recipes/combo-chart.css recipe: the height of the plot. Default a third of the width, at least 16rem."
       }
     ],
     "attributes": [
       {
         "name": "data-ghost-combo-chart",
         "values": [],
-        "description": "Present on the root."
+        "description": "Present on the root. The recipe starts at it."
       }
     ]
   },

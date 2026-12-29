@@ -1,0 +1,197 @@
+/*
+ * Opt-in recipe for the headless GhostPieChart, published as
+ * `@ghostvue/themes/recipes/pie-chart.css`. It is listed in
+ * `themesOptInCssRecipes`, not `themesCssImports`, so `default.css` and the
+ * all-in `@ghostvue/themes` import never load it and an app that already
+ * styles the chart sees no change until it imports this file
+ * (docs/components/line-chart-spec.md#chart-recipes-amendment).
+ *
+ * It styles only the documented hooks of the chart itself, not those of a
+ * component in its slots. Every rule starts at a theme scope, so outside
+ * `.ghost-theme` or `.ghost-themed-scope` the recipe does nothing.
+ *
+ * Size: `--ghost-pie-chart-size` is the width of the drawing, which is square, and
+ * belongs to the app. The recipe reads it with a fallback and never declares it,
+ * so a value set on the chart or any ancestor wins.
+ *
+ * Colors: the chart draws with currentColor, so a series is one `color`. Series
+ * 1 to 4 read the `chart.series` tokens and a fifth starts again; the fill pattern
+ * stays the cue that needs no color. An app replaces a color by setting
+ * `--ghost-chart-series-0` to `-3` on the chart.
+ *
+ * The rules between `@part` and `@endpart` come from `chart-parts.css`. Change
+ * them there.
+ *
+ * Motion: none, so reduced motion needs no override.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme [data-ghost-pie-chart],
+    .ghost-themed-scope [data-ghost-pie-chart]
+  ) {
+    --_ghost-pie-chart-hairline: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-default);
+
+    /* The table moves below the drawing when both do not fit. */
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    /* @part root */
+    color: var(--ghost-surface-fg);
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    font-size: var(--ghost-type-size-sm);
+    line-height: var(--ghost-type-line-snug);
+    min-inline-size: 0;
+    /* @endpart */
+
+    & > :where([data-part='drawing']) {
+      container: ghost-pie-chart / inline-size;
+      inline-size: var(--ghost-pie-chart-size, 13rem);
+    }
+
+    /* Never wider than the hole, also with large text on a small screen. */
+    & > :where([data-part='drawing']) > :where([data-part='center']) {
+      font-size: min(1.125rem, 10cqi);
+      font-variant-numeric: tabular-nums;
+      font-weight: var(--ghost-type-weight-semibold);
+    }
+
+    & > :where([data-part='drawing']) :where([data-part='outline']) {
+      color: var(--ghost-border-default);
+    }
+
+    /* A dashed outline says that a part is missing, so it needs more contrast. */
+    &
+      > :where([data-part='drawing'])
+      :where([data-part='outline'][data-incomplete]) {
+      color: inherit;
+    }
+
+    & > :where([data-part='drawing']) :where([data-series-index]),
+    & :where([data-part='table']) :where([data-part='sample']) {
+      /* @part series-color */
+      color: var(--_ghost-pie-chart-series);
+
+      &:where(
+        [data-series-index='0'],
+        [data-series-index='4'],
+        [data-series-index='8']
+      ) {
+        --_ghost-pie-chart-series: var(--ghost-chart-series-0);
+      }
+
+      &:where(
+        [data-series-index='1'],
+        [data-series-index='5'],
+        [data-series-index='9']
+      ) {
+        --_ghost-pie-chart-series: var(--ghost-chart-series-1);
+      }
+
+      &:where(
+        [data-series-index='2'],
+        [data-series-index='6'],
+        [data-series-index='10']
+      ) {
+        --_ghost-pie-chart-series: var(--ghost-chart-series-2);
+      }
+
+      &:where(
+        [data-series-index='3'],
+        [data-series-index='7'],
+        [data-series-index='11']
+      ) {
+        --_ghost-pie-chart-series: var(--ghost-chart-series-3);
+      }
+      /* @endpart */
+    }
+
+    /* @part figure-table */
+    & :where([data-part='table']) {
+      border-collapse: collapse;
+    }
+
+    & :where([data-part='table']) > :where(caption) {
+      font-weight: var(--ghost-type-weight-semibold);
+      margin-block-end: var(--ghost-space-stack-sm);
+      text-align: start;
+    }
+
+    & :where([data-part='table']) :where(th, td) {
+      border-block-end: var(--_ghost-pie-chart-hairline);
+      font-weight: var(--ghost-type-weight-regular);
+      padding-block: var(--ghost-space-inset-2xs);
+      padding-inline: var(--ghost-space-inset-xs);
+      text-align: start;
+    }
+
+    & :where([data-part='table']) :where(td, th:not(:first-child)) {
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+
+    & :where([data-part='table']) > :where(thead) :where(th) {
+      color: var(--ghost-text-muted);
+    }
+
+    & :where([data-part='table']) :where([data-part='sample']) {
+      margin-inline-end: var(--ghost-space-gap-sm);
+      vertical-align: text-bottom;
+    }
+    /* @endpart */
+
+    /* In pixels, so larger text does not also make the columns wider. */
+    & :where([data-part='table']) :where(th, td) {
+      padding-inline: 8px;
+    }
+
+    & :where([data-part='table']) :where([data-part='total']) > :where(th, td) {
+      font-weight: var(--ghost-type-weight-semibold);
+    }
+
+    /* The slice and the row under the mouse. */
+    &
+      > :where([data-part='drawing'])
+      :where([data-part='slice'][data-highlighted]) {
+      stroke-width: 4;
+    }
+
+    &
+      :where([data-part='table'])
+      :where([data-part='row'][data-highlighted])
+      > :where(th, td) {
+      text-decoration: underline;
+    }
+
+    & > :where([data-part='empty']) {
+      flex: 1;
+      /* @part empty */
+      color: var(--ghost-text-muted);
+      padding: var(--ghost-space-inset-lg);
+      text-align: center;
+      /* @endpart */
+    }
+
+    /*
+     * The browser replaces the colors of HTML parts but not those of SVG
+     * parts, so a series color the app sets would stay on the forced
+     * background. The fill pattern tells the series apart there.
+     */
+    @media (forced-colors: active) {
+      &
+        > :where([data-part='drawing'])
+        :where([data-series-index], [data-part='outline']),
+      & :where([data-part='table']) :where([data-part='sample']) {
+        color: CanvasText;
+      }
+    }
+
+    @media print {
+      & > :where([data-part='drawing']) {
+        break-inside: avoid;
+      }
+    }
+  }
+}

@@ -1,0 +1,326 @@
+/*
+ * Opt-in recipe for the headless GhostHeatmap, published as
+ * `@ghostvue/themes/recipes/heatmap.css`. It is listed in
+ * `themesOptInCssRecipes`, not `themesCssImports`, so `default.css` and the
+ * all-in `@ghostvue/themes` import never load it and an app that already
+ * styles the chart sees no change until it imports this file
+ * (docs/components/line-chart-spec.md#chart-recipes-amendment).
+ *
+ * It styles only the documented hooks of the chart itself, not those of a
+ * component in its slots. Every rule starts at a theme scope, so outside
+ * `.ghost-theme` or `.ghost-themed-scope` the recipe does nothing.
+ *
+ * Size: none. The text and the number of cells decide.
+ *
+ * Colors: `chart.scale.0` to `chart.scale.4` and a text color for each. An app
+ * replaces them by setting `--ghost-chart-scale-0` to `-4` and
+ * `--ghost-chart-scale-0-text` to `-4-text` on the chart, or with `chartScaleHue`
+ * in `defineTheme`.
+ *
+ * The rules between `@part` and `@endpart` come from `chart-parts.css`. Change
+ * them there.
+ *
+ * Motion: none, so reduced motion needs no override.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme [data-ghost-heatmap],
+    .ghost-themed-scope [data-ghost-heatmap]
+  ) {
+    /* On a muted panel the faintest shade nearly blends in. */
+    background-color: var(--ghost-surface-bg);
+    container: ghost-heatmap / inline-size;
+    /* @part root */
+    color: var(--ghost-surface-fg);
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    font-size: var(--ghost-type-size-sm);
+    line-height: var(--ghost-type-line-snug);
+    min-inline-size: 0;
+    /* @endpart */
+
+    & :where([data-level='0']) {
+      --_ghost-heatmap-shade: var(--ghost-chart-scale-0);
+      --_ghost-heatmap-text: var(--ghost-chart-scale-0-text);
+    }
+
+    & :where([data-level='1']) {
+      --_ghost-heatmap-shade: var(--ghost-chart-scale-1);
+      --_ghost-heatmap-text: var(--ghost-chart-scale-1-text);
+    }
+
+    & :where([data-level='2']) {
+      --_ghost-heatmap-shade: var(--ghost-chart-scale-2);
+      --_ghost-heatmap-text: var(--ghost-chart-scale-2-text);
+    }
+
+    & :where([data-level='3']) {
+      --_ghost-heatmap-shade: var(--ghost-chart-scale-3);
+      --_ghost-heatmap-text: var(--ghost-chart-scale-3-text);
+    }
+
+    & :where([data-level='4']) {
+      --_ghost-heatmap-shade: var(--ghost-chart-scale-4);
+      --_ghost-heatmap-text: var(--ghost-chart-scale-4-text);
+    }
+
+    /* Fewer levels are spread over the shades, so the highest has the strongest. */
+    &:where([data-level-count='3']) :where([data-level='1']) {
+      --_ghost-heatmap-shade: var(--ghost-chart-scale-2);
+      --_ghost-heatmap-text: var(--ghost-chart-scale-2-text);
+    }
+
+    &:where([data-level-count='4']) :where([data-level='2']) {
+      --_ghost-heatmap-shade: var(--ghost-chart-scale-3);
+      --_ghost-heatmap-text: var(--ghost-chart-scale-3-text);
+    }
+
+    &:where([data-level-count='1']) :where([data-level='0']),
+    &:where([data-level-count='2']) :where([data-level='1']),
+    &:where([data-level-count='3']) :where([data-level='2']),
+    &:where([data-level-count='4']) :where([data-level='3']) {
+      --_ghost-heatmap-shade: var(--ghost-chart-scale-4);
+      --_ghost-heatmap-text: var(--ghost-chart-scale-4-text);
+    }
+
+    /* @part legend */
+    /* gap-sm: compact density resolves gap-xs to 0, gluing swatches to names. */
+    & > :where([data-part='legend']) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-sm) var(--ghost-space-gap-md);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    & > :where([data-part='legend']) > :where([data-part='legend-item']) {
+      align-items: center;
+      display: inline-flex;
+      gap: var(--ghost-space-gap-sm);
+    }
+    /* @endpart */
+
+    & > :where([data-part='legend']) {
+      margin-block-end: var(--ghost-space-stack-sm);
+    }
+
+    &
+      > :where([data-part='legend'])
+      > :where([data-part='legend-item'])
+      > :where([data-part='legend-sample']) {
+      background-color: var(--_ghost-heatmap-shade);
+      block-size: 1rem;
+      flex: none;
+      inline-size: 1rem;
+    }
+
+    /* No gap between the band and the table, so a pointer can move onto the band. */
+    & > :where([data-part='readout-band']) {
+      align-items: end;
+      display: flex;
+      min-block-size: 2rem;
+    }
+
+    & > :where([data-part='readout-band']) > :where([data-part='readout']) {
+      font-weight: var(--ghost-type-weight-semibold);
+      padding-block: var(--ghost-space-inset-2xs);
+    }
+
+    /* The space keeps the focus ring of a cell at the edge inside the scroller. */
+    & > :where([data-part='scroller']) {
+      padding: 0.25rem;
+    }
+
+    & > :where([data-part='scroller']) > :where([data-part='grid']) {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    &
+      > :where([data-part='scroller'])
+      > :where([data-part='grid']):where([data-press-activates]) {
+      cursor: pointer;
+    }
+
+    &
+      > :where([data-part='scroller'])
+      > :where([data-part='grid'])
+      :where([data-part='column-header'], [data-part='row-header']) {
+      border: 1px solid var(--ghost-surface-bg);
+      color: var(--ghost-text-muted);
+      font-size: 0.75rem;
+      font-weight: var(--ghost-type-weight-regular);
+      padding: 0.125rem 0.25rem;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* The names stay in place while the cells scroll. */
+    &
+      > :where([data-part='scroller'])
+      > :where([data-part='grid'])
+      :where(
+        [data-part='row-header'],
+        [data-part='column-header']:first-child
+      ) {
+      background-clip: padding-box;
+      background-color: var(--ghost-surface-bg);
+      /* Room for the focus ring of the cell beside it. */
+      border-inline-end: 3px solid transparent;
+      inset-inline-start: -0.25rem;
+      padding-inline: 0.25rem calc(0.5rem - 2px);
+      position: sticky;
+      text-align: start;
+      z-index: 2;
+    }
+
+    /* With very large text on a phone the names would leave no room for a cell. */
+    @container ghost-heatmap (inline-size < 12rem) {
+      &
+        > :where([data-part='scroller'])
+        > :where([data-part='grid'])
+        :where(
+          [data-part='row-header'],
+          [data-part='column-header']:first-child
+        ) {
+        position: static;
+      }
+    }
+
+    /* The line between two cells is the color of the page, so that a shade never touches the next one. */
+    &
+      > :where([data-part='scroller'])
+      > :where([data-part='grid'])
+      :where([data-part='cell']) {
+      background-clip: padding-box;
+      background-color: var(--_ghost-heatmap-shade);
+      border: 1px solid var(--ghost-surface-bg);
+      box-sizing: border-box;
+      color: var(--_ghost-heatmap-text);
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      padding-block: 0.375rem;
+      padding-inline: 0.5rem;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    &
+      > :where([data-part='scroller'])
+      > :where([data-part='grid'])
+      :where([data-part='cell'][data-missing]) {
+      border: 1px dashed var(--ghost-text-muted);
+      color: var(--ghost-text-muted);
+    }
+
+    &
+      > :where([data-part='scroller'])
+      > :where([data-part='grid'])
+      :where([data-part='cell'][data-inspected]) {
+      box-shadow: inset 0 0 0 1px currentColor;
+    }
+
+    &
+      > :where([data-part='scroller'])
+      > :where([data-part='grid'])
+      :where([data-part='cell'][data-opened]) {
+      box-shadow: inset 0 0 0 2px currentColor;
+    }
+
+    /* A ring with a gap, so it is seen next to every shade. */
+    &
+      > :where([data-part='scroller'])
+      > :where([data-part='grid'])
+      :where([data-part='cell'][data-focus-visible]) {
+      box-shadow:
+        0 0 0 1px var(--ghost-surface-bg),
+        0 0 0 3px var(--ghost-focus-ring-color);
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Many small cells: the numbers are in the line above the grid. */
+    &:where([data-values='hidden'])
+      > :where([data-part='scroller'])
+      > :where([data-part='grid'])
+      :where(
+        [data-part='cell'],
+        [data-part='column-header']:not(:first-child)
+      ) {
+      padding: 0;
+    }
+
+    &:where([data-values='hidden'])
+      > :where([data-part='scroller'])
+      > :where([data-part='grid'])
+      :where([data-part='column-header']) {
+      font-size: 0.625rem;
+    }
+
+    & > :where([data-part='empty']) {
+      /* @part empty */
+      color: var(--ghost-text-muted);
+      padding: var(--ghost-space-inset-lg);
+      text-align: center;
+      /* @endpart */
+    }
+
+    /* Forced colors have no shades, and remove box shadows. */
+    @media (forced-colors: active) {
+      &
+        > :where([data-part='scroller'])
+        > :where([data-part='grid'])
+        :where([data-part='cell']),
+      &
+        > :where([data-part='legend'])
+        > :where([data-part='legend-item'])
+        > :where([data-part='legend-sample']) {
+        border: 1px solid CanvasText;
+      }
+
+      &
+        > :where([data-part='scroller'])
+        > :where([data-part='grid'])
+        :where([data-part='cell'][data-missing]) {
+        border: 1px dashed GrayText;
+      }
+
+      &
+        > :where([data-part='scroller'])
+        > :where([data-part='grid'])
+        :where([data-part='column-header'], [data-part='row-header']) {
+        color: CanvasText;
+      }
+
+      &
+        > :where([data-part='scroller'])
+        > :where([data-part='grid'])
+        :where([data-part='cell'][data-opened]) {
+        outline: 2px solid CanvasText;
+      }
+
+      &
+        > :where([data-part='scroller'])
+        > :where([data-part='grid'])
+        :where([data-part='cell'][data-focus-visible]) {
+        outline: 2px solid Highlight;
+        outline-offset: 1px;
+      }
+    }
+
+    /* The shades are the data, and browsers leave backgrounds out. */
+    @media print {
+      &
+        > :where([data-part='scroller'])
+        > :where([data-part='grid'])
+        :where([data-part='cell']),
+      &
+        > :where([data-part='legend'])
+        > :where([data-part='legend-item'])
+        > :where([data-part='legend-sample']) {
+        print-color-adjust: exact;
+      }
+    }
+  }
+}

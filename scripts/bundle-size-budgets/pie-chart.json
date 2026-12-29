@@ -1,5 +1,6 @@
 {
   "limits": {
+    "@ghostvue/themes/recipes/pie-chart.css": 900,
     "@ghostvue/vue:GhostPieChart": 3450
   }
 }

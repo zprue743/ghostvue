@@ -175,7 +175,19 @@
         "description": "On the total row and the outline, which is then dashed: at least one part has no value."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [
+      {
+        "name": "--ghost-pie-chart-size",
+        "description": "Set by your stylesheet, for the recipes/pie-chart.css recipe: the width of the drawing, which is square. Default 13rem."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-ghost-pie-chart",
+        "values": [],
+        "description": "Present on the root. The recipe starts at it."
+      }
+    ]
   },
   "accessibility": {
     "role": "table",

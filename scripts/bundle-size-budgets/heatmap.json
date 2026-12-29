@@ -1,5 +1,6 @@
 {
   "limits": {
+    "@ghostvue/themes/recipes/heatmap.css": 1250,
     "@ghostvue/vue:GhostHeatmap": 8100
   }
 }
