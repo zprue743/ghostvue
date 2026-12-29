@@ -540,6 +540,11 @@
       order: -1;
     }
 
+    /* A status starts below the title. */
+    & :where([data-part='event-details']:has([data-part='event-status'])) {
+      flex-basis: 100%;
+    }
+
     &
       :where(
         [data-reschedule-error] [data-part='event-status'],
@@ -675,23 +680,62 @@
 
     /*
      * A tall block can still be too short for its details, because their text
-     * wraps. No query can ask for the height of text, so the details become a
-     * column of the height left under a title of one line. What does not fit
-     * goes to a second column, which is clipped: a button shows whole or not
-     * at all. Focus on the row opens the block (above).
+     * wraps. In a wide lane the buttons stand beside the text, from its first
+     * line, so the block's end only ever cuts text.
      */
-    @container ghost-scheduler-event (height >= 4.5rem) {
+    @container ghost-scheduler-event (height >= 4.5rem) and (inline-size >= 20rem) {
+      & :where([data-part='event-details']) > :where([data-part='time']) {
+        display: grid;
+        grid-template-columns: minmax(0, max-content) auto auto;
+        /* Not across the column, or an RTL page gets the text on its left. */
+        justify-items: start;
+
+        & > :where(span) {
+          grid-area: 1 / 1 / 3;
+        }
+
+        & > :where(button) {
+          align-self: start;
+          grid-row: 1 / 3;
+        }
+
+        /* The status leads (above), and the time goes below it. */
+        & > :where([data-part='event-status']) {
+          grid-row: 1;
+        }
+
+        & > :where(:has(+ [data-part='event-status'])) {
+          grid-row: 2;
+        }
+      }
+    }
+
+    /*
+     * In a narrow lane they go below the text. No query can ask for the
+     * height of text, so the details become a column of the height left under
+     * a title of one line. What does not fit goes to a second column, which
+     * is clipped: a button shows whole or not at all. Focus on the row opens
+     * the block (above).
+     */
+    @container ghost-scheduler-event (height >= 4.5rem) and (inline-size < 20rem) {
       &
         :where([data-part='row']:not(:focus-within) > [data-part='event'])
         > :where([data-part='event-details']) {
         block-size: calc(100% - 1lh);
         column-fill: auto;
         columns: 1;
+        /* A coarse-pointer button, which may end in the block's padding. */
+        min-block-size: 44px;
         overflow: clip;
       }
 
       & :where([data-part='event']) > :where([data-part='event-details']) {
         display: block;
+
+        /* As wide as its text, so it starts where the calendar does. */
+        & > :where(:not([data-part='time'])) {
+          inline-size: fit-content;
+        }
       }
 
       /*
@@ -726,23 +770,30 @@
        */
       & :where([data-part='event-details']:has([data-part='event-status'])) {
         columns: auto;
-        flex-basis: 100%;
 
         & > :where([data-part='time']) {
           align-items: flex-start;
+          /* The next column starts past the clip. */
+          column-gap: 100%;
           display: flex;
           flex-direction: column;
           margin: 0;
 
-          /* As wide as the cell, so the next column starts past the clip. */
-          & > :where(span) {
+          & > :where(span, button) {
             margin: 0;
-            min-inline-size: 100%;
           }
+        }
+      }
 
-          & > :where(button) {
-            margin-block-start: 0;
-          }
+      /* Paper has no buttons to keep whole. */
+      @media screen {
+        &
+          :where(
+            [data-part='row']:not(:focus-within) [data-part='event-details']
+          )
+          > :where([data-part='time']:has(> [data-part='event-status'])) {
+          /* All of it, as no browser can say how much the lines need. */
+          block-size: 100%;
 
           /*
            * The two cancel out. The time never needs room to stay in the first
@@ -757,13 +808,6 @@
             margin-block-start: 99rem;
           }
         }
-      }
-
-      &
-        :where([data-part='row']:not(:focus-within) [data-part='event-details'])
-        > :where([data-part='time']:has(> [data-part='event-status'])) {
-        /* All of it, as no browser can say how much the lines need. */
-        block-size: 100%;
       }
     }
 

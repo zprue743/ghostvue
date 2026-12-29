@@ -656,6 +656,8 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
               const range = document.createRange()
               range.selectNodeContents(status)
               const first = range.getClientRects()[0]
+              const text = range.getBoundingClientRect()
+              const other = overlaps.getBoundingClientRect()
               const clip = details.getBoundingClientRect()
               if (
                 !first ||
@@ -663,9 +665,10 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
                 first.bottom > clip.bottom + 0.5 ||
                 first.left >= clip.right ||
                 // Nothing is drawn over it.
-                overlaps.getBoundingClientRect().top <
-                  Math.min(status.getBoundingClientRect().bottom, clip.bottom) -
-                    0.5
+                (other.top < Math.min(text.bottom, clip.bottom) - 0.5 &&
+                  other.bottom > text.top + 0.5 &&
+                  other.left < text.right - 0.5 &&
+                  other.right > text.left + 0.5)
               ) {
                 result.push(
                   `${String(lines)} at ${String(inline)} by ${String(hour)}`,
@@ -679,6 +682,145 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
       expect(hidden).toEqual([])
     },
   )
+
+  test(
+    'a rejected event in a wide lane shows its reason, time, both buttons and overlaps without focus',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      await page.setViewportSize({ width: 1280, height: 900 })
+      const root = await openRecipe(page, playgroundUrl)
+      await prepareStates(page, root)
+      const event = row(root, 'workshop')
+      await event.evaluate((element) => {
+        element.scrollIntoView({ block: 'center' })
+      })
+      const block = await event.locator('[data-part="event"]').boundingBox()
+      expect(block?.width).toBeGreaterThan(400)
+      for (const part of [
+        'event-status',
+        'reschedule-button',
+        'select-button',
+        'overlaps',
+      ]) {
+        const box = await event.locator(`[data-part="${part}"]`).boundingBox()
+        expect(
+          (box?.y ?? Infinity) + (box?.height ?? 0),
+          part,
+        ).toBeLessThanOrEqual((block?.y ?? 0) + (block?.height ?? 0))
+        expect(
+          await hitAtCenter(event.locator(`[data-part="${part}"]`)),
+          part,
+        ).toBe(true)
+      }
+    },
+  )
+
+  for (const state of ['plain', 'rejected'] as const) {
+    test(
+      `under RTL the details start on the side of the title (${state})`,
+      { tag: '@cross-browser' },
+      async ({ page, playgroundUrl }) => {
+        await page.setViewportSize({ width: 1280, height: 900 })
+        const root = await openRecipe(page, playgroundUrl, {
+          dir: 'rtl',
+          ...(state === 'plain' ? { fixture: 'lanes' as const } : {}),
+        })
+        if (state === 'rejected') await prepareStates(page, root)
+        const event = row(root, state === 'plain' ? '08-1' : 'workshop')
+        await root.evaluate((element: HTMLElement) => {
+          element.style.setProperty('--ghost-scheduler-hour-size', '130px')
+        })
+        for (const inline of [480, 700, 1200]) {
+          await root.evaluate((element: HTMLElement, size) => {
+            element.style.inlineSize = `${String(size)}px`
+          }, inline)
+          for (const focused of [false, true]) {
+            if (focused) await event.focus()
+            else await event.blur()
+            const starts = await event.evaluate((element) =>
+              [
+                '[data-part="title"]',
+                '[data-part="time"] > span',
+                '[data-part="event-status"]',
+                '[data-part="overlaps"]',
+              ].flatMap((selector) => {
+                const box = element.querySelector(selector)
+                if (!box) return []
+                const range = document.createRange()
+                range.selectNodeContents(box)
+                const text = range.getBoundingClientRect()
+                // Lines that wrap follow their own direction inside the box.
+                const start =
+                  text.height < 24 ? text : box.getBoundingClientRect()
+                return [[start.right, text.top]]
+              }),
+            )
+            const [title, ...texts] = starts
+            const at = `${String(inline)}, ${focused ? 'focused' : 'at rest'}`
+            // Beside another text on a line of its own, or under the title.
+            for (const [right, top] of texts) {
+              const beside = starts.some(
+                ([start = 0, line = 0]) =>
+                  start > (right ?? 0) + 1 && Math.abs(line - (top ?? 0)) < 16,
+              )
+              if (!beside) {
+                expect(
+                  Math.abs((right ?? 0) - (title?.[0] ?? 0)),
+                  at,
+                ).toBeLessThan(2)
+              }
+            }
+          }
+        }
+      },
+    )
+  }
+
+  test('a printed row that kept its focus draws nothing over the reason', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    const root = await openRecipe(page, playgroundUrl)
+    await prepareStates(page, root)
+    const event = row(root, 'workshop')
+    await page.emulateMedia({ media: 'print' })
+    for (const inline of [480, 700, 1200]) {
+      await root.evaluate((element: HTMLElement, size) => {
+        element.style.inlineSize = `${String(size)}px`
+      }, inline)
+      for (const focused of [false, true]) {
+        if (focused) await event.focus()
+        else await event.blur()
+        const boxes = await event
+          .locator(
+            '[data-part="time"] > span, [data-part="overlaps"], [data-part="title"]',
+          )
+          .evaluateAll((elements) =>
+            elements.map((element) => {
+              const range = document.createRange()
+              range.selectNodeContents(element)
+              return range.getBoundingClientRect().toJSON() as DOMRect
+            }),
+          )
+        expect(boxes).toHaveLength(4)
+        const crossing = boxes.some((one, index) =>
+          boxes
+            .slice(index + 1)
+            .some(
+              (two) =>
+                one.top < two.bottom - 1 &&
+                two.top < one.bottom - 1 &&
+                one.left < two.right - 1 &&
+                two.left < one.right - 1,
+            ),
+        )
+        expect(crossing, `${String(inline)}, focused: ${String(focused)}`).toBe(
+          false,
+        )
+      }
+    }
+  })
 
   test('the Reschedule dialog puts the date input and its calendar button on one row, with toned alerts', async ({
     page,
