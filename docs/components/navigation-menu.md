@@ -177,15 +177,15 @@ The components on this page also set `[aria-expanded]`; you can select on them t
 
 <!-- Source: packages/vue/manifests/ghost-navigation-menu.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop              | Type                             | Default        | Description                                                                                          |
-| ----------------- | -------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------- |
-| `closeDelay`      | `number`                         | `300`          | Milliseconds after the pointer has left the trigger and panel before the panel closes.               |
-| `closeOnNavigate` | `boolean`                        | `true`         | Closes the open panel when the user follows a link in the menu, or goes back or forward in history.  |
-| `defaultValue`    | `string`                         | —              | The item that is open at first when `modelValue` is omitted.                                         |
-| `modelValue`      | `string`                         | —              | The `value` of the open item. `undefined` means that none is open.                                   |
-| `openDelay`       | `number`                         | `100`          | Milliseconds the pointer rests on a trigger before its panel opens, also when another panel is open. |
-| `openOnHover`     | `boolean`                        | `true`         | Whether a mouse opens panels by hovering. No effect when `vertical`.                                 |
-| `orientation`     | `GhostNavigationMenuOrientation` | `"horizontal"` | `vertical` opens panels in place, below their trigger, by click only.                                |
+| Prop              | Type                                                          | Default        | Description                                                                                          |
+| ----------------- | ------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------- |
+| `closeDelay`      | `number`                                                      | `300`          | Milliseconds after the pointer has left the trigger and panel before the panel closes.               |
+| `closeOnNavigate` | `boolean`                                                     | `true`         | Closes the open panel when the user follows a link in the menu, or goes back or forward in history.  |
+| `defaultValue`    | `string`                                                      | —              | The item that is open at first when `modelValue` is omitted.                                         |
+| `modelValue`      | `string`                                                      | —              | The `value` of the open item. `undefined` means that none is open.                                   |
+| `openDelay`       | `number`                                                      | `100`          | Milliseconds the pointer rests on a trigger before its panel opens, also when another panel is open. |
+| `openOnHover`     | `boolean`                                                     | `true`         | Whether a mouse opens panels by hovering. No effect when `vertical`.                                 |
+| `orientation`     | `GhostNavigationMenuOrientation` `'horizontal' \| 'vertical'` | `"horizontal"` | `vertical` opens panels in place, below their trigger, by click only.                                |
 
 | Slot      | Slot props | Description                  |
 | --------- | ---------- | ---------------------------- |

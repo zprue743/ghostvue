@@ -105,12 +105,13 @@ export function registryExportNames(statements) {
 /**
  * Themed components ship their styles in this cascade layer so consumer CSS
  * outside any layer wins without specificity fights (ADR 0004). Only a layer
- * block counts; an `@layer a, b;` order statement carries no styles.
+ * block counts; an `@layer a, b;` order statement carries no styles. The base
+ * `default.css` has a layer of its own inside this one.
  *
  * @param {string} css
  */
 export function declaresThemeLayer(css) {
-  return /@layer\s+ghostvue-theme\s*\{/.test(css)
+  return /@layer\s+ghostvue-theme(?:\.default)?\s*\{/.test(css)
 }
 
 /**

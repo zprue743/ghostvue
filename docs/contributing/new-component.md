@@ -65,7 +65,10 @@ nested verify before pushing; see
 duration and memory needs.
 
 The generator prints a short version of these steps when it finishes. After
-implementation, run `pnpm manifests:write`, fill out manifest prose, run
+implementation, run `pnpm manifests:write`, fill out manifest prose (a prop that
+accepts a few words and something else
+[names the words](../architecture/component-manifest.md#accepted-values-open) in
+the first sentence of its description), run
 `pnpm docs:api:write` to refresh the page's generated API tables, and run
 [focused checks](./testing-rules.md#local-checks-and-ci) for the component with
 `pnpm verify:component Switch` (see [component verification](./verify-component.md)).

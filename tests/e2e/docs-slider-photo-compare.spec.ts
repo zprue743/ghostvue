@@ -1,7 +1,7 @@
 import type { CDPSession, Locator, Page } from '@playwright/test'
 
 import { waitForExamplePreview } from '../support'
-import { docsTest as test, expect } from '../support/docs'
+import { docsTest as test, expect, waitForHydration } from '../support/docs'
 
 /*
  * slider/photo-compare builds two controls on useGhostSlider. The warmth
@@ -78,14 +78,34 @@ async function swipe(
   await touch(cdp, 'touchEnd')
 }
 
-async function waitForHydration(page: Page): Promise<void> {
-  // Static pages hydrate after load; input before that is lost.
-  await page.waitForFunction(() =>
-    Boolean(
-      (document.querySelector('#app') as { __vue_app__?: unknown } | null)
-        ?.__vue_app__,
-    ),
+/**
+ * Resolves once the page has kept its scroll position for 250 ms. A swipe
+ * leaves the page gliding, so a point measured on the photo before that can be
+ * under the docs' sticky header by the time the finger lands.
+ */
+async function waitForScrollEnd(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let position = window.scrollY
+        let since = performance.now()
+        const check = (now: number) => {
+          if (window.scrollY !== position) {
+            position = window.scrollY
+            since = now
+          }
+          if (now - since >= 250) resolve()
+          else requestAnimationFrame(check)
+        }
+        requestAnimationFrame(check)
+      }),
   )
+}
+
+async function centerPhoto(root: Locator): Promise<void> {
+  await frameOf(root).evaluate((element) => {
+    element.scrollIntoView({ block: 'center', behavior: 'instant' })
+  })
 }
 
 test.describe('slider/photo-compare', () => {
@@ -207,9 +227,7 @@ test.describe('slider/photo-compare', () => {
       await waitForHydration(page)
       await expect(frameOf(root)).toHaveCSS('touch-action', 'pan-y')
       // Center the photo so there is page to scroll both ways.
-      await frameOf(root).evaluate((element) => {
-        element.scrollIntoView({ block: 'center' })
-      })
+      await centerPhoto(root)
       const compare = compareSlider(root)
       await expect(compare).toHaveAttribute('aria-valuenow', '50')
       const cdp = await page.context().newCDPSession(page)
@@ -226,6 +244,8 @@ test.describe('slider/photo-compare', () => {
         .toBeGreaterThan(scrollBefore + 100)
       await expect(compare).toHaveAttribute('aria-valuenow', '50')
 
+      await waitForScrollEnd(page)
+      await centerPhoto(root)
       const from = await framePoint(root, 50)
       const to = await framePoint(root, 25)
       await swipe(cdp, from, to)

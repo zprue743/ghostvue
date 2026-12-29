@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostInlineAlert",
   "package": "@ghostvue/themes",
@@ -18,6 +18,12 @@
     {
       "name": "variant",
       "type": "'solid' | 'soft' | 'outline' | 'ghost'",
+      "values": [
+        "solid",
+        "soft",
+        "outline",
+        "ghost"
+      ],
       "default": "soft",
       "required": false,
       "description": "Visual treatment. The default omits data-variant.",
@@ -26,6 +32,13 @@
     {
       "name": "tone",
       "type": "'accent' | 'neutral' | 'danger' | 'success' | 'warning'",
+      "values": [
+        "accent",
+        "neutral",
+        "danger",
+        "success",
+        "warning"
+      ],
       "default": "neutral",
       "required": false,
       "description": "Semantic color intent, independent of variant and not a status enum. success and warning use the status tokens, as on GhostBadge; there is no info tone. The default omits data-tone.",

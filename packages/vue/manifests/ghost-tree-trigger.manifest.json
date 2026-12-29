@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostTreeTrigger",
   "package": "@ghostvue/vue",
@@ -21,6 +21,11 @@
     {
       "name": "action",
       "type": "GhostTreeTriggerAction",
+      "values": [
+        "both",
+        "select",
+        "toggle"
+      ],
       "default": "both",
       "required": false,
       "description": "Pointer click behavior: select and toggle, toggle only, or select only.",

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostAvatar",
   "package": "@ghostvue/vue",
@@ -21,6 +21,10 @@
     {
       "name": "as",
       "type": "GhostAvatarElement",
+      "values": [
+        "div",
+        "span"
+      ],
       "default": "span",
       "required": false,
       "description": "Root host.",

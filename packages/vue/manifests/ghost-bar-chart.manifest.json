@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostBarChart",
   "package": "@ghostvue/vue",
@@ -50,6 +50,10 @@
     {
       "name": "dir",
       "type": "LineChartDirection",
+      "values": [
+        "ltr",
+        "rtl"
+      ],
       "required": false,
       "description": "Plot and arrow direction. When omitted, read from the root's computed\n`direction` in the browser; server markup is LTR.",
       "deprecated": false
@@ -101,6 +105,11 @@
     {
       "name": "layout",
       "type": "BarChartLayout",
+      "values": [
+        "grouped",
+        "percent",
+        "stacked"
+      ],
       "default": "stacked",
       "required": false,
       "description": "`stacked` draws one bar for each point, `grouped` one for each series side\nby side, and `percent` one full bar of each series' share. The arrow keys\nare the same in all of them.",
@@ -137,6 +146,10 @@
     {
       "name": "orientation",
       "type": "BarChartOrientation",
+      "values": [
+        "horizontal",
+        "vertical"
+      ],
       "default": "vertical",
       "required": false,
       "description": "`vertical` draws columns; `horizontal` draws rows.",
@@ -211,6 +224,11 @@
     {
       "name": "valuesTable",
       "type": "'none' | 'toggle' | 'visible'",
+      "values": [
+        "none",
+        "toggle",
+        "visible"
+      ],
       "default": "toggle",
       "required": false,
       "description": "`toggle` renders a disclosure button for the values table; `visible`\nalways renders the table and no button.",

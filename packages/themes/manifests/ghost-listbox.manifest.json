@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostListbox",
   "package": "@ghostvue/themes",
@@ -18,6 +18,11 @@
     {
       "name": "as",
       "type": "GhostListboxElement",
+      "values": [
+        "div",
+        "ol",
+        "ul"
+      ],
       "default": "div",
       "required": false,
       "description": "Host element. Options inside a `ul` / `ol` root use `as=\"li\"`; groups are supported only with the default `div`. Forwarded to headless GhostListbox.",
@@ -63,6 +68,10 @@
     {
       "name": "orientation",
       "type": "GhostListboxOrientation",
+      "values": [
+        "horizontal",
+        "vertical"
+      ],
       "default": "vertical",
       "required": false,
       "description": "Which arrow keys move focus. Horizontal arrows follow reading direction. Forwarded to headless GhostListbox.",
@@ -71,6 +80,10 @@
     {
       "name": "selectionBehavior",
       "type": "GhostListboxSelectionBehavior",
+      "values": [
+        "replace",
+        "toggle"
+      ],
       "default": "toggle",
       "required": false,
       "description": "Multiple mode only: what a plain click or tap does. Forwarded to headless GhostListbox.",

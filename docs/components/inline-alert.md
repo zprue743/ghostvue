@@ -221,11 +221,11 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-inline-alert.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                           | Default | Description                                                                                                                            |
-| -------------- | ------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `announce`     | `GhostInlineAlertAnnounce`     | `"off"` | Live-region behavior. Default `off` for static inline feedback. Use `status` or `alert` only when copy appears or changes after mount. |
-| `as`           | `GhostInlineAlertElement`      | `"div"` | Root element. Prefer `div` inside table cells.                                                                                         |
-| `headingLevel` | `GhostInlineAlertHeadingLevel` | `3`     | Heading level wrapping the `title` slot.                                                                                               |
+| Prop           | Type                                                        | Default | Description                                                                                                                            |
+| -------------- | ----------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `announce`     | `GhostInlineAlertAnnounce` `'alert' \| 'off' \| 'status'`   | `"off"` | Live-region behavior. Default `off` for static inline feedback. Use `status` or `alert` only when copy appears or changes after mount. |
+| `as`           | `GhostInlineAlertElement` `'div' \| 'section'`              | `"div"` | Root element. Prefer `div` inside table cells.                                                                                         |
+| `headingLevel` | `GhostInlineAlertHeadingLevel` `1 \| 2 \| 3 \| 4 \| 5 \| 6` | `3`     | Heading level wrapping the `title` slot.                                                                                               |
 
 | Slot      | Slot props | Description                                                                                                            |
 | --------- | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
