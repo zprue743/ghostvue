@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+import { build } from 'vite'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -86,6 +87,68 @@ describe('selectors that a browser can sort by class', () => {
 `
     expect(sortStylesheet(sheet(rule))).toBe(sheet(sorted))
   })
+})
+
+/*
+ * For browsers without `:has()`, as in Vite's default target, the CSS minifier
+ * folds a list that uses it into one `:is()`. A browser can't sort that by
+ * class, and a list that ends in `:where(*)` is then tried on every element:
+ * large Gantt charts mounted 17% slower. Such selectors need a rule each.
+ */
+it('has no list ending in `:where(*)` that a minifier folds into `:is()`', async () => {
+  const themesSrc = resolve(process.cwd(), 'packages/themes/src')
+  // As copy-css.mjs publishes them.
+  const published = readdirSync(themesSrc)
+    .filter((file) => /^ghost-[\w-]+\.css$/u.test(file))
+    .map((file) =>
+      sortStylesheet(readFileSync(resolve(themesSrc, file), 'utf8')),
+    )
+    .join('\n')
+  // Shows that the minifier still folds, and that the check below sees it.
+  const joined =
+    ':where(.x) :where(*):not(:has(b)), :where(.y) :where(*):not(:has(b)) { opacity: 0 }'
+  const result = await build({
+    configFile: false,
+    logLevel: 'error',
+    css: { postcss: {} },
+    build: {
+      write: false,
+      cssMinify: 'lightningcss',
+      cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari16.4'],
+      rolldownOptions: { input: 'virtual:recipes.css' },
+    },
+    plugins: [
+      {
+        name: 'published-recipes',
+        resolveId: (id) =>
+          id === 'virtual:recipes.css' ? '/recipes.css' : undefined,
+        load: (id) => (id === '/recipes.css' ? published + joined : undefined),
+      },
+    ],
+  })
+  const minified = [result]
+    .flat()
+    .flatMap((bundle) => ('output' in bundle ? bundle.output : []))
+    .map((file) =>
+      file.type === 'asset' && file.fileName.endsWith('.css')
+        ? String(file.source)
+        : '',
+    )
+    .join('')
+
+  const selectors = [...minified.matchAll(/(?<=[{};])[^{};]+(?=\{)/gu)].map(
+    ([selector]) => selector,
+  )
+  expect(
+    selectors.some((selector) =>
+      selector.startsWith(':where(.ghost-button[data-state=loading])'),
+    ),
+  ).toBe(true)
+  expect(
+    selectors.filter((selector) =>
+      /^:is\(.*:where\(\*\)(?::not\(.*\))?[,)]/u.test(selector),
+    ),
+  ).toEqual([expect.stringContaining('.x')])
 })
 
 /*

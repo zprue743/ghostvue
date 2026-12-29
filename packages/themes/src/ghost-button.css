@@ -468,8 +468,10 @@
    * because a themed child sits in a wrapper without a box. The selector is not
    * all inside `:where()` on purpose: a child's own recipe can load later. The
    * ancestor comes first, so `:has()` is not tested on the rest of the page.
-   * One selector for each class: the browser then skips elements without such
-   * an ancestor at once, which it can't do for a list of classes.
+   * One rule for each class: the browser then skips elements without such an
+   * ancestor at once, which it can't do for a list of classes. Don't join the
+   * two rules: for browsers without `:has()`, a CSS minifier folds the list into
+   * one `:is()`, and the browser tries that on every element of the page.
    */
   :where(
     .ghost-theme .ghost-button[data-state='loading'] *,
@@ -479,7 +481,10 @@
     [data-part='loading-indicator'],
     [data-part='loading-indicator'] *,
     :has([data-part='loading-indicator'])
-  ),
+  ) {
+    opacity: 0;
+  }
+
   :where(
     .ghost-theme .ghost-link[data-appearance='button'][data-state='loading'] *,
     .ghost-themed-scope
