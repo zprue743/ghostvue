@@ -389,7 +389,6 @@ describe('GhostDataGrid total row', () => {
       const [foot = ''] = /<tfoot.*<\/tfoot>/s.exec(html) ?? []
       expect(foot).toContain('Total')
       expect(foot).toContain('6')
-      expect(foot).toMatch(/>0(<!--.*?-->)*<\/td>/)
       expect(foot).not.toContain('style=""')
       expect(foot.includes('position:sticky;inset-block-end:0')).toBe(
         kind !== 'every row',
@@ -404,6 +403,9 @@ describe('GhostDataGrid total row', () => {
         .mockImplementation(() => undefined)
       const host = document.createElement('div')
       host.innerHTML = html
+      expect(
+        host.querySelector('tfoot [data-column-id=zero]')?.textContent,
+      ).toBe('0')
       document.body.append(host)
       const app = createSSRApp(App)
       app.mount(host)
