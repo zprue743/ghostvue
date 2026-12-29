@@ -220,30 +220,34 @@ above. The full 0.8.0 notes are in the changelogs of
 and
 [`@ghostvue/mcp`](https://github.com/zprue743/ghostvue/blob/master/packages/mcp/CHANGELOG.md#080).
 Each installed package also has its changelog, with a section for every release,
-in `node_modules/@ghostvue/<package>/CHANGELOG.md`.
+in `node_modules/@ghostvue/<package>/CHANGELOG.md`. From 0.6.0 or older, also
+read the sections for 0.7.0 and for each release before it that you skip.
 
 ### 0.8.0 changes that need work {#needs-work-0-8}
 
-| Change                                                                                                                                                                                | What to do                                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| A complete object typed as `LineChartMessages` no longer type-checks                                                                                                                  | Add `referenceLineSummary`                                                                                    |
-| A complete object typed as `SchedulerMessages` no longer type-checks                                                                                                                  | Add `draftOutsideRange` and `selectButtonLabel`                                                               |
-| `GhostToastTone` also has `'success'` and `'warning'`                                                                                                                                 | Add them to an exhaustive `switch` or `Record`                                                                |
-| With `strictTemplates`, the dialog, drawer and popover close parts check the props of their `as` target                                                                               | Remove attributes the element does not have, such as `type` on `as="div"`                                     |
-| Data grid editors reopen from `draftText`, which an edit request also has                                                                                                             | If you build cell errors by spreading the request, pass `rowId`, `columnId` and `message` only                |
-| A themed select trigger has its own chevron                                                                                                                                           | Mark yours `data-part="expand-indicator"`, or set `content: none` on the trigger's `::after`                  |
-| The themed select list lines up with the start of its trigger                                                                                                                         | `placement="bottom"` on `GhostSelectContent` centers it                                                       |
-| [`GhostNumberInput`](/components/number-input) emits nothing on focus, blur or `Enter` without typed text, and no longer clamps on blur alone                                         | Clamp a value you set yourself, if it can be out of range                                                     |
-| The MCP server rejects arguments it does not know, which it used to ignore                                                                                                            | Remove extra entries from your host's `args`                                                                  |
-| A submenu in a menu that scrolls is positioned `fixed`                                                                                                                                | With `transform`, `filter`, `backdrop-filter` or `contain` on the menu, set `portal` on `GhostSubmenuContent` |
-| Arrow keys follow the CSS `direction`, also where a `dir` attribute disagrees                                                                                                         | Set the `dir` prop to override                                                                                |
-| A [`GhostScheduler`](/components/scheduler) in a 24-hour locale pads the hour, its time zone sentence ends with a full stop, and agenda times leave out the date of their day heading | Update tests that assert on these texts                                                                       |
+| Change                                                                                                                                                                                          | What to do                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| A complete object typed as `LineChartMessages` no longer type-checks                                                                                                                            | Add `referenceLineSummary`                                                                                    |
+| A complete object typed as `SchedulerMessages` no longer type-checks                                                                                                                            | Add `draftOutsideRange` and `selectButtonLabel`                                                               |
+| `GhostToastTone` also has `'success'` and `'warning'`                                                                                                                                           | Add them to an exhaustive `switch` or `Record`                                                                |
+| With `strictTemplates`, the dialog, drawer and popover close parts check the props of their `as` target                                                                                         | Remove attributes the element does not have, such as `type` on `as="div"`                                     |
+| Data grid editors reopen from `draftText`, which an edit request also has                                                                                                                       | If you build cell errors by spreading the request, pass `rowId`, `columnId` and `message` only                |
+| A themed select trigger has its own chevron                                                                                                                                                     | Mark yours `data-part="expand-indicator"`, or set `content: none` on the trigger's `::after`                  |
+| The themed select list lines up with the start of its trigger                                                                                                                                   | `placement="bottom"` on `GhostSelectContent` centers it                                                       |
+| [`GhostNumberInput`](/components/number-input) emits nothing on focus, blur or `Enter` without typed text, and no longer clamps on blur alone                                                   | Clamp a value you set yourself, if it can be out of range                                                     |
+| The MCP server rejects arguments it does not know, which it used to ignore                                                                                                                      | Remove extra entries from your host's `args`                                                                  |
+| A submenu in a menu that scrolls is positioned `fixed`                                                                                                                                          | With `transform`, `filter`, `backdrop-filter` or `contain` on the menu, set `portal` on `GhostSubmenuContent` |
+| Arrow keys follow the CSS `direction`, also where a `dir` attribute disagrees                                                                                                                   | Set the `dir` prop to override                                                                                |
+| [`GhostScheduler`](/components/scheduler) texts changed: the time zone sentence ends with a full stop, agenda times leave out the date of their day heading, and a 24-hour locale pads the hour | Update tests that assert on these texts                                                                       |
 
 ### 0.8.0 changes you will see {#visible-0-8}
 
 - Long menus and select and combobox lists stay inside the window and scroll.
 - In light mode, the menu item, listbox option or tree row under the pointer is
-  tinted, and the track of a switch that is off is darker.
+  tinted. Disabled menu items and tree rows do not react to the pointer.
+- The track of a switch that is off stands out more: darker in light mode,
+  lighter in dark mode.
+- A themed select list is at least as wide as its trigger.
 - The progress track is fainter, and keys in `GhostKbd` have a stronger edge.
 - Neutral soft fills in dark mode are blue-grey, not pink-brown. Toned soft fills
   and toast tints in dark mode are mixed differently.
@@ -259,6 +263,14 @@ in `node_modules/@ghostvue/<package>/CHANGELOG.md`.
   `role="button"`, and a tap on it no longer opens the card.
 - `GhostDataTable` sorts `NaN` and invalid dates like missing values.
 - The dialog or drawer that opens last is on top, wherever it is declared.
+- The scheduler's Reschedule editor notes when a draft starts outside the visible
+  range, and shows a rejected save in the danger tone.
+- A single `GhostSelect` whose `v-model` becomes `undefined` shows its
+  placeholder and submits an empty value. A `GhostCombobox` clears its input text
+  and emits `update:search`.
+- With `recipes/query-builder.css`, a date condition's calendar button sits on
+  the same row as its input.
+- An inline toast viewport (`:portal="false"`) stays inside its container.
 
 ## New in 0.9.0 {#new}
 

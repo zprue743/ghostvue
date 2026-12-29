@@ -154,10 +154,11 @@ theme draws just outside a control:
 </GhostSplitterPanel>
 ```
 
-To keep a control flush with the edge, such as a textarea that fills its panel,
-draw its ring inside instead, with
+A textarea or a native element that fills its panel can stay flush with the
+edge and draw its ring inside instead, with
 `outline-offset: calc(-1 * var(--ghost-focus-ring-width))` on `:focus-visible`,
-as [Narrow screens](#narrow-screen) does.
+as [Narrow screens](#narrow-screen) does. For a themed `GhostButton` or
+`GhostInput`, use the padding, because their focus animation sets the offset.
 
 Panels are not animated, because the user is moving them directly.
 
