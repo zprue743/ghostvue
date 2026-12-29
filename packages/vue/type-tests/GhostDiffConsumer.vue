@@ -3,6 +3,7 @@ import { useTemplateRef } from 'vue'
 
 import {
   GhostDiff,
+  GhostDiffSideBySide,
   GhostDiffWords,
   type GhostDiffExposed,
   type GhostDiffHunk,
@@ -107,4 +108,23 @@ markUsed([count, rejected, words])
   <GhostDiff before="a" after="b" :hunks="hunks" />
   <!-- @vue-expect-error afterLineCount belongs to hunks. -->
   <GhostDiff before="a" after="b" :after-line-count="9" />
+
+  <GhostDiffSideBySide before="a" after="b" :min-width="900">
+    <template #belowLine="{ line, hunk }">
+      {{ line.text }} {{ hunk?.index }}
+    </template>
+  </GhostDiffSideBySide>
+  <GhostDiffSideBySide :hunks="hunks" :after-line-count="9" />
+  <!-- One switch between the two views. -->
+  <component
+    :is="Math.random() > 0.5 ? GhostDiff : GhostDiffSideBySide"
+    before="a"
+    after="b"
+    wrap
+  />
+
+  <!-- @vue-expect-error Either both texts or hunks are required. -->
+  <GhostDiffSideBySide title="a.ts" />
+  <!-- @vue-expect-error Both texts and hunks. -->
+  <GhostDiffSideBySide before="a" after="b" :hunks="hunks" />
 </template>

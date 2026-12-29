@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-import { GhostButton, GhostDiff } from '@ghostvue/themes'
+import { GhostButton, GhostDiff, GhostDiffSideBySide } from '@ghostvue/themes'
 import { GhostDiff as GhostUnstyledDiff } from '@ghostvue/vue'
 
 /*
@@ -10,8 +10,16 @@ import { GhostDiff as GhostUnstyledDiff } from '@ghostvue/vue'
  * right-to-left page and content below a line in a parent that sizes to its
  * content, which no example shows. The last one is unstyled: the themed table
  * always takes the width it can get.
+ *
+ * The side-by-side diff has a comment and an uncontrolled field in the table.
+ * The tests change the width and the kind of its parent.
  */
 const long = ref(true)
+
+const limits = {
+  before: ['# Limits', '', 'requests: 600', 'burst: 50', '', 'timeout: 30'],
+  after: ['# Limits', '', 'requests: 1200', '', 'timeout: 30', 'retries: 3'],
+}
 </script>
 
 <template>
@@ -52,6 +60,27 @@ const long = ref(true)
           </GhostButton>
         </template>
       </GhostUnstyledDiff>
+    </div>
+    <p>Old and new text beside each other, with a comment and a field.</p>
+    <div class="ghost-theme" dir="rtl">
+      <div data-testid="diff-sides">
+        <GhostDiffSideBySide
+          :before="limits.before.join('\n')"
+          :after="
+            [...limits.after, long ? 'note: ' + 'long '.repeat(60) : ''].join(
+              '\n',
+            )
+          "
+          title="limits.yml"
+        >
+          <template #belowLine="{ line }">
+            <p v-if="line.text === 'requests: 600'">Was it ever reached?</p>
+            <label v-else-if="line.text === 'retries: 3'">
+              Reply <input />
+            </label>
+          </template>
+        </GhostDiffSideBySide>
+      </div>
     </div>
   </section>
 </template>

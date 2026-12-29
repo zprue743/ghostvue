@@ -1,11 +1,12 @@
-import { defineComponent, h } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { defineComponent, h, nextTick } from 'vue'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type {
   GhostDiffHunk,
   GhostDiffLine,
 } from '../../packages/vue/src/ghost-diff'
 import GhostDiff from '../../packages/vue/src/GhostDiff.vue'
+import GhostDiffSideBySide from '../../packages/vue/src/GhostDiffSideBySide.vue'
 import GhostDiffWords from '../../packages/vue/src/GhostDiffWords.vue'
 import { expectSsrHydration } from '../support/ssr-hydration'
 
@@ -84,4 +85,52 @@ describe('GhostDiff SSR and hydration', () => {
       },
     })
   })
+})
+
+describe('GhostDiffSideBySide SSR and hydration', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    [390, 'one-column', 1],
+    [1200, 'side-by-side', 2],
+  ])(
+    'hydrates the two sides from the server at %i px, then shows its layout',
+    async (width, layout, copies) => {
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(
+        width,
+      )
+      const view = defineComponent({
+        setup: () => () =>
+          h(
+            GhostDiffSideBySide,
+            { before: 'same\na\nb\n', after: 'same\nc\n\n', title: 'a.ts' },
+            {
+              line: ({ line }: { line: GhostDiffLine }) =>
+                h(GhostDiffWords, { line }),
+              belowLine: ({ hunk }: { hunk: GhostDiffHunk | undefined }) =>
+                hunk ? h('button', 'Accept') : [],
+            },
+          ),
+      })
+      await expectSsrHydration(view, {
+        assertServerHtml(html) {
+          expect(html).toContain('data-layout="side-by-side"')
+          expect(html).toContain('-webkit-user-select:var(')
+          expect(html).toContain('--_ghost-diff-select-before:text')
+          expect(html.match(/data-part="below-row"/g)).toHaveLength(1)
+        },
+        async assertHydrated(container) {
+          await nextTick()
+          const root = container.querySelector('[data-part="root"]')
+          expect(root?.getAttribute('data-layout')).toBe(layout)
+          const texts = [...container.querySelectorAll('[data-part="text"]')]
+          expect(
+            texts.filter((text) => text.textContent === 'same'),
+          ).toHaveLength(copies)
+        },
+      })
+    },
+  )
 })

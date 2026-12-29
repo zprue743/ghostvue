@@ -23,7 +23,9 @@ const texts = (wrapper: ReturnType<typeof mountWords>) =>
       .map((node) =>
         node instanceof Element ? node.outerHTML : node.nodeValue,
       )
-      .join(''),
+      .join('')
+      // The break that ends every line belongs to GhostDiff.
+      .replace(/<br>$/, ''),
   )
 
 describe('GhostDiffWords', () => {
@@ -36,7 +38,7 @@ describe('GhostDiffWords', () => {
       'Hello Ada,',
       'Your order <mark data-part="word">ships</mark> today.',
       'Your order <mark data-part="word">&lt;b&gt;arrives&lt;/b&gt;</mark> today.',
-      '<br>',
+      '',
     ])
   })
 

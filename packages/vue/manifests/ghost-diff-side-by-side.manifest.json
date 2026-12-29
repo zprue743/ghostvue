@@ -1,0 +1,291 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostDiffSideBySide",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless diff with the old text on the left and the new text on the right. Takes the props, slots and messages of GhostDiff without wrap: its lines always wrap. Unchanged lines are on both sides, replaced lines are beside each other, and a longer side goes on beside empty cells. A selection holds only the side it started on. Below minWidth, measured on the component itself after mount, it shows the one column of GhostDiff; while focus is inside the table the layout waits. One column is the better default for screen readers, which read an unchanged line twice here.",
+  "summary": "Old and new text beside each other, line by line.",
+  "relations": {
+    "family": "diff",
+    "root": "GhostDiff"
+  },
+  "props": [
+    {
+      "name": "after",
+      "type": "string",
+      "required": false,
+      "description": "The new text. An empty string means every line of `before` is removed (a\ndeleted file).\nNot used with `hunks`.",
+      "deprecated": false
+    },
+    {
+      "name": "afterLineCount",
+      "type": "number",
+      "required": false,
+      "description": "Number of lines in the whole new text. Only used with `hunks`: when lines\nfollow the last hunk, a marker says how many. Without it, nothing is shown\nthere.",
+      "deprecated": false
+    },
+    {
+      "name": "before",
+      "type": "string",
+      "required": false,
+      "description": "The old text. An empty string means there was no text, so every line of\n`after` is added (a new file).\nNot used with `hunks`.",
+      "deprecated": false
+    },
+    {
+      "name": "contextLines",
+      "type": "number",
+      "default": 3,
+      "required": false,
+      "description": "Unchanged lines kept on each side of a change. A whole number of 0 or\nmore, or `Infinity` to show every line. Any other value warns in\ndevelopment and `3` is used.",
+      "deprecated": false
+    },
+    {
+      "name": "hunks",
+      "type": "readonly GhostDiffSourceHunk[]",
+      "required": false,
+      "description": "Changes that are already computed, in order, in place of `before` and\n`after`. Every given line is shown, so `contextLines` has no effect. An\nempty array means that nothing changed. To change it, pass a new array.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostDiffMessages>",
+      "default": "{}",
+      "required": false,
+      "description": "Text overrides, merged over the defaults. Read at render.",
+      "deprecated": false
+    },
+    {
+      "name": "minWidth",
+      "type": "number",
+      "default": 720,
+      "required": false,
+      "description": "The component's own width in pixels from which it shows two sides.\nNarrower, it shows the one column of `GhostDiff`, wrapped.",
+      "deprecated": false
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "required": false,
+      "description": "Header title, usually a file name. Also part of the table's accessible\nname, so pass it when a page has more than one diff. Replaces the native\n`title` attribute.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "actions",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Controls for the whole diff, after the summary in the header."
+    },
+    {
+      "name": "belowLine",
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "hunk",
+          "type": "GhostDiffHunk | undefined",
+          "description": "The run of changed lines that ends with this line; `undefined` for every other line."
+        },
+        {
+          "name": "line",
+          "type": "GhostDiffLine",
+          "description": "The line above the row."
+        }
+      ],
+      "description": "Content in a row of its own below a line, such as controls for one change or comments. Called once per shown line; a line where it renders nothing gets no row. A component counts as content, so put the `v-if` in the slot."
+    },
+    {
+      "name": "line",
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "line",
+          "type": "GhostDiffLine",
+          "description": "The line being rendered."
+        }
+      ],
+      "description": "Replaces the text of one line, for highlighted tokens. Phrasing content only, with the same characters as `line.text` and no line break."
+    },
+    {
+      "name": "title",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Replaces the title text, for example with a heading. The accessible name of the table still comes from the `title` prop, so pass both."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "added",
+      "kind": "property",
+      "type": "number",
+      "description": "Number of added lines."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root element; `null` before mount and after unmount."
+    },
+    {
+      "name": "removed",
+      "kind": "property",
+      "type": "number",
+      "description": "Number of removed lines."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST136",
+    "GHOST267",
+    "GHOST268",
+    "GHOST269"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Diff container (div, no role) that fills its parent. Consumer class, style and other attributes land here. Carries data-layout, and data-wrap at all times."
+      },
+      {
+        "name": "header",
+        "description": "Title, summary and the actions slot. Always rendered. No role."
+      },
+      {
+        "name": "title",
+        "description": "Title text or the title slot, when either is given."
+      },
+      {
+        "name": "summary",
+        "description": "Counts of added and removed lines in words, or messages.noChanges."
+      },
+      {
+        "name": "note",
+        "description": "Paragraph under the header when lines shown as unchanged end differently in the two texts."
+      },
+      {
+        "name": "viewport",
+        "description": "Container of the table with dir=ltr. Lines wrap, so it scrolls only for content below a line that is wider than its side; it is then a tab stop and a region with the table's name. Absent when no line changed."
+      },
+      {
+        "name": "table",
+        "description": "Native table named by messages.label(title), with one row per shown line. Its column headers are visually hidden."
+      },
+      {
+        "name": "line",
+        "description": "Table row with a line on one side or both. In one column it is one line and has data-change itself."
+      },
+      {
+        "name": "gap",
+        "description": "Table row across both sides that stands for a run of skipped unchanged lines, with visible text."
+      },
+      {
+        "name": "before-line",
+        "description": "Cell with the line number in the old text."
+      },
+      {
+        "name": "after-line",
+        "description": "Cell with the line number in the new text."
+      },
+      {
+        "name": "change",
+        "description": "Plus or minus sign before the text of a changed line, hidden from assistive technology; its visually hidden text equivalent follows. In one column it is a cell with both."
+      },
+      {
+        "name": "content",
+        "description": "Cell with the change and the text of one side."
+      },
+      {
+        "name": "text",
+        "description": "<code> with translate=no that holds the line's text or the line slot. Only one side is selectable once a side was pressed."
+      },
+      {
+        "name": "empty",
+        "description": "Cell across a side that has no line, or nothing below its line, in this row."
+      },
+      {
+        "name": "below-row",
+        "description": "Table row under a line, there only while the belowLine slot renders something for one of its lines."
+      },
+      {
+        "name": "below",
+        "description": "Cell with the belowLine slot, across the side of its line."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-change",
+        "values": [
+          "added",
+          "removed",
+          "unchanged"
+        ],
+        "description": "On the number and the content cell of each side; in one column on each line row."
+      },
+      {
+        "name": "data-layout",
+        "values": [
+          "side-by-side",
+          "one-column"
+        ],
+        "description": "On the root: two sides, or one column below minWidth. side-by-side on the server."
+      },
+      {
+        "name": "data-overflow",
+        "values": [
+          "none",
+          "horizontal"
+        ],
+        "description": "On the viewport: measured horizontal overflow, none on the server."
+      },
+      {
+        "name": "data-side",
+        "values": [
+          "before",
+          "after"
+        ],
+        "description": "On the content cell of each side."
+      },
+      {
+        "name": "data-wrap",
+        "values": [],
+        "description": "On the root at all times."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "table",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
+    "keyboard": {
+      "Tab": "Moves through header actions, then the viewport when it is a tab stop, then controls in the line and belowLine slots, row by row.",
+      "Shift+Tab": "Moves through the same stops in reverse.",
+      "ArrowLeft": "Native scrolling of the focused viewport.",
+      "ArrowRight": "Native scrolling of the focused viewport."
+    },
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
+  },
+  "examples": [
+    "diff/side-by-side"
+  ],
+  "spec": {
+    "path": "docs/components/diff-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only. zprue743 approved the side by side and server changes amendments on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only."
+  }
+}

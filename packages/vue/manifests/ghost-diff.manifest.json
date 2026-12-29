@@ -10,6 +10,7 @@
     "family": "diff",
     "root": "GhostDiff",
     "members": [
+      "GhostDiffSideBySide",
       "GhostDiffWords"
     ]
   },

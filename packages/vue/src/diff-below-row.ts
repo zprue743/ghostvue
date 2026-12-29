@@ -6,6 +6,7 @@ import {
   type VNode,
 } from 'vue'
 
+import { DIFF_SIDES, sideSelection } from './diff-sides'
 import { isEmptyChildren } from './vnode-content'
 
 /** Private: visible width of the viewport, set by GhostDiff after mount. */
@@ -45,4 +46,35 @@ export function DiffBelowRow(
       h('div', { style: CONTENT_STYLE }, content),
     ]),
   ])
+}
+
+/**
+ * The same row for GhostDiffSideBySide, with a cell for each side. A side whose
+ * slot renders nothing gets an empty cell.
+ */
+export function DiffBelowSides(
+  _props: object,
+  {
+    slots,
+  }: SetupContext<object, SlotsType<{ before?: object; after?: object }>>,
+): VNode | null {
+  const sides = DIFF_SIDES.map((side) => slots[side]?.({}) ?? [])
+  if (sides.every(isEmptyChildren)) return null
+  return h(
+    'tr',
+    { 'data-part': 'below-row' },
+    sides.map((content, index) =>
+      isEmptyChildren(content)
+        ? h('td', { 'data-part': 'empty', colspan: 2 })
+        : h(
+            'td',
+            {
+              'data-part': 'below',
+              colspan: 2,
+              style: sideSelection(index === 0 ? 'before' : 'after'),
+            },
+            [h('div', content)],
+          ),
+    ),
+  )
 }
