@@ -72,20 +72,29 @@ what an app has to change.
 ## In development
 
 0.10.0 improves the components that hold a lot of data, and fixes what turned up
-after 0.9.0. A maintainer approves the contract of each addition before it is
-built, so this list can still change.
+after 0.9.0. [Upgrade to 0.10.0](./upgrade-to-0-10.md) lists what an app has to
+change.
 
-- **Fixes**: small follow-ups from 0.9.0, such as popovers taller than the
-  window and secondary text in Windows contrast themes.
-- **Very long lists** in the [combobox](./components/combobox.md) and the
-  [tree](./components/tree.md).
-- **Side-by-side view** in the [diff](./components/diff.md).
-- **Additions under review** for the [DataTable](./components/data-table.md),
-  [data grid](./components/data-grid.md),
-  [query builder](./components/query-builder.md),
-  [Gantt chart](./components/gantt.md),
-  [Scheduler](./components/scheduler.md), and
-  [board](./components/board.md).
+- **Very long lists**: thousands of rows in the
+  [combobox](./components/combobox.md#very-long-lists), the
+  [tree](./components/tree.md#very-long-trees), the
+  [data grid](./components/data-grid.md#long-grids), and the
+  [Gantt chart](./components/gantt.md#long-charts).
+- **Tables and grids**: controls in column headers, column widths and pins, and
+  a total row in the [DataTable](./components/data-table.md) and the
+  [data grid](./components/data-grid.md), nested rows in the first, and ranges
+  of cells to copy and paste in the second.
+- **Planning**: day columns, rooms, and all-day events in the
+  [Scheduler](./components/scheduler.md), lanes in the
+  [board](./components/board.md), and links drawn by dragging in the
+  [Gantt chart](./components/gantt.md).
+- **Diff**: [side by side](./components/diff.md#side-by-side), and changes that a
+  server computed.
+- **Themes**: recipes for six more [charts](./components/pie-chart.md), new
+  [surface effects](./components/interactive-surface.md), printing in light
+  colors, and clearer states in Windows contrast themes.
+- **Fixes**: popovers taller than the window, text over Spotlight, and focus in
+  menus and long lists.
 
 ## Component implementation history
 

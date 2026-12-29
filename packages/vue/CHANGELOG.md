@@ -1,5 +1,296 @@
 # @ghostvue/vue
 
+## 0.10.0
+
+### Minor Changes
+
+- 4a693cd: Show which values a prop accepts when its type has a name. Component manifests (schema 1.4.0) list them in a new `values` field, for example `end`, `start`, `top` and `bottom` for `GhostDrawerSide`. MCP `get_component` answers show them in place of the type name, and the full answer has both. The ESLint rule `no-invalid-literals` now also checks props such as the `placement` of an overlay, so it can report a wrong value that it skipped before.
+- fef54cb: The days of a `GhostCalendar` can have the text they show in their accessible name.
+  Pass `cellText` to `GhostCalendarGrid`, or to a `GhostCalendarCell` that you place
+  yourself: a function that gets the props of the `#cell` slot and returns the text of
+  that day. "Wednesday, December 15, 2027" becomes "Wednesday, December 15, 2027, 15 Yoga
+  2 more", so a screen reader reads the titles in the day and voice control finds them.
+
+  Without the prop, or for a day without text, the name stays the date. The new type is
+  `GhostCalendarCellText`.
+
+- dcf7bda: `requestReschedule` of `GhostScheduler` can answer `{ status: 'canceled' }`, for an app
+  that asks something first, such as "This one or all?", and gets "never mind". An open
+  editor keeps its draft, a dragged event shows its saved times again, and nothing is shown
+  as an error or announced.
+
+  `SchedulerOutcome` has one more member. A `switch` over its `status` that must cover
+  every case no longer compiles until you add `'canceled'`.
+
+- 221d89b: `GhostLineChart`, `GhostBarChart`, `GhostComboChart` and `GhostScatterChart` take
+  `valuesTable="none"`, which leaves out the values table and its button for a page that
+  shows the same values in its own table. The guide of the line chart says when that is
+  right. `GhostLineChart` and `GhostBarChart` take `defaultValuesTableOpen`, so their
+  table can start open without a bound model. When the table's button goes away while it
+  has focus, focus now moves to the plot.
+- 4976cfb: `GhostQueryBuilder` has an `itemActions` slot for buttons or a menu on every
+  condition and nested group. It gives you functions to duplicate the item, move it up or
+  down, and move it to another group. Focus stays with the item and each action is
+  announced. `useGhostQueryBuilder` has the same edits as `duplicateNode` and
+  `moveNode`. Nothing changes without the slot. If you translate all messages, add
+  `announceDuplicated`, `announceMoved` and `rootName`. The query builder recipe lays
+  out the new part.
+- 4f7b027: New component `GhostDiffSideBySide`: the old text on the left and the new text on
+  the right, with the props, slots and messages of `GhostDiff`. Lines wrap, a
+  selection copies one side, and below `minWidth` (720 pixels) it shows one column.
+  `GhostDiffMessages` has two new fields, `beforeContentHeader` and
+  `afterContentHeader`. Only code that builds a complete object of that type has to
+  add them; `messages` takes any part of it.
+- 1632857: `GhostDiff` and `GhostDiffSideBySide` show the text when nothing changed and all
+  lines are asked for: two equal texts with `contextLines` set to `Infinity`, or
+  `hunks` that hold only unchanged lines. No line is marked, and the header still
+  says "No changed lines". Before, only the header was left. To keep only the
+  header, pass a finite `contextLines` with two texts, or an empty `hunks` array.
+- 9481f28: In `GhostGantt`, people can drag in the empty row of an editable task without dates to
+  give it its first ones, in the `day` and `week` scales. On touch screens they hold a
+  finger on a day first. This is new without a prop: your `editRequest` handler gets the same request, with
+  the intent `schedule` and a span, that **Edit dates** already sends. The Gantt recipe
+  shows a crosshair over such a row.
+- f271700: Warn in development when `GhostInlineAlert` gets content outside its named slots (GHOST290), or has neither a title nor a message (GHOST291). Such an alert showed an empty box without any hint. An alert with `announce="status"` or `"alert"` may still start empty.
+- 9481f28: People can link two tasks of a `GhostGantt` by dragging from the start or finish of one to
+  another. Pass `startDependency` to turn on the handles. It gets the two tasks and the type of the link,
+  which your app adds to `dependencies` or refuses. The handles need a pointer, so also offer
+  a form that adds a link. The guide has an example with one. The Gantt recipe styles the
+  handles and the dashed line. New type: `GanttDependencyDraft`.
+- d58e4c1: `GhostLineChart`, `GhostBarChart`, `GhostComboChart` and `GhostScatterChart` take
+  `getValueHref`, which gives a value an address. In the values table the value is then a
+  link, so it can be opened in a new tab or copied, and it works before the scripts have
+  loaded. It uses the `resolveLink` of `GhostConfigProvider`. A link emits no `activate`,
+  and is a Tab stop while the table is open. The plot does not change, so go to the same
+  address in `activate`.
+- 15c55e2: Add `GhostComboboxVirtualOptions` for comboboxes with thousands of options. It
+  takes the options as `items` and puts only those near the visible ones in the
+  page, while the arrow keys, `Home`, `End`, screen reader positions and the
+  announced count cover the whole list. When options come and go, the options in
+  view stay where they are, however often that happens.
+
+  The `virtualized` prop of `GhostCombobox`, which never had an effect, is
+  deprecated and logs a warning in development. Remove it. It will be removed no
+  earlier than 1.0.
+
+- c15e056: A `GhostDataGrid` can hold thousands of rows. Import `useGhostDataGridRowWindow`, pass its result to the new
+  `rowWindow` prop, and set a height with `viewportAttrs`. Only the rows near the visible ones are then in the
+  page. The keys, `focusCell`, ranges and screen reader positions cover every row, an open editor keeps
+  its draft when it is scrolled away, and the visible rows stay in place when rows are added or removed above them.
+  `scrollToRow` shows a row without moving focus. The browser's own search and printing reach only the rows in
+  the page, so leave the window out of a grid that people print.
+
+  A grid without `rowWindow` keeps its markup. In every grid, a click on a cell that is partly out of view now leaves the
+  page where it is.
+
+- f8e3e12: A `GhostGantt` can show thousands of tasks. Pass `useGhostGanttRowWindow()` to the new
+  `rowWindow` prop and give the treegrid a limited height, and only the rows near the visible
+  ones are in the page. The keys, `focusTask()`, connectors and screen reader positions cover
+  every row that is not collapsed. The browser's own search and printing reach only the rows
+  in the page, so leave the window out of a chart that you print.
+
+  Also in every chart: a row that gets the focus from a key is no longer hidden under the
+  recipe's sticky header, and when an empty chart that has the focus gets rows, the first row
+  takes the focus.
+
+  New types: `GanttRowWindow` and `GanttRowWindowOptions`.
+
+- 4ebe107: Popovers and hover cards longer than the room beside their trigger can be scrolled.
+  `GhostPopoverContent` and `GhostHoverCardContent` set
+  `--ghost-popover-available-height` or `--ghost-hover-card-available-height`, and
+  `data-overflow`. The themed recipes cap and scroll only `data-overflow="vertical"`.
+  Content that scrolls, also through your own CSS, is a `Tab` stop. Color pickers and
+  collapsed breadcrumbs follow. Tests that compare whole markup see the new property
+  and attribute.
+- c6410ee: Add `GhostTreeVirtualItems` for trees with thousands of open rows. It takes the
+  tree as `items` and puts only the rows near the visible ones in the page, while
+  the arrow keys, `Home`, `End`, `*`, typing to find a row, and screen reader
+  levels and positions cover every row in an open branch. Its `scrollToItem`
+  method shows a row without moving focus, also when only the page scrolls.
+- 221d89b: A `GhostLineChart` with one series has no legend, as in the bar chart, because it
+  repeated the chart's title. The plot moves up by that height, and in the recipe a very
+  narrow chart keeps less room above the plot. If the series name was visible only in the
+  legend, write it in the chart's title. Code that reads `[data-part='legend']` in such a
+  chart has to expect none, and CSS that hid it can go. With `interactiveLegend` the one
+  button stays, now also in the bar and combo charts, so a hidden series can be shown
+  again.
+- 4435ae5: **Data tables can show rows below other rows**, such as invoices below their customer. The new composable `useGhostDataTableSubRows` turns nested records into the rows of a `GhostDataTable`. It sorts rows among their siblings, keeps the parents of every match when people filter, and gives your button the attributes and the action to open or close a row. It is a separate import, so other tables do not grow.
+- 9481f28: `GhostGantt` can show your own columns, such as Owner and Status, between the dates and
+  the timeline. Pass `columns` with an `id`, a `header` and a `text` function for each, and
+  `'dependencies'` where you want that column. A `cell` slot fills a cell with more than
+  text. When you leave Dependencies out, it is out of view and screen readers still read it.
+  The Gantt recipe sets the width from `--ghost-gantt-column-width`, `8rem` by default. New
+  types: `GanttColumn` and `GanttCellSlotProps`.
+- 4ebe107: `GhostDatePickerContent` and `GhostTimePickerContent` publish the room they have as
+  `--ghost-date-picker-available-height` and `--ghost-time-picker-available-height`, so
+  that your own CSS can cap them. If you copied the private
+  `--_ghost-date-picker-available-height` or `--_ghost-time-picker-available-height`
+  from a theme recipe, rename it. Update both packages together.
+- b2cf376: A parent can clear `GhostRadioGroup` by setting its model to `undefined`. No radio is
+  checked then, the form submits nothing and GHOST001 is not reported. Before, the last
+  radio stayed checked. This is a visible change for an app that sets `undefined` and
+  relied on that.
+- 06154ce: `GhostLineChart` draws the labels of reference lines, bands and marked points over the
+  series, with an outline, so they stay readable where a series runs through them. The
+  lines and bands stay behind the series. The outline is `Canvas`, and the theme's surface
+  color with `recipes/line-chart.css`. If the chart is on another background, such as a
+  raised card or a dark page without `color-scheme`, set it in your CSS:
+  `.my-chart [data-ghost-line-chart] text[data-reference-index] { stroke: … }`, where
+  `.my-chart` is an element around the chart, and set it back to `Canvas` in forced colors.
+  If you copied the styles of an example, copy its two new rules for
+  `text[data-reference-index]`. In the drawing, these labels now come after the series.
+- 9c888d6: Columns of a `GhostDataGrid` can be resized and pinned, with the same props as in the data table:
+  `columnWidths` and `pinnedColumns`. Put a `GhostDataTableColumnResizer` in a column's
+  `headerCell` for the handle. The active cell is never under a pinned one. An open
+  draft stays when your code changes the width, pin or place of its column. Pressing the
+  handle discards it, like any press on a header control. The data grid recipe styles
+  pinned cells. Nothing changes in a grid without the two props.
+
+  A disabled `GhostDataTableColumnResizer` is no Tab stop now, also when it is given a `tabindex`.
+
+- fef54cb: `GhostScheduler` shows holidays, conferences and other events that have dates and no
+  times. Pass them as `allDayEvents`, each with a `start` and an `end` date that are both
+  included. In day columns they are banners over their days, on the timeline a list above
+  the hours, and in the agenda the first items of each date. They are for reading: no
+  drag, selection or overlap. The new `allDayEvent` slot replaces the title and may hold
+  your own link or button.
+
+  Your CSS meets two new parts, `all-day-list` and `all-day-event`, and a banner has its
+  width in days in `--ghost-scheduler-column-span`. Without the prop nothing changes.
+
+- fef54cb: `GhostScheduler` has a new view, `view="days"`: one column for each day that `range`
+  touches, with the headings above them. A day, a work week and a week are ranges that your
+  app chooses. All columns share one clock, so 9:00 AM is at one height in each, and a
+  column hatches the hour that its day skips or does not repeat. An event can be dragged to
+  another day at the same time, `ArrowLeft` and `ArrowRight` go from column to column, and
+  an event past midnight stays one event. The scheduler recipe styles all of it.
+
+  `SchedulerView` has one more member. A `switch` that must cover every view no longer
+  compiles until you add `'days'`.
+
+  New names: `eventAttrs` can no longer set `data-today`. With day columns your CSS meets
+  the parts `head`, `column-heading`, `missing-time` and `continuation` and the custom
+  properties `--ghost-scheduler-column` and `--ghost-scheduler-columns`. The recipe reads
+  `--ghost-scheduler-column-min-size`, 8rem without it.
+
+- fef54cb: `GhostScheduler` shows rooms, people or machines side by side. Pass `resources` and
+  `eventResource`, and the timeline has one column for each, with its title above it. Events
+  of different resources no longer count as overlapping, and day columns and the agenda name
+  the resource as text. Shaded and selected intervals can belong to one resource with
+  `resourceId`, and `startCreate` gets the column that a span was drawn in.
+
+  With `reassignable`, a drag sideways or the new Resource field in the editor moves an
+  event to another resource. The request then has `resource: { original, proposed }`: save
+  `resource.proposed` with the times, or the event goes back to its old one. It is off
+  unless you set it, and without `resources` nothing changes.
+
+  Your CSS meets one new part, `resource`, and the editor's new field has
+  `data-scheduler-part="resource-field"`.
+
+- 4210564: People can select a rectangle of cells in a `GhostDataGrid` and copy, cut and paste it, also
+  to and from a spreadsheet. Import `useGhostDataGridRanges` and pass its result to the new `ranges`
+  prop. A paste is one request with all its edits, so your app can save it as a whole and undo it in one
+  step. If one cell can't be changed, nothing is, and `onReject` gets the sentence that says why. The
+  data grid recipe styles selected cells, and `dataGridRanges` in `GhostConfigProvider` replaces the texts.
+
+  Nothing changes in a grid without `ranges`: its keys, pointer behavior and events stay as they are. One fix
+  applies to every grid: a cell with an empty text no longer causes a hydration warning.
+
+- 1aafb89: `GhostDiff` can show changes that a server already computed. Pass `hunks`, with
+  the first line number of each part, instead of `before` and `after`, and
+  `afterLineCount` for a marker after the last one. New types:
+  `GhostDiffHunksProps`, `GhostDiffSourceHunk` and `GhostDiffSourceLine`. The type
+  of the component's props now asks for either both texts or `hunks`;
+  `GhostDiffProps` has not changed.
+- 433fe63: `GhostNavigationShellPanel` takes `closeAs`, so the drawer's close button can be your own button component. The themed shell then only places it.
+- 76b20e9: Headers of a `GhostDataGrid` can hold controls, such as a sort button and a filter. Render
+  them in the new `headerCell` of a column, and set `sort` for `aria-sort`. `ArrowUp`
+  in the first row then reaches the headers, `Enter` moves focus to their controls, and the
+  grid stays one Tab stop. `useGhostDataGrid` has `getHeaderCellProps` and
+  `getHeaderControlTabindex` for custom markup. The data grid recipe shows a focus ring on headers.
+  Nothing changes in a grid without `headerCell`.
+- e31b579: `GhostSplitter` takes `unsplit`. While it is set, both panels are ordinary blocks in the page, one below the other and as high as their content, without a handle. Set it on a phone, where two panels don't fit. What was typed stays, a focused field stays in view, and `size` and `collapsed` are kept for the wide layout. Style it with `data-unsplit`.
+- 433fe63: `GhostStepper` and `useGhostStepper` take `null` as `modelValue`. With `navigation="none"` no step is then current, without a warning, for a job that has not started or is done.
+- a0f78c2: Combine Edge Light, Tilt, Magnetic and Spotlight with one of Holographic,
+  X-Ray or Deep Space on GhostInteractiveSurface. Supply custom artwork through
+  the reveal, background and foreground slots. The default stays Spotlight.
+  If you import recipes one by one, add `@ghostvue/themes/recipes/interactive-surface.css`
+  for every effect except Spotlight.
+  When sharing a typed effects array with GhostCard, narrow it to `'spotlight'[]`.
+- 6e8dad8: Add `blur()` to the template ref of `GhostTagsInput`, next to `focus()`. An unfinished entry stays in the field and is not added.
+- 47368ec: A `GhostDataGrid` can show a total row. Give a column a `footerCell`, as in the data table: a function that gets
+  every row and returns what to show. The total follows each edit that your app accepts. `ArrowDown` in the last row reaches it, it can be copied
+  but not edited, and with a `rowWindow` it stays at the bottom while the rows scroll. For custom markup, `useGhostDataGrid` has
+  `getFooterCellProps`. The new type is `DataGridFooterCellContext`. The data grid recipe styles the row.
+
+  Nothing changes in a grid without a `footerCell`, except for one fix: `Page Down` and `Page Up` no longer
+  skip rows that lie under a sticky header.
+
+- 4435ae5: **Data tables can have a total row.** Give a column a `footerCell`, and `GhostDataTablePreset` and `GhostDataTableTable` add a row below the others. It receives every row that matches the filters, on all pages. In a virtualized table the row stays in view, and controls with keyboard focus never stop below it. Tables without a `footerCell` do not change.
+
+  **When you upgrade:** cells of a `GhostTableFoot` that you wrote yourself inside a themed `GhostDataTable` now have the padding and background of the table's other cells. Remove your own styles for that if you added any.
+
+- 433fe63: The room the tree select popup has is now public as `--ghost-tree-select-available-height`. The private `--_ghost-tree-select-available-height` is gone: rename it if you copied it from the themed recipe.
+- ada1062: Narrow the `v-model` type of `GhostTreeSelect` to `string` when it has a string `default-value`, as on `GhostSelect`, so it binds to a `ref<string>` under `strictTemplates`. The new type `GhostTreeSelectModelValue` names the payload. Only types change.
+- 2eeff54: `GhostBoard` can show lanes, such as one for each team. Pass `lanes` and `cardLane`,
+  and every lane shows every column. **Move to…** starts with a Lane field, and a card can
+  be dragged to another lane. Each request then has `fromLaneId` and `toLaneId`, and your
+  app must save `toLaneId`. The `laneHeading` slot replaces a lane's heading. Nothing
+  changes without `lanes`. If you translate all messages, add `laneField`, `chooseLane` and
+  `laneLeft`. The board recipe lays out the lanes and keeps their columns in line, also
+  with a long lane name, and `@ghostvue/core/board` checks moves between them on a server
+  (`boardCards` is new).
+- c6ba45d: X-Ray and the GhostVue group in Vue DevTools show an optional styling hook that nobody set, such as `--ghost-button-background`, as "not set". Only a token that a rule reads without a fallback is "missing". Each token of `describe()` has a new `hasFallback` that tells them apart.
+- d81d5a8: **Data table columns can be resized and pinned.** `GhostDataTableTable` and `GhostDataTablePreset` take `columnWidths` and `pinnedColumns`, and the new `GhostDataTableColumnResizer` is a handle for the column header that works with a mouse, touch and the keyboard. Resizing one column leaves the others as they are, pinned columns never cover the control that has keyboard focus, and pins switch off on screens too narrow for them.
+
+  `useGhostDataTableColumnLayout` stores both, with `setColumnWidths` and `setColumnPinned`. Layouts saved before still load.
+
+  **A column header can hold a control of your own**, such as a filter button. List the columns in `headerControls` and render the control in `#headerControl`. It sits beside the sort button and never sorts.
+
+  **When you upgrade:** if `onLayoutChange` builds a new `{ order, hidden }` object, copy `widths` and `pinned` too, or they get lost. Storing the object you receive needs no change.
+
+### Patch Changes
+
+- 0e5a88d: Six more charts have an opt-in theme recipe, so you no longer need to copy the CSS of an
+  example: `recipes/combo-chart.css`, `recipes/scatter-chart.css`,
+  `recipes/bullet-chart.css`, `recipes/pie-chart.css`, `recipes/heatmap.css` and
+  `recipes/sparkline.css`.
+
+  ```ts
+  import '@ghostvue/themes/default.css'
+  import '@ghostvue/themes/recipes/combo-chart.css'
+  ```
+
+  Set a size with a custom property, such as `--ghost-combo-chart-plot-height` or
+  `--ghost-pie-chart-size`, on the chart or on anything around it. `default.css` does not
+  load these files, so an app that keeps its own CSS sees no change.
+
+  With the line and bar chart recipes, the 9th to 12th series now get a color too. The
+  manifests of `@ghostvue/vue` list the new properties and the `data-ghost-*` attributes that
+  the recipes start at.
+
+- 4f7b027: `GhostDiff`: lines copied in Firefox and Safari no longer run together, and Firefox
+  no longer leaves out the end of the last line when the drag ends beside it. The
+  `code` element of a line is now a block and ends with a `<br>`.
+- c1b0041: Keep the focused item of a long menu or list fully in view when a key is pressed just before the opening animation ends. The item could stay cut off by up to two pixels.
+- 6dc5209: Fix a tree select that could open without its chosen item in view. Branches that are already open no longer grow while the list opens, so the list scrolls to the right place. A branch that the user opens still grows.
+- c1b0041: `GhostScrollArea` keeps a return to the bottom, from `v-model:stuck` or `scrollToBottom()`, that comes while the browser still animates a key or wheel scroll upwards. The rest of that scroll no longer moves the view away again. New input on the area still releases it at once.
+- b53ae5d: `GhostDataGrid` no longer renders the content of every cell again at each arrow key, so a `cell` or `toDraftText` hook with
+  slow content no longer slows the keys down. New data, new columns and reactive state that a hook reads still update the
+  cells. A hook that reads a plain variable no longer picks up its change at the next key: make the variable a `ref`.
+- b5ed275: A tracking `GhostInteractiveSurface`, or any element using
+  `useGhostInteractiveSurface`, now re-measures when it resizes or the window
+  resizes under a still pointer, the same way it already did on scroll. Before,
+  the glow stayed where the pointer had been in the old box
+  until the next pointer move.
+- Updated dependencies [4a693cd]
+- Updated dependencies [dcf7bda]
+- Updated dependencies [4435ae5]
+- Updated dependencies [b28dd84]
+- Updated dependencies [fef54cb]
+- Updated dependencies [2eeff54]
+  - @ghostvue/core@0.10.0
+
 ## 0.9.0
 
 ### Minor Changes
