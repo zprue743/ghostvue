@@ -1117,6 +1117,23 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     }
   })
 
+  test('dark: the outline of a reference label is the theme surface', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // Not Canvas, which is another dark color. In light mode both are white.
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/limit-line',
+      'dark',
+    )
+    await expect(preview.locator('[data-part="reference-label"]')).toHaveCSS(
+      'stroke',
+      'rgb(13, 18, 25)',
+    )
+  })
+
   test('forced colors: the reference line keeps its label, its dash and the forced text color', async ({
     page,
     playgroundUrl,
