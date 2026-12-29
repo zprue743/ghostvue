@@ -226,6 +226,69 @@ test('shows the tokens that are in use @cross-browser', async ({ page }) => {
   ).toContainText('missing')
 })
 
+test('tells an unset optional token from a missing one @cross-browser', async ({
+  page,
+}) => {
+  await start(page)
+  const { tokens } = await describePart(page, 'hooks')
+  const hasScope = await page.evaluate(() => 'CSSScopeRule' in window)
+  const shown = tokens
+    .filter(({ name }) => name.startsWith('--ghost-hook-'))
+    .map(({ name, value, hasFallback, rule }) =>
+      [
+        name.replace('--ghost-hook-', ''),
+        value ?? 'none',
+        hasFallback ? 'fallback' : 'gap',
+        ...(rule.match(/::\w+/g) ?? []),
+      ].join(' '),
+    )
+  expect(shown.sort()).toEqual([
+    // The pseudo-element has its own value, and counts apart.
+    'before 2px gap ::before',
+    'before none fallback',
+    'comment none fallback',
+    // Nothing tells whether the condition of a container rule holds.
+    'container none gap',
+    'container none gap',
+    'empty none fallback',
+    'inner none gap',
+    // One rule is for the element and for a pseudo-element.
+    'list none gap',
+    'list none gap ::after',
+    // A single use without a fallback counts for both rules.
+    'mixed none gap',
+    'mixed none gap',
+    // A nested rule never styles a pseudo-element of the rule around it.
+    'nested none gap',
+    'nested none gap ::before',
+    // The gap is in `::before`, which the other rule is not for.
+    'other none fallback ::after',
+    'other none gap ::before ::after',
+    'outer none fallback',
+    'pseudos none gap ::before',
+    'pseudos none gap ::before ::after',
+    ...(hasScope
+      ? ['scope none gap', 'scope none gap ::before']
+      : ['scope none fallback']),
+    'set 2px fallback',
+    'set-nowhere none gap ::before',
+  ])
+
+  // Nothing is wrong with a button in its default look.
+  const button = await describePart(page, 'save')
+  const unset = button.tokens.filter(({ value }) => value === undefined)
+  expect(unset.map(({ name }) => name)).toContain('--ghost-button-background')
+  expect(unset.filter(({ hasFallback }) => !hasFallback)).toEqual([])
+
+  await page.keyboard.press('Alt+Shift+G')
+  await page.getByTestId('hooks').hover()
+  const item = (name: string) =>
+    panel(page).locator('li', { hasText: `--ghost-hook-${name}:` })
+  await expect(item('outer')).toContainText('not set')
+  await expect(item('inner')).toContainText('missing')
+  await expect(item('set')).toContainText('2px')
+})
+
 test('follows a part that scrolls in a shadow root @cross-browser', async ({
   page,
 }) => {

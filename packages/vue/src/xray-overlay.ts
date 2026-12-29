@@ -1,4 +1,4 @@
-import { describePart } from './xray-describe'
+import { describePart, tokenText } from './xray-describe'
 import type { GhostXrayPart } from './xray-describe'
 import type { GhostDiagnostic } from './ghost-diagnostic'
 import { xrayBridge } from './xray-bridge'
@@ -71,6 +71,7 @@ const STYLES = `
   code { font-family: ui-monospace, monospace; }
   small { display: block; color: #a1a1aa; font-size: 11px; }
   strong { color: #fca5a5; }
+  em { color: #a1a1aa; }
   a { color: #93c5fd; }
   .swatch { display: inline-block; width: 10px; height: 10px;
     margin-inline-end: 4px; border: 1px solid #a1a1aa; vertical-align: -1px; }
@@ -346,10 +347,12 @@ function partDetails({
     ...list('Accessibility', attributeItems(aria)),
     ...list(
       'Tokens',
-      tokens.map(({ name, value, rule }) => {
+      tokens.map((token) => {
+        const { name, value, rule, hasFallback } = token
         const shown = element('code', {}, `${name}: `)
         if (value === undefined) {
-          shown.append(element('strong', {}, 'missing'))
+          const tag = hasFallback ? 'em' : 'strong'
+          shown.append(element(tag, {}, tokenText(token)))
         } else {
           if (CSS.supports('color', value)) {
             const swatch = element('span', { class: 'swatch' })

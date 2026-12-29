@@ -197,7 +197,58 @@
     },
     "requiredAriaAttributes": [
       "aria-labelledby"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-drawer-keyboard.spec.ts",
+              "title": "GhostDrawer keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-drawer-keyboard.spec.ts",
+              "title": "GhostDrawer keyboard › wraps Tab and Shift+Tab and lets a nested dialog own Escape before the drawer @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-drawer-keyboard.spec.ts",
+              "title": "GhostDrawer keyboard › wraps Tab and Shift+Tab and lets a nested dialog own Escape before the drawer @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/family-part-keyboard.spec.ts",
+              "title": "Family part keyboard › Tab and Shift+Tab leave a non-modal drawer and keep it open",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-drawer-keyboard.spec.ts",
+              "title": "GhostDrawer keyboard › wraps Tab and Shift+Tab and lets a nested dialog own Escape before the drawer @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/family-part-keyboard.spec.ts",
+              "title": "Family part keyboard › Tab and Shift+Tab leave a non-modal drawer and keep it open",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

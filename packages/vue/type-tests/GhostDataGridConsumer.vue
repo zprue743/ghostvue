@@ -72,4 +72,25 @@ markUsed(jump)
 
   <!-- @vue-expect-error getRowId is required: there is no index fallback. -->
   <GhostDataGrid aria-label="Sprint tasks" :data="tasks" :columns="columns" />
+
+  <GhostDataGrid
+    aria-label="Sprint tasks"
+    :data="tasks"
+    :columns="columns"
+    :get-row-id="(task) => task.id"
+    :column-widths="{ task: 200 }"
+    :pinned-columns="{ task: 'start', estimate: 'end' }"
+  />
+
+  <GhostDataGrid
+    aria-label="Sprint tasks"
+    :data="tasks"
+    :columns="columns"
+    :get-row-id="(task) => task.id"
+    :column-widths="undefined"
+    :pinned-columns="{
+      // @ts-expect-error pins are logical: start or end, not left.
+      task: 'left',
+    }"
+  />
 </template>

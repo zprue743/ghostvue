@@ -189,7 +189,29 @@
     "keyboard": {
       "Enter": "Handled by the owning treeitem; the trigger itself is never focused."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-tree.spec.ts",
+              "title": "GhostTree @component:GhostTree › tree/basic: one Tab stop, every documented key, and Axe in both states",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

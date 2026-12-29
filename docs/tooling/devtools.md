@@ -57,7 +57,7 @@ Select a component in the tree. The group has one entry for each part, named lik
 | `count`            | How often the component renders this part, when more than once. The first is shown.   |
 | `states`           | The `data-*` attributes, to use in a selector such as `[data-state='open']`           |
 | `aria`             | `role` and the `aria-*` attributes                                                    |
-| `tokens`           | Each `--ghost-*` token that a style rule uses, with its value                         |
+| `tokens`           | Each `--ghost-*` token that a style rule uses, with its value, "not set" or "missing" |
 | `rules`            | The selectors of the rules that use a token                                           |
 | `unreadableSheets` | How many stylesheets from another origin the browser keeps closed, when there are any |
 
@@ -68,7 +68,8 @@ component raised. All values are read-only.
 
 - **No group** means that the component renders no part itself. `GhostDialog`, for
   example, only holds state: select `GhostDialogContent`.
-- **A token that is `undefined`** is set by nothing. The guide to X-Ray lists the
-  [usual causes](./x-ray.md#rules).
+- **A token that is "missing"** is set by nothing, and a rule needs it. The guide to X-Ray
+  lists the [usual causes](./x-ray.md#rules). **"not set"** is no error: it is an optional
+  setting, and the rules have a fallback for it.
 - **Each call is for one application.** Call it once for each application on the
   page that you want to inspect.

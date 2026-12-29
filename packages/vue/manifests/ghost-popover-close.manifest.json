@@ -102,7 +102,36 @@
       "Enter": "Closes the popover when enabled.",
       "Space": "Closes the popover when enabled."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-popover-keyboard.spec.ts",
+              "title": "GhostPopover keyboard › toggles from Enter and Space, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-popover-keyboard.spec.ts",
+              "title": "GhostPopover keyboard › toggles from Enter and Space, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

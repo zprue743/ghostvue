@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: '@zprue743 approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. zprue743 approved the 0.9.0 size amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
+  evidence: '@zprue743 approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. zprue743 approved the 0.9.0 size amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only. The 0.10.0 blur method amendment is accepted under the instruction zprue743 gave on 2026-12-28 to go ahead with 0.10.0 work without waiting for approvals; zprue743 has not read its text. It was reviewed by an independent agent and is recorded in PR #1369: https://github.com/zprue743/ghostvue/pull/1369. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-tags-input.manifest.json
   - packages/themes/manifests/ghost-tags-input.manifest.json
@@ -54,6 +54,9 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-26 for `0.9.0`, implemented):** a themed `size`, and a field
 > as tall as the inputs beside it. See
 > [Size and height](#tags-input-0-9-0-amendment).
+
+> **Amendment (accepted 2026-12-28 for `0.10.0`, not implemented yet):** a `blur()`
+> method. See [Blur method](#tags-input-blur).
 
 ## Purpose and user problems
 
@@ -582,3 +585,36 @@ The cost is about 0.15 kB, script and CSS, gzipped (estimate).
 | With a fine pointer, at each size and density, the field is as tall as a `GhostInput` of that size, empty and with one tag, within 0.5px | The field grows when the first tag is added | The size parity browser fixture that Select uses, with two rows added |
 | Remove buttons keep their minimum size and do not overlap                                                                                | An `sm` tag has a 16px target               | Browser test of the bounding boxes, fine and coarse pointer           |
 | Long tags wrap inside the field at 320px                                                                                                 | A fixed height cuts them off                | The existing overflow test, at each size                              |
+
+## Blur method (accepted) {#tags-input-blur}
+
+> [!NOTE]
+> **Accepted for `0.10.0`** under the instruction @zprue743 gave on 2026-12-28 to go ahead
+> with `0.10.0` work without waiting for approvals. The maintainer has not read this text;
+> an independent agent reviewed it. Recorded in
+> [PR #1369](https://github.com/zprue743/ghostvue/pull/1369). Design approval only. Not implemented yet.
+
+**Problem.** The template ref has `focus()` but no `blur()`, unlike `GhostInput`,
+`GhostTextarea` and `GhostNumberInput`.
+
+**Contract.** `GhostTagsInputExposed` gains `blur(): void`, headless and themed.
+
+- It takes focus away from the text input, as the native method does. It does nothing
+  before mount, after unmount, or while something else has focus, such as a remove button.
+- It follows the existing rule for leaving the field: the draft stays, nothing is
+  committed, and no update is sent or announced. To catch an unfinished entry, read
+  `element.value` in the submit handler and show an error, as
+  [Not added](#tags-input-not-added) describes.
+
+**Keyboard and screen reader.** Nothing changes for people who use the field. An app that
+calls `blur()` leaves keyboard users without a focused element, so the guide says to move
+focus to the next control instead when there is one.
+
+**Tests.** Vue tests, headless and themed: `blur()` moves focus away, keeps the draft and
+emits no update; it leaves a focused remove button alone.
+
+**Size.** The current limits stay.
+
+**Compatibility.** Additive. Minor Changesets for both packages. The type is what the
+component returns, so only code that builds a `GhostTagsInputExposed` itself, such as a
+test double, has to add the method.

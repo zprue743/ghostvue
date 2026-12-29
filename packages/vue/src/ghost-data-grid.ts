@@ -228,6 +228,20 @@ export interface GhostDataGridProps<TData> {
    * @default false
    */
   editOnType?: boolean
+  /**
+   * Width in CSS pixels by column id, padding and border included. From the
+   * first entry on, the grid has a fixed layout, is as wide as its columns
+   * together, and gives a column without an entry 160 pixels. The grid never
+   * changes this record.
+   */
+  columnWidths?: Readonly<Record<string, number>> | undefined
+  /**
+   * The edge at which a column stays in view, by column id. It does not
+   * reorder columns, and it has the same effect on widths as `columnWidths`.
+   * While pinned columns would cover more than half of the element that
+   * scrolls, none is pinned.
+   */
+  pinnedColumns?: Readonly<Record<string, 'start' | 'end'>> | undefined
 }
 
 /** Events emitted by {@link GhostDataGrid}. */

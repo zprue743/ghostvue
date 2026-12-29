@@ -153,7 +153,34 @@
     "keyboard": {
       "Escape": "Dismisses the tooltip via the root when it is the topmost open overlay layer (escape-only; never an outside-click layer)."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-tooltip-keyboard.spec.ts",
+              "title": "GhostTooltip keyboard › opens on keyboard focus and Escape hides it without moving focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-tooltip-keyboard.spec.ts",
+              "title": "GhostTooltip keyboard › Escape closes a tooltip above a popover before the popover @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

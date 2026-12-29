@@ -52,8 +52,7 @@ for the [Scheduler](./components/scheduler.md) and exact brand colors in
 `defineTheme`, and fixed values, focus, and shortcuts across form controls,
 menus, and overlays.
 
-0.9.0 worked through the
-[product audit](https://github.com/zprue743/ghostvue/issues/1061). It fixed
+0.9.0 worked through a product audit. It fixed
 lost or changed values and focus in forms, lists, tables, and overlays, and text
 input in Japanese, Chinese, and Korean. It added more than 30 components, almost
 all experimental: form fields such as the

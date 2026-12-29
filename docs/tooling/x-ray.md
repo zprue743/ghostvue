@@ -96,10 +96,13 @@ startGhostXray({ shortcut: ['mod', 'shift', 'x'] })
 
 ## Good to know {#rules}
 
-- **"missing" next to a token** means that nothing sets it for this part. The
-  usual causes are a typing error, a theme stylesheet that is not loaded, or a part outside
-  of the themed area. It is no error for an optional setting such as
-  `--ghost-button-background`: the rule has a fallback until you set it.
+- **"missing" next to a token** means that nothing sets it for this part, and that a
+  rule reads it without a fallback. The usual causes are a typing error, a theme
+  stylesheet that is not loaded, or a part outside of the themed area.
+- **"not set" next to a token** is no error. It is an optional setting such as
+  `--ghost-button-background`: every rule that reads it has a fallback, which
+  applies until you set the token. In `describe()`, such a token has no `value`, and
+  `hasFallback` is `true`.
 - **A rule that starts with `@container`** is listed with its condition, because a browser
   does not say whether the condition holds.
 - **A warning under "Other warnings"** can still come from the part you look at. X-Ray

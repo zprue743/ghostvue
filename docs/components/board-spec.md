@@ -2085,7 +2085,7 @@ adds no `implementationGates` entry to `.github/release-scope.json`.
 > The text above has changed with the build of each addition. This is design approval
 > only and not merge approval of any implementation.
 
-A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
+A product audit compared the
 board with full issue trackers. This section answers each gap. Columns, cards and
 their order stay with the application, so much of the list already works and needs
 an example rather than an API.

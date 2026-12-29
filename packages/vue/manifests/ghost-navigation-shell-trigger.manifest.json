@@ -124,7 +124,46 @@
       "aria-expanded",
       "aria-controls",
       "aria-haspopup"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape, Close and a link, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, wraps Tab and Shift+Tab, and closes from Escape in the themed example",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape, Close and a link, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, wraps Tab and Shift+Tab, and closes from Escape in the themed example",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

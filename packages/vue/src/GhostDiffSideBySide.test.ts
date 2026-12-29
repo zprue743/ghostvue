@@ -332,6 +332,91 @@ describe('GhostDiffSideBySide', () => {
     expect(wrapper.get('[data-part="summary"]').text()).toBe('No changed lines')
   })
 
+  it('shows unchanged text in both layouts, and keeps its table and content below a line', async () => {
+    const layout = stubLayout(1200)
+    const wrapper = mountSides(
+      { before: 'a\n\nb', after: 'a\n\nc', contextLines: Infinity },
+      {
+        attachTo: document.body,
+        slots: {
+          belowLine: (({ line }) =>
+            line.afterLine === 1 ? h('p', 'note') : []) satisfies BelowLine,
+        },
+      },
+    )
+    const table = wrapper.get('table').element
+    const note = wrapper.get('p').element
+    await wrapper.setProps({ after: 'a\n\nb' })
+    expect(wrapper.get('table').element).toBe(table)
+    expect(wrapper.get('p').element).toBe(note)
+    expect(wrapper.get('[data-part="summary"]').text()).toBe('No changed lines')
+
+    const numbers = (side: string) =>
+      wrapper.findAll(`[data-part="${side}-line"]`).map((cell) => cell.text())
+    const texts = () =>
+      wrapper
+        .findAll('[data-part="text"]')
+        .map((text) => text.element.textContent)
+    const expectUnmarked = () => {
+      expect(numbers('before')).toEqual(['1', '2', '3'])
+      expect(numbers('after')).toEqual(['1', '2', '3'])
+      expect(wrapper.get('tbody').text()).not.toMatch(/[+-]|Added|Removed/)
+      expect(
+        wrapper.find('[data-part="line"] > [data-part="empty"]').exists(),
+      ).toBe(false)
+      expect(
+        wrapper.find('[data-change="added"], [data-change="removed"]').exists(),
+      ).toBe(false)
+    }
+    expect(texts()).toEqual(['a', 'a', '', '', 'b', 'b'])
+    expectUnmarked()
+    await layout.resize(400)
+    expect(layoutOf(wrapper)).toBe('one-column')
+    expect(texts()).toEqual(['a', '', 'b'])
+    expectUnmarked()
+
+    const oneColumn = wrapper.get('table').element
+    await wrapper.setProps({ after: 'a\n\nc' })
+    expect(wrapper.get('table').element).toBe(oneColumn)
+
+    await wrapper.setProps({ after: 'a\n\nb', contextLines: 3 })
+    expect(wrapper.find('table').exists()).toBe(false)
+    await wrapper.setProps({ before: '', after: '', contextLines: Infinity })
+    expect(wrapper.find('table').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it.each([1200, 400])(
+    'shows given hunks without a change at %i px',
+    async (width) => {
+      const { paint } = stubLayout(width)
+      const hunk = (texts: string[]) => ({
+        beforeStart: 40,
+        afterStart: 40,
+        lines: texts.map((text) => ({ change: 'unchanged', text })),
+      })
+      const wrapper = mountSides({
+        before: undefined,
+        after: undefined,
+        hunks: [hunk(['a', 'b', 'c'])],
+        afterLineCount: 100,
+      })
+      await paint()
+      const parts = wrapper.findAll('tbody > tr')
+      expect(parts.map((row) => row.attributes('data-part'))).toEqual([
+        'gap',
+        'line',
+        'line',
+        'line',
+        'gap',
+      ])
+      expect(parts.at(0)?.text()).toBe('39 unchanged lines')
+      expect(parts.at(-1)?.text()).toBe('58 unchanged lines')
+      await wrapper.setProps({ hunks: [hunk([])] })
+      expect(wrapper.find('table').exists()).toBe(false)
+    },
+  )
+
   it('takes messages, and ignores wrap', () => {
     const wrapper = mountSides(
       {

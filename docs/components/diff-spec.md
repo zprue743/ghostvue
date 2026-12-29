@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only. zprue743 approved the side by side and server changes amendments on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only.'
+  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only. zprue743 approved the side by side and server changes amendments on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only. The amendment for texts without a change was accepted on 2026-12-28 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #1364: https://github.com/zprue743/ghostvue/pull/1364. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-diff.manifest.json
   - packages/vue/manifests/ghost-diff-side-by-side.manifest.json
@@ -64,6 +64,9 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-27, implemented):** changes that a server already computed, in
 > place of two whole texts. See [Changes from a server](#diff-hunks-amendment).
 
+> **Amendment (approved 2026-12-28, implemented):** texts without a change, when all lines are asked
+> for. See [Texts without a change](#diff-unchanged-amendment).
+
 ## Purpose and user problems
 
 Apps that propose or review changes to files have to show what changed: a fix
@@ -95,7 +98,7 @@ Each of these can be added later without breaking this contract.
 - **Side-by-side layout in `GhostDiff`.** One column of lines works at every width.
   [`GhostDiffSideBySide`](#diff-side-by-side-amendment) is a component of its own.
 - **Expanding skipped lines in place.** The marker is text, not a button. An app
-  that wants to show every line of a file that has changes binds `contextLines`
+  that wants to show every line of a file binds `contextLines`
   to `Infinity` from its own control.
 - **Reading a patch.** The input is two texts or [computed hunks](#diff-hunks),
   not unified diff output.
@@ -130,14 +133,14 @@ From `@ghostvue/themes`:
 
 ### Props and configuration
 
-| Prop           | Type                         | Default     | Contract                                                                                                                                                                  |
-| -------------- | ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `before`       | `string`                     | required    | The old text. An empty string means there was no text, so every line of `after` is added (a new file).                                                                    |
-| `after`        | `string`                     | required    | The new text. An empty string means every line of `before` is removed (a deleted file).                                                                                   |
-| `title`        | `string \| undefined`        | `undefined` | Header title, usually a file name. Also part of the table's accessible name ([Semantics](#semantics-and-relationships)). Replaces the native `title` attribute.           |
-| `contextLines` | `number`                     | `3`         | Unchanged lines kept on each side of a change. A whole number of 0 or more, or `Infinity` to show every line. Any other value logs a development warning and `3` is used. |
-| `wrap`         | `boolean`                    | `false`     | `false` keeps each line on one row and scrolls sideways. `true` wraps long lines, which suits prose. Spaces and tabs are preserved in both.                               |
-| `messages`     | `Partial<GhostDiffMessages>` | `{}`        | Text overrides, merged over the defaults below. Read at render, so a reactive object updates the output.                                                                  |
+| Prop           | Type                         | Default     | Contract                                                                                                                                                                                             |
+| -------------- | ---------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `before`       | `string`                     | required    | The old text. An empty string means there was no text, so every line of `after` is added (a new file).                                                                                               |
+| `after`        | `string`                     | required    | The new text. An empty string means every line of `before` is removed (a deleted file).                                                                                                              |
+| `title`        | `string \| undefined`        | `undefined` | Header title, usually a file name. Also part of the table's accessible name ([Semantics](#semantics-and-relationships)). Replaces the native `title` attribute.                                      |
+| `contextLines` | `number`                     | `3`         | Unchanged lines kept on each side of a change. A whole number of 0 or more, or `Infinity` to show every line, also when nothing changed. Any other value logs a development warning and `3` is used. |
+| `wrap`         | `boolean`                    | `false`     | `false` keeps each line on one row and scrolls sideways. `true` wraps long lines, which suits prose. Spaces and tabs are preserved in both.                                                          |
+| `messages`     | `Partial<GhostDiffMessages>` | `{}`        | Text overrides, merged over the defaults below. Read at render, so a reactive object updates the output.                                                                                             |
 
 Other attributes and listeners fall through to the root element, and consumer
 `class` and `style` merge with the component's. The component owns `data-part`
@@ -218,8 +221,8 @@ lines, including one at the start or the end, is replaced by one marker row
 with `messages.skipped(count)`. A run of one line is also replaced, so the rule
 has no exception.
 
-When no line was added or removed there is no table. The header shows
-`messages.noChanges`, and the line-ending note renders when it applies.
+There is a table when at least one line is shown. When no line was added or removed, that is only so
+with `Infinity` or for the lines of [given hunks](#diff-unchanged). The header then shows `messages.noChanges`, and the line-ending note renders when it applies.
 
 ### v-model contracts
 
@@ -286,7 +289,8 @@ measured after mount.
 
 ### Loading, empty, disabled, read-only, and error states
 
-- **Both texts empty, or equal.** No table; the header says "No changed lines".
+- **Both texts empty, or equal.** The header says "No changed lines". There is no table, unless the texts
+  have lines and `contextLines` is `Infinity` ([amendment](#diff-unchanged-amendment)).
 - **New or deleted file.** Every line is added or removed, and there are no
   markers.
 - **Loading.** The app renders its own placeholder until it has both texts.
@@ -506,8 +510,7 @@ controls of its own, so there are no touch targets to size.
   random pairs; two 10,000-line texts with nothing in common finish.
 - **Vue component.** Line numbers, signs, and hidden texts per change; context
   of 0, 3, and `Infinity`; markers at the start, middle, and end, and for one
-  line; the development warning and fallback for an invalid `contextLines`; no
-  table when nothing changed; the line-ending note with and without other
+  line; the development warning and fallback for an invalid `contextLines`; no table when no line is shown; the line-ending note with and without other
   changes; every slot, with the `line` slot's props; messages, including
   reactive updates; the exposed counts after an update; `class`, `style`, and
   attribute fallthrough; markup in a text renders as text.
@@ -782,8 +785,7 @@ as `before` and `after` do.
   on the old and one on the new text, and showing more context does not move
   either.
 - A thread on a line that `contextLines` hides is not shown. The example sets
-  `contextLines` to `Infinity` while the file has threads. A diff without
-  changed lines has no table, so it shows no threads.
+  `contextLines` to `Infinity` while the file has threads. A diff that shows no line has no table, so it shows no threads.
 - A new thread starts from a "Comment" button in the row below each change and
   belongs to the change's last line. When it is dismissed, focus returns to that
   button. Threads on other lines, such as the old side of a replacement, come
@@ -1117,3 +1119,78 @@ computed diff. Its reasons against patch text stay.
 1. `hunks` is a prop of the existing component and not a component of its own.
 2. Without `afterLineCount`, nothing is shown after the last hunk.
 3. Wrong input is shown as well as possible, with a development warning.
+
+## Texts without a change amendment (approved) {#diff-unchanged-amendment}
+
+> [!IMPORTANT]
+> **Approved for `0.10.0`**, implemented in [PR #1375](https://github.com/zprue743/ghostvue/pull/1375), as written in [PR #1364](https://github.com/zprue743/ghostvue/pull/1364). @zprue743 approved the
+> direction for two texts on 2026-12-27: show the lines, unmarked, when `contextLines` is `Infinity`. The wording and the
+> rows about `hunks` were added after that. They were accepted after an independent review, under the instruction
+> @zprue743 gave on 2026-12-28 to go ahead with `0.10.0` work without waiting for approvals. Design approval only.
+
+### Problem
+
+A review tool shows a whole document with `:context-lines="Infinity"`. Before the first suggestion,
+and after the last one is refused, both texts are equal. The document then disappears and only "No
+changed lines" is left, although the prop says that `Infinity` shows every line.
+
+### Contract {#diff-unchanged}
+
+**There is a table when at least one line is shown.** This replaces the sentence "When no line was added or
+removed there is no table" in [Context and skipped lines](#context). It applies to `GhostDiff`, in both
+values of `wrap`, and to `GhostDiffSideBySide`, in both of its layouts.
+
+| Input without an added or removed line                 | Shown                                                             |
+| ------------------------------------------------------ | ----------------------------------------------------------------- |
+| Equal texts, `contextLines` is `Infinity`              | Every line, unmarked                                              |
+| Equal texts, any other `contextLines`, also a high one | No table, as before. A finite number counts lines around a change |
+| Two empty texts                                        | No table, as before                                               |
+| `hunks` with unchanged lines                           | The given lines, unmarked, with the usual markers                 |
+| `hunks` that is empty, or whose hunks have no lines    | No table, as before, also with `afterLineCount`                   |
+
+- **`hunks`.** `contextLines` still has no effect there. "Every line that is given is shown" already was
+  the [rule](#diff-hunks), but a server that sent only unchanged lines got no table. A server that wants
+  none sends an empty array. Diff tools and libraries return no hunk for equal texts, whatever context they are
+  asked for. To keep a whole document on the page, the server therefore sends one hunk itself: both starts are 1, and
+  `lines` holds every line as `unchanged`.
+- **Line endings.** Texts that differ only in their line endings have no changed line either, so they follow the
+  table above. The [note](#comparison) stays above the lines.
+- **Header and counts.** The header still says `messages.noChanges`, and `added` and `removed` are 0.
+- **Lines.** They are ordinary unchanged lines: both numbers, no sign, `data-change="unchanged"`. Side
+  by side, each is on both sides.
+- **Slots.** `line` and `belowLine` are called as for any unchanged line, and `hunk` is `undefined`. A thread
+  therefore shows whenever its stored side and line number match a shown line. When a text changes, numbers can move and a
+  removed line can turn into an unchanged one, so the app moves its threads, as after any other change of the texts.
+- **Accessibility.** The table has its usual name, "Changes in auth.ts", and the header says that there are none. The
+  viewport follows the same tab-stop rule as with changes. Nothing is announced.
+- **Changing texts.** When the last change goes away with `Infinity`, the table and its scroll position
+  stay, as they do when one of several changes goes away.
+
+No prop, slot, message or hook is added.
+
+### Not included {#diff-unchanged-not-included}
+
+- **Showing equal texts with a finite number**, such as the first lines of the file. A list of changed
+  files would fill with files that did not change.
+- **A prop of its own.** `Infinity` already means every line.
+
+### Evidence {#diff-unchanged-evidence}
+
+| Must hold                                                                                                                                                              | Would break it                                        | Evidence                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------- |
+| Every row of the table above, in both components and both layouts; one hunk with a whole text; an unchanged hunk at lines 40 to 42 of 100, with a marker on both sides | Side by side keeps the old rule                       | Vue tests                          |
+| Shown lines have no sign, no hidden "Added" or "Removed", and both numbers                                                                                             | A line of an equal text looks changed                 | Vue tests                          |
+| Going from one change to none and back with `Infinity` keeps the table element                                                                                         | The reader is thrown back to the top                  | Vue test, both components          |
+| `belowLine` content on an unchanged line whose numbers do not change stays when the last change goes away                                                              | A comment disappears with the last refused suggestion | Vue test, both components          |
+| Server HTML and the first client render match                                                                                                                          | A hydration warning                                   | SSR and hydration, both components |
+| A long unchanged line scrolls by keyboard in a named region, and axe is clean                                                                                          | Text out of reach without a mouse                     | Browser, on a diff without changes |
+| The prop's description and the guide say the same                                                                                                                      | "a file that has changes" stays in the guide          | Read in review                     |
+
+### Compatibility {#diff-unchanged-compatibility}
+
+Minor for both packages, with a note in the Changeset. An app that always passes `Infinity` now shows the
+text of a file without changes, and so does one whose server sends hunks without a change. To keep only the header, pass a finite `contextLines` with two texts, or an empty `hunks` array. No size limit is raised.
+
+With this amendment, the following also changed: "Both texts empty, or equal" under [states](#loading-empty-disabled-read-only-and-error-states),
+the sentence "A diff without changed lines has no table, so it shows no threads" under [Rows below a line](#diff-below-line), which then applies only when no line is shown, and the [non-goal](#non-goals) that says
+"every line of a file that has changes".

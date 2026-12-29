@@ -24,6 +24,15 @@ the open panel while the background is inert. `Escape` dismisses the drawer
 and returns focus to **Inspect order**. In a low window only the order details
 scroll, so the title and the buttons stay in view.
 
+`GhostDrawerClose` from `@ghostvue/themes` has no look of its own: without `as` it is
+the browser's plain button. For a themed button, render it as `GhostButton`:
+
+```vue
+<GhostDrawerClose :as="GhostButton" variant="soft" tone="neutral">
+  Close
+</GhostDrawerClose>
+```
+
 ## Sides and writing direction
 
 <GhostExample id="drawer/sides" />
