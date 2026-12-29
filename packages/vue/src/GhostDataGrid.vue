@@ -79,7 +79,8 @@ const gridAttrs = computed(() => {
     class: 'ghost-table',
     'data-ghost-table': '',
     ...grid.getGridProps(),
-    style: sizing.value?.tableStyle,
+    // An undefined style would become an empty `style` attribute.
+    ...(sizing.value && { style: sizing.value.tableStyle }),
   })
   if (!grid.hasDataCell.value) {
     // The focused empty grid describes itself with its empty state.

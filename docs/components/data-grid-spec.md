@@ -2632,9 +2632,10 @@ limit from 7.10 to 7.40 kB. With widths and pins it is 8.29 kB, with a limit of 
 leaves about 0.35 kB of the 1.6 kB for the hooks that cell ranges and the row window need. The data table and
 its preset do not grow.
 
-The [recipe](#grid-recipe-contract) grows from 654 to 840 bytes, with a limit of 900. That is more than the
-800 bytes that its contract expects. The bytes give pinned cells a solid background and
-borders that stay with the cell, and make room for the handle.
+The [recipe](#grid-recipe-contract) grows from 654 to 892 bytes, with a limit of 900. That is more than the
+800 bytes that its contract expects. The bytes give pinned cells a solid background,
+borders that stay with the cell and a line at the edge where other cells go under them, and
+make room for the handle.
 
 ### Cell ranges, copy and paste {#grid-ranges}
 

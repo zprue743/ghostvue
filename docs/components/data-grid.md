@@ -343,7 +343,8 @@ together and takes grid columns too. In a grid:
 - **On a narrow screen, nothing is pinned.** Once pinned columns would cover more than half of
   the element that scrolls, they scroll like the others.
 - **Pins do not move columns.** Put pinned columns at the edges yourself, or use the helper.
-- **An open draft stays** when its column is resized, pinned or moved.
+- **An open draft stays** when your code changes the width, pin or place of its column. Pressing
+  the handle discards it, like any press on a header control.
 
 The [recipe](#styling) gives pinned cells `--ghost-surface-bg`, which should be the color behind
 the grid. Without the recipe, start with this CSS, and add the

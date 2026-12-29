@@ -57,6 +57,13 @@ const tabindexes = (html: string) =>
   [...html.matchAll(/tabindex="(-?\d)"/g)].map((match) => match[1])
 
 describe('GhostDataGrid SSR', () => {
+  it('adds no style without widths and pins', async () => {
+    const html = await render(tasks)
+    expect(html).toContain('<table')
+    expect(html).not.toContain('style=""')
+    expect(html).not.toContain('<colgroup')
+  })
+
   it('renders the first data cell as the only Tab stop, with no editor', async () => {
     expect(typeof document).toBe('undefined')
     const html = await render(tasks)

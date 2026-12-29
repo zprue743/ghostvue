@@ -325,6 +325,41 @@ test.describe('Data grid widths and pins @component:GhostDataGrid', () => {
     await expect.poll(() => hiddenBy(page)).toEqual([])
   })
 
+  test('the recipe draws a line where cells go under the pinned ones', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await open(page, playgroundUrl)
+    const ids = Object.keys(await readWidths(page))
+    const [first = '', second = ''] = ids
+    const last = ids.at(-1) ?? ''
+    // Narrow enough that the pins stay on.
+    await page.evaluate(
+      (widths) => window.gridWidths.widths(widths),
+      Object.fromEntries([first, second, last].map((id) => [id, 60])),
+    )
+    await pin(page, first, 'start')
+    await pin(page, second, 'start')
+    await pin(page, last, 'end')
+    await expect(page.locator('thead [data-pinned]')).toHaveCount(3)
+
+    const lines = await page
+      .locator('tbody tr')
+      .first()
+      .locator('[data-pinned]')
+      .evaluateAll((cells) =>
+        cells.map((cell) => {
+          const style = getComputedStyle(cell)
+          return [style.borderInlineStartWidth, style.borderInlineEndWidth]
+        }),
+      )
+    expect(lines).toEqual([
+      ['0px', '0px'],
+      ['0px', '1px'],
+      ['1px', '0px'],
+    ])
+  })
+
   test('at 320 px every cell can be reached and read @cross-browser', async ({
     page,
     playgroundUrl,
