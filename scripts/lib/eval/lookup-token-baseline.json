@@ -107,22 +107,22 @@
     "date-picker/validation": {
       "oneExample": {
         "wire": {
-          "o200k_base": 6193,
-          "cl100k_base": 6088
+          "o200k_base": 6760,
+          "cl100k_base": 6650
         },
         "visible": {
-          "o200k_base": 2860,
-          "cl100k_base": 2799
+          "o200k_base": 3139,
+          "cl100k_base": 3076
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 27773,
-          "cl100k_base": 27369
+          "o200k_base": 34251,
+          "cl100k_base": 33710
         },
         "visible": {
-          "o200k_base": 12959,
-          "cl100k_base": 12732
+          "o200k_base": 15947,
+          "cl100k_base": 15642
         }
       }
     },

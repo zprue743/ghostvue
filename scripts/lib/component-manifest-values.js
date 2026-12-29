@@ -114,13 +114,16 @@ export function readPropLiterals(program, filePath) {
 
 /**
  * The same for each component that a package entry exports. Themed wrappers
- * are not SFCs, and their manifests are written by hand.
+ * are not SFCs, and their manifests are written by hand. `names` limits the
+ * work to those components.
  */
-export function readExportedPropLiterals(program, entry) {
+export function readExportedPropLiterals(program, entry, names) {
   const { checker, source, symbols } = exportsOf(program, entry)
   return new Map(
     symbols
-      .filter(({ name }) => /^Ghost[A-Z]/.test(name))
+      .filter(({ name }) =>
+        names ? names.includes(name) : /^Ghost[A-Z]/.test(name),
+      )
       .map((symbol) => [
         symbol.name,
         symbol.flags & ts.SymbolFlags.Alias

@@ -246,6 +246,7 @@ export async function validateExampleManifests(repositoryRoot, componentNames) {
 }
 
 const HEADLESS_PACKAGE = '@ghostvue/vue'
+const THEMED_PACKAGE = '@ghostvue/themes'
 const PROMOTED_STATUSES = new Set(['beta', 'stable'])
 
 /**
@@ -1339,18 +1340,19 @@ export async function syncRepositoryManifests({
   const exported =
     families.length > 0 ? await readPublicValueExportNames(repositoryRoot) : {}
   const headlessManifests = new Map()
-  // Read once, and only when a handwritten manifest needs it.
-  let themedLiterals
-  const readThemedLiterals = () => {
+  // Built only when a handwritten themed manifest needs it, and asked for one
+  // component at a time: most exported components have no themed manifest.
+  let themedProgram
+  const readThemedLiterals = (name) => {
     const { tsconfig, srcDir } = resolveManifestPackage(repositoryRoot, {
       directory: 'themes',
     })
     // A fixture repository can have manifests and no packages.
-    if (!existsSync(tsconfig)) return new Map()
-    return readExportedPropLiterals(
-      createMetaChecker(tsconfig).getProgram(),
-      join(srcDir, 'index.ts'),
-    )
+    if (!existsSync(tsconfig)) return undefined
+    themedProgram ??= createMetaChecker(tsconfig).getProgram()
+    return readExportedPropLiterals(themedProgram, join(srcDir, 'index.ts'), [
+      name,
+    ]).get(name)
   }
 
   // Handwritten manifests keep their prose, but `spec`, `relations` and the
@@ -1361,8 +1363,10 @@ export async function syncRepositoryManifests({
   // and a fixture's handwritten fields are left alone.
   const syncHandwritten = async (absolutePath, relativePath, manifest) => {
     if (!repositoryRoot || typeof manifest.name !== 'string') return
-    themedLiterals ??= readThemedLiterals()
-    const literals = themedLiterals.get(manifest.name)
+    const literals =
+      manifest.package === THEMED_PACKAGE
+        ? readThemedLiterals(manifest.name)
+        : undefined
     violations.push(
       ...validatePropLiterals({ file: relativePath, manifest, literals }),
     )

@@ -706,7 +706,9 @@ describe(
 
 describe(
   'repository manifests check',
-  { timeout: META_CHECKER_TIMEOUT_MS },
+  // Two cold checkers, the headless and the themed package, and every
+  // component of both.
+  { timeout: 3 * META_CHECKER_TIMEOUT_MS },
   () => {
     it('passes on the current repository', async () => {
       const result = await syncRepositoryManifests({

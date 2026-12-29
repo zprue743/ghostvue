@@ -16,6 +16,7 @@ export function readPropLiterals(
 export function readExportedPropLiterals(
   program: ts.Program,
   entry: string,
+  names?: readonly string[],
 ): Map<string, Map<string, PropLiterals>>
 export function writtenValues(type: string): PropValue[] | undefined
 export function propValues(
