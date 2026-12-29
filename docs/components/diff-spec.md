@@ -1123,7 +1123,7 @@ computed diff. Its reasons against patch text stay.
 ## Texts without a change amendment (approved) {#diff-unchanged-amendment}
 
 > [!IMPORTANT]
-> **Approved for `0.10.0`** and implemented, as written in [PR #1364](https://github.com/zprue743/ghostvue/pull/1364). @zprue743 approved the
+> **Approved for `0.10.0`**, implemented in [PR #1375](https://github.com/zprue743/ghostvue/pull/1375), as written in [PR #1364](https://github.com/zprue743/ghostvue/pull/1364). @zprue743 approved the
 > direction for two texts on 2026-12-27: show the lines, unmarked, when `contextLines` is `Infinity`. The wording and the
 > rows about `hunks` were added after that. They were accepted after an independent review, under the instruction
 > @zprue743 gave on 2026-12-28 to go ahead with `0.10.0` work without waiting for approvals. Design approval only.
