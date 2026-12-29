@@ -201,7 +201,12 @@ const today = new CalendarDate(2024, 6, 10)
     border-color: Canvas;
   }
 
-  .calendar-demo [data-part='cell']:is(:disabled, [aria-disabled='true']) {
+  /* The same `:not()` as above, so this wins over its color. */
+  .calendar-demo [data-part='cell'][data-outside-month],
+  .calendar-demo
+    [data-part='cell']:is(:disabled, [aria-disabled='true']):not(
+      [data-outside-month]
+    ) {
     color: GrayText;
   }
 
