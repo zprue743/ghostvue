@@ -60,6 +60,10 @@ screen reader checks are open.
 > **Amendment (approved 2026-12-27, implemented):** the free height of the popup gets a
 > public name. See [Available height](#tree-select-available-height).
 
+> **Proposed amendment for `0.10.0` (not approved, not implemented):** with a string
+> `defaultValue`, `v-model` has the type `string`. See
+> [Narrowed v-model type](#tree-select-model-type).
+
 ## Purpose and user problems
 
 `GhostTreeSelect` is a form field for one choice from a hierarchy: a category, a
@@ -453,3 +457,59 @@ after close. The screenshots stay as they are.
 **Compatibility.** Minor Changesets for both packages. The guide and the manifest list the
 name. An app that copied the private name from the recipe has to rename it; the Changeset
 says so.
+
+## Narrowed v-model type (proposed) {#tree-select-model-type}
+
+> [!NOTE]
+> **Proposed for `0.10.0`.** Not approved and not implemented.
+
+**Problem.** Under `strictTemplates`,
+`<GhostTreeSelect v-model="team" default-value="a">` does not compile with a
+`ref<string>`, because the payload is always `string | undefined`. The same line compiles
+with `GhostSelect`, which got this in its
+[narrowed v-model typing amendment](/specs/select#narrowed-model-typing-amendment).
+
+**Contract.** The rule of `GhostSelect` applies. Only types change.
+
+| Template                                                              | Payload                           |
+| --------------------------------------------------------------------- | --------------------------------- |
+| No `default-value`                                                    | `string \| undefined` (unchanged) |
+| A string `default-value`                                              | `string`                          |
+| `:default-value` with the type `string \| undefined`, see "Third row" | `string \| undefined` (unchanged) |
+
+- **Why it holds.** A person can only choose an item, which sends its string. The one
+  way to `undefined` is a form reset, and that restores `defaultValue`, in controlled mode
+  too.
+- **Third row.** It needs `exactOptionalPropertyTypes`. Without that option TypeScript
+  drops `undefined` when it infers the type of an optional prop, so the payload is
+  `string` and a reset can still write `undefined`. `GhostSelect` has the same limit. The
+  guide says to leave `default-value` out, or to pass a value that is always a string.
+- **Not for empty fields.** `default-value=""` also gives `string`, but `''` counts as a
+  value: the placeholder does not show. A field that can be empty keeps
+  `ref<string | undefined>`.
+- **Types.** The root gets a second type parameter, `Seed`, the type of `defaultValue`. It
+  defaults to `string | undefined`, so `GhostTreeSelect<Item>` and
+  `GhostTreeSelectProps<Item>` keep their meaning. `defaultValue` is typed
+  `defaultValue?: Seed`, without `| undefined`, for the reason the select amendment gives.
+  A new exported type, `GhostTreeSelectModelValue<Seed>`, names the payload, as
+  `GhostSelectModelValue` does.
+- **Explicit type arguments.** `GhostTreeSelect<Item, string>` in a render function is a
+  promise by the author that `defaultValue` is passed. It is not checked, because both
+  packages export the same root. Templates infer the type and need no arguments.
+- **Unchanged.** `modelValue` accepts `string | undefined`, the item type is still inferred
+  from `items`, and the values stay strings.
+- **Themed.** `@ghostvue/themes` exports the same root, so it gets the same types.
+
+**Tests.** In the strict-templates fixture `ModelNarrowing.vue`, for both exports: each row
+of the table with a matching ref and with a `ref<string | undefined>`, and a `ref<string>`
+that must still fail in the first and third row. A Vue test that a controlled field with a
+`defaultValue` emits that string, never `undefined`, on a form reset.
+
+**Size and accessibility.** No effect.
+
+**Documentation.** The guide says it as the guide of `GhostSelect` does.
+
+**Compatibility.** Type-only. A `ref<string | undefined>` and a handler for
+`string | undefined` compile in every row. Under `exactOptionalPropertyTypes`, an object
+typed `GhostTreeSelectProps<Item>` may still hold `defaultValue: undefined`. Minor
+Changesets for both packages.

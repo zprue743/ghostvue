@@ -55,6 +55,9 @@ unresolvedQuestions: []
 > as tall as the inputs beside it. See
 > [Size and height](#tags-input-0-9-0-amendment).
 
+> **Proposed amendment for `0.10.0` (not approved, not implemented):** a `blur()`
+> method. See [Blur method](#tags-input-blur).
+
 ## Purpose and user problems
 
 A Vue author needs a labelled field for editable strings such as project
@@ -582,3 +585,33 @@ The cost is about 0.15 kB, script and CSS, gzipped (estimate).
 | With a fine pointer, at each size and density, the field is as tall as a `GhostInput` of that size, empty and with one tag, within 0.5px | The field grows when the first tag is added | The size parity browser fixture that Select uses, with two rows added |
 | Remove buttons keep their minimum size and do not overlap                                                                                | An `sm` tag has a 16px target               | Browser test of the bounding boxes, fine and coarse pointer           |
 | Long tags wrap inside the field at 320px                                                                                                 | A fixed height cuts them off                | The existing overflow test, at each size                              |
+
+## Blur method (proposed) {#tags-input-blur}
+
+> [!NOTE]
+> **Proposed for `0.10.0`.** Not approved and not implemented.
+
+**Problem.** The template ref has `focus()` but no `blur()`, unlike `GhostInput`,
+`GhostTextarea` and `GhostNumberInput`.
+
+**Contract.** `GhostTagsInputExposed` gains `blur(): void`, headless and themed.
+
+- It takes focus away from the text input, as the native method does. It does nothing
+  before mount, after unmount, or while something else has focus, such as a remove button.
+- It follows the existing rule for leaving the field: the draft stays, nothing is
+  committed, and no update is sent or announced. To catch an unfinished entry, read
+  `element.value` in the submit handler and show an error, as
+  [Not added](#tags-input-not-added) describes.
+
+**Keyboard and screen reader.** Nothing changes for people who use the field. An app that
+calls `blur()` leaves keyboard users without a focused element, so the guide says to move
+focus to the next control instead when there is one.
+
+**Tests.** Vue tests, headless and themed: `blur()` moves focus away, keeps the draft and
+emits no update; it leaves a focused remove button alone.
+
+**Size.** The current limits stay.
+
+**Compatibility.** Additive. Minor Changesets for both packages. The type is what the
+component returns, so only code that builds a `GhostTagsInputExposed` itself, such as a
+test double, has to add the method.
