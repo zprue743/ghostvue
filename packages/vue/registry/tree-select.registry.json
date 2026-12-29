@@ -14,12 +14,12 @@
     "export { default as GhostTreeSelectTrigger } from './GhostTreeSelectTrigger.vue'",
     "export { default as GhostTreeSelectValue } from './GhostTreeSelectValue.vue'",
     "export { default as GhostTreeSelectContent } from './GhostTreeSelectContent.vue'",
-    "export type {\n  GhostTreeSelectContentProps,\n  GhostTreeSelectExposed,\n  GhostTreeSelectItem,\n  GhostTreeSelectItemOf,\n  GhostTreeSelectItemSlotProps,\n  GhostTreeSelectMessages,\n  GhostTreeSelectPartExposed,\n  GhostTreeSelectProps,\n  GhostTreeSelectSlots,\n  GhostTreeSelectTriggerElement,\n  GhostTreeSelectTriggerProps,\n  GhostTreeSelectValueSlotProps,\n} from './ghost-tree-select'"
+    "export type {\n  GhostTreeSelectContentProps,\n  GhostTreeSelectExposed,\n  GhostTreeSelectItem,\n  GhostTreeSelectItemOf,\n  GhostTreeSelectItemSlotProps,\n  GhostTreeSelectMessages,\n  GhostTreeSelectModelValue,\n  GhostTreeSelectPartExposed,\n  GhostTreeSelectProps,\n  GhostTreeSelectSlots,\n  GhostTreeSelectTriggerElement,\n  GhostTreeSelectTriggerProps,\n  GhostTreeSelectValueSlotProps,\n} from './ghost-tree-select'"
   ],
   "themesBarrel": [
     "export {\n  GhostTreeSelectTrigger,\n  type GhostTreeSelectTriggerSize,\n} from './ghost-tree-select-trigger'",
     "export { GhostTreeSelectContent } from './ghost-tree-select-content'",
-    "export {\n  GhostTreeSelect,\n  GhostTreeSelectValue,\n  type GhostTreeSelectContentProps,\n  type GhostTreeSelectExposed,\n  type GhostTreeSelectItem,\n  type GhostTreeSelectItemOf,\n  type GhostTreeSelectItemSlotProps,\n  type GhostTreeSelectMessages,\n  type GhostTreeSelectPartExposed,\n  type GhostTreeSelectProps,\n  type GhostTreeSelectSlots,\n  type GhostTreeSelectTriggerElement,\n  type GhostTreeSelectTriggerProps,\n  type GhostTreeSelectValueSlotProps,\n} from '@ghostvue/vue'"
+    "export {\n  GhostTreeSelect,\n  GhostTreeSelectValue,\n  type GhostTreeSelectContentProps,\n  type GhostTreeSelectExposed,\n  type GhostTreeSelectItem,\n  type GhostTreeSelectItemOf,\n  type GhostTreeSelectItemSlotProps,\n  type GhostTreeSelectMessages,\n  type GhostTreeSelectModelValue,\n  type GhostTreeSelectPartExposed,\n  type GhostTreeSelectProps,\n  type GhostTreeSelectSlots,\n  type GhostTreeSelectTriggerElement,\n  type GhostTreeSelectTriggerProps,\n  type GhostTreeSelectValueSlotProps,\n} from '@ghostvue/vue'"
   ],
   "themes": {
     "shared": ["GhostTreeSelect", "GhostTreeSelectValue"]

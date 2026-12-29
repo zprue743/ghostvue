@@ -366,7 +366,9 @@ following the
 - `GhostSelect` is generic on the type of `defaultValue` and emits
   `GhostSelectModelValue<Multiple, Seed>`: `string` when `default-value` is a
   string, because a form reset then restores that string, and
-  `string | undefined` otherwise.
+  `string | undefined` otherwise. `GhostTreeSelect` follows the same rule with
+  `GhostTreeSelectModelValue<Seed>`
+  ([contract](/specs/tree-select#tree-select-model-type)).
 - `GhostTree` is generic on `selectionMode` and `allowDeselect` and emits
   `GhostTreeModelValue<Mode, Deselect>`: `string[]` in multiple mode, else
   `string`, or `string | undefined` with `allowDeselect`

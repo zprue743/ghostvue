@@ -17,6 +17,7 @@ import {
   GhostSlider as GhostHeadlessSlider,
   GhostToggleGroup as GhostHeadlessToggleGroup,
   GhostTree as GhostHeadlessTree,
+  GhostTreeSelect as GhostHeadlessTreeSelect,
   type CalendarDate,
   type GhostAccordionType,
   type GhostAccordionValue,
@@ -43,6 +44,7 @@ import {
   GhostSlider,
   GhostToggleGroup,
   GhostTree,
+  GhostTreeSelect,
 } from '../src/components'
 
 const volume = ref<number>(40)
@@ -85,6 +87,8 @@ const anyFile = ref<GhostTreeValue>()
 const treeMode = ref<GhostTreeSelectionMode>('single')
 const themedTree = ref<InstanceType<typeof GhostTree> | null>(null)
 themedTree.value?.focus()
+
+const teams = [{ value: 'a', label: 'Team A' }]
 
 const day = shallowRef<CalendarDate>()
 const stay = shallowRef<{ start: CalendarDate; end: CalendarDate }>()
@@ -270,6 +274,59 @@ themedAccordion.value?.focus()
   <GhostHeadlessTree v-model="files" :selection-mode="treeMode" />
   <!-- @vue-expect-error A mode known at runtime keeps the union. -->
   <GhostTree v-model="files" :selection-mode="treeMode" />
+
+  <!-- Tree select: a string default-value narrows the payload to string. -->
+  <GhostHeadlessTreeSelect v-model="region" :items="teams" default-value="a" />
+  <GhostTreeSelect v-model="region" :items="teams" default-value="a" />
+  <GhostHeadlessTreeSelect
+    :items="teams"
+    default-value="a"
+    @update:model-value="onRegion"
+  />
+  <GhostTreeSelect
+    :items="teams"
+    default-value="a"
+    @update:model-value="onRegion"
+  />
+
+  <!-- Tree select: the wide ref keeps compiling in every row. -->
+  <GhostHeadlessTreeSelect v-model="maybeRegion" :items="teams" />
+  <GhostTreeSelect v-model="maybeRegion" :items="teams" />
+  <GhostHeadlessTreeSelect
+    v-model="maybeRegion"
+    :items="teams"
+    default-value="a"
+  />
+  <GhostTreeSelect v-model="maybeRegion" :items="teams" default-value="a" />
+  <GhostHeadlessTreeSelect
+    v-model="maybeRegion"
+    :items="teams"
+    :default-value="seed"
+  />
+  <GhostTreeSelect v-model="maybeRegion" :items="teams" :default-value="seed" />
+  <GhostHeadlessTreeSelect
+    :items="teams"
+    default-value="a"
+    @update:model-value="onMaybeRegion"
+  />
+  <GhostTreeSelect
+    :items="teams"
+    default-value="a"
+    @update:model-value="onMaybeRegion"
+  />
+
+  <!-- @vue-expect-error With no string reset target, a reset can clear it. -->
+  <GhostHeadlessTreeSelect v-model="region" :items="teams" />
+  <!-- @vue-expect-error With no string reset target, a reset can clear it. -->
+  <GhostTreeSelect v-model="region" :items="teams" />
+  <!-- @vue-expect-error A `string | undefined` seed keeps the union. -->
+  <GhostHeadlessTreeSelect
+    v-model="region"
+    :items="teams"
+    :default-value="seed"
+  />
+  <!-- @vue-expect-error A `string | undefined` seed keeps the union. -->
+  <GhostTreeSelect v-model="region" :items="teams" :default-value="seed" />
 
   <!-- Calendar: the payload follows `selection-mode`. -->
   <GhostHeadlessCalendar v-model="day" />
