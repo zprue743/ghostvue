@@ -6,7 +6,8 @@
 [its guide](../tooling/devtools.md).
 
 **Amendment for 0.10.0:** `hasFallback` and "not set", see
-[Tokens without a value](#not-set). Approved by @zprue743 on 2026-12-29. Not built yet.
+[Tokens without a value](#not-set). Covered by the approval that @zprue743 gave on
+2026-12-29 for all 0.10.0 contracts. Not built yet.
 
 ## Problem
 
@@ -86,6 +87,7 @@ export interface GhostXrayPart {
     /**
      * Whether every listed use of this token has a fallback,
      * `var(--ghost-x, …)`. Without a value, it is then not set and not missing.
+     * Uses in a pseudo-element count apart from those of the element.
      */
     hasFallback: boolean
   }[]
@@ -129,7 +131,7 @@ is on:
 
 Many recipes read an optional styling hook with a fallback, such as
 `var(--ghost-button-background, …)`. Nothing is wrong when nobody sets it. A token that a
-rule reads without a fallback is a gap: the declaration has no valid value.
+rule reads without a fallback is reported as a gap: that `var()` has no value of its own.
 
 | `value`     | `hasFallback` | The panel and DevTools show |
 | ----------- | ------------- | --------------------------- |
@@ -138,16 +140,21 @@ rule reads without a fallback is a gap: the declaration has no valid value.
 | `undefined` | `false`       | "missing"                   |
 
 - `hasFallback` belongs to the token, not to one rule. It is `true` only when every
-  use in the matching rules, the ones that `tokens` lists, has a fallback. All entries
-  with the same `name` have the same `hasFallback`. One use without a
-  fallback makes it `false`.
+  use in the matching rules, the ones that `tokens` lists, has a fallback. One use
+  without a fallback makes it `false` in every entry of that token.
+- The element and each of its pseudo-elements count apart, because each can have its own
+  value. A use in `::before` without a fallback does not make a hook of the element
+  "missing".
+- A rule in `@container` counts, although nothing tells whether its condition
+  holds. When only such a rule has no fallback, "missing" applies while the condition holds.
 - An empty fallback, `var(--ghost-x,)`, is a fallback.
 - A token inside a fallback is a use of its own. In
   `var(--ghost-a, var(--ghost-b))`, `--ghost-a` has a fallback and `--ghost-b` has none.
   When neither has a value, `--ghost-a` is "not set" and `--ghost-b` is "missing".
 - It says what the rules contain, not which fallback the browser took. An unset
   `--ghost-b` is "missing" also while `--ghost-a` has a value, because the gap
-  shows as soon as that value is removed.
+  shows as soon as that value is removed. A fallback that is reached through another
+  custom property, as in `--x: var(--ghost-a); color: var(--x, red)`, is not followed.
 - The value of the fallback is not shown.
 
 ### It must not change what it inspects
@@ -209,16 +216,16 @@ connectGhostDevtools(app)
 
 ## Behavior and evidence
 
-| Invariant                                  | Violating example                                                       | Evidence the implementation supplies                                                                                                |
-| ------------------------------------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| A production build contains nothing of it. | The warnings list is kept in production.                                | Packed Vite build searched for marker strings, plus the bundle budget. A second fixture that keeps the import must fail the search. |
-| Teleported parts are shown.                | Only parts inside `#app` are outlined.                                  | Browser test with an open dialog and a select inside it.                                                                            |
-| The page does not notice it.               | Clicking a link in the panel closes the menu under inspection.          | Browser test: focus, open state and layout are equal before and after toggling, hovering and clicking a link.                       |
-| Token values are the ones in use.          | The panel shows the palette value although a nested theme overrides it. | Compare with `getComputedStyle` in a nested theme, and one deliberately missing token.                                              |
-| Only a gap is marked as missing.           | An optional hook of a themed button reads "missing".                    | Browser test: read without a fallback in one of two rules, read only with fallbacks, nested fallback, and set. Panel and DevTools.  |
-| Warnings are complete and not invented.    | A page warning is shown under an unrelated component.                   | One warning raised in setup, one from an event, one before the inspector started, and one focus trap, all with the packed package.  |
-| `stop()` leaves nothing behind.            | A listener still answers the shortcut.                                  | Count listeners, observers and nodes after `stop()` and after a hot reload.                                                         |
-| DevTools and overlay agree.                | Two implementations round a value differently.                          | Integration test that compares both for the same component, with two applications on the page.                                      |
+| Invariant                                  | Violating example                                                       | Evidence the implementation supplies                                                                                                                                    |
+| ------------------------------------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A production build contains nothing of it. | The warnings list is kept in production.                                | Packed Vite build searched for marker strings, plus the bundle budget. A second fixture that keeps the import must fail the search.                                     |
+| Teleported parts are shown.                | Only parts inside `#app` are outlined.                                  | Browser test with an open dialog and a select inside it.                                                                                                                |
+| The page does not notice it.               | Clicking a link in the panel closes the menu under inspection.          | Browser test: focus, open state and layout are equal before and after toggling, hovering and clicking a link.                                                           |
+| Token values are the ones in use.          | The panel shows the palette value although a nested theme overrides it. | Compare with `getComputedStyle` in a nested theme, and one deliberately missing token.                                                                                  |
+| Only a gap is marked as missing.           | An optional hook of a themed button reads "missing".                    | Browser test: read without a fallback in one of two rules, read only with fallbacks, nested fallback, a pseudo-element with its own value, and set. Panel and DevTools. |
+| Warnings are complete and not invented.    | A page warning is shown under an unrelated component.                   | One warning raised in setup, one from an event, one before the inspector started, and one focus trap, all with the packed package.                                      |
+| `stop()` leaves nothing behind.            | A listener still answers the shortcut.                                  | Count listeners, observers and nodes after `stop()` and after a hot reload.                                                                                             |
+| DevTools and overlay agree.                | Two implementations round a value differently.                          | Integration test that compares both for the same component, with two applications on the page.                                                                          |
 
 ## Compatibility
 
@@ -228,7 +235,9 @@ are, and are marked experimental in the first release.
 
 `hasFallback` is a new field of an object that only the inspector creates, so code that
 reads it keeps working. `value` stays `undefined` in both cases. In the DevTools
-group, a token without a value becomes one of the two texts instead of `undefined`.
+group, a token without a value becomes one of the two texts instead of `undefined`. The
+guides to [X-Ray](../tooling/x-ray.md#rules) and [DevTools](../tooling/devtools.md#rules)
+change with the implementation.
 
 Supported browsers are the ones GhostVue supports. Reading the rules that match an
 element depends on the browser's stylesheet API, so tokens are tested in all three
