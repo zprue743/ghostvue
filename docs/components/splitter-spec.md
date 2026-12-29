@@ -302,3 +302,96 @@ models `size` and `collapsed` and no `modelValue`, because the component has no
 value in a form's sense. `size` is a percent here and not the shared `sm`, `md`
 and `lg` scale, and the themed parts take no size of that kind. Maintainers review
 both before `stable`. Ships as `experimental`.
+
+## Two ordinary blocks (approved) {#unsplit-amendment}
+
+> [!NOTE]
+> **Approved for `0.10.0` on 2026-12-28** in
+> [PR #1372](https://github.com/zprue743/ghostvue/pull/1372), on behalf of @zprue743, who approved the direction on
+> 2026-12-27 and on 2026-12-28 asked for 0.10.0 contracts to go ahead without a separate approval. An independent
+> review came first, and its findings were applied. Design approval only.
+
+**Problem.** Two panels rarely fit on a phone. An app can set `orientation="vertical"`, but
+that still needs a fixed height, with a scroll area for each panel inside the page's own.
+Or it can leave the splitter out, which mounts the content again and loses what was
+typed. What people expect there is an ordinary page: the first panel, then the second,
+each as high as its content. The panels set `flex` and a largest size inline, so an app gets
+there only with `!important`, and one that forgets a property has the content of
+one panel painted over the other.
+
+**Contract.** One prop on `GhostSplitter`, headless and themed:
+
+| Prop      | Type      | Default | Contract                                                                                                   |
+| --------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------- |
+| `unsplit` | `boolean` | `false` | Shows the panels as ordinary blocks, in the order of the template, without a handle. The app decides when. |
+
+```vue
+<GhostSplitter v-model:size="size" :unsplit="isNarrow">
+```
+
+While `unsplit` is set:
+
+- **Layout.** The parts set no inline styles. The root is a block without a height of its own
+  and the panels are blocks as high as their content. `size`, `min`, `secondaryMin`
+  and `orientation` have no effect. A height that the app sets on the splitter still applies, so
+  its rule needs the condition too, as the guide shows.
+- **The handle renders nothing.** It leaves the page, the Tab order and the
+  accessibility tree. Its exposed `element` is `null`. A splitter without a handle is not reported.
+- **A collapsed panel is shown,** because there is no handle to open it. It is not `inert`, and
+  `data-state` is `expanded`. An app that wants to leave the panel out on a phone hides its content itself.
+- **The models stay.** `size` and `collapsed` keep their values, and changing `unsplit` emits
+  nothing, except to undo a running drag. The splitter comes back as it was, collapsed too. What the app sets
+  in the meantime shows when `unsplit` ends, so its own controls for the size, such as the menu that
+  [touch needs](#mobile-and-touch), have nothing to do and should be hidden. The guide shows that.
+- **The content stays mounted** in both directions, with its text, state and focus. Scroll positions of
+  the panels are lost, because the panels stop scrolling.
+- **A running drag** is canceled, as by `Escape`: the models go back, and `resizeEnd` does not fire.
+- **Hooks.** The root and the panels get `data-unsplit` and have no `data-orientation`, so CSS for a
+  line between two columns does not apply. The other hooks stay.
+- **Themed.** The panels stop being scroll containers (`overflow: visible`). The recipe draws no line between
+  them; an app adds a border or a gap with `data-unsplit`. Content that is wider than the screen, such as a table or
+  code, needs a scroll area of its own, as on any page. Without one the whole page scrolls sideways.
+- **Nested splitters** each have their own prop. One with a height in percent needs `unsplit`, or a
+  height of its own, when the splitter around it has none.
+
+**Focus.** A focused field or button inside a panel keeps focus. The panel above it may have become much
+longer, so when `unsplit` changes the splitter scrolls that element into view, by the shortest way and not at all
+when it is in view already.
+
+The handle goes away. When it had focus, for example because someone zoomed in until
+the narrow layout applied, focus is not moved to a control that the person did not choose. The next
+Tab goes to the first control after the place where the handle was, and `Shift+Tab` to the last one before it. Inside a focus trap, such as
+a modal dialog, the trap brings focus back to its first or last control instead. When a collapsed splitter comes back and focus is in the panel that hides, focus goes to
+the handle, as [for any collapse](#focus-behavior).
+
+**Server.** The server renders what the prop says. It does not know the width, so the first render is
+usually the wide layout, and a phone changes after mount. The first render in the browser has to use the
+server's value, as with any prop. An app that reads `matchMedia` before mount gets a hydration mismatch, and Vue
+keeps the inline sizes of the wide layout. The guide says to start from a guess that the
+app has, such as a saved choice, where that shift matters.
+
+**The name.** `unsplit` and not `stacked`, because this page and the guide call `orientation="vertical"`
+stacked, and that keeps the handle.
+
+**Not added.** A breakpoint prop: the app has its own breakpoints, and may decide by the width of a
+container. A value `orientation="none"`: the direction to come back to would be lost. An `unsplit` slot prop.
+
+**Size.** Measured on a prototype, with gzip: `GhostSplitter` 2,496 to 2,540 bytes,
+`GhostSplitterHandle` 1,913 to 1,953, `GhostSplitterPanel` 896 to 927, and the recipe 645 to 660. The limits of the
+handle go from 1,950 to 2,000 bytes (themed from 2,000 to 2,050) and that of the panel from 920 to 950.
+
+| Must hold                                         | Broken if                                                   | Evidence                                                                                                                                             |
+| ------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Both panels show all their content in the page    | A panel scrolls, is cut, or lies over the other             | Browser test at 390px in three engines, with a wide block in a scroll area of its own: geometry, no inline styles, no sideways scroll                |
+| Typed text survives both changes                  | A field is mounted again                                    | The same test, wide to narrow to wide, with the size restored                                                                                        |
+| A focused field stays in view                     | It is far below the screen after the panel above it unrolls | Browser test in three engines with a first panel taller than the screen                                                                              |
+| The keyboard goes on where it was                 | Tab starts at the top of the page after the handle goes     | Browser test in three engines: focus on the handle, narrow, `Tab`, and the same with `Shift+Tab`. Vue test in a modal dialog                         |
+| A collapsed panel is readable and stays collapsed | It is hidden or `inert`, or an event fires                  | Vue test: set `unsplit` while collapsed, check both states and that nothing was emitted, change both models meanwhile; focus when it collapses again |
+| A drag ends without a trace                       | `resizeEnd` fires, or the size stays changed                | Vue test that sets `unsplit` during a drag                                                                                                           |
+| Nothing changes without the prop                  | Markup or a screenshot differs                              | Existing tests and screenshots                                                                                                                       |
+
+Also: server rendering in both states, hydration, the warning for a missing handle when `unsplit` ends, the
+themed export, and axe. NVDA and VoiceOver are not checked.
+
+**Compatibility.** Additive. Minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`. The guide's part about narrow
+screens gets the prop with an example.
