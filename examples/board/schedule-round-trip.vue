@@ -390,6 +390,7 @@ const scheduleReordered = computed(
 
 /* Moves Fix login after Update docs while the planner is on the board. */
 function teammateReordersSchedule(): void {
+  if (scheduleReordered.value) return
   const moving = tasks.value.find((task) => task.id === 'task-31')
   if (!moving) return
   const rest = tasks.value.filter((task) => task.id !== 'task-31')
@@ -425,7 +426,8 @@ function teammateReordersSchedule(): void {
           variant="outline"
           tone="neutral"
           size="sm"
-          :disabled="linkedTitleChanged"
+          :aria-disabled="linkedTitleChanged ? 'true' : undefined"
+          :data-state="linkedTitleChanged ? 'disabled' : undefined"
           @click="teammateRenamesCard"
           >Teammate renames Maya's Fix login card</GhostButton
         >
@@ -485,7 +487,8 @@ function teammateReordersSchedule(): void {
           variant="outline"
           tone="neutral"
           size="sm"
-          :disabled="scheduleReordered"
+          :aria-disabled="scheduleReordered ? 'true' : undefined"
+          :data-state="scheduleReordered ? 'disabled' : undefined"
           @click="teammateReordersSchedule"
           >Teammate reorders the schedule</GhostButton
         >

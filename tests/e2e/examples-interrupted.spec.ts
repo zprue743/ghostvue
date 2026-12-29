@@ -26,14 +26,16 @@ let apps: CopiedApps
 
 test.beforeAll(async () => {
   test.setTimeout(120_000)
-  const [deploy, settings, views, review, edits, failed] = await Promise.all([
-    copiedScreen('deploy-console'),
-    copiedScreen('workspace-settings'),
-    copiedExample('board/one-issue-several-views'),
-    copiedExample('diff/review-actions'),
-    copiedExample('tool-call/file-edits'),
-    copiedExample('prompt-composer/failed-draft'),
-  ])
+  const [deploy, settings, views, review, edits, failed, shared] =
+    await Promise.all([
+      copiedScreen('deploy-console'),
+      copiedScreen('workspace-settings'),
+      copiedExample('board/one-issue-several-views'),
+      copiedExample('diff/review-actions'),
+      copiedExample('tool-call/file-edits'),
+      copiedExample('prompt-composer/failed-draft'),
+      copiedExample('query-builder/shared-filter'),
+    ])
   apps = await serveCopiedApps({
     deploy,
     settings: change(
@@ -56,6 +58,12 @@ test.beforeAll(async () => {
     ),
     edits,
     failed,
+    shared: change(
+      shared,
+      'shared-filter.vue',
+      /^async function loadPeople\([^{]+\{\n/mu,
+      `$&${LOST}`,
+    ),
   })
 })
 
@@ -291,5 +299,24 @@ test('Retry goes away and leaves focus in the message field', async ({
   await expect(field).toBeFocused()
   await expect(page.getByRole('listitem')).toContainText('Sent')
   await expect(field).toHaveValue('Never mind')
+  expect(problems).toEqual([])
+})
+
+test('a shared filter works with IDs when the names do not load', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'onLine', { value: false })
+  })
+  const problems = await open(page, 'shared')
+  await expect(page.getByRole('alert')).toContainText('The names did not load')
+  const chips = page.getByRole('list', { name: 'Applied conditions' })
+  await expect(chips).toContainText('Assignee is any of u-207, u-215')
+  await expect(page.getByText('2 tasks match.')).toBeVisible()
+
+  await press(page, page.getByRole('checkbox', { name: /^NOT/ }), 'Space')
+  await press(page, page.getByRole('button', { name: 'Apply filter' }))
+  await expect(page.getByText('Not all of', { exact: true })).toBeVisible()
+  await expectNoAxeViolations(page)
   expect(problems).toEqual([])
 })

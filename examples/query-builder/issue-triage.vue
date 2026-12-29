@@ -541,7 +541,15 @@ function display(value: string | number | boolean | null | undefined) {
         <template #actions="{ reset, dirty, applied, appliedIssues }">
           <div class="qb-triage__actions">
             <button type="submit">Apply filter</button>
-            <button type="button" :disabled="!dirty" @click="resetDraft(reset)">
+            <!--
+              aria-disabled, not disabled: a disabled button would lose keyboard
+              focus when it is pressed. Without edits, it changes nothing.
+            -->
+            <button
+              type="button"
+              :aria-disabled="dirty ? undefined : 'true'"
+              @click="dirty && resetDraft(reset)"
+            >
               Reset
             </button>
             <!-- Save stores what is applied, so it says so while the draft differs. -->
@@ -722,6 +730,15 @@ function display(value: string | number | boolean | null | undefined) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.qb-triage__actions [aria-disabled='true'] {
+  /* As large as the browser's own button. */
+  padding: 2px 7px;
+  border: 1px solid GrayText;
+  border-radius: 3px;
+  background: transparent;
+  color: GrayText;
 }
 
 .qb-triage__note {

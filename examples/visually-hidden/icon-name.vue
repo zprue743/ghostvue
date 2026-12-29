@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref, useTemplateRef } from 'vue'
 
 import { GhostVisuallyHidden } from '@ghostvue/vue'
 
 const report = ref<{ name: string } | null>({ name: 'Q3 revenue' })
 
-function remove(name: string): void {
-  if (report.value?.name === name) {
-    report.value = null
-  }
+const result = useTemplateRef<HTMLElement>('result')
+
+async function remove(name: string): Promise<void> {
+  if (report.value?.name !== name) return
+  report.value = null
+  // The pressed button is gone, so focus moves to the text in its place.
+  await nextTick()
+  result.value?.focus()
 }
 </script>
 
@@ -24,5 +28,5 @@ function remove(name: string): void {
     </svg>
     <GhostVisuallyHidden>Delete {{ report.name }}</GhostVisuallyHidden>
   </button>
-  <p v-else>Report deleted.</p>
+  <p v-else ref="result" tabindex="-1">Report deleted.</p>
 </template>

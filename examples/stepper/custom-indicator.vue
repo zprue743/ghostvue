@@ -126,4 +126,16 @@ const current = ref('map')
   block-size: 1px;
   flex: 1 1 1rem;
 }
+
+/* Muted text is not gray in forced colors, so a disabled step sets it. */
+@media (forced-colors: active) {
+  .import-steps :deep([data-part='trigger']:disabled) {
+    color: GrayText;
+    opacity: 1;
+  }
+
+  .import-steps :deep([data-part='trigger']:disabled .import-steps__hint) {
+    color: inherit;
+  }
+}
 </style>

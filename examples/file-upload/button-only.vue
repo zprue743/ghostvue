@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { nextTick, useTemplateRef } from 'vue'
+
 import {
   GhostFileUpload,
   GhostFileUploadItem,
@@ -6,6 +8,15 @@ import {
   GhostFileUploadList,
   GhostFileUploadTrigger,
 } from '@ghostvue/vue'
+
+const removeButtons = useTemplateRef<{ focus: () => void }[]>('removeButtons')
+
+// The trigger turns itself off with a file, so focus moves to Remove.
+async function onFiles(files: File[]): Promise<void> {
+  if (files.length === 0) return
+  await nextTick()
+  removeButtons.value?.[0]?.focus()
+}
 </script>
 
 <template>
@@ -14,6 +25,7 @@ import {
     v-slot="{ entries, remaining }"
     accept="image/*"
     :max-files="1"
+    @update:model-value="onFiles"
   >
     <GhostFileUploadTrigger :disabled="remaining === 0">
       Choose avatar
@@ -26,7 +38,9 @@ import {
       >
         <span>{{ entry.file.name }}</span>
         {{ ' ' }}
-        <GhostFileUploadItemRemove>Remove</GhostFileUploadItemRemove>
+        <GhostFileUploadItemRemove ref="removeButtons"
+          >Remove</GhostFileUploadItemRemove
+        >
       </GhostFileUploadItem>
     </GhostFileUploadList>
   </GhostFileUpload>

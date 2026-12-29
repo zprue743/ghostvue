@@ -77,7 +77,12 @@ const changes = [
       </li>
       <li>Restart the worker so scheduled retries start.</li>
     </ol>
-    <pre><code>docker compose pull ledger
+    <!-- Long commands scroll on a phone, so the keyboard has to reach them. -->
+    <pre
+      tabindex="0"
+      role="region"
+      aria-label="Upgrade commands"
+    ><code>docker compose pull ledger
 docker compose up -d ledger worker</code></pre>
     <blockquote>
       <p>Retries never charge a card that a customer removed.</p>

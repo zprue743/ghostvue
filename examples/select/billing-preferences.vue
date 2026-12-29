@@ -386,6 +386,13 @@ function markEdited(): void {
   font-weight: var(--ghost-type-weight-regular);
 }
 
+/* Muted text is not gray in forced colors: a disabled option's price must be. */
+@media (forced-colors: active) {
+  [aria-disabled='true'] .billing__option-meta {
+    color: inherit;
+  }
+}
+
 .billing__actions {
   align-items: center;
   display: flex;

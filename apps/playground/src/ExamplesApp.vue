@@ -97,7 +97,7 @@ function exampleHref(id?: string): string {
   padding-inline: 1rem;
 }
 
-.examples-host :is(h1, h2, code) {
+.examples-host :is(h1, h2, p, code) {
   overflow-wrap: anywhere;
 }
 

@@ -108,6 +108,12 @@ test.describe('Shared filter example @component:GhostQueryBuilder', () => {
     await expect(count).toHaveText('2 tasks match.')
     await expect(chips.getByRole('listitem')).toHaveCount(3)
 
+    // Reset has no edits to drop, so it leaves the message.
+    const reset = root.getByRole('button', { name: 'Reset', exact: true })
+    await expect(reset).toHaveAttribute('aria-disabled', 'true')
+    await reset.press('Enter')
+    await expect(message).toContainText('This link is damaged')
+
     // The same for a link that is pasted, also for JSON that is no filter.
     for (const text of [whole.slice(0, -9), '{"version":1,"root":7}']) {
       await link.fill(`https://example.com/?filter=${encodeURIComponent(text)}`)
@@ -151,6 +157,20 @@ test.describe('Shared filter example @component:GhostQueryBuilder', () => {
     await root.getByRole('button', { name: 'Apply filter' }).press('Enter')
     await expect(chips.getByRole('listitem')).toHaveText([/Status is Open/])
     await expect(count).toHaveText('2 tasks match.')
+    await expect(message).toHaveText('')
+  })
+
+  test('Reset takes away what the page said about the edits', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, EXAMPLE_ID)
+    const { root, message, link } = parts(page)
+    await root.getByRole('checkbox', { name: /^NOT/ }).press('Space')
+    await link.fill('https://example.com/?filter=%7B')
+    await link.press('Enter')
+    await expect(message).toHaveText(/^Apply or reset your changes/)
+    await root.getByRole('button', { name: 'Reset' }).press('Enter')
     await expect(message).toHaveText('')
   })
 

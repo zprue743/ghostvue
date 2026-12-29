@@ -418,6 +418,7 @@ function clearRange(): void {
 .issued-range__bound,
 .issued-range__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: var(--ghost-space-gap-xs);
 }

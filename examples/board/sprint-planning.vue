@@ -358,7 +358,8 @@ function loadText(row: WorkloadRow): string {
         variant="outline"
         tone="neutral"
         size="sm"
-        :disabled="!loginInBacklog"
+        :aria-disabled="loginInBacklog ? undefined : 'true'"
+        :data-state="loginInBacklog ? undefined : 'disabled'"
         @click="teammateStartsLogin"
         >Teammate moves Fix login to Sprint 12</GhostButton
       >

@@ -97,10 +97,12 @@ function back(): void {
       </label>
     </GhostCheckboxGroup>
     <div class="setup__actions">
+      <!-- aria-disabled, not disabled: a disabled button would lose keyboard focus. -->
       <GhostButton
         variant="ghost"
         tone="neutral"
-        :disabled="!previousStep"
+        :aria-disabled="previousStep ? undefined : 'true'"
+        :data-state="previousStep ? undefined : 'disabled'"
         @click="back"
       >
         Back
