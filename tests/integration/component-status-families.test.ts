@@ -381,7 +381,7 @@ import { GhostFixture, GhostFixtureItem } from '@ghostvue/themes'
       packages: themesOnly,
     })
     expect(checked.violations).toEqual([
-      'packages/themes/manifests/ghost-fixture.manifest.json is stale (spec, relations, schemaVersion) versus the approved spec or the headless component. Run pnpm manifests:write',
+      'packages/themes/manifests/ghost-fixture.manifest.json is stale (spec, relations, schemaVersion) versus the approved spec, the headless component or the props of the wrapper. Run pnpm manifests:write',
     ])
     expect(await readFile(themedPath, 'utf8')).toBe(before)
 
@@ -400,7 +400,7 @@ import { GhostFixture, GhostFixtureItem } from '@ghostvue/themes'
     >
     // Only the derived fields changed; the handwritten prose is kept.
     const derived = {
-      schemaVersion: '1.3.0',
+      schemaVersion: '1.4.0',
       spec,
       relations: {
         family: 'fixture',

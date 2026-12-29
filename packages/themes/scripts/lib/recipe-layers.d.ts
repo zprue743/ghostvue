@@ -1,3 +1,4 @@
+export function layerDefault(css: string): string
 export function layerBase(css: string): string
 export function createRecipeLayers(
   recipes: readonly {

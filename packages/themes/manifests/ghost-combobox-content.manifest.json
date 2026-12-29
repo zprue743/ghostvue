@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostComboboxContent",
   "package": "@ghostvue/themes",
@@ -18,6 +18,20 @@
     {
       "name": "placement",
       "type": "GhostComboboxPlacement",
+      "values": [
+        "bottom",
+        "bottom-end",
+        "bottom-start",
+        "left",
+        "left-end",
+        "left-start",
+        "right",
+        "right-end",
+        "right-start",
+        "top",
+        "top-end",
+        "top-start"
+      ],
       "default": "bottom-start",
       "required": false,
       "description": "Preferred side and alignment relative to the input. The themed list lines up with the start edge of the input; the headless default is `bottom`, which centers it.",

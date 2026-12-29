@@ -1,5 +1,5 @@
 /**
- * Cascade order of the published `base.css` and `recipes/*.css`.
+ * Cascade order of the published `default.css`, `base.css` and `recipes/*.css`.
  *
  * Every rule of a recipe has zero specificity, so between two recipes the later
  * one wins. In `default.css` that is the order of its imports. An application
@@ -10,6 +10,10 @@
  * A recipe that another one requires therefore gets a layer inside
  * `ghostvue-theme`. A layer comes before the rules of `ghostvue-theme` itself,
  * whichever file loads first, and each file names the layers in the same order.
+ *
+ * `default.css` is one layer above those, so its own order stays. An opt-in
+ * recipe is never in it and has no layer, so it wins over `default.css` also
+ * when it loads first.
  */
 const LAYER = 'ghostvue-theme'
 const OPENING = `@layer ${LAYER} {`
@@ -24,13 +28,32 @@ const ORDER = `@layer ${['shared', 'palette', 'base', ...RANKS]
   .map((name) => `${LAYER}.${name}`)
   .join(', ')};`
 
-/** @param {string} css @param {string} name @param {string} file */
-function inLayer(css, name, file) {
+/**
+ * @param {string} css
+ * @param {string} name
+ * @param {string} file
+ * @param {string} [order]
+ */
+function inLayer(css, name, file, order = ORDER) {
   if (!css.includes(OPENING)) {
     throw new Error(`${file} has no \`${OPENING}\``)
   }
-  return `${ORDER}\n${css.replaceAll(OPENING, `@layer ${LAYER}.${name} {`)}`
+  return `${order}\n${css.replaceAll(OPENING, `@layer ${LAYER}.${name} {`)}`
 }
+
+/**
+ * The other files need not name this layer. Whichever file loads first, it comes
+ * after theirs.
+ *
+ * @param {string} css
+ */
+export const layerDefault = (css) =>
+  inLayer(
+    css,
+    'default',
+    'default.css',
+    ORDER.replace(';', `, ${LAYER}.default;`),
+  )
 
 /** @param {string} css */
 export const layerBase = (css) => inLayer(css, 'base', 'base.css')

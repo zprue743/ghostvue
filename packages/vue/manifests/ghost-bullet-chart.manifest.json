@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostBulletChart",
   "package": "@ghostvue/vue",
@@ -14,6 +14,10 @@
     {
       "name": "details",
       "type": "'hidden' | 'visible'",
+      "values": [
+        "hidden",
+        "visible"
+      ],
       "default": "visible",
       "required": false,
       "description": "`hidden` hides the table from view and keeps it for assistive technology.\nOnly for an app that shows the same numbers itself.",

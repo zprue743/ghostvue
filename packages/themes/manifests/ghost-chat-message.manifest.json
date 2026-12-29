@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostChatMessage",
   "package": "@ghostvue/themes",
@@ -18,6 +18,10 @@
     {
       "name": "side",
       "type": "GhostChatMessageSide",
+      "values": [
+        "end",
+        "start"
+      ],
       "default": "start",
       "required": false,
       "description": "Forwarded inline side; end aligns the message to the inline end.",
@@ -26,6 +30,11 @@
     {
       "name": "status",
       "type": "GhostChatMessageStatus",
+      "values": [
+        "complete",
+        "streaming",
+        "typing"
+      ],
       "default": "complete",
       "required": false,
       "description": "Forwarded arrival state; typing shows animated dots, streaming a caret after the text.",

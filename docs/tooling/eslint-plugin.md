@@ -342,7 +342,7 @@ import { GhostButton, GhostProgress } from '@ghostvue/themes'
 ```
 
 It checks props whose type consists of literals, `boolean` and `number`, also
-through a named type such as `GhostButtonType`. The value has to be in the
+through a named type such as `GhostButtonType` or the `Placement` of an overlay. The value has to be in the
 template itself: `size="lg"`, `:size="'lg'"` or `:loading="true"`. Variables,
 conditions, template strings with expressions, `null`, `undefined` and spreads
 are left to `vue-tsc`.

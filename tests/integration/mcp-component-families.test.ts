@@ -33,6 +33,7 @@ interface Manifest {
   }
   readonly props: readonly (Named & {
     type: string
+    values?: readonly unknown[]
     default?: unknown
     required: boolean
   })[]
@@ -202,7 +203,7 @@ describe.each<Package>(['@ghostvue/vue', '@ghostvue/themes'])(
         props: entriesOf(sources, ({ props }) => props)
           .map(
             (prop) =>
-              `${prop.name}${prop.required ? '' : '?'}: ${prop.type}${'default' in prop ? ` = ${JSON.stringify(prop.default)}` : ''}`,
+              `${prop.name}${prop.required ? '' : '?'}: ${prop.values?.map((value) => JSON.stringify(value).replaceAll('"', "'")).join(' | ') ?? prop.type}${'default' in prop ? ` = ${JSON.stringify(prop.default)}` : ''}`,
           )
           .sort(),
         models: union(

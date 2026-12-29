@@ -215,10 +215,10 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-interactive-surface.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop      | Type                        | Default             | Description                                                                     |
-| --------- | --------------------------- | ------------------- | ------------------------------------------------------------------------------- |
-| `as`      | `InteractiveSurfaceElement` | `"div"`             | Rendered root element. Choose the tag that is valid in the parent context.      |
-| `effects` | `InteractiveEffect[]`       | `"[\"spotlight\"]"` | Combine any accents and one showcase. Omit for Spotlight or pass [] to disable. |
+| Prop      | Type                                                                     | Default             | Description                                                                                                                                                                 |
+| --------- | ------------------------------------------------------------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`      | `InteractiveSurfaceElement` `'article' \| 'aside' \| 'div' \| 'section'` | `"div"`             | Rendered root element. Choose the tag that is valid in the parent context.                                                                                                  |
+| `effects` | `InteractiveEffect[]`                                                    | `"[\"spotlight\"]"` | Any of the accents `spotlight`, `edge-light`, `tilt` and `magnetic`, and one showcase of `holographic`, `x-ray` and `deep-space`. Omit for Spotlight or pass [] to disable. |
 
 | Slot         | Slot props | Description                                                                  |
 | ------------ | ---------- | ---------------------------------------------------------------------------- |

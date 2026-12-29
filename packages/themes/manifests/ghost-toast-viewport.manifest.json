@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostToastViewport",
   "package": "@ghostvue/themes",
@@ -18,6 +18,10 @@
     {
       "name": "as",
       "type": "GhostToastViewportElement",
+      "values": [
+        "div",
+        "section"
+      ],
       "default": "div",
       "required": false,
       "description": "Host element. Use `section` when the region should be a landmark.",
@@ -42,6 +46,14 @@
     {
       "name": "placement",
       "type": "'top-start' | 'top' | 'top-end' | 'bottom-start' | 'bottom' | 'bottom-end'",
+      "values": [
+        "top-start",
+        "top",
+        "top-end",
+        "bottom-start",
+        "bottom",
+        "bottom-end"
+      ],
       "default": "bottom-end",
       "required": false,
       "description": "Corner of the stack. `start` and `end` follow the text direction; `top` and `bottom` are centered. The order of the toasts stays the same. No effect with `portal` off.",

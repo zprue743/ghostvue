@@ -884,6 +884,9 @@ The recipe is opt-in: neither `default.css` nor any import from
 until you add the import. Outside a theme scope it does nothing. It targets
 the root's `ghost-query-builder` class and the [styling hooks](#styling).
 
+In 0.9.0 and earlier, import it after
+`@ghostvue/themes/default.css`. Later versions take [any order](../themes/default.md#opt-in-recipe-order).
+
 - **Look.** Colors come from semantic tokens, so light and dark modes and
   every palette apply. Gaps and frame padding follow the density
   (`data-ghost-density`).

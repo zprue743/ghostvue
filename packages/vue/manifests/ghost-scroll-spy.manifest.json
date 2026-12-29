@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostScrollSpy",
   "package": "@ghostvue/vue",
@@ -27,6 +27,10 @@
     {
       "name": "beforeFirst",
       "type": "GhostScrollSpyBeforeFirst",
+      "values": [
+        "first",
+        "none"
+      ],
       "default": "first",
       "required": false,
       "description": "What is active while the reading line is above the first section:\n`first` keeps the first section active, and `none` leaves every link\ninactive (no `aria-current`), including in server-rendered markup\nwhen neither `modelValue` nor `defaultValue` is set. Use `none` when\na hero or intro sits above the first section.",
@@ -64,6 +68,11 @@
     {
       "name": "historyMode",
       "type": "'none' | 'push' | 'replace'",
+      "values": [
+        "none",
+        "push",
+        "replace"
+      ],
       "default": "replace",
       "required": false,
       "description": "How plain link activation updates the URL hash: `replace` rewrites the\ncurrent history entry, `push` adds one, and `none` leaves the URL\nunchanged.",
@@ -87,6 +96,10 @@
     {
       "name": "orientation",
       "type": "GhostScrollSpyOrientation",
+      "values": [
+        "horizontal",
+        "vertical"
+      ],
       "default": "vertical",
       "required": false,
       "description": "Layout axis of the rail, exposed as `data-orientation` on the root.",
@@ -102,6 +115,11 @@
     {
       "name": "scrollBehavior",
       "type": "ScrollBehavior",
+      "values": [
+        "auto",
+        "instant",
+        "smooth"
+      ],
       "default": "smooth",
       "required": false,
       "description": "Scroll behavior for link activation and `scrollTo()`. Navigation is\ninstant while `prefers-reduced-motion: reduce` matches.",

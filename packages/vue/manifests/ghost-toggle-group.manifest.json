@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostToggleGroup",
   "package": "@ghostvue/vue",
@@ -44,6 +44,10 @@
     {
       "name": "dir",
       "type": "'ltr' | 'rtl'",
+      "values": [
+        "ltr",
+        "rtl"
+      ],
       "required": false,
       "description": "Explicit text direction for horizontal arrow keys. When omitted, they follow the computed CSS `direction`.",
       "deprecated": false
@@ -66,6 +70,10 @@
     {
       "name": "orientation",
       "type": "'horizontal' | 'vertical'",
+      "values": [
+        "horizontal",
+        "vertical"
+      ],
       "default": "horizontal",
       "required": false,
       "description": "Arrow-key roving layout.",
@@ -74,6 +82,10 @@
     {
       "name": "type",
       "type": "GhostToggleGroupType",
+      "values": [
+        "multiple",
+        "single"
+      ],
       "default": "single",
       "required": false,
       "description": "`single` presses at most one item, `multiple` any number. Sets the `update:modelValue` payload.",

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostStepper",
   "package": "@ghostvue/vue",
@@ -78,6 +78,11 @@
     {
       "name": "navigation",
       "type": "GhostStepperNavigation",
+      "values": [
+        "free",
+        "linear",
+        "none"
+      ],
       "default": "linear",
       "required": false,
       "description": "`linear`: back to any earlier step, to completed steps, and to the first\nstep that is neither completed nor disabled. `free`: every enabled step.\n`none`: status only; nothing is interactive.",
@@ -86,6 +91,10 @@
     {
       "name": "orientation",
       "type": "GhostStepperOrientation",
+      "values": [
+        "horizontal",
+        "vertical"
+      ],
       "default": "horizontal",
       "required": false,
       "description": "Layout only. Sets `data-orientation`.",

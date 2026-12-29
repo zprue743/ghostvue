@@ -1348,7 +1348,7 @@
      * children of the field (no field-control element wraps them), so the
      * field becomes a grid: label, hint and error span every column, the
      * input takes its own width, then the button, then free space. This
-     * overrides the field recipe's column stack, so load this file after it.
+     * overrides the field recipe's column stack.
      */
     & > :where(form) > :where([data-scheduler-part='date-field']) {
       align-items: center;

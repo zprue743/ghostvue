@@ -156,9 +156,9 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-skeleton.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop | Type                   | Default  | Description                                                                                                            |
-| ---- | ---------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `as` | `GhostSkeletonElement` | `"span"` | Rendered root element. Choose the tag that is valid in the parent context. Interactive and void elements are excluded. |
+| Prop | Type                                                                    | Default  | Description                                                                                                            |
+| ---- | ----------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `as` | `GhostSkeletonElement` `'div' \| 'li' \| 'p' \| 'span' \| 'td' \| 'th'` | `"span"` | Rendered root element. Choose the tag that is valid in the parent context. Interactive and void elements are excluded. |
 
 | Slot      | Slot props | Description                                                                                 |
 | --------- | ---------- | ------------------------------------------------------------------------------------------- |

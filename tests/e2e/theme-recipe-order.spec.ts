@@ -1,0 +1,214 @@
+import { readFile } from 'node:fs/promises'
+import { basename, dirname, resolve } from 'node:path'
+
+import type { Page } from '@playwright/test'
+
+import {
+  createRecipeLayers,
+  layerDefault,
+} from '../../packages/themes/scripts/lib/recipe-layers.js'
+import { readThemeStylesheets } from '../../scripts/lib/theme-stylesheets.js'
+import { expect, playgroundTest as test } from '../support/playground'
+
+/*
+ * An opt-in recipe is never part of `default.css`, and every rule of both has
+ * zero specificity. An application must get the same styles whichever one it
+ * loads first (docs/themes/default.md). The playground loads the sources in one
+ * order, so each page here swaps them for the published text, in both orders.
+ */
+
+/** A page that shows what each opt-in recipe styles. */
+const pages: Record<string, string> = {
+  'bar-chart': '/chart-recipe.html?chart=bar',
+  board: '/examples.html?id=board/columns',
+  'data-grid': '/data-grid-recipe.html',
+  gantt: '/gantt-recipe.html',
+  layout: '/layout-recipe.html',
+  'line-chart': '/chart-recipe.html?chart=line',
+  'progress-ring': '/examples.html?id=progress/ring',
+  'query-builder': '/query-builder-recipe.html',
+  scheduler: '/scheduler-recipe.html',
+}
+
+/** These change something that a recipe in `default.css` sets. */
+const overriding = ['board', 'data-grid', 'scheduler']
+
+const root = process.cwd()
+const themesSrc = resolve(root, 'packages/themes/src')
+
+/** A source sheet with its relative imports in place. */
+async function readSheet(path: string): Promise<string> {
+  let css = await readFile(path, 'utf8')
+  for (const [statement, file = ''] of css.matchAll(/@import '(\.[^']+)';/g)) {
+    const imported = await readSheet(resolve(dirname(path), file))
+    css = css.replace(statement, () => imported)
+  }
+  return css
+}
+
+async function readRegistry() {
+  return JSON.parse(
+    await readFile(
+      resolve(root, 'packages/vue/registry/primitives.registry.json'),
+      'utf8',
+    ),
+  ) as { themesCssImports: string[]; themesOptInCssRecipes: string[] }
+}
+
+const slugOf = (file: string) => basename(file, '.css').replace('ghost-', '')
+
+/** `default.css` and the recipe files, as the package publishes them. */
+async function readPublished() {
+  const { themesCssImports, themesOptInCssRecipes } = await readRegistry()
+  const { recipes } = await readThemeStylesheets(root)
+  const layerRecipe = createRecipeLayers(recipes)
+  const plain = await readSheet(resolve(themesSrc, 'default.css'))
+  const recipe = async (file: string) =>
+    layerRecipe(slugOf(file), await readSheet(resolve(themesSrc, file)))
+  return {
+    /** As it was before it had a layer. */
+    plain,
+    defaultCss: layerDefault(plain),
+    included: await Promise.all(themesCssImports.map(recipe)),
+    optIn: Object.fromEntries(
+      await Promise.all(
+        themesOptInCssRecipes.map(
+          async (file) => [slugOf(file), await recipe(file)] as const,
+        ),
+      ),
+    ),
+  }
+}
+
+/** Drops the theme that the page came with, and all motion. */
+async function removeTheme(page: Page) {
+  await page.evaluate(() => {
+    for (const sheet of document.styleSheets) {
+      for (let index = sheet.cssRules.length - 1; index >= 0; index -= 1) {
+        const rule = sheet.cssRules[index]
+        const names =
+          rule instanceof CSSLayerBlockRule
+            ? [rule.name]
+            : rule instanceof CSSLayerStatementRule
+              ? rule.nameList
+              : []
+        if (names.some((name) => name.startsWith('ghostvue-theme'))) {
+          sheet.deleteRule(index)
+        }
+      }
+    }
+    const still = document.createElement('style')
+    still.textContent =
+      '*, ::before, ::after { animation: none !important; transition: none !important }'
+    document.head.append(still)
+  })
+}
+
+/** Computed styles of every element and its two boxes, with these sheets. */
+async function readStyles(page: Page, sheets: readonly string[]) {
+  return page.evaluate(async (texts) => {
+    for (const old of document.querySelectorAll('style[data-order]')) {
+      old.remove()
+    }
+    for (const text of texts) {
+      const style = document.createElement('style')
+      style.dataset['order'] = ''
+      style.textContent = text
+      document.head.append(style)
+    }
+    // Components that measure themselves answer in the next frames.
+    for (let frame = 0; frame < 3; frame += 1) {
+      await new Promise(requestAnimationFrame)
+    }
+    return [...document.querySelectorAll('body, body *')].flatMap((element) =>
+      ['', '::before', '::after'].map((box) => {
+        const style = getComputedStyle(element, box)
+        if (box && style.content === 'none') return ''
+        return [...style]
+          .map((name) => `${name}: ${style.getPropertyValue(name)}`)
+          .join('; ')
+      }),
+    )
+  }, sheets)
+}
+
+/** The declarations that differ, a few of them. */
+function difference(before: readonly string[], after: readonly string[]) {
+  const found = before.flatMap((style, index) => {
+    const other = new Set(after[index]?.split('; '))
+    return style === after[index]
+      ? []
+      : style.split('; ').filter((declaration) => !other.has(declaration))
+  })
+  return [...new Set(found)].slice(0, 20)
+}
+
+test('every opt-in recipe has a page', async () => {
+  const { themesOptInCssRecipes } = await readRegistry()
+  expect(Object.keys(pages).sort()).toEqual(
+    themesOptInCssRecipes.map(slugOf).sort(),
+  )
+})
+
+for (const [slug, path] of Object.entries(pages)) {
+  test(`${slug}.css looks the same before and after default.css`, async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { plain, defaultCss, included, optIn } = await readPublished()
+    const recipe = optIn[slug] ?? ''
+    await page.goto(new URL(path, playgroundUrl).href)
+    await expect(
+      page.locator('[data-part], [data-shape], [data-layout]').first(),
+    ).toBeVisible()
+    if (slug === 'scheduler') {
+      // The editor has the date row that the field recipe stacks.
+      await page.locator('[data-event-id="workshop"]').focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('dialog')).toBeVisible()
+    }
+    await removeTheme(page)
+
+    const after = await readStyles(page, [defaultCss, recipe])
+    const without = await readStyles(page, [defaultCss])
+    expect(difference(after, without), 'the recipe does something').not.toEqual(
+      [],
+    )
+    expect(
+      difference(after, await readStyles(page, [recipe, defaultCss])),
+    ).toEqual([])
+
+    // The same page without the layer: what the order used to change.
+    const old = await readStyles(page, [plain, recipe])
+    expect(difference(old, after)).toEqual([])
+    if (overriding.includes(slug)) {
+      expect(
+        difference(old, await readStyles(page, [recipe, plain])),
+      ).not.toEqual([])
+    }
+
+    // An app can also load the single files, for example through a library.
+    for (const sheets of [
+      [...included, recipe, defaultCss],
+      [recipe, defaultCss, ...[...included].reverse()],
+    ]) {
+      expect(difference(after, await readStyles(page, sheets))).toEqual([])
+    }
+  })
+}
+
+test("an app's own rule wins over default.css, whatever its place", async ({
+  page,
+  playgroundUrl,
+}) => {
+  const { defaultCss } = await readPublished()
+  await page.goto(new URL(pages['scheduler'] ?? '', playgroundUrl).href)
+  const button = page.locator('button.ghost-button').first()
+  await expect(button).toBeAttached()
+  await removeTheme(page)
+  const own = ':where(button) { letter-spacing: 7px }'
+  await readStyles(page, [own, defaultCss])
+  await expect(button).toHaveCSS('letter-spacing', '7px')
+  await readStyles(page, [defaultCss])
+  await expect(button).not.toHaveCSS('letter-spacing', '7px')
+})

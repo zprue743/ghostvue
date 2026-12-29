@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostTag",
   "package": "@ghostvue/themes",
@@ -18,6 +18,12 @@
     {
       "name": "variant",
       "type": "'solid' | 'soft' | 'outline' | 'ghost'",
+      "values": [
+        "solid",
+        "soft",
+        "outline",
+        "ghost"
+      ],
       "default": "soft",
       "required": false,
       "description": "Visual treatment, as in GhostBadge.",
@@ -26,6 +32,13 @@
     {
       "name": "tone",
       "type": "'accent' | 'neutral' | 'danger' | 'success' | 'warning'",
+      "values": [
+        "accent",
+        "neutral",
+        "danger",
+        "success",
+        "warning"
+      ],
       "default": "neutral",
       "required": false,
       "description": "Color intent, as in GhostBadge. The label still has to say what it means.",
@@ -34,6 +47,10 @@
     {
       "name": "size",
       "type": "'sm' | 'md'",
+      "values": [
+        "sm",
+        "md"
+      ],
       "default": "md",
       "required": false,
       "description": "Text size and height. The remove button is at least 24 by 24 CSS pixels in both.",
