@@ -427,6 +427,150 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     await page.keyboard.press('Escape')
   })
 
+  for (const { id, event, inline, shown } of [
+    { id: 'all-day-events', event: 'workshop', inline: 1100, shown: true },
+    { id: 'work-week', event: 'workshop', inline: 1100, shown: true },
+    // One line of text would be left above the button, so the text wins.
+    { id: 'work-week', event: 'support', inline: 1100, shown: false },
+    { id: 'rooms', event: 'workshop', inline: 320, shown: false },
+    // A lane under 7.5rem has buttons with focus only.
+    { id: 'new-appointment', event: 'wheel', inline: 320, shown: false },
+  ]) {
+    test(
+      `a long time ends after a whole line and leaves room for a button (${id}, ${event})`,
+      { tag: '@cross-browser' },
+      async ({ page, playgroundUrl }) => {
+        await page.setViewportSize({ width: inline, height: 1200 })
+        await page.goto(
+          new URL(`/examples.html?id=scheduler/${id}`, playgroundUrl).href,
+        )
+        const shownRow = row(page.locator('[data-ghost-scheduler]'), event)
+        await expect(shownRow).toBeVisible()
+        await page.evaluate(() => document.fonts.ready)
+        const time = shownRow.locator('[data-part="time"] > span').first()
+        const button = shownRow.getByRole('button', { name: 'Reschedule' })
+        const { fits, lines } = await time.evaluate((element) => {
+          const box = element.getBoundingClientRect()
+          const block = element.closest('[data-part="event"]')
+          const line = Number.parseFloat(getComputedStyle(element).lineHeight)
+          return {
+            lines: box.height / line,
+            fits:
+              box.bottom <= (block?.getBoundingClientRect().bottom ?? 0) + 0.5,
+          }
+        })
+        expect(fits).toBe(true)
+        expect(lines).toBeGreaterThan(1.9)
+        expect(Math.abs(lines - Math.round(lines))).toBeLessThan(0.05)
+        expect(await hitAtCenter(button)).toBe(shown)
+
+        // Focus shows all of the text and the button.
+        await shownRow.focus()
+        await expect
+          .poll(() =>
+            time.evaluate(
+              (element) => element.scrollHeight <= element.clientHeight + 1,
+            ),
+          )
+          .toBe(true)
+        expect(await hitAtCenter(button)).toBe(true)
+      },
+    )
+  }
+
+  test(
+    'a pointer that rests on a button does not hold back a long time for longer',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      await page.setViewportSize({ width: 1100, height: 1200 })
+      await page.goto(
+        new URL('/examples.html?id=scheduler/work-week', playgroundUrl).href,
+      )
+      const event = row(page.locator('[data-ghost-scheduler]'), 'workshop')
+      await expect(event).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      const time = event.locator('[data-part="time"] > span').first()
+      const height = () =>
+        time.evaluate((element) => element.getBoundingClientRect().height)
+      const all = await time.evaluate((element) => element.scrollHeight)
+      const button = event.getByRole('button', { name: 'Reschedule' })
+      const rest = await height()
+      expect(rest).toBeLessThan(all - 1)
+
+      // Focus from the keyboard shows all of it under a resting pointer.
+      await button.hover()
+      await page.keyboard.press('Tab')
+      await event.focus()
+      await expect.poll(height).toBeGreaterThan(all - 1)
+      await event.evaluate((element: HTMLElement) => {
+        element.blur()
+      })
+      await page.mouse.move(0, 0)
+      await expect.poll(height).toBe(rest)
+
+      // A press waits, and the length follows as soon as the pointer leaves.
+      await button.hover()
+      await page.mouse.down()
+      expect(await height()).toBe(rest)
+      await page.mouse.move(0, 0)
+      await expect.poll(height).toBeGreaterThan(all - 1)
+      await page.mouse.up()
+    },
+  )
+
+  for (const { hasTouch, name } of [
+    { hasTouch: false, name: 'mouse' },
+    { hasTouch: true, name: 'touch' },
+  ]) {
+    test.describe(name, () => {
+      test.use({ hasTouch, viewport: { width: 1100, height: 1200 } })
+
+      for (const first of ['nothing', 'the event', 'another button']) {
+        test(
+          `a button under a long time opens the editor each time (${name}, after a press on ${first})`,
+          { tag: '@cross-browser' },
+          async ({ page, playgroundUrl }) => {
+            await page.goto(
+              new URL('/examples.html?id=scheduler/work-week', playgroundUrl)
+                .href,
+            )
+            const event = row(
+              page.locator('[data-ghost-scheduler]'),
+              'workshop',
+            )
+            await expect(event).toBeVisible()
+            await page.evaluate(() => document.fonts.ready)
+            // A real press: a locator would wait for the button to stand still.
+            const press = async (target: Locator) => {
+              const box = await target.boundingBox()
+              if (!box) throw new Error('Nothing to press')
+              const x = box.x + box.width / 2
+              const y = box.y + Math.min(8, box.height / 2)
+              if (hasTouch) return page.touchscreen.tap(x, y)
+              await page.mouse.move(x, y)
+              await page.mouse.down()
+              await page.mouse.up()
+            }
+            if (first !== 'nothing') {
+              if (first === 'another button') {
+                await press(page.getByRole('button', { name: 'Work week' }))
+              }
+              await press(event.locator('[data-part="title"]').first())
+              await expect(event).toBeFocused()
+            }
+            const button = event.getByRole('button', { name: 'Reschedule' })
+            for (let time = 0; time < 2; time += 1) {
+              await press(button)
+              await expect(editor(page)).toBeVisible()
+              await page.keyboard.press('Escape')
+              await expect(editor(page)).toBeHidden()
+            }
+          },
+        )
+      }
+    })
+  }
+
   for (const { hasTouch, name } of [
     { hasTouch: false, name: 'fine' },
     { hasTouch: true, name: 'coarse' },

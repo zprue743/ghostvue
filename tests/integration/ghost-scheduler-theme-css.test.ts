@@ -185,6 +185,8 @@ describe('@ghostvue/themes recipes/scheduler.css', () => {
 
   it('never animates', () => {
     for (const line of declarations) {
+      // A delay without a duration moves nothing: it only makes a change wait.
+      if (/^transition: (?:none|[a-z-]+ 0s \d+s)$/u.test(line)) continue
       expect(line, line).not.toMatch(/^(?:transition|animation)/)
     }
   })

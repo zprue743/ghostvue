@@ -502,6 +502,8 @@
 
     /* Not color alone: a selected block has a thicker border. */
     & :where([data-selected]) > :where([data-part='event']) {
+      --_ghost-scheduler-border: var(--_ghost-scheduler-marker);
+
       border-width: var(--_ghost-scheduler-marker);
       border-inline-start-width: calc(var(--_ghost-scheduler-marker) * 2);
     }
@@ -787,6 +789,78 @@
 
       /* Paper has no buttons to keep whole. */
       @media screen {
+        /*
+         * The time is cut after a whole line, early enough for a button below
+         * it when two lines or more are left. Focus brings the rest.
+         */
+        &
+          :where([data-part='time']:not(:has([data-part='event-status'])))
+          > :where(span:first-child) {
+          --_ghost-scheduler-button: calc(
+            var(--ghost-control-size-sm-min) + var(--ghost-space-gap-xs)
+          );
+          /* Under the title, inside the padding and the border. */
+          --_ghost-scheduler-room: calc(
+            100cqb - 1lh - 2 *
+              (
+                var(--ghost-space-inset-2xs) +
+                  var(--_ghost-scheduler-border, 1px)
+              )
+          );
+          --_ghost-scheduler-text: calc(
+            var(--_ghost-scheduler-room) - var(--_ghost-scheduler-button)
+          );
+
+          /* The last value is negative with two lines, and huge with fewer. */
+          max-block-size: round(
+            down,
+            max(
+              var(--_ghost-scheduler-text),
+              min(
+                var(--_ghost-scheduler-room),
+                999 * (2lh - var(--_ghost-scheduler-text))
+              )
+            ),
+            1lh
+          );
+          overflow: clip;
+          /* Ends the wait below. */
+          transition: none;
+
+          @media (pointer: coarse) {
+            --_ghost-scheduler-button: calc(
+              var(--ghost-control-touch-min) + var(--ghost-space-gap-xs)
+            );
+          }
+
+          /* No button without focus (below). */
+          @container ghost-scheduler-event (inline-size < 7.5rem) {
+            --_ghost-scheduler-button: 0px;
+          }
+        }
+
+        & :where([data-part='time']:not(:has(> button)) > span) {
+          --_ghost-scheduler-button: 0px;
+        }
+
+        & :where([data-part='row']:focus-within [data-part='time'] > span) {
+          max-block-size: 99rem;
+        }
+
+        /*
+         * A press moves focus into the row, and a text that opens or closes
+         * then would move the button. So the text keeps its length while the
+         * pointer is over a button, which it also is during a tap.
+         */
+        &
+          :where(
+            [data-part='row']:not(:focus-visible, :has(:focus-visible))
+              [data-part='time']:has(> button:hover)
+              > span
+          ) {
+          transition: max-block-size 0s 99s;
+        }
+
         &
           :where(
             [data-part='row']:not(:focus-within) [data-part='event-details']

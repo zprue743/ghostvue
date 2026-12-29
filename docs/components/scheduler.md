@@ -839,8 +839,9 @@ In 0.9.0 and earlier, import it after
   shows the title as a label above the block while it has focus, and always
   when printed. A taller event whose details wrap past its end, as in a
   narrow lane, shows them running past the block while the row has focus.
-  Until then, under a title of one line, a button that does not fit whole is
-  left out, and so is the Overlaps cell of an event with a pending or rejected
+  Until then, in a lane under 20rem, a long time ends after a whole line, early
+  enough for a button below it if two lines are left. Under a title of one
+  line, a button that does not fit whole is left out, and so is the Overlaps cell of an event with a pending or rejected
   move in a lane under 20rem. No event is stretched beyond its duration.
 - **Built-in controls.** Reschedule, Select, Save and Cancel and the editor
   dialog use their own recipes, so the scheduler recipe does not restyle
