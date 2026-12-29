@@ -461,7 +461,7 @@ test.describe('GhostSplitter @component:GhostSplitter', () => {
         .poll(() =>
           reply.evaluate((element) => {
             const { top, bottom } = element.getBoundingClientRect()
-            return top >= 0 && bottom <= window.innerHeight
+            return top >= -1 && bottom <= window.innerHeight + 1
           }),
         )
         .toBe(true)

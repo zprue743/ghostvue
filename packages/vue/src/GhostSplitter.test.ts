@@ -629,6 +629,22 @@ describe('GhostSplitter unsplit', () => {
     expect(wrapper.emitted()).toEqual({})
   })
 
+  it('hides a handle that has a display of its own', async () => {
+    const wrapper = mount(GhostSplitter, {
+      slots: {
+        default: () =>
+          parts({ style: 'display: grid; width: 8px', class: 'mine' }),
+      },
+    })
+    mounted.push(wrapper)
+    const { element } = wrapper.get<HTMLElement>('.mine[role=separator]')
+    expect(element.style).toMatchObject({ display: 'grid', width: '8px' })
+    await wrapper.setProps({ unsplit: true })
+    expect(element.style).toMatchObject({ display: 'none', width: '8px' })
+    await wrapper.setProps({ unsplit: false })
+    expect(element.style).toMatchObject({ display: 'grid', width: '8px' })
+  })
+
   it('ignores keys on the hidden handle, which Safari leaves focused', async () => {
     const { wrapper, press, sizes, collapses } = setup({ collapsible: true })
     await wrapper.setProps({ unsplit: true })
@@ -798,7 +814,9 @@ describe('GhostSplitter unsplit', () => {
         h(GhostSplitter, { size: 30, unsplit: unsplit.value }, () => parts()),
     }
     const html = await renderToString(createSSRApp(App))
-    expect(html.match(/style="[^"]+"/g)).toEqual(['style="display:none;"'])
+    expect(html.match(/style="[^"]+"/g)).toEqual([
+      expect.stringMatching(/;display:none;"$/),
+    ])
     expect(html).toContain('data-unsplit')
     const host = document.createElement('div')
     document.body.append(host)

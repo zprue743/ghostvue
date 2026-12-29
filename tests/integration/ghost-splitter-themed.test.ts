@@ -55,8 +55,8 @@ describe('themed GhostSplitter', () => {
       },
     })
     await nextTick()
-    expect(wrapper.get('[role=separator]').attributes('style')).toBe(
-      'display: none;',
+    expect(wrapper.get('[role=separator]').attributes('style')).toMatch(
+      /display: none;$/,
     )
     for (const panel of wrapper.findAll('[data-part=panel]')) {
       expect(panel.attributes('data-unsplit')).toBe('')

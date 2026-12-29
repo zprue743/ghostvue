@@ -111,7 +111,8 @@ when `orientation` changes, so nothing that was typed is lost.
 With `unsplit`, the panels are ordinary blocks: the first one, then the second, each as
 high as its content. There is no handle, and the page scrolls instead of the panels. You
 decide when, for example with `matchMedia` as in this example. The content stays mounted,
-and a focused field stays in view.
+and a focused field stays in view. Of an editor taller than the screen, you may see another
+part until the next key.
 
 ```vue
 <GhostSplitter v-model:size="size" class="ticket" :unsplit="isNarrow">
@@ -126,8 +127,8 @@ and a focused field stays in view.
 - **A collapsed panel is shown,** because there is no handle to open it. `size` and
   `collapsed` keep their values, and the splitter comes back as it was. To leave a panel
   out on a phone, hide its content yourself.
-- **Spacing.** No line is drawn between the panels. Add a border or a gap with
-  `[data-unsplit]`.
+- **Spacing.** No line is drawn between the panels. Add a border or a margin to the
+  second one, with `[data-unsplit][data-side='end']`.
 - **Nested splitters** each need their own `unsplit`.
 - **Server rendering.** The server does not know the width of the screen. Start with the
   same value on the server and in the browser and read `matchMedia` in `onMounted`, as the

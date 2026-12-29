@@ -336,7 +336,8 @@ While `unsplit` is set:
   and the panels are blocks as high as their content. `size`, `min`, `secondaryMin`
   and `orientation` have no effect. A height that the app sets on the splitter still applies, so
   its rule needs the condition too, as the guide shows.
-- **The handle is hidden** with `display: none`. It leaves the page, the Tab order and the
+- **The handle is hidden** with `display: none`, also when the app sets another `display` on it. It leaves the
+  page, the Tab order and the
   accessibility tree, and ignores keys. A splitter without a handle is not reported.
 - **A collapsed panel is shown,** because there is no handle to open it. It is not `inert`, and
   `data-state` is `expanded`. An app that wants to leave the panel out on a phone hides its content itself.
@@ -350,14 +351,16 @@ While `unsplit` is set:
 - **Hooks.** The root and the panels get `data-unsplit` and have no `data-orientation`, so CSS for a
   line between two columns does not apply. The other hooks stay.
 - **Themed.** The panels stop being scroll containers (`overflow: visible`). The recipe draws no line between
-  them; an app adds a border or a gap with `data-unsplit`. Content that is wider than the screen, such as a table or
+  them; an app adds a border or a margin to the second panel with
+  `[data-unsplit][data-side='end']`. Content that is wider than the screen, such as a table or
   code, needs a scroll area of its own, as on any page. Without one the whole page scrolls sideways.
 - **Nested splitters** each have their own prop. One with a height in percent needs `unsplit`, or a
   height of its own, when the splitter around it has none.
 
 **Focus.** A focused field or button inside a panel keeps focus. The panel above it may have become much
-longer, so when `unsplit` changes the splitter scrolls that element into view, by the shortest way and not at all
-when it is in view already.
+longer, so when `unsplit` changes the splitter scrolls that element into view, by the shortest way and not at all when it is in view
+already. Of an editor that is taller than the screen, this can show another part than the one with the caret, until the
+next key.
 
 The handle goes away. It is hidden and not removed, because Safari forgets the place of an element that is
 gone: `Tab` would go to the first control of the first panel. When it had focus, for example because someone zoomed in until
@@ -381,8 +384,9 @@ container. A value `orientation="none"`: the direction to come back to would be 
 **Size.** Measured on a prototype, with gzip: `GhostSplitter` 2,496 to 2,540 bytes,
 `GhostSplitterHandle` 1,913 to 1,953, `GhostSplitterPanel` 896 to 927, and the recipe 645 to 660. The limits of the
 handle go from 1,950 to 2,000 bytes (themed from 2,000 to 2,050) and that of the panel from 920 to 950.
-The prototype did not scroll a focused field into view yet. With that, `GhostSplitter` is 2,600 bytes, and its limit goes
-from 2,550 to 2,650.
+The prototype did not scroll a focused field into view yet. With that,
+`GhostSplitter` is 2,600 bytes and its limit goes from 2,550 to 2,650, and the themed one is 3,099 bytes and its limit
+goes from 3,100 to 3,150. The handle is 1,975 bytes with an app's own `display` handled.
 
 | Must hold                                         | Broken if                                                   | Evidence                                                                                                                                                         |
 | ------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |

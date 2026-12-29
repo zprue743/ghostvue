@@ -2,12 +2,12 @@
 import {
   computed,
   inject,
+  mergeProps,
   nextTick,
   onBeforeUnmount,
   onMounted,
   useTemplateRef,
   watch,
-  type CSSProperties,
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
@@ -19,6 +19,8 @@ import {
 import { startHandleDrag } from './handle-drag'
 import { clamp, roundSplitterSize } from './splitter-layout'
 import { resolveTextDirection } from './text-direction'
+
+defineOptions({ inheritAttrs: false })
 
 defineProps</* @vue-ignore */ GhostSplitterHandleProps>()
 
@@ -48,11 +50,7 @@ const element = useTemplateRef<HTMLElement>('element')
  * Hidden and not removed while unsplit. When the handle had focus, Tab then goes
  * on from its place. Safari starts at the first panel for an element that is gone.
  */
-const layout = computed((): CSSProperties =>
-  isUnsplit.value
-    ? { display: 'none' }
-    : { flex: 'none', touchAction: 'none', userSelect: 'none' },
-)
+const noBox = { style: { display: 'none' } }
 
 const isHorizontal = computed(() => orientation.value === 'horizontal')
 const values = computed(() => {
@@ -240,7 +238,8 @@ defineExpose<GhostSplitterExposed>({
     :data-orientation="orientation"
     :data-dragging="isDragging ? '' : undefined"
     :data-disabled="disabled ? '' : undefined"
-    :style="layout"
+    :style="{ flex: 'none', touchAction: 'none', userSelect: 'none' }"
+    v-bind="isUnsplit ? mergeProps($attrs, noBox) : $attrs"
     @keydown="handleKeydown"
     @pointerdown="handlePointerdown"
     @mousedown="handleMousedown"

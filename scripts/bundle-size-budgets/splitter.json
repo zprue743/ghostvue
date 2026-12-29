@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/splitter.css": 690,
-    "@ghostvue/themes:GhostSplitter": 3100,
+    "@ghostvue/themes:GhostSplitter": 3150,
     "@ghostvue/themes:GhostSplitterHandle": 2050,
     "@ghostvue/themes:GhostSplitterPanel": 1100,
     "@ghostvue/vue:GhostSplitter": 2650,
