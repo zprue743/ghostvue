@@ -58,19 +58,26 @@
       font-weight: var(--ghost-type-weight-semibold);
     }
 
-    & > :where([data-part='drawing']) :where([data-part='outline']) {
+    &
+      > :where([data-part='drawing'])
+      > :where(svg)
+      > :where([data-part='outline']) {
       color: var(--ghost-border-default);
     }
 
     /* A dashed outline says that a part is missing, so it needs more contrast. */
     &
       > :where([data-part='drawing'])
-      :where([data-part='outline'][data-incomplete]) {
+      > :where(svg)
+      > :where([data-part='outline'][data-incomplete]) {
       color: inherit;
     }
 
-    & > :where([data-part='drawing']) :where([data-series-index]),
-    & :where([data-part='table']) :where([data-part='sample']) {
+    &
+      > :where([data-part='drawing'])
+      > :where(svg)
+      > :where([data-series-index]),
+    & > :where([data-part='table']) :where([data-part='sample']) {
       /* @part series-color */
       color: var(--_ghost-pie-chart-series);
 
@@ -108,61 +115,60 @@
       /* @endpart */
     }
 
-    /* @part figure-table */
-    & :where([data-part='table']) {
+    & > :where([data-part='table']) {
+      /* @part figure-table */
       border-collapse: collapse;
+
+      & > :where(caption) {
+        font-weight: var(--ghost-type-weight-semibold);
+        margin-block-end: var(--ghost-space-stack-sm);
+        text-align: start;
+      }
+
+      & :where(th, td) {
+        border-block-end: var(--_ghost-pie-chart-hairline);
+        font-weight: var(--ghost-type-weight-regular);
+        padding-block: var(--ghost-space-inset-2xs);
+        padding-inline: var(--ghost-space-inset-xs);
+        text-align: start;
+      }
+
+      & :where(td, th:not(:first-child)) {
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+      }
+
+      & > :where(thead) :where(th) {
+        color: var(--ghost-text-muted);
+      }
+
+      & :where([data-part='sample']) {
+        margin-inline-end: var(--ghost-space-gap-sm);
+        vertical-align: text-bottom;
+      }
+      /* @endpart */
+
+      /* In pixels, so larger text does not also make the columns wider. */
+      & :where(th, td) {
+        padding-inline: 8px;
+      }
+
+      & :where([data-part='total']) > :where(th, td) {
+        font-weight: var(--ghost-type-weight-semibold);
+      }
+
+      /* The row under the mouse, like its slice. */
+      & :where([data-part='row'][data-highlighted]) > :where(th, td) {
+        text-decoration: underline;
+      }
     }
 
-    & :where([data-part='table']) > :where(caption) {
-      font-weight: var(--ghost-type-weight-semibold);
-      margin-block-end: var(--ghost-space-stack-sm);
-      text-align: start;
-    }
-
-    & :where([data-part='table']) :where(th, td) {
-      border-block-end: var(--_ghost-pie-chart-hairline);
-      font-weight: var(--ghost-type-weight-regular);
-      padding-block: var(--ghost-space-inset-2xs);
-      padding-inline: var(--ghost-space-inset-xs);
-      text-align: start;
-    }
-
-    & :where([data-part='table']) :where(td, th:not(:first-child)) {
-      font-variant-numeric: tabular-nums;
-      text-align: end;
-    }
-
-    & :where([data-part='table']) > :where(thead) :where(th) {
-      color: var(--ghost-text-muted);
-    }
-
-    & :where([data-part='table']) :where([data-part='sample']) {
-      margin-inline-end: var(--ghost-space-gap-sm);
-      vertical-align: text-bottom;
-    }
-    /* @endpart */
-
-    /* In pixels, so larger text does not also make the columns wider. */
-    & :where([data-part='table']) :where(th, td) {
-      padding-inline: 8px;
-    }
-
-    & :where([data-part='table']) :where([data-part='total']) > :where(th, td) {
-      font-weight: var(--ghost-type-weight-semibold);
-    }
-
-    /* The slice and the row under the mouse. */
+    /* The slice under the mouse. */
     &
       > :where([data-part='drawing'])
-      :where([data-part='slice'][data-highlighted]) {
+      > :where(svg)
+      > :where([data-part='slice'][data-highlighted]) {
       stroke-width: 4;
-    }
-
-    &
-      :where([data-part='table'])
-      :where([data-part='row'][data-highlighted])
-      > :where(th, td) {
-      text-decoration: underline;
     }
 
     & > :where([data-part='empty']) {
@@ -182,8 +188,9 @@
     @media (forced-colors: active) {
       &
         > :where([data-part='drawing'])
-        :where([data-series-index], [data-part='outline']),
-      & :where([data-part='table']) :where([data-part='sample']) {
+        > :where(svg)
+        > :where([data-series-index], [data-part='outline']),
+      & > :where([data-part='table']) :where([data-part='sample']) {
         color: CanvasText;
       }
     }

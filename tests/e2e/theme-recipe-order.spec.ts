@@ -203,26 +203,33 @@ for (const [slug, path] of Object.entries(pages)) {
   })
 }
 
-test('the chart recipes look the same in any order on one page', async ({
-  page,
-  playgroundUrl,
-}) => {
-  const { defaultCss, optIn } = await readPublished()
-  const charts = Object.keys(pages)
-    .filter((slug) => /chart|heatmap|sparkline/.test(slug))
-    .map((slug) => optIn[slug] ?? '')
-  expect(charts).toHaveLength(8)
-  await page.goto(new URL('/chart-recipe.html?chart=all', playgroundUrl).href)
-  await expect(page.locator('.my-chart')).toHaveCount(8)
-  await removeTheme(page)
-  const together = await readStyles(page, [defaultCss, ...charts])
-  expect(
-    difference(
-      together,
-      await readStyles(page, [...[...charts].reverse(), defaultCss]),
-    ),
-  ).toEqual([])
-})
+for (const [name, chart, count] of [
+  ['on one page', 'all', 8],
+  ['when a chart is in the empty text of another one', 'slotted', 3],
+] as const) {
+  test(`the chart recipes look the same in any order ${name}`, async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { defaultCss, optIn } = await readPublished()
+    const charts = Object.keys(pages)
+      .filter((slug) => /chart|heatmap|sparkline/.test(slug))
+      .map((slug) => optIn[slug] ?? '')
+    expect(charts).toHaveLength(8)
+    await page.goto(
+      new URL(`/chart-recipe.html?chart=${chart}`, playgroundUrl).href,
+    )
+    await expect(page.locator('.my-chart')).toHaveCount(count)
+    await removeTheme(page)
+    const together = await readStyles(page, [defaultCss, ...charts])
+    expect(
+      difference(
+        together,
+        await readStyles(page, [...[...charts].reverse(), defaultCss]),
+      ),
+    ).toEqual([])
+  })
+}
 
 test("an app's own rule wins over default.css, whatever its place", async ({
   page,

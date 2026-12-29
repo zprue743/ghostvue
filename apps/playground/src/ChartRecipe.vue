@@ -31,7 +31,8 @@ import {
  *
  * `crossed` is a line chart whose series run through all three kinds of
  * reference labels, `slices` a pie chart with the most slices it is meant for,
- * and `all` one chart for each recipe.
+ * `all` one chart for each recipe, and `slotted` charts in the empty text of
+ * others.
  *
  * The `my-chart` class only gives the cascade test a single-class consumer
  * selector to aim at.
@@ -189,6 +190,38 @@ const slices: GhostPieChartSlice[] = Array.from({ length: 12 }, (_, i) => ({
       label="Hours by team"
       :slices="kind === 'pie' ? slices.slice(0, 5) : slices"
     />
+    <template v-else-if="kind === 'slotted'">
+      <component
+        :is="outer"
+        v-for="(outer, i) in [GhostPieChart, GhostBulletChart, GhostHeatmap]"
+        :key="i"
+        class="my-chart"
+        label="Nothing yet"
+        :slices="[]"
+        :segments="[]"
+        :points="[]"
+        :series="[]"
+        series-label="Channel"
+      >
+        <template #empty>
+          <GhostScatterChart
+            label="Shops"
+            x-label="Visitors"
+            y-label="Rating"
+            :series="bubbles"
+            values-table-open
+          />
+          <GhostHeatmap
+            label="Requests by channel and day"
+            :points="points"
+            :series="series"
+            series-label="Channel"
+          />
+          <GhostPieChart label="Hours by team" :slices="slices" />
+          <GhostBulletChart label="Requests by channel" :segments="segments" />
+        </template>
+      </component>
+    </template>
     <GhostHeatmap
       v-else-if="kind === 'heatmap'"
       class="my-chart"

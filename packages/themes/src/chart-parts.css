@@ -317,39 +317,39 @@
     }
     /* @endpart */
 
-    /* @part figure-table */
-    & :where([data-part='table']) {
+    & > :where([data-part='table']) {
+      /* @part figure-table */
       border-collapse: collapse;
-    }
 
-    & :where([data-part='table']) > :where(caption) {
-      font-weight: var(--ghost-type-weight-semibold);
-      margin-block-end: var(--ghost-space-stack-sm);
-      text-align: start;
-    }
+      & > :where(caption) {
+        font-weight: var(--ghost-type-weight-semibold);
+        margin-block-end: var(--ghost-space-stack-sm);
+        text-align: start;
+      }
 
-    & :where([data-part='table']) :where(th, td) {
-      border-block-end: var(--_ghost-any-chart-hairline);
-      font-weight: var(--ghost-type-weight-regular);
-      padding-block: var(--ghost-space-inset-2xs);
-      padding-inline: var(--ghost-space-inset-xs);
-      text-align: start;
-    }
+      & :where(th, td) {
+        border-block-end: var(--_ghost-any-chart-hairline);
+        font-weight: var(--ghost-type-weight-regular);
+        padding-block: var(--ghost-space-inset-2xs);
+        padding-inline: var(--ghost-space-inset-xs);
+        text-align: start;
+      }
 
-    & :where([data-part='table']) :where(td, th:not(:first-child)) {
-      font-variant-numeric: tabular-nums;
-      text-align: end;
-    }
+      & :where(td, th:not(:first-child)) {
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+      }
 
-    & :where([data-part='table']) > :where(thead) :where(th) {
-      color: var(--ghost-text-muted);
-    }
+      & > :where(thead) :where(th) {
+        color: var(--ghost-text-muted);
+      }
 
-    & :where([data-part='table']) :where([data-part='sample']) {
-      margin-inline-end: var(--ghost-space-gap-sm);
-      vertical-align: text-bottom;
+      & :where([data-part='sample']) {
+        margin-inline-end: var(--ghost-space-gap-sm);
+        vertical-align: text-bottom;
+      }
+      /* @endpart */
     }
-    /* @endpart */
 
     /* @part table-references */
     & > :where([data-part='table']) :where([data-part^='caption-reference-']) {

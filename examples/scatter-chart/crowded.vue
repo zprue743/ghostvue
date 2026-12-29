@@ -40,8 +40,8 @@ const hidden = ref<readonly string[]>([])
       customers do.
     </p>
     <GhostScatterChart
-      class="chart"
       v-model:hidden-series="hidden"
+      class="chart"
       label="Ratings by customers"
       x-label="Ease of use"
       y-label="Usefulness"
