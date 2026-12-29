@@ -303,8 +303,9 @@ opacity, on every elevation, in the shipped themes and in `defineTheme` themes t
   responsibility. A value set further out, or `text.subtle` in the `overrides` of `defineTheme`, does not reach
   into the surface; `text.muted` does. An alias declared outside the surface, such as
   `--app-caption: var(--ghost-text-subtle)`, keeps the old color.
-- **A host with its own `data-ghost-mode`** follows the rule too, in that mode's muted color, whichever
-  order the stylesheets load in.
+- **A host with its own `data-ghost-mode` or `data-ghost-theme`** follows the rule too, in the muted color of
+  that mode and theme. This holds with a palette file and with a `defineTheme` sheet, before or after
+  `default.css` or `base.css`.
 - **Forced colors** do not change: both tokens are `CanvasText` there.
 
 No prop, attribute, token or opacity changes.
@@ -345,7 +346,7 @@ No prop, attribute, token or opacity changes.
 | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Subtle text has 4.5:1 at the peak of the glow, in light and dark                                             | The token keeps its own color, or a theme's muted text gets lighter | Browser test that reads the painted pixels, for the four themes and an expressive black one on elevations 1 and 5, and for a vibrant card. The unit test of muted text covers all elevations and more brand colors |
 | A surface without Spotlight, text outside the surface, and a nested theme host keep the theme's subtle color | The rule is too wide                                                | Browser test of the computed colors                                                                                                                                                                                |
-| A host with its own `data-ghost-mode` gets that mode's muted color, also when its palette loads last         | The palette declares its tokens again on the host and wins          | Browser test with a palette that loads after the recipes                                                                                                                                                           |
+| A host with its own `data-ghost-mode` or `data-ghost-theme` gets that muted color, in any load order         | The palette declares its tokens again on the host and wins          | Browser test of the published files: a palette file and a `defineTheme` sheet, each before and after `default.css` and `base.css`                                                                                  |
 | A color that the app sets on the host is used unchanged                                                      | The rule is stronger than the app's CSS                             | Browser test with a class of the app                                                                                                                                                                               |
 
 ### Compatibility {#text-over-glow-compatibility}

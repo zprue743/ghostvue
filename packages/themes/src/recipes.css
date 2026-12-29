@@ -240,16 +240,6 @@
     position: relative;
   }
 
-  /*
-   * The glow leaves subtle text less than 4.5:1, so it uses the muted color.
-   * It does so at rest too: text must not change color under the pointer.
-   * Not in :where(), because a palette sheet that loads later declares the
-   * token again on a surface with its own data-ghost-mode.
-   */
-  [data-interactive~='spotlight'] {
-    --ghost-text-subtle: var(--ghost-text-muted);
-  }
-
   :where([data-interactive~='spotlight'] > [data-part='glow']) {
     border-radius: inherit;
     display: block;
@@ -357,5 +347,22 @@
     :where([data-interactive~='spotlight'] > [data-part='glow']) {
       display: none;
     }
+  }
+}
+
+/*
+ * The Spotlight glow leaves subtle text less than 4.5:1, so on a host with it
+ * that text uses the muted color. It does so at rest too: text must not change
+ * color under the pointer.
+ *
+ * A palette sheet declares the token again on a host with its own
+ * data-ghost-mode or data-ghost-theme, directly in this layer and with zero
+ * specificity. To win there whichever file loads first, this rule is not in
+ * :where(), and the comment in its opening keeps it out of the layers that the
+ * published files get (scripts/lib/recipe-layers.js).
+ */
+@layer ghostvue-theme /* direct */ {
+  [data-interactive~='spotlight'] {
+    --ghost-text-subtle: var(--ghost-text-muted);
   }
 }
