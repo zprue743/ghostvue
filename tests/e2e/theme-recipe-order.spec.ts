@@ -272,17 +272,19 @@ test('subtle text over Spotlight has the muted color in any load order', async (
         }),
       ),
     )
-    const color = expect.stringMatching(/^#[a-f0-9]{6}$/i) as string
-    const [, lightMuted = ''] = colors['outside'] ?? []
+    const [lightSubtle = '', lightMuted = ''] = colors['outside'] ?? []
     const [, darkMuted = ''] = colors['own-mode'] ?? []
     expect(colors, name).toEqual({
-      outside: [color, color],
+      outside: [lightSubtle, lightMuted],
       surface: [lightMuted, lightMuted],
       'own-mode': [darkMuted, darkMuted],
       'own-theme': [darkMuted, darkMuted],
       'app-color': ['#123456', darkMuted],
     })
-    expect(colors['outside']?.[0], name).not.toBe(lightMuted)
-    expect(darkMuted, name).not.toBe(lightMuted)
+    // Three different colors, so that the comparison above says something.
+    for (const color of [lightSubtle, lightMuted, darkMuted]) {
+      expect(color, name).toMatch(/^#[a-f0-9]{6}$/i)
+    }
+    expect(new Set([lightSubtle, lightMuted, darkMuted]).size, name).toBe(3)
   }
 })

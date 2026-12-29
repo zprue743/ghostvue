@@ -354,4 +354,4 @@ No prop, attribute, token or opacity changes.
 Patch for `@ghostvue/themes`. Subtle text on a Spotlight surface looks stronger, also at rest: clearly in light
 mode, hardly in dark mode. To keep the old color, an app sets `--ghost-text-subtle` on the surface and checks its
 contrast. The unsorted mark of a themed data table inside such a surface no longer gets stronger on hover, because it starts
-with the muted color; the background and the focus ring of its button stay. `base.css` grows by about 20 bytes with gzip, within its limit.
+with the muted color; the background and the focus ring of its button stay. `base.css` grows by about 30 bytes with gzip, within its limit.
