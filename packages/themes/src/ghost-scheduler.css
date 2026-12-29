@@ -975,21 +975,22 @@
       position: absolute;
     }
 
-    /* What has a column. The rest goes over all of them. */
-    & > :where([data-part='head'] + *) :where([style*='-column:']) {
+    /*
+     * What has a column. The rest goes over all of them: without
+     * `--ghost-scheduler-column` these properties are not valid, so the
+     * fallbacks apply. Don't look for the column with a `[style]` selector. One
+     * of those on a page makes the browser match every rule again for each
+     * element whose inline style changes, also outside the Scheduler.
+     */
+    & > :where([data-part='head'] + *) > :where([data-event-id]),
+    &
+      > :where([data-part='head'] + *)
+      > :where([data-part='axis'])
+      > :where(:not([data-part='hour'], [data-part='day-start'])) {
       --_ghost-scheduler-column-start: calc(
         var(--_ghost-scheduler-gutter) + var(--_ghost-scheduler-column-size) *
           var(--ghost-scheduler-column)
       );
-    }
-
-    &
-      > :where([data-part='head'] + *)
-      > :where([data-part='axis'])
-      > :where([style*='-column:']) {
-      inline-size: var(--_ghost-scheduler-column-size);
-      inset-inline: var(--_ghost-scheduler-column-start) auto;
-      padding-inline: var(--ghost-space-inset-2xs);
     }
 
     & > :where([data-part='head'] + *) > :where([data-event-id]) {
@@ -998,8 +999,43 @@
       );
     }
 
+    &
+      > :where([data-part='head'] + *)
+      > :where([data-part='axis'])
+      > :where(:not([data-part='hour'], [data-part='day-start'])) {
+      --_ghost-scheduler-column-end: calc(
+        100% - var(--_ghost-scheduler-column-start) -
+          var(--_ghost-scheduler-column-size)
+      );
+
+      inset-inline: var(
+          --_ghost-scheduler-column-start,
+          var(--_ghost-scheduler-gutter)
+        )
+        var(--_ghost-scheduler-column-end, 0);
+    }
+
     /* Behind the events: text wraps in a column, and the line would cross it. */
     & > :where([data-part='head'] + *) :where([data-part='clock-change']) {
+      --_ghost-scheduler-band-inset: calc(
+        var(--ghost-space-inset-2xs) + 0px * var(--ghost-scheduler-column)
+      );
+
+      inset-inline: var(--_ghost-scheduler-column-start, 0)
+        var(
+          --_ghost-scheduler-column-end,
+          calc(
+            var(--_ghost-scheduler-lane-end) +
+              var(--ghost-border-hairline-width)
+          )
+        );
+      padding-inline: var(
+          --_ghost-scheduler-band-inset,
+          calc(
+            var(--_ghost-scheduler-gutter) + var(--ghost-border-hairline-width)
+          )
+        )
+        var(--_ghost-scheduler-band-inset, 0);
       white-space: normal;
 
       &::before {
