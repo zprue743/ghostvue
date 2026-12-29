@@ -2605,7 +2605,7 @@ Resolved 2026-12-25: accepted as written.
 > Each part ships as its own change. [Header controls](#grid-header-controls) are implemented in
 > [PR #1360](https://github.com/zprue743/ghostvue/pull/1360), [column widths and pins](#grid-widths-and-pins) in
 > [PR #1363](https://github.com/zprue743/ghostvue/pull/1363), and [cell ranges](#grid-ranges) in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). The [row window](#grid-row-window) is **not
+> [PR #1384](https://github.com/zprue743/ghostvue/pull/1384). The [row window](#grid-row-window) is **not
 > implemented yet**, and until then a grid mounts all its rows. It answers the
 > [ideas left on hold](#grid-cell-entry-on-hold) by the last amendment.
 
@@ -2644,7 +2644,7 @@ its preset do not grow.
 composable adds 2.86 kB to a grid that uses it, about 0.9 kB more than estimated. Most of that is dragging past
 an edge in any container that scrolls, also beside a pinned column, pen input, clipboard events that do not arrive at the
 focused cell in Firefox, and the rules for headers. The lead of the 0.10.0 work accepted this and the new limits
-in [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM), under the go-ahead of @zprue743 of 2026-12-28.
+in [PR #1384](https://github.com/zprue743/ghostvue/pull/1384), under the go-ahead of @zprue743 of 2026-12-28.
 
 The [recipe](#grid-recipe-contract) grows from 654 to 892 bytes, with a limit of 900. That is more than the
 800 bytes that its contract expects. The bytes give pinned cells a solid background,
@@ -2835,7 +2835,7 @@ VoiceOver with Safari speak a range.
 
 > [!NOTE]
 > **Approved for `0.10.0` on 2026-12-28** in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM), on behalf of @zprue743, who asked on that day for
+> [PR #1384](https://github.com/zprue743/ghostvue/pull/1384), on behalf of @zprue743, who asked on that day for
 > 0.10.0 contracts to go ahead without a separate approval. An independent review came first. Design approval only.
 
 The approved contract says why a paste was refused only in the visually hidden status element. A person who looks at the
