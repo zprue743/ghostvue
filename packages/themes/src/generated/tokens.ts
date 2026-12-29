@@ -803,7 +803,7 @@ export const tokens = {
     cssVar: "--ghost-chart-scale-0",
     type: "color",
     tier: "semantic",
-    description: "Shade of the lowest of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level.",
+    description: "Shade of the lowest of five heatmap levels. The same in every built-in palette; at least 1.7:1 against the level next to it, and stronger with every level.",
     value: {
       light: "#d7e8fa",
       dark: "#12283e",
@@ -825,7 +825,7 @@ export const tokens = {
     cssVar: "--ghost-chart-scale-1",
     type: "color",
     tier: "semantic",
-    description: "Shade of the second of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level.",
+    description: "Shade of the second of five heatmap levels. The same in every built-in palette; at least 1.7:1 against the level next to it, and stronger with every level.",
     value: {
       light: "#88b3e0",
       dark: "#204f7b",
@@ -847,7 +847,7 @@ export const tokens = {
     cssVar: "--ghost-chart-scale-2",
     type: "color",
     tier: "semantic",
-    description: "Shade of the third of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level.",
+    description: "Shade of the third of five heatmap levels. The same in every built-in palette; at least 1.7:1 against the level next to it, and stronger with every level.",
     value: {
       light: "#3d86cc",
       dark: "#1e74bf",
@@ -869,7 +869,7 @@ export const tokens = {
     cssVar: "--ghost-chart-scale-3",
     type: "color",
     tier: "semantic",
-    description: "Shade of the fourth of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level.",
+    description: "Shade of the fourth of five heatmap levels. The same in every built-in palette; at least 1.7:1 against the level next to it, and stronger with every level.",
     value: {
       light: "#005ea4",
       dark: "#5d9fe2",
@@ -891,7 +891,7 @@ export const tokens = {
     cssVar: "--ghost-chart-scale-4",
     type: "color",
     tier: "semantic",
-    description: "Shade of the highest of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level.",
+    description: "Shade of the highest of five heatmap levels. The same in every built-in palette; at least 1.7:1 against the level next to it, and stronger with every level.",
     value: {
       light: "#003967",
       dark: "#aad1f9",

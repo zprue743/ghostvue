@@ -1195,6 +1195,7 @@ same. An unknown value throws. The CLI option writes the same CSS as the input.
 > [PR #1372](https://github.com/zprue743/ghostvue/pull/1372), on behalf of @zprue743, who approved the direction on
 > 2026-12-27 and on 2026-12-28 asked for 0.10.0 contracts to go ahead without a separate approval. An independent
 > review came first, and its findings were applied. Design approval only.
+> **Implemented** in [PR #1385](https://github.com/zprue743/ghostvue/pull/1385).
 
 The five heatmap shades, `chart.scale.0` to `chart.scale.4`, are one blue in every theme
 ([colors of the heatmap](/specs/heatmap#heatmap-colors)). A brand in warm colors has blue heatmaps, or overrides ten

@@ -81,6 +81,13 @@ export interface DefineThemeInput {
    */
   print?: PrintMode
   /**
+   * Hue of the five heatmap shades, `--ghost-chart-scale-0` to `-4`: an OKLCH hue
+   * or a CSS color that gives its hue. The shades keep the contrast of the
+   * default blue ones, so they are not the exact color. A nearly gray color
+   * throws. Default: the same blue as in every theme.
+   */
+  chartScaleHue?: ColorSeed
+  /**
    * Exact colors for named surface, text and border tokens, applied before the
    * contrast checks. Generated text is re-picked to stay readable on them; an
    * override that is itself unreadable throws. Colors must be in sRGB, and

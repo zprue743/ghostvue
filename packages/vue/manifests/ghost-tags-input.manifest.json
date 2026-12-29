@@ -106,6 +106,12 @@
   ],
   "exposed": [
     {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the native entry. The draft stays uncommitted."
+    },
+    {
       "name": "element",
       "kind": "property",
       "type": "HTMLInputElement | null",

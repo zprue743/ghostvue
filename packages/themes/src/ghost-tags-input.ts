@@ -61,6 +61,9 @@ const GhostTagsInputComponent = defineComponent({
       focus() {
         inner.value?.focus()
       },
+      blur() {
+        inner.value?.blur()
+      },
     } satisfies GhostTagsInputExposed)
 
     return () => {
