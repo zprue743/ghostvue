@@ -56,6 +56,7 @@ contract.
 | --------------------------------------------------------------------------- | ----- |
 | New optional input, new output field, new tool, new error code              | minor |
 | Removed or renamed field, changed type or meaning, changed default or limit | major |
+| Other text inside a signature line, with the same grammar                   | none  |
 
 - The first change that alters a default sets `2.0.0`. All other changes in
   this document ship in the same npm release as that one, so clients adapt
@@ -63,6 +64,9 @@ contract.
 - Clients check the major version only, ignore fields they do not know and
   treat an unknown error code as a general failure.
 - `schemaVersion` is `2.0.0` in every mode, also with `detail: "full"`.
+- [Accepted values](#get-component) are a change of the last kind: a `props`
+  line keeps its grammar, with a TypeScript type in the same place. A manifest
+  inside a full answer carries its own `schemaVersion`.
 - The server does not vary answers by client name. Behavior that depends on
   who asks cannot be tested or documented.
 
@@ -111,7 +115,8 @@ that fails:
 - a `deprecated` note.
 
 It leaves out verification evidence, the specification link, schema
-identifiers, bundle paths, descriptions after their first sentence, and key
+identifiers, bundle paths, descriptions after their first sentence, the name of
+a type whose accepted values it shows, and key
 descriptions. Fields without content are absent rather than empty.
 
 ## 5. Tools {#tools}
@@ -208,7 +213,15 @@ root. Two names from one family give one family entry.
   `name?: type = default // text` when optional. An event is
   `name: payload type // text`. A slot is `name(binding: type, …) // text`, or
   `name(bindingType)` when the manifest records only the type. The type is
-  copied from the manifest, unshortened.
+  copied from the manifest, unshortened, except that accepted values replace the
+  name of a type.
+  - **Accepted values** (accepted on 2026-12-29 for `0.10.0`, not implemented
+    yet; see
+    [component manifests](/architecture/component-manifest#accepted-values)): a
+    prop whose manifest entry has `values` shows them in place of the type:
+    `side?: 'bottom' | 'end' | 'start' | 'top' = "end" // …` instead of
+    `side?: GhostDrawerSide = "end" // …`. The name of the type stays in
+    `detail: "full"`.
 - **Inheritance is resolved.** A themed component lists the headless props it
   forwards, so there is no second manifest to merge.
 - `models` lists `v-model` prop names. `accessibility.aria` lists required
@@ -346,6 +359,22 @@ A larger `limit` than the default in `get_examples`, `get_tokens` and
   size, the new size and the field that needs it, and a maintainer reviews it.
   A generated or automatic update of the file is not allowed.
 - The build fails above a limit. It does not shorten text to fit.
+- [Accepted values](#get-component) fit within every limit, and no limit
+  changes. Measured on 2026-12-29 with a prototype over every component and
+  family:
+
+  | Response                        | Before | After  | Limit  |
+  | ------------------------------- | ------ | ------ | ------ |
+  | Largest component, compact      | 8,137  | 8,137  | 9,216  |
+  | Largest family, compact         | 17,453 | 17,447 | 18,432 |
+  | Largest family, styling         | 21,068 | 21,062 | 22,528 |
+  | Family that grows most, compact | 7,148  | 7,302  | 18,432 |
+  | `list_components`, default page | 8,137  | 8,137  | 10,240 |
+  | `tools/list`, `get_component`   | 1,796  | 1,796  | 1,800  |
+
+  All 1,288 measured compact and styling answers together grow by 0.7%. A batch
+  still stops at 24,576 bytes and names what it left out, so a request of
+  many overlay families can need one more call.
 
 ## 8. Compatibility matrix {#matrix}
 

@@ -152,6 +152,16 @@ recorded", never "none". `pnpm manifests` rejects a new field under a lower
 `schemaVersion`. See
 [component manifests](../architecture/component-manifest.md#proposed-1-3-0).
 
+## Amendment: accepted values
+
+- Date: 2026-12-29 (accepted for `0.10.0`, contract in #1382)
+
+Schema `1.4.0` adds an optional `values` to a prop: every value it accepts, when
+its type is a closed list of literals. Until then a named type such as
+`GhostDrawerSide` showed only its name. `type` keeps its text, because changing
+what it holds would break readers. See
+[component manifests](../architecture/component-manifest.md#accepted-values).
+
 ## Compatibility implications
 
 Additive public export: `@ghostvue/core/manifest.schema.json` (internal since
