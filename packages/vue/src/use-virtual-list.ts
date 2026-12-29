@@ -407,9 +407,9 @@ export function useVirtualList<TKey extends VirtualListKey = string>(
    */
   function update(): void {
     const container = scroller
-    // Without a height it is hidden or closed, unless nothing is in it. The
-    // place counts again later.
-    if (!container || (!container.clientHeight && elements.size)) return
+    // Without room for an item it is hidden or closed, unless nothing is in it.
+    // The place counts again later.
+    if (!container || (getViewportSize(container) <= 0 && elements.size)) return
     // New items report their elements right after the render, one step later.
     if (
       rows.value.some(({ type, key }) => type === 'item' && !elements.has(key))

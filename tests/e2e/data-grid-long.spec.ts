@@ -755,16 +755,20 @@ test('rows that come while the grid is hidden or closed keep the place @cross-br
     scroller(page).evaluate((element, height) => {
       element.style.blockSize = height
     }, height)
-  await setHeight('0px')
-  await settle(page)
-  await page.evaluate(() => {
-    const { longList } = window
-    longList.setKeys(['newest', ...longList.keys()])
-  })
-  await settle(page)
-  await setHeight('')
-  await settle(page)
-  await expectSame()
+  for (const heights of [['0px'], ['100px', '20px', '0px'], ['44px']]) {
+    for (const height of heights) {
+      await setHeight(height)
+      await settle(page)
+    }
+    await page.evaluate((key) => {
+      const { longList } = window
+      longList.setKeys([key, ...longList.keys()])
+    }, `newest-${heights.join()}`)
+    await settle(page)
+    await setHeight('')
+    await settle(page)
+    await expectSame()
+  }
 })
 
 test('an error in a row that is not mounted is spoken, and can be reached', async ({
