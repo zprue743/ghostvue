@@ -1003,16 +1003,16 @@
       > :where([data-part='head'] + *)
       > :where([data-part='axis'])
       > :where(:not([data-part='hour'], [data-part='day-start'])) {
-      --_ghost-scheduler-band-size: calc(
-        var(--_ghost-scheduler-column-size) + 0px *
-          var(--ghost-scheduler-column)
+      --_ghost-scheduler-column-end: calc(
+        100% - var(--_ghost-scheduler-column-start) -
+          var(--_ghost-scheduler-column-size)
       );
 
-      inline-size: var(--_ghost-scheduler-band-size, auto);
-      inset-inline-start: var(
-        --_ghost-scheduler-column-start,
-        var(--_ghost-scheduler-gutter)
-      );
+      inset-inline: var(
+          --_ghost-scheduler-column-start,
+          var(--_ghost-scheduler-gutter)
+        )
+        var(--_ghost-scheduler-column-end, 0);
     }
 
     /* Behind the events: text wraps in a column, and the line would cross it. */
@@ -1021,7 +1021,14 @@
         var(--ghost-space-inset-2xs) + 0px * var(--ghost-scheduler-column)
       );
 
-      inset-inline-start: var(--_ghost-scheduler-column-start, 0);
+      inset-inline: var(--_ghost-scheduler-column-start, 0)
+        var(
+          --_ghost-scheduler-column-end,
+          calc(
+            var(--_ghost-scheduler-lane-end) +
+              var(--ghost-border-hairline-width)
+          )
+        );
       padding-inline: var(
           --_ghost-scheduler-band-inset,
           calc(
