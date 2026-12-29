@@ -108,6 +108,12 @@ test.describe('Shared filter example @component:GhostQueryBuilder', () => {
     await expect(count).toHaveText('2 tasks match.')
     await expect(chips.getByRole('listitem')).toHaveCount(3)
 
+    // Reset has no edits to drop, so it leaves the message.
+    const reset = root.getByRole('button', { name: 'Reset', exact: true })
+    await expect(reset).toHaveAttribute('aria-disabled', 'true')
+    await reset.press('Enter')
+    await expect(message).toContainText('This link is damaged')
+
     // The same for a link that is pasted, also for JSON that is no filter.
     for (const text of [whole.slice(0, -9), '{"version":1,"root":7}']) {
       await link.fill(`https://example.com/?filter=${encodeURIComponent(text)}`)

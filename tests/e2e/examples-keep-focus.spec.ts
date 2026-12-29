@@ -35,6 +35,29 @@ const cases: readonly Case[] = [
   { id: 'query-builder/themed-issue-report', name: 'Reset', prepare: edit },
   { id: 'query-builder/themed-custom-editor', name: 'Reset', prepare: edit },
   {
+    id: 'query-builder/text-filter',
+    name: 'Reset',
+    prepare: async (page) => {
+      await press(button(page, 'Apply filter'))
+      await edit(page)
+    },
+  },
+  {
+    id: 'listbox/mail-list-multiple',
+    name: 'Archive',
+    prepare: (page) => press(page.getByRole('option').first(), 'Space'),
+  },
+  {
+    id: 'meter/storage-quota',
+    name: 'Delete 5 GB',
+    prepare: async (page) => {
+      // From 38 GB, one press before the last.
+      for (let times = 0; times < 6; times += 1) {
+        await press(button(page, 'Delete 5 GB'))
+      }
+    },
+  },
+  {
     id: 'stepper/basic',
     name: 'Back',
     prepare: (page) => press(button(page, 'Next')),

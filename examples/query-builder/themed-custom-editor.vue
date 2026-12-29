@@ -363,7 +363,7 @@ function onTyped(slot: PersonSlot, query: string): void {
                 tone="neutral"
                 :aria-disabled="dirty ? undefined : 'true'"
                 :data-state="dirty ? undefined : 'disabled'"
-                @click="reset()"
+                @click="dirty && reset()"
               >
                 Reset
               </GhostButton>

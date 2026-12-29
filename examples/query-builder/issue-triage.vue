@@ -548,7 +548,7 @@ function display(value: string | number | boolean | null | undefined) {
             <button
               type="button"
               :aria-disabled="dirty ? undefined : 'true'"
-              @click="resetDraft(reset)"
+              @click="dirty && resetDraft(reset)"
             >
               Reset
             </button>

@@ -625,7 +625,7 @@ const today = new CalendarDate(2026, 12, 6)
                 tone="neutral"
                 :aria-disabled="dirty ? undefined : 'true'"
                 :data-state="dirty ? undefined : 'disabled'"
-                @click="reset()"
+                @click="dirty && reset()"
               >
                 Reset
               </GhostButton>

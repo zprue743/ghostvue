@@ -88,10 +88,12 @@ function act(verb: string): void {
       Triage
     </h2>
     <GhostToolbar label="Selection actions">
+      <!-- aria-disabled, not disabled: a disabled button would lose keyboard focus. -->
       <GhostButton
         size="sm"
         variant="outline"
-        :disabled="selected.length === 0"
+        :aria-disabled="selected.length === 0 ? 'true' : undefined"
+        :data-state="selected.length === 0 ? 'disabled' : undefined"
         @click="act('Archived')"
       >
         Archive
@@ -99,7 +101,8 @@ function act(verb: string): void {
       <GhostButton
         size="sm"
         variant="outline"
-        :disabled="selected.length === 0"
+        :aria-disabled="selected.length === 0 ? 'true' : undefined"
+        :data-state="selected.length === 0 ? 'disabled' : undefined"
         @click="act('Deleted')"
       >
         Delete

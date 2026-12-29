@@ -504,7 +504,7 @@ function describeTicket({ workspace, labels }: Ticket): string {
                 tone="neutral"
                 :aria-disabled="dirty ? undefined : 'true'"
                 :data-state="dirty ? undefined : 'disabled'"
-                @click="resetDraft(reset)"
+                @click="dirty && resetDraft(reset)"
               >
                 Reset
               </GhostButton>
