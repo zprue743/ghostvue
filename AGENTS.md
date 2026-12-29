@@ -21,9 +21,8 @@ publishable behavior changes). See [ADR 0002](./docs/adr/0002-exit-foundation-ph
 
 1. Establish the intended behavior and package boundary. Track work in
    [GitHub Issues](https://github.com/zprue743/ghostvue/issues); see
-   [issue tracking](./docs/contributing/workflow.md#issue-tracking). Do not
-   file audits, plans, or lists of findings as public issues; give them to the
-   maintainer. Before taking a task or creating a branch, check
+   [issue tracking](./docs/contributing/workflow.md#issue-tracking). Before
+   taking a task or creating a branch, check
    [release routing and branching](./docs/contributing/workflow.md#release-routing-and-branching).
 2. Reuse an existing canonical pattern when one exists.
 3. Update implementation, behavior-focused tests, public documentation, and
