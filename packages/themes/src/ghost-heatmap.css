@@ -290,6 +290,8 @@
         > :where([data-part='scroller'])
         > :where([data-part='grid'])
         :where([data-part='column-header'], [data-part='row-header']) {
+        /* A transparent border would be drawn in the text color. */
+        border-color: Canvas;
         color: CanvasText;
       }
 
@@ -298,6 +300,8 @@
         > :where([data-part='grid'])
         :where([data-part='cell'][data-opened]) {
         outline: 2px solid CanvasText;
+        /* Inside, clear of the row names. */
+        outline-offset: -3px;
       }
 
       &
@@ -305,7 +309,7 @@
         > :where([data-part='grid'])
         :where([data-part='cell'][data-focus-visible]) {
         outline: 2px solid Highlight;
-        outline-offset: 1px;
+        outline-offset: -3px;
       }
     }
 

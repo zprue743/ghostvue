@@ -577,6 +577,9 @@ test.describe('chart recipes in forced colors and print', () => {
 
     await page.emulateMedia({ media: 'screen', forcedColors: 'active' })
     await expect(cell).toHaveCSS('border-top-style', 'solid')
+    // The room for the focus ring stays empty.
+    const name = root.locator('[data-part="row-header"]').first()
+    await expect(name).toHaveCSS('border-right-color', 'rgb(255, 255, 255)')
     await expect(root.locator('[data-part="cell"][data-missing]')).toHaveCSS(
       'border-top-style',
       'dashed',

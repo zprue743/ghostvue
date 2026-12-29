@@ -1751,7 +1751,8 @@ the import sees them too:
 - buttons, legend, readout and values table of the combo and scatter chart look as in the
   line and bar recipes: control sizes and spacing that follow the density, a shadow under the
   readout, and a hover color. The spacing of the heatmap's legend is the same;
-- in the values table of the scatter chart only the opened point is bold;
+- in the values table of a scatter chart whose points can be opened, only the opened one is
+  bold;
 - a narrow combo or scatter chart has the extra room for its readout above the plot and not
   inside it, so it is a little taller, and its axes keep their default room. Examples that
   need more room for the marks on a phone with large text set the axis size themselves;
