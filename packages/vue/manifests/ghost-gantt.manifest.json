@@ -96,6 +96,13 @@
       "deprecated": false
     },
     {
+      "name": "rowWindow",
+      "type": "GanttRowWindow",
+      "required": false,
+      "description": "Mounts only the rows near the visible ones, for charts with hundreds of tasks\nor more. Pass what `useGhostGanttRowWindow()` returns, from the first render on.\nThe treegrid needs a limited height.",
+      "deprecated": false
+    },
+    {
       "name": "selected",
       "type": "readonly string[]",
       "required": false,
@@ -354,7 +361,8 @@
     "GHOST081",
     "GHOST082",
     "GHOST083",
-    "GHOST084"
+    "GHOST084",
+    "GHOST086"
   ],
   "styling": {
     "parts": [
@@ -674,6 +682,11 @@
         "description": "Present on the lower labels in the timeline header: days, or the start of each week, months or quarters."
       },
       {
+        "name": "data-virtual-spacer",
+        "values": [],
+        "description": "With rowWindow: on the hidden blocks between the rows, which stand in for rows that are not mounted. Do not size or space them."
+      },
+      {
         "name": "data-ghost-gantt-editor",
         "values": [],
         "description": "Present on the Edit dates dialog content, which is portaled to portalTo, the body by default."
@@ -875,7 +888,8 @@
     "gantt/cascade-preview",
     "gantt/critical-path",
     "gantt/resources",
-    "gantt/columns"
+    "gantt/columns",
+    "gantt/long-plan"
   ],
   "spec": {
     "path": "docs/components/gantt-spec.md",

@@ -51,6 +51,11 @@ export interface LongListHost {
   countAttribute: string
   /** Selector of the element that holds `countAttribute`; the item if not set. */
   countElement?: string
+  /**
+   * Selector of a header row that stays at the top, inside `viewport`. It covers
+   * the items under it, and positions and counts include it.
+   */
+  header?: string
   /** Items mounted past each edge. */
   overscan: number
   /** Items that the page itself always mounts beside the list. 0 if not set. */
@@ -129,10 +134,17 @@ async function readList(page: Page, host: Selectors): Promise<ListState> {
       positionAttribute,
       countAttribute,
       countElement,
+      header,
     }) => {
       const element = document.querySelector<HTMLElement>(viewport)
       if (!element) throw new Error(`Nothing matches ${viewport}`)
-      const top = element.getBoundingClientRect().top + element.clientTop
+      const inset = header
+        ? (element.querySelector<HTMLElement>(header)?.offsetHeight ?? 0)
+        : 0
+      const headerRows = header ? 1 : 0
+      const top =
+        element.getBoundingClientRect().top + element.clientTop + inset
+      const height = element.clientHeight - inset
       const items = [...element.querySelectorAll<HTMLElement>(item)]
       const counted = countElement
         ? [...document.querySelectorAll(countElement)]
@@ -146,21 +158,21 @@ async function readList(page: Page, host: Selectors): Promise<ListState> {
             bottom: box.bottom - top,
           }
         })
-        .filter((box) => box.bottom > 0 && box.top < element.clientHeight)
+        .filter((box) => box.bottom > 0 && box.top < height)
       return {
         mounted: items.length,
         touching: boxes.length,
         visible: boxes
-          .filter(
-            (box) => box.bottom > 0.5 && box.top < element.clientHeight - 0.5,
-          )
+          .filter((box) => box.bottom > 0.5 && box.top < height - 0.5)
           .map(({ key, top }) => ({ key, top })),
-        positions: items.map((node) =>
-          Number(node.getAttribute(positionAttribute)),
+        positions: items.map(
+          (node) => Number(node.getAttribute(positionAttribute)) - headerRows,
         ),
         counts: [
           ...new Set(
-            counted.map((node) => Number(node.getAttribute(countAttribute))),
+            counted.map(
+              (node) => Number(node.getAttribute(countAttribute)) - headerRows,
+            ),
           ),
         ],
         size: window.longList.count(),
@@ -176,6 +188,7 @@ async function readList(page: Page, host: Selectors): Promise<ListState> {
       positionAttribute: host.positionAttribute,
       countAttribute: host.countAttribute,
       countElement: host.countElement,
+      header: host.header,
     },
   )
 }
@@ -298,7 +311,7 @@ function readActive(
   host: Selectors,
 ): Promise<{ key: string; position: number }> {
   return page.evaluate(
-    ({ keyTarget, keyAttribute, positionAttribute }) => {
+    ({ keyTarget, keyAttribute, positionAttribute, header }) => {
       const id = keyTarget
         ? document
             .querySelector(keyTarget)
@@ -309,13 +322,15 @@ function readActive(
         : document.activeElement
       return {
         key: item?.getAttribute(keyAttribute) ?? '',
-        position: Number(item?.getAttribute(positionAttribute)),
+        position:
+          Number(item?.getAttribute(positionAttribute)) - (header ? 1 : 0),
       }
     },
     {
       keyTarget: host.keyTarget,
       keyAttribute: host.keyAttribute,
       positionAttribute: host.positionAttribute,
+      header: host.header,
     },
   )
 }
@@ -362,6 +377,30 @@ export function testLongList(host: LongListHost): void {
       const after = await readList(page, host)
       expectSoundList(after, host)
       expectSamePlace(before, after)
+    },
+  )
+
+  /*
+   * A list in a container query needs this in WebKit, which cuts the scroll
+   * position while the rows change. The Gantt recipe has such a query.
+   */
+  test(
+    title('a jump to either end stays there'),
+    async ({ page, playgroundUrl }) => {
+      await host.open(page, playgroundUrl, 10_000)
+      for (const share of [1, 0, 1]) {
+        await scrollTo(page, host, share)
+        expectSoundList(await readList(page, host), host)
+        // Items that are measured on the way can leave a small distance.
+        const distance = await page
+          .locator(host.viewport)
+          .evaluate((element, share) => {
+            const { scrollTop, scrollHeight, clientHeight } = element
+            const end = share * (scrollHeight - clientHeight)
+            return Math.abs(end - scrollTop) / clientHeight
+          }, share)
+        expect(distance).toBeLessThan(0.5)
+      }
     },
   )
 
@@ -645,7 +684,9 @@ function testRovingFocus(
       await setKeys(page, keys)
       const state = await readList(page, host)
       expectSoundList(state, host)
-      expect(state.visible[0]).toEqual({ key: keys[0], top: 0 })
+      expect(state.visible[0]?.key).toBe(keys[0])
+      // `clientTop` rounds a border of half a pixel.
+      expect(Math.abs(state.visible[0]?.top ?? 1)).toBeLessThanOrEqual(0.5)
       expect(await activeKey(page)).toBe(keys[0])
       await press(page, 'ArrowDown')
       expect(await activeKey(page)).toBe(keys[1])

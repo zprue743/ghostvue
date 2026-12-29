@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { setHostTimeZone } from '../test-fixtures/host-time-zone'
 import GhostGantt from './GhostGantt.vue'
 import type { GanttTask, GanttTaskError, GhostGanttProps } from './ghost-gantt'
+import { useGhostGanttRowWindow } from './use-ghost-gantt-row-window'
 
 const june = (day: number) => new CalendarDate(2027, 6, day)
 
@@ -37,6 +38,7 @@ function render(
   data: GanttTask[],
   taskErrors: GanttTaskError[] = [],
   columns?: GhostGanttProps['columns'],
+  rowWindow?: GhostGanttProps['rowWindow'],
 ) {
   return renderToString(
     createSSRApp(
@@ -51,6 +53,7 @@ function render(
               today: june(4),
               taskErrors,
               ...(columns && { columns }),
+              ...(rowWindow && { rowWindow }),
               dependencies: [
                 {
                   id: 'design-launch',
@@ -152,5 +155,26 @@ describe('GhostGantt SSR', () => {
     expect(html).toMatch(
       new RegExp(`id="${describedBy ?? 'missing'}"[^>]*position: ?absolute`),
     )
+  })
+
+  it('renders only the first rows with a row window, and says how many there are', async () => {
+    const plan = Array.from({ length: 100 }, (_, at): GanttTask => ({
+      id: `task-${String(at)}`,
+      title: `Task ${String(at)}`,
+      schedule: { kind: 'milestone', date: june(9) },
+    }))
+    const html = await render(plan, [], undefined, useGhostGanttRowWindow())
+    expect(tabindexes(html)).toEqual(['0', ...Array<string>(19).fill('-1')])
+    expect(html).toContain('aria-rowcount="101"')
+    expect(html).toContain('aria-rowindex="21"')
+    expect(html).toContain('data-virtual-spacer')
+
+    const more = await render(
+      plan,
+      [],
+      undefined,
+      useGhostGanttRowWindow({ initialRowCount: 40 }),
+    )
+    expect(tabindexes(more)).toHaveLength(40)
   })
 })

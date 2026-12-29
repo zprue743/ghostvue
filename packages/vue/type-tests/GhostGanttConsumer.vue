@@ -15,6 +15,7 @@ import {
   type GanttScheduledDates,
   type GanttTask,
   type GanttTaskSlotProps,
+  useGhostGanttRowWindow,
 } from '../src'
 
 import { markUsed } from './mark-used'
@@ -31,6 +32,8 @@ const tasks = shallowRef<GanttTask[]>([
 ])
 const selected = ref<readonly string[]>([])
 const chart = ref<GanttExposed | null>(null)
+const overscan = ref(8)
+const rowWindow = useGhostGanttRowWindow({ overscan, initialRowCount: 30 })
 
 const link: GanttDependency = {
   id: 'design-build',
@@ -143,6 +146,21 @@ markUsed(
     :tasks="tasks"
     :range="range"
     :columns="['dates']"
+  />
+
+  <GhostGantt
+    aria-label="Release plan"
+    :tasks="tasks"
+    :range="range"
+    :row-window="rowWindow"
+  />
+
+  <!-- @vue-expect-error Only useGhostGanttRowWindow makes a row window. -->
+  <GhostGantt
+    aria-label="Release plan"
+    :tasks="tasks"
+    :range="range"
+    :row-window="{ overscan: 8 }"
   />
 
   <!-- @vue-expect-error range is required: the chart never derives it. -->

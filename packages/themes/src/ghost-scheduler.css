@@ -446,10 +446,9 @@
 
     /*
      * A block shorter than its content clips it until the row has focus.
-     * A tall block in a narrow lane can still wrap its status, time and
-     * buttons past its end, so with focus the clip opens and the details run
-     * past the block on the event fill, above their neighbors; the block
-     * keeps its true length. Short blocks use the panel below instead.
+     * With focus the clip opens, and the details run past the block on the
+     * event fill, above their neighbors; the block keeps its true length.
+     * Short blocks use the panel below instead.
      */
     & :where([data-event-id]) > :where([data-part='event']) {
       overflow: hidden;
@@ -539,6 +538,11 @@
      */
     & :where([data-part='time']) > :where([data-part='event-status']) {
       order: -1;
+    }
+
+    /* A status starts below the title. */
+    & :where([data-part='event-details']:has([data-part='event-status'])) {
+      flex-basis: 100%;
     }
 
     &
@@ -671,6 +675,149 @@
 
       & :where([data-part='event']) > :where([data-part='title']) {
         line-height: 1rem;
+      }
+    }
+
+    /*
+     * A tall block can still be too short for its details, because their text
+     * wraps. In a wide lane the buttons stand beside the text, from its first
+     * line, so the block's end only ever cuts text.
+     */
+    @container ghost-scheduler-event (height >= 4.5rem) and (inline-size >= 20rem) {
+      & :where([data-part='event-details']) > :where([data-part='time']) {
+        display: grid;
+        grid-template-columns: minmax(0, max-content) auto auto;
+        /* Not across the column, or an RTL page gets the text on its left. */
+        justify-items: start;
+
+        & > :where(span) {
+          grid-area: 1 / 1 / 3;
+        }
+
+        & > :where(button) {
+          align-self: start;
+          grid-row: 1 / 3;
+        }
+
+        /* The status leads (above), and the time goes below it. */
+        & > :where([data-part='event-status']) {
+          grid-row: 1;
+        }
+
+        & > :where(:has(+ [data-part='event-status'])) {
+          grid-row: 2;
+        }
+      }
+    }
+
+    /*
+     * In a narrow lane they go below the text. No query can ask for the
+     * height of text, so the details become a column of the height left under
+     * a title of one line. What does not fit goes to a second column, which
+     * is clipped: a button shows whole or not at all. Focus on the row opens
+     * the block (above).
+     */
+    @container ghost-scheduler-event (height >= 4.5rem) and (inline-size < 20rem) {
+      &
+        :where([data-part='row']:not(:focus-within) > [data-part='event'])
+        > :where([data-part='event-details']) {
+        block-size: calc(100% - 1lh);
+        column-fill: auto;
+        columns: 1;
+        /* A coarse-pointer button, which may end in the block's padding. */
+        min-block-size: 44px;
+        overflow: clip;
+      }
+
+      & :where([data-part='event']) > :where([data-part='event-details']) {
+        display: block;
+
+        /* As wide as its text, so it starts where the calendar does. */
+        & > :where(:not([data-part='time'])) {
+          inline-size: fit-content;
+        }
+      }
+
+      /*
+       * Inline boxes, because WebKit cuts a flex item between columns. They
+       * wrap where the flex layout does. With focus too, or a press on a
+       * button would move it away from the pointer.
+       */
+      & :where([data-part='event-details']) > :where([data-part='time']) {
+        display: block;
+        /* Takes back the space after the last box of a line. */
+        margin-inline-end: calc(-1 * var(--ghost-space-gap-sm));
+
+        & > :where(span, button) {
+          margin-inline-end: var(--ghost-space-gap-sm);
+          vertical-align: middle;
+        }
+
+        & > :where(span) {
+          display: inline-block;
+        }
+
+        & > :where(button) {
+          margin-block-start: var(--ghost-space-gap-xs);
+        }
+      }
+
+      /*
+       * Inline boxes have no order, and the status leads (above). With a
+       * status each box has a line of its own, and the Time cell makes the
+       * columns itself. Never both kinds of columns: Firefox can hang on a
+       * wrapping flex column inside them.
+       */
+      & :where([data-part='event-details']:has([data-part='event-status'])) {
+        columns: auto;
+
+        & > :where([data-part='time']) {
+          align-items: flex-start;
+          /* The next column starts past the clip. */
+          column-gap: 100%;
+          display: flex;
+          flex-direction: column;
+          margin: 0;
+
+          & > :where(span, button) {
+            margin: 0;
+          }
+        }
+      }
+
+      /* Paper has no buttons to keep whole. */
+      @media screen {
+        &
+          :where(
+            [data-part='row']:not(:focus-within) [data-part='event-details']
+          )
+          > :where([data-part='time']:has(> [data-part='event-status'])) {
+          /* All of it, as no browser can say how much the lines need. */
+          block-size: 100%;
+
+          /*
+           * The two cancel out. The time never needs room to stay in the first
+           * column, so it is cut after the lines that fit, as text may be. The
+           * button after it still counts the room for both.
+           */
+          & > :where(span:first-child) {
+            margin-block-end: -99rem;
+          }
+
+          & > :where([data-part='event-status'] + *) {
+            margin-block-start: 99rem;
+          }
+        }
+      }
+    }
+
+    /* Narrower than Reschedule, which then shows with focus only. */
+    @container ghost-scheduler-event (height >= 4.5rem) and (inline-size < 7.5rem) {
+      &
+        :where([data-part='row']:not(:focus-within) [data-part='time'])
+        > :where(button) {
+        clip-path: inset(50%);
+        position: absolute;
       }
     }
 

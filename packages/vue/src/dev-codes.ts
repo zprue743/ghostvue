@@ -593,6 +593,20 @@ export const ghostCodes = {
       'GhostGantt leaves out a column with the ID "{id}". Give each column an ID of its own, and use the text \'dependencies\' only for the built-in column.',
     relatedDocs: './components/gantt.md',
   },
+  GHOST085: {
+    level: 'warn',
+    title: 'GhostGantt row window without a limited height',
+    message:
+      'GhostGantt mounted {count} rows although it has a rowWindow, because nothing limits its height. Give its [data-part="treegrid"] a max-block-size and overflow: auto.',
+    relatedDocs: './components/gantt.md#long-charts',
+  },
+  GHOST086: {
+    level: 'warn',
+    title: 'GhostGantt row window added later',
+    message:
+      'GhostGantt got its rowWindow after the first render, so it still mounts every row. Pass rowWindow from the start, or change the key of the chart with it.',
+    relatedDocs: './components/gantt.md#long-charts',
+  },
   // Reserved range GHOST087–GHOST096: GhostBoard
   GHOST087: {
     level: 'warn',
