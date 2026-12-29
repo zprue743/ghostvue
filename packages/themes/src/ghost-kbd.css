@@ -36,8 +36,14 @@
     font-size: var(--_ghost-kbd-font-size);
     font-weight: var(--ghost-type-weight-medium);
     gap: var(--ghost-space-gap-xs);
+    justify-content: center;
     letter-spacing: var(--ghost-type-letter-tight);
     line-height: var(--ghost-type-line-tight);
+    /* The cap's height, so a narrow character still gets a square cap. */
+    min-inline-size: calc(
+      1lh + 2 *
+        (var(--_ghost-kbd-padding-block) + var(--ghost-border-hairline-width))
+    );
     padding-block: var(--_ghost-kbd-padding-block);
     padding-inline: var(--_ghost-kbd-padding-inline);
     vertical-align: middle;
@@ -52,6 +58,7 @@
     border-color: transparent;
     border-width: 0;
     box-shadow: none;
+    min-inline-size: 0;
     padding: 0;
   }
 

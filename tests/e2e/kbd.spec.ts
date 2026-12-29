@@ -96,4 +96,77 @@ test.describe('GhostKbd', () => {
       await playground.close()
     }
   })
+
+  test('a cap with one narrow character is at least as wide as it is tall', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.goto(`${playground.url}/examples.html?id=kbd/themed`)
+      const preview = page.getByTestId('ghost-example-preview')
+      await expect(preview.locator('kbd').first()).toBeVisible()
+
+      const caps = await preview.evaluate((element) => {
+        const combination = element.querySelector('kbd:has(> kbd)')
+        const single = element.querySelector('kbd:not(:has(kbd), kbd kbd)')
+        const key = combination?.querySelector('[data-part="key"]')
+        if (!combination || !single || !key) throw new Error('No key caps')
+        const measure = (cap: Element) => {
+          const { width, height } = cap.getBoundingClientRect()
+          const { paddingInlineStart } = getComputedStyle(cap)
+          return {
+            width,
+            height,
+            padding: Number.parseFloat(paddingInlineStart),
+          }
+        }
+        const result = []
+        for (const fontSize of ['', '200%']) {
+          document.documentElement.style.fontSize = fontSize
+          for (const density of ['compact', 'comfortable', 'spacious']) {
+            document.body.dataset.ghostDensity = density
+            for (const size of ['sm', 'md', 'lg']) {
+              for (const root of [combination, single]) {
+                root.setAttribute('data-size', size)
+              }
+              for (const [cap, name] of [
+                [key, 'in a combination'],
+                [single, 'alone'],
+              ] as const) {
+                cap.textContent = '/'
+                const narrow = measure(cap)
+                cap.textContent = 'Enter'
+                const long = measure(cap)
+                const range = document.createRange()
+                range.selectNodeContents(cap)
+                result.push({
+                  name: `${size} ${name}, ${density} ${fontSize}`,
+                  narrow,
+                  long,
+                  text: range.getBoundingClientRect().width,
+                })
+              }
+            }
+          }
+        }
+        return {
+          result,
+          root: getComputedStyle(combination).minInlineSize,
+        }
+      })
+
+      expect(caps.result).toHaveLength(36)
+      for (const { name, narrow, long, text } of caps.result) {
+        expect(narrow.height, name).toBeGreaterThan(0)
+        expect(narrow.width, name).toBeGreaterThanOrEqual(narrow.height - 0.1)
+        expect(long.height, name).toBeCloseTo(narrow.height, 1)
+        // A long name is wider than the minimum, so its padding decides.
+        expect(long.width, name).toBeGreaterThanOrEqual(text + 2 * long.padding)
+      }
+      expect(caps.root).toBe('0px')
+    } finally {
+      await playground.close()
+    }
+  })
 })

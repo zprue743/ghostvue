@@ -32,13 +32,17 @@ import {
  * - `resources`: two telescopes on one timeline with an overlap predicate and
  *   no CSS that places them apart, so South comet watch is drawn over North
  *   deep field.
+ * - `lanes`: two events at once on each of two days, with titles and times that
+ *   wrap in half a column, and the Select buttons. `view=days` gives each day a
+ *   column.
  */
 
-type Fixture = 'team' | 'clock' | 'print-day' | 'print-week' | 'resources'
+type Fixture =
+  'team' | 'clock' | 'print-day' | 'print-week' | 'resources' | 'lanes'
 
 const params = new URLSearchParams(window.location.search)
 const fixture: Fixture =
-  (['clock', 'print-day', 'print-week', 'resources'] as const).find(
+  (['clock', 'print-day', 'print-week', 'resources', 'lanes'] as const).find(
     (name) => name === params.get('fixture'),
   ) ?? 'team'
 
@@ -176,6 +180,19 @@ const resourceEvents = (): SchedulerEvent[] => [
   },
 ]
 
+const laneEvents = (): SchedulerEvent[] =>
+  ['2027-06-08', '2027-06-09'].flatMap((date) =>
+    ['Quarterly planning review', 'Interview with a designer'].map(
+      (title, index) => ({
+        id: `${date.slice(-2)}-${String(index + 1)}`,
+        title,
+        start: chicago(`${date}T10:00-05:00`),
+        end: chicago(`${date}T11:15-05:00`),
+        editable: true,
+      }),
+    ),
+  )
+
 const sameTelescope: SchedulerOverlapPredicate = (a, b) =>
   a.title.split(' ')[0] === b.title.split(' ')[0]
 
@@ -186,13 +203,17 @@ const events = shallowRef<readonly SchedulerEvent[]>(
       ? [...teamEvents(), ...eveningEvents()]
       : fixture === 'resources'
         ? resourceEvents()
-        : teamEvents(),
+        : fixture === 'lanes'
+          ? laneEvents()
+          : teamEvents(),
 )
 
 const range = computed(() => {
   if (fixture === 'clock' || fixture === 'print-week') return weekRange
   if (fixture === 'print-day')
     return { start: june8('06:00'), end: june8('20:00') }
+  if (fixture === 'lanes')
+    return { start: june8('00:00'), end: chicago('2027-06-10T00:00-05:00') }
   return { start: june8('08:00'), end: june8('15:00') }
 })
 
@@ -204,9 +225,14 @@ const heading =
       : 'Tuesday meetings'
 
 const view = shallowRef<SchedulerView>(
-  params.get('view') === 'agenda' ? 'agenda' : 'timeline',
+  (['agenda', 'days'] as const).find((name) => name === params.get('view')) ??
+    'timeline',
 )
 const selected = shallowRef<readonly string[]>(['review'])
+// Only `lanes` has Select buttons: without a value nothing can be selected.
+const chosen = shallowRef<readonly string[] | undefined>(
+  fixture === 'lanes' ? [] : undefined,
+)
 const isTeam = fixture === 'team'
 
 function requestReschedule(
@@ -259,6 +285,7 @@ function requestReschedule(
     />
     <GhostScheduler
       v-else
+      v-model:selected-events="chosen"
       :heading-level="2"
       class="recipe-schedule"
       aria-labelledby="scheduler-heading"

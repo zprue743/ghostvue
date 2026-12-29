@@ -446,10 +446,9 @@
 
     /*
      * A block shorter than its content clips it until the row has focus.
-     * A tall block in a narrow lane can still wrap its status, time and
-     * buttons past its end, so with focus the clip opens and the details run
-     * past the block on the event fill, above their neighbors; the block
-     * keeps its true length. Short blocks use the panel below instead.
+     * With focus the clip opens, and the details run past the block on the
+     * event fill, above their neighbors; the block keeps its true length.
+     * Short blocks use the panel below instead.
      */
     & :where([data-event-id]) > :where([data-part='event']) {
       overflow: hidden;
@@ -534,8 +533,9 @@
     }
 
     /*
-     * On the timeline the status leads the Time cell visually, so a tall
-     * block that clips its content still shows Rescheduling… or the reason.
+     * On the timeline the status leads the Time cell visually in the panel, in
+     * a focused block and in a narrow lane, so a block that clips its content
+     * still shows Rescheduling… or the reason. A wide block has room for both.
      */
     & :where([data-part='time']) > :where([data-part='event-status']) {
       order: -1;
@@ -671,6 +671,88 @@
 
       & :where([data-part='event']) > :where([data-part='title']) {
         line-height: 1rem;
+      }
+    }
+
+    /*
+     * A tall block can still be too short for its details, because their text
+     * wraps in a narrow lane. No query can ask for the height of text, so the
+     * details become a column of the height left under the title line. What
+     * does not fit whole goes to a second column, which is clipped: a button
+     * shows whole or not at all. Focus on the row opens the block (above), and
+     * the keys of the row do what the buttons do.
+     */
+    @container ghost-scheduler-event (height >= 4.5rem) {
+      &
+        :where([data-part='row']:not(:focus-within) > [data-part='event'])
+        > :where([data-part='event-details']) {
+        block-size: calc(100% - 1lh);
+        column-fill: auto;
+        columns: 1;
+        display: block;
+        overflow: clip;
+      }
+
+      /*
+       * Inline boxes, because WebKit cuts a flex item between columns. They
+       * wrap where the flex layout does.
+       */
+      &
+        :where([data-part='row']:not(:focus-within) [data-part='event-details'])
+        > :where([data-part='time']) {
+        display: block;
+        /* Takes back the space after the last box of a line. */
+        margin-inline-end: calc(-1 * var(--ghost-space-gap-sm));
+
+        & > :where(span, button) {
+          margin-inline-end: var(--ghost-space-gap-sm);
+          vertical-align: middle;
+        }
+
+        & > :where(span) {
+          display: inline-block;
+        }
+
+        & > :where(button) {
+          margin-block-start: var(--ghost-space-gap-xs);
+        }
+      }
+    }
+
+    /*
+     * Inline boxes have no order, and in a narrow lane the status leads
+     * (above), so there the Time cell makes the columns itself. Lines as wide
+     * as the cell make the next column start past the clip. Never both kinds
+     * of columns: Firefox can hang on a wrapping flex column inside them.
+     */
+    @container ghost-scheduler-event (height >= 4.5rem) and (inline-size < 24rem) {
+      &
+        :where([data-part='row']:not(:focus-within))
+        :where([data-part='event-details']:has([data-part='event-status'])) {
+        columns: auto;
+
+        & > :where([data-part='time']) {
+          align-items: flex-start;
+          display: flex;
+          flex-flow: column wrap;
+          margin: 0;
+          max-block-size: 100%;
+
+          & > :where(span) {
+            margin: 0;
+            min-inline-size: 100%;
+          }
+        }
+      }
+    }
+
+    /* Narrower than Reschedule, which then shows with focus only. */
+    @container ghost-scheduler-event (height >= 4.5rem) and (inline-size < 7.5rem) {
+      &
+        :where([data-part='row']:not(:focus-within) [data-part='time'])
+        > :where(button) {
+        clip-path: inset(50%);
+        position: absolute;
       }
     }
 

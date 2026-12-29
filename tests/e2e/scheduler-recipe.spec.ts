@@ -22,7 +22,7 @@ import {
 
 type Density = 'compact' | 'comfortable' | 'spacious'
 type Mode = 'light' | 'dark'
-type Fixture = 'team' | 'clock' | 'print-day' | 'print-week'
+type Fixture = 'team' | 'clock' | 'print-day' | 'print-week' | 'lanes'
 
 interface Host {
   fixture?: Fixture
@@ -30,7 +30,7 @@ interface Host {
   density?: Density
   mode?: Mode
   dir?: 'rtl'
-  view?: 'agenda'
+  view?: 'agenda' | 'days' | 'timeline'
 }
 
 async function openRecipe(
@@ -396,19 +396,21 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     const block = workshop.locator(':scope > [data-part="event"]')
     const details = workshop.locator('[data-part="event-details"]')
     // Workshop is taller than the short-event cutoff, but its lane is so
-    // narrow that the reason, time and buttons wrap past the block's end.
+    // narrow that the reason, time and buttons need more than its length.
     expect((await workshop.boundingBox())?.height).toBe(96)
     const length = (await block.boundingBox())?.height
     const end = async () => {
       const box = await block.boundingBox()
       return (box?.y ?? 0) + (box?.height ?? 0)
     }
-    const detailsBox = await details.boundingBox()
-    expect((detailsBox?.y ?? 0) + (detailsBox?.height ?? 0)).toBeGreaterThan(
-      await end(),
-    )
+    const detailsEnd = async () => {
+      const box = await details.boundingBox()
+      return (box?.y ?? 0) + (box?.height ?? 0)
+    }
+    expect(await detailsEnd()).toBeLessThanOrEqual(await end())
 
     await workshop.focus()
+    expect(await detailsEnd()).toBeGreaterThan(await end())
     await expect(block).toHaveCSS('overflow-y', 'visible')
     // The block keeps its true length; the details run past it.
     expect((await block.boundingBox())?.height).toBe(length)
@@ -424,6 +426,119 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     await expect(editor(page)).toBeVisible()
     await page.keyboard.press('Escape')
   })
+
+  for (const { hasTouch, name } of [
+    { hasTouch: false, name: 'fine' },
+    { hasTouch: true, name: 'coarse' },
+  ]) {
+    test.describe(`${name} pointer`, () => {
+      test.use({ hasTouch, viewport: { width: 1280, height: 900 } })
+
+      for (const view of ['timeline', 'days', 'rejected'] as const) {
+        test(
+          `no button is cut by its block, at any length and lane width (${view}, ${name} pointer)`,
+          { tag: '@cross-browser' },
+          async ({ page, playgroundUrl }) => {
+            const root = await openRecipe(
+              page,
+              playgroundUrl,
+              view === 'rejected' ? {} : { fixture: 'lanes', view },
+            )
+            // Workshop then shows its reason, before the time and buttons.
+            if (view === 'rejected') await prepareStates(page, root)
+            // Block lengths from just above the 4.5rem cutoff, and lanes from
+            // about 60 to 560 pixels. A lane is half a day column in `days`.
+            const result = await root.evaluate((element) => {
+              const cut: string[] = []
+              let whole = 0
+              let hidden = 0
+              const row =
+                element.querySelector('[data-reschedule-error]') ??
+                element.querySelector('[data-event-id]')
+              const block = row?.querySelector('[data-part="event"]')
+              const details = row?.querySelector('[data-part="event-details"]')
+              if (!(element instanceof HTMLElement) || !block || !details) {
+                throw new Error('No event block')
+              }
+              for (const inline of [340, 680, 900, 1200]) {
+                element.style.inlineSize = `${String(inline)}px`
+                for (const hour of [60, 68, 84, 100, 160]) {
+                  element.style.setProperty(
+                    '--ghost-scheduler-hour-size',
+                    `${String(hour)}px`,
+                  )
+                  const clip = details.getBoundingClientRect()
+                  const box = block.getBoundingClientRect()
+                  for (const button of details.querySelectorAll('button')) {
+                    const at = button.getBoundingClientRect()
+                    const outside =
+                      getComputedStyle(button).clipPath !== 'none' ||
+                      at.left >= clip.right ||
+                      at.right <= clip.left ||
+                      at.top >= clip.bottom
+                    // Half a pixel for the rounding of Firefox.
+                    const inside =
+                      at.top >= box.top - 0.5 &&
+                      at.bottom <= Math.min(box.bottom, clip.bottom) + 0.5 &&
+                      at.left >= box.left - 0.5 &&
+                      at.right <= Math.min(box.right, clip.right) + 0.5
+                    if (outside) hidden += 1
+                    else if (inside) whole += 1
+                    else {
+                      cut.push(
+                        `${String(button.dataset.part)} in ${String(box.width)} by ${String(box.height)}`,
+                      )
+                    }
+                  }
+                }
+              }
+              return { cut, whole, hidden }
+            })
+            expect(result.cut).toEqual([])
+            // The sizes above reach both sides, or this proves nothing.
+            expect(result.whole).toBeGreaterThan(2)
+            expect(result.hidden).toBeGreaterThan(2)
+          },
+        )
+      }
+
+      test(`a focused row shows both buttons, whatever fits its block (${name} pointer)`, async ({
+        page,
+        playgroundUrl,
+      }) => {
+        const root = await openRecipe(page, playgroundUrl, {
+          fixture: 'lanes',
+          view: 'days',
+        })
+        for (const [inline, hour] of [
+          [480, 60],
+          [480, 40],
+          [900, 60],
+          [1200, 160],
+        ] as const) {
+          await root.evaluate(
+            (element: HTMLElement, [size, length]) => {
+              element.style.inlineSize = `${String(size)}px`
+              element.style.setProperty(
+                '--ghost-scheduler-hour-size',
+                `${String(length)}px`,
+              )
+            },
+            [inline, hour] as const,
+          )
+          const event = row(root, '08-1')
+          await event.focus()
+          for (const part of ['reschedule-button', 'select-button']) {
+            const button = event.locator(`[data-part="${part}"]`)
+            expect(
+              await hitAtCenter(button),
+              `${part} at ${String(inline)} by ${String(hour)}`,
+            ).toBe(true)
+          }
+        }
+      })
+    })
+  }
 
   test('the Reschedule dialog puts the date input and its calendar button on one row, with toned alerts', async ({
     page,
