@@ -73,6 +73,10 @@ function getReveal(align: DataTableScrollAlign): VirtualListReveal {
 
 const revealNearest = getReveal('nearest')
 
+/** Leaves a tall row alone while it fills the viewport. */
+const revealCovered: VirtualListReveal = (row, top, size) =>
+  top <= 0 && top + row.offsetHeight >= size ? 0 : revealNearest(row, top, size)
+
 /**
  * Lets a `GhostDataGrid` mount only the rows near the visible ones, for hundreds of
  * rows or more. Pass the result to the grid's `rowWindow`, and give its scrolling
@@ -86,6 +90,29 @@ export function useGhostDataGridRowWindow(
   let list: VirtualList<DataTableRowId> | undefined
 
   function connect(grid: DataGridRowWindowHost): DataGridMountedRows {
+    /**
+     * Focus that comes back to a cell, by `Tab` or from its editor, can come to
+     * a row under a sticky header, which browsers count as in view. A press or
+     * another window is no reason to scroll, and neither is an edit that moved
+     * the row away.
+     */
+    function onKeyup({ key, target, currentTarget }: KeyboardEvent): void {
+      const rowId = grid.activeCell.value?.rowId
+      const row = grid.rowElements.get(rowId ?? '')
+      if (
+        rowId === undefined ||
+        !/^(Tab|Enter|Escape)$/.test(key) ||
+        !(currentTarget instanceof Element) ||
+        !(target instanceof Node) ||
+        !row?.contains(target)
+      )
+        return
+      const box = row.getBoundingClientRect()
+      const frame = currentTarget.getBoundingClientRect()
+      if (box.bottom > frame.top && box.top < frame.bottom)
+        connected.reveal(rowId, revealCovered)
+    }
+
     const connected: VirtualList<DataTableRowId> = useVirtualList({
       keys: () => grid.rowIds.value,
       enabled: () => true,
@@ -118,6 +145,7 @@ export function useGhostDataGridRowWindow(
           // Firefox makes every element that scrolls a Tab stop.
           tabindex: -1,
           style: { overflow: 'auto' },
+          onKeyup,
         }),
       getSpaceProps: (index) => ({
         // The first one marks where the rows start.

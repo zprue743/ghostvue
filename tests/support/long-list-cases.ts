@@ -504,6 +504,29 @@ export function testLongList(host: LongListHost): void {
   )
 
   test(
+    title('new items after none start at the top'),
+    async ({ page, playgroundUrl }) => {
+      await host.open(page, playgroundUrl, 2000)
+      await setKeys(page, [])
+      await settle(page, host)
+      const keys = Array.from(
+        { length: 1500 },
+        (_, at) => `added-${String(at + 1)}`,
+      )
+      await setKeys(page, keys)
+      const state = await readList(page, host)
+      expectSoundList(state, host)
+      // Items of the page itself can come first.
+      expect(state.visible.map(({ key }) => key)).toContain(keys[0])
+      expect(
+        await page
+          .locator(host.viewport)
+          .evaluate((element) => element.scrollTop),
+      ).toBe(0)
+    },
+  )
+
+  test(
     title('keeps the place when the window is resized'),
     async ({ page, playgroundUrl }) => {
       const size = page.viewportSize() ?? { width: 1280, height: 720 }

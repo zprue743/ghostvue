@@ -2635,7 +2635,7 @@ of their own, so that a small grid does not carry them.
 | --------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------- |
 | `GhostDataGrid`                   | 7.10 kB      | At most 1.6 kB more: header controls, widths, pins and the hooks for the two below                   |
 | `useGhostDataGridRanges` (new)    | None         | About 2 kB. Measured: 2.89 kB                                                                        |
-| `useGhostDataGridRowWindow` (new) | None         | About 2.5 kB, most of it the window code that the data table's viewport also uses. Measured: 3.56 kB |
+| `useGhostDataGridRowWindow` (new) | None         | About 2.5 kB, most of it the window code that the data table's viewport also uses. Measured: 3.81 kB |
 
 **Measured** for the header controls: `GhostDataGrid` grows from 7.03 to 7.35 kB, and its
 limit from 7.10 to 7.40 kB. With widths and pins it is 8.29 kB, with a limit of 8.40 kB. That
@@ -2648,8 +2648,8 @@ an edge in any container that scrolls, also beside a pinned column, pen input, c
 focused cell in Firefox, and the rules for headers. The lead of the 0.10.0 work accepted this and the new limits
 in [PR #1384](https://github.com/zprue743/ghostvue/pull/1384), under the go-ahead of @zprue743 of 2026-12-29.
 
-**Measured** for the row window: its hooks take `GhostDataGrid` from 8.55 to 8.92 kB, with a limit of 8.95 kB. The
-composable adds 3.56 kB to a grid that uses it, about 1.1 kB more than estimated. The reason is the code that it shares with long
+**Measured** for the row window: its hooks take `GhostDataGrid` from 8.55 to 8.94 kB, with a limit of 8.95 kB. The
+composable adds 3.81 kB to a grid that uses it, about 1.3 kB more than estimated. The reason is the code that it shares with long
 comboboxes, trees and Gantt charts. The estimate counted the window code of the data table, and the shared code also measures the rows and
 keeps the reader's place. The lead of the 0.10.0 work accepted this and the new limits in
 [PR #1394](https://github.com/zprue743/ghostvue/pull/1394), under the same go-ahead.

@@ -85,6 +85,7 @@ const mockLayout = (rowHeight: number, viewportHeight: number) => {
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(
     viewportHeight,
   )
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(100)
   vi.spyOn(
     HTMLTableRowElement.prototype,
     'getBoundingClientRect',

@@ -545,6 +545,40 @@ test('focusCell works right after other updates @cross-browser', async ({
   }
 })
 
+test('focusCell has moved focus after one update, and only once @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openGrid(page, playgroundUrl)
+  await page.getByTestId('long-outside').focus()
+  for (const [key, changesData] of [
+    ['item-5000', false],
+    ['item-7000', true],
+  ] as const) {
+    const focused = await page.evaluate(
+      async ({ key, changesData }) => {
+        const { longGrid, longList } = window
+        if (changesData) {
+          longList.setKeys(['new', ...longList.keys()])
+          await longGrid.nextTick()
+        }
+        longGrid.focusCell({ rowId: key, columnId: 'owner' })
+        await longGrid.nextTick()
+        const row = document.activeElement?.closest('tr')
+        // The app goes on, for example to a dialog.
+        document
+          .querySelector<HTMLElement>('[data-testid="long-before"]')
+          ?.focus()
+        return row?.getAttribute('data-key')
+      },
+      { key, changesData },
+    )
+    expect(focused).toBe(key)
+    await settle(page)
+    await expect(page.getByTestId('long-before')).toBeFocused()
+  }
+})
+
 test('focus that comes back shows a cell that the header covers @cross-browser', async ({
   page,
   playgroundUrl,
@@ -583,6 +617,56 @@ test('focus that comes back shows a cell that the header covers @cross-browser',
   expect(await scroller(page).evaluate((element) => element.scrollTop)).toBe(
     40_000,
   )
+})
+
+test('an edit that sorts its row away keeps the place @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openGrid(page, playgroundUrl, 'count=2000&sorted')
+  await scrollTo(page, 3600)
+  const target = cell(page, 'item-105', 'estimate')
+  await focusInPlace(target)
+  const before = await readVisible(page)
+  await page.keyboard.press('Enter')
+  await target.locator('input').fill('39')
+  await page.keyboard.press('Enter')
+  await settle(page)
+  await expect(target).toBeFocused()
+  await expect(target).toHaveText('39')
+  expect((await readVisible(page))[0]?.key).toBe(before[0]?.key)
+})
+
+test('a press does not scroll away from the pointer @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openGrid(page, playgroundUrl, 'ranges')
+  await cell(page, 'item-3').click()
+  await page.keyboard.press('Control+Shift+End')
+  await page.getByTestId('long-outside').focus()
+  await scrollTo(page, 40_000)
+  const readTop = () => scroller(page).evaluate((element) => element.scrollTop)
+  // Inside the range, whose active cell is far away.
+  const visible = await readVisible(page)
+  await cell(page, visible[3]?.key ?? '').click({ button: 'right' })
+  await settle(page)
+  expect(await readTop()).toBe(40_000)
+
+  // A row that is taller than the viewport, and starts above it.
+  await openGrid(page, playgroundUrl, 'measured')
+  await cell(page, 'item-3').evaluate((element) => {
+    element.style.blockSize = '1500px'
+  })
+  await settle(page)
+  await scrollTo(page, 700)
+  const box = await scroller(page).boundingBox()
+  const owner = await cell(page, 'item-3').boundingBox()
+  if (!box || !owner) throw new Error('The grid is not rendered')
+  await page.mouse.click(owner.x + 10, box.y + box.height / 2)
+  await expect(cell(page, 'item-3')).toBeFocused()
+  await settle(page)
+  expect(await readTop()).toBe(700)
 })
 
 test('the cell that takes over from a removed one in view is shown @cross-browser', async ({

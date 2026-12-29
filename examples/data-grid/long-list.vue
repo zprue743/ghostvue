@@ -128,8 +128,14 @@ async function sortByStock() {
 
 /* The rows scroll in here. Without a limit, all of them are in the page. */
 .parts :deep(.parts-viewport) {
-  background: var(--ghost-surface-bg);
+  inline-size: fit-content;
   max-block-size: 24rem;
+  max-inline-size: 100%;
+  scrollbar-gutter: stable;
+}
+
+.parts :deep([data-part='grid']) {
+  background: var(--ghost-surface-bg);
 }
 
 .parts :deep([data-part='columnheader']) {

@@ -390,27 +390,28 @@ export function useDataGridController<TData>(
   let movingFocus = false
   let isScrollKept = false
   /**
-   * With `scroll` the grid scrolls and not the browser, and only if `reveals` is
-   * not `false`.
+   * The grid scrolls and not the browser, because WebKit does that later, when an
+   * app may have sorted the rows. With `follows`, a grid with a row window goes
+   * where the cell is by then, and also shows it below a sticky header.
    */
   function moveFocus(
     target: HTMLElement | null,
-    scroll = false,
-    reveals = scroll,
+    follows = false,
+    reveals = true,
   ) {
     if (!target) return
     movingFocus = true
-    isScrollKept = scroll && !reveals
+    isScrollKept = !reveals
     try {
-      target.focus({ preventScroll: scroll })
+      target.focus({ preventScroll: true })
     } finally {
       movingFocus = isScrollKept = false
     }
     // jsdom and other non-layout environments lack scrollIntoView.
-    if (reveals && 'scrollIntoView' in target)
+    if (reveals && 'scrollIntoView' in target) {
       target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    // Browsers don't know that a sticky header covers a row.
-    if (reveals || !scroll) mountedRows?.reveal(activePlace.value)
+      if (follows) mountedRows?.reveal(activePlace.value)
+    }
   }
 
   const isDropped = (focused: Element | null) =>
@@ -442,7 +443,6 @@ export function useDataGridController<TData>(
    * the grid, or that the app moved outside it meanwhile, is never moved.
    */
   let updating = false
-  /** Counts up, so that only the restore that was scheduled last runs. */
   let restoreId = 0
   let focusWasInside = false
   let forceRestore = false
@@ -463,30 +463,34 @@ export function useDataGridController<TData>(
     }
     forceRestore = true
     captureFocus()
+    // One that already waits runs before the render that this cell needs.
+    scheduleRestore()
+  }
+
+  /** Only the last one that is scheduled runs. */
+  function scheduleRestore() {
+    const id = ++restoreId
+    // Resolves after this flush, including the DOM patch and post effects.
+    void nextTick(() => {
+      if (id === restoreId) restoreFocus()
+    })
   }
 
   function captureFocus() {
     const doc = activeDocument()
-    if (!doc || !gridElement) return
+    if (updating || !doc || !gridElement) return
     const focused = doc.activeElement
-    if (!updating) {
-      focusWasInside = gridElement.contains(focused)
-      savedSelection =
-        focused === editorElement && editorElement
-          ? {
-              start: editorElement.selectionStart,
-              end: editorElement.selectionEnd,
-              direction: editorElement.selectionDirection,
-            }
-          : null
-    }
+    focusWasInside = gridElement.contains(focused)
+    savedSelection =
+      focused === editorElement && editorElement
+        ? {
+            start: editorElement.selectionStart,
+            end: editorElement.selectionEnd,
+            direction: editorElement.selectionDirection,
+          }
+        : null
     updating = true
-    const id = ++restoreId
-    // Resolves after this flush, including the DOM patch and post effects. A
-    // cell that `focusCell` asked for after it is only there after the next one.
-    void nextTick(() => {
-      if (id === restoreId) restoreFocus()
-    })
+    scheduleRestore()
   }
 
   function restoreFocus() {
@@ -776,7 +780,7 @@ export function useDataGridController<TData>(
     if (columnId === undefined) return
     if (target.row < 0) activate({ rowId: null, columnId }, true)
     else if (entry) activate({ rowId: entry.rowId, columnId }, true)
-    else moveFocus(gridElement, true)
+    else moveFocus(gridElement)
   }
 
   /* On the empty grid: up to the header row, if that takes part. */
@@ -879,7 +883,7 @@ export function useDataGridController<TData>(
       (isDropped(focused) || focused === focusedControl)
     ) {
       // Nobody asked for it, so the reader's place stays.
-      moveFocus(target, true, false)
+      moveFocus(target, false, false)
     }
   }
 
@@ -925,11 +929,9 @@ export function useDataGridController<TData>(
     )
   }
 
-  function onCellFocus(cell: DataGridPlace, event: FocusEvent) {
+  function onCellFocus(cell: DataGridPlace) {
     // Focus arriving by Tab or programmatically keeps the model in step.
     if (!sameCell(activePlace.value, cell)) setActive(cell)
-    // Not when the window gets focus back: the reader may have scrolled away.
-    if (!movingFocus && event.relatedTarget) mountedRows?.reveal(cell)
   }
 
   let pressBeganInEditor = false
@@ -1242,8 +1244,8 @@ export function useDataGridController<TData>(
       onKeydown: (event: KeyboardEvent) => {
         onCellKeydown(cell, event)
       },
-      onFocus: (event: FocusEvent) => {
-        onCellFocus(cell, event)
+      onFocus: () => {
+        onCellFocus(cell)
       },
       onMousedown: (event: MouseEvent) => {
         onCellMousedown(cell, event)

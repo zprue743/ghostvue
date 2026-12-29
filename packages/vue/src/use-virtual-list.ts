@@ -408,7 +408,8 @@ export function useVirtualList<TKey extends VirtualListKey = string>(
   function update(): void {
     const container = scroller
     // While it is hidden, everything measures 0. The place counts again later.
-    if (!container?.clientHeight || !start.value) return
+    // Its height is 0 without any item too.
+    if (!container?.clientWidth || !start.value) return
     // New items report their elements right after the render, one step later.
     if (
       rows.value.some(({ type, key }) => type === 'item' && !elements.has(key))

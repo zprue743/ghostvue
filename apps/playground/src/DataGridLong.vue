@@ -9,7 +9,9 @@ import {
   type DataGridCellKey,
   type DataGridColumnDef,
   type DataGridEditRequest,
+  type DataGridRange,
   type GhostDataGridExposed,
+  type UseGhostDataGridRowWindowReturn,
 } from '@ghostvue/vue'
 
 /*
@@ -24,6 +26,7 @@ import {
  * - `zoomed`: the page has a CSS zoom.
  * - `pins`: the first column is pinned and the grid scrolls sideways.
  * - `ranges`: cells can be selected.
+ * - `sorted`: an edit sorts the rows by estimate at once.
  *
  * `window.longList` changes the data without a click, which would move focus.
  * tests/support/long-list-cases.ts describes it. `window.longGrid` does the same
@@ -110,6 +113,11 @@ function onEditRequest({ rowId, columnId, draftText }: DataGridEditRequest) {
   items.value = items.value.map((item) =>
     item.id === rowId ? { ...item, [columnId]: draftText } : item,
   )
+  if (query.has('sorted')) {
+    items.value = [...items.value].sort(
+      (a, b) => Number(a.estimate) - Number(b.estimate),
+    )
+  }
 }
 
 const rowWindow = query.has('whole')
@@ -121,6 +129,20 @@ const rowWindow = query.has('whole')
 const ranges = query.has('ranges') ? useGhostDataGridRanges() : undefined
 const grid = useTemplateRef<GhostDataGridExposed>('grid')
 
+declare global {
+  interface Window {
+    longGrid: {
+      focusCell: (cell: DataGridCellKey) => boolean | undefined
+      scrollToRow: UseGhostDataGridRowWindowReturn['scrollToRow'] | undefined
+      setErrors: (errors: readonly DataGridCellError[]) => void
+      lockControls: () => void
+      getRange: () => DataGridRange['rowIds'] | undefined
+      getText: () => string | undefined
+      nextTick: () => Promise<void>
+    }
+  }
+}
+// ComboboxLongList.vue declares `longList`.
 window.longList = {
   keys: () => items.value.map(({ id }) => id),
   setKeys(next) {
