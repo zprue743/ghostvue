@@ -110,6 +110,26 @@ const OpenedOnMount = defineComponent({
   },
 })
 
+/** Cell ranges are a composable, so their texts have no component of their own. */
+const GridWithRanges = defineComponent({
+  props: { messages: { type: Object, default: undefined } },
+  setup(props) {
+    const ranges = headless.useGhostDataGridRanges({
+      messages: () => props.messages,
+    })
+    return () => [
+      h(headless.GhostDataGrid<{ id: string }>, {
+        'aria-label': 'Invoices',
+        columns: [{ id: 'id', header: 'Invoice', accessorKey: 'id' }],
+        data: [{ id: 'a' }],
+        getRowId: (row: { id: string }) => row.id,
+        ranges,
+      }),
+      h('button', { id: 'paste', onClick: () => ranges.pasteText('b') }),
+    ]
+  },
+})
+
 const rows: Record<Family, Row> = {
   alertDialog: {
     render: (part, props) =>
@@ -257,6 +277,18 @@ const rows: Record<Family, Row> = {
       h(part('GhostCopyButton'), { text: 'a', ...props }),
     member: 'copy',
     fallback: 'Copy',
+  },
+  dataGridRanges: {
+    render: (_part, props) => h(GridWithRanges, props),
+    member: 'editProtected',
+    fallback: 'Not changed: the selection has cells that can’t be edited.',
+    // An announcement keeps its words until the next one.
+    act: async () => {
+      document.querySelector<HTMLElement>('#paste')?.click()
+      await nextTick()
+      await nextTick()
+    },
+    headlessOnly: true,
   },
   dataTablePreset: {
     render: (part, props) =>
@@ -654,6 +686,8 @@ const pascal = (family: string) =>
 /** Each message names one tag, so one text for all of them would be wrong. */
 const perInstance = new Set(['GhostTag'])
 
+/** A composable, so no root of its family has the prop. */
+const composableRows = new Set(['GhostDataGridRanges'])
 /** Reads the messages of another root of its family, which has the row. */
 const sharedRows = new Set(['GhostDiffSideBySide'])
 
@@ -676,7 +710,12 @@ it('has a row for every root with a `messages` prop', () => {
         props?.some((prop) => prop.name === 'messages'),
     )
     .map(({ name }) => name)
-  expect(Object.keys(rows).map(pascal).sort()).toEqual(roots.sort())
+  expect(
+    Object.keys(rows)
+      .map(pascal)
+      .filter((name) => !composableRows.has(name))
+      .sort(),
+  ).toEqual(roots.sort())
 })
 
 describe.each(layers)('messages, %s', (layer, library) => {

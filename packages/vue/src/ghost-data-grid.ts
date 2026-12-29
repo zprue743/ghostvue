@@ -169,6 +169,75 @@ export interface UseGhostDataGridOptions<TData> {
   editOnType?: MaybeRefOrGetter<boolean | undefined>
   /** Called when a person confirms a changed cell. Save the value here. */
   onEditRequest?: (request: DataGridEditRequest) => void
+  /** See {@link GhostDataGridProps.ranges}. */
+  ranges?: MaybeRefOrGetter<UseGhostDataGridRangesReturn | undefined>
+}
+
+/** A rectangle of selected cells. */
+export interface DataGridRange {
+  /** The corner where the selection started. */
+  readonly anchor: DataGridCellKey
+  /** The opposite corner, which is the active cell. */
+  readonly active: DataGridCellKey
+  /** The rows it covers, in display order. */
+  readonly rowIds: readonly DataTableRowId[]
+  /** The columns it covers, in reading order. */
+  readonly columnIds: readonly string[]
+}
+
+/** One proposal for all cells that a paste or a cut changes. */
+export interface DataGridRangeEditRequest {
+  readonly source: 'paste' | 'cut'
+  /**
+   * The cells whose text changes, row by row. Each has the shape of the grid's
+   * `editRequest`. Accept all of them or none.
+   */
+  readonly edits: readonly DataGridEditRequest[]
+}
+
+/** Built-in texts of {@link useGhostDataGridRanges}, all announcements. */
+export interface GhostDataGridRangesMessages {
+  /** A range was selected. "3 rows, 2 columns selected" */
+  rangeSelected: (rows: number, columns: number) => string
+  /** Cells were copied or cut. "6 cells copied" */
+  copied: (cells: number) => string
+  /** The pasted cells don't fit. "Not pasted: the copied cells need more rows or columns." */
+  pasteTooLarge: string
+  /** A cell can't be edited. "Not changed: the selection has cells that can't be edited." */
+  editProtected: string
+}
+
+export interface UseGhostDataGridRangesOptions {
+  /**
+   * Called once for a paste or a cut that changes a cell. Check and save all
+   * values together here. Without it, cells can be selected and copied only.
+   */
+  onEditRequest?: (request: DataGridRangeEditRequest) => void
+  /**
+   * Called when a paste or a cut changes nothing because it can't change every
+   * cell, with the finished sentence that says why. The grid only speaks it, so
+   * show it on the page too, but not in a live region, or it is spoken twice.
+   */
+  onReject?: (message: string) => void
+  /** Replaces built-in texts, for example with translations. */
+  messages?: MaybeRefOrGetter<Partial<GhostDataGridRangesMessages> | undefined>
+}
+
+export interface UseGhostDataGridRangesReturn {
+  /** The selected range, or `null` while only the active cell is selected. */
+  range: ComputedRef<DataGridRange | null>
+  /**
+   * Selects the rectangle between two cells and makes `active` the active cell,
+   * without moving focus into the grid. Returns `false` when a corner does not
+   * exist.
+   */
+  selectRange: (anchor: DataGridCellKey, active: DataGridCellKey) => boolean
+  /** Leaves only the active cell selected. */
+  clearRange: () => void
+  /** What copying would put on the clipboard. */
+  getText: () => string
+  /** Does what pasting this text would do. Returns `false` when it is rejected. */
+  pasteText: (text: string) => boolean
 }
 
 export interface UseGhostDataGridReturn<TData> {
@@ -242,6 +311,13 @@ export interface GhostDataGridProps<TData> {
    * scrolls, none is pinned.
    */
   pinnedColumns?: Readonly<Record<string, 'start' | 'end'>> | undefined
+  /**
+   * The result of `useGhostDataGridRanges`. People can then select a rectangle
+   * of cells with `Shift` or by dragging, and copy, cut and paste it. One result
+   * serves one grid.
+   * @default undefined (only the active cell is selected)
+   */
+  ranges?: UseGhostDataGridRangesReturn | undefined
 }
 
 /** Events emitted by {@link GhostDataGrid}. */

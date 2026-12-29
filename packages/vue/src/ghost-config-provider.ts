@@ -25,6 +25,7 @@ import type { GhostColorPickerMessages } from './ghost-color-picker'
 import type { GhostComboChartMessages } from './ghost-combo-chart'
 import type { GhostComboboxMessages } from './ghost-combobox'
 import type { GhostCopyButtonMessages } from './ghost-copy-button'
+import type { GhostDataGridRangesMessages } from './ghost-data-grid'
 import type { GhostDataTablePresetMessages } from './ghost-data-table-preset'
 import type { GhostDatePickerMessages } from './ghost-date-picker'
 import type { GhostDateTimePickerMessages } from './ghost-date-time-picker'
@@ -93,6 +94,7 @@ export interface GhostConfigMessages {
   comboChart?: Partial<GhostComboChartMessages> | undefined
   commandPalette?: Partial<GhostComboboxMessages> | undefined
   copyButton?: Partial<GhostCopyButtonMessages> | undefined
+  dataGridRanges?: Partial<GhostDataGridRangesMessages> | undefined
   dataTablePreset?: Partial<GhostDataTablePresetMessages> | undefined
   datePicker?: Partial<GhostDatePickerMessages> | undefined
   dateTimePicker?: Partial<GhostDateTimePickerMessages> | undefined

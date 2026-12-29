@@ -69,27 +69,6 @@
     }
 
     /*
-     * Focus ring on the focused cell or header, on the editing cell while its editor
-     * has focus (so focus never seems to vanish when the editor opens), and on
-     * the table itself when an empty grid makes it the Tab stop. The negative
-     * offset draws the ring inside the box, so a neighboring cell or the
-     * app's scroll region never clips it. `data-active` alone gets nothing:
-     * it marks the remembered Tab stop, not focus.
-     */
-    &:where(:focus-visible),
-    &
-      > :where(.ghost-table-head, .ghost-table-body)
-      > :where(.ghost-table-row)
-      > :where(
-        [data-part='columnheader']:focus-visible,
-        [data-part='cell']:focus-visible,
-        [data-part='cell'][data-editing]:focus-within
-      ) {
-      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
-      outline-offset: calc(-1 * var(--ghost-focus-ring-width));
-    }
-
-    /*
      * The editor fills the cell's content box and takes the cell's font and
      * line height, with no border, padding, background or ring of its own
      * (the cell draws the ring), so opening it never makes a single-line row
@@ -237,6 +216,47 @@
     }
 
     /*
+     * Selected cells (`useGhostDataGridRanges`): the wash of a selected table
+     * row, over the surface of pinned cells too, and a frame around every cell,
+     * so color is never the only cue. The focus ring below takes the place of
+     * the frame.
+     */
+    &
+      > :where(.ghost-table-body)
+      > :where(.ghost-table-row)
+      > :where([aria-selected='true']) {
+      background: color-mix(
+        in oklab,
+        var(--ghost-action-primary-bg) calc(100% * var(--ghost-state-mix-soft)),
+        var(--ghost-surface-bg)
+      );
+      outline: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-primary);
+      outline-offset: calc(-1 * var(--ghost-border-hairline-width));
+    }
+
+    /*
+     * Focus ring on the focused cell or header, on the editing cell while its editor
+     * has focus (so focus never seems to vanish when the editor opens), and on
+     * the table itself when an empty grid makes it the Tab stop. The negative
+     * offset draws the ring inside the box, so a neighboring cell or the
+     * app's scroll region never clips it. `data-active` alone gets nothing:
+     * it marks the remembered Tab stop, not focus.
+     */
+    &:where(:focus-visible),
+    &
+      > :where(.ghost-table-head, .ghost-table-body)
+      > :where(.ghost-table-row)
+      > :where(
+        [data-part='columnheader']:focus-visible,
+        [data-part='cell']:focus-visible,
+        [data-part='cell'][data-editing]:focus-within
+      ) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: calc(-1 * var(--ghost-focus-ring-width));
+    }
+
+    /*
      * Room for a column handle, which lies at the edge of its header cell. The
      * handle itself has its look from the data table recipe.
      */
@@ -271,7 +291,10 @@
       text-align: center;
     }
 
-    /* Fills are dropped, so focus and errors switch to system colors. */
+    /*
+     * Fills are dropped, so focus and errors switch to system colors, and
+     * selected cells keep their frame.
+     */
     @media (forced-colors: active) {
       &:where(:focus-visible),
       &
@@ -280,7 +303,8 @@
         > :where(
           [data-part='columnheader']:focus-visible,
           [data-part='cell']:focus-visible,
-          [data-part='cell'][data-editing]:focus-within
+          [data-part='cell'][data-editing]:focus-within,
+          [aria-selected='true']
         ) {
         outline-color: Highlight;
       }

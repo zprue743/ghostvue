@@ -51,6 +51,18 @@ async function selectSelectAllMatchingPage(preview: Locator): Promise<void> {
   })
 }
 
+/** The hours of two tasks as a range, which this example is about. */
+async function selectPlannedHours(preview: Locator): Promise<void> {
+  const cell = (row: number, week: number) =>
+    preview.locator(
+      `tbody tr:nth-child(${String(row)}) [data-column-id=week-${String(week)}]`,
+    )
+  await cell(2, 1).click()
+  await cell(3, 3).click({ modifiers: ['Shift'] })
+  await expect(preview.locator('[aria-selected=true]')).toHaveCount(6)
+  await preview.page().mouse.move(0, 0)
+}
+
 /**
  * The clock-change week opens on Monday morning, six days before the change
  * it documents. Scroll its timeline so the Sunday clock-change marker sits
@@ -162,6 +174,10 @@ test.describe('example visual baselines', { tag: '@visual' }, () => {
 
           if (example.id === 'data-table/select-all-matching') {
             await selectSelectAllMatchingPage(preview)
+          }
+
+          if (example.id === 'data-grid/ranges') {
+            await selectPlannedHours(preview)
           }
 
           if (example.id === 'scheduler/clock-change-week') {

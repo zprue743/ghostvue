@@ -66,6 +66,13 @@
       "required": false,
       "description": "The edge at which a column stays in view, by column id. It does not\nreorder columns, and it has the same effect on widths as `columnWidths`.\nWhile pinned columns would cover more than half of the element that\nscrolls, none is pinned.",
       "deprecated": false
+    },
+    {
+      "name": "ranges",
+      "type": "UseGhostDataGridRangesReturn",
+      "required": false,
+      "description": "The result of `useGhostDataGridRanges`. People can then select a rectangle\nof cells with `Shift` or by dragging, and copy, cut and paste it. One result\nserves one grid.",
+      "deprecated": false
     }
   ],
   "models": [],
@@ -142,7 +149,7 @@
       },
       {
         "name": "status",
-        "description": "Visually hidden polite status element after the grid that announces new cell errors."
+        "description": "Visually hidden polite status element after the grid that announces new cell errors, and what happens to ranges."
       }
     ],
     "states": [],
@@ -217,10 +224,23 @@
       "PageUp": "Same column, back by the same step; clamped to the first row and revealed.",
       "Enter": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell. In the editor (not composing), closes it, returns focus to the cell, then proposes a changed draft once. On a controls cell or a header with controls, moves focus to its first control without pressing it, also while held down; on a control, belongs to the control.",
       "F2": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell. On a controls cell or a header with controls, moves focus to its first control.",
-      "Escape": "In the editor (not composing), discards the draft and returns focus to the cell, default-prevented so an enclosing dialog stays open. On a control in a cell or header, returns focus to that cell or header, default-prevented, unless the control has a popup open, which closes first. In navigation, unhandled.",
+      "Escape": "In the editor (not composing), discards the draft and returns focus to the cell, default-prevented so an enclosing dialog stays open. On a control in a cell or header, returns focus to that cell or header, default-prevented, unless the control has a popup open, which closes first. In navigation, clears a range, default-prevented, and is otherwise unhandled.",
       "a-z": "With editOnType, any printable character on an editable cell opens its editor with that character in place of the text and the caret after it. Without it, and on a read-only cell, unhandled.",
       "Delete": "With editOnType, on an editable cell, opens its editor with empty text; the value changes only when Enter or Tab proposes it. Otherwise unhandled.",
-      "Backspace": "Same as Delete."
+      "Backspace": "Same as Delete.",
+      "Shift+ArrowRight": "With ranges, moves the active cell as ArrowRight does among the data cells, and selects the cells between it and where the range started. Otherwise unhandled.",
+      "Shift+ArrowLeft": "With ranges, moves the active cell as ArrowLeft does among the data cells, and selects the cells between it and where the range started. Otherwise unhandled.",
+      "Shift+ArrowDown": "With ranges, moves the active cell as ArrowDown does among the data cells, and selects the cells between it and where the range started. Otherwise unhandled.",
+      "Shift+ArrowUp": "With ranges, moves the active cell as ArrowUp does among the data cells, and selects the cells between it and where the range started. Otherwise unhandled.",
+      "Shift+Home": "With ranges, moves the active cell as Home does among the data cells, and selects the cells between it and where the range started. Otherwise unhandled.",
+      "Shift+End": "With ranges, moves the active cell as End does among the data cells, and selects the cells between it and where the range started. Otherwise unhandled.",
+      "Ctrl+Shift+Home": "With ranges, moves to the first cell and selects the cells from where the range started to it. Otherwise as Ctrl+Home.",
+      "Ctrl+Shift+End": "With ranges, moves to the last cell and selects the cells from where the range started to it. Otherwise as Ctrl+End.",
+      "Shift+PageDown": "With ranges, moves the active cell as PageDown does among the data cells, and selects the cells between it and where the range started. Otherwise unhandled.",
+      "Shift+PageUp": "With ranges, moves the active cell as PageUp does among the data cells, and selects the cells between it and where the range started. Otherwise unhandled.",
+      "Ctrl+C": "With ranges (Cmd on macOS), copies the selected cells as text for spreadsheets, or the active cell without a range. Text that is selected on the page goes first.",
+      "Ctrl+X": "With ranges (Cmd on macOS), copies the selected cells and proposes an empty text for each, or only copies them when one can't be edited.",
+      "Ctrl+V": "With ranges (Cmd on macOS), proposes the copied values from the first selected cell on, in one request. Changes nothing when one of the cells can't be edited or does not exist, and says why."
     },
     "requiredAriaAttributes": [
       "aria-label",
@@ -568,6 +588,11 @@
               "spec": "tests/e2e/data-grid-headers.spec.ts",
               "title": "Data grid header controls @component:GhostDataGrid › Enter, F2, Tab and Escape work on header controls as in a cell @cross-browser",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › Escape clears the range and then closes the dialog @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "a-z": [
@@ -605,6 +630,137 @@
               "title": "GhostDataGrid @component:GhostDataGrid › unhandled keys and Meta chords leave the active cell and are not default-prevented",
               "package": "@ghostvue/vue"
             }
+          ],
+          "Shift+ArrowRight": [
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › keys, a click and a drag select the same cells @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › keys, a click and a drag select the same cells on ?rtl @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+ArrowLeft": [
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › keys, a click and a drag select the same cells @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › keys, a click and a drag select the same cells on ?rtl @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+ArrowDown": [
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › keys, a click and a drag select the same cells @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › keys, a click and a drag select the same cells on ?rtl @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › without ranges a drag and Shift do what they did",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+ArrowUp": [
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › keys, a click and a drag select the same cells @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › keys, a click and a drag select the same cells on ?rtl @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Home": [
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › Shift with Home, End, Page Up and Page Down selects to where the key goes @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+End": [
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › Shift with Home, End, Page Up and Page Down selects to where the key goes @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+Shift+Home": [
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › Shift with Home, End, Page Up and Page Down selects to where the key goes @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+Shift+End": [
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › Shift with Home, End, Page Up and Page Down selects to where the key goes @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+PageDown": [
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › Shift with Home, End, Page Up and Page Down selects to where the key goes @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+PageUp": [
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › Shift with Home, End, Page Up and Page Down selects to where the key goes @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+C": [
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › copies to and from another field with the real clipboard @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges example @component:GhostDataGrid › undoes and repeats a whole paste in one step @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+X": [
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › cuts, fills a range and leaves protected cells alone @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+V": [
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › copies to and from another field with the real clipboard @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › cuts, fills a range and leaves protected cells alone @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-ranges.spec.ts",
+              "title": "Data grid ranges @component:GhostDataGrid › keeps the keys of an open editor @cross-browser",
+              "package": "@ghostvue/vue"
+            }
           ]
         }
       },
@@ -625,6 +781,7 @@
     "data-grid/estimate-editor",
     "data-grid/header-controls",
     "data-grid/locked-rows",
+    "data-grid/ranges",
     "data-grid/rejected-edit",
     "data-grid/rtl"
   ],

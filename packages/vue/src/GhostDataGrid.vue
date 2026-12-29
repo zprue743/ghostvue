@@ -62,6 +62,7 @@ const grid = useDataGridController<TData>({
   getRowId: (row, index) => props.getRowId(row, index),
   cellErrors: () => props.cellErrors,
   editOnType: () => props.editOnType,
+  ranges: () => props.ranges,
   onEditRequest: (request) => {
     emit('editRequest', request)
   },

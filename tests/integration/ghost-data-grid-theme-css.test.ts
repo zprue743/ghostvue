@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { mixOklab } from '../../packages/themes/scripts/lib/contrast.js'
 import { compileThemeTokens } from '../../packages/themes/scripts/lib/token-files.js'
 import {
   defineTheme,
@@ -258,9 +259,12 @@ describe('@ghostvue/themes recipes/data-grid.css', () => {
     const tokens = new Set(
       [...css.matchAll(/var\((--ghost-[\w-]+)/g)].map((match) => match[1]),
     )
-    // The surface behind pinned cells, and the touch size of a column handle.
+    // The surface behind pinned cells, the touch size of a column handle, and
+    // the wash of selected cells.
     tokens.delete('--ghost-surface-bg')
     tokens.delete('--ghost-control-touch-min')
+    tokens.delete('--ghost-action-primary-bg')
+    tokens.delete('--ghost-state-mix-soft')
     for (const token of tokens) {
       expect(token).toMatch(
         /^--ghost-(?:text|border|focus-ring|space|type)-[\w-]+$/,
@@ -268,10 +272,12 @@ describe('@ghostvue/themes recipes/data-grid.css', () => {
     }
   })
 
-  it('gives the focus ring and the invalid border 3:1 against the cell in every flagship palette and mode', async () => {
+  it('gives the focus ring, the frame of a selected cell and the invalid border 3:1 against the cell in every flagship palette and mode', async () => {
     const focusRing = colorToken(/:focus-visible/, 'outline')
     const invalidBorder = colorToken(/\[data-invalid\]/, 'border-inline-start')
+    const frame = colorToken(/\[aria-selected='true'\]/, 'outline')
     expect(focusRing).toBe('--ghost-focus-ring-color')
+    expect(frame).toBe('--ghost-border-primary')
     expect(invalidBorder).toBe('--ghost-border-danger')
 
     const defaultCompiled = await compileThemeTokens(
@@ -299,15 +305,26 @@ describe('@ghostvue/themes recipes/data-grid.css', () => {
         // Cells have no fill of their own: the theme scope's surface shows.
         const cell = byCssVar.get('--ghost-surface-bg') ?? ''
         expect(cell).toMatch(/^#[0-9a-f]{6}$/i)
-        for (const token of [focusRing, invalidBorder]) {
+        // Selected cells have the wash of a selected table row.
+        const selected = mixOklab(
+          byCssVar.get('--ghost-action-primary-bg') ?? '',
+          Number(byCssVar.get('--ghost-state-mix-soft')),
+          cell,
+        )
+        expect(selected).toMatch(/^#[0-9a-f]{6}$/i)
+        expect(selected).not.toBe(cell)
+        const text = ['--ghost-text-default', '--ghost-text-danger']
+        for (const token of [focusRing, frame, invalidBorder, ...text]) {
           const color = byCssVar.get(token) ?? ''
           expect(color, `${catalog.name} ${mode} ${token}`).toMatch(
             /^#[0-9a-f]{6}$/i,
           )
-          expect(
-            wcagContrastRatio(color, cell),
-            `${catalog.name} ${mode} ${token} vs surface.bg`,
-          ).toBeGreaterThanOrEqual(3)
+          for (const background of [cell, selected]) {
+            expect(
+              wcagContrastRatio(color, background),
+              `${catalog.name} ${mode} ${token} on ${background}`,
+            ).toBeGreaterThanOrEqual(text.includes(token) ? 4.5 : 3)
+          }
         }
       }
     }

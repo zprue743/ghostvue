@@ -71,6 +71,10 @@ export interface DataGridEditModel<TData> {
   /** Rows in `data` order, wrapped by reference with ID and source index. */
   rows: ComputedRef<readonly DataTableRow<TData>[]>
   columns: ComputedRef<readonly DataGridColumnDef<TData>[]>
+  /** Unique row IDs in display order. */
+  rowIds: ComputedRef<readonly DataTableRowId[]>
+  /** Unique column IDs in reading order. */
+  columnIds: ComputedRef<readonly string[]>
   /** Remembered active cell (the `Tab` target); `null` only for the empty grid. */
   activeCell: Readonly<Ref<DataGridCellKey | null>>
   /** Column whose header is active in place of `activeCell`, or `null`. */
@@ -118,6 +122,16 @@ export interface DataGridEditModel<TData> {
   submitEdit: () => DataGridEditRequest | null
   /** Closes the editor without emitting (`Escape`, focus loss). */
   cancelEdit: () => void
+  /**
+   * The request that submitting `text` in the cell's editor would make, or
+   * `null` when nothing changes. Emits nothing and leaves an open draft alone.
+   */
+  getRequest: (
+    cell: DataGridCellKey,
+    text: string,
+  ) => DataGridEditRequest | null
+  /** The text of a cell's current value, as its editor shows it. */
+  getText: (cell: DataGridCellKey) => string
 }
 
 interface EditSession {
@@ -154,7 +168,7 @@ export function defaultToDraftText(value: unknown): string {
   return isMissing(value) ? '' : String(value)
 }
 
-function sameIds<TId>(a: readonly TId[], b: readonly TId[]): boolean {
+export function sameIds<TId>(a: readonly TId[], b: readonly TId[]): boolean {
   return a.length === b.length && a.every((id, index) => id === b[index])
 }
 
@@ -260,12 +274,11 @@ export function useDataGridEditModel<TData>(
       : editable === true
   }
 
-  const toDraftTextFor = (cell: DataGridCellKey, value: unknown): string => {
+  const getText = (cell: DataGridCellKey): string => {
+    const value = getValue(cell)
     const resolved = resolve(cell)
-    if (!resolved) return defaultToDraftText(value)
-    const { toDraftText } = resolved.column
-    return toDraftText
-      ? toDraftText(value, resolved.entry.row)
+    return resolved?.column.toDraftText
+      ? resolved.column.toDraftText(value, resolved.entry.row)
       : defaultToDraftText(value)
   }
 
@@ -304,7 +317,7 @@ export function useDataGridEditModel<TData>(
     return {
       exists: true,
       editable: isEditable(current.cell),
-      text: toDraftTextFor(current.cell, getValue(current.cell)),
+      text: getText(current.cell),
     }
   }
 
@@ -403,27 +416,47 @@ export function useDataGridEditModel<TData>(
     return true
   }
 
+  /** What an editor of this cell would open with now. */
+  function readSession({ rowId, columnId }: DataGridCellKey): EditSession {
+    const cell = { rowId, columnId }
+    const previousValue = getValue(cell)
+    /*
+     * Read once (spec: Rejected draft text amendment, Reopen rule): later
+     * changes to the entry never touch the open draft. The text is used as
+     * given, and `''` counts as present. The baseline still comes from the
+     * stored value, so invalidation and "changed" keep measuring it.
+     */
+    const stored = findCellError(cell)?.draftText
+    return {
+      cell,
+      previousValue,
+      baselineText: getText(cell),
+      openingText: typeof stored === 'string' ? stored : undefined,
+    }
+  }
+
+  /** The request for `text`, or `null` when it changes nothing (E4). */
+  function toRequest(
+    { cell, previousValue, baselineText, openingText }: EditSession,
+    text: string,
+  ): DataGridEditRequest | null {
+    return text === baselineText &&
+      (openingText === undefined || text === openingText)
+      ? null
+      : Object.freeze({ ...cell, previousValue, draftText: text })
+  }
+
   const openEditor = (cell?: DataGridCellKey): boolean => {
     reconcile()
     const target = cell ?? activeCell.value
     if (!target || !isEditable(target)) return false
     // Reopening the cell already being edited keeps its draft.
     if (session.value && sameCell(session.value.cell, target)) return true
-    const key = { rowId: target.rowId, columnId: target.columnId }
-    const previousValue = getValue(key)
-    const baselineText = toDraftTextFor(key, previousValue)
-    /*
-     * Read once (spec: Rejected draft text amendment, Reopen rule): later
-     * changes to the entry never touch the open draft. The text is used as
-     * given, and `''` counts as present. The baselines above still come from
-     * the stored value, so invalidation and "changed" keep measuring it.
-     */
-    const stored = findCellError(key)?.draftText
-    const openingText = typeof stored === 'string' ? stored : undefined
+    const opened = readSession(target)
     leaveHeader()
-    activeCell.value = key
-    session.value = { cell: key, previousValue, baselineText, openingText }
-    draftText.value = openingText ?? baselineText
+    activeCell.value = opened.cell
+    session.value = opened
+    draftText.value = opened.openingText ?? opened.baselineText
     return true
   }
 
@@ -440,17 +473,8 @@ export function useDataGridEditModel<TData>(
     // Close first (E3) so a handler that replaces or reorders `data`
     // synchronously runs against navigation mode, not an open draft.
     closeEditor()
-    const unchanged =
-      text === current.baselineText &&
-      (current.openingText === undefined || text === current.openingText)
-    if (unchanged) return null
-    const request: DataGridEditRequest = Object.freeze({
-      rowId: current.cell.rowId,
-      columnId: current.cell.columnId,
-      previousValue: current.previousValue,
-      draftText: text,
-    })
-    options.onEditRequest?.(request)
+    const request = toRequest(current, text)
+    if (request) options.onEditRequest?.(request)
     return request
   }
 
@@ -474,6 +498,8 @@ export function useDataGridEditModel<TData>(
   return {
     rows,
     columns,
+    rowIds,
+    columnIds,
     // Read-only views: only the model's methods change this state.
     activeCell: computed(() => activeCell.value),
     activeHeader: computed(() => activeHeader.value),
@@ -489,5 +515,7 @@ export function useDataGridEditModel<TData>(
     setDraftText,
     submitEdit,
     cancelEdit,
+    getRequest: (cell, text) => toRequest(readSession(cell), text),
+    getText,
   }
 }

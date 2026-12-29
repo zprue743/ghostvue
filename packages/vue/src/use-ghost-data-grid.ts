@@ -10,6 +10,7 @@ import {
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
+import { CONTROL, getDataGridRangesHooks } from './data-grid-extensions'
 import {
   defaultToDraftText,
   useDataGridEditModel,
@@ -20,6 +21,8 @@ import {
   getDataGridNavigationTarget,
   getDataGridPageStep,
   intersectDataGridRanges,
+  type DataGridNavigationKeyEvent,
+  type DataGridPosition,
   type DataGridVerticalRange,
 } from './data-grid-navigation'
 import type {
@@ -107,13 +110,9 @@ function toElement(value: unknown): HTMLElement | null {
   return root instanceof HTMLElement ? root : null
 }
 
-function hasModifier(event: KeyboardEvent): boolean {
+function hasModifier(event: DataGridNavigationKeyEvent): boolean {
   return event.ctrlKey || event.metaKey || event.altKey
 }
-
-/* A control in a cell or header. A `label` passes its press on to one. */
-const CONTROL =
-  'a[href],button,input:not([type=hidden]),select,textarea,label,[tabindex]'
 
 const getControls = (cell: HTMLElement | null) => [
   ...(cell?.querySelectorAll<HTMLElement>(CONTROL) ?? []),
@@ -264,6 +263,17 @@ export function useDataGridController<TData>(
   }
 
   const statusMessage = shallowRef('')
+  function announce(message: string) {
+    if (statusMessage.value !== message) {
+      statusMessage.value = message
+      return
+    }
+    // Live regions ignore identical text; clear it first.
+    statusMessage.value = ''
+    void nextTick(() => {
+      statusMessage.value = message
+    })
+  }
 
   // ---- Element registry -------------------------------------------------
 
@@ -658,15 +668,14 @@ export function useDataGridController<TData>(
     moveFocus(getCellElement(cell), scroll)
   }
 
-  /** Moves by a key from a cell, from a header (row -1) or the empty grid. */
-  function navigate(
-    event: KeyboardEvent,
-    row: number | undefined,
-    column: number | undefined,
-  ) {
-    if (row === undefined || column === undefined) return
+  /** Where a key leads from a cell, from a header (row -1) or the empty grid. */
+  function getTarget(
+    event: DataGridNavigationKeyEvent,
+    row: number,
+    column: number,
+  ): DataGridPosition | null {
     const paging = event.key === 'PageUp' || event.key === 'PageDown'
-    const target = getDataGridNavigationTarget(
+    return getDataGridNavigationTarget(
       event,
       { row, column },
       {
@@ -677,6 +686,15 @@ export function useDataGridController<TData>(
         pageStep: paging && !hasModifier(event) ? measurePageStep() : 1,
       },
     )
+  }
+
+  function navigate(
+    event: KeyboardEvent,
+    row: number | undefined,
+    column: number | undefined,
+  ) {
+    if (row === undefined || column === undefined) return
+    const target = getTarget(event, row, column)
     if (!target) return
     event.preventDefault()
     const entry = model.rows.value[target.row]
@@ -886,7 +904,9 @@ export function useDataGridController<TData>(
       sameCell(model.activeCell.value, cell) &&
       doc?.activeElement === element
     ) {
-      if (canEdit(cell)) openEditor(cell)
+      // `Shift` selects a range, which may end where it already did.
+      const selects = event.shiftKey && ranges.value
+      if (!selects && canEdit(cell)) openEditor(cell)
       return
     }
     // E5: a press elsewhere discards an open draft; then G10 activation.
@@ -924,17 +944,7 @@ export function useDataGridController<TData>(
       if (!knownErrors.has(entry.signature)) latest = entry.message
     }
     knownErrors = new Set(entries.map((entry) => entry.signature))
-    if (latest === undefined) return
-    const message = latest
-    if (statusMessage.value === message) {
-      // Live regions ignore identical text; clear it first.
-      statusMessage.value = ''
-      void nextTick(() => {
-        statusMessage.value = message
-      })
-    } else {
-      statusMessage.value = message
-    }
+    if (latest !== undefined) announce(latest)
   })
 
   // ---- Development diagnostics --------------------------------------------
@@ -1018,6 +1028,35 @@ export function useDataGridController<TData>(
     })
   }
 
+  // ---- Ranges ---------------------------------------------------------------
+
+  const ranges = computed(() => getDataGridRangesHooks(toValue(options.ranges)))
+  watch(
+    ranges,
+    (next, _previous, onCleanup) => {
+      if (!next) return
+      const disconnect = next.connect({
+        ...model,
+        readPlace: () => [
+          activePlace.value,
+          editingCell.value,
+          enteredCell.value,
+        ],
+        setActive,
+        activate: (cell) => {
+          activate(cell, true)
+        },
+        getTarget,
+        rowElements,
+        getCellElement,
+        announce,
+        statusMessage,
+      })
+      onCleanup(disconnect)
+    },
+    { immediate: true, flush: 'sync' },
+  )
+
   // ---- Rendering helpers --------------------------------------------------
 
   function getCellText(
@@ -1091,6 +1130,7 @@ export function useDataGridController<TData>(
     // The empty grid is the named Tab stop unless a header is active;
     // otherwise the active cell is.
     tabindex: hasDataCell.value ? undefined : activePlace.value ? -1 : 0,
+    ...ranges.value?.gridProps,
     ...(!hasDataCell.value &&
       hasHeaderCells.value && {
         onKeydown: onGridKeydown,
@@ -1173,6 +1213,7 @@ export function useDataGridController<TData>(
       'data-editing': editing ? 'true' : undefined,
       'data-readonly': editable ? undefined : 'true',
       'data-invalid': error ? 'true' : undefined,
+      'aria-selected': ranges.value?.isSelected(key),
       ...getFocusProps(key),
     }
   }
