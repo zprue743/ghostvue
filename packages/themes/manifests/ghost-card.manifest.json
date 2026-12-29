@@ -136,7 +136,9 @@
   "examples": [
     "card/project-summary",
     "card/themed",
-    "card/surfaces"
+    "card/surfaces",
+    "card/stats",
+    "card/timeline"
   ],
   "spec": {
     "path": "docs/components/card-spec.md",

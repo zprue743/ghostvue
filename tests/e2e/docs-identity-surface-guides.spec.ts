@@ -279,6 +279,8 @@ const guides: Guide[] = [
     id: SUMMARY_ID,
     order: [
       [SUMMARY_ID, 'themed'],
+      ['card/stats', 'themed'],
+      ['card/timeline', 'themed'],
       ['card/themed', 'themed'],
       ['card/surfaces', 'themed'],
       ['card/basic', 'headless'],
@@ -292,6 +294,8 @@ const guides: Guide[] = [
       'actions-in-the-footer',
       'clickable-navigational-card',
       'accessible-patterns',
+      'figures',
+      'timeline',
       'ambient-spotlight',
       'themed-use',
       'composable',
