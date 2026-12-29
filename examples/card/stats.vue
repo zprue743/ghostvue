@@ -57,7 +57,9 @@ const stats: Stat[] = [
         <GhostCard as="div" class="stats__card">
           <span class="stats__label">{{ stat.label }}</span>
           <!-- bdi keeps "84 ms" in this order on a right-to-left page. -->
-          <bdi class="stats__value">{{ stat.value }}</bdi>
+          <span class="stats__value"
+            ><bdi>{{ stat.value }}</bdi></span
+          >
           <span class="stats__trend">
             <GhostIcon :path="arrows[stat.direction]" />
             {{ stat.trend }}
