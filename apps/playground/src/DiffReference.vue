@@ -7,14 +7,16 @@ import { GhostDiff as GhostUnstyledDiff } from '@ghostvue/vue'
 /*
  * GhostDiff fixture for the browser tests (docs/components/diff-spec.md, "Test
  * plan"). The walkthroughs run on examples/diff/*; this section adds a
- * right-to-left page and content below a line in a parent that sizes to its
- * content, which no example shows. The last one is unstyled: the themed table
- * always takes the width it can get.
+ * right-to-left page, a text without a change, and content below a line in a
+ * parent that sizes to its content, which no example shows. The one in that
+ * parent is unstyled: the themed table always takes the width it can get.
  *
  * The side-by-side diff has a comment and an uncontrolled field in the table.
  * The tests change the width and the kind of its parent.
  */
 const long = ref(true)
+
+const unchanged = `retries: 3\nnote: ${'one more word '.repeat(20)}`
 
 const limits = {
   before: ['# Limits', '', 'requests: 600', 'burst: 50', '', 'timeout: 30'],
@@ -81,6 +83,16 @@ const limits = {
           </template>
         </GhostDiffSideBySide>
       </div>
+    </div>
+    <p>A text without a change, with every line shown.</p>
+    <div class="ghost-theme">
+      <GhostDiff
+        :before="unchanged"
+        :after="unchanged"
+        :context-lines="Infinity"
+        title="unchanged.yml"
+        data-testid="diff-unchanged"
+      />
     </div>
   </section>
 </template>

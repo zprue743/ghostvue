@@ -187,6 +187,42 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     await expect(element).not.toHaveAttribute('role')
   })
 
+  test('a text without a change scrolls by keyboard in a named region at 390 px @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await gotoPlaygroundSection(page, playgroundUrl, 'Diff')
+    const diff = page.getByTestId('diff-unchanged')
+    await expect(diff).toContainText('No changed lines')
+    await expect(diff.getByRole('row')).toHaveCount(3)
+    const viewport = diff.getByRole('region', {
+      name: 'Changes in unchanged.yml',
+    })
+    await expect(viewport).toHaveAttribute('tabindex', '0')
+    await viewport.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect
+      .poll(() => viewport.evaluate((element) => element.scrollLeft))
+      .toBeGreaterThan(0)
+  })
+
+  test('a text without a change has no axe violations', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // Narrow, so the scrolling region and its tab stop are scanned too.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await gotoPlaygroundSection(page, playgroundUrl, 'Diff')
+    await expect(
+      page.getByRole('region', { name: 'Changes in unchanged.yml' }),
+    ).toBeVisible()
+    const results = await new AxeBuilder({ page })
+      .include('[data-testid="diff-unchanged"]')
+      .analyze()
+    expect(results.violations.map(({ id }) => id)).toEqual([])
+  })
+
   test('wrap keeps long paragraphs inside the width at 390 px @cross-browser', async ({
     page,
     playgroundUrl,
@@ -552,6 +588,11 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     await submit.press('Enter')
     await expect(diff).toContainText('No changed lines')
     await expect(status).toHaveText('Review submitted.')
+    // The reviewed text stays, with nothing marked.
+    await expect(diff.getByRole('table')).toContainText('replicas: 4')
+    await expect(
+      diff.locator('[data-change="added"], [data-change="removed"]'),
+    ).toHaveCount(0)
     await expect(
       page.getByRole('button', { name: 'Start again' }),
     ).toBeFocused()
