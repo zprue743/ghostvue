@@ -625,16 +625,16 @@ closed list of literals.
 - `undefined` is never listed. `required` already says that a prop can be left
   out.
 - A number is a JSON number: `3` means `:heading-level="3"`, not the string.
-- A member of an `enum` is not a literal here, because TypeScript rejects the
-  plain value. No public type is one.
+- A member of an `enum` is not a literal here, because TypeScript rejects the plain string of a string enum. No public type is one.
 - A type that is written out has the list too, so a reader needs one rule
   instead of a parser for TypeScript.
 - **Order.** A type that is written out decides it, because the order can carry
   meaning, as in `'sm' | 'md' | 'lg'`. Behind a name, TypeScript does not keep
   the order of the source, so the list is sorted: strings, then numbers, then
   `false`, `true` and `null`.
-- **Absent** in a manifest from `1.4.0` on means that the type is not a closed
-  list, and that `type` and `description` say what is accepted. In an older
+- **Absent** in a manifest from `1.4.0` on means that the type is
+  `boolean` or not a closed list, and that `type` and `description` say what is
+  accepted. In an older
   manifest it means not recorded. This is the one exception to the
   [rule for absent fields](#proposed-versions): an open type has no explicit
   form.
@@ -700,8 +700,8 @@ document stays valid. `pnpm manifests:write` moves every manifest in this
 repository to it. The [rules for versions and unknown data](#proposed-versions)
 apply, with the one exception for absent fields named above.
 
-The alternative was to write the values into `type` and drop the name. Both were
-built and measured on 2026-12-29, in bytes:
+The alternative was to write the values into `type` and drop the name. Both were built and measured on 2026-12-29, in bytes, before #1363 and #1375
+merged. Those changes move the totals by about 0.1%, not the differences:
 
 | Measured                                 |     Today | `values` field | Written into `type` |
 | ---------------------------------------- | --------: | -------------: | ------------------: |

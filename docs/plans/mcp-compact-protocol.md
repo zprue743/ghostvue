@@ -59,7 +59,8 @@ contract.
 | Other text inside a signature line, with the same grammar                   | none  |
 
 - The first change that alters a default sets `2.0.0`. All other changes in
-  this document ship in the same npm release as that one, so clients adapt
+  this document, except [accepted values](#get-component), ship in the same npm
+  release as that one, so clients adapt
   once.
 - Clients check the major version only, ignore fields they do not know and
   treat an unknown error code as a general failure.
