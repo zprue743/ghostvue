@@ -6,6 +6,8 @@
  *   [--mono-family '"JetBrains Mono", ui-monospace, monospace']
  *   [--ink tinted]     text and focus colors follow --neutral-tint
  *   [--print light]    print the light palette whatever mode is set
+ *   [--chart-scale-hue 75]
+ *                      hue of the heatmap shades, as a number or a color
  *   [--overrides colors.json]
  *                      exact colors: { "surface.bg": { "light": …, "dark": … } }
  *   [--palette-only]   write paletteCss (a difference sheet for
@@ -34,6 +36,7 @@ const FLAGS = new Set([
   '--neutral-tint',
   '--ink',
   '--print',
+  '--chart-scale-hue',
   '--overrides',
   '--palette-only',
   '--check',
@@ -116,6 +119,7 @@ const fontFamily = readArg(args, '--font-family')
 const monoFamily = readArg(args, '--mono-family')
 const ink = readArg(args, '--ink')
 const print = readArg(args, '--print')
+const chartScaleHue = maybeNumber(readArg(args, '--chart-scale-hue'))
 const overrides = await readOverrides(readArg(args, '--overrides'))
 const neutralRaw = readArg(args, '--neutral-tint')
 const neutralTint =
@@ -144,6 +148,7 @@ if (!name || primary === undefined || !out) {
     ...(gradient ? { gradient } : {}),
     ...(ink !== undefined ? { ink } : {}),
     ...(print !== undefined ? { print } : {}),
+    ...(chartScaleHue !== undefined ? { chartScaleHue } : {}),
     ...(overrides !== undefined ? { overrides } : {}),
     ...(fontFamily !== undefined ? { fontFamily } : {}),
     ...(monoFamily !== undefined ? { monoFamily } : {}),
