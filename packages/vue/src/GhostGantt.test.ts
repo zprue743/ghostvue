@@ -121,6 +121,7 @@ interface Harness {
   focusAtEmit: (Element | null)[]
   chart: Ref<GanttExposed | null>
   timeScale: Ref<GanttTimeScale | undefined>
+  range: ShallowRef<GanttRange>
 }
 
 let mounted: VueWrapper | undefined
@@ -156,6 +157,7 @@ function mountGantt(
   const selected = ref<readonly string[] | undefined>(options.selected)
   const chart = ref<GanttExposed | null>(null)
   const timeScale = ref(options.timeScale)
+  const range = shallowRef<GanttRange>(RANGE)
   const requests: GanttEditRequest[] = []
   const focusAtEmit: (Element | null)[] = []
   const Host = defineComponent({
@@ -170,7 +172,7 @@ function mountGantt(
               ref: chart,
               tasks: tasks.value,
               dependencies: DEPENDENCIES,
-              range: RANGE,
+              range: range.value,
               taskErrors: taskErrors.value,
               expanded: expanded.value,
               'onUpdate:expanded': (next: string[]) => {
@@ -208,6 +210,7 @@ function mountGantt(
     focusAtEmit,
     chart,
     timeScale,
+    range,
   }
 }
 
@@ -2023,6 +2026,26 @@ describe('GhostGantt gestures', () => {
         expect(harness.requests).toEqual([request])
       },
     )
+
+    it('ends without a request when other days come into view', async () => {
+      const harness = mountForGestures()
+      const pointerId = await startDrag(timeline(), 2)
+      harness.range.value = { start: june(10), finish: june(30) }
+      await nextTick()
+      expect(docsBar()).toBeNull()
+      expect(datesText('Docs')).toBe('Not scheduled')
+      await release(pointerId, 2)
+      expect(harness.requests).toEqual([])
+    })
+
+    it('goes on when the application passes the same dates in a new range', async () => {
+      const harness = mountForGestures()
+      const pointerId = await startDrag(timeline(), 2)
+      harness.range.value = { start: june(1), finish: june(30) }
+      await nextTick()
+      await release(pointerId, 2)
+      expect(harness.requests).toEqual([drawn(4, 6)])
+    })
 
     it('draws one day when the pointer stays in the day of the press', async () => {
       const harness = mountForGestures()

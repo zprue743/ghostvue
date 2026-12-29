@@ -1351,9 +1351,10 @@ export function useGanttController(options: GanttControllerOptions) {
   watch(
     () => ({ scale: options.timeScale(), range: { ...options.range() } }),
     (current, { scale, range }) => {
-      // A drawn link ends when the days it is drawn over change.
+      const state = gesture.value
+      // Drawing a link or first dates ends when the days it is drawn over change.
       if (
-        gesture.value?.kind === 'link' &&
+        (state?.kind === 'link' || state?.drawnFrom) &&
         (current.range.start.compare(range.start) !== 0 ||
           current.range.finish.compare(range.finish) !== 0)
       ) {

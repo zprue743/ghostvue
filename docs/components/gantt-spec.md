@@ -2301,7 +2301,8 @@ In `@ghostvue/core/gantt`, without Vue: the three
 - **Keyboard:** **Edit dates**, as today.
 - **Details added with the build.** A touch hold that is released where it began gives that one day.
   A cancellation is announced as that of a move ("Move canceled."), so there is no new message. The empty cell gets
-  the inline `touch-action` and `user-select` that an editable bar has.
+  the inline `touch-action` and `user-select` that an editable bar has. Other dates in `range`
+  end the gesture without a request or an announcement, as for a link, because the days under the pointer change.
 
 ### Columns {#gantt-additions-0-10-columns}
 
