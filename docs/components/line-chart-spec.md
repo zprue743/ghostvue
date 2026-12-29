@@ -2670,7 +2670,7 @@ line chart with one series has no legend, and that its plot moves up by that hei
 
 > [!IMPORTANT]
 > **Approved for `0.10.0`**, as written in
-> [PR #1371](https://github.com/zprue743/ghostvue/pull/1371). Implemented in [PR #BUILD](https://github.com/zprue743/ghostvue/pull/BUILD).
+> [PR #1371](https://github.com/zprue743/ghostvue/pull/1371). Implemented in [PR #1379](https://github.com/zprue743/ghostvue/pull/1379).
 > @zprue743 approved the direction for the label of a reference line on 2026-12-27: draw it after the series, with a casing
 > in the surface color, and leave the line behind the series. The wording and the labels of bands and marked points were added
 > after that. They were accepted after an independent review, under the instruction @zprue743 gave on 2026-12-28 to go
