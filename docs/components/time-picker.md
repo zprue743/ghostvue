@@ -298,26 +298,26 @@ carries the provider's `dir`.
 
 <!-- Source: packages/vue/manifests/ghost-time-picker.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop             | Type                               | Default | Description                                                                                                        |
-| ---------------- | ---------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
-| `defaultOpen`    | `boolean`                          | `false` | Initial uncontrolled visibility of the list.                                                                       |
-| `defaultValue`   | `GhostTimePickerValue`             | `null`  | Initial uncontrolled value and form-reset target.                                                                  |
-| `disabled`       | `boolean`                          | `false` | Disables every part and omits the field from form submit.                                                          |
-| `form`           | `string`                           | —       | ID of the owner form when it is not an ancestor.                                                                   |
-| `hourCycle`      | `GhostTimePickerHourCycle`         | —       | 12-hour or 24-hour text. Omitted, the locale decides.                                                              |
-| `invalid`        | `boolean`                          | `false` | Consumer-owned validity. Adds the external-invalid error.                                                          |
-| `isTimeDisabled` | `((time: Time) => boolean)`        | —       | Marks single times unavailable. Synchronous and pure.                                                              |
-| `listStep`       | `number`                           | `30`    | Minutes between times in the list. Rounded up to a multiple of step, and at least 5.                               |
-| `locale`         | `string`                           | —       | Text format and accepted AM and PM words. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`. |
-| `maxValue`       | `Time`                             | —       | Latest time, inclusive. Earlier than minValue means that the range runs through midnight.                          |
-| `messages`       | `Partial<GhostTimePickerMessages>` | —       | Localized text of the errors, the button and the list. Omitted entries use the English defaults.                   |
-| `minValue`       | `Time`                             | —       | Earliest time, inclusive.                                                                                          |
-| `modelValue`     | `GhostTimePickerValue`             | —       | Controlled value. undefined is uncontrolled and null is empty.                                                     |
-| `name`           | `string`                           | —       | Name of the hidden input that submits HH:mm.                                                                       |
-| `open`           | `boolean`                          | —       | Controlled visibility of the list.                                                                                 |
-| `readonly`       | `boolean`                          | `false` | The text can be focused and copied, but not edited, and the list stays closed.                                     |
-| `required`       | `boolean`                          | `false` | Applies the native required constraint.                                                                            |
-| `step`           | `number`                           | `1`     | Allowed minutes between values, counted from minValue, or from midnight. A whole number from 1 to 720.             |
+| Prop             | Type                                        | Default | Description                                                                                                        |
+| ---------------- | ------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `defaultOpen`    | `boolean`                                   | `false` | Initial uncontrolled visibility of the list.                                                                       |
+| `defaultValue`   | `GhostTimePickerValue`                      | `null`  | Initial uncontrolled value and form-reset target.                                                                  |
+| `disabled`       | `boolean`                                   | `false` | Disables every part and omits the field from form submit.                                                          |
+| `form`           | `string`                                    | —       | ID of the owner form when it is not an ancestor.                                                                   |
+| `hourCycle`      | `GhostTimePickerHourCycle` `'h12' \| 'h23'` | —       | 12-hour or 24-hour text. Omitted, the locale decides.                                                              |
+| `invalid`        | `boolean`                                   | `false` | Consumer-owned validity. Adds the external-invalid error.                                                          |
+| `isTimeDisabled` | `((time: Time) => boolean)`                 | —       | Marks single times unavailable. Synchronous and pure.                                                              |
+| `listStep`       | `number`                                    | `30`    | Minutes between times in the list. Rounded up to a multiple of step, and at least 5.                               |
+| `locale`         | `string`                                    | —       | Text format and accepted AM and PM words. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`. |
+| `maxValue`       | `Time`                                      | —       | Latest time, inclusive. Earlier than minValue means that the range runs through midnight.                          |
+| `messages`       | `Partial<GhostTimePickerMessages>`          | —       | Localized text of the errors, the button and the list. Omitted entries use the English defaults.                   |
+| `minValue`       | `Time`                                      | —       | Earliest time, inclusive.                                                                                          |
+| `modelValue`     | `GhostTimePickerValue`                      | —       | Controlled value. undefined is uncontrolled and null is empty.                                                     |
+| `name`           | `string`                                    | —       | Name of the hidden input that submits HH:mm.                                                                       |
+| `open`           | `boolean`                                   | —       | Controlled visibility of the list.                                                                                 |
+| `readonly`       | `boolean`                                   | `false` | The text can be focused and copied, but not edited, and the list stays closed.                                     |
+| `required`       | `boolean`                                   | `false` | Applies the native required constraint.                                                                            |
+| `step`           | `number`                                    | `1`     | Allowed minutes between values, counted from minValue, or from midnight. A whole number from 1 to 720.             |
 
 | Slot      | Slot props                                                                                                                                                             | Description              |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
@@ -368,15 +368,15 @@ belong to `GhostTimePicker`.
 
 <!-- Source: packages/vue/manifests/ghost-time-picker-content.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop        | Type                                    | Default          | Description                                                                                   |
-| ----------- | --------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------- |
-| `flip`      | `boolean \| GhostComboboxFlipOptions`   | `true`           | Moves to the other side when there is no room.                                                |
-| `offset`    | `boolean \| GhostComboboxOffsetOptions` | —                | Distance or axis offsets passed to the floating layer.                                        |
-| `placement` | `Placement`                             | `"bottom-start"` | Preferred side and alignment relative to the input.                                           |
-| `portal`    | `boolean`                               | `true`           | Moves the list out of its place in the page while open.                                       |
-| `portalTo`  | `GhostPortalTarget`                     | —                | Target of the portal. When not set, the nearest `GhostConfigProvider` decides, then `'body'`. |
-| `shift`     | `boolean \| GhostComboboxShiftOptions`  | `true`           | Shifts along the input to stay in view.                                                       |
-| `strategy`  | `Strategy`                              | `"absolute"`     | CSS positioning strategy.                                                                     |
+| Prop        | Type                                                                                                                                                                             | Default          | Description                                                                                   |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------- |
+| `flip`      | `boolean \| GhostComboboxFlipOptions`                                                                                                                                            | `true`           | Moves to the other side when there is no room.                                                |
+| `offset`    | `boolean \| GhostComboboxOffsetOptions`                                                                                                                                          | —                | Distance or axis offsets passed to the floating layer.                                        |
+| `placement` | `Placement` `'bottom' \| 'bottom-end' \| 'bottom-start' \| 'left' \| 'left-end' \| 'left-start' \| 'right' \| 'right-end' \| 'right-start' \| 'top' \| 'top-end' \| 'top-start'` | `"bottom-start"` | Preferred side and alignment relative to the input.                                           |
+| `portal`    | `boolean`                                                                                                                                                                        | `true`           | Moves the list out of its place in the page while open.                                       |
+| `portalTo`  | `GhostPortalTarget`                                                                                                                                                              | —                | Target of the portal. When not set, the nearest `GhostConfigProvider` decides, then `'body'`. |
+| `shift`     | `boolean \| GhostComboboxShiftOptions`                                                                                                                                           | `true`           | Shifts along the input to stay in view.                                                       |
+| `strategy`  | `Strategy` `'absolute' \| 'fixed'`                                                                                                                                               | `"absolute"`     | CSS positioning strategy.                                                                     |
 
 | Slot     | Slot props                                                             | Description                                |
 | -------- | ---------------------------------------------------------------------- | ------------------------------------------ |

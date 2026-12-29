@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostChatMessage",
   "package": "@ghostvue/vue",
@@ -14,6 +14,10 @@
     {
       "name": "side",
       "type": "GhostChatMessageSide",
+      "values": [
+        "end",
+        "start"
+      ],
       "default": "start",
       "required": false,
       "description": "Which inline side the message sits on. Never changes DOM or reading\norder, only `data-side` and the themed layout.",
@@ -22,6 +26,11 @@
     {
       "name": "status",
       "type": "GhostChatMessageStatus",
+      "values": [
+        "complete",
+        "streaming",
+        "typing"
+      ],
       "default": "complete",
       "required": false,
       "description": "Arrival state. `typing` renders the typing indicator instead of the\ndefault slot. The component never sets `aria-busy`.",

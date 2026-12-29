@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostReasoning",
   "package": "@ghostvue/vue",
@@ -44,6 +44,10 @@
     {
       "name": "status",
       "type": "GhostReasoningStatus",
+      "values": [
+        "complete",
+        "streaming"
+      ],
       "default": "complete",
       "required": false,
       "description": "Whether summaries are still arriving. Completing closes the disclosure and\nstarting again opens it, until the reader toggles it. Sets `data-status`.",

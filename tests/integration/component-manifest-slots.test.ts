@@ -186,7 +186,7 @@ describe(
       }
       const next = mergeManifest(derived, written)
 
-      expect(next.schemaVersion).toBe('1.3.0')
+      expect(next.schemaVersion).toBe('1.4.0')
       expect(next.typeParameters?.map((entry) => entry.description)).toEqual([
         'Record type of the app.',
         'Inferred from `columns`.',

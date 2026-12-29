@@ -265,11 +265,11 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-button.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop       | Type              | Default    | Description                                                                                                                                                                       |
-| ---------- | ----------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `disabled` | `boolean`         | `false`    | Applies native disabled semantics, prevents activation, and removes the button from sequential focus order.                                                                       |
-| `loading`  | `boolean`         | `false`    | Consumer-owned pending state. Prevents activation while remaining focusable, sets aria-disabled and aria-busy, and preserves slot content so the accessible name does not change. |
-| `type`     | `GhostButtonType` | `"button"` | Native button behavior. Defaults to button so a control inside a form does not submit unless the consumer opts in.                                                                |
+| Prop       | Type                                                | Default    | Description                                                                                                                                                                       |
+| ---------- | --------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disabled` | `boolean`                                           | `false`    | Applies native disabled semantics, prevents activation, and removes the button from sequential focus order.                                                                       |
+| `loading`  | `boolean`                                           | `false`    | Consumer-owned pending state. Prevents activation while remaining focusable, sets aria-disabled and aria-busy, and preserves slot content so the accessible name does not change. |
+| `type`     | `GhostButtonType` `'button' \| 'reset' \| 'submit'` | `"button"` | Native button behavior. Defaults to button so a control inside a form does not submit unless the consumer opts in.                                                                |
 
 | Slot      | Slot props | Description                                                                                                                       |
 | --------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |

@@ -29,10 +29,10 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-visually-hidden.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop        | Type                         | Default  | Description                                                                                                                                                              |
-| ----------- | ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `as`        | `GhostVisuallyHiddenElement` | `"span"` | Rendered root element. Choose the tag that is valid in the parent context. Interactive and void elements are excluded.                                                   |
-| `focusable` | `boolean`                    | `false`  | Reveals the content while focus is inside the subtree and hides it again when focus leaves. Required whenever the slot contains anything focusable, such as a skip link. |
+| Prop        | Type                                                                          | Default  | Description                                                                                                                                                              |
+| ----------- | ----------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `as`        | `GhostVisuallyHiddenElement` `'div' \| 'li' \| 'p' \| 'span' \| 'td' \| 'th'` | `"span"` | Rendered root element. Choose the tag that is valid in the parent context. Interactive and void elements are excluded.                                                   |
+| `focusable` | `boolean`                                                                     | `false`  | Reveals the content while focus is inside the subtree and hides it again when focus leaves. Required whenever the slot contains anything focusable, such as a skip link. |
 
 | Slot      | Slot props | Description                                                                                                           |
 | --------- | ---------- | --------------------------------------------------------------------------------------------------------------------- |

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostSpinner",
   "package": "@ghostvue/themes",
@@ -26,6 +26,11 @@
     {
       "name": "tone",
       "type": "'accent' | 'neutral' | 'danger'",
+      "values": [
+        "accent",
+        "neutral",
+        "danger"
+      ],
       "default": "accent",
       "required": false,
       "description": "Semantic color intent. The default omits data-tone so CSS can treat a missing hook as accent.",
@@ -34,6 +39,11 @@
     {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
+      "values": [
+        "sm",
+        "md",
+        "lg"
+      ],
       "default": "md",
       "required": false,
       "description": "Compact status size. The default omits data-size so CSS can treat a missing hook as md.",

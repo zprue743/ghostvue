@@ -24,7 +24,7 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "description": "Semver of this manifest document's schema. Start at 1.0.0. Bump when the instance shape this file uses changes (accessibility.verification needs 1.1.0 or later; summary needs 1.2.0 or later; relations, typeParameters, dynamicSlots, slot bindings, host, form, setup and warnings need 1.3.0 or later); a major bump also requires a new $id URL.",
+      "description": "Semver of this manifest document's schema. Start at 1.0.0. Bump when the instance shape this file uses changes (accessibility.verification needs 1.1.0 or later; summary needs 1.2.0 or later; relations, typeParameters, dynamicSlots, slot bindings, host, form, setup and warnings need 1.3.0 or later; values of a prop needs 1.4.0 or later); a major bump also requires a new $id URL.",
       "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
     },
     "source": {
@@ -445,6 +445,21 @@
           "type": "string",
           "description": "TypeScript type as a string, for example boolean or 'button' | 'submit' | 'reset'.",
           "minLength": 1
+        },
+        "values": {
+          "type": "array",
+          "description": "Optional (schemaVersion 1.4.0+) every value the prop accepts, when its type is a closed list of literals, whatever name the type has. Without it, from 1.4.0 on, the type is not a closed list; type and description say what is accepted.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "contains": { "anyOf": [{ "type": "string" }, { "type": "number" }] },
+          "items": {
+            "anyOf": [
+              { "type": "string" },
+              { "type": "number" },
+              { "type": "boolean" },
+              { "type": "null" }
+            ]
+          }
         },
         "default": {
           "description": "Literal default used when the consumer omits the prop. Omit this field when the prop is required or has no default.",
