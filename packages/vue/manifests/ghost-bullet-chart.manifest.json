@@ -193,7 +193,19 @@
         "description": "On the total row: at least one segment has no value."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [
+      {
+        "name": "--ghost-bullet-chart-bar-height",
+        "description": "Set by your stylesheet, for the recipes/bullet-chart.css recipe: the height of the bar. Default 1.75rem."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-ghost-bullet-chart",
+        "values": [],
+        "description": "Present on the root. The recipe starts at it."
+      }
+    ]
   },
   "accessibility": {
     "role": "table",

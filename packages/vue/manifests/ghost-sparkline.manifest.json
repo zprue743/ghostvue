@@ -109,7 +109,23 @@
         "description": "On the root: no value is measured, so nothing is drawn."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [
+      {
+        "name": "--ghost-sparkline-width",
+        "description": "Set by your stylesheet, for the recipes/sparkline.css recipe: the width of the drawing. Default 6rem."
+      },
+      {
+        "name": "--ghost-sparkline-height",
+        "description": "Set by your stylesheet, for the recipes/sparkline.css recipe: the height of the drawing. Default 1.5rem."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-ghost-sparkline",
+        "values": [],
+        "description": "Present on the root. The recipe starts at it."
+      }
+    ]
   },
   "accessibility": {
     "role": "img",

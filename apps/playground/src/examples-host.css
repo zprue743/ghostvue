@@ -32,7 +32,7 @@
   /*
    * Native tables have no cell separation. Draw the same neutral grid as the
    * docs canvas, excluding themed GhostTables and `.ghost-prose` cells,
-   * whose recipes own their rules, and GhostDiff, whose rows read as lines of
+   * whose recipes own their rules, the tables of charts with a recipe, and GhostDiff, whose rows read as lines of
    * text with or without a theme. The exclusion matters because in the built
    * route this layer can load after `ghostvue-theme` (the theme chunk's
    * stylesheet is linked first), so it would otherwise win over prose, and
@@ -42,6 +42,7 @@
     :where(
       table:not(
         :is(.ghost-theme, .ghost-themed-scope) .ghost-table,
+        :is(.ghost-theme, .ghost-themed-scope) [data-ghost-heatmap] table,
         .ghost-diff table
       )
     ) {
@@ -53,6 +54,17 @@
       :is(th, td):not(
         :is(.ghost-theme, .ghost-themed-scope)
           :is(.ghost-table-header-cell, .ghost-table-cell),
+        :is(.ghost-theme, .ghost-themed-scope)
+          :is(
+            [data-ghost-bar-chart],
+            [data-ghost-bullet-chart],
+            [data-ghost-combo-chart],
+            [data-ghost-heatmap],
+            [data-ghost-line-chart],
+            [data-ghost-pie-chart],
+            [data-ghost-scatter-chart]
+          )
+          :is(th, td),
         .ghost-prose :is(th, td),
         .ghost-diff :is(th, td)
       )

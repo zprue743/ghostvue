@@ -1,0 +1,49 @@
+/*
+ * Opt-in recipe for the headless GhostSparkline, published as
+ * `@ghostvue/themes/recipes/sparkline.css`. It is listed in
+ * `themesOptInCssRecipes`, not `themesCssImports`, so `default.css` and the
+ * all-in `@ghostvue/themes` import never load it and an app that already
+ * styles the chart sees no change until it imports this file
+ * (docs/components/line-chart-spec.md#chart-recipes-amendment).
+ *
+ * It styles only the documented hooks of the chart itself, not those of a
+ * component in its slots. Every rule starts at a theme scope, so outside
+ * `.ghost-theme` or `.ghost-themed-scope` the recipe does nothing.
+ *
+ * Size: `--ghost-sparkline-width` and `--ghost-sparkline-height` belong to the app.
+ * The recipe reads them with a fallback and never declares them, so a value set
+ * on the sparkline or any ancestor wins. The line keeps its thickness at any size.
+ *
+ * Colors: the first `chart.series` token. An app replaces it with
+ * `--ghost-chart-series-0` or a `color` of its own; `inherit` gives the color of the
+ * text around it.
+ *
+ * Motion: none, so reduced motion needs no override.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme [data-ghost-sparkline],
+    .ghost-themed-scope [data-ghost-sparkline]
+  ) {
+    /* Sits in a line of text like a word, and stretches in a tile. */
+    block-size: var(--ghost-sparkline-height, 1.5rem);
+    color: var(--ghost-chart-series-0);
+    display: inline-block;
+    inline-size: var(--ghost-sparkline-width, 6rem);
+    max-inline-size: 100%;
+    vertical-align: middle;
+
+    & > :where([data-part='drawing']) {
+      block-size: 100%;
+      display: block;
+      inline-size: 100%;
+    }
+
+    /* The browser does not replace a color that the app sets on an SVG part. */
+    @media (forced-colors: active) {
+      & > :where([data-part='drawing']) {
+        color: CanvasText;
+      }
+    }
+  }
+}

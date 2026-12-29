@@ -13,21 +13,18 @@
     "export { default as GhostHeatmap } from './GhostHeatmap.vue'",
     "export type {\n  GhostHeatmapActivation,\n  GhostHeatmapEmits,\n  GhostHeatmapExposed,\n  GhostHeatmapLevel,\n  GhostHeatmapMessages,\n  GhostHeatmapProps,\n  GhostHeatmapReadoutSlotProps,\n  GhostHeatmapSlots,\n} from './ghost-heatmap'"
   ],
-  "themes": {
-    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/heatmap#styling)."
-  },
   "examples": [
     {
       "id": "heatmap/weekdays-by-hours",
       "title": "Weekdays by hours",
       "description": "Requests in each hour of a week, with the number in each cell. Tab enters the grid; the arrow keys go to the next hour or weekday, and Ctrl+End to the last one. The row names stay in view while the hours scroll.",
-      "layer": "headless"
+      "layer": "themed"
     },
     {
       "id": "heatmap/year-of-days",
       "title": "A year of days",
       "description": "Deployments on each day of a year, as weeks by weekdays. The cells are too small for numbers, so the line above the grid names the day that you point at or go to with the arrow keys. Days without a record have a dashed border.",
-      "layer": "headless"
+      "layer": "themed"
     },
     {
       "id": "heatmap/own-levels",

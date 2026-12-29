@@ -82,7 +82,9 @@ test.describe('GhostPieChart', () => {
     const drawing = part(page, 'drawing')
     const root = page.locator('[data-ghost-pie-chart]')
     await root.evaluate((element) => {
-      element.classList.remove('pie-chart-demo')
+      element
+        .closest('.ghost-themed-scope')
+        ?.classList.remove('ghost-themed-scope')
     })
     expect((await drawing.boundingBox())?.width).toBeCloseTo(200, 0)
     await root.evaluate((element) => {

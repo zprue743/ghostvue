@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import '@ghostvue/themes/recipes/sparkline.css'
+
 import { GhostSparkline } from '@ghostvue/vue'
 
 /*
@@ -27,7 +29,7 @@ const tiles = [
 </script>
 
 <template>
-  <ul class="trend-tiles">
+  <ul class="trend-tiles ghost-themed-scope">
     <li v-for="tile in tiles" :key="tile.label" class="trend-tile">
       <span class="trend-tile__label">{{ tile.label }}</span>
       <span class="trend-tile__value">{{ tile.now }}</span>
@@ -70,15 +72,12 @@ const tiles = [
   font-weight: 600;
   line-height: 1.2;
 }
+/* The recipe reads the size. The line keeps its thickness at any size. */
 .trend-tile__trend {
+  --ghost-sparkline-height: 2rem;
+  --ghost-sparkline-width: 100%;
+
   align-self: end;
-  color: var(--ghost-chart-series-0, currentColor);
-}
-/* CSS sizes the drawing. The line keeps its thickness at any size. */
-.trend-tile__trend :deep([data-part='drawing']) {
-  block-size: 2rem;
-  display: block;
   margin-block-start: 0.5rem;
-  inline-size: 100%;
 }
 </style>

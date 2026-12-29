@@ -23,13 +23,19 @@ import { expect, playgroundTest as test } from '../support/playground'
 const pages: Record<string, string> = {
   'bar-chart': '/chart-recipe.html?chart=bar',
   board: '/examples.html?id=board/columns',
+  'bullet-chart': '/chart-recipe.html?chart=bullet',
+  'combo-chart': '/chart-recipe.html?chart=combo',
   'data-grid': '/data-grid-recipe.html',
   gantt: '/gantt-recipe.html',
+  heatmap: '/chart-recipe.html?chart=heatmap',
   layout: '/layout-recipe.html',
   'line-chart': '/chart-recipe.html?chart=line',
+  'pie-chart': '/chart-recipe.html?chart=pie',
   'progress-ring': '/examples.html?id=progress/ring',
   'query-builder': '/query-builder-recipe.html',
+  'scatter-chart': '/chart-recipe.html?chart=scatter',
   scheduler: '/scheduler-recipe.html',
+  sparkline: '/chart-recipe.html?chart=sparkline',
 }
 
 /** These change something that a recipe in `default.css` sets. */
@@ -197,6 +203,34 @@ for (const [slug, path] of Object.entries(pages)) {
     ]) {
       expect(difference(after, await readStyles(page, sheets))).toEqual([])
     }
+  })
+}
+
+for (const [name, chart, count] of [
+  ['on one page', 'all', 8],
+  ['when a chart is in the empty text of another one', 'slotted', 3],
+] as const) {
+  test(`the chart recipes look the same in any order ${name}`, async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { defaultCss, optIn } = await readPublished()
+    const charts = Object.keys(pages)
+      .filter((slug) => /chart|heatmap|sparkline/.test(slug))
+      .map((slug) => optIn[slug] ?? '')
+    expect(charts).toHaveLength(8)
+    await page.goto(
+      new URL(`/chart-recipe.html?chart=${chart}`, playgroundUrl).href,
+    )
+    await expect(page.locator('.my-chart')).toHaveCount(count)
+    await removeTheme(page)
+    const together = await readStyles(page, [defaultCss, ...charts])
+    expect(
+      difference(
+        together,
+        await readStyles(page, [...[...charts].reverse(), defaultCss]),
+      ),
+    ).toEqual([])
   })
 }
 

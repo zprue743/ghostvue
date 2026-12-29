@@ -52,6 +52,11 @@ unresolvedQuestions: []
 > [Values table, links and legend](/specs/line-chart#values-table-amendment) in the line
 > chart, which covers this chart too.
 
+> **Amendment (approved 2026-12-29 and implemented for 0.10.0):** an opt-in stylesheet, `recipes/scatter-chart.css`, in place
+> of the example CSS to copy. See
+> [Recipes for the other six charts](/specs/line-chart#chart-recipes-amendment) in the
+> line chart.
+
 ## Purpose and user problems
 
 "Do bigger changes take longer to review?" is a question about two numbers of each

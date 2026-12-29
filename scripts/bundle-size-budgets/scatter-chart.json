@@ -1,5 +1,6 @@
 {
   "limits": {
+    "@ghostvue/themes/recipes/scatter-chart.css": 1520,
     "@ghostvue/vue:GhostScatterChart": 14750
   }
 }

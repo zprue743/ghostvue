@@ -83,6 +83,10 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-28, implemented):** the labels of reference lines, bands and marked points are
 > drawn over the series, with an outline. See [Readable reference labels](#reference-labels-amendment).
 
+> **Amendment (approved 2026-12-29 and implemented for 0.10.0):** a recipe for each of the other six charts, from one
+> source with this chart's. See
+> [Recipes for the other six charts](#chart-recipes-amendment).
+
 ## Purpose and user problems
 
 A team lead looks at weekly issue closures for several teams and asks three
@@ -1627,10 +1631,173 @@ stylesheet back until the themes had series colors. They have them since 2026-12
 **Not included:** a stylesheet for the [sparkline](/specs/sparkline),
 [bullet](/specs/bullet-chart), [pie](/specs/pie-chart),
 [scatter](/specs/scatter-chart), [combo](/specs/combo-chart) and
-[heatmap](/specs/heatmap). They ship with example CSS to copy, as their contracts say.
+[heatmap](/specs/heatmap). They got theirs later, see
+[Recipes for the other six charts](#chart-recipes-amendment).
 
 **Alternative not taken:** keep copying from the examples. It costs nothing to
 maintain, but each app has to copy every fix to the example CSS again.
+
+## Recipes for the other six charts (approved) {#chart-recipes-amendment}
+
+> [!NOTE]
+> **Approved for `0.10.0` on 2026-12-29** in [PR #1402](https://github.com/zprue743/ghostvue/pull/1402),
+> on behalf of @zprue743, who chose the six recipes on 2026-12-27 and on 2026-12-28 asked for
+> 0.10.0 contracts to go ahead without a separate approval. An independent review came
+> first, and its findings were applied. **Implemented** in the same pull request.
+
+The combo, scatter, bullet and pie chart, the heatmap and the sparkline ship with example
+CSS to copy: about 850 lines for all six. An app that copied it gets none of the later
+fixes. These charts get what the line and the bar chart have since `0.9.0`: one import each.
+
+```ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/combo-chart.css'
+```
+
+```vue
+<div class="ghost-themed-scope">
+  <GhostComboChart label="Sales and plan" :points :bars :lines />
+</div>
+```
+
+### What each file sets {#chart-recipes-files}
+
+The contract is that of the [recipes for the line and bar chart](#line-chart-themed-recipe-amendment):
+opt-in, no new component API, below every rule of the app that is not in a layer, semantic
+tokens only, and no effect outside a theme scope. The table has what differs. The
+custom properties are set by the app, on the chart or on anything around it. A recipe
+reads them and never sets them.
+
+| File in `recipes/`  | Starts at                  | Size                                                            | Default                                      |
+| ------------------- | -------------------------- | --------------------------------------------------------------- | -------------------------------------------- |
+| `combo-chart.css`   | `data-ghost-combo-chart`   | `--ghost-combo-chart-plot-height`                               | A third of the chart's width, at least 16rem |
+| `scatter-chart.css` | `data-ghost-scatter-chart` | `--ghost-scatter-chart-plot-height`                             | 45% of the chart's width, at least 18rem     |
+| `bullet-chart.css`  | `data-ghost-bullet-chart`  | `--ghost-bullet-chart-bar-height`                               | 1.75rem                                      |
+| `pie-chart.css`     | `data-ghost-pie-chart`     | `--ghost-pie-chart-size`: width of the drawing, which is square | 13rem                                        |
+| `heatmap.css`       | `data-ghost-heatmap`       | None: the text and the number of cells decide                   |                                              |
+| `sparkline.css`     | `data-ghost-sparkline`     | `--ghost-sparkline-width` and `--ghost-sparkline-height`        | 6rem and 1.5rem                              |
+
+The six attributes are on the roots already and become documented styling hooks.
+
+- **Series colors** are `chart.series.0` to `chart.series.3` by position, and a fifth
+  series starts again, up to the 12 slices a pie chart is meant for. The combo chart
+  counts its bars first and then its lines. An app changes one by setting
+  `--ghost-chart-series-0` to `-3` on the chart.
+- **A sparkline** has the first series color. Without a recipe it has the color of the text
+  around it, and `color: inherit` on the sparkline brings that back. It still sits in a line
+  of text like a word. In a tile, `--ghost-sparkline-width: 100%` makes it fill the tile.
+- **Shades of the heatmap** are `chart.scale.0` to `chart.scale.4` with their text colors,
+  spread by `data-level-count` as [its contract says](/specs/heatmap#heatmap-colors). The
+  chart's background is `surface.bg`, because the faintest shade nearly blends in on a
+  muted panel. Padding and corners around it belong to the app.
+- **Width** belongs to the app, except for the drawing of the pie chart and the sparkline.
+  The combo chart, the scatter chart and the heatmap adapt to their own width, so they need
+  a parent that gives them one, as the line and bar chart do with their recipes.
+- **A narrow combo or scatter chart** gets more room above the plot for a readout that
+  wraps. The room for the axis labels stays the chart's own, which grows with the text. An
+  app changes it with the chart's documented properties, such as
+  `--ghost-combo-chart-line-axis-size`.
+
+### One source for shared parts {#chart-recipes-shared}
+
+The charts have rules in common for the legend, the buttons, series colors, axis text, the
+box of the readout, the values table and the text of an empty chart. These rules are
+written once in the source of `@ghostvue/themes`, for the line and bar recipes too, and
+the build puts what a chart needs into its file. What differs on purpose stays with the
+chart:
+
+- rows of the readout have the series color in the line chart, and normal text next to a
+  sample of the color in the bar and combo chart;
+- the readout of the scatter chart stays at the start of its band, and the one of the
+  heatmap is a line of bold text without a box;
+- the tables of the bullet and pie chart keep numbers aligned to the end and a muted
+  head.
+
+So:
+
+- each file works alone, and no recipe needs another one;
+- any combination of these files, in any order and next to `default.css`, gives the same
+  result as each file alone;
+- the line and bar recipes look as before, except that a 9th to 12th series now has a color.
+
+There is no public file for the shared rules, because it would be a second import to
+forget.
+
+### Forced colors and print {#chart-recipes-modes}
+
+- **Forced colors.** Series and text drawn as SVG take `CanvasText`, also when the app set
+  its own series color, and casings take `Canvas`. Patterns, markers and dashes tell the
+  series apart. Focus is an outline in `Highlight`. The heatmap has no shades there: every
+  cell has a border, a dashed one when it has no value, and the numbers are the only cue.
+  With `showValues` off only the readout and the names have them, as
+  [its contract says](/specs/heatmap#heatmap-colors).
+- **Print.** The button for the values table is hidden, and a plot, a pie or a bar is not
+  split between pages. The heatmap asks the browser to print its shades, because
+  browsers leave out backgrounds and the shades are the data. A heatmap wider than the
+  page is cut off at its edge, as it is today. The examples have no print rules, so the
+  rest is new.
+
+### Examples and guides {#chart-recipes-examples}
+
+Every example of the six charts uses the recipe instead of its own copy, and keeps only
+the CSS of the page around the chart. Each guide gets a "Theme recipe" section like the
+one of the line chart, and keeps its short CSS sample for an app without a GhostVue
+theme. The sample of the heatmap grows to all levels, their spread and forced colors,
+because the guide sends such an app to the examples today.
+
+The examples look as before, with these differences. An app that replaces its copy with
+the import sees them too:
+
+- buttons, legend, readout and values table of the combo and scatter chart look as in the
+  line and bar recipes: control sizes and spacing that follow the density, a shadow under the
+  readout, and a hover color. The spacing of the heatmap's legend is the same;
+- in the values table of a scatter chart whose points can be opened, only the opened one is
+  bold;
+- a narrow combo or scatter chart has the extra room for its readout above the plot and not
+  inside it, so it is a little taller, and its axes keep their default room. Examples that
+  need more room for the marks on a phone with large text set the axis size themselves;
+- the text of an empty chart is muted, centered and has space around it;
+- slices of a pie chart and parts of a bullet chart have the text color in forced colors;
+- the text is in the font of the theme, and in its small size (0.8125rem, was 0.875rem);
+- spacing in the tables of the bullet and pie chart comes from the theme and follows the
+  density, except between the columns of the pie chart;
+- the sparkline in the table example has the first series color in place of the text color.
+
+An app that keeps its copy sees no change, because nothing loads a recipe on its own. If it
+adds the import and keeps the copy, its own rules win, and what they don't set comes from
+the recipe.
+
+### Not included {#chart-recipes-not-included}
+
+- New charts, new color tokens, and a themed component in `@ghostvue/themes/components`.
+- A layout for a chart in a card or tile. That is page CSS.
+- A headless example for each chart with full CSS. The copy in the docs is what this
+  replaces, and it would have to be kept in step by hand.
+
+### Evidence {#chart-recipes-evidence}
+
+- Pictures of each example before and after, in light and dark, default and comfortable,
+  with every difference on the list above. Pictures of the five charts with a layout right to left
+  and in forced colors.
+- `tests/integration/chart-recipe-parts.test.ts`: every copy of a shared rule is the same as
+  its source, and each is used by two recipes or more.
+- `tests/integration/ghost-chart-theme-css.test.ts`, for all eight recipes: one layer, zero
+  specificity, documented parts and states only, no size set by the recipe, colors from
+  tokens, logical properties, no motion, and a chart color for twelve series.
+- `tests/e2e/theme-recipe-order.spec.ts`: the same computed styles before and after
+  `default.css` for each file, and for all eight on one page in two orders.
+- `tests/e2e/chart-recipe.spec.ts`: sizes and series colors set by an app, also in the
+  narrow layout, the place of the readout, a phone's width in both directions, touch
+  sizes, a pie chart with 12 slices, forced colors, print, and an axe scan of each chart in
+  every palette and mode.
+- Text at 200% on a phone and a tablet stays readable in the examples of the combo and
+  scatter chart (`tests/e2e/ghost-combo-chart.spec.ts` and `ghost-scatter-chart.spec.ts`).
+- A size limit for each file, compressed: 1.75 kB for the combo chart, 1.52 kB
+  for the scatter chart, 1.25 kB for the heatmap, 0.9 kB for the pie chart, 0.8 kB for the
+  bullet chart and 0.28 kB for the sparkline. The bar recipe goes from 1.75 kB to 1.8 kB for
+  the colors of the 9th to 12th series. `default.css` does not grow.
+
+The change is a minor Changeset for `@ghostvue/themes`.
 
 ## Reference lines amendment (approved) {#line-chart-reference-lines-amendment}
 

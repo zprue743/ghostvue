@@ -23,11 +23,17 @@ import {
 const OPT_IN = [
   'bar-chart',
   'board',
+  'bullet-chart',
+  'combo-chart',
   'data-grid',
   'gantt',
+  'heatmap',
   'line-chart',
+  'pie-chart',
   'query-builder',
+  'scatter-chart',
   'scheduler',
+  'sparkline',
 ]
 
 const main = (ids: string[], styles: string[]) => `

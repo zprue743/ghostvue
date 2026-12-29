@@ -1,18 +1,31 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
+import { waitForExamplePreview } from '../support/examples'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
- * Evidence for the opt-in line and bar chart recipes
- * (docs/components/line-chart-spec.md#line-chart-themed-recipe-amendment). The
- * fixture page (apps/playground/chart-recipe.html) renders one chart on a
- * `.ghost-theme` body with its recipe and no consumer CSS. `rows` is the bar
- * chart with `orientation="horizontal"`, and `crossed` a line chart whose series
- * run through its reference labels.
+ * Evidence for the opt-in chart recipes
+ * (docs/components/line-chart-spec.md#line-chart-themed-recipe-amendment and
+ * #chart-recipes-amendment). The fixture page
+ * (apps/playground/chart-recipe.html) renders one chart on a `.ghost-theme`
+ * body with its recipe and no consumer CSS. `rows` is the bar chart with
+ * `orientation="horizontal"`, `crossed` a line chart whose series run through
+ * its reference labels, and `slices` a pie chart with twelve slices.
  */
 
-type Chart = 'line' | 'crossed' | 'bar' | 'rows'
+type Chart =
+  | 'line'
+  | 'crossed'
+  | 'bar'
+  | 'rows'
+  | 'combo'
+  | 'scatter'
+  | 'bullet'
+  | 'pie'
+  | 'slices'
+  | 'heatmap'
+  | 'sparkline'
 
 interface Host {
   theme?: 'default' | 'calm' | 'vibrant' | 'mono'
@@ -35,7 +48,7 @@ async function openRecipe(
   }
   await page.goto(url.href)
   const root = page.locator('.my-chart')
-  await expect(root.getByRole('grid')).toBeVisible()
+  await expect(root.locator('[data-part]').first()).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   return root
 }
@@ -46,14 +59,20 @@ async function inspect(root: Locator): Promise<void> {
   await root.getByRole('gridcell').first().focus()
   await page.keyboard.press('ArrowRight')
   await expect(root.locator('[data-focus-visible]')).toHaveCount(1)
-  await expect(root.locator('[data-part="readout"]')).toBeVisible()
+  // A heatmap with its numbers in the cells has no readout.
+  await expect(root.locator('[data-part="readout"]')).toHaveCount(
+    await root.locator('[data-part="readout-band"]').count(),
+  )
 }
 
 const plotOf = (root: Locator) => root.locator('[data-part="plot"]')
 
-for (const [component, chart] of [
-  ['GhostLineChart', 'line'],
-  ['GhostBarChart', 'bar'],
+for (const [component, chart, wide, narrow] of [
+  ['GhostLineChart', 'line', '320px', '256px'],
+  ['GhostBarChart', 'bar', '320px', '256px'],
+  // A share of the width: 984px and 374px.
+  ['GhostComboChart', 'combo', '324.719px', '256px'],
+  ['GhostScatterChart', 'scatter', '442.797px', '288px'],
 ] as const) {
   test.describe(`${chart} chart recipe @component:${component}`, () => {
     const height = `--ghost-${chart}-chart-plot-height`
@@ -64,9 +83,9 @@ for (const [component, chart] of [
     }) => {
       await page.setViewportSize({ width: 1000, height: 900 })
       const root = await openRecipe(page, playgroundUrl, chart)
-      await expect(plotOf(root)).toHaveCSS('height', '320px')
+      await expect(plotOf(root)).toHaveCSS('height', wide)
       await page.setViewportSize({ width: 390, height: 900 })
-      await expect(plotOf(root)).toHaveCSS('height', '256px')
+      await expect(plotOf(root)).toHaveCSS('height', narrow)
       // On an ancestor, then on the chart, which wins, in both layouts.
       await page.addStyleTag({ content: `body { ${height}: 200px; }` })
       await expect(plotOf(root)).toHaveCSS('height', '200px')
@@ -81,8 +100,9 @@ for (const [component, chart] of [
       playgroundUrl,
     }) => {
       const root = await openRecipe(page, playgroundUrl, chart)
-      const first = root.locator('[data-part="series"][data-series-index="0"]')
-      const fifth = root.locator('[data-part="series"][data-series-index="4"]')
+      const series = root.locator('[data-part="drawing"]')
+      const first = series.locator('[data-series-index="0"]').first()
+      const fifth = series.locator('[data-series-index="4"]').first()
       await expect(first).toHaveCSS('color', 'rgb(0, 44, 60)')
       await expect(fifth).toHaveCSS('color', 'rgb(0, 44, 60)')
       await page.addStyleTag({
@@ -111,7 +131,7 @@ for (const [component, chart] of [
         'block',
       )
       await expect(
-        root.locator('[data-part="series"][data-series-index="1"]'),
+        root.locator('[data-part="drawing"] [data-series-index="1"]').first(),
       ).toHaveCSS('color', 'rgb(0, 0, 0)')
     })
 
@@ -153,7 +173,7 @@ for (const [component, chart] of [
           return {
             legend: items.map((item) => item.gap),
             rows: wrapped.top - first.bottom,
-            // The line chart's readout has no swatch: its text has the color.
+            // Only bar and combo charts have a swatch in the readout.
             readout:
               swatch.content === 'none'
                 ? null
@@ -164,11 +184,13 @@ for (const [component, chart] of [
           expect(item, density).toBeCloseTo(gap, 1)
         }
         expect(gaps.rows, density).toBeCloseTo(gap, 1)
-        expect(gaps.readout, density).toBe(chart === 'bar' ? gap : null)
+        expect(gaps.readout, density).toBe(
+          chart === 'bar' || chart === 'combo' ? gap : null,
+        )
       }
     })
 
-    for (const width of [1000, 390]) {
+    for (const width of [1000, 390, 360]) {
       test(`the readout stays in the chart, clear of the legend and the plot, at ${String(width)}px`, async ({
         page,
         playgroundUrl,
@@ -206,6 +228,8 @@ for (const [component, chart] of [
             expect(readout.right).toBeLessThanOrEqual(boxes.plot.right)
             expect(readout.top).toBeGreaterThanOrEqual(boxes.legend.bottom)
             expect(readout.bottom).toBeLessThanOrEqual(boxes.grid.top + 1)
+            // The scatter chart's readout stays at the start of its band.
+            if (chart === 'scatter') continue
             // Next to what it describes, on the correct side in RTL too.
             const middle = (guide.left + guide.right) / 2
             expect(readout.left).toBeLessThanOrEqual(middle + 1)
@@ -284,6 +308,290 @@ for (const [component, chart] of [
     })
   })
 }
+
+for (const [component, chart, hover] of [
+  ['GhostBulletChart', 'bullet', false],
+  ['GhostPieChart', 'pie', false],
+  ['GhostHeatmap', 'heatmap', true],
+  ['GhostSparkline', 'sparkline', false],
+] as const) {
+  test.describe(`${chart} recipe @component:${component}`, () => {
+    test('axe passes in every flagship palette and mode', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      for (const theme of ['default', 'calm', 'vibrant', 'mono'] as const) {
+        for (const mode of ['light', 'dark'] as const) {
+          const root = await openRecipe(page, playgroundUrl, chart, {
+            theme,
+            mode,
+          })
+          if (hover) await inspect(root)
+          await expectNoAxeViolations(page, { include: '.my-chart' })
+        }
+      }
+    })
+
+    test('does not make a phone page scroll sideways', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 900 })
+      for (const dir of [undefined, 'rtl'] as const) {
+        await openRecipe(page, playgroundUrl, chart, dir ? { dir } : {})
+        expect(
+          await page.evaluate(
+            () =>
+              document.documentElement.scrollWidth -
+              document.documentElement.clientWidth,
+          ),
+        ).toBe(0)
+      }
+    })
+
+    test('does nothing outside a theme scope', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const root = await openRecipe(page, playgroundUrl, chart)
+      const styles = () =>
+        root.evaluate((element) => {
+          const { color, fontSize, verticalAlign } = getComputedStyle(element)
+          return { color, fontSize, verticalAlign }
+        })
+      const themed = await styles()
+      await page.evaluate(() => {
+        document.body.classList.remove('ghost-theme')
+      })
+      expect(await styles()).not.toEqual(themed)
+      expect(await styles()).toEqual({
+        color: 'rgb(0, 0, 0)',
+        fontSize: '16px',
+        verticalAlign: 'baseline',
+      })
+    })
+  })
+}
+
+test.describe('sizes and colors of the small chart recipes', () => {
+  /** On an ancestor, then on the chart, which wins. */
+  async function expectSize(
+    root: Locator,
+    part: Locator,
+    [property, side]: readonly [name: string, side: 'width' | 'height'],
+    initial: string,
+  ) {
+    const page = root.page()
+    await expect(part).toHaveCSS(side, initial)
+    await page.addStyleTag({ content: `body { ${property}: 40px; }` })
+    await expect(part).toHaveCSS(side, '40px')
+    await page.addStyleTag({ content: `.my-chart { ${property}: 50px; }` })
+    await expect(part).toHaveCSS(side, '50px')
+  }
+
+  test('bullet chart @component:GhostBulletChart', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openRecipe(page, playgroundUrl, 'bullet')
+    await expectSize(
+      root,
+      root.locator('[data-part="bar"]'),
+      ['--ghost-bullet-chart-bar-height', 'height'],
+      '28px',
+    )
+    const fifth = root.locator('[data-part="bar"] > [data-series-index="4"]')
+    await expect(fifth).toHaveCSS('color', 'rgb(0, 44, 60)')
+    await page.addStyleTag({
+      content: '.my-chart { --ghost-chart-series-0: rgb(1, 2, 3); }',
+    })
+    await expect(fifth).toHaveCSS('color', 'rgb(1, 2, 3)')
+  })
+
+  test('pie chart, with a color for each of twelve slices @component:GhostPieChart', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openRecipe(page, playgroundUrl, 'slices')
+    await expectSize(
+      root,
+      root.locator('[data-part="drawing"]'),
+      ['--ghost-pie-chart-size', 'width'],
+      '208px',
+    )
+    const colors = await root
+      .locator('[data-part="slice"]')
+      .evaluateAll((slices) =>
+        slices.map((slice) => getComputedStyle(slice).color),
+      )
+    expect(colors).toHaveLength(12)
+    expect(new Set(colors).size).toBe(4)
+    expect(colors.slice(4, 8)).toEqual(colors.slice(0, 4))
+    expect(colors.slice(8)).toEqual(colors.slice(0, 4))
+    expect(colors).not.toContain('rgb(0, 0, 0)')
+  })
+
+  test('sparkline @component:GhostSparkline', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openRecipe(page, playgroundUrl, 'sparkline')
+    await expectSize(root, root, ['--ghost-sparkline-width', 'width'], '96px')
+    await expectSize(root, root, ['--ghost-sparkline-height', 'height'], '24px')
+    await expect(root).toHaveCSS('color', 'rgb(0, 44, 60)')
+    await page.addStyleTag({ content: '.my-chart { color: inherit; }' })
+    await expect(root).toHaveCSS('color', 'rgb(15, 23, 42)')
+    // It can fill what it is in.
+    await page.addStyleTag({
+      content: '.my-chart { --ghost-sparkline-width: 100% !important; }',
+    })
+    expect((await root.boundingBox())?.width).toBeGreaterThan(900)
+  })
+
+  test('heatmap: an app class overrides a rule @component:GhostHeatmap', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openRecipe(page, playgroundUrl, 'heatmap')
+    const cell = root.getByRole('gridcell').first()
+    await expect(cell).toHaveCSS('padding', '6px 8px')
+    await page.addStyleTag({
+      content:
+        '.my-chart { font-size: 20px } .my-chart [data-part="cell"] { padding: 1px }',
+    })
+    await expect(root).toHaveCSS('font-size', '20px')
+    await expect(cell).toHaveCSS('padding', '1px')
+  })
+})
+
+test.describe('states of the small chart recipes', () => {
+  test('the text of an empty pie chart is in the middle @component:GhostPieChart', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, 'pie-chart/missing-parts')
+    await page.getByRole('combobox').selectOption('empty')
+    const root = page.locator('[data-ghost-pie-chart]')
+    const empty = root.locator('[data-part="empty"]')
+    await expect(empty).toHaveCSS('text-align', 'center')
+    expect((await empty.boundingBox())?.width).toBeCloseTo(
+      (await root.boundingBox())?.width ?? 0,
+      0,
+    )
+  })
+
+  test('only the opened point is bold in the table @component:GhostScatterChart', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openRecipe(page, playgroundUrl, 'scatter')
+    const buttons = root.locator('[data-part="table-button"]')
+    await expect(buttons).toHaveCount(20)
+    const weights = await buttons.evaluateAll((all) =>
+      all.map((button) => [
+        button.hasAttribute('data-opened') ? 'opened' : 'closed',
+        getComputedStyle(button).fontWeight,
+      ]),
+    )
+    expect(new Set(weights.map(String))).toEqual(
+      new Set(['opened,600', 'closed,400']),
+    )
+  })
+
+  test('the row names leave room for the focus ring beside them @component:GhostHeatmap', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const [dir, side] of [
+      [undefined, 'right'],
+      ['rtl', 'left'],
+    ] as const) {
+      const root = await openRecipe(
+        page,
+        playgroundUrl,
+        'heatmap',
+        dir ? { dir } : {},
+      )
+      const name = root.locator('[data-part="row-header"]').first()
+      await expect(name).toHaveCSS('background-clip', 'padding-box')
+      await expect(name).toHaveCSS(`border-${side}-width`, '3px')
+    }
+  })
+})
+
+test.describe('chart recipes in forced colors and print', () => {
+  test('series and slices take the text color, also when the app set one @component:GhostComboChart @component:GhostScatterChart @component:GhostPieChart @component:GhostBulletChart @component:GhostSparkline', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    for (const chart of [
+      'combo',
+      'scatter',
+      'pie',
+      'bullet',
+      'sparkline',
+    ] as const) {
+      const root = await openRecipe(page, playgroundUrl, chart)
+      await page.addStyleTag({
+        content:
+          '.my-chart { --ghost-chart-series-0: rgb(1, 2, 3); color: rgb(1, 2, 3); }',
+      })
+      const part =
+        chart === 'bullet'
+          ? '[data-part="bar"]'
+          : chart === 'sparkline'
+            ? ':scope'
+            : '[data-part="drawing"]'
+      const colors = await root.evaluate((element, scope) => {
+        const probe = document.createElement('i')
+        probe.style.color = 'CanvasText'
+        document.body.append(probe)
+        const marks =
+          scope === ':scope'
+            ? element.querySelectorAll('[data-part="drawing"]')
+            : element.querySelectorAll(`${scope} [data-series-index]`)
+        return {
+          marks: [
+            ...new Set([...marks].map((mark) => getComputedStyle(mark).color)),
+          ],
+          text: getComputedStyle(probe).color,
+        }
+      }, part)
+      expect(colors.marks, chart).toEqual([colors.text])
+    }
+  })
+
+  test('the heatmap has borders in place of shades in forced colors, and prints its shades @component:GhostHeatmap', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openRecipe(page, playgroundUrl, 'heatmap')
+    const cell = root.getByRole('gridcell').first()
+    const shade = await cell.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    )
+    await page.emulateMedia({ media: 'print' })
+    await expect(cell).toHaveCSS('print-color-adjust', 'exact')
+    await expect(cell).toHaveCSS('background-color', shade)
+
+    await page.emulateMedia({ media: 'screen', forcedColors: 'active' })
+    await expect(cell).toHaveCSS('border-top-style', 'solid')
+    // The room for the focus ring stays empty.
+    const name = root.locator('[data-part="row-header"]').first()
+    await expect(name).toHaveCSS('border-right-color', 'rgb(255, 255, 255)')
+    await expect(root.locator('[data-part="cell"][data-missing]')).toHaveCSS(
+      'border-top-style',
+      'dashed',
+    )
+    const backgrounds = await root
+      .locator('[data-part="cell"]:not([data-missing])')
+      .evaluateAll((cells) => [
+        ...new Set(cells.map((one) => getComputedStyle(one).backgroundColor)),
+      ])
+    expect(backgrounds).toHaveLength(1)
+  })
+})
 
 /**
  * How a label looks where a series runs through it: the pixels of its letters
@@ -466,8 +774,26 @@ test.describe('chart recipe visual references', { tag: '@visual' }, () => {
   ): Promise<void> {
     await page.setViewportSize({ width, height: 900 })
     const root = await openRecipe(page, url, chart, host)
-    await inspect(root)
+    if ((await root.getByRole('grid').count()) > 0) await inspect(root)
     await expect(root).toHaveScreenshot(`chart-recipe-${chart}-${name}.png`)
+  }
+
+  // The examples show the other charts in light, dark and a phone's width.
+  for (const chart of [
+    'combo',
+    'scatter',
+    'bullet',
+    'pie',
+    'heatmap',
+  ] as const) {
+    test(`${chart} matches snapshots right to left and in forced colors`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await snapshot(page, playgroundUrl, chart, 700, { dir: 'rtl' }, 'rtl')
+      await page.emulateMedia({ forcedColors: 'active' })
+      await snapshot(page, playgroundUrl, chart, 700, {}, 'forced-colors')
+    })
   }
 
   for (const chart of ['line', 'bar'] as const) {
