@@ -105,4 +105,11 @@ const message = ref('No file shared yet.')
   color: var(--ghost-text-muted, GrayText);
   cursor: not-allowed;
 }
+
+/* Muted text is plain text in forced colors, so disabled asks for gray. */
+@media (forced-colors: active) {
+  .share-menu [role='menuitem'][aria-disabled='true'] {
+    color: GrayText;
+  }
+}
 </style>

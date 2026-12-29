@@ -1,5 +1,8 @@
 /** @vitest-environment node */
 
+import { readdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -83,4 +86,25 @@ describe('selectors that a browser can sort by class', () => {
 `
     expect(sortStylesheet(sheet(rule))).toBe(sheet(sorted))
   })
+})
+
+/*
+ * One `[style]` selector on a page and Chromium matches every rule again for each
+ * element whose inline style changes: with the Scheduler's, an update of a line
+ * chart took three times as long.
+ */
+it('has no recipe that selects by the style attribute', () => {
+  const themesSrc = resolve(process.cwd(), 'packages/themes/src')
+  const sheets = readdirSync(themesSrc).filter((file) => file.endsWith('.css'))
+  expect(sheets).toContain('ghost-scheduler.css')
+  expect(
+    sheets.filter((file) =>
+      /\[\s*style\s*[\]~|^$*=]/u.test(
+        readFileSync(resolve(themesSrc, file), 'utf8').replace(
+          /\/\*.*?\*\//gsu,
+          '',
+        ),
+      ),
+    ),
+  ).toEqual([])
 })
