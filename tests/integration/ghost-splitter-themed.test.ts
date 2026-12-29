@@ -42,4 +42,24 @@ describe('themed GhostSplitter', () => {
     expect(onResizeEnd).toHaveBeenCalledWith({ size: 30, collapsed: true })
     expect(panel.attributes('data-state')).toBe('collapsed')
   })
+
+  it('becomes two blocks with unsplit', async () => {
+    const wrapper = mount(GhostSplitter, {
+      attrs: { unsplit: '' },
+      slots: {
+        default: () => [
+          h(GhostSplitterPanel, { side: 'start' }, () => 'A'),
+          h(GhostSplitterHandle, { 'aria-label': 'Files width' }),
+          h(GhostSplitterPanel, { side: 'end' }, () => 'B'),
+        ],
+      },
+    })
+    await nextTick()
+    expect(wrapper.get('[role=separator]').attributes('style')).toMatch(
+      /display: none;$/,
+    )
+    for (const panel of wrapper.findAll('[data-part=panel]')) {
+      expect(panel.attributes('data-unsplit')).toBe('')
+    }
+  })
 })

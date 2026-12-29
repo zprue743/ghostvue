@@ -40,6 +40,12 @@
       "layer": "themed"
     },
     {
+      "id": "splitter/one-page",
+      "title": "One page on a phone",
+      "description": "Messages beside a reply on a wide screen. On a narrow one both follow each other in the page, without a line to drag.",
+      "layer": "themed"
+    },
+    {
       "id": "splitter/headless",
       "title": "Headless",
       "description": "The unstyled parts with a wide handle and a grip.",

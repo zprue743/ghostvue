@@ -2,6 +2,7 @@
 import {
   computed,
   inject,
+  mergeProps,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -19,6 +20,8 @@ import { startHandleDrag } from './handle-drag'
 import { clamp, roundSplitterSize } from './splitter-layout'
 import { resolveTextDirection } from './text-direction'
 
+defineOptions({ inheritAttrs: false })
+
 defineProps</* @vue-ignore */ GhostSplitterHandleProps>()
 
 defineSlots<{
@@ -31,10 +34,23 @@ if (!injected) {
   throw new Error('GhostSplitterHandle must be used inside GhostSplitter')
 }
 const context = injected
-const { orientation, primary, disabled, isCollapsed, isDragging, limits } =
-  context
+const {
+  orientation,
+  primary,
+  disabled,
+  isUnsplit,
+  isCollapsed,
+  isDragging,
+  limits,
+} = context
 
 const element = useTemplateRef<HTMLElement>('element')
+
+/*
+ * Hidden and not removed while unsplit. When the handle had focus, Tab then goes
+ * on from its place. Safari starts at the first panel for an element that is gone.
+ */
+const noBox = { style: { display: 'none' } }
 
 const isHorizontal = computed(() => orientation.value === 'horizontal')
 const values = computed(() => {
@@ -60,6 +76,8 @@ function handleKeydown(event: KeyboardEvent): void {
     event.altKey ||
     event.metaKey ||
     disabled.value ||
+    // Safari leaves focus on the hidden handle.
+    isUnsplit.value ||
     isDragging.value
   ) {
     return
@@ -166,7 +184,9 @@ function handleMousedown(event: MouseEvent): void {
   element.value?.focus({ preventScroll: true })
 }
 
-watch([disabled, orientation, primary], cancelDrag, { flush: 'sync' })
+watch([disabled, orientation, primary, isUnsplit], cancelDrag, {
+  flush: 'sync',
+})
 
 onMounted(() => {
   context.handle.value = element.value
@@ -219,6 +239,7 @@ defineExpose<GhostSplitterExposed>({
     :data-dragging="isDragging ? '' : undefined"
     :data-disabled="disabled ? '' : undefined"
     :style="{ flex: 'none', touchAction: 'none', userSelect: 'none' }"
+    v-bind="isUnsplit ? mergeProps($attrs, noBox) : $attrs"
     @keydown="handleKeydown"
     @pointerdown="handlePointerdown"
     @mousedown="handleMousedown"
