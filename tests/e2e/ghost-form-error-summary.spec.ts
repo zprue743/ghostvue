@@ -177,6 +177,38 @@ test('each entry leads to the enabled control of its field @cross-browser', asyn
   })
 })
 
+test('Tab enters the focused list, and Enter and Space press an entry that is a button', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'form-error-summary/profile',
+  )
+  await preview.getByRole('button', { name: 'Save profile' }).focus()
+  await page.keyboard.press('Enter')
+  const profile = preview.getByRole('group', { name: TITLE, exact: true })
+  await expect(profile).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(profile.getByRole('link').first()).toBeFocused()
+
+  // The control of this entry is rendered by the select handler, so the entry
+  // has no address to link to.
+  for (const key of ['Enter', 'Space']) {
+    await page.goto(`${playgroundUrl}/form-error-controls.html`)
+    await page.getByRole('button', { name: 'Save' }).focus()
+    await page.keyboard.press('Enter')
+    const summary = page.getByRole('group', { name: TITLE })
+    await expect(summary).toBeFocused()
+    await summary.getByRole('button', { name: 'Fix step' }).focus()
+    await page.keyboard.press(key)
+    await expect(
+      page.locator('[data-field="step"]').getByRole('textbox'),
+    ).toBeFocused()
+  }
+})
+
 test('the themed list fits 320px and keeps touch targets', async ({
   browser,
   playgroundUrl,

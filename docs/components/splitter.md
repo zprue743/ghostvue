@@ -135,6 +135,31 @@ line is one pixel wide. Its pointer area is 24 pixels, or 44 for touch, and lies
 top of the panels without taking their space, so keep small controls away from
 that edge. For a visible grip, put an element in the handle's slot.
 
+### Room for focus rings {#focus-rings}
+
+A panel clips what is drawn outside its edge, because it scrolls its own content.
+A control that reaches the edge, such as a full-width button or input, then loses
+part or all of its focus ring. Give the content room for the ring, which the
+theme draws just outside a control:
+
+```css
+.files-panel {
+  padding: calc(var(--ghost-focus-ring-offset) + var(--ghost-focus-ring-width));
+}
+```
+
+```vue
+<GhostSplitterPanel side="start" class="files-panel">
+  <GhostInput aria-label="Find a file" />
+</GhostSplitterPanel>
+```
+
+A textarea or a native element that fills its panel can stay flush with the
+edge and draw its ring inside instead, with
+`outline-offset: calc(-1 * var(--ghost-focus-ring-width))` on `:focus-visible`,
+as [Narrow screens](#narrow-screen) does. For a themed `GhostButton` or
+`GhostInput`, use the padding, because their focus animation sets the offset.
+
 Panels are not animated, because the user is moving them directly.
 
 Importing from `@ghostvue/themes` loads every style it needs. If you import it

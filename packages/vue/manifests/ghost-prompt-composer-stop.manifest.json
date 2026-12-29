@@ -83,7 +83,41 @@
       "Enter": "Emits stop. A held key does nothing more.",
       "Space": "Emits stop."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-prompt-composer.spec.ts",
+              "title": "GhostPromptComposer › sends once with a held Enter, keeps the next draft, and hands focus back from Stop",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-prompt-composer.spec.ts",
+              "title": "GhostPromptComposer › Enter on Send sends, and Space on Stop stops once",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-prompt-composer.spec.ts",
+              "title": "GhostPromptComposer › Enter on Send sends, and Space on Stop stops once",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   checkKeyboardEvidence,
+  loadRepositoryManifests,
   resolveVerification,
   validateVerificationContract,
   type ManifestEntry,
@@ -95,6 +96,23 @@ describe('accessibility verification contract', () => {
       manual: { status: 'not-reviewed', evidence: [] },
       assistiveTechnology: { status: 'not-reviewed', evidence: [] },
     })
+  })
+
+  it('has a record on every headless manifest that declares keys', async () => {
+    // Without one, a reader cannot tell "nobody looked" from "not recorded".
+    // `not-reviewed` is a valid answer.
+    const unrecorded = (await loadRepositoryManifests(process.cwd()))
+      .filter(
+        ({ manifest }) =>
+          manifest['package'] === '@ghostvue/vue' &&
+          !resolveVerification(manifest).recorded &&
+          Object.keys(
+            (manifest['accessibility'] as { keyboard?: object } | undefined)
+              ?.keyboard ?? {},
+          ).length > 0,
+      )
+      .map(({ file }) => file)
+    expect(unrecorded).toEqual([])
   })
 
   it('does not let a passed automated category change the review categories', () => {

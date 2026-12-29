@@ -69,6 +69,13 @@ for (const dir of ['ltr', 'rtl'] as const) {
     await expect(list).toBeHidden()
     await expect(input).toHaveValue('5:07 PM')
 
+    // Up opens the list as well.
+    await page.keyboard.press('ArrowUp')
+    await expect(list).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(list).toBeHidden()
+    await expect(input).toHaveValue('5:07 PM')
+
     // Alt + Up closes, and Tab closes without choosing the highlight.
     await page.keyboard.press('Alt+ArrowDown')
     await expect(list).toBeVisible()

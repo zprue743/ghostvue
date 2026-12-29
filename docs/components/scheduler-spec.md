@@ -3350,7 +3350,7 @@ The implementation PR adds:
 > only and not merge approval of any implementation. Without `resizable`,
 > every reschedule keeps its duration.
 
-A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
+A product audit compared the
 scheduler with full calendar products. This section answers each gap. It adds what
 people miss first on the timeline that exists, and leaves new layouts for later.
 

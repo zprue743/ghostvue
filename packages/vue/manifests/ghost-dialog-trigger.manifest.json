@@ -115,7 +115,36 @@
       "aria-expanded",
       "aria-controls",
       "aria-haspopup"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-dialog-keyboard.spec.ts",
+              "title": "GhostDialog keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-dialog-keyboard.spec.ts",
+              "title": "GhostDialog keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

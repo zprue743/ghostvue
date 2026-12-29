@@ -8,10 +8,11 @@ import { expect, playgroundTest as test } from '../support/playground'
  * (docs/components/line-chart-spec.md#line-chart-themed-recipe-amendment). The
  * fixture page (apps/playground/chart-recipe.html) renders one chart on a
  * `.ghost-theme` body with its recipe and no consumer CSS. `rows` is the bar
- * chart with `orientation="horizontal"`.
+ * chart with `orientation="horizontal"`, and `crossed` a line chart whose series
+ * run through its reference labels.
  */
 
-type Chart = 'line' | 'bar' | 'rows'
+type Chart = 'line' | 'crossed' | 'bar' | 'rows'
 
 interface Host {
   theme?: 'default' | 'calm' | 'vibrant' | 'mono'
@@ -283,6 +284,148 @@ for (const [component, chart] of [
     })
   })
 }
+
+/**
+ * How a label looks where a series runs through it: the pixels of its letters
+ * and one pixel around them that the series changes, and all that it changes.
+ * On a screen with two pixels for each CSS pixel, which the outline covers with
+ * room for smooth edges.
+ */
+async function crossedLabels(root: Locator) {
+  const page = root.page()
+  const plot = plotOf(root)
+  const shots: string[] = []
+  for (const hidden of [
+    'none',
+    '[data-part="series"]',
+    '[data-part="series"], text[data-reference-index]',
+  ]) {
+    const style = await page.addStyleTag({
+      content: `:is(${hidden}) { visibility: hidden !important; }`,
+    })
+    shots.push((await plot.screenshot()).toString('base64'))
+    await style.evaluate((element) => {
+      element.parentNode?.removeChild(element)
+    })
+  }
+  return plot.evaluate(async (element, sources) => {
+    const images = await Promise.all(
+      sources.map(async (source) => {
+        const image = new Image()
+        image.src = `data:image/png;base64,${source}`
+        await image.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = image.width
+        canvas.height = image.height
+        const context = canvas.getContext('2d')
+        if (!context) throw new Error('No canvas')
+        context.drawImage(image, 0, 0)
+        return context.getImageData(0, 0, image.width, image.height)
+      }),
+    )
+    const [shown, noSeries, noLabels] = images
+    if (!shown || !noSeries || !noLabels) throw new Error('No pictures')
+    const differ = (a: ImageData, b: ImageData, x: number, y: number) => {
+      const at = (y * a.width + x) * 4
+      return [0, 1, 2].some(
+        (i) => Math.abs((a.data[at + i] ?? 0) - (b.data[at + i] ?? 0)) > 48,
+      )
+    }
+    const origin = element.getBoundingClientRect()
+    const scale = shown.width / origin.width
+    return [...element.querySelectorAll('text[data-reference-index]')].map(
+      (label) => {
+        const box = label.getBoundingClientRect()
+        const result = {
+          part: label.getAttribute('data-part'),
+          letters: 0,
+          crossed: 0,
+          unreadable: 0,
+        }
+        for (
+          let y = Math.floor((box.top - origin.top) * scale);
+          y < (box.bottom - origin.top) * scale;
+          y += 1
+        ) {
+          for (
+            let x = Math.floor((box.left - origin.left) * scale);
+            x < (box.right - origin.left) * scale;
+            x += 1
+          ) {
+            const near = [-1, 0, 1].some((dx) =>
+              [-1, 0, 1].some((dy) =>
+                differ(noSeries, noLabels, x + dx, y + dy),
+              ),
+            )
+            const changed = differ(shown, noSeries, x, y)
+            if (near) result.letters += 1
+            if (changed) result.crossed += 1
+            if (near && changed) result.unreadable += 1
+          }
+        }
+        return result
+      },
+    )
+  }, shots)
+}
+
+test.describe('line chart reference labels under a series @component:GhostLineChart', () => {
+  test.use({ deviceScaleFactor: 2 })
+
+  const strokes = (root: Locator) =>
+    root
+      .locator('text[data-reference-index]')
+      .evaluateAll((labels) => [
+        ...new Set(labels.map((label) => getComputedStyle(label).stroke)),
+      ])
+
+  for (const [setting, mode, stroke] of [
+    ['light', 'light', 'rgb(255, 255, 255)'],
+    ['dark', 'dark', 'rgb(13, 18, 25)'],
+    ['forced colors', 'light', 'rgb(0, 0, 0)'],
+    ['no styles', 'light', 'rgb(255, 255, 255)'],
+  ] as const) {
+    test(`can be read, ${setting}`, async ({ page, playgroundUrl }) => {
+      if (setting === 'forced colors')
+        await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+      const root = await openRecipe(page, playgroundUrl, 'crossed', { mode })
+      if (setting === 'no styles') {
+        await page.evaluate(() => {
+          document.body.classList.remove('ghost-theme')
+        })
+        await page.addStyleTag({
+          content: '.my-chart [data-part="plot"] { block-size: 20rem; }',
+        })
+        await expect(plotOf(root)).toHaveCSS('height', '320px')
+      }
+      expect(await strokes(root)).toEqual([stroke])
+      const labels = await crossedLabels(root)
+      expect(labels.map(({ part }) => part)).toEqual([
+        'reference-band-label',
+        'reference-label',
+        'reference-point-label',
+      ])
+      for (const { part, letters, crossed, unreadable } of labels) {
+        expect(letters, part ?? '').toBeGreaterThan(50)
+        // A series does run through it.
+        expect(crossed, part ?? '').toBeGreaterThan(5)
+        expect(unreadable, part ?? '').toBe(0)
+      }
+    })
+  }
+
+  test('one app rule sets the outline for another surface', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openRecipe(page, playgroundUrl, 'crossed')
+    await page.addStyleTag({
+      content:
+        'main [data-ghost-line-chart] text[data-reference-index] { stroke: rgb(1, 2, 3); }',
+    })
+    expect(await strokes(root)).toEqual(['rgb(1, 2, 3)'])
+  })
+})
 
 test.describe('bar chart recipe rows @component:GhostBarChart', () => {
   test('the row count sets the height of a horizontal chart', async ({

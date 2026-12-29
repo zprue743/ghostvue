@@ -396,7 +396,7 @@
       },
       {
         "name": "reference-label",
-        "description": "The reference line's label, at the start side of the plot next to its line. Rendered in every layout. Carries data-reference-index."
+        "description": "The reference line's label, at the start side of the plot next to its line. Drawn over the series with an outline: set stroke to the surface behind the chart, Canvas by default. Rendered in every layout. Carries data-reference-index."
       },
       {
         "name": "reference-band",
@@ -404,7 +404,7 @@
       },
       {
         "name": "reference-band-label",
-        "description": "The band's label, placed as the label of a reference line at the band's upper end. Carries data-reference-index."
+        "description": "The band's label, placed and outlined as the label of a reference line at the band's upper end. Carries data-reference-index."
       },
       {
         "name": "reference-point",
@@ -412,7 +412,7 @@
       },
       {
         "name": "reference-point-label",
-        "description": "The marked point's label, at the top of the plot beside its line. Carries data-reference-index."
+        "description": "The marked point's label, at the top of the plot beside its line, outlined as the label of a reference line. Carries data-reference-index."
       },
       {
         "name": "area",
@@ -892,6 +892,6 @@
   "spec": {
     "path": "docs/components/line-chart-spec.md",
     "status": "approved",
-    "evidence": "zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333 and, for links in the table, PR #1341: https://github.com/zprue743/ghostvue/pull/1341."
+    "evidence": "zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333 and, for links in the table, PR #1341: https://github.com/zprue743/ghostvue/pull/1341. The amendment for readable reference labels was accepted on 2026-12-28 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #1371: https://github.com/zprue743/ghostvue/pull/1371. Design approval only."
   }
 }

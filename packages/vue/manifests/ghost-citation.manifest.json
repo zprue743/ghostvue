@@ -183,7 +183,48 @@
     },
     "requiredAriaAttributes": [
       "aria-label"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-citation.spec.ts",
+              "title": "GhostCitation › moves through the markers with Tab in reading order",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-citation.spec.ts",
+              "title": "GhostCitation › reaches a control in a custom preview and returns to the link",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-citation.spec.ts",
+              "title": "GhostCitation › follows the link at once with Enter and with a click",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-citation.spec.ts",
+              "title": "GhostCitation › names every source, previews it on focus, and Escape keeps focus",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "citation/headless"

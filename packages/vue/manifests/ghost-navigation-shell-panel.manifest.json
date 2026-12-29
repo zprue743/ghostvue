@@ -145,7 +145,58 @@
     },
     "requiredAriaAttributes": [
       "aria-label"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape, Close and a link, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, wraps Tab and Shift+Tab, and closes from Escape in the themed example",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape, Close and a link, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, wraps Tab and Shift+Tab, and closes from Escape in the themed example",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape, Close and a link, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, wraps Tab and Shift+Tab, and closes from Escape in the themed example",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

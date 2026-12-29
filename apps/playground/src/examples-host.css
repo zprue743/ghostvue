@@ -31,13 +31,20 @@
 
   /*
    * Native tables have no cell separation. Draw the same neutral grid as the
-   * docs canvas, excluding themed GhostTable cells and `.ghost-prose` tables,
+   * docs canvas, excluding themed GhostTables and `.ghost-prose` cells,
    * whose recipes own their rules, and GhostDiff, whose rows read as lines of
    * text with or without a theme. The exclusion matters because in the built
    * route this layer can load after `ghostvue-theme` (the theme chunk's
-   * stylesheet is linked first), so it would otherwise win over prose.
+   * stylesheet is linked first), so it would otherwise win over prose, and
+   * over the separate borders of a table with pinned columns.
    */
-  :where(.examples-host__preview) :where(table:not(.ghost-diff table)) {
+  :where(.examples-host__preview)
+    :where(
+      table:not(
+        :is(.ghost-theme, .ghost-themed-scope) .ghost-table,
+        .ghost-diff table
+      )
+    ) {
     border-collapse: collapse;
   }
 

@@ -38,6 +38,15 @@ radius, inset padding, and focus-ring `--ghost-*` tokens. Composing
 `:as="GhostButton"` delegates trigger and close styling to themed buttons while
 keeping anchor measurement on the inner `<button>` element.
 
+`GhostPopoverClose` from `@ghostvue/themes` has no look of its own: without `as` it is
+the browser's plain button. For a themed button, render it as `GhostButton`:
+
+```vue
+<GhostPopoverClose :as="GhostButton" variant="soft" tone="neutral">
+  Close
+</GhostPopoverClose>
+```
+
 ### Long popovers {#long-popovers}
 
 A popover with more content than fits on its side of the trigger is capped to

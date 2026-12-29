@@ -97,9 +97,11 @@ test.describe('GhostPromptComposer', () => {
       // The next question, while the reply runs. Enter neither sends nor breaks
       // the line.
       await expect(stopButton(preview)).toBeVisible()
-      await page.keyboard.type('And tomorrow?')
+      await page.keyboard.type('And')
+      await page.keyboard.press('Shift+Enter')
+      await page.keyboard.type('tomorrow?')
       await page.keyboard.press('Enter')
-      await expect(field).toHaveValue('And tomorrow?')
+      await expect(field).toHaveValue('And\ntomorrow?')
       await expect(asked(preview)).toHaveCount(2)
 
       await page.keyboard.press('Tab')
@@ -107,7 +109,7 @@ test.describe('GhostPromptComposer', () => {
       await page.keyboard.press('Enter')
       await expect(stopButton(preview)).toHaveCount(0)
       await expect(field).toBeFocused()
-      await expect(field).toHaveValue('And tomorrow?')
+      await expect(field).toHaveValue('And\ntomorrow?')
 
       // Send by key keeps focus on Send.
       await page.keyboard.press('Tab')
@@ -118,6 +120,46 @@ test.describe('GhostPromptComposer', () => {
       await expect(sendButton(preview)).toHaveAttribute('aria-disabled', 'true')
     },
   )
+
+  test('Enter on Send sends, and Space on Stop stops once', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(page, playgroundUrl, TEXT)
+    const field = input(preview)
+    await field.focus()
+    await page.keyboard.type('Any wind today?')
+    await page.keyboard.press('Tab')
+    await expect(sendButton(preview)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(asked(preview)).toHaveCount(2)
+    await expect(asked(preview).last()).toContainText('Any wind today?')
+
+    await stopButton(preview).focus()
+    await page.keyboard.press('Space')
+    await expect(stopButton(preview)).toHaveCount(0)
+    await expect(preview.getByRole('status').first()).toHaveText(
+      'Reply stopped',
+    )
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue('')
+    await expect(asked(preview)).toHaveCount(2)
+
+    // A held Enter stops once: its repeats reach the field and send nothing.
+    await page.keyboard.type('And tomorrow?')
+    await page.keyboard.press('Enter')
+    await expect(asked(preview)).toHaveCount(3)
+    await page.keyboard.type('Later')
+    await stopButton(preview).focus()
+    await page.keyboard.down('Enter')
+    await expect(field).toBeFocused()
+    await page.keyboard.down('Enter')
+    await page.keyboard.down('Enter')
+    await page.keyboard.up('Enter')
+    await expect(field).toHaveValue('Later')
+    await expect(asked(preview)).toHaveCount(3)
+    await expect(stopButton(preview)).toHaveCount(0)
+  })
 
   test(
     'keeps presses on Send and Stop apart',

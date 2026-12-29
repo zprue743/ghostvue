@@ -41,14 +41,14 @@
       "type": "number",
       "default": 3,
       "required": false,
-      "description": "Unchanged lines kept on each side of a change. A whole number of 0 or\nmore, or `Infinity` to show every line. Any other value warns in\ndevelopment and `3` is used.",
+      "description": "Unchanged lines kept on each side of a change. A whole number of 0 or\nmore, or `Infinity` to show every line, also when nothing changed. Any\nother value warns in development and `3` is used.",
       "deprecated": false
     },
     {
       "name": "hunks",
       "type": "readonly GhostDiffSourceHunk[]",
       "required": false,
-      "description": "Changes that are already computed, in order, in place of `before` and\n`after`. Every given line is shown, so `contextLines` has no effect. An\nempty array means that nothing changed. To change it, pass a new array.",
+      "description": "Changes that are already computed, in order, in place of `before` and\n`after`. Every given line is shown, also when none of them changed, so\n`contextLines` has no effect. An empty array means that nothing changed.\nTo change it, pass a new array.",
       "deprecated": false
     },
     {
@@ -262,7 +262,60 @@
     },
     "requiredAriaAttributes": [
       "aria-label"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-diff.spec.ts",
+              "title": "GhostDiff @component:GhostDiff › a long line scrolls by keyboard inside a named region at 390 px, and the page does not @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-diff.spec.ts",
+              "title": "GhostDiff: Tab and Shift+Tab go through the header and the controls below the lines",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-diff.spec.ts",
+              "title": "GhostDiff @component:GhostDiff › a long line scrolls by keyboard inside a named region at 390 px, and the page does not @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-diff.spec.ts",
+              "title": "GhostDiff: Tab and Shift+Tab go through the header and the controls below the lines",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-diff.spec.ts",
+              "title": "GhostDiff @component:GhostDiff › a long line scrolls by keyboard inside a named region at 390 px, and the page does not @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-diff.spec.ts",
+              "title": "GhostDiff @component:GhostDiff › a long line scrolls by keyboard inside a named region at 390 px, and the page does not @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "diff/headless"

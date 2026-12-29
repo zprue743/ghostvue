@@ -46,6 +46,29 @@ describe('GhostDiff SSR and hydration', () => {
     })
   })
 
+  it.each([
+    ['GhostDiff', GhostDiff],
+    ['GhostDiffSideBySide', GhostDiffSideBySide],
+  ])('hydrates %s with every line of equal texts', async (_name, component) => {
+    const view = defineComponent({
+      setup: () => () =>
+        h(component, {
+          before: 'a\n\nb',
+          after: 'a\n\nb',
+          contextLines: Infinity,
+        }),
+    })
+    await expectSsrHydration(view, {
+      assertServerHtml(html) {
+        expect(html).toContain('No changed lines')
+        expect(html.match(/<tr data-part="line"/g)).toHaveLength(3)
+      },
+      assertHydrated(container) {
+        expect(container.querySelectorAll('[data-part="line"]')).toHaveLength(3)
+      },
+    })
+  })
+
   it('marks the same words and rows on the server and in the browser', async () => {
     const before =
       'Hello  \u6771\u4EAC \u{1F44B}\u{1F3FF}!\n\nsame\nlast  word\n'

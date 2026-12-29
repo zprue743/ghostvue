@@ -308,7 +308,67 @@
     "requiredAriaAttributes": [
       "aria-invalid",
       "aria-describedby"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-date-time-picker.spec.ts",
+              "title": "both occurrences can be reached from the keyboard in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-date-time-picker.spec.ts",
+              "title": "Escape restores the text of one input, and Enter submits once nothing is left to commit",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-date-time-picker.spec.ts",
+              "title": "Escape restores the text of one input, and Enter submits once nothing is left to commit",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-date-time-picker.spec.ts",
+              "title": "both occurrences can be reached from the keyboard in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-date-time-picker.spec.ts",
+              "title": "both occurrences can be reached from the keyboard in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-date-time-picker.spec.ts",
+              "title": "both occurrences can be reached from the keyboard in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-date-time-picker.spec.ts",
+              "title": "a skipped time is explained and never moved @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "date-time-picker/local",

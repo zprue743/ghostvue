@@ -269,8 +269,11 @@ function saveCsv() {
 .line-chart-demo [data-reference-index] {
   color: var(--ghost-text-muted, GrayText);
 }
+/* Labels are drawn over the series. An outline in the surface color keeps them
+ * readable where a line runs through. */
 .line-chart-demo text[data-reference-index] {
   font-size: 0.75rem;
+  stroke: var(--ghost-surface-bg, Canvas);
 }
 
 /* The focused cell's own box is the focus indicator: a ring around the
@@ -311,6 +314,9 @@ function saveCsv() {
   .line-chart-demo [data-series-index],
   .line-chart-demo [data-reference-index] {
     color: CanvasText;
+  }
+  .line-chart-demo text[data-reference-index] {
+    stroke: Canvas;
   }
   .line-chart-demo [data-part='tick'],
   .line-chart-demo [data-part='axis-title'] {

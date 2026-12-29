@@ -36,6 +36,15 @@ Importing from `@ghostvue/themes` loads `default.css`, styling
 radius, inset padding, typography, and focus-ring `--ghost-*` tokens. Composing
 `:as="GhostButton"` delegates trigger and close styling cleanly.
 
+`GhostDialogClose` from `@ghostvue/themes` has no look of its own: without `as` it is
+the browser's plain button. For a themed button, render it as `GhostButton`:
+
+```vue
+<GhostDialogClose :as="GhostButton" variant="soft" tone="neutral">
+  Close
+</GhostDialogClose>
+```
+
 ## Scrolling body and footer
 
 In a long themed dialog, keep the title and the buttons in view with two

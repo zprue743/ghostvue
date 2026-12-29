@@ -142,7 +142,48 @@
     },
     "requiredAriaAttributes": [
       "aria-labelledby"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-form-error-summary.spec.ts",
+              "title": "Tab enters the focused list, and Enter and Space press an entry that is a button",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-form-error-summary.spec.ts",
+              "title": "a failed submit focuses the list, and each entry its field, in ltr @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-form-error-summary.spec.ts",
+              "title": "Tab enters the focused list, and Enter and Space press an entry that is a button",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-form-error-summary.spec.ts",
+              "title": "Tab enters the focused list, and Enter and Space press an entry that is a button",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "form-error-summary/headless"

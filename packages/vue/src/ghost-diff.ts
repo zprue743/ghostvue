@@ -106,8 +106,8 @@ export interface GhostDiffProps {
   title?: string | undefined
   /**
    * Unchanged lines kept on each side of a change. A whole number of 0 or
-   * more, or `Infinity` to show every line. Any other value warns in
-   * development and `3` is used.
+   * more, or `Infinity` to show every line, also when nothing changed. Any
+   * other value warns in development and `3` is used.
    * @default 3
    */
   contextLines?: number
@@ -138,8 +138,9 @@ export interface GhostDiffHunksProps extends Omit<
   after?: undefined
   /**
    * Changes that are already computed, in order, in place of `before` and
-   * `after`. Every given line is shown, so `contextLines` has no effect. An
-   * empty array means that nothing changed. To change it, pass a new array.
+   * `after`. Every given line is shown, also when none of them changed, so
+   * `contextLines` has no effect. An empty array means that nothing changed.
+   * To change it, pass a new array.
    */
   hunks: readonly GhostDiffSourceHunk[]
   /**

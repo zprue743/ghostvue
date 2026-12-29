@@ -195,6 +195,11 @@
       :where([data-reference-index]) {
       color: var(--ghost-text-muted);
       font-size: 0.75rem;
+
+      /* What keeps a label readable where a series runs through it. */
+      &:where(text) {
+        stroke: var(--ghost-surface-bg);
+      }
     }
 
     &
@@ -418,6 +423,13 @@
         > :where([data-part='drawing'])
         :where([data-part='tick'], [data-part='axis-title']) {
         fill: CanvasText;
+      }
+
+      &
+        > :where([data-part='plot'])
+        > :where([data-part='drawing'])
+        :where(text[data-reference-index]) {
+        stroke: Canvas;
       }
 
       &
