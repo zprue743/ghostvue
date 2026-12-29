@@ -276,15 +276,15 @@ The components on this page also set `[aria-invalid]`; you can select on them to
 
 <!-- Source: packages/vue/manifests/ghost-input.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type             | Default  | Description                                                                                                          |
-| -------------- | ---------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| `defaultValue` | `string`         | `""`     | Initial uncontrolled value. Later changes are ignored. Also the form-reset seed.                                     |
-| `disabled`     | `boolean`        | `false`  | Applies native disabled semantics, prevents editing and sequential focus, and omits the field from form submit.      |
-| `invalid`      | `boolean`        | `false`  | Consumer-owned validity. Sets aria-invalid and data-state=invalid. Does not mirror native ValidityState.             |
-| `modelValue`   | `string`         | —        | Controlled value. Omit for uncontrolled mode. An empty string is a real controlled value, not unset.                 |
-| `readonly`     | `boolean`        | `false`  | Applies native readonly semantics. The field stays focusable and is submitted, but cannot be edited.                 |
-| `required`     | `boolean`        | `false`  | Applies the native required constraint.                                                                              |
-| `type`         | `GhostInputType` | `"text"` | Native text-like type (text, search, email, password, tel, url). Checkbox, radio, file, and number are out of scope. |
+| Prop           | Type                                                                             | Default  | Description                                                                                                          |
+| -------------- | -------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
+| `defaultValue` | `string`                                                                         | `""`     | Initial uncontrolled value. Later changes are ignored. Also the form-reset seed.                                     |
+| `disabled`     | `boolean`                                                                        | `false`  | Applies native disabled semantics, prevents editing and sequential focus, and omits the field from form submit.      |
+| `invalid`      | `boolean`                                                                        | `false`  | Consumer-owned validity. Sets aria-invalid and data-state=invalid. Does not mirror native ValidityState.             |
+| `modelValue`   | `string`                                                                         | —        | Controlled value. Omit for uncontrolled mode. An empty string is a real controlled value, not unset.                 |
+| `readonly`     | `boolean`                                                                        | `false`  | Applies native readonly semantics. The field stays focusable and is submitted, but cannot be edited.                 |
+| `required`     | `boolean`                                                                        | `false`  | Applies the native required constraint.                                                                              |
+| `type`         | `GhostInputType` `'email' \| 'password' \| 'search' \| 'tel' \| 'text' \| 'url'` | `"text"` | Native text-like type (text, search, email, password, tel, url). Checkbox, radio, file, and number are out of scope. |
 
 <!-- @generated docs-api:vue/ghost-input end -->
 

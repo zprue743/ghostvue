@@ -216,9 +216,8 @@ root. Two names from one family give one family entry.
   `name(bindingType)` when the manifest records only the type. The type is
   copied from the manifest, unshortened, except that accepted values replace the
   name of a type.
-  - **Accepted values** (accepted on 2026-12-29 for `0.10.0`, not implemented
-    yet; see
-    [component manifests](/architecture/component-manifest#accepted-values)): a
+  - **Accepted values** (accepted on 2026-12-29 for `0.10.0`, implemented;
+    see [component manifests](/architecture/component-manifest#accepted-values)): a
     prop whose manifest entry has `values` shows them in place of the type:
     `side?: 'bottom' | 'end' | 'start' | 'top' = "end" // …` instead of
     `side?: GhostDrawerSide = "end" // …`. The name of the type stays in

@@ -269,17 +269,17 @@ slots, exposed members, and styling hooks.
 
 <!-- Source: packages/vue/manifests/ghost-listbox.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop                    | Type                               | Default      | Description                                                                                                      |
-| ----------------------- | ---------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `as`                    | `GhostListboxElement`              | `"div"`      | Host element. Options inside a `ul` / `ol` root use `as="li"`; groups are supported only with the default `div`. |
-| `defaultValue`          | `GhostListboxValueInput<Multiple>` | —            | Initial selection in uncontrolled mode. Copied at setup.                                                         |
-| `disabled`              | `boolean`                          | `false`      | Disables every option. The selection stays visible and unchanged.                                                |
-| `loop`                  | `boolean`                          | `false`      | Arrow keys wrap from the last option to the first and back.                                                      |
-| `modelValue`            | `GhostListboxValueInput<Multiple>` | —            | Controlled selection. `undefined` is uncontrolled.                                                               |
-| `multiple`              | `boolean`                          | —            | Multiple selection (`string[]` model). Read once at setup.                                                       |
-| `orientation`           | `GhostListboxOrientation`          | `"vertical"` | Which arrow keys move focus. Horizontal arrows follow reading direction.                                         |
-| `selectionBehavior`     | `GhostListboxSelectionBehavior`    | `"toggle"`   | Multiple mode only: what a plain click or tap does.                                                              |
-| `selectionFollowsFocus` | `boolean`                          | `false`      | Single mode only: arrow keys, `Home` / `End`, and typeahead also select the newly focused option.                |
+| Prop                    | Type                                                    | Default      | Description                                                                                                      |
+| ----------------------- | ------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `as`                    | `GhostListboxElement` `'div' \| 'ol' \| 'ul'`           | `"div"`      | Host element. Options inside a `ul` / `ol` root use `as="li"`; groups are supported only with the default `div`. |
+| `defaultValue`          | `GhostListboxValueInput<Multiple>`                      | —            | Initial selection in uncontrolled mode. Copied at setup.                                                         |
+| `disabled`              | `boolean`                                               | `false`      | Disables every option. The selection stays visible and unchanged.                                                |
+| `loop`                  | `boolean`                                               | `false`      | Arrow keys wrap from the last option to the first and back.                                                      |
+| `modelValue`            | `GhostListboxValueInput<Multiple>`                      | —            | Controlled selection. `undefined` is uncontrolled.                                                               |
+| `multiple`              | `boolean`                                               | —            | Multiple selection (`string[]` model). Read once at setup.                                                       |
+| `orientation`           | `GhostListboxOrientation` `'horizontal' \| 'vertical'`  | `"vertical"` | Which arrow keys move focus. Horizontal arrows follow reading direction.                                         |
+| `selectionBehavior`     | `GhostListboxSelectionBehavior` `'replace' \| 'toggle'` | `"toggle"`   | Multiple mode only: what a plain click or tap does.                                                              |
+| `selectionFollowsFocus` | `boolean`                                               | `false`      | Single mode only: arrow keys, `Home` / `End`, and typeahead also select the newly focused option.                |
 
 | Slot      | Slot props                                                              | Description                                            |
 | --------- | ----------------------------------------------------------------------- | ------------------------------------------------------ |

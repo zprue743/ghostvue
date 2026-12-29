@@ -1,4 +1,7 @@
+import type { ComponentMetaChecker } from 'vue-component-meta'
+
 import type { ManifestRelations } from './component-manifest-relations.js'
+import type { PropValue } from './component-manifest-values.js'
 
 export const CURRENT_SCHEMA_VERSION: string
 
@@ -20,6 +23,7 @@ export interface ParsedDefault {
 export interface DerivedProp {
   name: string
   type: string
+  values?: PropValue[]
   default?: string | number | boolean | null
   required: boolean
   description: string
@@ -164,7 +168,7 @@ export function withApprovedSpec(
   specMetadata: { path: string; status: string; evidence?: string } | undefined,
 ): Record<string, unknown>
 export function serializeManifest(manifest: unknown): string
-export function compareManifestMemberNames(left: string, right: string): number
+export { compareManifestMemberNames } from './manifest-names.js'
 export function sortUnionsInType(type: string): string
 export function normalizeType(
   type: string,
@@ -195,7 +199,7 @@ export function resolveManifestPackage(
   repositoryRoot: string,
   spec: ManifestPackageSpec,
 ): ResolvedManifestPackage
-export function createMetaChecker(tsconfigPath: string): unknown
+export function createMetaChecker(tsconfigPath: string): ComponentMetaChecker
 export function resetMetaCheckers(): void
 export function extractComponentMeta(
   checker: unknown,

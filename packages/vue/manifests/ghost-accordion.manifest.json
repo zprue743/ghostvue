@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostAccordion",
   "package": "@ghostvue/vue",
@@ -49,6 +49,14 @@
     {
       "name": "headingLevel",
       "type": "GhostAccordionHeadingLevel",
+      "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
       "default": 3,
       "required": false,
       "description": "Heading level wrapping each accordion trigger (`h1`–`h6`).",
@@ -64,6 +72,10 @@
     {
       "name": "type",
       "type": "GhostAccordionType",
+      "values": [
+        "multiple",
+        "single"
+      ],
       "default": "single",
       "required": false,
       "description": "Single or multiple expanded panels.",

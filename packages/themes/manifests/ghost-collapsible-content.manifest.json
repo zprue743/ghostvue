@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostCollapsibleContent",
   "package": "@ghostvue/themes",
@@ -34,6 +34,10 @@
     {
       "name": "variant",
       "type": "'framed' | 'plain'",
+      "values": [
+        "framed",
+        "plain"
+      ],
       "default": "framed",
       "required": false,
       "description": "Panel frame. `framed` draws the border, radius, and inset padding. `plain` draws none of them and no background, for a panel inside a surface that already frames it. Height motion and `hidden` timing are the same for both. The default omits `data-variant`.",
