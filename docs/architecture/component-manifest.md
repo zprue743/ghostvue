@@ -576,6 +576,160 @@ or one with a bound `as` is reported as a known element.
 - **Stylesheet records in component manifests.** The collection has them once
   per family instead of once per part.
 
+## Schema 1.4.0: accepted values {#accepted-values}
+
+**Status:** accepted on 2026-12-29 for `0.10.0`, not implemented yet, as written
+in [#1382](https://github.com/zprue743/ghostvue/pull/1382). It was accepted
+after an independent review, under the instruction @zprue743 gave on 2026-12-28
+to go ahead with `0.10.0` work without waiting for approvals. Design approval
+only.
+
+### Problem {#accepted-values-problem}
+
+`props[].type` is the type as the source writes it. When the source uses a
+named type, the manifest has only the name:
+
+```json
+{ "name": "side", "type": "GhostDrawerSide", "default": "end" }
+```
+
+A reader without the package's types cannot tell that `start`, `top` and
+`bottom` are accepted too. That holds for 136 props in 0.10.0: 110 headless and
+26 themed ones. The MCP answers, `llms-components.txt` and the docs tables all
+copy the name.
+
+### The field {#accepted-values-field}
+
+A prop gets an optional `values`: every value it accepts, when its type is a
+closed list of literals.
+
+```json
+{
+  "name": "side",
+  "type": "GhostDrawerSide",
+  "values": ["bottom", "end", "start", "top"],
+  "default": "end"
+}
+```
+
+| Type of the prop                                                      | `values`                                                    |
+| --------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Strings or numbers only, named or written out                         | All of them                                                 |
+| The same with `null`, `true` or `false`                               | All of them, with `null`, `true` or `false`                 |
+| A type parameter, such as `Type extends GhostAccordionType`           | Those of its constraint                                     |
+| `boolean`, alone or with `null`                                       | Absent                                                      |
+| Literals and anything else: `string`, `number`, a template, an object | Absent. The [description names them](#accepted-values-open) |
+| An array of literals                                                  | Absent, for the same reason: `values` describes one value   |
+| Everything else                                                       | Absent                                                      |
+
+- `undefined` is never listed. `required` already says that a prop can be left
+  out.
+- A number is a JSON number: `3` means `:heading-level="3"`, not the string.
+- A member of an `enum` is not a literal here, because TypeScript rejects the plain string of a string enum. No public type is one.
+- A type that is written out has the list too, so a reader needs one rule
+  instead of a parser for TypeScript.
+- **Order.** A type that is written out decides it, because the order can carry
+  meaning, as in `'sm' | 'md' | 'lg'`. Behind a name, TypeScript does not keep
+  the order of the source, so the list is sorted: strings, then numbers, then
+  `false`, `true` and `null`.
+- **Absent** in a manifest from `1.4.0` on means that the type is
+  `boolean` or not a closed list, and that `type` and `description` say what is
+  accepted. In an older
+  manifest it means not recorded. This is the one exception to the
+  [rule for absent fields](#proposed-versions): an open type has no explicit
+  form.
+- `type` keeps its text. A changed meaning would need a new major version, and a
+  TypeScript user often needs the name.
+
+Slot bindings, event payloads and the fields of object types keep their type
+only.
+
+### Mixed types {#accepted-values-open}
+
+A type can accept a few words and something else, such as
+`GhostNavigationShellBreakpoint`: `md`, `lg` or a CSS length. A list would look
+complete and is not, so there is none. Instead, the first sentence of the
+prop's description names each word as code. It has to be the first one because
+compact MCP answers show no more. The same goes for an array of a named type,
+such as the `effects` of `GhostInteractiveSurface`.
+
+The rule covers strings and numbers that `type` hides behind a name. `true`,
+`false`, `null` and a word that `type` already shows, as in
+`'all' | readonly string[]`, need no mention.
+
+Three props do not follow it yet, and the build changes their descriptions:
+`effects` of `GhostInteractiveSurface`, and `as` of `GhostLink` and
+`GhostScrollSpyLink`, which also accept the word `a`. `min` and `secondaryMin`
+of `GhostSplitter` hide no word but a form, `200px`; their descriptions get an
+example, which no check can require.
+
+### Where the values come from {#accepted-values-source}
+
+The generator reads the prop types of the component itself with the TypeScript
+checker, so a name that stands for another name, a type that the package does
+not export, and a type from a dependency resolve like any other. Handwritten
+themed manifests keep their handwritten `type`; the generator writes `values`
+from the props of the wrapper, as it already writes `relations` and forwarded
+slots.
+
+**Who owns the list of `Placement`.** `Placement` and `Strategy` come from
+`@floating-ui/dom`, and `ScrollBehavior` from the DOM types of TypeScript. Those
+projects decide what is in the type. The manifest records the version that this
+repository builds with. When an update adds or removes a value, `pnpm manifests`
+fails until the manifests are written again, and the changed lists are reviewed
+like any other API change, with a Changeset. An app can have a newer version
+that accepts more; its own types decide. No list is copied by hand.
+
+### Readers {#accepted-values-readers}
+
+- **MCP:** a compact answer shows the values in place of the type name; see
+  [signature lines](/plans/mcp-compact-protocol#get-component).
+  `detail: "full"` returns the manifest with both.
+- **`llms-components.txt`** comes from the same code and shows the same text.
+- **Docs tables and reference pages** show the values next to the name of the
+  type.
+- **ESLint:** `no-invalid-literals` reads `values` instead of looking up type
+  names itself, so it also checks props whose type comes from a dependency, such
+  as `placement`. A type without `values`, such as `boolean`, is still read from
+  its text.
+
+### Version and size {#accepted-values-versions}
+
+Schema `1.4.0` is additive: same `v1` `$id`, one optional field, and every older
+document stays valid. `pnpm manifests:write` moves every manifest in this
+repository to it. The [rules for versions and unknown data](#proposed-versions)
+apply, with the one exception for absent fields named above.
+
+The alternative was to write the values into `type` and drop the name. Both were built and measured on 2026-12-29, in bytes, before #1363 and #1375
+merged. Those changes move the totals by about 0.1%, not the differences:
+
+| Measured                                 |     Today | `values` field | Written into `type` |
+| ---------------------------------------- | --------: | -------------: | ------------------: |
+| Headless manifests, minified             | 1,472,871 |      1,478,430 |           1,475,105 |
+| Themed manifests, minified               |   510,562 |        514,487 |             510,912 |
+| Both, as written in the repository       | 2,543,771 |      2,564,493 |           2,546,355 |
+| Largest growth of one manifest, minified |         — |            171 |                 154 |
+| `llms-components.txt`                    |   144,911 |        147,016 |             147,016 |
+
+The compact MCP answers are the same either way; their sizes are in the
+[MCP contract](/plans/mcp-compact-protocol#budgets). The field costs about 7 KB
+more than the alternative over 399 manifests. In return, `type` keeps its
+meaning and readers get real values instead of text to parse.
+
+### Checks {#accepted-values-checks}
+
+| Rule                                                                  | An example that must fail                                                                      |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| A closed list always has `values`, and they are the ones in the types | A new prop of type `GhostDrawerSide` without them; a value added to the source of a wrapper    |
+| A handwritten type shows what the component accepts                   | `'sm' \| 'md'` in a themed manifest whose component also accepts `lg`                          |
+| An open type never has `values`                                       | `values` on a prop that also accepts `string`                                                  |
+| The first sentence of a mixed type's description names its words      | `breakpoint` described only as "Width from which the layout is wide."                          |
+| `values` needs `schemaVersion` `1.4.0`                                | The field in a `1.3.0` manifest                                                                |
+| No compact prop line shows only the name of a closed list             | `side?: GhostDrawerSide`; the test takes the lists from the component types, not from `values` |
+
+The last one reads the answer for every public component. The others are part of
+`pnpm manifests`.
+
 ## Gate
 
 A production component does not pass the
