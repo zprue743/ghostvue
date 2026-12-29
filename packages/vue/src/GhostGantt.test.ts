@@ -3391,4 +3391,29 @@ describe('GhostGantt row window', () => {
     expect(treegrid()?.hasAttribute('aria-rowcount')).toBe(false)
     expect(document.querySelector('[aria-rowindex]')).toBeNull()
   })
+
+  it('keeps the element of a row whose ID looks like the space of others', async () => {
+    const rowWindow = shallowRef<
+      ReturnType<typeof useGhostGanttRowWindow> | undefined
+    >(useGhostGanttRowWindow())
+    // The space at the top of the rows has the key `space:start`.
+    const tasks = plan(3).map((task, at) =>
+      at === 0 ? { ...task, id: 'space:start' } : task,
+    )
+    mounted = mount(
+      () =>
+        h(GhostGantt, {
+          'aria-label': 'Release plan',
+          tasks,
+          range: RANGE,
+          rowWindow: rowWindow.value,
+        }),
+      { attachTo: document.body },
+    )
+    await nextTick()
+    const element = row('Task 1')
+    rowWindow.value = undefined
+    await nextTick()
+    expect(row('Task 1')).toBe(element)
+  })
 })

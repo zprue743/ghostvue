@@ -679,8 +679,13 @@ export function useGanttController(options: GanttControllerOptions) {
       usedWindow.value?.rows.value.map((row) =>
         row.type === 'space'
           ? { key: `space:${row.key}`, index: -1, size: row.size }
-          : { key: row.key, index: row.index, entry: entries[row.index] },
-      ) ?? entries.map((entry, index) => ({ key: entry.id, index, entry }))
+          : {
+              key: `task:${row.key}`,
+              index: row.index,
+              entry: entries[row.index],
+            },
+      ) ??
+      entries.map((entry, index) => ({ key: `task:${entry.id}`, index, entry }))
     )
   })
 
@@ -769,8 +774,8 @@ export function useGanttController(options: GanttControllerOptions) {
     const count = countFullyVisibleDataGridRows(
       rows.length,
       (index) => {
-        const row = rows[index]
-        const element = row && rowElements.get(row.key)
+        const id = rows[index]?.entry?.id
+        const element = id === undefined ? undefined : rowElements.get(id)
         if (!element) return { top: Infinity, bottom: Infinity }
         const box = element.getBoundingClientRect()
         return { top: box.top, bottom: box.bottom }
