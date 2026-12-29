@@ -170,7 +170,7 @@
       },
       {
         "name": "viewport",
-        "description": "With rowWindow: the element around the table that scrolls. viewportAttrs sets its class and style. Its overflow is an inline style."
+        "description": "With rowWindow: the element around the table that scrolls, a region with the name of the grid. viewportAttrs sets its class and style. Its overflow is an inline style."
       }
     ],
     "states": [],

@@ -487,14 +487,18 @@ export function useGhostDataGridRanges(
       /** In the grid, but not in a cell. */
       const isGap = (element: Element | null) =>
         !!element?.closest('[data-part=grid]') && element.contains(inner)
-      // Between two cells, as with `border-spacing`, is not outside.
+      // Between two cells, as with `border-spacing`, is not outside. Where four
+      // of them meet, only the diagonals lead to one.
       if (
         !under &&
         isGap(pointed) &&
-        [EDGE, -EDGE].some(
-          (by) =>
-            findCell(grid, findElementAt(by)) ??
-            findCell(grid, findElementAt(0, by)),
+        [EDGE, -EDGE].some((by) =>
+          [
+            [by, 0],
+            [0, by],
+            [by, by],
+            [by, -by],
+          ].some(([x, y]) => findCell(grid, findElementAt(x, y))),
         )
       )
         return

@@ -27,6 +27,7 @@ interface LongGrid {
   lockControls: () => void
   getRange: () => readonly (string | number)[] | undefined
   getText: () => string | undefined
+  nextTick: () => Promise<void>
 }
 
 declare global {
@@ -149,6 +150,7 @@ for (const [name, query] of [
   ['fixed heights', ''],
   ['rows that wrap', '&measured'],
   ['a header that scrolls away', '&static'],
+  ['a zoomed page', '&zoomed'],
 ] as const) {
   test(`the same keys lead to the same cell as in a grid with every row: ${name} @cross-browser`, async ({
     page,
@@ -283,6 +285,24 @@ test('an entered control keeps focus while its row is scrolled away @cross-brows
   await expect(cell(page, 'item-2', 'done')).toBeFocused()
 })
 
+test('a control that gets disabled out of view gives focus to its cell without a jump @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openGrid(page, playgroundUrl)
+  await cell(page, 'item-2', 'done').focus()
+  await page.keyboard.press('Enter')
+  await scrollTo(page, 40_000)
+  await page.evaluate(() => {
+    window.longGrid.lockControls()
+  })
+  await expect(cell(page, 'item-2', 'done')).toBeFocused()
+  await settle(page)
+  expect(await scroller(page).evaluate((element) => element.scrollTop)).toBe(
+    40_000,
+  )
+})
+
 test('removing the active row does not scroll the page or the grid from outside @cross-browser', async ({
   page,
   playgroundUrl,
@@ -407,6 +427,216 @@ test('focusCell and scrollToRow reach rows that are not mounted @cross-browser',
   )
   expect(await scrollToRow('nothing')).toBe(false)
   await expect(cell(page, 'item-5000')).toBeFocused()
+})
+
+for (const [name, style] of [
+  ['zoomed out', '.page { zoom: 0.8 }'],
+  ['zoomed in', '.page { zoom: 1.7 }'],
+  ['scaled', '.page { transform: scale(0.95) }'],
+] as const) {
+  test(`rows are found in a ${name} container @cross-browser`, async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openGrid(page, playgroundUrl, 'measured')
+    await page.addStyleTag({ content: style })
+    await settle(page)
+    const readBox = (key: string) =>
+      scroller(page).evaluate((element, key) => {
+        const frame = element.getBoundingClientRect()
+        const header = element
+          .querySelector('[data-part="columnheader"]')
+          ?.getBoundingClientRect()
+        const box = element
+          .querySelector(`[data-key="${key}"]`)
+          ?.getBoundingClientRect()
+        return {
+          above: (box?.top ?? -99) - (header?.bottom ?? 0),
+          below: frame.bottom - (box?.bottom ?? -99),
+        }
+      }, key)
+    for (const [key, align] of [
+      ['item-9000', 'start'],
+      ['item-200', 'end'],
+      ['item-7001', 'center'],
+      ['item-7031', 'nearest'],
+    ] as const) {
+      await page.evaluate(
+        ({ key, align }) => window.longGrid.scrollToRow?.(key, { align }),
+        { key, align },
+      )
+      await settle(page)
+      const { above, below } = await readBox(key)
+      const distance = {
+        start: above,
+        end: below,
+        center: above - below,
+        nearest: below,
+      }[align]
+      expect(Math.abs(distance), align).toBeLessThan(4)
+    }
+  })
+}
+
+test('scrollToRow comes to an end when a pixel of the page is larger than one of the screen', async ({
+  playgroundUrl,
+  playwright,
+}) => {
+  const browser = await playwright.chromium.launch({
+    args: ['--force-device-scale-factor=0.8'],
+  })
+  try {
+    // The page would otherwise get the ratio of the project.
+    const options: object = { viewport: null, deviceScaleFactor: undefined }
+    const context = await browser.newContext(options)
+    const page = await context.newPage()
+    await openGrid(page, playgroundUrl, 'measured')
+    expect(await page.evaluate(() => devicePixelRatio)).toBeCloseTo(0.8)
+    for (const align of ['start', 'center', 'end'] as const) {
+      for (const at of [500, 501, 502, 503]) {
+        await page.evaluate(
+          ({ key, align }) => window.longGrid.scrollToRow?.(key, { align }),
+          { key: `item-${String(at)}`, align },
+        )
+        await settle(page)
+        const visible = await readVisible(page)
+        expect(visible.map(({ key }) => key)).toContain(`item-${String(at)}`)
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('focusCell works right after other updates @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openGrid(page, playgroundUrl)
+  await page.getByTestId('long-outside').focus()
+  const focusAfter = (key: string, first: 'data' | 'focus') =>
+    page.evaluate(
+      async ({ key, first }) => {
+        const { longGrid, longList } = window
+        if (first === 'data') {
+          longList.setKeys([`new-${key}`, ...longList.keys()])
+          await longGrid.nextTick()
+        } else {
+          longGrid.focusCell({ rowId: 'item-3000', columnId: 'owner' })
+          await Promise.resolve()
+        }
+        return longGrid.focusCell({ rowId: key, columnId: 'owner' })
+      },
+      { key, first },
+    )
+  // From outside the grid, and then from inside.
+  for (const [key, first] of [
+    ['item-5000', 'data'],
+    ['item-200', 'data'],
+    ['item-7000', 'focus'],
+  ] as const) {
+    expect(await focusAfter(key, first)).toBe(true)
+    await expect(cell(page, key)).toBeFocused()
+    await settle(page)
+    expect(await readFocus(page)).toEqual({
+      cell: `${key} owner`,
+      isVisible: true,
+    })
+  }
+})
+
+test('focus that comes back shows a cell that the header covers @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openGrid(page, playgroundUrl)
+  await scrollTo(page, 3600)
+  await focusInPlace(cell(page, 'item-104'))
+  /** Leaves a part of the row in view, below the header. */
+  const cover = async () => {
+    await scrollTo(page, 103 * 36 + 20)
+    expect((await readVisible(page))[0]?.key).toBe('item-104')
+  }
+  await cover()
+  await page.keyboard.press('Tab')
+  await expect(page.getByTestId('long-outside')).toBeFocused()
+  await cover()
+  await page.keyboard.press('Shift+Tab')
+  await expect(cell(page, 'item-104')).toBeFocused()
+  await settle(page)
+  expect((await readFocus(page)).isVisible).toBe(true)
+
+  await page.keyboard.press('Enter')
+  await expect(cell(page, 'item-104').locator('input')).toBeFocused()
+  await cover()
+  await page.keyboard.press('Escape')
+  await expect(cell(page, 'item-104')).toBeFocused()
+  await settle(page)
+  expect((await readFocus(page)).isVisible).toBe(true)
+
+  // The window gets focus back while the reader is elsewhere.
+  await scrollTo(page, 40_000)
+  await cell(page, 'item-104').evaluate((element) => {
+    element.dispatchEvent(new FocusEvent('focus'))
+  })
+  await settle(page)
+  expect(await scroller(page).evaluate((element) => element.scrollTop)).toBe(
+    40_000,
+  )
+})
+
+test('the cell that takes over from a removed one in view is shown @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openGrid(page, playgroundUrl)
+  await focusInPlace(cell(page, 'item-3'))
+  // The next row moves to the end in the same update.
+  await page.evaluate(() => {
+    const { longList } = window
+    const keys = longList.keys()
+    longList.setKeys([
+      ...keys.filter((key) => key !== 'item-3' && key !== 'item-4'),
+      'item-4',
+    ])
+  })
+  await settle(page)
+  const { cell: focused, isVisible } = await readFocus(page)
+  expect(focused).toBe('item-4 owner')
+  expect(isVisible).toBe(true)
+})
+
+test('rows that come while the grid is hidden keep the place @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openGrid(page, playgroundUrl, 'measured')
+  await page.evaluate(() =>
+    window.longGrid.scrollToRow?.('item-2500', { align: 'start' }),
+  )
+  await settle(page)
+  const before = await readVisible(page)
+  const setDisplay = (display: string) =>
+    scroller(page).evaluate((element, display) => {
+      if (element.parentElement) element.parentElement.style.display = display
+    }, display)
+  await setDisplay('none')
+  await settle(page)
+  await page.evaluate(() => {
+    const { longList } = window
+    longList.setKeys([
+      ...Array.from({ length: 30 }, (_, at) => `new-${String(at)}`),
+      ...longList.keys(),
+    ])
+  })
+  await settle(page)
+  await setDisplay('')
+  await settle(page)
+  const after = await readVisible(page)
+  expect(after[0]?.key).toBe(before[0]?.key)
+  expect(
+    Math.abs((after[0]?.top ?? 0) - (before[0]?.top ?? 99)),
+  ).toBeLessThanOrEqual(1)
 })
 
 test('an error in a row that is not mounted is spoken, and can be reached', async ({

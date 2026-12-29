@@ -1,4 +1,4 @@
-import { onScopeDispose, toValue, watch } from 'vue'
+import { mergeProps, onScopeDispose, toValue, watch } from 'vue'
 
 import {
   registerDataGridExtension,
@@ -32,13 +32,6 @@ const TOO_MANY_ROWS = 200
 /** How long a stylesheet may take before the warnings below. */
 const WARNING_DELAY = 1000
 
-const VIEWPORT_PROPS = {
-  'data-part': 'viewport',
-  // Firefox makes every element that scrolls a Tab stop.
-  tabindex: -1,
-  style: { overflow: 'auto' },
-}
-
 /**
  * How much of the viewport the rows of a section cover while they stick to an
  * edge. CSS can set `position: sticky` on the section, its row or the cells. A
@@ -58,31 +51,23 @@ function getCoveredSize(
   return 0
 }
 
-/** Scrolls a row to an edge or the middle of what the sticky rows leave free. */
+/** Brings a row to an edge or the middle of what the sticky rows leave free. */
 function getReveal(align: DataTableScrollAlign): VirtualListReveal {
-  return (row, viewport) => {
-    const table = row.closest('table')
-    const covered = getCoveredSize(table?.tHead, 'top')
-    const free =
-      viewport.clientHeight - covered - getCoveredSize(table?.tFoot, 'bottom')
-    const box = row.getBoundingClientRect()
-    const top =
-      box.top -
-      viewport.getBoundingClientRect().top -
-      viewport.clientTop -
-      covered
-    const room = free - box.height
-    // Engines snap `scrollTop` to whole or device pixels, so a row can stay
-    // clipped by a fraction of one after this. That counts as shown.
-    if (align === 'nearest' && top > -1 && top < room + 1) return
+  return (row, top, size) => {
+    const footer = getCoveredSize(row.closest('table')?.tFoot, 'bottom')
+    const room = size - footer - row.offsetHeight
+    if (align === 'nearest' && top > -1 && top < room + 1) return 0
     // Rounded away from the row, so snapping does not leave its edge clipped. A
     // row taller than the viewport shows its start.
-    viewport.scrollTop +=
+    const by =
       room < 0 || align === 'start' || (align === 'nearest' && top < 0)
         ? Math.floor(top)
         : align === 'center'
           ? Math.round(top - room / 2)
           : Math.ceil(top - room)
+    // Engines snap the position to whole pixels, or to those of the screen, which
+    // are the larger ones on a page that is zoomed out. Less has no effect.
+    return Math.abs(by) < 1 / devicePixelRatio ? 0 : by
   }
 }
 
@@ -123,7 +108,17 @@ export function useGhostDataGridRowWindow(
     return {
       rows: connected.rows,
       setElement: connected.setElement,
-      viewportProps: VIEWPORT_PROPS,
+      // Named as the grid is, like the viewport of the data table.
+      getViewportProps: (gridAttrs, viewportAttrs = {}) =>
+        mergeProps(viewportAttrs, {
+          'data-part': 'viewport',
+          role: 'region',
+          'aria-label': gridAttrs['aria-label'],
+          'aria-labelledby': gridAttrs['aria-labelledby'],
+          // Firefox makes every element that scrolls a Tab stop.
+          tabindex: -1,
+          style: { overflow: 'auto' },
+        }),
       getSpaceProps: (index) => ({
         // The first one marks where the rows start.
         ref:
@@ -164,11 +159,15 @@ export function useGhostDataGridRowWindow(
         const active = grid.activeCell.value?.rowId ?? ''
         const { top = 0 } =
           grid.rowElements.get(active)?.getBoundingClientRect() ?? {}
-        const start = top - connected.offsetOf(connected.indexOf(active))
-        return {
-          top: start + connected.offsetOf(index),
-          bottom: start + connected.offsetOf(index + 1),
-        }
+        const start = connected.offsetOf(connected.indexOf(active))
+        // A CSS zoom or transform changes lengths on the screen only.
+        const table = connected.start.value?.closest('table')
+        const scale = table
+          ? table.getBoundingClientRect().height / table.offsetHeight
+          : 1
+        const getPosition = (at: number) =>
+          top + (connected.offsetOf(at) - start) * scale
+        return { top: getPosition(index), bottom: getPosition(index + 1) }
       },
     }
   }
@@ -192,7 +191,9 @@ export function useGhostDataGridRowWindow(
       const count = grid.rowElements.size
       // Every row is mounted without a layout too, as in jsdom.
       if (document.documentElement.clientHeight === 0) return
-      if (count > TOO_MANY_ROWS) warnOnce('GHOST164', { count: String(count) })
+      const overscan = toValue(options.overscan) ?? 0
+      if (count > TOO_MANY_ROWS + 2 * overscan)
+        warnOnce('GHOST164', { count: String(count) })
       const rowHeight = toValue(options.rowHeight)
       for (const row of isFixed ? grid.rowElements.values() : []) {
         const { height } = row.getBoundingClientRect()

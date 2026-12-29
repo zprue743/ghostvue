@@ -194,9 +194,7 @@ defineExpose<GhostDataGridExposed>({
 <template>
   <component
     :is="mountedRows ? 'div' : TableOnly"
-    v-bind="
-      mountedRows && mergeProps(viewportAttrs ?? {}, mountedRows.viewportProps)
-    "
+    v-bind="mountedRows?.getViewportProps($attrs, viewportAttrs)"
   >
     <table v-bind="gridAttrs">
       <colgroup v-if="sizing">
@@ -235,7 +233,7 @@ defineExpose<GhostDataGridExposed>({
         <template v-if="grid.hasDataCell.value">
           <tr
             v-for="(entry, index) in grid.bodyRows.value"
-            :key="'size' in entry ? `space:${entry.key}` : entry.rowId"
+            :key="'size' in entry ? Symbol.for(entry.key) : entry.rowId"
             v-bind="
               'size' in entry
                 ? mountedRows?.getSpaceProps(index)

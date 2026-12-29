@@ -624,8 +624,8 @@ const rowWindow = useGhostDataGridRowWindow({ rowHeight: 40 })
 ```
 
 The grid then puts its table into an element that scrolls. `viewportAttrs` sets the `class` and
-`style` of that element, and everything else still goes to the grid. Don't wrap the grid in a scroll
-container of your own.
+`style` of that element, and everything else still goes to the grid. The element is a region with the
+name of the grid, so don't wrap the grid in a scroll container of your own.
 
 - **A limited height.** Without one, every row is in the page, and
   [GHOST164](../warnings.md#ghost164) says so in development.
@@ -1031,25 +1031,25 @@ above.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component       | Hook                             | Description                                                                                                                         |
-| --------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostDataGrid` | `data-part="grid"`               | The &lt;table role="grid"&gt;. Consumer class, style, and other attributes land here.                                               |
-| `GhostDataGrid` | `data-part="row"`                | Header and body rows.                                                                                                               |
-| `GhostDataGrid` | `data-part="columnheader"`       | Column header cells. With headerCell on a column they hold its controls, and all of them take part in the arrow keys.               |
-| `GhostDataGrid` | `data-part="cell"`               | Body cells, including the row header column (role rowheader).                                                                       |
-| `GhostDataGrid` | `data-part="editor"`             | The labeled text input rendered inside a cell while it is edited.                                                                   |
-| `GhostDataGrid` | `data-part="cell-error"`         | Visible cellErrors message inside the cell, referenced by aria-describedby.                                                         |
-| `GhostDataGrid` | `data-part="empty"`              | The cell holding the empty slot when there are no rows or columns.                                                                  |
-| `GhostDataGrid` | `data-part="status"`             | Visually hidden polite status element after the grid that announces new cell errors, and what happens to ranges.                    |
-| `GhostDataGrid` | `data-part="viewport"`           | With rowWindow: the element around the table that scrolls. viewportAttrs sets its class and style. Its overflow is an inline style. |
-| `GhostDataGrid` | `data-active`: `true`            | On the remembered active cell (the Tab stop).                                                                                       |
-| `GhostDataGrid` | `data-editing`: `true`           | On the cell whose editor is open.                                                                                                   |
-| `GhostDataGrid` | `data-readonly`: `true`          | On read-only cells, together with aria-readonly="true", and on controls cells, which have no aria-readonly.                         |
-| `GhostDataGrid` | `data-invalid`: `true`           | On cells with a cellErrors entry.                                                                                                   |
-| `GhostDataGrid` | `data-column-id` (presence)      | On header and body cells: the column's id, exactly as given.                                                                        |
-| `GhostDataGrid` | `data-align`: `start`, `end`     | On header and body cells of a column that sets align.                                                                               |
-| `GhostDataGrid` | `data-pinned`: `start`, `end`    | On header and body cells of a pinned column, while it is pinned. They also have position: sticky as an inline style.                |
-| `GhostDataGrid` | `data-virtual-spacer` (presence) | With rowWindow: on the hidden rows that stand in for rows that are not mounted. Do not size or space them.                          |
+| Component       | Hook                             | Description                                                                                                                                                             |
+| --------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostDataGrid` | `data-part="grid"`               | The &lt;table role="grid"&gt;. Consumer class, style, and other attributes land here.                                                                                   |
+| `GhostDataGrid` | `data-part="row"`                | Header and body rows.                                                                                                                                                   |
+| `GhostDataGrid` | `data-part="columnheader"`       | Column header cells. With headerCell on a column they hold its controls, and all of them take part in the arrow keys.                                                   |
+| `GhostDataGrid` | `data-part="cell"`               | Body cells, including the row header column (role rowheader).                                                                                                           |
+| `GhostDataGrid` | `data-part="editor"`             | The labeled text input rendered inside a cell while it is edited.                                                                                                       |
+| `GhostDataGrid` | `data-part="cell-error"`         | Visible cellErrors message inside the cell, referenced by aria-describedby.                                                                                             |
+| `GhostDataGrid` | `data-part="empty"`              | The cell holding the empty slot when there are no rows or columns.                                                                                                      |
+| `GhostDataGrid` | `data-part="status"`             | Visually hidden polite status element after the grid that announces new cell errors, and what happens to ranges.                                                        |
+| `GhostDataGrid` | `data-part="viewport"`           | With rowWindow: the element around the table that scrolls, a region with the name of the grid. viewportAttrs sets its class and style. Its overflow is an inline style. |
+| `GhostDataGrid` | `data-active`: `true`            | On the remembered active cell (the Tab stop).                                                                                                                           |
+| `GhostDataGrid` | `data-editing`: `true`           | On the cell whose editor is open.                                                                                                                                       |
+| `GhostDataGrid` | `data-readonly`: `true`          | On read-only cells, together with aria-readonly="true", and on controls cells, which have no aria-readonly.                                                             |
+| `GhostDataGrid` | `data-invalid`: `true`           | On cells with a cellErrors entry.                                                                                                                                       |
+| `GhostDataGrid` | `data-column-id` (presence)      | On header and body cells: the column's id, exactly as given.                                                                                                            |
+| `GhostDataGrid` | `data-align`: `start`, `end`     | On header and body cells of a column that sets align.                                                                                                                   |
+| `GhostDataGrid` | `data-pinned`: `start`, `end`    | On header and body cells of a pinned column, while it is pinned. They also have position: sticky as an inline style.                                                    |
+| `GhostDataGrid` | `data-virtual-spacer` (presence) | With rowWindow: on the hidden rows that stand in for rows that are not mounted. Do not size or space them.                                                              |
 
 The components on this page also set `[aria-readonly]`; you can select on them too.
 

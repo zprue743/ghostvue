@@ -9,6 +9,7 @@ import type {
 import type {
   DataGridCellKey,
   DataGridEditRequest,
+  GhostDataGridProps,
   UseGhostDataGridRangesReturn,
   UseGhostDataGridRowWindowReturn,
 } from './ghost-data-grid'
@@ -96,7 +97,10 @@ export interface DataGridMountedRows extends Pick<
   'rows' | 'setElement'
 > {
   /** For the element around the table, which scrolls. */
-  viewportProps: Readonly<Record<string, unknown>>
+  getViewportProps: (
+    gridAttrs: Readonly<Record<string, unknown>>,
+    viewportAttrs: GhostDataGridProps<unknown>['viewportAttrs'],
+  ) => Record<string, unknown>
   /** For a row that stands for rows that are not mounted. */
   getSpaceProps: (index: number) => Record<string, unknown>
   /** For the only cell of such a row. */

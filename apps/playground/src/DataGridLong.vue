@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { h, shallowRef, useTemplateRef, type VNode } from 'vue'
+import { h, nextTick, shallowRef, useTemplateRef, type VNode } from 'vue'
 
 import {
   GhostDataGrid,
@@ -21,6 +21,7 @@ import {
  * - `whole`: every row is mounted, for comparison.
  * - `flat`: nothing limits the height of the grid.
  * - `static`: the header scrolls away.
+ * - `zoomed`: the page has a CSS zoom.
  * - `pins`: the first column is pinned and the grid scrolls sideways.
  * - `ranges`: cells can be selected.
  *
@@ -138,6 +139,7 @@ window.longGrid = {
   },
   getRange: () => ranges?.range.value?.rowIds,
   getText: () => ranges?.getText(),
+  nextTick: () => nextTick(),
 }
 
 const viewport = { class: query.has('flat') ? 'scroller' : 'scroller limited' }
@@ -152,6 +154,8 @@ const widths = query.has('pins')
     :class="{
       measured: isMeasured,
       sticky: !query.has('static'),
+      whole: !rowWindow,
+      zoomed: query.has('zoomed'),
     }"
   >
     <button type="button" data-testid="long-before">Before</button>
@@ -193,6 +197,10 @@ body {
   padding: 20px;
 }
 
+.zoomed {
+  zoom: 0.8;
+}
+
 /* Leaves room for the tests to resize the grid on both axes. */
 .limited {
   max-block-size: 60dvh;
@@ -221,7 +229,8 @@ body {
   z-index: 3;
 }
 
-.sticky :is([data-part='cell'], [data-part='cell'] *) {
+/* A grid with a row window does this itself. */
+.sticky.whole :is([data-part='cell'], [data-part='cell'] *) {
   scroll-margin-block-start: 44px;
 }
 

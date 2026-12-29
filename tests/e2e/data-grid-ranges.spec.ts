@@ -345,6 +345,29 @@ test.describe('Data grid ranges @component:GhostDataGrid', () => {
         '4 spent',
       ])
     }
+    // Where four cells meet, the range must not change back and forth.
+    await page.mouse.move(box.x + box.width + 1, box.y + box.height + 1)
+    const changes = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const table = document.querySelector('table')
+          let count = 0
+          const observer = new MutationObserver((records) => {
+            count += records.length
+          })
+          if (table) {
+            observer.observe(table, {
+              attributeFilter: ['data-active'],
+              subtree: true,
+            })
+          }
+          setTimeout(() => {
+            observer.disconnect()
+            resolve(count)
+          }, 300)
+        }),
+    )
+    expect(changes).toBe(0)
     await page.mouse.up()
   })
 

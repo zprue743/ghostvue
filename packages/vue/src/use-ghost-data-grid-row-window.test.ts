@@ -120,6 +120,9 @@ describe('GhostDataGrid with a row window', () => {
     expect(viewport?.tabIndex).toBe(-1)
     expect(viewport?.style.overflow).toBe('auto')
     expect(viewport?.style.blockSize).toBe('20rem')
+    // An element that scrolls needs a role and a name.
+    expect(viewport?.getAttribute('role')).toBe('region')
+    expect(viewport?.getAttribute('aria-label')).toBe('Tasks')
     // Everything else stays on the grid.
     expect(table.classes()).toContain('mine')
     expect(table.attributes('aria-label')).toBe('Tasks')
@@ -184,6 +187,22 @@ describe('GhostDataGrid with a row window', () => {
     await nextTick()
     expect(document.activeElement?.textContent.trim()).toBe('task-30')
     expect(document.querySelectorAll('td[tabindex="0"]')).toHaveLength(1)
+  })
+
+  it('allows any row ID beside the rows that stand for others', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { data, table } = mountGrid(
+      3,
+      useGhostDataGridRowWindow({ rowHeight: 40 }),
+    )
+    data.value = ['start', 'space:start', 'end'].map((id) => ({ id, name: id }))
+    await nextTick()
+    data.value = [...data.value].reverse()
+    await nextTick()
+    expect(
+      table.findAll('[role="rowheader"]').map((cell) => cell.text()),
+    ).toEqual(['end', 'space:start', 'start'])
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('takes over the first rows of the server', async () => {

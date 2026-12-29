@@ -3066,7 +3066,8 @@ The answers to the open questions:
   GHOST165. In both modes a row counts with its padding and border.
 - A header that sticks counts as covering the rows, whichever element has the `position: sticky`: the first visible row is the
   one below it, and the active row, `focusCell` and `scrollToRow` come to rest there.
-- The scrolling element has `tabindex="-1"`, because Firefox makes an element that scrolls a Tab stop.
+- The scrolling element has `role="region"` and the name of the grid, per the repository rule for scrollable regions. It has
+  `tabindex="-1"`, because Firefox makes an element that scrolls a Tab stop.
 - Putting focus back after a change of the data does not scroll, except to a cell that takes over from one in view.
 - Without a layout, as in jsdom, every row is mounted.
 - The [recipe](#grid-recipe-contract) gives the cells borders of their own in a row window, as for pinned columns, because

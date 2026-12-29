@@ -23,6 +23,9 @@ const INITIAL_SIZE = 32
 /** How long a stylesheet may take before a list without a scroller warns. */
 const WARNING_DELAY = 1000
 
+/** More than it takes to mount, measure and show an item. */
+const MAX_REVEAL_STEPS = 20
+
 /** Keys are compared as in a `Map`, so `1` and `'1'` differ. */
 type VirtualListKey = string | number
 
@@ -82,11 +85,15 @@ export type VirtualListRow<TKey extends VirtualListKey = string> =
   | { readonly type: 'item'; readonly key: TKey; readonly index: number }
   | { readonly type: 'space'; readonly key: string; readonly size: number }
 
-/** Scrolls `container` so that `element` is where it should be. */
+/**
+ * How far to scroll so that `element` is where it should be. `top` is where it
+ * starts now, and `size` the height of the viewport, both without the inset.
+ */
 export type VirtualListReveal = (
   element: HTMLElement,
-  container: HTMLElement,
-) => void
+  top: number,
+  size: number,
+) => number
 
 export interface VirtualList<TKey extends VirtualListKey = string> {
   /**
@@ -282,7 +289,8 @@ export function useVirtualList<TKey extends VirtualListKey = string>(
     | {
         readonly key: TKey | undefined
         readonly show?: VirtualListReveal | undefined
-        near?: boolean
+        /** From the first step on, the item is near the viewport. */
+        steps: number
       }
     | undefined
 
@@ -399,7 +407,8 @@ export function useVirtualList<TKey extends VirtualListKey = string>(
    */
   function update(): void {
     const container = scroller
-    if (!container || !start.value) return
+    // While it is hidden, everything measures 0. The place counts again later.
+    if (!container?.clientHeight || !start.value) return
     // New items report their elements right after the render, one step later.
     if (
       rows.value.some(({ type, key }) => type === 'item' && !elements.has(key))
@@ -442,19 +451,22 @@ export function useVirtualList<TKey extends VirtualListKey = string>(
       const at = target.key === undefined ? -1 : indexOf(target.key)
       if (element) {
         // Measuring the rows around it can have moved it since the last step.
-        if (target.near) {
+        if (target.steps > 0) {
           container.scrollTop += offset.value - readOffset(container)
         }
-        if (target.show) target.show(element, container)
-        else revealInContainer(element, container, 'nearest')
-        target.near = true
+        if (target.show) {
+          container.scrollTop += target.show(
+            element,
+            topOf(element, container),
+            viewportSize.value,
+          )
+        } else revealInContainer(element, container, 'nearest')
       } else if (at < 0) {
         container.scrollTop = 0
       } else {
         // Right outside the closer edge, where it mounts. The next step then
         // has its element and shows it from there.
         const index = sizeIndex.value
-        target.near = true
         container.scrollTop +=
           (index.offsetOf(at) < offset.value
             ? index.offsetOf(at + 1)
@@ -469,8 +481,13 @@ export function useVirtualList<TKey extends VirtualListKey = string>(
     const nextOffset = readOffset(container)
     if (Math.abs(nextOffset - offset.value) > 0.05) {
       offset.value = nextOffset
-      if (target) place = undefined
-      return
+      if (!target) return
+      target.steps += 1
+      // The steps run before the next paint, so they must come to an end.
+      if (target.steps < MAX_REVEAL_STEPS) {
+        place = undefined
+        return
+      }
     }
     // Engines snap to whole pixels. What is left must not add up over changes.
     const rest = target ? 0 : getCorrection(container, place)
@@ -590,7 +607,7 @@ export function useVirtualList<TKey extends VirtualListKey = string>(
     const isNewQuestion = options.isNewQuestion?.()
     if (!scroller) return
     if (isNewQuestion) {
-      target = { key: options.active() }
+      target = { key: options.active(), steps: 0 }
       scroller.scrollTop = 0
       offset.value = readOffset(scroller)
       return
@@ -641,7 +658,7 @@ export function useVirtualList<TKey extends VirtualListKey = string>(
       }
     },
     reveal(key, show) {
-      target = { key, show }
+      target = { key, show, steps: 0 }
       request.value += 1
     },
     isInView(key) {
