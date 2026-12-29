@@ -182,7 +182,36 @@
     "requiredAriaAttributes": [
       "aria-expanded",
       "aria-controls"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-reasoning.spec.ts",
+              "title": "GhostReasoning › toggles with Enter and Space, and follows Expand all",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-reasoning.spec.ts",
+              "title": "GhostReasoning › toggles with Enter and Space, and follows Expand all",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "reasoning/headless"

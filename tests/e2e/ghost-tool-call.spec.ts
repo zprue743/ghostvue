@@ -98,6 +98,28 @@ test.describe('GhostToolCall', () => {
     },
   )
 
+  test('Tab goes from the details button to the footer, and Enter and Space reject', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const history = await waitForExamplePreview(page, playgroundUrl, HISTORY)
+    await details(history).last().focus()
+    await page.keyboard.press('Tab')
+    await expect(
+      history.getByRole('button', { name: 'Retry check_storage_key' }),
+    ).toBeFocused()
+
+    for (const key of ['Enter', 'Space']) {
+      const preview = await waitForExamplePreview(page, playgroundUrl, APPROVAL)
+      await preview.getByRole('button', { name: /^Ask/ }).press('Enter')
+      await rejectIn(preview).focus()
+      await page.keyboard.press(key)
+      await expect(details(preview)).toHaveAccessibleName(/, Rejected$/)
+      await expect(details(preview)).toBeFocused()
+      await expect(announcement(preview)).toHaveText('I kept both files.')
+    }
+  })
+
   test('rejects with the pointer and runs nothing', async ({
     page,
     playgroundUrl,

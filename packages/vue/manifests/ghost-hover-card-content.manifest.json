@@ -173,7 +173,46 @@
       "Escape": "Dismisses the hover card via useDismissableLayer.",
       "Tab": "From the trigger, moves to the card itself while it scrolls, else to its first control."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-hover-card-keyboard.spec.ts",
+              "title": "GhostHoverCard keyboard › opens on keyboard focus and Escape closes it while focus stays on the trigger @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-hover-card-tab-order.spec.ts",
+              "title": "GhostHoverCard Tab order (portaled) › Escape in the card returns focus to the trigger and the card stays closed @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-hover-card-tab-order.spec.ts",
+              "title": "GhostHoverCard Tab order (portaled) › Tab from the focused trigger enters the open card @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/popover-overflow.spec.ts",
+              "title": "long hover cards › Tab and Shift+Tab stop at the card, portaled @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

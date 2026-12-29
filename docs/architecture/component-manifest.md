@@ -303,7 +303,9 @@ No category implies another. Automated keyboard and axe success never set
 an empty `evidence` array. A manifest without `verification` means every
 category is `not-reviewed`. Readers resolve that default with
 `resolveVerification` in `scripts/lib/accessibility-verification.js` rather
-than inventing their own.
+than inventing their own. In this repository every `@ghostvue/vue` manifest
+that declares keys has the record, also when its answer is `not-reviewed`;
+`tests/integration/accessibility-verification.test.ts` names one that lacks it.
 
 ```json
 "verification": {
@@ -383,10 +385,8 @@ categories separately with their own status and evidence, resolve a missing
 
 ### Adoption
 
-Recording evidence is opt-in per manifest while components are experimental.
-The first set covers the headless `GhostAccordion`, `GhostCheckbox`,
-`GhostCombobox`, `GhostSlider`, `GhostSwitch`, `GhostTree`, `GhostTreeGroup`,
-and `GhostTreeItem` manifests. Once a manifest records `passed`, adding a key
+A headless manifest that declares keys needs the record from the start, and
+`not-reviewed` is enough for an experimental component. Once a manifest records `passed`, adding a key
 to its `keyboard` map without a test fails CI.
 
 ## Manifest collections

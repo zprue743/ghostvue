@@ -231,7 +231,76 @@
       "Enter": "Submits the form.",
       "Tab": "Leaves the field in one step."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Digits, letters": [
+            {
+              "spec": "tests/e2e/ghost-pin-input.spec.ts",
+              "title": "every documented key moves or edits the active cell @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-pin-input.spec.ts",
+              "title": "letters fill the cells where they are allowed, and Enter submits the form",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Backspace": [
+            {
+              "spec": "tests/e2e/ghost-pin-input.spec.ts",
+              "title": "every documented key moves or edits the active cell @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Delete": [
+            {
+              "spec": "tests/e2e/ghost-pin-input.spec.ts",
+              "title": "every documented key moves or edits the active cell @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft, ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-pin-input.spec.ts",
+              "title": "every documented key moves or edits the active cell @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home, End": [
+            {
+              "spec": "tests/e2e/ghost-pin-input.spec.ts",
+              "title": "every documented key moves or edits the active cell @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-pin-input.spec.ts",
+              "title": "letters fill the cells where they are allowed, and Enter submits the form",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-pin-input.spec.ts",
+              "title": "every documented key moves or edits the active cell @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "pin-input/headless"

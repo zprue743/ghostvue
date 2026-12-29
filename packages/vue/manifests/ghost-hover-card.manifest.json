@@ -156,7 +156,7 @@
             {
               "spec": "tests/e2e/popover-overflow.spec.ts",
               "title": "long hover cards › Tab and Shift+Tab stop at the card, portaled @cross-browser",
-              "package": "@ghostvue/vue"
+              "package": "@ghostvue/themes"
             }
           ],
           "Shift+Tab": [
@@ -168,7 +168,7 @@
             {
               "spec": "tests/e2e/popover-overflow.spec.ts",
               "title": "long hover cards › Tab and Shift+Tab stop at the card, portaled @cross-browser",
-              "package": "@ghostvue/vue"
+              "package": "@ghostvue/themes"
             }
           ]
         }

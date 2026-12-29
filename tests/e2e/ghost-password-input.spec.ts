@@ -93,6 +93,9 @@ test('Tab moves from the input to the button, and each shows one ring', async ({
     await expect(toggle).toBeFocused()
     expect(await hasRing(frame)).toBe(false)
     expect(await hasRing(toggle)).toBe(true)
+
+    await page.keyboard.press('Tab')
+    await expect(preview.getByRole('button', { name: 'Sign in' })).toBeFocused()
   }
 })
 

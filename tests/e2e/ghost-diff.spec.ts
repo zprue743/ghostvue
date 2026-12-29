@@ -175,9 +175,12 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     await page.keyboard.press('Tab')
     await expect(viewport).toBeFocused()
     await page.keyboard.press('ArrowRight')
-    await expect
-      .poll(() => viewport.evaluate((element) => element.scrollLeft))
-      .toBeGreaterThan(0)
+    const scrollLeft = () => viewport.evaluate((element) => element.scrollLeft)
+    await expect.poll(scrollLeft).toBeGreaterThan(0)
+    await page.keyboard.press('ArrowLeft')
+    await expect.poll(scrollLeft).toBe(0)
+    await page.keyboard.press('Shift+Tab')
+    await expect(diff.getByRole('button', { name: 'Accept' })).toBeFocused()
 
     // With room for every line it stops being a region and a tab stop.
     await page.setViewportSize({ width: 1280, height: 844 })
@@ -594,6 +597,56 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     await expect(thread('Comments on new line 2')).not.toHaveText(/jitter/)
   })
 })
+
+for (const [name, isSideBySide] of [
+  ['GhostDiff', false],
+  ['GhostDiffSideBySide', true],
+] as const) {
+  test(`${name}: Tab and Shift+Tab go through the header and the controls below the lines`, async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const diff = await openDiff(page, playgroundUrl, SIDES)
+    const view = diff.getByRole('button', { name: 'Side by side' })
+    if (!isSideBySide) await view.click()
+    await expect(view).toHaveAttribute('aria-pressed', String(isSideBySide))
+    const reviewed = (change: number) =>
+      diff.getByRole('button', { name: `Reviewed change ${String(change)}` })
+    const stops = [view, reviewed(1), reviewed(2)]
+
+    if (isSideBySide) {
+      // Content that is too wide makes the viewport a named region and a stop.
+      // The unified view of this example wraps, so its viewport is none.
+      await diff
+        .locator('[data-part="below"] > div')
+        .first()
+        .evaluate((below) => {
+          const wide = document.createElement('pre')
+          wide.textContent = 'wide '.repeat(200)
+          below.append(wide)
+        })
+      const region = diff.getByRole('region', { name: 'Changes in' })
+      await expect(region).toHaveAttribute('tabindex', '0')
+      stops.splice(1, 0, region)
+      await region.focus()
+      const scrollLeft = () => region.evaluate((box) => box.scrollLeft)
+      await page.keyboard.press('ArrowRight')
+      await expect.poll(scrollLeft).toBeGreaterThan(0)
+      await page.keyboard.press('ArrowLeft')
+      await expect.poll(scrollLeft).toBe(0)
+    }
+
+    await view.focus()
+    for (const stop of stops.slice(1)) {
+      await page.keyboard.press('Tab')
+      await expect(stop).toBeFocused()
+    }
+    for (const stop of stops.slice(0, -1).reverse()) {
+      await page.keyboard.press('Shift+Tab')
+      await expect(stop).toBeFocused()
+    }
+  })
+}
 
 test.describe('GhostDiffSideBySide @component:GhostDiffSideBySide', () => {
   /** The playground fixture, with its parent and its diff. */

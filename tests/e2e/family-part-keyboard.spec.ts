@@ -1,6 +1,10 @@
 import { expect } from '@playwright/test'
 
-import { playgroundTest, waitForExamplePreview } from '../support'
+import {
+  gotoPlaygroundSection,
+  playgroundTest,
+  waitForExamplePreview,
+} from '../support'
 
 /**
  * Keyboard evidence for parts and themed wrappers that declare a key their
@@ -90,6 +94,33 @@ playgroundTest.describe('Family part keyboard', () => {
         await page.keyboard.press(key)
         await expect(toast).toHaveCount(0)
         await expect(send).toBeFocused()
+      },
+    )
+  }
+
+  for (const [section, id] of [
+    ['Dialog', 'dialog-nonmodal'],
+    ['Drawer', 'drawer-nonmodal'],
+  ] as const) {
+    playgroundTest(
+      `Tab and Shift+Tab leave a non-modal ${section.toLowerCase()} and keep it open`,
+      async ({ page, playgroundUrl }) => {
+        await gotoPlaygroundSection(page, playgroundUrl, section)
+        const content = page.getByTestId(`${id}-content`)
+        const stops = content.getByRole('button')
+        await page.getByTestId(`${id}-trigger`).focus()
+        await page.keyboard.press('Enter')
+        await expect(stops.first()).toBeFocused()
+
+        for (const [key, edge] of [
+          ['Tab', stops.last()],
+          ['Shift+Tab', stops.first()],
+        ] as const) {
+          await edge.focus()
+          await page.keyboard.press(key)
+          await expect(content.locator(':focus')).toHaveCount(0)
+          await expect(content).toBeVisible()
+        }
       },
     )
   }
