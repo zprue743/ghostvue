@@ -31,6 +31,14 @@ current choice open too.
 [GhostSelect](./select.md): one value is submitted, and a form reset restores
 `default-value`.
 
+Without a `default-value`, a form reset clears the field, so its `v-model` type is
+`string | undefined`. With a string `default-value` a reset restores that string,
+so the type narrows to `string`: `<GhostTreeSelect v-model="team" default-value="a">`
+binds to a `ref<string>`. For a field that can be empty, keep
+`ref<string | undefined>`. If the default itself can be `undefined`, TypeScript
+only keeps the wide type with `exactOptionalPropertyTypes`, so pass a value that
+is always a string or leave `default-value` out.
+
 The styled parts use the recipes of the select, the input and the tree. If you
 import theme CSS per component, add `select.css`, `input.css`, `tree.css` and
 `tree-select.css`.
@@ -226,28 +234,28 @@ for its row.
 
 <!-- Source: packages/vue/manifests/ghost-tree-select.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop              | Type                                                               | Default  | Description                                                                        |
-| ----------------- | ------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------- |
-| `defaultExpanded` | `readonly string[]`                                                | `"[]"`   | Initial expanded branches.                                                         |
-| `defaultOpen`     | `boolean`                                                          | `false`  | Initial open state.                                                                |
-| `defaultSearch`   | `string`                                                           | `""`     | Initial search text.                                                               |
-| `defaultValue`    | `string`                                                           | —        | Initial uncontrolled value. A form reset restores the current one.                 |
-| `disabled`        | `boolean`                                                          | `false`  | Disables the field. Nothing is submitted.                                          |
-| `expanded`        | `readonly string[]`                                                | —        | Controlled values of the expanded branches.                                        |
-| `filter`          | `((item: GhostTreeSelectItemOf<TItem>, query: string) => boolean)` | —        | Whether an item matches. Defaults to labels that contain the query, ignoring case. |
-| `form`            | `string`                                                           | —        | Id of an external form.                                                            |
-| `invalid`         | `boolean`                                                          | `false`  | Marks the trigger as invalid.                                                      |
-| `items`           | `readonly TItem[]`                                                 | Required | Root items, shown in array order.                                                  |
-| `leafOnly`        | `boolean`                                                          | `false`  | Only items without children can be chosen.                                         |
-| `loading`         | `boolean`                                                          | `false`  | The whole tree, or a server search, is loading.                                    |
-| `messages`        | `Partial<GhostTreeSelectMessages>`                                 | —        | Text overrides.                                                                    |
-| `modelValue`      | `string`                                                           | —        | Controlled value of the chosen item.                                               |
-| `name`            | `string`                                                           | —        | Form field name.                                                                   |
-| `open`            | `boolean`                                                          | —        | Controlled open state.                                                             |
-| `placeholder`     | `string`                                                           | —        | Text of GhostTreeSelectValue without a choice.                                     |
-| `required`        | `boolean`                                                          | `false`  | Native validation. Needs `name`.                                                   |
-| `search`          | `string`                                                           | —        | Controlled search text.                                                            |
-| `searchable`      | `boolean`                                                          | `true`   | Shows the search field.                                                            |
+| Prop              | Type                                                               | Default  | Description                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultExpanded` | `readonly string[]`                                                | `"[]"`   | Initial expanded branches.                                                                                                               |
+| `defaultOpen`     | `boolean`                                                          | `false`  | Initial open state.                                                                                                                      |
+| `defaultSearch`   | `string`                                                           | `""`     | Initial search text.                                                                                                                     |
+| `defaultValue`    | `string`                                                           | —        | Initial uncontrolled value. A form reset restores the current one, also in controlled mode. A string narrows the v-model type to string. |
+| `disabled`        | `boolean`                                                          | `false`  | Disables the field. Nothing is submitted.                                                                                                |
+| `expanded`        | `readonly string[]`                                                | —        | Controlled values of the expanded branches.                                                                                              |
+| `filter`          | `((item: GhostTreeSelectItemOf<TItem>, query: string) => boolean)` | —        | Whether an item matches. Defaults to labels that contain the query, ignoring case.                                                       |
+| `form`            | `string`                                                           | —        | Id of an external form.                                                                                                                  |
+| `invalid`         | `boolean`                                                          | `false`  | Marks the trigger as invalid.                                                                                                            |
+| `items`           | `readonly TItem[]`                                                 | Required | Root items, shown in array order.                                                                                                        |
+| `leafOnly`        | `boolean`                                                          | `false`  | Only items without children can be chosen.                                                                                               |
+| `loading`         | `boolean`                                                          | `false`  | The whole tree, or a server search, is loading.                                                                                          |
+| `messages`        | `Partial<GhostTreeSelectMessages>`                                 | —        | Text overrides.                                                                                                                          |
+| `modelValue`      | `string`                                                           | —        | Controlled value of the chosen item.                                                                                                     |
+| `name`            | `string`                                                           | —        | Form field name.                                                                                                                         |
+| `open`            | `boolean`                                                          | —        | Controlled open state.                                                                                                                   |
+| `placeholder`     | `string`                                                           | —        | Text of GhostTreeSelectValue without a choice.                                                                                           |
+| `required`        | `boolean`                                                          | `false`  | Native validation. Needs `name`.                                                                                                         |
+| `search`          | `string`                                                           | —        | Controlled search text.                                                                                                                  |
+| `searchable`      | `boolean`                                                          | `true`   | Shows the search field.                                                                                                                  |
 
 | Event    | Payload                                 | Description          |
 | -------- | --------------------------------------- | -------------------- |

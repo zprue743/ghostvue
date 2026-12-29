@@ -73,6 +73,13 @@ export interface GhostSplitterProps {
    * @default false
    */
   disabled?: boolean
+  /**
+   * Turns the splitter into ordinary blocks, one below the other, for a screen
+   * without room for two panels. Both panels are shown at the height of their
+   * content, the handle is hidden, and `size` and `collapsed` are kept for later.
+   * @default false
+   */
+  unsplit?: boolean
 }
 
 /** Payload of the `resizeEnd` event of {@link GhostSplitter}. */
@@ -119,7 +126,9 @@ export interface GhostSplitterContext {
   readonly orientation: ComputedRef<'horizontal' | 'vertical'>
   readonly primary: ComputedRef<GhostSplitterSide>
   readonly disabled: ComputedRef<boolean>
+  readonly isUnsplit: ComputedRef<boolean>
   readonly isCollapsible: ComputedRef<boolean>
+  /** Never while unsplit, because nothing could open the panel again. */
   readonly isCollapsed: ComputedRef<boolean>
   readonly isDragging: ShallowRef<boolean>
   readonly min: ComputedRef<string>

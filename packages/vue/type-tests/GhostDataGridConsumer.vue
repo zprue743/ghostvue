@@ -3,6 +3,7 @@ import { ref } from 'vue'
 
 import {
   GhostDataGrid,
+  useGhostDataGridRanges,
   type DataGridCellError,
   type DataGridColumnDef,
   type DataGridEditRequest,
@@ -30,6 +31,7 @@ const columns: DataGridColumnDef<Task>[] = [
 ]
 const cellErrors = ref<DataGridCellError[]>([])
 const grid = ref<GhostDataGridExposed | null>(null)
+const ranges = useGhostDataGridRanges()
 
 function onEditRequest(request: DataGridEditRequest): void {
   const rowId: DataTableRowId = request.rowId
@@ -92,5 +94,22 @@ markUsed(jump)
       // @ts-expect-error pins are logical: start or end, not left.
       task: 'left',
     }"
+  />
+
+  <GhostDataGrid
+    aria-label="Sprint tasks"
+    :data="tasks"
+    :columns="columns"
+    :get-row-id="(task) => task.id"
+    :ranges="ranges"
+  />
+
+  <!-- @vue-expect-error pass the whole result of useGhostDataGridRanges. -->
+  <GhostDataGrid
+    aria-label="Sprint tasks"
+    :data="tasks"
+    :columns="columns"
+    :get-row-id="(task) => task.id"
+    :ranges="ranges.range"
   />
 </template>

@@ -100,9 +100,41 @@ because there is nothing to share without one.
 
 <GhostExample id="splitter/narrow-screen" />
 
-Two panels rarely fit side by side on a phone. Change `orientation`, or show one
-panel at a time. The panels stay mounted when `orientation` changes, so nothing
-that was typed is lost.
+Two panels rarely fit side by side on a phone. Change `orientation`, as here, make
+[one page](#unsplit) of them, or show one panel at a time. The panels stay mounted
+when `orientation` changes, so nothing that was typed is lost.
+
+### One page {#unsplit}
+
+<GhostExample id="splitter/one-page" />
+
+With `unsplit`, the panels are ordinary blocks: the first one, then the second, each as
+high as its content. There is no handle, and the page scrolls instead of the panels. You
+decide when, for example with `matchMedia` as in this example. The content stays mounted,
+and a focused field stays in view. Of an editor taller than the screen, you may see another
+part until the next key.
+
+```vue
+<GhostSplitter v-model:size="size" class="ticket" :unsplit="isNarrow">
+```
+
+- **Height.** A splitter side by side usually has a height, and `unsplit` does not remove
+  yours. Set it with a condition: `.ticket:not([data-unsplit]) { block-size: 18rem; }`.
+- **Your own controls for the size,** such as a menu of [preset sizes](#preset-sizes), do
+  nothing meanwhile. Hide them with `v-if="!isNarrow"`.
+- **Wide content,** such as a table or code, needs a scroll area of its own, like the log
+  in the example. Without one the whole page scrolls sideways.
+- **A collapsed panel is shown,** because there is no handle to open it. `size` and
+  `collapsed` keep their values, and the splitter comes back as it was. To leave a panel
+  out on a phone, hide its content yourself.
+- **Spacing.** No line is drawn between the panels. Add a border or a margin to the
+  second one, with `[data-unsplit][data-side='end']`.
+- **Nested splitters** each need their own `unsplit`.
+- **Server rendering.** The server does not know the width of the screen. Start with the
+  same value on the server and in the browser and read `matchMedia` in `onMounted`, as the
+  example does. Reading it earlier gives a hydration mismatch, and the panels keep their wide
+  sizes. A phone therefore shows the wide layout for a moment. Where that matters, start from
+  something the server knows, such as a saved choice in a cookie.
 
 ## Styles {#themed-use}
 
@@ -204,28 +236,30 @@ and nothing else, so give the handle a size and a look, and the panels
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component             | Hook                      | Description                                                                 |
-| --------------------- | ------------------------- | --------------------------------------------------------------------------- |
-| `GhostSplitter`       | `data-part="root"`        | The flex container, with class ghost-splitter. Needs a height when stacked. |
-| `GhostSplitter`       | `data-state="horizontal"` | Applied on data-orientation when the panels are side by side.               |
-| `GhostSplitter`       | `data-state="vertical"`   | Applied on data-orientation when the panels are stacked.                    |
-| `GhostSplitter`       | `data-state="expanded"`   | Applied on data-state while both panels are shown.                          |
-| `GhostSplitter`       | `data-state="collapsed"`  | Applied on data-state while the primary panel is collapsed.                 |
-| `GhostSplitter`       | `data-state="dragging"`   | Applied during a drag.                                                      |
-| `GhostSplitter`       | `data-state="disabled"`   | Applied while disabled.                                                     |
-| `GhostSplitterHandle` | `data-part="handle"`      | The handle, with class ghost-splitter-handle.                               |
-| `GhostSplitterHandle` | `data-state="horizontal"` | Applied on data-orientation when the panels are side by side.               |
-| `GhostSplitterHandle` | `data-state="vertical"`   | Applied on data-orientation when the panels are stacked.                    |
-| `GhostSplitterHandle` | `data-state="dragging"`   | Applied during a drag.                                                      |
-| `GhostSplitterHandle` | `data-state="disabled"`   | Applied while the splitter is disabled.                                     |
-| `GhostSplitterPanel`  | `data-part="panel"`       | The panel, with class ghost-splitter-panel.                                 |
-| `GhostSplitterPanel`  | `data-state="horizontal"` | Applied on data-orientation when the panels are side by side.               |
-| `GhostSplitterPanel`  | `data-state="vertical"`   | Applied on data-orientation when the panels are stacked.                    |
-| `GhostSplitterPanel`  | `data-state="start"`      | Applied on data-side of the first panel.                                    |
-| `GhostSplitterPanel`  | `data-state="end"`        | Applied on data-side of the second panel.                                   |
-| `GhostSplitterPanel`  | `data-state="primary"`    | Applied to the panel whose size is stored.                                  |
-| `GhostSplitterPanel`  | `data-state="expanded"`   | Applied on data-state of the primary panel while it is shown.               |
-| `GhostSplitterPanel`  | `data-state="collapsed"`  | Applied on data-state of the primary panel while it is collapsed.           |
+| Component             | Hook                      | Description                                                                                                  |
+| --------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `GhostSplitter`       | `data-part="root"`        | The flex container, with class ghost-splitter. Needs a height when stacked. An ordinary block while unsplit. |
+| `GhostSplitter`       | `data-state="horizontal"` | Applied on data-orientation when the panels are side by side.                                                |
+| `GhostSplitter`       | `data-state="vertical"`   | Applied on data-orientation when the panels are stacked.                                                     |
+| `GhostSplitter`       | `data-state="expanded"`   | Applied on data-state while both panels are shown.                                                           |
+| `GhostSplitter`       | `data-state="collapsed"`  | Applied on data-state while the primary panel is collapsed.                                                  |
+| `GhostSplitter`       | `data-state="dragging"`   | Applied during a drag.                                                                                       |
+| `GhostSplitter`       | `data-state="disabled"`   | Applied while disabled.                                                                                      |
+| `GhostSplitter`       | `data-state="unsplit"`    | Applied on data-unsplit while unsplit is set. There is no data-orientation then.                             |
+| `GhostSplitterHandle` | `data-part="handle"`      | The handle, with class ghost-splitter-handle.                                                                |
+| `GhostSplitterHandle` | `data-state="horizontal"` | Applied on data-orientation when the panels are side by side.                                                |
+| `GhostSplitterHandle` | `data-state="vertical"`   | Applied on data-orientation when the panels are stacked.                                                     |
+| `GhostSplitterHandle` | `data-state="dragging"`   | Applied during a drag.                                                                                       |
+| `GhostSplitterHandle` | `data-state="disabled"`   | Applied while the splitter is disabled.                                                                      |
+| `GhostSplitterPanel`  | `data-part="panel"`       | The panel, with class ghost-splitter-panel.                                                                  |
+| `GhostSplitterPanel`  | `data-state="horizontal"` | Applied on data-orientation when the panels are side by side.                                                |
+| `GhostSplitterPanel`  | `data-state="vertical"`   | Applied on data-orientation when the panels are stacked.                                                     |
+| `GhostSplitterPanel`  | `data-state="start"`      | Applied on data-side of the first panel.                                                                     |
+| `GhostSplitterPanel`  | `data-state="end"`        | Applied on data-side of the second panel.                                                                    |
+| `GhostSplitterPanel`  | `data-state="primary"`    | Applied to the panel whose size is stored.                                                                   |
+| `GhostSplitterPanel`  | `data-state="expanded"`   | Applied on data-state of the primary panel while it is shown.                                                |
+| `GhostSplitterPanel`  | `data-state="collapsed"`  | Applied on data-state of the primary panel while it is collapsed.                                            |
+| `GhostSplitterPanel`  | `data-state="unsplit"`    | Applied on data-unsplit while unsplit is set. There is no data-orientation then.                             |
 
 <!-- @generated docs-api:styling/ghost-splitter end -->
 
@@ -237,19 +271,20 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-splitter.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop               | Type                                   | Default        | Description                                                                                                                 |
-| ------------------ | -------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `collapsed`        | `boolean`                              | —              | Controlled collapsed state. Omit to run uncontrolled from `defaultCollapsed`. Needs `collapsible`.                          |
-| `collapsible`      | `boolean`                              | `false`        | Whether the primary panel can collapse, with `Enter` or by dragging it smaller than half of `min`.                          |
-| `defaultCollapsed` | `boolean`                              | `false`        | Initial collapsed state when `collapsed` is omitted.                                                                        |
-| `defaultSize`      | `number`                               | `50`           | Initial size when `size` is omitted.                                                                                        |
-| `disabled`         | `boolean`                              | `false`        | Fixes the size. The handle leaves the Tab order.                                                                            |
-| `min`              | `GhostSplitterLength`                  | `10`           | Smallest size of the primary panel, in percent (`20`) or pixels (`'200px'`).                                                |
-| `orientation`      | `'horizontal' \| 'vertical'`           | `"horizontal"` | `horizontal` puts the panels side by side, `vertical` puts one above the other. A vertical splitter needs a height.         |
-| `primary`          | `GhostSplitterSide` `'end' \| 'start'` | `"start"`      | The panel that `size`, `min` and `collapsed` are about. The other one takes the rest.                                       |
-| `secondaryMin`     | `GhostSplitterLength`                  | `10`           | Smallest size of the other panel, in percent (`20`) or pixels (`'200px'`). This limits how large the primary panel can get. |
-| `size`             | `number`                               | —              | Controlled size of the primary panel, in percent of the splitter. Omit to run uncontrolled from `defaultSize`.              |
-| `step`             | `number`                               | `5`            | Percent per arrow key.                                                                                                      |
+| Prop               | Type                                   | Default        | Description                                                                                                                                                                                                                        |
+| ------------------ | -------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `collapsed`        | `boolean`                              | —              | Controlled collapsed state. Omit to run uncontrolled from `defaultCollapsed`. Needs `collapsible`.                                                                                                                                 |
+| `collapsible`      | `boolean`                              | `false`        | Whether the primary panel can collapse, with `Enter` or by dragging it smaller than half of `min`.                                                                                                                                 |
+| `defaultCollapsed` | `boolean`                              | `false`        | Initial collapsed state when `collapsed` is omitted.                                                                                                                                                                               |
+| `defaultSize`      | `number`                               | `50`           | Initial size when `size` is omitted.                                                                                                                                                                                               |
+| `disabled`         | `boolean`                              | `false`        | Fixes the size. The handle leaves the Tab order.                                                                                                                                                                                   |
+| `min`              | `GhostSplitterLength`                  | `10`           | Smallest size of the primary panel, in percent (`20`) or pixels (`'200px'`).                                                                                                                                                       |
+| `orientation`      | `'horizontal' \| 'vertical'`           | `"horizontal"` | `horizontal` puts the panels side by side, `vertical` puts one above the other. A vertical splitter needs a height.                                                                                                                |
+| `primary`          | `GhostSplitterSide` `'end' \| 'start'` | `"start"`      | The panel that `size`, `min` and `collapsed` are about. The other one takes the rest.                                                                                                                                              |
+| `secondaryMin`     | `GhostSplitterLength`                  | `10`           | Smallest size of the other panel, in percent (`20`) or pixels (`'200px'`). This limits how large the primary panel can get.                                                                                                        |
+| `size`             | `number`                               | —              | Controlled size of the primary panel, in percent of the splitter. Omit to run uncontrolled from `defaultSize`.                                                                                                                     |
+| `step`             | `number`                               | `5`            | Percent per arrow key.                                                                                                                                                                                                             |
+| `unsplit`          | `boolean`                              | `false`        | Turns the splitter into ordinary blocks, one below the other, for a screen without room for two panels. Both panels are shown at the height of their content, the handle is hidden, and `size` and `collapsed` are kept for later. |
 
 | Event       | Payload                       | Description                                                                                                                                              |
 | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |

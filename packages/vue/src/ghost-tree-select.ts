@@ -54,15 +54,29 @@ export interface GhostTreeSelectMessages {
   required: string
 }
 
+/**
+ * Value emitted by `update:modelValue`. With a string `defaultValue`, a form
+ * reset cannot clear the field, so the payload is `string`.
+ */
+export type GhostTreeSelectModelValue<Seed = undefined> = Seed extends string
+  ? string
+  : string | undefined
+
 export interface GhostTreeSelectProps<
   TItem extends GhostTreeSelectItem = GhostTreeSelectItem,
+  Seed extends string | undefined = string | undefined,
 > {
   /** Root items, shown in array order. */
   items: readonly TItem[]
   /** Controlled value of the chosen item. */
   modelValue?: string | undefined
-  /** Initial uncontrolled value. A form reset restores the current one. */
-  defaultValue?: string | undefined
+  /**
+   * Initial uncontrolled value. A form reset restores the current one, also in
+   * controlled mode. A string narrows the `v-model` type to `string`.
+   */
+  // `Seed` already includes `undefined` when the type of the passed value does.
+  // With `| undefined` here, inference would drop it.
+  defaultValue?: Seed
   /** Controlled open state. */
   open?: boolean | undefined
   /** Initial open state. */

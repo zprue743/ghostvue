@@ -300,7 +300,7 @@ const toOklab = converter('oklab')
 const toRgb = converter('rgb')
 
 /** `color-mix(in oklab, first share, second)`, clipped to sRGB as painted. */
-function mixOklab(first, share, second) {
+export function mixOklab(first, share, second) {
   const a = toOklab(first)
   const b = toOklab(second)
   const blend = (channel) => a[channel] * share + b[channel] * (1 - share)

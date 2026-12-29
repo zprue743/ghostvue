@@ -191,7 +191,8 @@
   "examples": [
     "splitter/list-detail",
     "splitter/nested",
-    "splitter/narrow-screen"
+    "splitter/narrow-screen",
+    "splitter/one-page"
   ],
   "spec": {
     "path": "docs/components/splitter-spec.md",

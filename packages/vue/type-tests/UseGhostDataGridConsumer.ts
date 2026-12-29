@@ -1,11 +1,15 @@
 import {
   useGhostDataGrid,
+  useGhostDataGridRanges,
   type DataGridCellError,
   type DataGridCellKey,
   type DataGridColumnAlign,
   type DataGridColumnDef,
+  type DataGridEditRequest,
   type DataGridHeaderCellContext,
+  type DataGridRange,
   type DataTableRowId,
+  type UseGhostDataGridRangesReturn,
   type UseGhostDataGridReturn,
 } from '../src'
 
@@ -168,6 +172,38 @@ const grid: UseGhostDataGridReturn<Task> = useGhostDataGrid<Task>({
     request.draftText = ''
   },
 })
+
+// A paste or a cut is one request, whose edits have the shape of `editRequest`.
+const ranges: UseGhostDataGridRangesReturn = useGhostDataGridRanges({
+  onEditRequest: (request) => {
+    const source: 'paste' | 'cut' = request.source
+    const edits: readonly DataGridEditRequest[] = request.edits
+    markUsed(source, edits)
+    // @ts-expect-error proposals are read-only
+    request.edits = []
+  },
+  onReject: (message) => {
+    const text: string = message
+    markUsed(text)
+  },
+  messages: () => ({
+    copied: (cells) => `${String(cells)} cells`,
+    pasteTooLarge: 'Too large',
+  }),
+})
+const range: DataGridRange | null = ranges.range.value
+useGhostDataGrid<Task>({ data: [], columns, getRowId: ({ id }) => id, ranges })
+// Also without any option, to only select and copy.
+useGhostDataGridRanges()
+useGhostDataGridRanges({
+  messages: {
+    // @ts-expect-error this text does not depend on anything
+    pasteTooLarge: () => 'Too large',
+  },
+})
+markUsed(range, ranges.getText(), ranges.pasteText('1'))
+// @ts-expect-error only the composable changes the range
+ranges.range.value = null
 
 const key: DataGridCellKey = { rowId: 'build', columnId: 'estimate' }
 const moved: boolean = grid.focusCell(key)

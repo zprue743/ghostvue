@@ -60,7 +60,7 @@ screen reader checks are open.
 > **Amendment (approved 2026-12-27, implemented):** the free height of the popup gets a
 > public name. See [Available height](#tree-select-available-height).
 
-> **Amendment (accepted 2026-12-28 for `0.10.0`, not implemented yet):** with a string
+> **Amendment (accepted 2026-12-28 for `0.10.0`, implemented):** with a string
 > `defaultValue`, `v-model` has the type `string`. See
 > [Narrowed v-model type](#tree-select-model-type).
 
@@ -464,7 +464,8 @@ says so.
 > **Accepted for `0.10.0`** under the instruction @zprue743 gave on 2026-12-28 to go ahead
 > with `0.10.0` work without waiting for approvals. The maintainer has not read this text;
 > an independent agent reviewed it. Recorded in
-> [PR #1369](https://github.com/zprue743/ghostvue/pull/1369). Design approval only. Not implemented yet.
+> [PR #1369](https://github.com/zprue743/ghostvue/pull/1369). Design approval only. Implemented in
+> [PR #1387](https://github.com/zprue743/ghostvue/pull/1387).
 
 **Problem.** Under `strictTemplates`,
 `<GhostTreeSelect v-model="team" default-value="a">` does not compile with a

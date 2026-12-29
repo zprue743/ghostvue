@@ -108,6 +108,14 @@
       "required": false,
       "description": "Percent per arrow key.",
       "deprecated": false
+    },
+    {
+      "name": "unsplit",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Turns the splitter into ordinary blocks, one below the other, for a screen\nwithout room for two panels. Both panels are shown at the height of their\ncontent, the handle is hidden, and `size` and `collapsed` are kept for later.",
+      "deprecated": false
     }
   ],
   "models": [
@@ -167,7 +175,7 @@
     "parts": [
       {
         "name": "root",
-        "description": "The flex container, with class ghost-splitter. Needs a height when stacked."
+        "description": "The flex container, with class ghost-splitter. Needs a height when stacked. An ordinary block while unsplit."
       }
     ],
     "states": [
@@ -194,6 +202,10 @@
       {
         "name": "disabled",
         "description": "Applied while disabled."
+      },
+      {
+        "name": "unsplit",
+        "description": "Applied on data-unsplit while unsplit is set. There is no data-orientation then."
       }
     ],
     "cssProperties": []

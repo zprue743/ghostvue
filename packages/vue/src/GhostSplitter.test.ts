@@ -16,6 +16,8 @@ import type {
   GhostSplitterProps,
   GhostSplitterResizeEndEvent,
 } from './ghost-splitter'
+import GhostDialog from './GhostDialog.vue'
+import GhostDialogContent from './GhostDialogContent.vue'
 import GhostSplitter from './GhostSplitter.vue'
 import GhostSplitterHandle from './GhostSplitterHandle.vue'
 import GhostSplitterPanel from './GhostSplitterPanel.vue'
@@ -596,6 +598,246 @@ describe('GhostSplitter focus', () => {
       expect(document.activeElement?.id).toBe(to)
     },
   )
+})
+
+describe('GhostSplitter unsplit', () => {
+  const focus = (id: string): void => document.getElementById(id)?.focus()
+  const root = ({ wrapper }: ReturnType<typeof setup>) =>
+    wrapper.get<HTMLElement>('[data-part=root]').element
+  const panel = (id: string) => document.getElementById(id)
+
+  it('leaves two ordinary blocks and brings the splitter back', async () => {
+    const view = setup({ size: 30 }, { style: undefined })
+    const { wrapper } = view
+    const field = document.getElementById('in-end')
+    await wrapper.setProps({ unsplit: true })
+    expect(view.handle.element.style.display).toBe('none')
+    for (const element of [root(view), panel('start'), panel('end')]) {
+      expect(element?.style).toHaveLength(0)
+      expect(element?.dataset).toMatchObject({ unsplit: '' })
+      expect(element?.dataset).not.toHaveProperty('orientation')
+    }
+    // Kept, not mounted again.
+    expect(document.getElementById('in-end')).toBe(field)
+
+    await wrapper.setProps({ unsplit: false })
+    expect(view.handle.element.style.display).toBe('')
+    expect(view.now()).toBe(30)
+    expect(root(view).style.display).toBe('flex')
+    expect(root(view).dataset).not.toHaveProperty('unsplit')
+    expect(root(view).dataset['orientation']).toBe('horizontal')
+    expect(wrapper.emitted()).toEqual({})
+  })
+
+  it('hides a handle that has a display of its own', async () => {
+    const wrapper = mount(GhostSplitter, {
+      slots: {
+        default: () =>
+          parts({ style: 'display: grid; width: 8px', class: 'mine' }),
+      },
+    })
+    mounted.push(wrapper)
+    const { element } = wrapper.get<HTMLElement>('.mine[role=separator]')
+    expect(element.style).toMatchObject({ display: 'grid', width: '8px' })
+    await wrapper.setProps({ unsplit: true })
+    expect(element.style).toMatchObject({ display: 'none', width: '8px' })
+    await wrapper.setProps({ unsplit: false })
+    expect(element.style).toMatchObject({ display: 'grid', width: '8px' })
+  })
+
+  it('ignores keys on the hidden handle, which Safari leaves focused', async () => {
+    const { wrapper, press, sizes, collapses } = setup({ collapsible: true })
+    await wrapper.setProps({ unsplit: true })
+    await press('ArrowRight')
+    await press('Enter')
+    expect(sizes()).toEqual([])
+    expect(collapses()).toEqual([])
+    await wrapper.setProps({ unsplit: false })
+    await press('ArrowRight')
+    expect(sizes()).toEqual([55])
+  })
+
+  it('measures again when it is split', async () => {
+    const { wrapper, handle } = setup({ min: '200px', unsplit: true })
+    await wrapper.setProps({ unsplit: false, style: 'width: 500px' })
+    expect(handle.attributes('aria-valuemin')).toBe('40')
+  })
+
+  it('shows a collapsed panel, and takes changes of both models for later', async () => {
+    const view = setup({ size: 30, collapsible: true, collapsed: true })
+    const { wrapper } = view
+    expect(panel('start')?.hasAttribute('inert')).toBe(true)
+    await wrapper.setProps({ unsplit: true })
+    expect(panel('start')?.hasAttribute('inert')).toBe(false)
+    expect(panel('start')?.dataset['state']).toBe('expanded')
+    expect(root(view).dataset['state']).toBe('expanded')
+
+    await wrapper.setProps({ unsplit: false })
+    expect(panel('start')?.dataset['state']).toBe('collapsed')
+
+    await wrapper.setProps({ unsplit: true })
+    await wrapper.setProps({ size: 60, collapsed: false })
+    await wrapper.setProps({ unsplit: false })
+    expect(panel('start')?.dataset['state']).toBe('expanded')
+    expect(wrapper.get('[role=separator]').attributes('aria-valuenow')).toBe(
+      '60',
+    )
+    expect(wrapper.emitted()).toEqual({})
+  })
+
+  it('moves focus to the handle when the panel hides again', async () => {
+    const { wrapper } = setup({
+      collapsible: true,
+      collapsed: true,
+      unsplit: false,
+    })
+    await wrapper.setProps({ unsplit: true })
+    focus('in-start')
+    await wrapper.setProps({ unsplit: false })
+    await nextTick()
+    expect(document.activeElement).toBe(wrapper.get('[role=separator]').element)
+  })
+
+  it('scrolls to the focused element of a panel, and to nothing else', async () => {
+    const scrolled: [string, unknown][] = []
+    Object.assign(HTMLElement.prototype, {
+      scrollIntoView(this: HTMLElement, options: unknown) {
+        scrolled.push([this.id, options])
+      },
+    })
+    try {
+      const { wrapper } = setup()
+      focus('in-end')
+      await wrapper.setProps({ unsplit: true })
+      const nearest = { block: 'nearest', inline: 'nearest' }
+      expect(scrolled).toEqual([['in-end', nearest]])
+      await wrapper.setProps({ unsplit: false })
+      expect(scrolled).toHaveLength(2)
+
+      const other = document.createElement('input')
+      document.body.append(other)
+      other.focus()
+      await wrapper.setProps({ unsplit: true })
+      other.remove()
+      expect(scrolled).toHaveLength(2)
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    }
+  })
+
+  it('cancels a drag without a trace', async () => {
+    const { wrapper, handle, sizes, collapses, ends } = setup({
+      defaultSize: 30,
+      collapsible: true,
+    })
+    pointer(handle.element, 'pointerdown', { clientX: 300 })
+    pointer(handle.element, 'pointermove', { clientX: 600 })
+    await runFrame()
+    pointer(handle.element, 'pointermove', { clientX: 10 })
+    await runFrame()
+    expect(collapses()).toEqual([true])
+    await wrapper.setProps({ unsplit: true })
+    expect(sizes().at(-1)).toBe(30)
+    expect(collapses()).toEqual([true, false])
+    expect(wrapper.attributes('data-dragging')).toBeUndefined()
+    await wrapper.setProps({ unsplit: false })
+    expect(wrapper.get('[role=separator]').attributes('aria-valuenow')).toBe(
+      '30',
+    )
+    expect(ends()).toEqual([])
+  })
+
+  it('keeps Tab inside a modal dialog after the handle has gone', async () => {
+    const unsplit = ref(false)
+    mounted.push(
+      mount(
+        () =>
+          h(GhostDialog, { defaultOpen: true }, () =>
+            h(GhostDialogContent, { 'aria-label': 'Files' }, () =>
+              h(GhostSplitter, { unsplit: unsplit.value }, () => parts()),
+            ),
+          ),
+        { attachTo: document.body },
+      ),
+    )
+    await nextTick()
+    await nextTick()
+    const tabFromHandle = async (shiftKey: boolean) => {
+      unsplit.value = false
+      await nextTick()
+      const handle = document.querySelector<HTMLElement>('[role=separator]')
+      handle?.focus()
+      unsplit.value = true
+      await nextTick()
+      // jsdom keeps focus on a hidden element, unlike most browsers.
+      handle?.blur()
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      })
+      ;(document.activeElement ?? document.body).dispatchEvent(event)
+      await nextTick()
+      return document.activeElement?.id
+    }
+    expect(await tabFromHandle(false)).toBe('in-start')
+    expect(await tabFromHandle(true)).toBe('last')
+  })
+
+  it('needs a handle only when it is split', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const wrapper = mount(GhostSplitter, {
+      props: { unsplit: true },
+      slots: {
+        default: () => [
+          h(GhostSplitterPanel, { side: 'start' }),
+          h(GhostSplitterPanel, { side: 'end' }),
+        ],
+      },
+    })
+    mounted.push(wrapper)
+    await nextTick()
+    await nextTick()
+    expect(warn).not.toHaveBeenCalled()
+    await wrapper.setProps({ unsplit: false })
+    await nextTick()
+    expect(String(warn.mock.calls)).toContain('Missing: <GhostSplitterHandle>')
+  })
+
+  it('renders blocks on the server, hydrates them and splits them', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const unsplit = ref(true)
+    const App = {
+      render: () =>
+        h(GhostSplitter, { size: 30, unsplit: unsplit.value }, () => parts()),
+    }
+    const html = await renderToString(createSSRApp(App))
+    expect(html.match(/style="[^"]+"/g)).toEqual([
+      expect.stringMatching(/;display:none;"$/),
+    ])
+    expect(html).toContain('data-unsplit')
+    const host = document.createElement('div')
+    document.body.append(host)
+    host.innerHTML = html
+    const app = createSSRApp(App)
+    app.mount(host)
+    await nextTick()
+    unsplit.value = false
+    await nextTick()
+    await nextTick()
+    expect(host.querySelector('[role=separator]')).toMatchObject({
+      ariaValueNow: '30',
+    })
+    expect(host.querySelector('#start')?.getAttribute('style')).toContain(
+      'flex',
+    )
+    expect(warn).not.toHaveBeenCalled()
+    expect(error).not.toHaveBeenCalled()
+    app.unmount()
+    host.remove()
+  })
 })
 
 describe('GhostSplitter diagnostics and data', () => {

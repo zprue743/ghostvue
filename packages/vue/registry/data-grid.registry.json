@@ -12,7 +12,8 @@
   "vueBarrel": [
     "export { default as GhostDataGrid } from './GhostDataGrid.vue'",
     "export { useGhostDataGrid } from './use-ghost-data-grid'",
-    "export type {\n  DataGridCellContext,\n  DataGridCellError,\n  DataGridCellKey,\n  DataGridColumnAlign,\n  DataGridColumnDef,\n  DataGridEditorInputMode,\n  DataGridEditorLabelContext,\n  DataGridEditRequest,\n  DataGridHeaderCellContext,\n  GhostDataGridEmits,\n  GhostDataGridExposed,\n  GhostDataGridProps,\n  GhostDataGridSlots,\n  UseGhostDataGridOptions,\n  UseGhostDataGridReturn,\n} from './ghost-data-grid'"
+    "export { useGhostDataGridRanges } from './use-ghost-data-grid-ranges'",
+    "export type {\n  DataGridCellContext,\n  DataGridCellError,\n  DataGridCellKey,\n  DataGridColumnAlign,\n  DataGridColumnDef,\n  DataGridEditorInputMode,\n  DataGridEditorLabelContext,\n  DataGridEditRequest,\n  DataGridHeaderCellContext,\n  DataGridRange,\n  DataGridRangeEditRequest,\n  GhostDataGridEmits,\n  GhostDataGridExposed,\n  GhostDataGridProps,\n  GhostDataGridRangesMessages,\n  GhostDataGridSlots,\n  UseGhostDataGridOptions,\n  UseGhostDataGridRangesOptions,\n  UseGhostDataGridRangesReturn,\n  UseGhostDataGridReturn,\n} from './ghost-data-grid'"
   ],
   "examples": [
     {
@@ -43,6 +44,12 @@
       "id": "data-grid/cell-controls",
       "title": "Controls inside cells",
       "description": "Three controls columns beside a text editor: a status select, a done checkbox, and Archive and Delete buttons that bind controlTabindex, so the grid stays one Tab stop. Enter or F2 moves focus into a cell, Escape moves it back, and deleting a row from its own button focuses the cell that takes its place.",
+      "layer": "themed"
+    },
+    {
+      "id": "data-grid/ranges",
+      "title": "Copy, paste and undo ranges",
+      "description": "useGhostDataGridRanges lets people select a rectangle of cells with Shift or by dragging, and copy, cut and paste it as in a spreadsheet. The app saves a paste as a whole or not at all, and undoes and repeats it in one step. Buttons do the same for touch.",
       "layer": "themed"
     },
     {

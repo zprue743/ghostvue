@@ -96,6 +96,10 @@
       {
         "name": "collapsed",
         "description": "Applied on data-state of the primary panel while it is collapsed."
+      },
+      {
+        "name": "unsplit",
+        "description": "Applied on data-unsplit while unsplit is set. There is no data-orientation then."
       }
     ],
     "cssProperties": []

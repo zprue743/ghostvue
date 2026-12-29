@@ -62,6 +62,7 @@ const grid = useDataGridController<TData>({
   getRowId: (row, index) => props.getRowId(row, index),
   cellErrors: () => props.cellErrors,
   editOnType: () => props.editOnType,
+  ranges: () => props.ranges,
   onEditRequest: (request) => {
     emit('editRequest', request)
   },
@@ -124,7 +125,8 @@ function renderCell(
   return () =>
     column.cell
       ? column.cell(grid.getCellContext(entry, column))
-      : grid.getCellText(entry, column)
+      : // The server renders nothing for an empty text, which hydration misses.
+        grid.getCellText(entry, column) || null
 }
 
 // The template puts a space before the error text so the cell's text reads
