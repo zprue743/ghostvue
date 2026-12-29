@@ -7,8 +7,11 @@ import {
   type DataGridColumnAlign,
   type DataGridColumnDef,
   type DataGridEditRequest,
+  type DataGridFooterCellContext,
   type DataGridHeaderCellContext,
   type DataGridRange,
+  type DataTableColumnDef,
+  type DataTableRow,
   type DataTableRowId,
   type UseGhostDataGridRangesReturn,
   type UseGhostDataGridReturn,
@@ -121,6 +124,30 @@ const withHeaderControls: DataGridColumnDef<Task>[] = [
 ]
 markUsed(withHeaderControls)
 
+// A `footerCell` gets every row, and works in a data table too.
+const addUp = ({ rows }: { rows: readonly DataTableRow<Task>[] }) =>
+  rows.reduce((sum, { row }) => sum + row.estimate, 0)
+const withTotal: DataGridColumnDef<Task>[] = [
+  {
+    id: 'estimate',
+    header: 'Estimate',
+    footerCell: (context) => {
+      const typed: DataGridFooterCellContext<Task> = context
+      const column: DataGridColumnDef<Task> = typed.column
+      // @ts-expect-error a total has no row of its own
+      markUsed(typed.rowId)
+      markUsed(column)
+      return addUp(typed)
+    },
+  },
+]
+const tableColumn: DataTableColumnDef<Task> = {
+  id: 'estimate',
+  header: 'Estimate',
+  footerCell: addUp,
+}
+markUsed(withTotal, tableColumn)
+
 // @ts-expect-error cellErrors entries require a message
 const missingMessage: DataGridCellError = {
   rowId: 'build',
@@ -229,6 +256,8 @@ const key: DataGridCellKey = { rowId: 'build', columnId: 'estimate' }
 const moved: boolean = grid.focusCell(key)
 const controlTabindex: 0 | -1 = grid.getControlTabindex(key)
 const headerProps: Record<string, unknown> = grid.getHeaderCellProps('estimate')
+const footerProps: Record<string, unknown> = grid.getFooterCellProps('estimate')
+markUsed(footerProps)
 const headerTabindex: 0 | -1 = grid.getHeaderControlTabindex('estimate')
 markUsed(moved, controlTabindex, headerProps, headerTabindex)
 

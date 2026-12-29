@@ -14,7 +14,7 @@
     "export { useGhostDataGrid } from './use-ghost-data-grid'",
     "export { useGhostDataGridRanges } from './use-ghost-data-grid-ranges'",
     "export { useGhostDataGridRowWindow } from './use-ghost-data-grid-row-window'",
-    "export type {\n  DataGridCellContext,\n  DataGridCellError,\n  DataGridCellKey,\n  DataGridColumnAlign,\n  DataGridColumnDef,\n  DataGridEditorInputMode,\n  DataGridEditorLabelContext,\n  DataGridEditRequest,\n  DataGridHeaderCellContext,\n  DataGridRange,\n  DataGridRangeEditRequest,\n  GhostDataGridEmits,\n  GhostDataGridExposed,\n  GhostDataGridProps,\n  GhostDataGridRangesMessages,\n  GhostDataGridSlots,\n  UseGhostDataGridOptions,\n  UseGhostDataGridRangesOptions,\n  UseGhostDataGridRangesReturn,\n  UseGhostDataGridReturn,\n  UseGhostDataGridRowWindowOptions,\n  UseGhostDataGridRowWindowReturn,\n} from './ghost-data-grid'"
+    "export type {\n  DataGridCellContext,\n  DataGridCellError,\n  DataGridCellKey,\n  DataGridColumnAlign,\n  DataGridColumnDef,\n  DataGridEditorInputMode,\n  DataGridEditorLabelContext,\n  DataGridEditRequest,\n  DataGridFooterCellContext,\n  DataGridHeaderCellContext,\n  DataGridRange,\n  DataGridRangeEditRequest,\n  GhostDataGridEmits,\n  GhostDataGridExposed,\n  GhostDataGridProps,\n  GhostDataGridRangesMessages,\n  GhostDataGridSlots,\n  UseGhostDataGridOptions,\n  UseGhostDataGridRangesOptions,\n  UseGhostDataGridRangesReturn,\n  UseGhostDataGridReturn,\n  UseGhostDataGridRowWindowOptions,\n  UseGhostDataGridRowWindowReturn,\n} from './ghost-data-grid'"
   ],
   "examples": [
     {
@@ -68,7 +68,7 @@
     {
       "id": "data-grid/column-layout",
       "title": "Align and size columns",
-      "description": "The Amount column sets align: 'end', and CSS on [data-column-id] gives Vendor and Amount a width, so both rules follow their column when the order changes. A long rejection wraps inside the Amount cell and moves no column.",
+      "description": "The Amount column sets align: 'end', and CSS on [data-column-id] gives Vendor and Amount a width, so both rules follow their column when the order changes. A long rejection wraps inside the Amount cell and moves no column. footerCell adds a total row that follows each accepted edit.",
       "layer": "themed"
     },
     {

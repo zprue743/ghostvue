@@ -28,6 +28,7 @@ const ltr: DataGridNavigationContext = {
   rowCount: 3,
   columnCount: 3,
   firstRow: 0,
+  hasTotal: false,
   direction: 'ltr',
   pageStep: 1,
 }

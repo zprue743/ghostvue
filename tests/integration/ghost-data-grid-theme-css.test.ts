@@ -206,7 +206,7 @@ describe('@ghostvue/themes recipes/data-grid.css', () => {
     }
   })
 
-  it('aligns a column’s header and body cells, the editor and the error text logically', () => {
+  it('aligns a column’s header, body cells and total, the editor and the error text logically', () => {
     const textAlign = (selector: RegExp) =>
       rules
         .filter((rule) => selector.test(rule.prelude))
@@ -217,15 +217,10 @@ describe('@ghostvue/themes recipes/data-grid.css', () => {
         candidate.prelude.includes(`[data-align='${edge}']`),
       )
       expect(rule?.declarations).toEqual([`text-align: ${edge}`])
-      // Both rows' cells, each through its own section.
-      for (const part of [
-        '.ghost-table-head',
-        '.ghost-table-body',
-        "[data-part='columnheader']",
-        "[data-part='cell']",
-      ]) {
-        expect(rule?.prelude).toContain(part)
-      }
+      // The cells of every section, and nothing deeper in them.
+      expect(rule?.prelude.replace(/\s+/g, ' ')).toBe(
+        `& > :where(.ghost-table-head, .ghost-table-body, .ghost-table-foot) > :where(.ghost-table-row) > :where([data-align='${edge}'])`,
+      )
     }
     expect(textAlign(/\[data-part='editor'\]/)).toEqual(['text-align: inherit'])
     expect(textAlign(/\[data-part='cell-error'\]/)).toEqual([

@@ -1,10 +1,10 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/data-grid.css": 1000,
-    "@ghostvue/vue:GhostDataGrid": 8950
+    "@ghostvue/themes/recipes/data-grid.css": 1050,
+    "@ghostvue/vue:GhostDataGrid": 9300
   },
   "sharedGrowth": {
-    "@ghostvue/vue": 5250,
+    "@ghostvue/vue": 5970,
     "@ghostvue/vue/resolver": 22
   }
 }

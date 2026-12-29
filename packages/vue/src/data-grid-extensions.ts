@@ -31,11 +31,13 @@ export const CONTROL =
 export interface DataGridRangesHost {
   rowIds: ComputedRef<readonly DataTableRowId[]>
   columnIds: ComputedRef<readonly string[]>
-  /** Stays set while a header is active, and can then be far out of view. */
+  /**
+   * Stays set while a header or total is active, and can then be far out of view.
+   */
   activeCell: Readonly<Ref<DataGridCellKey | null>>
-  /** Column whose header is active in place of `activeCell`, or `null`. */
-  activeHeader: Readonly<Ref<string | null>>
-  /** Changes when another cell, a header, an editor or a control takes over. */
+  /** The header or total that is active in place of `activeCell`, or `null`. */
+  activeEdge: Readonly<Ref<DataGridPlace | null>>
+  /** Changes when another cell, header, total, editor or control takes over. */
   readPlace: () => unknown
   isEditable: (cell: DataGridCellKey) => boolean
   /** The text that the cell's editor would open with. */
@@ -55,7 +57,7 @@ export interface DataGridRangesHost {
     row: number,
     column: number,
   ) => DataGridPosition | null
-  /** Moves as a key does. Headers are row -1. */
+  /** Moves as a key does. Headers are row -1, totals the one after the last. */
   navigate: (
     event: DataGridNavigationKeyEvent & Pick<Event, 'preventDefault'>,
     row: number,
@@ -83,7 +85,8 @@ export interface DataGridRowWindowHost {
   columnIds: ComputedRef<readonly string[]>
   /** Its row is always mounted. `null` in an empty grid. */
   activeCell: Readonly<Ref<DataGridCellKey | null>>
-  hasCell: (cell: DataGridCellKey) => boolean
+  hasCell: (cell: DataGridPlace) => boolean
+  hasTotal: ComputedRef<boolean>
   /** The mounted rows. */
   rowElements: ReadonlyMap<DataTableRowId, HTMLElement>
 }
@@ -105,10 +108,12 @@ export interface DataGridMountedRows extends Pick<
   getSpaceProps: (index: number) => Record<string, unknown>
   /** For the only cell of such a row. */
   getSpaceCellProps: (size: number) => Record<string, unknown>
-  /** The number of rows, with the header. Nothing for an empty grid. */
+  /** The number of rows, with header and total. Nothing for an empty grid. */
   getGridProps: () => Record<string, unknown>
-  /** The position of a row, or of the header row under `null`. */
-  getRowProps: (rowId: DataTableRowId | null) => Record<string, unknown>
+  /** The position of a row, the header (`null`) or the total (`false`). */
+  getRowProps: (rowId: DataGridPlace['rowId']) => Record<string, unknown>
+  /** For the cells of the total row, which stays at the bottom. */
+  totalCellProps: Record<string, unknown>
   /** Scrolls the least distance that shows a cell's row, below a sticky header. */
   reveal: (cell: DataGridPlace | null) => void
   /**
@@ -116,8 +121,8 @@ export interface DataGridMountedRows extends Pick<
    * reader's place, so only a cell that takes over from one in view is shown.
    */
   revealsFocus: (
-    active: DataGridCellKey | null,
-    previous: DataGridCellKey | null,
+    active: DataGridPlace | null,
+    previous: DataGridPlace | null,
   ) => boolean
   /** Where the row at an index is on the screen, mounted or not. */
   getRowRange: (index: number) => DataGridVerticalRange

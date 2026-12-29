@@ -142,7 +142,7 @@
       },
       {
         "name": "row",
-        "description": "Header and body rows."
+        "description": "Header, body and total rows."
       },
       {
         "name": "columnheader",
@@ -151,6 +151,10 @@
       {
         "name": "cell",
         "description": "Body cells, including the row header column (role rowheader)."
+      },
+      {
+        "name": "footer-cell",
+        "description": "Cells of the total row, which is there while a column has a footerCell and data has a row."
       },
       {
         "name": "editor",
@@ -207,7 +211,7 @@
       {
         "name": "data-column-id",
         "values": [],
-        "description": "On header and body cells: the column's id, exactly as given."
+        "description": "On header, body and total cells: the column's id, exactly as given."
       },
       {
         "name": "data-align",
@@ -215,7 +219,7 @@
           "start",
           "end"
         ],
-        "description": "On header and body cells of a column that sets align."
+        "description": "On header, body and total cells of a column that sets align."
       },
       {
         "name": "data-pinned",
@@ -223,7 +227,7 @@
           "start",
           "end"
         ],
-        "description": "On header and body cells of a pinned column, while it is pinned. They also have position: sticky as an inline style."
+        "description": "On header, body and total cells of a pinned column, while it is pinned. They also have position: sticky as an inline style."
       },
       {
         "name": "data-virtual-spacer",
@@ -240,14 +244,14 @@
       "Shift+Tab": "Same entry target as Tab; leaves the grid backward. In the editor, proposes a changed draft once and leaves backward. On a control, moves to the previous one, or leaves the grid before the first one.",
       "ArrowRight": "Navigation: physical right-hand cell in the row (previous in reading order in RTL); stops at the edge. Editing: moves the caret.",
       "ArrowLeft": "Navigation: physical left-hand cell in the row (next in reading order in RTL); stops at the edge. Editing: moves the caret.",
-      "ArrowDown": "Navigation: same column, next displayed row; stops on the last row. From a header, goes to the first row or the empty grid. Editing: native caret behavior.",
-      "ArrowUp": "Navigation: same column, previous displayed row; stops on the first row, or goes to the header of the column when a column has headerCell. Editing: native caret behavior.",
-      "Home": "Navigation: first cell of the row in reading order. In the header row, the first header. Editing: moves the caret.",
-      "End": "Navigation: last cell of the row in reading order. In the header row, the last header. Editing: moves the caret.",
-      "Ctrl+Home": "First data cell of the grid, also from a header. Ctrl on every platform; Meta chords are left to the browser.",
-      "Ctrl+End": "Last data cell of the grid, also from a header. Ctrl on every platform; Meta chords are left to the browser.",
-      "PageDown": "Same column, forward by max(1, n − 1) rows, where n is the number of fully visible body rows at the keypress; clamped and revealed.",
-      "PageUp": "Same column, back by the same step; clamped to the first row and revealed.",
+      "ArrowDown": "Navigation: same column, next displayed row; stops on the last row, or goes to the total of the column when a column has footerCell. From a header, goes to the first row or the empty grid. Editing: native caret behavior.",
+      "ArrowUp": "Navigation: same column, previous displayed row; stops on the first row, or goes to the header of the column when a column has headerCell. From a total, goes to the last row. Editing: native caret behavior.",
+      "Home": "Navigation: first cell of the row in reading order. In the header or total row, the first cell there. Editing: moves the caret.",
+      "End": "Navigation: last cell of the row in reading order. In the header or total row, the last cell there. Editing: moves the caret.",
+      "Ctrl+Home": "First data cell of the grid, also from a header or total. Ctrl on every platform; Meta chords are left to the browser.",
+      "Ctrl+End": "Last data cell of the grid, also from a header or total. Ctrl on every platform; Meta chords are left to the browser.",
+      "PageDown": "Same column, forward by max(1, n − 1) rows, where n is the number of body rows that are fully visible at the keypress, not counting those under a header or total that sticks; clamped and revealed. Does nothing on a total.",
+      "PageUp": "Same column, back by the same step, also from a total; clamped to the first row and revealed.",
       "Enter": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell. In the editor (not composing), closes it, returns focus to the cell, then proposes a changed draft once. On a controls cell or a header with controls, moves focus to its first control without pressing it, also while held down; on a control, belongs to the control.",
       "F2": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell. On a controls cell or a header with controls, moves focus to its first control.",
       "Escape": "In the editor (not composing), discards the draft and returns focus to the cell, default-prevented so an enclosing dialog stays open. On a control in a cell or header, returns focus to that cell or header, default-prevented, unless the control has a popup open, which closes first. In navigation, clears a range, default-prevented, and is otherwise unhandled.",
@@ -264,8 +268,8 @@
       "Ctrl+Shift+End": "With ranges, moves to the last cell and selects the cells from where the range started to it. Otherwise as Ctrl+End.",
       "Shift+PageDown": "With ranges, moves the active cell as PageDown does among the data cells, and selects the cells between it and where the range started. Otherwise unhandled.",
       "Shift+PageUp": "With ranges, moves the active cell as PageUp does among the data cells, and selects the cells between it and where the range started. Otherwise unhandled.",
-      "Ctrl+C": "With ranges (Cmd on macOS), copies the selected cells as text for spreadsheets, or the active cell without a range. Text that is selected on the page goes first.",
-      "Ctrl+X": "With ranges (Cmd on macOS), copies the selected cells and proposes an empty text for each, or only copies them when one can't be edited.",
+      "Ctrl+C": "With ranges (Cmd on macOS), copies the selected cells as text for spreadsheets, or the active cell without a range. On a total, copies its text as shown. Text that is selected on the page goes first.",
+      "Ctrl+X": "With ranges (Cmd on macOS), copies the selected cells and proposes an empty text for each, or only copies them when one can't be edited, as on a total.",
       "Ctrl+V": "With ranges (Cmd on macOS), proposes the copied values from the first selected cell on, in one request. Changes nothing when one of the cells can't be edited or does not exist, and says why."
     },
     "requiredAriaAttributes": [
@@ -311,6 +315,11 @@
               "spec": "tests/e2e/data-grid-headers.spec.ts",
               "title": "Data grid header controls @component:GhostDataGrid › Enter, F2, Tab and Escape work on header controls as in a cell @cross-browser",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › every key ends on the cell it names @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Shift+Tab": [
@@ -338,6 +347,11 @@
               "spec": "tests/e2e/data-grid-headers.spec.ts",
               "title": "Data grid header controls @component:GhostDataGrid › Tab crosses a grid with header controls in one step @cross-browser",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › every key ends on the cell it names @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowRight": [
@@ -354,6 +368,11 @@
             {
               "spec": "tests/e2e/data-grid-headers.spec.ts",
               "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › every key ends on the cell it names @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -372,6 +391,11 @@
               "spec": "tests/e2e/data-grid-headers.spec.ts",
               "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › every key ends on the cell it names @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowDown": [
@@ -388,6 +412,11 @@
             {
               "spec": "tests/e2e/data-grid-headers.spec.ts",
               "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › every key ends on the cell it names @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -416,6 +445,11 @@
               "spec": "tests/e2e/data-grid-headers.spec.ts",
               "title": "Data grid header controls @component:GhostDataGrid › Enter, F2, Tab and Escape work on header controls as in a cell @cross-browser",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › every key ends on the cell it names @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Home": [
@@ -432,6 +466,11 @@
             {
               "spec": "tests/e2e/data-grid-headers.spec.ts",
               "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › every key ends on the cell it names @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -450,6 +489,11 @@
               "spec": "tests/e2e/data-grid-headers.spec.ts",
               "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › every key ends on the cell it names @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Ctrl+Home": [
@@ -466,6 +510,11 @@
             {
               "spec": "tests/e2e/data-grid-headers.spec.ts",
               "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › every key ends on the cell it names @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -484,6 +533,11 @@
               "spec": "tests/e2e/data-grid-headers.spec.ts",
               "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › every key ends on the cell it names @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "PageDown": [
@@ -495,6 +549,16 @@
             {
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › Page keys on a page-scrolled grid and with rows taller than the viewport",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › every key ends on the cell it names @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › pages skip no row under a total that sticks on ?window&pins @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -512,6 +576,11 @@
             {
               "spec": "tests/e2e/data-grid-headers.spec.ts",
               "title": "Data grid header controls @component:GhostDataGrid › the arrow keys move along the headers, and the other keys stay in the rows @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › pages skip no row under a total that sticks on ?window&pins @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -696,6 +765,11 @@
               "spec": "tests/e2e/data-grid-ranges.spec.ts",
               "title": "Data grid ranges @component:GhostDataGrid › without ranges a drag and Shift do what they did",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › Shift never selects a total, and moves as without it there @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Shift+ArrowUp": [
@@ -762,12 +836,22 @@
               "spec": "tests/e2e/data-grid-ranges.spec.ts",
               "title": "Data grid ranges example @component:GhostDataGrid › undoes and repeats a whole paste in one step @cross-browser",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › copy, cut and paste use the total and not the remembered cell @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Ctrl+X": [
             {
               "spec": "tests/e2e/data-grid-ranges.spec.ts",
               "title": "Data grid ranges @component:GhostDataGrid › cuts, fills a range and leaves protected cells alone @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › copy, cut and paste use the total and not the remembered cell @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -785,6 +869,11 @@
             {
               "spec": "tests/e2e/data-grid-ranges.spec.ts",
               "title": "Data grid ranges @component:GhostDataGrid › keeps the keys of an open editor @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-total.spec.ts",
+              "title": "Data grid total row @component:GhostDataGrid › copy, cut and paste use the total and not the remembered cell @cross-browser",
               "package": "@ghostvue/vue"
             }
           ]

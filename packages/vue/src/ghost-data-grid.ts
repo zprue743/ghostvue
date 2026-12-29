@@ -55,6 +55,13 @@ export interface DataGridColumnDef<TData> {
    */
   headerCell?: (context: DataGridHeaderCellContext<TData>) => VNodeChild
   /**
+   * Content of this column's cell in a total row below the last row, invoked as
+   * `footerCell(context)`. For display only: no buttons, inputs or links. The row
+   * is there while a column has a `footerCell` and `data` has a row, and
+   * `ArrowDown` in the last row reaches it. The app adds up and formats the values.
+   */
+  footerCell?: (context: DataGridFooterCellContext<TData>) => VNodeChild
+  /**
    * How the app has sorted `data` by this column, for `aria-sort`. The grid
    * itself never sorts. Set `none` on a column that can be sorted.
    * @default undefined (no `aria-sort`)
@@ -76,7 +83,7 @@ export interface DataGridColumnDef<TData> {
   /** `inputmode` for the editor; affects the touch keyboard only. @default 'text' */
   editorInputMode?: DataGridEditorInputMode
   /**
-   * Inline alignment of this column's header and body cells. Reflected as
+   * Inline alignment of this column's cells, header and total. Reflected as
    * `data-align` on those cells; the grid itself applies no style, and the
    * data grid recipe turns it into `text-align`. `start` and `end` follow the
    * grid's direction, so `end` is the right edge in LTR and the left edge in
@@ -124,6 +131,12 @@ export interface DataGridHeaderCellContext<TData> {
   label: string
   /** Bind as `tabindex` on every control in the header. */
   controlTabindex: 0 | -1
+}
+
+export interface DataGridFooterCellContext<TData> {
+  column: DataGridColumnDef<TData>
+  /** Every row in `data`, in its order, also those that are not in the page. */
+  rows: readonly DataTableRow<TData>[]
 }
 
 export interface DataGridEditorLabelContext<TData> {
@@ -284,12 +297,15 @@ export interface UseGhostDataGridRangesReturn {
   selectRange: (anchor: DataGridCellKey, active: DataGridCellKey) => boolean
   /** Leaves only the active cell selected. */
   clearRange: () => void
-  /** What copying would put on the clipboard. Empty while a header is active. */
+  /**
+   * What copying would put on the clipboard: for a total its text as shown, and
+   * nothing while a header is active.
+   */
   getText: () => string
   /**
    * Does what pasting this text would do. Returns `false` when it is rejected,
    * which calls `onReject`, or when there is no text or no active cell, which
-   * does not.
+   * does not. A total can't be changed, so pasting there is rejected.
    */
   pasteText: (text: string) => boolean
 }
@@ -326,6 +342,12 @@ export interface UseGhostDataGridReturn<TData> {
   getHeaderCellProps: (columnId: string) => Record<string, unknown>
   /** For custom markup: the value of `controlTabindex` for a header cell. */
   getHeaderControlTabindex: (columnId: string) => 0 | -1
+  /**
+   * For custom markup: attributes and listeners for a column's cell in the total
+   * row. Render that row, with a cell for every column, while a column has a
+   * `footerCell` and there is a row of data.
+   */
+  getFooterCellProps: (columnId: string) => Record<string, unknown>
 }
 
 /** Props for {@link GhostDataGrid}. */

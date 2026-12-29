@@ -462,8 +462,8 @@ the grid. Without the recipe, start with this CSS, and add the
 ### Alignment {#column-align}
 
 Set `align: 'end'` on a numeric column. The grid reflects it as `data-align`
-on the column's header and body cells, and the [theme recipe](#theme-recipe)
-turns it into `text-align`: the header, the values and the editor share one
+on the column's header, body cells and [total](#total-row), and the [theme recipe](#theme-recipe)
+turns it into `text-align`: the header, the values, the total and the editor share one
 edge, and an error sentence stays start-aligned so it reads as prose. `start`
 and `end` follow the page's direction. Alignment is appearance only; it never
 changes reading order or which cell an arrow key reaches.
@@ -575,6 +575,104 @@ The background keeps scrolled content from showing through. In a themed app, use
 `var(--ghost-surface-bg)`, or the background of the surface that the grid sits
 on.
 
+## Show a total row {#total-row}
+
+A column with a `footerCell` adds a total row below the last row. The
+[budget above](#column-layout) has one: change an amount, and the total follows.
+
+```ts
+const columns: DataGridColumnDef<Expense>[] = [
+  {
+    id: 'item',
+    header: 'Item',
+    accessorKey: 'item',
+    rowHeader: true,
+    footerCell: () => 'Total',
+  },
+  {
+    id: 'amount',
+    header: 'Amount',
+    accessorKey: 'amount',
+    align: 'end',
+    editable: true,
+    footerCell: ({ rows }) =>
+      usd.format(rows.reduce((sum, { row }) => sum + row.amount, 0)),
+  },
+]
+```
+
+- **You add up and format.** `rows` holds every row in `data`, also those that are not in the page. For rows that a
+  filter left out, or a sum from a server, use your own state. A function that takes `{ rows }` works in a
+  [data table](./data-table.md#total-row) too.
+- **Name the row.** Give the `rowHeader` column a `footerCell` such as "Total". Screen readers
+  then say it with each sum. Without it, a sum sounds like one more record.
+- **For display only.** The arrow keys reach the row, and nobody can edit it. Buttons and links in it are
+  not supported. Columns without a `footerCell` get an empty cell. An empty grid has no total row.
+- **When it adds up again.** With new `data`, `columns` or `getRowId`, and when state that it reads
+  changes. So a draft counts once you accept it. Keep `columns` and `getRowId` out of the template: a function written
+  there is a new one at each render, and in a long grid every render would add up all rows again.
+- **[Ranges](#ranges)** never include a total. On a total, `Ctrl+C` copies its text as shown.
+
+### Keep the total in view {#sticky-total}
+
+With a [row window](#long-grids) the total row always stays at the bottom. In a scroll container of
+your own, make its cells stick, and tell the browser how much they cover. This adds to the CSS for a
+[sticky header](#sticky):
+
+```css
+.task-scroller [data-part='cell'],
+.task-scroller [data-part='cell'] * {
+  /* The heights of the header row and of the total row. */
+  scroll-margin-block: 3rem 3.25rem;
+}
+
+.task-scroller [data-part='footer-cell'] {
+  inset-block-end: 0;
+  position: sticky;
+}
+```
+
+As for the header, don't use `scroll-padding` on the container for this. Moving along the totals would then
+scroll the rows.
+
+Without the [theme recipe](#theme-recipe), a total that stays in view also needs a background, and has to
+lie above the cells under it. This holds with a row window too:
+
+```css
+.task-scroller [data-part='footer-cell'] {
+  background: Canvas;
+  z-index: 2;
+}
+
+.task-scroller [data-part='footer-cell'][data-pinned] {
+  z-index: 3;
+}
+```
+
+### Speak a new sum {#speak-total}
+
+The grid doesn't announce a new sum, because people would hear it after every edit. If
+yours matters that much, for example when a budget is exceeded, write it into a status element of your own. Keep that element
+in the page while it is empty:
+
+```vue
+<script setup lang="ts">
+const LIMIT = 10_000
+const total = computed(() =>
+  expenses.value.reduce((sum, { amount }) => sum + amount, 0),
+)
+</script>
+
+<template>
+  <GhostDataGrid … />
+  <p role="status">
+    <template v-if="total > LIMIT">
+      The total is {{ usd.format(total - LIMIT) }} over the budget.
+    </template>
+  </p>
+</template>
+```
+
 ## Long grids {#long-grids}
 
 <GhostExample id="data-grid/long-list" />
@@ -637,7 +735,8 @@ name of the grid, so don't wrap the grid in a scroll container of your own.
   `inline-size`. Otherwise the columns follow the longest text in the page and change while
   people scroll.
 - **Sticky header.** The grid sees a header that sticks, and shows the active row below it. You don't need the
-  `scroll-margin` from [the section above](#sticky). With pinned columns, their headers do need the
+  `scroll-margin` from [the section above](#sticky). The same goes for a [total row](#total-row), which the grid keeps at
+  the bottom itself. With pinned columns, their headers do need the
   `z-index: 3` from there.
 - **From the start.** Pass `rowWindow` in the first render, one for each grid. A later change has no
   effect, and [GHOST166](../warnings.md#ghost166) says so.
@@ -674,7 +773,7 @@ editor, arrow keys move the caret and never the active cell.
 | `Tab` / `Shift+Tab` | Enter the grid on the remembered cell (first data cell on first entry, or the empty grid), or leave it.          |
 | `ArrowRight`        | Physical right-hand neighbor in the row. Stops at the edge.                                                      |
 | `ArrowLeft`         | Physical left-hand neighbor in the row. Stops at the edge.                                                       |
-| `ArrowDown`         | Same column, next row. Stops on the last row.                                                                    |
+| `ArrowDown`         | Same column, next row. Stops on the last row, or goes on to a [total](#keyboard-total).                          |
 | `ArrowUp`           | Same column, previous row. Stops on the first row, or goes on to a [header](#keyboard-headers).                  |
 | `Home` / `End`      | First or last cell of the row in reading order.                                                                  |
 | `Ctrl+Home`         | First cell of the grid. `Ctrl` on every platform, including macOS.                                               |
@@ -712,14 +811,14 @@ draft.
 
 With [`ranges`](#ranges), these keys also work in navigation mode:
 
-| Key                                                                                     | Action                                                                                                 |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `Shift` with an arrow, `Home`, `End`, `Page Up`, `Page Down`, `Ctrl+Home` or `Ctrl+End` | Move as the key does without `Shift`, and select from where the range started. Never goes to a header. |
-| The same keys without `Shift`                                                           | Move, and clear the range.                                                                             |
-| `Ctrl+C` / `Cmd+C`                                                                      | Copy the selected cells. Text that is selected on the page goes first.                                 |
-| `Ctrl+X` / `Cmd+X`                                                                      | Copy the selected cells, and propose an empty text for each.                                           |
-| `Ctrl+V` / `Cmd+V`                                                                      | Propose the copied values, from the first selected cell on.                                            |
-| `Escape`                                                                                | Clear the range. A dialog around the grid stays open until the next `Escape`.                          |
+| Key                                                                                     | Action                                                                                                          |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `Shift` with an arrow, `Home`, `End`, `Page Up`, `Page Down`, `Ctrl+Home` or `Ctrl+End` | Move as the key does without `Shift`, and select from where the range started. Never goes to a header or total. |
+| The same keys without `Shift`                                                           | Move, and clear the range.                                                                                      |
+| `Ctrl+C` / `Cmd+C`                                                                      | Copy the selected cells. Text that is selected on the page goes first.                                          |
+| `Ctrl+X` / `Cmd+X`                                                                      | Copy the selected cells, and propose an empty text for each.                                                    |
+| `Ctrl+V` / `Cmd+V`                                                                      | Propose the copied values, from the first selected cell on.                                                     |
+| `Escape`                                                                                | Clear the range. A dialog around the grid stays open until the next `Escape`.                                   |
 
 In an open editor and in a control, all of these keys belong to that field.
 
@@ -754,6 +853,24 @@ Once a column has a [`headerCell`](#header-controls), these keys reach the heade
 `Page Up` stays in the rows and never goes to a header. With [`ranges`](#ranges), these keys do
 the same with `Shift` on a header, and select nothing.
 
+### In the total row {#keyboard-total}
+
+Once a column has a [`footerCell`](#total-row), these keys reach the total row:
+
+| Key                                         | Action                                                                                   |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `ArrowDown`                                 | From the last row, go to the total of the column. It stops there.                        |
+| `ArrowUp`                                   | From a total, go to the last row.                                                        |
+| `ArrowLeft` / `ArrowRight`                  | Previous or next cell of the total row, also an empty one. Stops at the edge.            |
+| `Home` / `End`                              | First or last cell of the total row.                                                     |
+| `Ctrl+Home` / `Ctrl+End`                    | First or last data cell, as anywhere in the grid.                                        |
+| `Page Up`                                   | From a total, go up by a page.                                                           |
+| `Tab` / `Shift+Tab`                         | Leave the grid. The next `Tab` into it goes back to the total.                           |
+| `Ctrl+C` / `Cmd+C` with [`ranges`](#ranges) | Copy the total as shown. `Ctrl+X` copies it too, and `Ctrl+V` says that nothing changes. |
+
+`Page Down` stays in the rows and never goes to a total. `Enter`, `F2` and typing do nothing on one. With
+[`ranges`](#ranges), the movement keys do the same with `Shift` on a total, and select nothing.
+
 ## Pointer and touch {#pointer}
 
 A completed click or tap on any body cell makes it the active cell and focuses
@@ -764,6 +881,8 @@ never raises the on-screen keyboard by surprise.
 
 A press on a control in a cell works at once, and its cell becomes the active
 cell. The same is true for a control in a header.
+
+A click on a [total](#total-row) makes it active, and discards an open draft as any press outside the editor does.
 
 With [`ranges`](#ranges), a click with `Shift` selects the cells from where the range started. Dragging with a mouse
 or pen selects from the pressed cell, or with `Shift` from where the range started. Neither opens an editor. Dragging past an edge scrolls. To select part of
@@ -872,6 +991,7 @@ other people edit the same data, check that a cell still has the value that you 
 - If you place the grid in a scroll container of your own, give that wrapper
   `role="region"`, an accessible name, and `tabindex="0"`. `Page Up` and
   `Page Down` measure the visible rows through it.
+- Give a [total row](#total-row) a name in the row header column.
 - Name every [control in a header](#header-controls) after its column, and set
   `sort` on columns that can be sorted.
 - Automated keyboard and axe checks are not a screen reader review. NVDA with
@@ -913,7 +1033,7 @@ you add the import. Outside a theme scope it does nothing. Every rule is in the
 In 0.9.0 and earlier, import it after
 `@ghostvue/themes/default.css`. Later versions take [any order](../themes/default.md#opt-in-recipe-order).
 
-- **Focus.** The focused cell or header, the cell whose editor is open, and a
+- **Focus.** The focused cell, header or total, the cell whose editor is open, and a
   focused empty grid get the token focus ring, drawn inside the box so a neighboring
   cell or your scroll region never clips it. The remembered `data-active`
   cell gets no ring while focus is elsewhere.
@@ -925,7 +1045,7 @@ In 0.9.0 and earlier, import it after
   input under 16 CSS pixels takes focus, so raise the grid's `font-size` if
   that matters to your app.
 - **Alignment.** A column's [`align`](#column-align) sets the text alignment of
-  its header, values and editor. The error sentence stays start-aligned.
+  its header, values, total and editor. The error sentence stays start-aligned.
 - **Invalid.** A cell with a `cellErrors` entry gets a danger border on its
   inline-start edge without moving its content, and the error sits on its own
   line in the danger text color. The sentence is the primary cue, so the
@@ -936,6 +1056,7 @@ In 0.9.0 and earlier, import it after
   [width](#column-width) if its errors wrap to too many lines.
 - **Selected.** The cells of a [range](#ranges) get the tint of a selected table row
   and a thin frame each, so the range shows without color too.
+- **Total row.** Totals are semibold below a line, and opaque, so that rows can scroll under them.
 - **Read-only.** Read-only cells keep the same text color as editable cells;
   editable cells show a text cursor on hover.
 - **Empty.** The empty state is muted and centered.
@@ -954,9 +1075,10 @@ In 0.9.0 and earlier, import it after
 | Hook                       | Element                                                              |
 | -------------------------- | -------------------------------------------------------------------- |
 | `data-part="grid"`         | The `<table role="grid">`. `class`, `style`, and attributes go here. |
-| `data-part="row"`          | Header and body rows.                                                |
+| `data-part="row"`          | Header, body and total rows.                                         |
 | `data-part="columnheader"` | Column headers.                                                      |
 | `data-part="cell"`         | Body cells, including row headers.                                   |
+| `data-part="footer-cell"`  | Cells of the total row.                                              |
 | `data-part="editor"`       | The text input while a cell is edited.                               |
 | `data-part="cell-error"`   | The visible error message inside a cell.                             |
 | `data-part="empty"`        | The cell holding the `empty` slot.                                   |
@@ -966,8 +1088,8 @@ In 0.9.0 and earlier, import it after
 | `data-editing="true"`      | The cell whose editor is open.                                       |
 | `data-readonly="true"`     | Read-only cells and `controls` cells.                                |
 | `data-invalid="true"`      | Cells with a `cellErrors` entry.                                     |
-| `data-column-id`           | Header and body cells: the column's `id`, exactly as given.          |
-| `data-align`               | Header and body cells of a column with `align`: `start` or `end`.    |
+| `data-column-id`           | Header, body and total cells: the column's `id`, exactly as given.   |
+| `data-align`               | The same cells of a column with `align`: `start` or `end`.           |
 | `aria-selected="true"`     | The cells of a range, in a grid with `ranges`.                       |
 
 ### Without `@ghostvue/themes` {#consumer-css}
@@ -1034,9 +1156,10 @@ Select on these attributes instead of element structure. They are stable public 
 | Component       | Hook                             | Description                                                                                                                                                             |
 | --------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GhostDataGrid` | `data-part="grid"`               | The &lt;table role="grid"&gt;. Consumer class, style, and other attributes land here.                                                                                   |
-| `GhostDataGrid` | `data-part="row"`                | Header and body rows.                                                                                                                                                   |
+| `GhostDataGrid` | `data-part="row"`                | Header, body and total rows.                                                                                                                                            |
 | `GhostDataGrid` | `data-part="columnheader"`       | Column header cells. With headerCell on a column they hold its controls, and all of them take part in the arrow keys.                                                   |
 | `GhostDataGrid` | `data-part="cell"`               | Body cells, including the row header column (role rowheader).                                                                                                           |
+| `GhostDataGrid` | `data-part="footer-cell"`        | Cells of the total row, which is there while a column has a footerCell and data has a row.                                                                              |
 | `GhostDataGrid` | `data-part="editor"`             | The labeled text input rendered inside a cell while it is edited.                                                                                                       |
 | `GhostDataGrid` | `data-part="cell-error"`         | Visible cellErrors message inside the cell, referenced by aria-describedby.                                                                                             |
 | `GhostDataGrid` | `data-part="empty"`              | The cell holding the empty slot when there are no rows or columns.                                                                                                      |
@@ -1046,9 +1169,9 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostDataGrid` | `data-editing`: `true`           | On the cell whose editor is open.                                                                                                                                       |
 | `GhostDataGrid` | `data-readonly`: `true`          | On read-only cells, together with aria-readonly="true", and on controls cells, which have no aria-readonly.                                                             |
 | `GhostDataGrid` | `data-invalid`: `true`           | On cells with a cellErrors entry.                                                                                                                                       |
-| `GhostDataGrid` | `data-column-id` (presence)      | On header and body cells: the column's id, exactly as given.                                                                                                            |
-| `GhostDataGrid` | `data-align`: `start`, `end`     | On header and body cells of a column that sets align.                                                                                                                   |
-| `GhostDataGrid` | `data-pinned`: `start`, `end`    | On header and body cells of a pinned column, while it is pinned. They also have position: sticky as an inline style.                                                    |
+| `GhostDataGrid` | `data-column-id` (presence)      | On header, body and total cells: the column's id, exactly as given.                                                                                                     |
+| `GhostDataGrid` | `data-align`: `start`, `end`     | On header, body and total cells of a column that sets align.                                                                                                            |
+| `GhostDataGrid` | `data-pinned`: `start`, `end`    | On header, body and total cells of a pinned column, while it is pinned. They also have position: sticky as an inline style.                                             |
 | `GhostDataGrid` | `data-virtual-spacer` (presence) | With rowWindow: on the hidden rows that stand in for rows that are not mounted. Do not size or space them.                                                              |
 
 The components on this page also set `[aria-readonly]`; you can select on them too.
@@ -1083,6 +1206,19 @@ styles a header only with the `ghost-table-*` classes on it and the elements aro
 In a header with controls, bind `getHeaderControlTabindex(columnId)` on every one of
 them, and set `headerCell` on its column, also when your markup does not call it.
 
+For a [total row](#total-row), render a `<tfoot>` with one row while a column has a `footerCell` and `rows` is not
+empty. Give that row `role="row"`, render a cell for every column, and call `column.footerCell({ column, rows })`
+yourself. The cell of the `rowHeader` column is a `<th scope="row">`, if it has a `footerCell`:
+
+```vue-html
+<td
+  v-for="column in columns"
+  :key="column.id"
+  v-bind="getFooterCellProps(column.id)"
+  class="ghost-table-cell"
+>
+```
+
 In a `controls` cell, bind `getControlTabindex(cell)` on every control. Custom
 markup sees a control go away or become disabled only when `data` or `columns`
 change, so call `focusCell` after any other change.
@@ -1105,6 +1241,7 @@ re-render never overwrites typed text. Do not bind a `value` of your own.
 | `getControlTabindex(cell)`           | The value of `controlTabindex` for a cell.                     |
 | `getHeaderCellProps(columnId)`       | Attributes and handlers for a header cell.                     |
 | `getHeaderControlTabindex(columnId)` | The value of `controlTabindex` for a header cell.              |
+| `getFooterCellProps(columnId)`       | Attributes and handlers for a cell of the total row.           |
 
 ## API
 

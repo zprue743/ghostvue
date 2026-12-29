@@ -51,11 +51,15 @@ function getCoveredSize(
   return 0
 }
 
+const getTop = (element: HTMLElement) => element.getBoundingClientRect().top
+
+const getFootSize = (row: HTMLElement) =>
+  getCoveredSize(row.closest('table')?.tFoot, 'bottom')
+
 /** Brings a row to an edge or the middle of what the sticky rows leave free. */
 function getReveal(align: DataTableScrollAlign): VirtualListReveal {
   return (row, top, size) => {
-    const footer = getCoveredSize(row.closest('table')?.tFoot, 'bottom')
-    const room = size - footer - row.offsetHeight
+    const room = size - getFootSize(row) - row.offsetHeight
     if (align === 'nearest' && top > -1 && top < room + 1) return 0
     // Rounded away from the row, so snapping does not leave its edge clipped. A
     // row taller than the viewport shows its start.
@@ -75,7 +79,9 @@ const revealNearest = getReveal('nearest')
 
 /** Leaves a tall row alone while it fills the viewport. */
 const revealCovered: VirtualListReveal = (row, top, size) =>
-  top <= 0 && top + row.offsetHeight >= size ? 0 : revealNearest(row, top, size)
+  top <= 0 && top + row.offsetHeight >= size - getFootSize(row)
+    ? 0
+    : revealNearest(row, top, size)
 
 /**
  * Lets a `GhostDataGrid` mount only the rows near the visible ones, for hundreds of
@@ -114,7 +120,7 @@ export function useGhostDataGridRowWindow(
         void nextTick(showFocused)
     }
     function onKeyup({ key }: KeyboardEvent): void {
-      if (/^(Tab|Enter|Escape)$/.test(key)) void nextTick(showFocused)
+      if (/^(Tab|Enter|F2|Escape)$/.test(key)) void nextTick(showFocused)
     }
     /** Runs once the browser has scrolled to the cell and the grid has rendered. */
     function showFocused(): void {
@@ -183,23 +189,38 @@ export function useGhostDataGridRowWindow(
       }),
       getGridProps: () => ({
         'aria-rowcount': grid.activeCell.value
-          ? grid.rowIds.value.length + 1
+          ? grid.rowIds.value.length + 1 + Number(grid.hasTotal.value)
           : undefined,
       }),
-      // The header is not in the list, which gives it -1.
       getRowProps: (rowId) => ({
         'aria-rowindex': grid.activeCell.value
-          ? (rowId === null ? -1 : connected.indexOf(rowId)) + 2
+          ? (rowId === null
+              ? -1
+              : rowId === false
+                ? grid.rowIds.value.length
+                : connected.indexOf(rowId)) + 2
           : undefined,
       }),
+      // The cells and not the row, because a pinned cell sticks to two edges.
+      totalCellProps: { style: { position: 'sticky', insetBlockEnd: 0 } },
       reveal(cell) {
-        if (cell && cell.rowId !== null)
+        // Headers and totals are always mounted.
+        if (cell && cell.rowId !== null && cell.rowId !== false)
           connected.reveal(cell.rowId, revealNearest)
       },
-      revealsFocus: (active, previous) =>
-        active !== previous &&
-        previous !== null &&
-        (grid.hasCell(previous) || connected.isInView(previous.rowId)),
+      revealsFocus(active, previous) {
+        if (active === previous || !previous) return false
+        const { rowId } = previous
+        if (rowId === null || rowId === false || grid.hasCell(previous))
+          return true
+        const row = grid.rowElements.get(rowId)
+        const foot = row?.closest('table')?.tFoot?.rows[0]?.cells[0]
+        return (
+          connected.isInView(rowId) &&
+          // A row that the total covers whole is out of view.
+          !(foot && getTop(row) >= getTop(foot))
+        )
+      },
       getRowRange(index) {
         // Counted from a row that is always mounted. Collapsed borders can move
         // the rows by half a pixel against the space above them.

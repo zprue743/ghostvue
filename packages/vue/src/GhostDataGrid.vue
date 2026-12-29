@@ -137,27 +137,38 @@ function cellBindings(
 }
 
 /**
- * The content of a cell, or without an entry of a header with controls. It is
- * a component, so an arrow key renders no content again: only new data, new
- * columns and what the content itself reads do.
+ * The content of a cell. Without an entry it is that of a total, which gets the
+ * rows, or of a header with controls. It is a component, so an arrow key renders
+ * no content again: only new data, new columns and what the content itself reads
+ * do.
  */
 const CellContent: FunctionalComponent<{
   entry?: DataTableRow<TData>
   column: DataGridColumnDef<TData>
-}> = ({ entry, column }) => {
-  if (!entry) {
-    return column.headerCell?.({
-      column,
-      label: column.header,
-      controlTabindex: grid.getHeaderControlTabindex(column.id),
-    })
-  }
-  return column.cell
-    ? column.cell(grid.getCellContext(entry, column))
-    : // The server renders nothing for an empty text, which hydration misses.
-      grid.getCellText(entry, column) || null
+  rows?: readonly DataTableRow<TData>[]
+}> = ({ entry, column, rows }) => {
+  const content = entry
+    ? column.cell
+      ? column.cell(grid.getCellContext(entry, column))
+      : grid.getCellText(entry, column)
+    : rows
+      ? column.footerCell?.({ column, rows })
+      : column.headerCell?.({
+          column,
+          label: column.header,
+          controlTabindex: grid.getHeaderControlTabindex(column.id),
+        })
+  // The server renders nothing for an empty text, which hydration misses.
+  return content === '' ? null : content
 }
-CellContent.props = ['entry', 'column']
+CellContent.props = ['entry', 'column', 'rows']
+
+const totalBindings = (column: DataGridColumnDef<TData>) =>
+  mergeProps(
+    grid.getFooterCellProps(column.id),
+    sizing.value?.getCellProps(column.id) ?? {},
+    mountedRows?.totalCellProps ?? {},
+  )
 
 if (process.env.NODE_ENV !== 'production') {
   watch(
@@ -287,6 +298,31 @@ defineExpose<GhostDataGridExposed>({
           </td>
         </tr>
       </tbody>
+      <tfoot v-if="grid.hasTotal.value" class="ghost-table-foot">
+        <tr
+          role="row"
+          v-bind="mountedRows?.getRowProps(false)"
+          class="ghost-table-row"
+          data-part="row"
+        >
+          <component
+            :is="column.footerCell && isRowHeader(column) ? 'th' : 'td'"
+            v-for="column in grid.columns.value"
+            :key="column.id"
+            v-bind="totalBindings(column)"
+            class="ghost-table-cell"
+            :scope="
+              column.footerCell && isRowHeader(column) ? 'row' : undefined
+            "
+          >
+            <CellContent
+              v-if="column.footerCell"
+              :column="column"
+              :rows="grid.rows.value"
+            />
+          </component>
+        </tr>
+      </tfoot>
     </table>
   </component>
   <GhostVisuallyHidden role="status" aria-live="polite" data-part="status">
