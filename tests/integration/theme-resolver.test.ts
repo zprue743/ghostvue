@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createRecipeLayers,
   layerBase,
+  layerDefault,
 } from '../../packages/themes/scripts/lib/recipe-layers.js'
 import { GhostVueThemesResolver } from '../../packages/themes/src/resolver'
 import {
@@ -114,6 +115,15 @@ describe('layers of the published recipes', () => {
       '@layer ghostvue-theme.shared, ghostvue-theme.palette, ghostvue-theme.base, ghostvue-theme.part, ghostvue-theme.compound;\n'
     for (const text of [layerBase(css), layerRecipe('button', css)])
       expect(text.startsWith(order)).toBe(true)
+  })
+
+  it('put default.css above every other layer, and below an opt-in recipe', () => {
+    expect(layerOf(layerDefault(css))).toBe('ghostvue-theme.default')
+    const [order = ''] = layerDefault(css).split('\n')
+    // The other files name the same order without it, so it comes last.
+    expect(order).toBe(
+      `${layerBase(css).split(';')[0] ?? ''}, ghostvue-theme.default;`,
+    )
   })
 
   it('fail for a longer chain and for a recipe outside the theme layer', () => {

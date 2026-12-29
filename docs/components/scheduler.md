@@ -770,7 +770,7 @@ announcement renders on the server.
 
 ### Theme recipe {#theme-recipe}
 
-Apps that use `@ghostvue/themes` import the scheduler recipe once, after
+Apps that use `@ghostvue/themes` import the scheduler recipe once, next to
 their palette and the shared base (or `default.css`), and put the scheduler
 inside a theme scope: `.ghost-theme` on the app, or a `.ghost-themed-scope`
 wrapper as in the examples above.
@@ -788,8 +788,7 @@ which `default.css` already includes. The scheduler recipe only turns each
 event's Reschedule and Select into neutral outline buttons, through the
 button recipe's `--ghost-button-*` input properties, so your own value for
 them wins and the editor's Save stays solid. With a palette plus `base.css`
-instead, import those recipes too, before the scheduler recipe, because it lays out
-the Date field on top of the field recipe:
+instead, import those recipes too:
 
 ```ts
 // main.ts
@@ -809,6 +808,9 @@ import '@ghostvue/themes/recipes/scheduler.css'
 The recipe is opt-in: neither `default.css` nor any import from
 `@ghostvue/themes` loads it, so a scheduler you already style keeps its look
 until you add the import. Outside a theme scope it does nothing.
+
+In 0.9.0 and earlier, import it after
+`@ghostvue/themes/default.css`. Later versions take [any order](../themes/default.md#opt-in-recipe-order).
 
 - **Look.** Colors come from semantic tokens, so light and dark modes and
   every palette apply. Spacing, radii and the hour size follow the density

@@ -3,7 +3,11 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { readThemeStylesheets } from '../../../scripts/lib/theme-stylesheets.js'
-import { createRecipeLayers, layerBase } from './lib/recipe-layers.js'
+import {
+  createRecipeLayers,
+  layerBase,
+  layerDefault,
+} from './lib/recipe-layers.js'
 import { sortStylesheet } from './lib/sorted-selectors.js'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -59,8 +63,8 @@ if (!sourceCss.includes('./generated/tokens.css')) {
   )
 }
 
-const concatenated = sortStylesheet(
-  await inlineLocalImports(sourceCss, dirname(sourcePath)),
+const concatenated = layerDefault(
+  sortStylesheet(await inlineLocalImports(sourceCss, dirname(sourcePath))),
 )
 
 await mkdir(dirname(outputCssPath), { recursive: true })

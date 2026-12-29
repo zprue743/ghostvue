@@ -382,6 +382,9 @@ The recipe is opt-in: neither `default.css` nor any import from
 `@ghostvue/themes` loads it. Your own CSS always wins over it, so an app that copied
 the CSS of an example can add the import and keep its look.
 
+In 0.9.0 and earlier, import it after
+`@ghostvue/themes/default.css`. Later versions take [any order](../themes/default.md#opt-in-recipe-order).
+
 - **Colors.** Series 1 to 4 take the [chart colors](../architecture/tokens.md#chart-colors)
   of the palette, and a fifth series starts again. Set `--ghost-chart-series-0` to
   `--ghost-chart-series-3` on the chart to use your own. Text keeps the text color, so
