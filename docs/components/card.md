@@ -52,9 +52,10 @@ checks. Secondary actions belong on a sibling surface or outside the link card.
 <GhostExample id="card/stats" />
 
 There is no separate stat component, because a figure needs only a card and some text.
+Say above the cards what the figures are about and which time they cover.
 Write the trend out, as in "Up 12% from October". An arrow or a color alone doesn't say
 compared with what, and not everyone can see it. A rise is not always good news, so say
-that in words too, as the badge on **Returns** does.
+that in words too, as the badge on **Error rate** does.
 
 ## Timeline {#timeline}
 

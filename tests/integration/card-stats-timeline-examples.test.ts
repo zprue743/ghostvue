@@ -9,7 +9,10 @@ const text = (value: string): string => value.replace(/\s+/g, ' ').trim()
 describe('card/stats example', () => {
   it('says each trend in words and hides the arrow', () => {
     const wrapper = mount(CardStats)
-    expect(wrapper.get('ul').attributes('aria-label')).toBe('November figures')
+    const name = wrapper.get('ul').attributes('aria-labelledby')
+    expect(wrapper.get(`#${String(name)}`).text()).toBe(
+      'checkout-api in November',
+    )
     const items = wrapper.findAll('li')
     expect(items).toHaveLength(4)
     for (const item of items) {

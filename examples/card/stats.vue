@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import { useId } from 'vue'
+
 import { GhostBadge, GhostCard, GhostIcon } from '@ghostvue/themes'
+
+const titleId = useId()
 
 const arrows = {
   up: 'M6 18 18 6M9 6h9v9',
@@ -18,40 +22,42 @@ interface Stat {
 
 const stats: Stat[] = [
   {
-    label: 'Orders',
-    value: '1,284',
+    label: 'Requests',
+    value: '48.2M',
     direction: 'up',
     trend: 'Up 12% from October',
   },
   {
-    label: 'Average order',
-    value: '$64.20',
+    label: 'Response time',
+    value: '84 ms',
     direction: 'same',
     trend: 'Same as October',
   },
   {
-    label: 'Returns',
-    value: '3.1%',
+    label: 'Error rate',
+    value: '0.31%',
     direction: 'up',
-    trend: 'Up 0.4 points from October',
-    note: 'Above the 3% goal',
+    trend: 'Up 0.06 points from October',
+    note: 'Above the 0.25% goal',
   },
   {
-    label: 'Delivery time',
-    value: '2.4 days',
+    label: 'Deploy time',
+    value: '2.4 min',
     direction: 'down',
-    trend: 'Down 0.3 days from October',
+    trend: 'Down 0.3 min from October',
   },
 ]
 </script>
 
 <template>
   <div class="stats-frame">
-    <ul class="stats" role="list" aria-label="November figures">
+    <p :id="titleId" class="stats-title">checkout-api in November</p>
+    <ul class="stats" role="list" :aria-labelledby="titleId">
       <li v-for="stat in stats" :key="stat.label" class="stats__item">
         <GhostCard as="div" class="stats__card">
           <span class="stats__label">{{ stat.label }}</span>
-          <span class="stats__value">{{ stat.value }}</span>
+          <!-- bdi keeps "84 ms" in this order on a right-to-left page. -->
+          <bdi class="stats__value">{{ stat.value }}</bdi>
           <span class="stats__trend">
             <GhostIcon :path="arrows[stat.direction]" />
             {{ stat.trend }}
@@ -75,6 +81,15 @@ const stats: Stat[] = [
 /* The layout below follows the width of this box, not of the window. */
 .stats-frame {
   container: stats-frame / inline-size;
+}
+
+.stats-title {
+  color: var(--ghost-text-default);
+  font-family: var(--ghost-type-family-sans);
+  font-size: var(--ghost-type-size-md);
+  font-weight: var(--ghost-type-weight-semibold);
+  line-height: var(--ghost-type-line-snug);
+  margin: 0 0 var(--ghost-space-stack-md);
 }
 
 .stats {

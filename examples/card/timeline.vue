@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import { useId } from 'vue'
+
 import { GhostCard, GhostIcon } from '@ghostvue/themes'
+
+const titleId = useId()
 
 const icons = {
   Passed: 'M5 12.5 10 17.5 19 7',
@@ -35,7 +39,7 @@ const events: TimelineEvent[] = [
   },
   {
     kind: 'Note',
-    title: 'Mara Lindqvist wrote a note',
+    title: 'Priya Natarajan wrote a note',
     detail: 'The payment timeout was too short. Raised it to 8 seconds.',
     at: '2026-11-03T10:05:00Z',
     time: 'Nov 3, 10:05 UTC',
@@ -53,10 +57,10 @@ const events: TimelineEvent[] = [
 <template>
   <GhostCard class="history">
     <template #header>
-      <span id="history-title" class="history__heading">Deployment 214</span>
+      <span :id="titleId" class="history__heading">Deployment 214</span>
     </template>
 
-    <ol class="history__list" role="list" aria-labelledby="history-title">
+    <ol class="history__list" role="list" :aria-labelledby="titleId">
       <li
         v-for="event in events"
         :key="event.at"
