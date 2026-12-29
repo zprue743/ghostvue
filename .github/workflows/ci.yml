@@ -81,7 +81,11 @@ jobs:
     needs: changes
     if: success() && needs.changes.outputs.skip_heavy != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Typed ESLint takes about half of this job and the type checks the other
+    # half. Runners differ 1.8x in speed: 119 runs in late December 2026 took
+    # 9.8 min (median) and up to 13.7 min, and another was stopped at 15. More
+    # ESLint workers don't help, two already use most of the runner's memory.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -174,7 +178,8 @@ jobs:
     runs-on: ubuntu-latest
     # The full scaffold verify runs in `verify-scaffold`; this job only runs
     # the targeted scaffold check, so scaffold changes keep the same limit.
-    timeout-minutes: 15
+    # It takes 8.8 min (median) and up to 14.2 min on a slow runner.
+    timeout-minutes: 25
     env:
       VITEST_BLOB_LABEL: integration
       VITEST_DEFER_COVERAGE_THRESHOLDS: '1'
