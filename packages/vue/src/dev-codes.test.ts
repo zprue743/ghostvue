@@ -207,6 +207,8 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST082'
       | 'GHOST083'
       | 'GHOST084'
+      | 'GHOST085'
+      | 'GHOST086'
       // Reserved range GHOST087–GHOST096: GhostBoard
       | 'GHOST087'
       | 'GHOST088'

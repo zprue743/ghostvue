@@ -92,6 +92,7 @@ const props = withDefaults(
     locale: undefined,
     dir: undefined,
     portalTo: undefined,
+    rowWindow: undefined,
     messages: undefined,
   },
 )
@@ -132,6 +133,7 @@ const gantt = useGanttController({
   onEditRequest: (request) => {
     emit('editRequest', request)
   },
+  rowWindow: () => props.rowWindow,
   startDependency: () => props.startDependency,
   onUpdateExpanded: (expanded) => {
     emit('update:expanded', expanded)
@@ -211,7 +213,13 @@ const treegridAttrs = computed(() => {
   return {
     ...merged,
     role: 'treegrid',
-    tabindex: empty ? 0 : undefined,
+    // Firefox makes an element that scrolls a Tab stop, beside the active row.
+    tabindex: empty ? 0 : gantt.usedWindow.value ? -1 : undefined,
+    // The header is a row too.
+    'aria-rowcount':
+      gantt.usedWindow.value && !empty
+        ? gantt.visibleRows.value.length + 1
+        : undefined,
     'aria-multiselectable':
       gantt.selectable.value && props.selectionMode === 'multiple'
         ? true
@@ -235,6 +243,16 @@ const treegridAttrs = computed(() => {
 /* SSR-stable IDs from the task's position in the full hierarchy. */
 function idFor(id: GanttTaskId, part: string): string {
   return `${baseId.value}-${String(gantt.hierarchyIndex.value.get(id) ?? 'x')}-${part}`
+}
+
+/* Rows are only numbered when some of them are not mounted. */
+const rowIndex = (index: number) =>
+  gantt.usedWindow.value ? index + 2 : undefined
+
+/* The first space marks where the rows start. */
+const setWindowStart = (element: unknown): void => {
+  const list = gantt.usedWindow.value
+  if (list) list.start.value = element as HTMLElement | null
 }
 
 const flag = (value: boolean | undefined) => (value ? '' : undefined)
@@ -489,6 +507,13 @@ if (process.env.NODE_ENV !== 'production') {
     },
     { immediate: true },
   )
+  watch(gantt.lateWindow, (isLate) => {
+    if (isLate) {
+      warnOnce('late-window', () => {
+        logGhostCode('GHOST086')
+      })
+    }
+  })
   watch(
     () => listColumns.value.leftOut,
     (ids) => {
@@ -545,7 +570,7 @@ defineExpose<GanttExposed>({
     :data-time-scale="timeScale"
   >
     <div :ref="gantt.treegridRef" v-bind="treegridAttrs">
-      <div role="row" data-part="header">
+      <div role="row" data-part="header" :aria-rowindex="rowIndex(-1)">
         <div role="columnheader" data-part="title">{{ text.columnTask }}</div>
         <div role="columnheader" data-part="dates">{{ text.columnDates }}</div>
         <template
@@ -591,253 +616,273 @@ defineExpose<GanttExposed>({
         </div>
       </div>
       <template v-if="gantt.visibleRows.value.length > 0">
-        <div
-          v-for="entry in gantt.visibleRows.value"
-          :key="entry.id"
-          v-bind="consumerAttrs(entry.task)"
-          :ref="gantt.rowRef(entry.id)"
-          role="row"
-          data-part="row"
-          :tabindex="gantt.tabTargetId.value === entry.id ? 0 : -1"
-          :aria-level="entry.level"
-          :aria-setsize="entry.setSize"
-          :aria-posinset="entry.posInSet"
-          :aria-expanded="gantt.isExpanded(entry)"
-          :aria-selected="gantt.isSelected(entry.id)"
-          :aria-labelledby="`${idFor(entry.id, 'title')} ${idFor(entry.id, 'dates')}`"
-          :aria-describedby="descriptionIds(entry.id)"
-          :data-level="entry.level"
-          :data-kind="
-            gantt.getBar(entry.task)?.kind ?? entry.task.schedule.kind
-          "
-          :data-expanded="flag(gantt.isExpanded(entry))"
-          :data-selected="flag(gantt.isSelected(entry.id))"
-          :data-editable="flag(entry.task.editable)"
-          :data-invalid="flag(gantt.getError(entry.id) !== undefined)"
-          :data-link-target="gantt.getLinkTarget(entry.id)"
-          @keydown="gantt.onRowKeydown(entry, $event)"
-          @focus="gantt.onRowFocus(entry.id, $event)"
+        <template
+          v-for="({ key, entry, index, size }, at) in gantt.mountedRows.value"
+          :key="key"
         >
           <div
-            :id="idFor(entry.id, 'title')"
-            role="rowheader"
-            data-part="title"
+            v-if="entry"
+            v-bind="consumerAttrs(entry.task)"
+            :ref="gantt.rowRef(entry.id)"
+            role="row"
+            data-part="row"
+            :aria-rowindex="rowIndex(index)"
+            :tabindex="gantt.tabTargetId.value === entry.id ? 0 : -1"
+            :aria-level="entry.level"
+            :aria-setsize="entry.setSize"
+            :aria-posinset="entry.posInSet"
+            :aria-expanded="gantt.isExpanded(entry)"
+            :aria-selected="gantt.isSelected(entry.id)"
+            :aria-labelledby="`${idFor(entry.id, 'title')} ${idFor(entry.id, 'dates')}`"
+            :aria-describedby="descriptionIds(entry.id)"
+            :data-level="entry.level"
+            :data-kind="
+              gantt.getBar(entry.task)?.kind ?? entry.task.schedule.kind
+            "
+            :data-expanded="flag(gantt.isExpanded(entry))"
+            :data-selected="flag(gantt.isSelected(entry.id))"
+            :data-editable="flag(entry.task.editable)"
+            :data-invalid="flag(gantt.getError(entry.id) !== undefined)"
+            :data-link-target="gantt.getLinkTarget(entry.id)"
+            @keydown="gantt.onRowKeydown(entry, $event)"
+            @focus="gantt.onRowFocus(entry.id, $event)"
           >
-            <span
-              v-if="entry.hasChildren"
-              aria-hidden="true"
-              data-part="toggle"
-              :data-expanded="flag(gantt.isExpanded(entry))"
-              @click="gantt.onToggleClick(entry, $event)"
-            />
-            <slot name="task" v-bind="gantt.getSlotProps(entry)">{{
-              entry.task.title
-            }}</slot>
-          </div>
-          <div
-            role="gridcell"
-            data-part="dates"
-            :aria-readonly="entry.task.editable ? undefined : 'true'"
-          >
-            <span :id="idFor(entry.id, 'dates')">{{
-              gantt.getDatesText(entry.task)
-            }}</span>
-            <span
-              v-if="gantt.getDetailsText(entry.id) !== ''"
-              :id="idFor(entry.id, 'details')"
-              data-part="details"
-              >{{ gantt.getDetailsText(entry.id) }}</span
+            <div
+              :id="idFor(entry.id, 'title')"
+              role="rowheader"
+              data-part="title"
             >
-            <button
-              v-if="entry.task.editable"
-              type="button"
-              tabindex="-1"
-              class="ghost-button"
-              data-part="edit-button"
-              data-tone="neutral"
-              data-size="sm"
-              :aria-label="text.editDatesButton(entry.task)"
-              @click="gantt.onEditButtonClick(entry.id)"
+              <span
+                v-if="entry.hasChildren"
+                aria-hidden="true"
+                data-part="toggle"
+                :data-expanded="flag(gantt.isExpanded(entry))"
+                @click="gantt.onToggleClick(entry, $event)"
+              />
+              <slot name="task" v-bind="gantt.getSlotProps(entry)">{{
+                entry.task.title
+              }}</slot>
+            </div>
+            <div
+              role="gridcell"
+              data-part="dates"
+              :aria-readonly="entry.task.editable ? undefined : 'true'"
             >
-              <!-- Short visible text so the button does not wrap in a narrow
+              <span :id="idFor(entry.id, 'dates')">{{
+                gantt.getDatesText(entry.task)
+              }}</span>
+              <span
+                v-if="gantt.getDetailsText(entry.id) !== ''"
+                :id="idFor(entry.id, 'details')"
+                data-part="details"
+                >{{ gantt.getDetailsText(entry.id) }}</span
+              >
+              <button
+                v-if="entry.task.editable"
+                type="button"
+                tabindex="-1"
+                class="ghost-button"
+                data-part="edit-button"
+                data-tone="neutral"
+                data-size="sm"
+                :aria-label="text.editDatesButton(entry.task)"
+                @click="gantt.onEditButtonClick(entry.id)"
+              >
+                <!-- Short visible text so the button does not wrap in a narrow
                    Dates cell; the aria-label carries the task title and
                    starts with this text (WCAG 2.5.3 Label in Name). -->
-              {{ text.editDatesButtonLabel }}
-            </button>
-            <span
-              v-if="gantt.getError(entry.id) !== undefined"
-              :id="idFor(entry.id, 'error')"
-              data-part="error"
-              >{{ gantt.getError(entry.id) }}</span
+                {{ text.editDatesButtonLabel }}
+              </button>
+              <span
+                v-if="gantt.getError(entry.id) !== undefined"
+                :id="idFor(entry.id, 'error')"
+                data-part="error"
+                >{{ gantt.getError(entry.id) }}</span
+              >
+            </div>
+            <template
+              v-for="column in listColumns.all"
+              :key="column === 'dependencies' ? column : column.id"
             >
-          </div>
-          <template
-            v-for="column in listColumns.all"
-            :key="column === 'dependencies' ? column : column.id"
-          >
+              <div
+                v-if="column === 'dependencies'"
+                :id="idFor(entry.id, 'dependencies')"
+                role="gridcell"
+                data-part="dependencies"
+                :style="dependenciesStyle"
+              >
+                <template
+                  v-for="(line, nth) in gantt.getDependencyLines(entry.id)"
+                  :key="line.dependency.id + line.direction"
+                >
+                  <template v-if="nth > 0">{{ ' ' }}</template>
+                  <span :data-dangling="flag(line.dangling)">{{
+                    gantt.getDependencyText(line)
+                  }}</span>
+                </template>
+              </div>
+              <div
+                v-else
+                role="gridcell"
+                data-part="cell"
+                :data-column-id="column.id"
+              >
+                <slot
+                  name="cell"
+                  v-bind="gantt.getSlotProps(entry)"
+                  :column="column"
+                  >{{ column.text(entry.task) }}</slot
+                >
+              </div>
+            </template>
             <div
-              v-if="column === 'dependencies'"
-              :id="idFor(entry.id, 'dependencies')"
-              role="gridcell"
-              data-part="dependencies"
-              :style="dependenciesStyle"
+              v-if="gantt.hasTimeline.value"
+              aria-hidden="true"
+              data-part="timeline"
+              :style="
+                gantt.canDraw(entry.task)
+                  ? gantt.getGestureStyle(entry.task)
+                  : undefined
+              "
+              v-on="
+                gantt.canDraw(entry.task) ? gestureListeners(entry.task) : {}
+              "
             >
               <template
-                v-for="(line, index) in gantt.getDependencyLines(entry.id)"
-                :key="line.dependency.id + line.direction"
-              >
-                <template v-if="index > 0">{{ ' ' }}</template>
-                <span :data-dangling="flag(line.dangling)">{{
-                  gantt.getDependencyText(line)
-                }}</span>
-              </template>
-            </div>
-            <div
-              v-else
-              role="gridcell"
-              data-part="cell"
-              :data-column-id="column.id"
-            >
-              <slot
-                name="cell"
-                v-bind="gantt.getSlotProps(entry)"
-                :column="column"
-                >{{ column.text(entry.task) }}</slot
-              >
-            </div>
-          </template>
-          <div
-            v-if="gantt.hasTimeline.value"
-            aria-hidden="true"
-            data-part="timeline"
-            :style="
-              gantt.canDraw(entry.task)
-                ? gantt.getGestureStyle(entry.task)
-                : undefined
-            "
-            v-on="gantt.canDraw(entry.task) ? gestureListeners(entry.task) : {}"
-          >
-            <template
-              v-for="baseline in [gantt.getBaselineBar(entry.task)]"
-              :key="baseline?.kind ?? 'none'"
-            >
-              <span
-                v-if="baseline"
-                data-part="baseline"
-                :data-kind="baseline.kind"
-                :data-clipped-start="
-                  flag(baseline.kind === 'span' && baseline.clippedStart)
-                "
-                :data-clipped-finish="
-                  flag(baseline.kind === 'span' && baseline.clippedFinish)
-                "
-                :style="[
-                  position(
-                    baseline.offset,
-                    baseline.kind === 'span' ? baseline.days : undefined,
-                  ),
-                  PRESS_THROUGH,
-                ]"
-              />
-            </template>
-            <template
-              v-for="bar in [gantt.getBar(entry.task)]"
-              :key="bar?.kind ?? 'none'"
-            >
-              <span
-                v-if="bar?.kind === 'span'"
-                :ref="gantt.barRef(entry.id)"
-                data-part="bar"
-                data-kind="span"
-                :data-clipped-start="flag(bar.clippedStart)"
-                :data-clipped-finish="flag(bar.clippedFinish)"
-                :data-editable="flag(entry.task.editable)"
-                :data-state="
-                  gantt.isPreviewing(entry.id) ? 'previewing' : undefined
-                "
-                :style="[
-                  position(bar.offset, bar.days),
-                  gantt.getGestureStyle(entry.task),
-                ]"
-                v-on="gestureListeners(entry.task)"
+                v-for="baseline in [gantt.getBaselineBar(entry.task)]"
+                :key="baseline?.kind ?? 'none'"
               >
                 <span
-                  v-if="gantt.getProgressFill(entry.task, bar) > 0"
-                  data-part="progress"
+                  v-if="baseline"
+                  data-part="baseline"
+                  :data-kind="baseline.kind"
+                  :data-clipped-start="
+                    flag(baseline.kind === 'span' && baseline.clippedStart)
+                  "
+                  :data-clipped-finish="
+                    flag(baseline.kind === 'span' && baseline.clippedFinish)
+                  "
                   :style="[
-                    {
-                      '--ghost-gantt-progress': String(
-                        gantt.getProgressFill(entry.task, bar),
-                      ),
-                    },
+                    position(
+                      baseline.offset,
+                      baseline.kind === 'span' ? baseline.days : undefined,
+                    ),
                     PRESS_THROUGH,
                   ]"
                 />
-                <span
-                  v-if="
-                    gantt.getGestureTargets(entry.task).start &&
-                    !bar.clippedStart
-                  "
-                  data-part="start-edge"
-                  @pointerdown="
-                    gantt.onGesturePointerDown(entry.id, 'change-start', $event)
-                  "
-                />
-                <slot name="bar" v-bind="gantt.getSlotProps(entry)" />
-                <span
-                  v-if="
-                    gantt.getGestureTargets(entry.task).finish &&
-                    !bar.clippedFinish
-                  "
-                  data-part="finish-edge"
-                  @pointerdown="
-                    gantt.onGesturePointerDown(
-                      entry.id,
-                      'change-finish',
-                      $event,
-                    )
-                  "
-                />
-              </span>
-              <span
-                v-else-if="bar?.kind === 'milestone'"
-                :ref="gantt.barRef(entry.id)"
-                data-part="milestone"
-                data-kind="milestone"
-                :data-editable="flag(entry.task.editable)"
-                :data-state="
-                  gantt.isPreviewing(entry.id) ? 'previewing' : undefined
-                "
-                :style="[
-                  position(bar.offset),
-                  gantt.getGestureStyle(entry.task),
-                ]"
-                v-on="gestureListeners(entry.task)"
-              >
-                <slot name="bar" v-bind="gantt.getSlotProps(entry)" />
-              </span>
-              <!-- Beside the bar, not in it: a press here never moves the task. -->
-              <template v-if="bar">
-                <span
-                  v-for="edge in gantt.getLinkEdges(entry.task, bar)"
-                  :key="edge"
-                  :data-part="`link-${edge}`"
-                  :data-kind="bar.kind"
-                  :style="[
-                    position(
-                      bar.offset,
-                      bar.kind === 'span' ? bar.days : undefined,
-                    ),
-                    GESTURE_STYLE,
-                  ]"
-                  @pointerdown="gantt.onLinkPointerDown(entry.id, edge, $event)"
-                  @touchmove="gantt.onGestureTouchMove"
-                  @contextmenu="gantt.onGestureContextMenu"
-                />
               </template>
-            </template>
+              <template
+                v-for="bar in [gantt.getBar(entry.task)]"
+                :key="bar?.kind ?? 'none'"
+              >
+                <span
+                  v-if="bar?.kind === 'span'"
+                  :ref="gantt.barRef(entry.id)"
+                  data-part="bar"
+                  data-kind="span"
+                  :data-clipped-start="flag(bar.clippedStart)"
+                  :data-clipped-finish="flag(bar.clippedFinish)"
+                  :data-editable="flag(entry.task.editable)"
+                  :data-state="
+                    gantt.isPreviewing(entry.id) ? 'previewing' : undefined
+                  "
+                  :style="[
+                    position(bar.offset, bar.days),
+                    gantt.getGestureStyle(entry.task),
+                  ]"
+                  v-on="gestureListeners(entry.task)"
+                >
+                  <span
+                    v-if="gantt.getProgressFill(entry.task, bar) > 0"
+                    data-part="progress"
+                    :style="[
+                      {
+                        '--ghost-gantt-progress': String(
+                          gantt.getProgressFill(entry.task, bar),
+                        ),
+                      },
+                      PRESS_THROUGH,
+                    ]"
+                  />
+                  <span
+                    v-if="
+                      gantt.getGestureTargets(entry.task).start &&
+                      !bar.clippedStart
+                    "
+                    data-part="start-edge"
+                    @pointerdown="
+                      gantt.onGesturePointerDown(
+                        entry.id,
+                        'change-start',
+                        $event,
+                      )
+                    "
+                  />
+                  <slot name="bar" v-bind="gantt.getSlotProps(entry)" />
+                  <span
+                    v-if="
+                      gantt.getGestureTargets(entry.task).finish &&
+                      !bar.clippedFinish
+                    "
+                    data-part="finish-edge"
+                    @pointerdown="
+                      gantt.onGesturePointerDown(
+                        entry.id,
+                        'change-finish',
+                        $event,
+                      )
+                    "
+                  />
+                </span>
+                <span
+                  v-else-if="bar?.kind === 'milestone'"
+                  :ref="gantt.barRef(entry.id)"
+                  data-part="milestone"
+                  data-kind="milestone"
+                  :data-editable="flag(entry.task.editable)"
+                  :data-state="
+                    gantt.isPreviewing(entry.id) ? 'previewing' : undefined
+                  "
+                  :style="[
+                    position(bar.offset),
+                    gantt.getGestureStyle(entry.task),
+                  ]"
+                  v-on="gestureListeners(entry.task)"
+                >
+                  <slot name="bar" v-bind="gantt.getSlotProps(entry)" />
+                </span>
+                <!-- Beside the bar, not in it: a press here never moves the task. -->
+                <template v-if="bar">
+                  <span
+                    v-for="edge in gantt.getLinkEdges(entry.task, bar)"
+                    :key="edge"
+                    :data-part="`link-${edge}`"
+                    :data-kind="bar.kind"
+                    :style="[
+                      position(
+                        bar.offset,
+                        bar.kind === 'span' ? bar.days : undefined,
+                      ),
+                      GESTURE_STYLE,
+                    ]"
+                    @pointerdown="
+                      gantt.onLinkPointerDown(entry.id, edge, $event)
+                    "
+                    @touchmove="gantt.onGestureTouchMove"
+                    @contextmenu="gantt.onGestureContextMenu"
+                  />
+                </template>
+              </template>
+            </div>
           </div>
-        </div>
+          <div
+            v-else
+            :ref="at === 0 ? setWindowStart : undefined"
+            aria-hidden="true"
+            data-virtual-spacer
+            :style="{ blockSize: `${size}px` }"
+          />
+        </template>
       </template>
       <div v-else role="row" data-part="row">
         <div :id="emptyId" role="gridcell" data-part="empty">
@@ -872,7 +917,7 @@ defineExpose<GanttExposed>({
           :style="position(todayOffset, 1)"
         />
         <span
-          v-for="connector in gantt.connectors.value"
+          v-for="connector in gantt.mountedConnectors.value"
           :key="connector.dependency.id"
           data-part="connector"
           :data-type="connector.dependency.type"

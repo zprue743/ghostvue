@@ -61,6 +61,11 @@ export interface VirtualListOptions {
    * that closed around it. The next visible item keeps its place otherwise.
    */
   getStandIn?: (key: string) => string | undefined
+  /**
+   * Height of what covers the top of the scroll container, such as a sticky
+   * header. The reader does not see items under it. 0 by default.
+   */
+  getInset?: () => number
   /** Development only: no ancestor scrolls, so every item stays mounted. */
   onUnscrollable?: () => void
 }
@@ -249,12 +254,20 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   /** The item to show, or the start of the list when it is not there. */
   let target: { readonly key: string | undefined; near?: boolean } | undefined
 
+  const getInset = (): number => options.getInset?.() ?? 0
+
+  function getViewportSize(container: HTMLElement): number {
+    return container.clientHeight - getInset()
+  }
+
   /** Where an element starts, from the top of the viewport. */
   function topOf(element: HTMLElement, container: HTMLElement): number {
     const painted =
       element.getBoundingClientRect().top -
       container.getBoundingClientRect().top
-    return painted * getLayoutScale(container) - container.clientTop
+    return (
+      painted * getLayoutScale(container) - container.clientTop - getInset()
+    )
   }
 
   function readOffset(container: HTMLElement): number {
@@ -289,7 +302,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
       const side =
         item.top + element.offsetHeight <= 0.5
           ? 'before'
-          : item.top < container.clientHeight
+          : item.top < getViewportSize(container)
             ? 'visible'
             : 'after'
       place[side].push(item)
@@ -352,7 +365,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
       rows.value.some(({ type, key }) => type === 'item' && !elements.has(key))
     )
       return
-    viewportSize.value = container.clientHeight
+    viewportSize.value = getViewportSize(container)
     // Something else scrolled, and its event has not arrived yet.
     if (container.scrollTop !== scrollTop && !isClamped(container)) {
       place = undefined
@@ -447,7 +460,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   function settle(): void {
     // A popup that fits its height to the window measures itself without a
     // limit first and scrolls back at the end. That is over by the next frame.
-    if (scroller && scroller.clientHeight !== viewportSize.value) {
+    if (scroller && getViewportSize(scroller) !== viewportSize.value) {
       updateInFrame()
     } else {
       update()
@@ -580,7 +593,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
       const element = elements.get(key)
       if (!element || !scroller) return false
       const top = topOf(element, scroller)
-      return top + element.offsetHeight > 0.5 && top < scroller.clientHeight
+      return top + element.offsetHeight > 0.5 && top < getViewportSize(scroller)
     },
     settle,
   }

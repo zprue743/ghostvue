@@ -33,6 +33,7 @@ import type {
   GanttTaskError,
   GanttTimeScale,
 } from './ghost-gantt'
+import { useGhostGanttRowWindow } from './use-ghost-gantt-row-window'
 
 /*
  * GhostGantt component behavior (docs/components/gantt-spec.md, "Test plan",
@@ -3268,5 +3269,126 @@ describe('GhostGantt columns', () => {
     })
     expect(row('Build').dataset['columnId']).toBeUndefined()
     expect(String(warn.mock.calls[0]?.[0])).toContain('GHOST077')
+  })
+})
+
+/*
+ * jsdom has no layout, so the chart mounts every row after the first render.
+ * Scrolling, keys and focus with real rows are in tests/e2e/gantt-long-chart.spec.ts.
+ */
+describe('GhostGantt row window', () => {
+  const plan = (count: number): GanttTask[] =>
+    Array.from({ length: count }, (_, at) => ({
+      id: `task-${String(at + 1)}`,
+      title: `Task ${String(at + 1)}`,
+      schedule: span(1, 3),
+    }))
+
+  it('adds nothing to a chart without one', () => {
+    mountGantt()
+    expect(treegrid()?.hasAttribute('aria-rowcount')).toBe(false)
+    expect(treegrid()?.hasAttribute('tabindex')).toBe(false)
+    expect(document.querySelector('[aria-rowindex]')).toBeNull()
+    expect(document.querySelector('[data-virtual-spacer]')).toBeNull()
+  })
+
+  it('numbers the rows, counts the header, and mounts all without a layout', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mountGantt({
+      tasks: plan(300),
+      attrs: { rowWindow: useGhostGanttRowWindow() },
+    })
+    await nextTick()
+    expect(rows()).toHaveLength(300)
+    expect(treegrid()?.getAttribute('aria-rowcount')).toBe('301')
+    expect(row('Task 1').getAttribute('aria-rowindex')).toBe('2')
+    expect(row('Task 300').getAttribute('aria-rowindex')).toBe('301')
+    expect(row('Task 300').getAttribute('aria-posinset')).toBe('300')
+    for (const spacer of document.querySelectorAll<HTMLElement>(
+      '[data-virtual-spacer]',
+    ))
+      expect(spacer.style.blockSize).toBe('0px')
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('counts only the rows that are not collapsed', async () => {
+    const { expanded } = mountGantt({
+      expanded: ['release'],
+      attrs: { rowWindow: useGhostGanttRowWindow() },
+    })
+    await nextTick()
+    expect(treegrid()?.getAttribute('aria-rowcount')).toBe('7')
+    expect(row('Docs').getAttribute('aria-rowindex')).toBe('7')
+    expanded.value = []
+    await nextTick()
+    expect(treegrid()?.getAttribute('aria-rowcount')).toBe('3')
+    expect(row('Docs').getAttribute('aria-rowindex')).toBe('3')
+  })
+
+  it('warns once when nothing limits the height of a long chart', async () => {
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+      800,
+    )
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.useFakeTimers()
+    try {
+      const { tasks } = mountGantt({
+        tasks: plan(250),
+        attrs: { rowWindow: useGhostGanttRowWindow() },
+      })
+      await nextTick()
+      // The stylesheet may still be on its way.
+      expect(warn).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1000)
+      tasks.value = plan(260)
+      await nextTick()
+      vi.advanceTimersByTime(1000)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(warn).toHaveBeenCalledOnce()
+    expect(String(warn.mock.calls[0]?.[0])).toMatch(/GHOST085.*250 rows/)
+  })
+
+  it('warns about a window that comes later, and works on without one', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const rowWindow = shallowRef<ReturnType<typeof useGhostGanttRowWindow>>()
+    mounted = mount(
+      () =>
+        h(GhostGantt, {
+          'aria-label': 'Release plan',
+          tasks: TASKS,
+          range: RANGE,
+          rowWindow: rowWindow.value,
+        }),
+      { attachTo: document.body },
+    )
+    rowWindow.value = useGhostGanttRowWindow()
+    await nextTick()
+    expect(warn).toHaveBeenCalledOnce()
+    expect(String(warn.mock.calls[0]?.[0])).toContain('GHOST086')
+    expect(rows()).toHaveLength(TASKS.length)
+    expect(treegrid()?.hasAttribute('aria-rowcount')).toBe(false)
+  })
+
+  it('mounts every row, unnumbered, when the window is taken away', async () => {
+    const rowWindow = shallowRef<
+      ReturnType<typeof useGhostGanttRowWindow> | undefined
+    >(useGhostGanttRowWindow({ initialRowCount: 2 }))
+    mounted = mount(
+      () =>
+        h(GhostGantt, {
+          'aria-label': 'Release plan',
+          tasks: TASKS,
+          range: RANGE,
+          rowWindow: rowWindow.value,
+        }),
+      { attachTo: document.body },
+    )
+    rowWindow.value = undefined
+    await nextTick()
+    expect(rows()).toHaveLength(TASKS.length)
+    expect(treegrid()?.hasAttribute('aria-rowcount')).toBe(false)
+    expect(document.querySelector('[aria-rowindex]')).toBeNull()
   })
 })
