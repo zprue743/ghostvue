@@ -2632,7 +2632,7 @@ of their own, so that a small grid does not carry them.
 | Entry                             | Budget today | Estimate                                                                           |
 | --------------------------------- | ------------ | ---------------------------------------------------------------------------------- |
 | `GhostDataGrid`                   | 7.10 kB      | At most 1.6 kB more: header controls, widths, pins and the hooks for the two below |
-| `useGhostDataGridRanges` (new)    | None         | About 2 kB. Measured: 2.86 kB                                                      |
+| `useGhostDataGridRanges` (new)    | None         | About 2 kB. Measured: 2.89 kB                                                      |
 | `useGhostDataGridRowWindow` (new) | None         | About 2.5 kB, most of it the window code that the data table's viewport also uses  |
 
 **Measured** for the header controls: `GhostDataGrid` grows from 7.03 to 7.35 kB, and its
@@ -2640,8 +2640,8 @@ limit from 7.10 to 7.40 kB. With widths and pins it is 8.29 kB, with a limit of 
 leaves about 0.35 kB of the 1.6 kB for the hooks that cell ranges and the row window need. The data table and
 its preset do not grow.
 
-**Measured** for cell ranges: their hooks take `GhostDataGrid` from 8.29 to 8.54 kB, with a limit of 8.60 kB. The
-composable adds 2.86 kB to a grid that uses it, about 0.9 kB more than estimated. Most of that is dragging past
+**Measured** for cell ranges: their hooks take `GhostDataGrid` from 8.29 to 8.55 kB, with a limit of 8.60 kB. The
+composable adds 2.89 kB to a grid that uses it, about 0.9 kB more than estimated. Most of that is dragging past
 an edge in any container that scrolls, also beside a pinned column, pen input, clipboard events that do not arrive at the
 focused cell in Firefox, and the rules for headers. The lead of the 0.10.0 work accepted this and the new limits
 in [PR #1384](https://github.com/zprue743/ghostvue/pull/1384), under the go-ahead of @zprue743 of 2026-12-29.
