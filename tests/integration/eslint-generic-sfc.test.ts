@@ -70,21 +70,21 @@ describe('skipInGenericSfc', () => {
 describe('repository ESLint config', () => {
   it('swaps no-unnecessary-type-arguments for the generic-aware copy in .vue files only', async () => {
     const eslint = new ESLint()
-    const vueConfig = (await eslint.calculateConfigForFile(
+    const vueConfig = await eslint.calculateConfigForFile(
       'packages/vue/src/GhostCheckbox.vue',
-    )) as Linter.Config
-    const tsConfig = (await eslint.calculateConfigForFile(
+    )
+    const tsConfig = await eslint.calculateConfigForFile(
       'packages/vue/src/use-ghost-checkbox-group.ts',
-    )) as Linter.Config
+    )
 
     expect(
-      vueConfig.rules?.['@typescript-eslint/no-unnecessary-type-arguments'],
+      vueConfig?.rules?.['@typescript-eslint/no-unnecessary-type-arguments'],
     ).toEqual([0])
-    expect(vueConfig.rules?.['ghostvue/no-unnecessary-type-arguments']).toEqual(
-      [2],
-    )
     expect(
-      tsConfig.rules?.['@typescript-eslint/no-unnecessary-type-arguments'],
+      vueConfig?.rules?.['ghostvue/no-unnecessary-type-arguments'],
+    ).toEqual([2])
+    expect(
+      tsConfig?.rules?.['@typescript-eslint/no-unnecessary-type-arguments'],
     ).toEqual([2])
   })
 })
