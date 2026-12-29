@@ -380,6 +380,30 @@ export function testLongList(host: LongListHost): void {
     },
   )
 
+  /*
+   * A list in a container query needs this in WebKit, which cuts the scroll
+   * position while the rows change. The Gantt recipe has such a query.
+   */
+  test(
+    title('a jump to either end stays there'),
+    async ({ page, playgroundUrl }) => {
+      await host.open(page, playgroundUrl, 10_000)
+      for (const share of [1, 0, 1]) {
+        await scrollTo(page, host, share)
+        expectSoundList(await readList(page, host), host)
+        // Items that are measured on the way can leave a small distance.
+        const distance = await page
+          .locator(host.viewport)
+          .evaluate((element, share) => {
+            const { scrollTop, scrollHeight, clientHeight } = element
+            const end = share * (scrollHeight - clientHeight)
+            return Math.abs(end - scrollTop) / clientHeight
+          }, share)
+        expect(distance).toBeLessThan(0.5)
+      }
+    },
+  )
+
   test(
     title('keeps the place when items change'),
     async ({ page, playgroundUrl }) => {
@@ -660,7 +684,9 @@ function testRovingFocus(
       await setKeys(page, keys)
       const state = await readList(page, host)
       expectSoundList(state, host)
-      expect(state.visible[0]).toEqual({ key: keys[0], top: 0 })
+      expect(state.visible[0]?.key).toBe(keys[0])
+      // `clientTop` rounds a border of half a pixel.
+      expect(Math.abs(state.visible[0]?.top ?? 1)).toBeLessThanOrEqual(0.5)
       expect(await activeKey(page)).toBe(keys[0])
       await press(page, 'ArrowDown')
       expect(await activeKey(page)).toBe(keys[1])

@@ -247,6 +247,8 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   let width = 0
   /** The scroll position this list last saw or set. */
   let scrollTop = 0
+  /** The scroll position before a render that only moves the window. */
+  let positionBefore: number | undefined
   let place: Place | undefined
   let keysChanged = false
   /** A stand-in took the place, so only `offset` knows it. */
@@ -458,6 +460,17 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   }
 
   function settle(): void {
+    // In a container query, WebKit does a layout in the middle of the style
+    // update after a render. It leaves out the new items and cuts the scroll
+    // position to what is left.
+    if (
+      scroller &&
+      positionBefore !== undefined &&
+      scroller.scrollTop !== positionBefore
+    ) {
+      scroller.scrollTop = positionBefore
+    }
+    positionBefore = undefined
     // A popup that fits its height to the window measures itself without a
     // limit first and scrolls back at the end. That is over by the next frame.
     if (scroller && getViewportSize(scroller) !== viewportSize.value) {
@@ -566,6 +579,10 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     // Nothing of this list survived. A neighbor's item or the start is next.
     if (next === undefined) keysChanged = hasStandIn = false
     offset.value = next ?? 0
+  })
+  // With new keys, an app may scroll in the same update, for example to the top.
+  watch(rows, () => {
+    positionBefore = keysChanged ? undefined : scroller?.scrollTop
   })
   watch([rows, request], settle, { flush: 'post' })
 
