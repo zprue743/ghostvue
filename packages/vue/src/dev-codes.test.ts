@@ -270,6 +270,9 @@ describe('ghost diagnostic codes', () => {
       // Reserved range GHOST162–GHOST166: GhostDataGrid
       | 'GHOST162'
       | 'GHOST163'
+      | 'GHOST164'
+      | 'GHOST165'
+      | 'GHOST166'
       // Reserved range GHOST170–GHOST179: Form and date components
       | 'GHOST170'
       | 'GHOST171'

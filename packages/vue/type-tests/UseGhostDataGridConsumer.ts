@@ -1,6 +1,7 @@
 import {
   useGhostDataGrid,
   useGhostDataGridRanges,
+  useGhostDataGridRowWindow,
   type DataGridCellError,
   type DataGridCellKey,
   type DataGridColumnAlign,
@@ -11,6 +12,8 @@ import {
   type DataTableRowId,
   type UseGhostDataGridRangesReturn,
   type UseGhostDataGridReturn,
+  type UseGhostDataGridRowWindowOptions,
+  type UseGhostDataGridRowWindowReturn,
 } from '../src'
 
 import { markUsed } from './mark-used'
@@ -204,6 +207,23 @@ useGhostDataGridRanges({
 markUsed(range, ranges.getText(), ranges.pasteText('1'))
 // @ts-expect-error only the composable changes the range
 ranges.range.value = null
+
+const rowWindowOptions: UseGhostDataGridRowWindowOptions = {
+  rowHeight: () => 40,
+  rowHeightMode: 'measured',
+  overscan: 10,
+  initialRowCount: 30,
+}
+const rowWindow: UseGhostDataGridRowWindowReturn =
+  useGhostDataGridRowWindow(rowWindowOptions)
+const shown: boolean = rowWindow.scrollToRow('build', { align: 'center' })
+markUsed(shown, rowWindow.scrollToRow(1))
+// @ts-expect-error a row window needs the height of a row
+useGhostDataGridRowWindow({})
+// @ts-expect-error `auto` is no place in the viewport
+rowWindow.scrollToRow('build', { align: 'auto' })
+// @ts-expect-error custom markup mounts every row
+useGhostDataGrid<Task>({ data: [], columns, getRowId: String, rowWindow })
 
 const key: DataGridCellKey = { rowId: 'build', columnId: 'estimate' }
 const moved: boolean = grid.focusCell(key)

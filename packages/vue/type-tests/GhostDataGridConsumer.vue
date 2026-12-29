@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import {
   GhostDataGrid,
   useGhostDataGridRanges,
+  useGhostDataGridRowWindow,
   type DataGridCellError,
   type DataGridColumnDef,
   type DataGridEditRequest,
@@ -32,6 +33,7 @@ const columns: DataGridColumnDef<Task>[] = [
 const cellErrors = ref<DataGridCellError[]>([])
 const grid = ref<GhostDataGridExposed | null>(null)
 const ranges = useGhostDataGridRanges()
+const rowWindow = useGhostDataGridRowWindow({ rowHeight: 40 })
 
 function onEditRequest(request: DataGridEditRequest): void {
   const rowId: DataTableRowId = request.rowId
@@ -102,6 +104,8 @@ markUsed(jump)
     :columns="columns"
     :get-row-id="(task) => task.id"
     :ranges="ranges"
+    :row-window="rowWindow"
+    :viewport-attrs="{ class: 'tasks', style: { blockSize: '20rem' } }"
   />
 
   <!-- @vue-expect-error pass the whole result of useGhostDataGridRanges. -->
@@ -111,5 +115,14 @@ markUsed(jump)
     :columns="columns"
     :get-row-id="(task) => task.id"
     :ranges="ranges.range"
+  />
+
+  <!-- @vue-expect-error pass the result of useGhostDataGridRowWindow. -->
+  <GhostDataGrid
+    aria-label="Sprint tasks"
+    :data="tasks"
+    :columns="columns"
+    :get-row-id="(task) => task.id"
+    :row-window="{ rowHeight: 40 }"
   />
 </template>

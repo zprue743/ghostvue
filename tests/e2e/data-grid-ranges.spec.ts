@@ -345,6 +345,49 @@ test.describe('Data grid ranges @component:GhostDataGrid', () => {
         '4 spent',
       ])
     }
+    // Where four cells meet, the range must not change back and forth.
+    await page.mouse.move(box.x + box.width + 1, box.y + box.height + 1)
+    const changes = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const table = document.querySelector('table')
+          let count = 0
+          const observer = new MutationObserver((records) => {
+            count += records.length
+          })
+          if (table) {
+            observer.observe(table, {
+              attributeFilter: ['data-active'],
+              subtree: true,
+            })
+          }
+          setTimeout(() => {
+            observer.disconnect()
+            resolve(count)
+          }, 300)
+        }),
+    )
+    expect(changes).toBe(0)
+    await page.mouse.up()
+  })
+
+  test('a pointer in the empty part of a grid selects to its edge @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // The table is larger than its rows here, so the pointer stays inside it.
+    await open(page, playgroundUrl, 'headless&page')
+    await page.addStyleTag({ content: 'table { padding-block-end: 200px }' })
+    const last = page.locator('tbody tr:last-child [data-column-id=spent]')
+    const row = page.locator('tbody tr:nth-last-child(4)')
+    await page.evaluate(() => {
+      scrollTo(0, document.documentElement.scrollHeight)
+    })
+    await press(page, row.locator('[data-column-id=estimate]'))
+    const { x, y } = await pointOf(last)
+    await page.mouse.move(x, y + 100, { steps: 2 })
+    await expect(last).toBeFocused()
+    expect(await readSelected(page)).toHaveLength(2 * 4)
     await page.mouse.up()
   })
 

@@ -470,6 +470,7 @@ build order, not package boundaries.
 `useGhostContextMenu`,
 `useGhostDataGrid`,
 `useGhostDataGridRanges`,
+`useGhostDataGridRowWindow`,
 `useGhostDataTable`,
 `useGhostDataTableColumnLayout`,
 `useGhostDataTableServerRequest`,

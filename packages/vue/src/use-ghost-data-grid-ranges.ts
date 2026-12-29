@@ -3,7 +3,7 @@ import { computed, shallowRef, toValue, watch } from 'vue'
 import { sameIds, type DataGridPlace } from './data-grid-edit-model'
 import {
   CONTROL,
-  registerDataGridRanges,
+  registerDataGridExtension,
   type DataGridRangesHost,
 } from './data-grid-extensions'
 import type { DataGridNavigationKeyEvent } from './data-grid-navigation'
@@ -225,11 +225,16 @@ export function useGhostDataGridRanges(
 
   /** What copying, cutting and pasting start from: at least the active cell. */
   function getSelected(): Pick<DataGridRange, 'rowIds' | 'columnIds'> {
-    const active = host.value && getActiveCell(host.value)
+    // The app may have changed the data just before, without a render since. Then
+    // the range is not cleared yet, and the active cell may be gone.
+    settle()
+    const grid = host.value
+    const active = grid && getActiveCell(grid)
     return (
       range.value ?? {
-        rowIds: active ? [active.rowId] : [],
-        columnIds: active ? [active.columnId] : [],
+        rowIds: grid?.rowIds.value.filter((id) => id === active?.rowId) ?? [],
+        columnIds:
+          grid?.columnIds.value.filter((id) => id === active?.columnId) ?? [],
       }
     )
   }
@@ -479,10 +484,24 @@ export function useGhostDataGridRanges(
       const pointed = findElementAt()
       const under = findCell(grid, pointed)
       const inner = grid.getCellElement(under ?? active)
-      /** Between two cells, as with `border-spacing`, is not outside. */
+      /** In the grid, but not in a cell. */
       const isGap = (element: Element | null) =>
         !!element?.closest('[data-part=grid]') && element.contains(inner)
-      if (!under && isGap(pointed)) return
+      // Between two cells, as with `border-spacing`, is not outside. Where four
+      // of them meet, only the diagonals lead to one.
+      if (
+        !under &&
+        isGap(pointed) &&
+        [EDGE, -EDGE].some((by) =>
+          [
+            [by, 0],
+            [0, by],
+            [by, by],
+            [by, -by],
+          ].some(([x, y]) => findCell(grid, findElementAt(x, y))),
+        )
+      )
+        return
       /** Other columns may lie under a pinned one, unless that is selected. */
       const isCovered = (cell: DataGridCellKey) =>
         under !== null && isPinned(grid, cell) && !isPinned(grid, under)
@@ -589,7 +608,7 @@ export function useGhostDataGridRanges(
     getText,
     pasteText,
   }
-  registerDataGridRanges(ranges, {
+  registerDataGridExtension(ranges, {
     connect(grid) {
       host.value = grid
       return () => {

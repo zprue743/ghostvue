@@ -25,21 +25,6 @@ import {
  * Internal: not exported from the package entry.
  */
 
-/**
- * Scrolls the cell or header that got focus, or whose control did, out from
- * under the pinned cells. Browsers can leave it where it is while any part of
- * it is in view.
- */
-function revealFocused({ target }: FocusEvent): void {
-  // A pressed cell must stay under the pointer.
-  if (!(target instanceof Element && target.matches(':focus-visible'))) return
-  const cell = target.closest('[data-column-id]')
-  // jsdom and other non-layout environments lack scrollIntoView.
-  if (cell && 'scrollIntoView' in cell && !cell.matches(':active')) {
-    cell.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }
-}
-
 export interface DataGridColumnSizing {
   tableStyle: CSSProperties
   /** CSS widths for the `<colgroup>`. */
@@ -53,6 +38,7 @@ export interface DataGridColumnSizing {
 /**
  * @param body The rendered `<tbody>`.
  * @param ids The rendered columns in order.
+ * @param isScrollKept Whether focus moves to a cell that may stay out of view.
  */
 export function useDataGridColumnSizing(
   props: Readonly<{
@@ -61,6 +47,7 @@ export function useDataGridColumnSizing(
   }>,
   body: Readonly<Ref<HTMLElement | null>>,
   ids: () => readonly string[],
+  isScrollKept: () => boolean,
 ): ComputedRef<DataGridColumnSizing | undefined> {
   const isNarrow = shallowRef(false)
   const sizing = computed(() =>
@@ -72,6 +59,25 @@ export function useDataGridColumnSizing(
       isNarrow.value,
     ),
   )
+
+  /**
+   * Scrolls the cell or header that got focus, or whose control did, out from
+   * under the pinned cells. Browsers can leave it where it is while any part of
+   * it is in view.
+   */
+  function revealFocused({ target }: FocusEvent): void {
+    // A pressed cell must stay under the pointer.
+    if (
+      isScrollKept() ||
+      !(target instanceof Element && target.matches(':focus-visible'))
+    )
+      return
+    const cell = target.closest('[data-column-id]')
+    // jsdom and other non-layout environments lack scrollIntoView.
+    if (cell && 'scrollIntoView' in cell && !cell.matches(':active')) {
+      cell.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+  }
 
   let observed: HTMLElement | undefined
   let observer: ResizeObserver | undefined

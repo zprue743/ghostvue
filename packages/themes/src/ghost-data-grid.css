@@ -166,11 +166,15 @@
     }
 
     /*
-     * Pinned cells carry their own borders: collapsed borders belong to the
-     * table and would scroll away. An invalid cell then has its whole border
-     * inside, so its padding gives back all of it and the cell before nothing.
+     * Pinned cells, and a header that sticks in a row window, carry their own
+     * borders: collapsed borders belong to the table and would scroll away. An
+     * invalid cell then has its whole border inside, so its padding gives back
+     * all of it and the cell before nothing.
      */
-    &:where(:has(> .ghost-table-head > .ghost-table-row > [data-pinned])) {
+    &:where(
+      [data-part='viewport'] > *,
+      :has(> .ghost-table-head > .ghost-table-row > [data-pinned])
+    ) {
       border-collapse: separate;
 
       &

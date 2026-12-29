@@ -13,7 +13,7 @@
     "@ghostvue/vue:GhostComboboxLabel": 500,
     "@ghostvue/vue:GhostComboboxOption": 1300,
     "@ghostvue/vue:GhostComboboxTrigger": 1200,
-    "@ghostvue/vue:GhostComboboxVirtualOptions": 5900
+    "@ghostvue/vue:GhostComboboxVirtualOptions": 6000
   },
   "sharedGrowth": {
     "@ghostvue/themes": 3186,

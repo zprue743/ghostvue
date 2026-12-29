@@ -5,7 +5,12 @@ import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it } from 'vitest'
 
 import GhostDataGrid from './GhostDataGrid.vue'
-import type { DataGridCellError, DataGridColumnDef } from './ghost-data-grid'
+import type {
+  DataGridCellError,
+  DataGridColumnDef,
+  UseGhostDataGridRowWindowReturn,
+} from './ghost-data-grid'
+import { useGhostDataGridRowWindow } from './use-ghost-data-grid-row-window'
 
 interface Task {
   id: string
@@ -32,6 +37,7 @@ function render(
   data: Task[],
   cellErrors: DataGridCellError[] = [],
   gridColumns: DataGridColumnDef<Task>[] = columns,
+  rowWindow?: UseGhostDataGridRowWindowReturn,
 ) {
   return renderToString(
     createSSRApp(
@@ -45,6 +51,7 @@ function render(
               columns: gridColumns,
               getRowId: (task: Task) => task.id,
               cellErrors,
+              ...(rowWindow && { rowWindow }),
             },
             { empty: () => 'No tasks.' },
           ),
@@ -147,5 +154,37 @@ describe('GhostDataGrid SSR', () => {
     )
     expect(html).not.toContain('<input')
     expect(html).not.toContain('12')
+  })
+  it('renders only the first rows with a row window, and says how many there are', async () => {
+    const plan = Array.from({ length: 100 }, (_, at): Task => ({
+      id: `task-${String(at)}`,
+      name: `Task ${String(at)}`,
+      estimate: at,
+    }))
+    const html = await render(
+      plan,
+      [],
+      undefined,
+      useGhostDataGridRowWindow({ rowHeight: 40 }),
+    )
+    expect(html).toMatch(
+      /<div[^>]*data-part="viewport"[^>]*>\s*(<!--[^>]*-->)*<table/,
+    )
+    expect(
+      [...html.matchAll(/aria-rowindex="(\d+)"/g)].map(([, at]) => at),
+    ).toEqual(Array.from({ length: 21 }, (_, at) => String(at + 1)))
+    expect(html).toContain('aria-rowcount="101"')
+    // The space of the other rows, so the scrollbar is right from the start.
+    expect(html).toMatch(
+      /data-virtual-spacer[^>]*><td colspan="2"[^>]*block-size:3200px/,
+    )
+
+    const more = await render(
+      plan,
+      [],
+      undefined,
+      useGhostDataGridRowWindow({ rowHeight: 40, initialRowCount: 40 }),
+    )
+    expect([...more.matchAll(/aria-rowindex=/g)]).toHaveLength(41)
   })
 })
