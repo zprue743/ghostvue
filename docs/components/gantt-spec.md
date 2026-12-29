@@ -1845,7 +1845,7 @@ unless noted. Page-count and PDF assertions are Chromium only.
 > The text above changed with the build of each addition. This is design approval
 > only and not merge approval of any implementation.
 
-A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
+A product audit compared the
 chart with full project planning tools. This section answers each gap. The
 chart still draws the schedule the application supplies and asks for changes. It
 does not become a scheduling engine.
