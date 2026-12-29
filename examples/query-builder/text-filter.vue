@@ -78,7 +78,15 @@ function onApply(event: GhostQueryApplyEvent<typeof fields>): void {
       <template #actions="{ reset, dirty }">
         <div class="qb-text-filter__actions">
           <button type="submit">Apply filter</button>
-          <button type="button" :disabled="!dirty" @click="reset()">
+          <!--
+            aria-disabled, not disabled: a disabled button would lose keyboard
+            focus when it is pressed. Without edits, it changes nothing.
+          -->
+          <button
+            type="button"
+            :aria-disabled="dirty ? undefined : 'true'"
+            @click="dirty && reset()"
+          >
             Reset
           </button>
         </div>
@@ -200,5 +208,13 @@ function onApply(event: GhostQueryApplyEvent<typeof fields>): void {
 .ghost-query-builder-listbox [role='option']:focus {
   background-color: var(--ghost-action-primary-bg, Highlight);
   color: var(--ghost-action-primary-fg, HighlightText);
+}
+.qb-text-filter__actions [aria-disabled='true'] {
+  /* As large as the browser's own button. */
+  padding: 2px 7px;
+  border: 1px solid GrayText;
+  border-radius: 3px;
+  background: transparent;
+  color: GrayText;
 }
 </style>

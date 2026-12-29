@@ -353,11 +353,17 @@ function onTyped(slot: PersonSlot, query: string): void {
           <template #actions="{ reset, dirty }">
             <div class="qb-people__toolbar">
               <GhostButton type="submit">Apply filter</GhostButton>
+              <!--
+                aria-disabled, not disabled: a disabled button would lose
+                keyboard focus when it is pressed. Without edits, it changes
+                nothing.
+              -->
               <GhostButton
                 variant="ghost"
                 tone="neutral"
-                :disabled="!dirty"
-                @click="reset()"
+                :aria-disabled="dirty ? undefined : 'true'"
+                :data-state="dirty ? undefined : 'disabled'"
+                @click="dirty && reset()"
               >
                 Reset
               </GhostButton>

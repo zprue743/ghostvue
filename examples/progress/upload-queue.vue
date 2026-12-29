@@ -31,11 +31,13 @@ function resetQueue(): void {
             </span>
           </div>
           <div class="upload-queue__actions">
+            <!-- aria-disabled, not disabled: a disabled button would lose keyboard focus. -->
             <GhostButton
               size="sm"
               variant="outline"
               tone="neutral"
-              :disabled="bundlePercent >= 100"
+              :aria-disabled="bundlePercent >= 100 ? 'true' : undefined"
+              :data-state="bundlePercent >= 100 ? 'disabled' : undefined"
               @click="advanceBundle"
             >
               Advance +15%
@@ -44,7 +46,8 @@ function resetQueue(): void {
               size="sm"
               variant="ghost"
               tone="neutral"
-              :disabled="bundlePercent === 65"
+              :aria-disabled="bundlePercent === 65 ? 'true' : undefined"
+              :data-state="bundlePercent === 65 ? 'disabled' : undefined"
               @click="resetQueue"
             >
               Reset

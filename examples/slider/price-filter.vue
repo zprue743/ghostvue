@@ -87,12 +87,14 @@ function showAnyPrice(): void {
           <p class="price-filter__count" role="status">
             {{ matches.length }} of {{ stays.length }} stays match
           </p>
+          <!-- aria-disabled, not disabled: a disabled button would lose keyboard focus. -->
           <GhostButton
             type="button"
             variant="ghost"
             tone="neutral"
             size="sm"
-            :disabled="isFullRange"
+            :aria-disabled="isFullRange ? 'true' : undefined"
+            :data-state="isFullRange ? 'disabled' : undefined"
             @click="showAnyPrice"
           >
             Any price

@@ -251,6 +251,7 @@ function removeChip(id: string): void {
 
 const pasted = ref('')
 const message = ref('')
+const peopleFailed = ref(false)
 
 /** `restore` checks the text's content. Damaged text changes nothing. */
 function openFilter(text: string): void {
@@ -274,6 +275,12 @@ function openFilter(text: string): void {
   }
 }
 
+function resetDraft(reset: () => void): void {
+  reset()
+  // It was about the edits, or about the link that is gone now.
+  message.value = ''
+}
+
 function openLink(): void {
   // Opening a filter drops edits that were not applied.
   if (builder.value?.dirty) {
@@ -295,7 +302,11 @@ onMounted(async () => {
   applied.value = builder.value?.applied ?? null
   const text = new URL(location.href).searchParams.get(PARAMETER)
   if (text !== null) openFilter(text)
-  people.value = await loadPeople()
+  try {
+    people.value = await loadPeople()
+  } catch {
+    peopleFailed.value = true
+  }
 })
 </script>
 
@@ -339,11 +350,17 @@ onMounted(async () => {
           <template #actions="{ reset, dirty }">
             <div class="qb-link__row">
               <GhostButton type="submit">Apply filter</GhostButton>
+              <!--
+                aria-disabled, not disabled: a disabled button would lose
+                keyboard focus when it is pressed. Without edits, it changes
+                nothing.
+              -->
               <GhostButton
                 variant="ghost"
                 tone="neutral"
-                :disabled="!dirty"
-                @click="reset"
+                :aria-disabled="dirty ? undefined : 'true'"
+                :data-state="dirty ? undefined : 'disabled'"
+                @click="dirty && resetDraft(reset)"
               >
                 Reset
               </GhostButton>
@@ -354,6 +371,11 @@ onMounted(async () => {
 
       <template #footer>
         <div class="qb-link__stack">
+          <!-- The filter works without the names: it holds the IDs. -->
+          <p v-if="peopleFailed" class="qb-link__message" role="alert">
+            The names did not load, so people show as IDs. Reload the page to
+            try again.
+          </p>
           <p class="qb-link__note" role="status">{{ summary }}</p>
           <ul class="qb-link__list">
             <li v-for="task in matches" :key="task.key">
