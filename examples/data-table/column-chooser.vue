@@ -470,9 +470,12 @@ function reset(): void {
   font-size: var(--ghost-type-size-sm);
 }
 
-.columns__item [aria-pressed='true'] {
-  color: var(--ghost-text-primary);
-  background: var(--ghost-surface-subtle-bg);
+/* In forced colors the button's own pressed look stays. */
+@media (forced-colors: none) {
+  .columns__item [aria-pressed='true'] {
+    color: var(--ghost-text-primary);
+    background: var(--ghost-surface-subtle-bg);
+  }
 }
 
 /* `aria-disabled` keeps the button focusable; mute its arrow to match. */

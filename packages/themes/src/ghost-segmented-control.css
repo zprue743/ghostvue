@@ -357,5 +357,23 @@
       color: GrayText;
       opacity: 1;
     }
+
+    /* Still filled, so the choice shows, but gray instead of highlighted. */
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-segmented-control-item:is(
+          :disabled,
+          [aria-disabled='true']
+        )[data-state='on'],
+      .ghost-segmented-control-item[data-themed]:is(
+          :disabled,
+          [aria-disabled='true']
+        )[data-state='on']
+    ) {
+      background-color: GrayText;
+      border-color: GrayText;
+      color: Canvas;
+      opacity: 1;
+    }
   }
 }

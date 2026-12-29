@@ -200,4 +200,13 @@ function apply(layout: (typeof layouts)[number]): void {
   color: var(--ghost-text-muted);
   margin-block-start: 0.25rem;
 }
+
+/* Forced colors drop the background, so the open message is highlighted. */
+@media (forced-colors: active) {
+  .mail__list button[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
 </style>

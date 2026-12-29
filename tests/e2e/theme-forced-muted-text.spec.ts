@@ -100,6 +100,25 @@ test('forced colors show which segment is selected', async ({
   await month.click()
   await expect(month).toHaveCSS('background-color', highlight)
   await expect(week).not.toHaveCSS('background-color', highlight)
+
+  // A disabled choice stays filled, in the gray of disabled text.
+  const disabled = await month.evaluate((item) => {
+    item.setAttribute('aria-disabled', 'true')
+    const probe = document.createElement('span')
+    probe.style.cssText = 'color: GrayText; background-color: Canvas'
+    document.body.append(probe)
+    const [own, system] = [getComputedStyle(item), getComputedStyle(probe)]
+    return {
+      fillIsGray: own.backgroundColor === system.color,
+      textIsCanvas: own.color === system.backgroundColor,
+      opacity: own.opacity,
+    }
+  })
+  expect(disabled).toEqual({
+    fillIsGray: true,
+    textIsCanvas: true,
+    opacity: '1',
+  })
 })
 
 test('forced colors show which button is pressed', async ({
