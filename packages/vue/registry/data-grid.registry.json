@@ -12,7 +12,7 @@
   "vueBarrel": [
     "export { default as GhostDataGrid } from './GhostDataGrid.vue'",
     "export { useGhostDataGrid } from './use-ghost-data-grid'",
-    "export type {\n  DataGridCellContext,\n  DataGridCellError,\n  DataGridCellKey,\n  DataGridColumnAlign,\n  DataGridColumnDef,\n  DataGridEditorInputMode,\n  DataGridEditorLabelContext,\n  DataGridEditRequest,\n  GhostDataGridEmits,\n  GhostDataGridExposed,\n  GhostDataGridProps,\n  GhostDataGridSlots,\n  UseGhostDataGridOptions,\n  UseGhostDataGridReturn,\n} from './ghost-data-grid'"
+    "export type {\n  DataGridCellContext,\n  DataGridCellError,\n  DataGridCellKey,\n  DataGridColumnAlign,\n  DataGridColumnDef,\n  DataGridEditorInputMode,\n  DataGridEditorLabelContext,\n  DataGridEditRequest,\n  DataGridHeaderCellContext,\n  GhostDataGridEmits,\n  GhostDataGridExposed,\n  GhostDataGridProps,\n  GhostDataGridSlots,\n  UseGhostDataGridOptions,\n  UseGhostDataGridReturn,\n} from './ghost-data-grid'"
   ],
   "examples": [
     {
@@ -43,6 +43,12 @@
       "id": "data-grid/cell-controls",
       "title": "Controls inside cells",
       "description": "Three controls columns beside a text editor: a status select, a done checkbox, and Archive and Delete buttons that bind controlTabindex, so the grid stays one Tab stop. Enter or F2 moves focus into a cell, Escape moves it back, and deleting a row from its own button focuses the cell that takes its place.",
+      "layer": "themed"
+    },
+    {
+      "id": "data-grid/header-controls",
+      "title": "Sort and filter in headers",
+      "description": "headerCell puts a sort button and a filter popover into two headers. The arrow keys reach the headers, Enter or F2 moves focus to their controls, and the grid stays one Tab stop. The app orders and filters data with the functions of the data table and sets sort for aria-sort.",
       "layer": "themed"
     },
     {

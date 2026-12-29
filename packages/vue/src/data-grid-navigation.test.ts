@@ -27,6 +27,7 @@ const press = (
 const ltr: DataGridNavigationContext = {
   rowCount: 3,
   columnCount: 3,
+  firstRow: 0,
   direction: 'ltr',
   pageStep: 1,
 }
@@ -169,6 +170,46 @@ describe('getDataGridNavigationTarget', () => {
         ltr,
       ),
     ).toBeNull()
+  })
+
+  it('goes up to the header only when it takes part', () => {
+    const header: DataGridNavigationContext = { ...ltr, firstRow: -1 }
+    const go = (key: string, row: number, context = header, ctrlKey = false) =>
+      getDataGridNavigationTarget(press(key, { ctrlKey }), at(row, 1), context)
+    expect(go('ArrowUp', 0)).toEqual(at(-1, 1))
+    expect(go('ArrowUp', -1)).toEqual(at(-1, 1))
+    expect(go('ArrowDown', -1)).toEqual(at(0, 1))
+    expect(go('ArrowRight', -1)).toEqual(at(-1, 2))
+    expect(go('Home', -1)).toEqual(at(-1, 0))
+    expect(go('End', -1)).toEqual(at(-1, 2))
+    // The other keys stay among the data rows.
+    expect(go('PageUp', 0)).toEqual(at(0, 1))
+    expect(go('PageUp', -1)).toEqual(at(-1, 1))
+    expect(go('PageDown', -1, { ...header, pageStep: 2 })).toEqual(at(1, 1))
+    expect(go('Home', -1, header, true)).toEqual(at(0, 0))
+    expect(go('Home', 2, header, true)).toEqual(at(0, 0))
+    expect(go('End', -1, header, true)).toEqual(at(2, 2))
+  })
+
+  it('reaches the header from the empty grid, which is row 0', () => {
+    const empty: DataGridNavigationContext = {
+      ...ltr,
+      rowCount: 0,
+      firstRow: -1,
+    }
+    expect(
+      getDataGridNavigationTarget(press('ArrowUp'), at(0, 1), empty),
+    ).toEqual(at(-1, 1))
+    expect(
+      getDataGridNavigationTarget(press('ArrowDown'), at(-1, 1), empty),
+    ).toEqual(at(0, 1))
+    expect(
+      getDataGridNavigationTarget(
+        press('End', { ctrlKey: true }),
+        at(-1, 1),
+        empty,
+      ),
+    ).toEqual(at(0, 2))
   })
 
   it('handles nothing when either axis is empty', () => {

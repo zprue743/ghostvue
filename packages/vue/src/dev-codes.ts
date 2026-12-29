@@ -932,7 +932,7 @@ export const ghostCodes = {
     level: 'warn',
     title: 'GhostDataGrid control without controlTabindex',
     message:
-      'GhostDataGrid column "{column}" renders a control that Tab reaches while its cell is not entered, so every row adds a Tab stop. Bind context.controlTabindex as tabindex on every control in the cell.',
+      'GhostDataGrid column "{column}" renders a control that Tab reaches while its cell or header is not entered, so the grid is more than one Tab stop. Bind context.controlTabindex as tabindex on every control in it.',
     relatedDocs: './components/data-grid.md#cell-controls',
   },
   // Reserved range GHOST170–GHOST179: Form and date components

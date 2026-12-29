@@ -13,6 +13,7 @@ import { logGhostCode } from './dev-codes'
 import {
   defaultToDraftText,
   useDataGridEditModel,
+  type DataGridPlace,
 } from './data-grid-edit-model'
 import {
   countFullyVisibleDataGridRows,
@@ -44,6 +45,8 @@ import { useGhostId } from './use-ghost-id'
  * - edit mode: the editor, which is then the only Tab stop (E8);
  * - entered cell: a control that the app rendered in a `controls` cell, whose
  *   controls are then the only Tab stops;
+ * - header row: once a column has a `headerCell`, its header cells work like
+ *   cells with controls, and an active one is the Tab stop;
  * - empty grid: the grid element itself.
  *
  * Focus is only ever moved by a user action on the grid, by `focusCell`, or to
@@ -93,7 +96,7 @@ export function getDataGridColumnHooks<TData>(
   }
 }
 
-const sameCell = (a: DataGridCellKey | null, b: DataGridCellKey | null) =>
+const sameCell = (a: DataGridPlace | null, b: DataGridPlace | null) =>
   a !== null && b !== null && a.rowId === b.rowId && a.columnId === b.columnId
 
 /* Accepts native elements and component instances (their root element). */
@@ -108,7 +111,7 @@ function hasModifier(event: KeyboardEvent): boolean {
   return event.ctrlKey || event.metaKey || event.altKey
 }
 
-/* A control in a `controls` cell. A `label` passes its press on to one. */
+/* A control in a cell or header. A `label` passes its press on to one. */
 const CONTROL =
   'a[href],button,input:not([type=hidden]),select,textarea,label,[tabindex]'
 
@@ -199,6 +202,33 @@ export function useDataGridController<TData>(
   const rowHeaderColumn = computed(() =>
     model.columns.value.find((column) => column.rowHeader === true),
   )
+  /** Whether the header row takes part in the arrow keys. */
+  const hasHeaderCells = computed(() =>
+    model.columns.value.some((column) => column.headerCell),
+  )
+
+  // Otherwise the header would take focus back once headers take part again.
+  watch(
+    hasHeaderCells,
+    (takePart) => {
+      if (!takePart) model.leaveHeader()
+    },
+    { flush: 'sync' },
+  )
+
+  /** The Tab stop: the active header, or else the active cell. */
+  const activePlace = computed<DataGridPlace | null>(() => {
+    const columnId = model.activeHeader.value
+    return columnId === null
+      ? model.activeCell.value
+      : { rowId: null, columnId }
+  })
+  /** The column that `ArrowUp` returns to from the empty grid. */
+  let lastColumnId = ''
+  function setActive(place: DataGridPlace): boolean {
+    lastColumnId = place.columnId
+    return model.setActiveCell(place)
+  }
 
   /*
    * After `Tab` / `Shift+Tab` from the editor the proposal is already emitted
@@ -216,18 +246,22 @@ export function useDataGridController<TData>(
   })
 
   /*
-   * The `controls` cell whose controls are the grid's Tab stops: focus is on
+   * The cell or header whose controls are the grid's Tab stops: focus is on
    * one of them, or is about to be. `focusedControl` is the last one that had
    * focus, also after the app disabled or removed it.
    */
-  const enteredCell = shallowRef<DataGridCellKey | null>(null)
+  const enteredCell = shallowRef<DataGridPlace | null>(null)
   let focusedControl: HTMLElement | null = null
-  const isEntered = (cell: DataGridCellKey) => sameCell(enteredCell.value, cell)
+  const isEntered = (cell: DataGridPlace) => sameCell(enteredCell.value, cell)
 
-  const columnOf = (cell: DataGridCellKey) =>
+  const columnOf = (cell: DataGridPlace) =>
     model.columns.value[columnIndexes.value.get(cell.columnId) ?? -1]
-  const hasControls = (cell: DataGridCellKey) =>
-    columnOf(cell)?.controls === true
+  const hasControls = (cell: DataGridPlace) => {
+    const column = columnOf(cell)
+    return cell.rowId === null
+      ? column?.headerCell !== undefined
+      : column?.controls === true
+  }
 
   const statusMessage = shallowRef('')
 
@@ -236,7 +270,11 @@ export function useDataGridController<TData>(
   let gridElement: HTMLElement | null = null
   let editorElement: HTMLInputElement | null = null
   const rowElements = new Map<DataTableRowId, HTMLElement>()
-  const cellElements = new Map<DataTableRowId, Map<string, HTMLElement>>()
+  /** Body cells by row ID, and header cells under `null`. */
+  const cellElements = new Map<
+    DataGridPlace['rowId'],
+    Map<string, HTMLElement>
+  >()
 
   const gridRef: ElementRef = (value) => {
     gridElement = toElement(value)
@@ -255,7 +293,7 @@ export function useDataGridController<TData>(
    * a duplicate ID can mount another element for the key first, so only the
    * element this callback registered is removed.
    */
-  function cellRef(cell: DataGridCellKey): ElementRef {
+  function cellRef(cell: DataGridPlace): ElementRef {
     let registered: HTMLElement | null = null
     return (value) => {
       const element = toElement(value)
@@ -281,7 +319,7 @@ export function useDataGridController<TData>(
     }
   }
 
-  const getCellElement = (cell: DataGridCellKey) =>
+  const getCellElement = (cell: DataGridPlace) =>
     cellElements.get(cell.rowId)?.get(cell.columnId) ?? null
 
   const activeDocument = () =>
@@ -314,8 +352,9 @@ export function useDataGridController<TData>(
   /** The element that should hold focus while focus is inside the grid. */
   function focusTarget(): HTMLElement | null {
     if (editingCell.value && editorElement?.isConnected) return editorElement
-    const active = model.activeCell.value
-    if (!active || !hasDataCell.value) return gridElement
+    const active = activePlace.value
+    if (!active || (active.rowId !== null && !hasDataCell.value))
+      return gridElement
     const element = getCellElement(active)
     return isEntered(active) &&
       focusedControl &&
@@ -613,10 +652,45 @@ export function useDataGridController<TData>(
     return getDataGridPageStep(count)
   }
 
-  function activate(cell: DataGridCellKey, scroll: boolean) {
-    model.setActiveCell(cell)
+  function activate(cell: DataGridPlace, scroll: boolean) {
+    setActive(cell)
     leavingEditor.value = null
     moveFocus(getCellElement(cell), scroll)
+  }
+
+  /** Moves by a key from a cell, from a header (row -1) or the empty grid. */
+  function navigate(
+    event: KeyboardEvent,
+    row: number | undefined,
+    column: number | undefined,
+  ) {
+    if (row === undefined || column === undefined) return
+    const paging = event.key === 'PageUp' || event.key === 'PageDown'
+    const target = getDataGridNavigationTarget(
+      event,
+      { row, column },
+      {
+        rowCount: model.rows.value.length,
+        columnCount: model.columns.value.length,
+        firstRow: hasHeaderCells.value ? -1 : 0,
+        direction: readDirection(),
+        pageStep: paging && !hasModifier(event) ? measurePageStep() : 1,
+      },
+    )
+    if (!target) return
+    event.preventDefault()
+    const entry = model.rows.value[target.row]
+    const columnId = model.columns.value[target.column]?.id
+    if (columnId === undefined) return
+    if (target.row < 0) activate({ rowId: null, columnId }, true)
+    else if (entry) activate({ rowId: entry.rowId, columnId }, true)
+    else moveFocus(gridElement, true)
+  }
+
+  /* On the empty grid: up to the header row, if that takes part. */
+  function onGridKeydown(event: KeyboardEvent) {
+    if (event.target === event.currentTarget && event.key === 'ArrowUp')
+      navigate(event, 0, columnIndexes.value.get(lastColumnId) ?? 0)
   }
 
   // ---- Controls in cells --------------------------------------------------
@@ -625,7 +699,7 @@ export function useDataGridController<TData>(
   let enteringKeyHeld = false
 
   /* The controls become Tab stops first: that tells which one `Tab` reaches. */
-  function enterCell(cell: DataGridCellKey) {
+  function enterCell(cell: DataGridPlace) {
     focusedControl = null
     enteredCell.value = cell
     void nextTick(() => {
@@ -654,7 +728,7 @@ export function useDataGridController<TData>(
     }
   }
 
-  function onControlKeydown(cell: DataGridCellKey, event: KeyboardEvent) {
+  function onControlKeydown(cell: DataGridPlace, event: KeyboardEvent) {
     const element = event.currentTarget
     if (
       event.key !== 'Escape' ||
@@ -673,13 +747,13 @@ export function useDataGridController<TData>(
     activate(cell, false)
   }
 
-  function onCellFocusin(cell: DataGridCellKey, event: FocusEvent) {
+  function onCellFocusin(cell: DataGridPlace, event: FocusEvent) {
     const { target } = event
     if (target === event.currentTarget || !(target instanceof HTMLElement))
       return
     focusedControl = target
     if (isEntered(cell)) return
-    model.setActiveCell(cell)
+    setActive(cell)
     enteredCell.value = cell
   }
 
@@ -716,7 +790,10 @@ export function useDataGridController<TData>(
     }
   }
 
-  function onCellKeydown(cell: DataGridCellKey, event: KeyboardEvent) {
+  const canEdit = (cell: DataGridPlace): cell is DataGridCellKey =>
+    model.isEditable(cell)
+
+  function onCellKeydown(cell: DataGridPlace, event: KeyboardEvent) {
     // Keys from the editor bubble here; the editor handles its own.
     if (event.target !== event.currentTarget) {
       if (isEntered(cell)) onControlKeydown(cell, event)
@@ -728,7 +805,7 @@ export function useDataGridController<TData>(
         event.preventDefault()
         enteringKeyHeld = event.key === 'Enter'
         enterCell(cell)
-      } else if (model.isEditable(cell)) {
+      } else if (canEdit(cell)) {
         event.preventDefault()
         openEditor(cell)
       }
@@ -738,7 +815,7 @@ export function useDataGridController<TData>(
     if (
       (clears || isTypingKey(event)) &&
       toValue(options.editOnType) &&
-      model.isEditable(cell)
+      canEdit(cell)
     ) {
       // The browser would type into the editor, which has focus by then, but
       // Firefox drops that character. So the grid writes it. A composition is
@@ -748,31 +825,16 @@ export function useDataGridController<TData>(
       openEditor(cell, clears || composes ? '' : event.key)
       return
     }
-    const row = rowIndexes.value.get(cell.rowId)
-    const column = columnIndexes.value.get(cell.columnId)
-    if (row === undefined || column === undefined) return
-    const paging = event.key === 'PageUp' || event.key === 'PageDown'
-    const target = getDataGridNavigationTarget(
+    navigate(
       event,
-      { row, column },
-      {
-        rowCount: model.rows.value.length,
-        columnCount: model.columns.value.length,
-        direction: readDirection(),
-        pageStep: paging && !hasModifier(event) ? measurePageStep() : 1,
-      },
+      cell.rowId === null ? -1 : rowIndexes.value.get(cell.rowId),
+      columnIndexes.value.get(cell.columnId),
     )
-    if (!target) return
-    event.preventDefault()
-    const entry = model.rows.value[target.row]
-    const targetColumn = model.columns.value[target.column]
-    if (!entry || !targetColumn) return
-    activate({ rowId: entry.rowId, columnId: targetColumn.id }, true)
   }
 
-  function onCellFocus(cell: DataGridCellKey) {
+  function onCellFocus(cell: DataGridPlace) {
     // Focus arriving by Tab or programmatically keeps the model in step.
-    if (!sameCell(model.activeCell.value, cell)) model.setActiveCell(cell)
+    if (!sameCell(activePlace.value, cell)) setActive(cell)
   }
 
   let pressBeganInEditor = false
@@ -784,7 +846,7 @@ export function useDataGridController<TData>(
    * presses inside the editor keep native caret placement, and presses on a
    * control belong to it.
    */
-  function onCellMousedown(cell: DataGridCellKey, event: MouseEvent) {
+  function onCellMousedown(cell: DataGridPlace, event: MouseEvent) {
     if (event.button !== 0) return
     const target = event.target
     pressBeganInEditor =
@@ -795,11 +857,12 @@ export function useDataGridController<TData>(
     event.preventDefault()
   }
 
-  function onCellClick(cell: DataGridCellKey, event: MouseEvent) {
+  function onCellClick(cell: DataGridPlace, event: MouseEvent) {
     if (event.button !== 0) return
     // Selecting text by dragging can end on the cell's padding. The browser
     // then sends the click to the cell, but the press never left the editor.
-    const selectingText = pressBeganInEditor && isEditingCell(cell)
+    const selectingText =
+      pressBeganInEditor && sameCell(editingCell.value, cell)
     pressBeganInEditor = false
     if (selectingText) return
     const target = event.target
@@ -812,7 +875,7 @@ export function useDataGridController<TData>(
     }
     if (hasControls(cell) && isOnControl(event)) {
       // Not every browser focuses a pressed button.
-      if (!isEntered(cell)) model.setActiveCell(cell)
+      if (!isEntered(cell)) setActive(cell)
       return
     }
     const element = event.currentTarget
@@ -823,7 +886,7 @@ export function useDataGridController<TData>(
       sameCell(model.activeCell.value, cell) &&
       doc?.activeElement === element
     ) {
-      if (model.isEditable(cell)) openEditor(cell)
+      if (canEdit(cell)) openEditor(cell)
       return
     }
     // E5: a press elsewhere discards an open draft; then G10 activation.
@@ -928,15 +991,18 @@ export function useDataGridController<TData>(
     )
     watchPostEffect(() => {
       for (const { id: columnId, controls, editable } of model.columns.value) {
-        if (!controls) continue
-        if (editable) {
+        if (controls && editable) {
           warnOnce(`controls:${columnId}`, () => {
             logGhostCode('GHOST162', { column: columnId })
           })
         }
-        const ignoresTabindex = model.rows.value.some(({ rowId }) => {
+        const ignoresTabindex = [
+          { rowId: null },
+          ...(controls ? model.rows.value : []),
+        ].some(({ rowId }) => {
           const cell = { rowId, columnId }
           return (
+            hasControls(cell) &&
             !isEntered(cell) &&
             getControls(getCellElement(cell)).some(
               (control) => control.tabIndex >= 0 && !isDisabled(control),
@@ -964,8 +1030,10 @@ export function useDataGridController<TData>(
       : defaultToDraftText(value)
   }
 
-  const getControlTabindex = (cell: DataGridCellKey) =>
-    isEntered(cell) ? 0 : -1
+  const getControlTabindex = (cell: DataGridPlace) => (isEntered(cell) ? 0 : -1)
+
+  const getHeaderControlTabindex = (columnId: string) =>
+    getControlTabindex({ rowId: null, columnId })
 
   function getCellContext(
     entry: DataTableRow<TData>,
@@ -1020,8 +1088,14 @@ export function useDataGridController<TData>(
     ref: gridRef,
     role: 'grid',
     'data-part': 'grid',
-    // The empty grid is the named Tab stop; otherwise the active cell is.
-    tabindex: hasDataCell.value ? undefined : 0,
+    // The empty grid is the named Tab stop unless a header is active;
+    // otherwise the active cell is.
+    tabindex: hasDataCell.value ? undefined : activePlace.value ? -1 : 0,
+    ...(!hasDataCell.value &&
+      hasHeaderCells.value && {
+        onKeydown: onGridKeydown,
+        onFocus: model.leaveHeader,
+      }),
   })
 
   const getRowProps = (rowId: DataTableRowId): Record<string, unknown> => ({
@@ -1030,23 +1104,68 @@ export function useDataGridController<TData>(
     'data-part': 'row',
   })
 
+  /** What a cell and a header that take part in the arrow keys share. */
+  function getFocusProps(cell: DataGridPlace) {
+    const isTabStop =
+      sameCell(activePlace.value, cell) &&
+      !isEntered(cell) &&
+      !sameCell(editingCell.value, cell)
+    return {
+      ref: cellRef(cell),
+      // E8: while editing, the editor is the only Tab stop. In an entered cell
+      // the controls are.
+      tabindex: isTabStop ? 0 : -1,
+      onKeydown: (event: KeyboardEvent) => {
+        onCellKeydown(cell, event)
+      },
+      onFocus: () => {
+        onCellFocus(cell)
+      },
+      onMousedown: (event: MouseEvent) => {
+        onCellMousedown(cell, event)
+      },
+      onClick: (event: MouseEvent) => {
+        onCellClick(cell, event)
+      },
+      ...(hasControls(cell) && {
+        onKeydownCapture: onCellKeydownCapture,
+        onFocusin: (event: FocusEvent) => {
+          onCellFocusin(cell, event)
+        },
+        onFocusout: onCellFocusout,
+      }),
+    }
+  }
+
+  function getHeaderCellProps(columnId: string): Record<string, unknown> {
+    const header = { rowId: null, columnId }
+    const column = columnOf(header)
+    const sort = column?.sort
+    return {
+      role: 'columnheader',
+      scope: 'col',
+      'aria-sort':
+        sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : sort,
+      // Its controls would otherwise be part of the name of every cell.
+      'aria-label': hasControls(header) ? column?.header : undefined,
+      'data-part': 'columnheader',
+      ...getDataGridColumnHooks(column),
+      ...(hasHeaderCells.value && getFocusProps(header)),
+    }
+  }
+
   function getCellProps(cell: DataGridCellKey): Record<string, unknown> {
     const column = columnOf(cell)
-    const controls = hasControls(cell)
     const active = sameCell(model.activeCell.value, cell)
     const editing = isEditingCell(cell)
     const editable = model.isEditable(cell)
     const error = model.getCellError(cell)
     const key = { rowId: cell.rowId, columnId: cell.columnId }
     return {
-      ref: cellRef(key),
       role:
         column && column === rowHeaderColumn.value ? 'rowheader' : 'gridcell',
-      // E8: while editing, the editor is the only Tab stop. In an entered cell
-      // the controls are.
-      tabindex: active && !editing && !isEntered(cell) ? 0 : -1,
       // The grid cannot tell whether controls change anything.
-      'aria-readonly': editable || controls ? undefined : 'true',
+      'aria-readonly': editable || hasControls(cell) ? undefined : 'true',
       'aria-describedby': error ? getCellErrorId(key) : undefined,
       'data-part': 'cell',
       ...getDataGridColumnHooks(column),
@@ -1054,25 +1173,7 @@ export function useDataGridController<TData>(
       'data-editing': editing ? 'true' : undefined,
       'data-readonly': editable ? undefined : 'true',
       'data-invalid': error ? 'true' : undefined,
-      onKeydown: (event: KeyboardEvent) => {
-        onCellKeydown(key, event)
-      },
-      onFocus: () => {
-        onCellFocus(key)
-      },
-      onMousedown: (event: MouseEvent) => {
-        onCellMousedown(key, event)
-      },
-      onClick: (event: MouseEvent) => {
-        onCellClick(key, event)
-      },
-      ...(controls && {
-        onKeydownCapture: onCellKeydownCapture,
-        onFocusin: (event: FocusEvent) => {
-          onCellFocusin(key, event)
-        },
-        onFocusout: onCellFocusout,
-      }),
+      ...getFocusProps(key),
     }
   }
 
@@ -1098,7 +1199,7 @@ export function useDataGridController<TData>(
 
   function focusCell(cell: DataGridCellKey): boolean {
     const key = { rowId: cell.rowId, columnId: cell.columnId }
-    if (!model.setActiveCell(key)) return false
+    if (!model.hasCell(key) || !setActive(key)) return false
     leavingEditor.value = null
     enteredCell.value = null
     const element = getCellElement(key)
@@ -1126,6 +1227,8 @@ export function useDataGridController<TData>(
     getEditorProps,
     focusCell,
     getControlTabindex,
+    getHeaderCellProps,
+    getHeaderControlTabindex,
     settleControl,
     hasDataCell,
     rowHeaderColumn,
@@ -1160,6 +1263,8 @@ export function useGhostDataGrid<TData>(
     getEditorProps,
     focusCell,
     getControlTabindex,
+    getHeaderCellProps,
+    getHeaderControlTabindex,
   } = useDataGridController(options)
   return {
     rows,
@@ -1174,5 +1279,7 @@ export function useGhostDataGrid<TData>(
     getEditorProps,
     focusCell,
     getControlTabindex,
+    getHeaderCellProps,
+    getHeaderControlTabindex,
   }
 }

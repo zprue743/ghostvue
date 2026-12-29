@@ -1062,7 +1062,7 @@ Related: [./components/data-grid.md#cell-controls](./components/data-grid.md#cel
 
 **Warning:** GhostDataGrid control without controlTabindex
 
-GhostDataGrid column "{column}" renders a control that Tab reaches while its cell is not entered, so every row adds a Tab stop. Bind context.controlTabindex as tabindex on every control in the cell.
+GhostDataGrid column "{column}" renders a control that Tab reaches while its cell or header is not entered, so the grid is more than one Tab stop. Bind context.controlTabindex as tabindex on every control in it.
 
 Related: [./components/data-grid.md#cell-controls](./components/data-grid.md#cell-controls)
 

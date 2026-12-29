@@ -78,9 +78,9 @@ unresolvedQuestions: []
 
 > **Amendment** ([approved
 > 2026-12-27](https://github.com/zprue743/ghostvue/pull/1322) by @zprue743,
-> for 0.10.0, not implemented yet): cell ranges with copy and
-> paste, controls in headers, column widths and pins, and grids with thousands of
-> rows, all opt-in. See the [Spreadsheet work amendment](#grid-spreadsheet-amendment).
+> for 0.10.0): controls in headers, which are implemented, and cell ranges with copy and
+> paste, column widths and pins, and grids with thousands of
+> rows, which are not yet. All are opt-in. See the [Spreadsheet work amendment](#grid-spreadsheet-amendment).
 
 ## Purpose and user problems
 
@@ -136,9 +136,9 @@ It defines:
   [opt-in](#grid-type-to-edit).
 - Header cells as focus targets and controls inside column headers. In
   `0.3.0`, column headers are plain labels outside the navigation sequence. A
-  sorting control sits outside the grid in normal page `Tab` order. In-grid
-  header actions need a later design that preserves the grid's single `Tab`
-  stop ([G5](#grid-keyboard-decisions)).
+  sorting control sits outside the grid in normal page `Tab` order
+  ([G5](#grid-keyboard-decisions)). They came later as an opt-in per column:
+  [Header controls](#grid-header-controls).
 - Links, buttons, and other widgets embedded in cells. `0.3.0` supports display
   content and the specified single-line editor only
   ([G4](#grid-keyboard-decisions)). They came later as an opt-in per column:
@@ -685,9 +685,9 @@ ignored.
   editor. A `controls` column holds links, buttons and other widgets instead
   ([Controls inside cells](#grid-cell-controls)).
 - **Column headers.** Plain column headers provide the cell's column label
-  and are never focused by grid navigation. They contain no controls in
-  `0.3.0`. A sorting control for the grid sits outside the grid in normal page
-  `Tab` order.
+  and are never focused by grid navigation. They contain no controls, unless a
+  column opts in with a [`headerCell`](#grid-header-controls). Then all headers take
+  part in the arrow keys.
 - **Empty grid.** With no data cell available, the grid element itself is
   named and focusable, exposes an accessible empty state, and is the page `Tab`
   stop. `Tab` and `Shift+Tab` leave it like any other single stop.
@@ -1285,7 +1285,8 @@ this list records where.
    in with [`controls`](#grid-cell-controls).
 5. **G5: Header controls.** Plain column headers; any sorting control sits
    outside the grid in page `Tab` order ([Non-goals](#non-goals),
-   [Semantics](#grid-keyboard-semantics)).
+   [Semantics](#grid-keyboard-semantics)). A column can now opt in to controls in its
+   header with [`headerCell`](#grid-header-controls).
 6. **G6: Row headers.** A `rowheader` body cell takes part in roving focus
    ([Semantics](#grid-keyboard-semantics)).
 7. **G7: Combined removal.** Row first, then column, against the pre-update
@@ -2538,18 +2539,18 @@ were not tried.
 
 The approval of this amendment does not cover these. Each needs its own decision.
 
-| Idea                                  | Why it waits                                                                                                                                                                                         |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cell ranges, copy, paste and fill     | A range needs its own selection state, `Shift` keys, drag, announcements and a request that carries many cells. It is the most useful next step and the largest one, so it should be designed alone. |
-| Undo and redo                         | Covered: the app owns the data, so it owns the history. It handles `Ctrl+Z` with a `keydown` listener on the grid, restores `previousValue` and calls `focusCell`. A guide section shows it.         |
-| Multi-line and other built-in editors | A `controls` cell can open a popover with a textarea. A second built-in editor would add its size to every grid.                                                                                     |
-| Hiding and reordering columns         | Covered: the grid shows `columns` in the order given. The [column layout helper](/specs/data-table#column-layout-helper) also accepts grid columns.                                                  |
-| Resizing columns                      | On hold with the [data table](/specs/data-table#table-additions-on-hold), so that both get one design. Widths are [CSS by column id](#grid-column-hooks-width) today.                                |
-| Pinned columns and a sticky header    | Covered: `position: sticky` on `[data-column-id]` and on the header, with `scroll-padding` on the scroll container so that the focused cell is never underneath. A guide section shows it.           |
-| Sorting and filtering in headers      | Headers would become focus targets, which changes the first `Tab` stop and `Ctrl+Home` for every grid. A control outside the grid sorts `data` today.                                                |
-| Rows that are not mounted             | Still [deferred](#grid-keyboard-deferred-virtualized-rows). The grid should follow one shared set of rules for long lists, and none is approved yet.                                                 |
-| Rendering only the visible columns    | On hold with the data table. Hiding columns lowers the number of cells first.                                                                                                                        |
-| Formulas                              | Covered: `accessorFn` computes a value from the row. A formula language is a product of its own.                                                                                                     |
+| Idea                                  | Why it waits                                                                                                                                                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cell ranges, copy, paste and fill     | A range needs its own selection state, `Shift` keys, drag, announcements and a request that carries many cells. It is the most useful next step and the largest one, so it should be designed alone.                           |
+| Undo and redo                         | Covered: the app owns the data, so it owns the history. It handles `Ctrl+Z` with a `keydown` listener on the grid, restores `previousValue` and calls `focusCell`. A guide section shows it.                                   |
+| Multi-line and other built-in editors | A `controls` cell can open a popover with a textarea. A second built-in editor would add its size to every grid.                                                                                                               |
+| Hiding and reordering columns         | Covered: the grid shows `columns` in the order given. The [column layout helper](/specs/data-table#column-layout-helper) also accepts grid columns.                                                                            |
+| Resizing columns                      | On hold with the [data table](/specs/data-table#table-additions-on-hold), so that both get one design. Widths are [CSS by column id](#grid-column-hooks-width) today.                                                          |
+| Pinned columns and a sticky header    | Covered: `position: sticky` on `[data-column-id]` and on the header, with `scroll-padding` on the scroll container so that the focused cell is never underneath. A guide section shows it.                                     |
+| Sorting and filtering in headers      | Since built: [Header controls](#grid-header-controls). It waited because headers would become focus targets, which changes the first `Tab` stop and `Ctrl+Home` for every grid. A control outside the grid sorts `data` today. |
+| Rows that are not mounted             | Still [deferred](#grid-keyboard-deferred-virtualized-rows). The grid should follow one shared set of rules for long lists, and none is approved yet.                                                                           |
+| Rendering only the visible columns    | On hold with the data table. Hiding columns lowers the number of cells first.                                                                                                                                                  |
+| Formulas                              | Covered: `accessorFn` computes a value from the row. A formula language is a product of its own.                                                                                                                               |
 
 ### Documentation plan {#grid-cell-entry-documentation}
 
@@ -2595,8 +2596,9 @@ Resolved 2026-12-25: accepted as written.
 > [!IMPORTANT]
 > **Approved 2026-12-27** by @zprue743 in
 > [PR #1322](https://github.com/zprue743/ghostvue/pull/1322), for 0.10.0.
-> **Not implemented yet.** Each part ships as its own change. Until then, the text
-> above describes the component. It answers the
+> Each part ships as its own change. [Header controls](#grid-header-controls) are implemented in
+> [PR #1360](https://github.com/zprue743/ghostvue/pull/1360). The other parts are **not
+> implemented yet**, and until then the text above describes the component. It answers the
 > [ideas left on hold](#grid-cell-entry-on-hold) by the last amendment.
 
 ### What was considered {#grid-spreadsheet-considered}
@@ -2624,6 +2626,9 @@ of their own, so that a small grid does not carry them.
 | `GhostDataGrid`                   | 7.10 kB      | At most 1.6 kB more: header controls, widths, pins and the hooks for the two below |
 | `useGhostDataGridRanges` (new)    | None         | About 2 kB                                                                         |
 | `useGhostDataGridRowWindow` (new) | None         | About 2.5 kB, most of it the window code that the data table's viewport also uses  |
+
+**Measured** for the header controls: `GhostDataGrid` grows from 7.03 to 7.35 kB, and its
+limit from 7.10 to 7.40 kB. That leaves 1.3 kB of the 1.6 kB for widths, pins and the hooks.
 
 ### Cell ranges, copy and paste {#grid-ranges}
 
@@ -2832,6 +2837,13 @@ As soon as one column has a `headerCell`, the header row takes part in the arrow
 | Sorting keeps focus on the button.                             | Focus follows a row.                           | Browser                                             |
 | Without `headerCell`, `ArrowUp` in the first row does nothing. | A plain heading takes focus after the upgrade. | Existing tests                                      |
 | The heading, its sort and its control are spoken.              | "Estimate Sort Filter Estimate" in every cell. | Manual: NVDA with Firefox and VoiceOver with Safari |
+
+**Found in the build:** a sticky header lies inside a `scroll-padding-block-start` that the
+app sets for it. In Chromium and WebKit, moving along the headers then scrolls the rows. The guide's
+CSS now puts a `scroll-margin` on the cells instead.
+
+**Not checked by hand yet:** how NVDA with Firefox and VoiceOver with Safari speak the heading, its
+sort and its control.
 
 **Not included:** built-in sorting. The app already owns the order, and a sorted grid that is
 being edited needs its decision on when a changed row moves.

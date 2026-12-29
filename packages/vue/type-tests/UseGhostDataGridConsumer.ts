@@ -4,6 +4,7 @@ import {
   type DataGridCellKey,
   type DataGridColumnAlign,
   type DataGridColumnDef,
+  type DataGridHeaderCellContext,
   type DataTableRowId,
   type UseGhostDataGridReturn,
 } from '../src'
@@ -89,6 +90,30 @@ const withControls: DataGridColumnDef<Task>[] = [
 ]
 markUsed(withControls)
 
+// A `headerCell` renders the app's own controls in the header.
+const withHeaderControls: DataGridColumnDef<Task>[] = [
+  {
+    id: 'estimate',
+    header: 'Estimate',
+    sort: 'asc',
+    headerCell: (context) => {
+      const typed: DataGridHeaderCellContext<Task> = context
+      const tabindex: 0 | -1 = typed.controlTabindex
+      const label: string = typed.label
+      const column: DataGridColumnDef<Task> = typed.column
+      // @ts-expect-error a header has no row
+      markUsed(typed.row)
+      markUsed(tabindex, label, column)
+      return null
+    },
+  },
+  { id: 'task', header: 'Task', sort: numeric ? 'desc' : undefined },
+  { id: 'done', header: 'Done', sort: 'none' },
+  // @ts-expect-error sort is asc, desc or none, not the ARIA value
+  { id: 'aria', header: 'Aria', sort: 'ascending' },
+]
+markUsed(withHeaderControls)
+
 // @ts-expect-error cellErrors entries require a message
 const missingMessage: DataGridCellError = {
   rowId: 'build',
@@ -147,7 +172,9 @@ const grid: UseGhostDataGridReturn<Task> = useGhostDataGrid<Task>({
 const key: DataGridCellKey = { rowId: 'build', columnId: 'estimate' }
 const moved: boolean = grid.focusCell(key)
 const controlTabindex: 0 | -1 = grid.getControlTabindex(key)
-markUsed(moved, controlTabindex)
+const headerProps: Record<string, unknown> = grid.getHeaderCellProps('estimate')
+const headerTabindex: 0 | -1 = grid.getHeaderControlTabindex('estimate')
+markUsed(moved, controlTabindex, headerProps, headerTabindex)
 
 // @ts-expect-error focusCell needs a column ID
 grid.focusCell({ rowId: 'build' })
