@@ -178,6 +178,91 @@ To show "3 days" but edit the raw number, render the display text with `cell`
 and keep `toDraftText: (value) => String(value)` for the editor. Set
 `editorInputMode: 'numeric'` for a number keypad on touch devices.
 
+## Copy and paste ranges {#ranges}
+
+<GhostExample id="data-grid/ranges" />
+
+`useGhostDataGridRanges` lets people select a rectangle of cells, and copy, cut and paste
+it, also to and from a spreadsheet. Pass its result to one grid:
+
+```ts
+const problem = ref('')
+const ranges = useGhostDataGridRanges({
+  // Every cell that a paste or a cut changes, in the shape of `editRequest`.
+  onEditRequest: ({ edits }) => {
+    problem.value = ''
+    save(edits)
+  },
+  onReject: (message) => {
+    problem.value = message
+  },
+})
+```
+
+```vue-html
+<GhostDataGrid
+  :ranges="ranges"
+  :data="tasks"
+  :columns="columns"
+  :get-row-id="(task) => task.id"
+  aria-label="Planned hours"
+  @edit-request="(request) => save([request])"
+/>
+<p>{{ problem }}</p>
+```
+
+People hold `Shift` with a [key that moves](#keyboard-ranges) or with a click, or drag with a
+mouse or pen. `Ctrl+C`, `Ctrl+X` and `Ctrl+V`, or `Cmd` on macOS, then work on the selected
+cells. Without a range they work on the active cell. A grid without `ranges` does none of this and
+does not load the code.
+
+- **Save a paste as a whole.** One paste is one request. Check all its values, and then save them
+  together or change nothing and set [`cellErrors`](#accept-reject), as the example does with a
+  number over 40. That way nobody has to find out which half was saved.
+- **Where a paste goes.** It starts at the first selected cell. One value fills all selected cells.
+  Several values are pasted once, however many cells are selected. The grid never adds rows.
+- **Say why nothing was pasted.** If one of the cells can't be edited, or lies past the last
+  row or column, the grid changes nothing and calls `onReject` with a sentence for people.
+  Screen reader users hear it from the grid. Everybody else sees nothing unless you show it. Use plain text
+  for that, without `role="alert"`, `role="status"` or a toast (GhostVue's toasts always speak), or it is read
+  out twice. Clear the text when you save the next edit, or it still says "Not pasted" after a paste that worked.
+  A cut like that still copies.
+- **What is copied** is the text that each editor would open with (`toDraftText`), so copying
+  and pasting back changes nothing. A cell that shows "3 days" copies as `3`. Read-only cells
+  are copied too.
+- **Formulas.** Copied text that starts with `=`, `+`, `-` or `@` can run as a formula in a
+  spreadsheet. The grid does not change it, because it would not paste back the same. If people you
+  don't trust can write your data, check it when you store it.
+- **When the rows change.** A sort, a filter or a new row between the selected ones clears the range, so a
+  paste never reaches a cell that nobody selected. New values in the same cells keep it.
+- **Buttons for touch.** On a touch screen, dragging scrolls the grid. For touch, and for people who can't
+  drag or hold `Shift`, offer buttons. A range stays while focus is on them:
+
+  ```ts
+  async function copy() {
+    await navigator.clipboard.writeText(ranges.getText())
+  }
+
+  async function paste() {
+    ranges.pasteText(await navigator.clipboard.readText())
+  }
+
+  function selectAllHours() {
+    ranges.selectRange(lastCell, firstCell)
+  }
+  ```
+
+  The browser may refuse both clipboard calls, so catch that and tell people to use the keys. Keep these buttons
+  outside the grid: a press on a control in a cell or header makes that active, which clears the range. So does a menu that
+  gives focus back to its button there.
+
+- **In a context menu.** A press with the secondary button inside the range keeps it, so your own menu can offer
+  the same actions. A menu that focuses a cell itself when it closes should use the active cell of then, because a paste can
+  have changed it. On a header, there is nothing to copy, cut or paste.
+
+The [members](#ranges-api) of the result are listed below. [Undo an edit](#undo) shows how to
+take back a paste in one step.
+
 ## Put controls in cells {#cell-controls}
 
 <GhostExample id="data-grid/cell-controls" />
@@ -519,8 +604,8 @@ editor, arrow keys move the caret and never the active cell.
 
 Every movement scrolls its target into view. Other keys are left to the
 browser and never move the active cell or open an editor: `Space`, letters and
-delete keys without `edit-on-type`, `Escape`, `Shift` with an arrow, and `Cmd`
-chords.
+delete keys without `edit-on-type`, `Escape`, `Shift` with an arrow without
+[`ranges`](#keyboard-ranges), and `Cmd` chords.
 
 With [`edit-on-type`](#edit-on-type), these keys also work on an editable cell:
 
@@ -541,6 +626,21 @@ With [`edit-on-type`](#edit-on-type), these keys also work on an editable cell:
 While an IME composition is active, `Enter` and `Escape` belong to the IME:
 confirming a composition never submits, and cancelling one never discards the
 draft.
+
+### With ranges {#keyboard-ranges}
+
+With [`ranges`](#ranges), these keys also work in navigation mode:
+
+| Key                                                                                     | Action                                                                                                 |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Shift` with an arrow, `Home`, `End`, `Page Up`, `Page Down`, `Ctrl+Home` or `Ctrl+End` | Move as the key does without `Shift`, and select from where the range started. Never goes to a header. |
+| The same keys without `Shift`                                                           | Move, and clear the range.                                                                             |
+| `Ctrl+C` / `Cmd+C`                                                                      | Copy the selected cells. Text that is selected on the page goes first.                                 |
+| `Ctrl+X` / `Cmd+X`                                                                      | Copy the selected cells, and propose an empty text for each.                                           |
+| `Ctrl+V` / `Cmd+V`                                                                      | Propose the copied values, from the first selected cell on.                                            |
+| `Escape`                                                                                | Clear the range. A dialog around the grid stays open until the next `Escape`.                          |
+
+In an open editor and in a control, all of these keys belong to that field.
 
 ### In a cell with controls {#keyboard-controls}
 
@@ -570,7 +670,8 @@ Once a column has a [`headerCell`](#header-controls), these keys reach the heade
 | `Escape`                   | From a control, return to its header. An open popup closes first.                                         |
 | `Tab` / `Shift+Tab`        | From a header, leave the grid. From a control, go to the next or previous one in the header, or leave it. |
 
-`Page Up` stays in the rows and never goes to a header.
+`Page Up` stays in the rows and never goes to a header. With [`ranges`](#ranges), these keys do
+the same with `Shift` on a header, and select nothing.
 
 ## Pointer and touch {#pointer}
 
@@ -583,6 +684,10 @@ never raises the on-screen keyboard by surprise.
 A press on a control in a cell works at once, and its cell becomes the active
 cell. The same is true for a control in a header.
 
+With [`ranges`](#ranges), a click with `Shift` selects the cells from where the range started. Dragging with a mouse
+or pen selects from the pressed cell, or with `Shift` from where the range started. Neither opens an editor. Dragging past an edge scrolls. To select part of
+a cell's text, people open its editor, as in a grid without `ranges`.
+
 ## Jump to a cell {#focus-cell}
 
 Call `focusCell` on the template ref from a control such as a "Go to first
@@ -594,38 +699,71 @@ open draft without emitting, and never opens the editor. See the
 
 Your app owns the data, so it owns the history too. Keep each accepted request,
 restore its `previousValue` on `Ctrl+Z` or `Cmd+Z`, and show where the change
-happened with `focusCell`. A `keydown` listener on the grid is enough:
+happened with `focusCell`. `Ctrl+Y` or `Ctrl+Shift+Z` repeats it. With [`ranges`](#ranges), keep
+all edits of one paste together, so that one `Ctrl+Z` takes back the whole paste. A `keydown`
+listener on the grid is enough:
 
 ```ts
-const history: DataGridEditRequest[] = []
+type Edits = readonly DataGridEditRequest[]
+const undoSteps: Edits[] = []
+const redoSteps: Edits[] = []
 
-function onEditRequest(request: DataGridEditRequest) {
-  const days = Number(request.draftText)
+/** An empty text is no number. `Number('')` would store 0 after a cut. */
+const parse = (text: string) => (text.trim() === '' ? null : Number(text))
+
+/** One edit, or all edits of one paste or cut. */
+function save(edits: Edits) {
   // Reject what does not parse here, before it enters the history.
-  history.push(request)
-  setValue(request.rowId, request.columnId, days)
+  undoSteps.push(edits)
+  redoSteps.length = 0
+  setValues(edits, (edit) => parse(edit.draftText))
+}
+
+function undo() {
+  const edits = undoSteps.pop()
+  if (!edits) return
+  redoSteps.push(edits)
+  setValues(edits, (edit) => edit.previousValue)
+  show(edits)
+}
+
+function redo() {
+  const edits = redoSteps.pop()
+  if (!edits) return
+  undoSteps.push(edits)
+  setValues(edits, (edit) => parse(edit.draftText))
+  show(edits)
+}
+
+function show([first]: Edits) {
+  if (first) grid.value?.focusCell(first)
 }
 
 function onKeydown(event: KeyboardEvent) {
-  const isUndo = event.key === 'z' && (event.ctrlKey || event.metaKey)
-  if (!isUndo || event.shiftKey) return
+  if (!event.ctrlKey && !event.metaKey) return
+  const key = event.key.toLowerCase()
+  if (key !== 'z' && key !== 'y') return
   // The editor and other text fields keep their own undo.
   const target = event.target
   if (target instanceof Element && target.matches('input, textarea')) return
-  const last = history.pop()
-  if (!last) return
   event.preventDefault()
-  setValue(last.rowId, last.columnId, last.previousValue)
-  grid.value?.focusCell(last)
+  if (key === 'y' || event.shiftKey) redo()
+  else undo()
 }
 ```
 
 ```vue-html
-<GhostDataGrid ref="grid" @edit-request="onEditRequest" @keydown="onKeydown" />
+<GhostDataGrid
+  ref="grid"
+  :ranges="ranges"
+  @edit-request="(request) => save([request])"
+  @keydown="onKeydown"
+/>
 ```
 
-Offer an Undo button outside the grid as well, for people who do not use a
-keyboard.
+Offer Undo and Redo buttons outside the grid as well, for people who do not use a
+keyboard. The [example with ranges](#ranges) has them, and selects the cells that changed again. If
+other people edit the same data, check that a cell still has the value that you are about to take back.
 
 ## Behavior when data changes {#updates}
 
@@ -713,6 +851,8 @@ you add the import. Outside a theme scope it does nothing. Every rule is in the
   row taller and leaves the columns in place (the border of an error in the
   first column takes 1 CSS pixel from them). Give a narrow column a
   [width](#column-width) if its errors wrap to too many lines.
+- **Selected.** The cells of a [range](#ranges) get the tint of a selected table row
+  and a thin frame each, so the range shows without color too.
 - **Read-only.** Read-only cells keep the same text color as editable cells;
   editable cells show a text cursor on hover.
 - **Empty.** The empty state is muted and centered.
@@ -723,8 +863,8 @@ you add the import. Outside a theme scope it does nothing. Every rule is in the
   `ghost-table-scroll-container` class styles that wrapper.
 - **Modes.** Colors come from semantic tokens, so light and dark modes and
   every palette apply; logical properties mirror under `dir="rtl"`. Under
-  forced colors the ring uses `Highlight` and the invalid border
-  `CanvasText`. Nothing animates.
+  forced colors the ring and the frames of selected cells use `Highlight`, and the
+  invalid border `CanvasText`. Nothing animates.
 
 ### Styling hooks {#styling-hooks}
 
@@ -744,6 +884,7 @@ you add the import. Outside a theme scope it does nothing. Every rule is in the
 | `data-invalid="true"`      | Cells with a `cellErrors` entry.                                     |
 | `data-column-id`           | Header and body cells: the column's `id`, exactly as given.          |
 | `data-align`               | Header and body cells of a column with `align`: `start` or `end`.    |
+| `aria-selected="true"`     | The cells of a range, in a grid with `ranges`.                       |
 
 ### Without `@ghostvue/themes` {#consumer-css}
 
@@ -760,6 +901,13 @@ on their own line without widening the column, and turn `data-align` into
 .estimate-editor :deep([data-part='cell']:focus-visible) {
   outline: 2px solid currentColor;
   outline-offset: -2px;
+}
+
+/* Only with `ranges`. Not color alone. */
+.estimate-editor :deep([aria-selected='true']:not(:focus-visible)) {
+  background: color-mix(in srgb, Highlight 20%, Canvas);
+  outline: 1px solid Highlight;
+  outline-offset: -1px;
 }
 
 .estimate-editor :deep([data-part='editor']) {
@@ -808,7 +956,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostDataGrid` | `data-part="editor"`          | The labeled text input rendered inside a cell while it is edited.                                                     |
 | `GhostDataGrid` | `data-part="cell-error"`      | Visible cellErrors message inside the cell, referenced by aria-describedby.                                           |
 | `GhostDataGrid` | `data-part="empty"`           | The cell holding the empty slot when there are no rows or columns.                                                    |
-| `GhostDataGrid` | `data-part="status"`          | Visually hidden polite status element after the grid that announces new cell errors.                                  |
+| `GhostDataGrid` | `data-part="status"`          | Visually hidden polite status element after the grid that announces new cell errors, and what happens to ranges.      |
 | `GhostDataGrid` | `data-active`: `true`         | On the remembered active cell (the Tab stop).                                                                         |
 | `GhostDataGrid` | `data-editing`: `true`        | On the cell whose editor is open.                                                                                     |
 | `GhostDataGrid` | `data-readonly`: `true`       | On read-only cells, together with aria-readonly="true", and on controls cells, which have no aria-readonly.           |
@@ -887,6 +1035,7 @@ re-render never overwrites typed text. Do not bind a `value` of your own.
 | `editOnType`    | `boolean`                                    | —        | Opens the editor of the active editable cell when the user types. A printable key replaces the text, and `Delete` or `Backspace` starts from empty text. Only `Enter` or `Tab` then proposes the edit. Skip `defaultPrevented` events in single-letter shortcuts of your own. |
 | `getRowId`      | `DataTableGetRowId<TData>`                   | Required | Stable row ID, as in DataTable. Focus and open drafts follow it across reorders. Row IDs must be unique.                                                                                                                                                                      |
 | `pinnedColumns` | `Readonly<Record<string, 'end' \| 'start'>>` | —        | The edge at which a column stays in view, by column id. It does not reorder columns, and it has the same effect on widths as `columnWidths`. While pinned columns would cover more than half of the element that scrolls, none is pinned.                                     |
+| `ranges`        | `UseGhostDataGridRangesReturn`               | —        | The result of `useGhostDataGridRanges`. People can then select a rectangle of cells with `Shift` or by dragging, and copy, cut and paste it. One result serves one grid.                                                                                                      |
 
 | Event         | Payload               | Description                                                                                                                                                                                               |
 | ------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -934,6 +1083,26 @@ re-render never overwrites typed text. Do not bind a `value` of your own.
 | `message`             | Full sentence shown in the cell, used as its description, and announced once.                     |
 | `draftText`, optional | Text the editor opens with while the entry is present, used exactly as given and never announced. |
 
+### Ranges {#ranges-api}
+
+`useGhostDataGridRanges(options)` takes these options:
+
+| Option          | Description                                                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onEditRequest` | Called once for a paste or a cut that changes a cell, with its `source` and its `edits`, row by row. Without it, people can only select and copy. |
+| `onReject`      | Called with a sentence when a paste or a cut changes nothing because it can't change every cell. Show it, but not in a live region.               |
+| `messages`      | Replaces the built-in English texts. `dataGridRanges` in the [config provider](./config-provider.md) does it for the whole app.                   |
+
+It returns:
+
+| Member                        | Description                                                                                                                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `range`                       | The selected range with its corners `anchor` and `active`, and its `rowIds` and `columnIds`. `null` while only the active cell is selected.                                                 |
+| `selectRange(anchor, active)` | Selects the cells between two corners. `active` becomes the active cell. Focus outside the grid stays where it is. Returns `false` when a corner is missing. Call it from outside the grid. |
+| `clearRange()`                | Leaves only the active cell selected.                                                                                                                                                       |
+| `getText()`                   | What copying would put on the clipboard. Empty while a header is active.                                                                                                                    |
+| `pasteText(text)`             | Does what pasting this text would do. Returns `false` when it is rejected, which calls `onReject`, or when there is no text or no active cell, which does not.                              |
+
 ### Template ref {#template-ref}
 
 | Member            | Description                                                                                       |
@@ -942,6 +1111,6 @@ re-render never overwrites typed text. Do not bind a `value` of your own.
 
 ## Not in this release
 
-Custom cell editors, cell ranges with copy and paste, treegrid
+Custom cell editors, treegrid
 rows, and virtualization are not supported. See the
 [specification](/specs/data-grid) for what is planned to be additive.

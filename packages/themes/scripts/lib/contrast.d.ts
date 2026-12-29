@@ -69,3 +69,6 @@ export function evaluateMenuDangerContrast(
 ): ContrastResult[]
 
 export function formatContrastReport(results: ContrastResult[]): string
+
+/** `color-mix(in oklab, first share, second)` as a hex color. */
+export function mixOklab(first: string, share: number, second: string): string

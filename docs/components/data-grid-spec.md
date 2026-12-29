@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #649: https://github.com/zprue743/ghostvue/pull/649. Design approval only; not merge approval of any implementation or release inclusion. On 2026-12-27 zprue743 approved the spreadsheet work amendment with GS1–GS6 as written, for 0.10.0; recorded in PR #1322: https://github.com/zprue743/ghostvue/pull/1322. Design approval only; not merge approval of any implementation. On 2026-12-27 zprue743 approved the direction of the total row amendment, and on 2026-12-29 let the 0.10.0 contracts go ahead without a separate approval of each text; GT1–GT5 were accepted under that after an independent review, recorded in PR #1374: https://github.com/zprue743/ghostvue/pull/1374. zprue743 did not review GT1–GT5 one by one. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #649: https://github.com/zprue743/ghostvue/pull/649. Design approval only; not merge approval of any implementation or release inclusion. On 2026-12-27 zprue743 approved the spreadsheet work amendment with GS1–GS6 as written, for 0.10.0; recorded in PR #1322: https://github.com/zprue743/ghostvue/pull/1322. Design approval only; not merge approval of any implementation. On 2026-12-27 zprue743 approved the direction of the total row amendment, and on 2026-12-29 let the 0.10.0 contracts go ahead without a separate approval of each text; GT1–GT5 were accepted under that after an independent review, recorded in PR #1374: https://github.com/zprue743/ghostvue/pull/1374. zprue743 did not review GT1–GT5 one by one. Design approval only; not merge approval of any implementation. The onReject amendment of the cell ranges was accepted under the same statement of 2026-12-29 after an independent review, recorded in PR #1384: https://github.com/zprue743/ghostvue/pull/1384. zprue743 did not review it on its own. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-data-grid.manifest.json
 sections:
@@ -78,8 +78,8 @@ unresolvedQuestions: []
 
 > **Amendment** ([approved
 > 2026-12-27](https://github.com/zprue743/ghostvue/pull/1322) by @zprue743,
-> for 0.10.0): controls in headers and column widths and pins, which are implemented, and cell ranges
-> with copy and paste and grids with thousands of rows, which are not yet. All are opt-in. See the [Spreadsheet work amendment](#grid-spreadsheet-amendment).
+> for 0.10.0): controls in headers, column widths and pins, and cell ranges with copy and paste, which are
+> implemented, and grids with thousands of rows, which are not yet. All are opt-in. See the [Spreadsheet work amendment](#grid-spreadsheet-amendment).
 
 > **Amendment** ([approved](https://github.com/zprue743/ghostvue/pull/1374) for 0.10.0, not implemented yet): a column can have a
 > `footerCell`, which adds a read-only total row that the arrow keys reach. See the
@@ -124,8 +124,9 @@ It defines:
   ([deferred](#grid-keyboard-deferred-treegrid)).
 - Rows that are not mounted
   ([deferred](#grid-keyboard-deferred-virtualized-rows)).
-- Range or multi-cell selection and `Shift`+arrow extension. Row or cell
-  selection owned by the grid, including `aria-selected`. Selection in the
+- Range or multi-cell selection and `Shift`+arrow extension. They came later as an
+  import that the app passes in: [Cell ranges](#grid-ranges). Selecting rows, and
+  selecting cells without that import, stay out. Selection in the
   estimate workflow is application state outside the grid.
 - Sorting, filtering, and pagination inside the grid. The application orders
   `data`; the grid renders it in array order. These stay with `GhostDataTable`
@@ -773,7 +774,8 @@ In navigation mode the grid leaves `Space`, printable characters, `Delete`,
 `preventDefault()` for them, so their browser defaults (for example `Space`
 scrolling the page) still apply, and an `Escape` in navigation mode still
 reaches an enclosing dialog. They never change the active cell, open an
-editor, or change the cell's value. Other keys not listed in the table are also
+editor, or change the cell's value. In a grid with [`ranges`](#grid-ranges), `Shift`+arrows select cells and
+`Escape` clears that selection first. Other keys not listed in the table are also
 left to the browser. With [`editOnType`](#grid-type-to-edit), printable
 characters, `Delete` and `Backspace` open the editor on an editable cell. While
 a [control in a cell](#grid-cell-controls) has focus, its keys belong to it.
@@ -1282,7 +1284,7 @@ this list records where.
    `Backspace`, and `Shift`+arrows stay unhandled in navigation mode; `Enter`
    and `F2` are the keyboard paths into editing
    ([Unhandled keys](#grid-keyboard-unhandled-keys)). An app can opt in to more
-   with [`editOnType`](#grid-type-to-edit).
+   with [`editOnType`](#grid-type-to-edit) and [`ranges`](#grid-ranges).
 4. **G4: In-cell controls.** Display content and the single-line editor only;
    embedded widgets are deferred ([Non-goals](#non-goals)). A column can now opt
    in with [`controls`](#grid-cell-controls).
@@ -2545,7 +2547,7 @@ The approval of this amendment does not cover these. Each needs its own decision
 
 | Idea                                  | Why it waits                                                                                                                                                                                                                   |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cell ranges, copy, paste and fill     | A range needs its own selection state, `Shift` keys, drag, announcements and a request that carries many cells. It is the most useful next step and the largest one, so it should be designed alone.                           |
+| Cell ranges, copy, paste and fill     | Since built: [Cell ranges](#grid-ranges). It waited because a range needs its own selection state, `Shift` keys, drag, announcements and a request that carries many cells. It was the largest step, so it was designed alone. |
 | Undo and redo                         | Covered: the app owns the data, so it owns the history. It handles `Ctrl+Z` with a `keydown` listener on the grid, restores `previousValue` and calls `focusCell`. A guide section shows it.                                   |
 | Multi-line and other built-in editors | A `controls` cell can open a popover with a textarea. A second built-in editor would add its size to every grid.                                                                                                               |
 | Hiding and reordering columns         | Covered: the grid shows `columns` in the order given. The [column layout helper](/specs/data-table#column-layout-helper) also accepts grid columns.                                                                            |
@@ -2601,9 +2603,10 @@ Resolved 2026-12-25: accepted as written.
 > **Approved 2026-12-27** by @zprue743 in
 > [PR #1322](https://github.com/zprue743/ghostvue/pull/1322), for 0.10.0.
 > Each part ships as its own change. [Header controls](#grid-header-controls) are implemented in
-> [PR #1360](https://github.com/zprue743/ghostvue/pull/1360), and [column widths and pins](#grid-widths-and-pins) in
-> [PR #1363](https://github.com/zprue743/ghostvue/pull/1363). The other parts are **not
-> implemented yet**, and until then the text above describes the component. It answers the
+> [PR #1360](https://github.com/zprue743/ghostvue/pull/1360), [column widths and pins](#grid-widths-and-pins) in
+> [PR #1363](https://github.com/zprue743/ghostvue/pull/1363), and [cell ranges](#grid-ranges) in
+> [PR #1384](https://github.com/zprue743/ghostvue/pull/1384). The [row window](#grid-row-window) is **not
+> implemented yet**, and until then a grid mounts all its rows. It answers the
 > [ideas left on hold](#grid-cell-entry-on-hold) by the last amendment.
 
 ### What was considered {#grid-spreadsheet-considered}
@@ -2629,7 +2632,7 @@ of their own, so that a small grid does not carry them.
 | Entry                             | Budget today | Estimate                                                                           |
 | --------------------------------- | ------------ | ---------------------------------------------------------------------------------- |
 | `GhostDataGrid`                   | 7.10 kB      | At most 1.6 kB more: header controls, widths, pins and the hooks for the two below |
-| `useGhostDataGridRanges` (new)    | None         | About 2 kB                                                                         |
+| `useGhostDataGridRanges` (new)    | None         | About 2 kB. Measured: 2.89 kB                                                      |
 | `useGhostDataGridRowWindow` (new) | None         | About 2.5 kB, most of it the window code that the data table's viewport also uses  |
 
 **Measured** for the header controls: `GhostDataGrid` grows from 7.03 to 7.35 kB, and its
@@ -2637,10 +2640,16 @@ limit from 7.10 to 7.40 kB. With widths and pins it is 8.29 kB, with a limit of 
 leaves about 0.35 kB of the 1.6 kB for the hooks that cell ranges and the row window need. The data table and
 its preset do not grow.
 
+**Measured** for cell ranges: their hooks take `GhostDataGrid` from 8.29 to 8.55 kB, with a limit of 8.60 kB. The
+composable adds 2.89 kB to a grid that uses it, about 0.9 kB more than estimated. Most of that is dragging past
+an edge in any container that scrolls, also beside a pinned column, pen input, clipboard events that do not arrive at the
+focused cell in Firefox, and the rules for headers. The lead of the 0.10.0 work accepted this and the new limits
+in [PR #1384](https://github.com/zprue743/ghostvue/pull/1384), under the go-ahead of @zprue743 of 2026-12-29.
+
 The [recipe](#grid-recipe-contract) grows from 654 to 892 bytes, with a limit of 900. That is more than the
 800 bytes that its contract expects. The bytes give pinned cells a solid background,
 borders that stay with the cell and a line at the edge where other cells go under them, and
-make room for the handle.
+make room for the handle. The look of selected cells takes it to 976 bytes, with a limit of 1,000.
 
 ### Cell ranges, copy and paste {#grid-ranges}
 
@@ -2653,8 +2662,9 @@ Today every value is typed on its own.
 #### Contract {#grid-ranges-contract}
 
 ```ts
-const ranges = useGhostDataGridRanges<Task>({
+const ranges = useGhostDataGridRanges({
   onEditRequest: ({ edits }) => saveAll(edits),
+  onReject: (message) => showBesideTheGrid(message),
 })
 ```
 
@@ -2669,6 +2679,8 @@ object serves one grid.
 interface UseGhostDataGridRangesOptions {
   /** A paste or a cut, once, with every cell whose text changes. */
   onEditRequest?: (request: DataGridRangeEditRequest) => void
+  /** Why a paste or a cut changed nothing, as a finished sentence. */
+  onReject?: (message: string) => void
   messages?: MaybeRefOrGetter<Partial<GhostDataGridRangesMessages> | undefined>
 }
 
@@ -2690,12 +2702,15 @@ interface DataGridRange {
 interface UseGhostDataGridRangesReturn {
   /** `null` while no more than the active cell is selected. */
   range: ComputedRef<DataGridRange | null>
-  /** Selects a rectangle without moving focus. `false` if a corner does not exist. */
+  /** Selects a rectangle. Focus outside the grid stays. `false` if a corner does not exist. */
   selectRange: (anchor: DataGridCellKey, active: DataGridCellKey) => boolean
   clearRange: () => void
   /** What copying would put on the clipboard. */
   getText: () => string
-  /** Does what pasting this text would do. `false` if it is rejected. */
+  /**
+   * Does what pasting this text would do. `false` if it is rejected, which calls
+   * `onReject`, or if there is no text or no active cell, which does not.
+   */
   pasteText: (text: string) => boolean
 }
 
@@ -2755,6 +2770,10 @@ clipboard, nothing is requested, so no value is lost.
 
 In an open editor and in a [control](#grid-cell-controls) all of these keys belong to that field.
 
+**Saying why.** The grid says why a paste or a cut changed nothing in its status element, which is
+visually hidden. `onReject` gets the same sentence, so that the app can show it. See the
+[amendment](#grid-ranges-on-reject).
+
 #### Accessibility {#grid-ranges-accessibility}
 
 The grid has `aria-multiselectable="true"`, and every body cell has `aria-selected`. It is
@@ -2764,22 +2783,54 @@ selected", and what was copied or rejected. The recipe marks the range with more
 
 #### Evidence {#grid-ranges-evidence}
 
-| Must hold                                                                                                     | Would break it                                     | Evidence                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Keys, `Shift` + click and dragging select the same rectangle, growing and shrinking, in both text directions. | A range that shrinks leaves cells marked.          | Browser, three engines                                                                                   |
-| Tabs, quotation marks, line breaks and empty cells survive copy and paste.                                    | One cell becomes two.                              | Unit test in both directions; browser with the real clipboard; manual: Excel, Google Sheets, LibreOffice |
-| Pasting over a protected cell changes nothing.                                                                | The cells before it are changed.                   | Unit test and browser                                                                                    |
-| Cutting without clipboard access keeps the values.                                                            | The cells are empty and nothing was copied.        | Unit test: the clipboard write fails                                                                     |
-| One paste is one request and one undo.                                                                        | Twelve requests.                                   | Browser: the example with undo                                                                           |
-| A sort clears the range and keeps the active cell.                                                            | The range covers other rows.                       | Browser                                                                                                  |
-| Copy, cut and paste reach a cell without selected text.                                                       | A browser sends no event there.                    | Browser, three engines, before anything else is built                                                    |
-| Selecting text in a cell works in a grid without `ranges`.                                                    | Dragging no longer selects text after the upgrade. | Existing tests                                                                                           |
-| The size of the range is spoken once.                                                                         | Every cell on the way is.                          | Manual: NVDA with Firefox and VoiceOver with Safari                                                      |
+| Must hold                                                                                                     | Would break it                               | Evidence                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Keys, `Shift` + click and dragging select the same rectangle, growing and shrinking, in both text directions. | A range that shrinks leaves cells marked.    | Browser, three engines                                                                                   |
+| Tabs, quotation marks, line breaks and empty cells survive copy and paste.                                    | One cell becomes two.                        | Unit test in both directions; browser with the real clipboard; manual: Excel, Google Sheets, LibreOffice |
+| Pasting over a protected cell changes nothing.                                                                | The cells before it are changed.             | Unit test and browser                                                                                    |
+| Cutting without clipboard access keeps the values.                                                            | The cells are empty and nothing was copied.  | Unit test: the clipboard write fails                                                                     |
+| One paste is one request and one undo.                                                                        | Twelve requests.                             | Browser: the example with undo                                                                           |
+| A sort clears the range and keeps the active cell.                                                            | The range covers other rows.                 | Browser                                                                                                  |
+| Copy, cut and paste reach a cell without selected text.                                                       | A browser sends no event there.              | Browser, three engines, before anything else is built                                                    |
+| A drag and `Shift` do what they did in a grid without `ranges`.                                               | `Shift+ArrowDown` selects after the upgrade. | Browser: the same presses without `ranges`                                                               |
+| A person who sees the page learns why a paste or a cut changed nothing, and nobody hears it twice.            | Nothing happens on the page.                 | Unit test: one call for each refusal, none after a paste; browser: the example                           |
+| The size of the range is spoken once.                                                                         | Every cell on the way is.                    | Manual: NVDA with Firefox and VoiceOver with Safari                                                      |
 
-**Already observed** in a throwaway page: in Chromium the three clipboard events arrive at a
-focused cell without selected text, and the clipboard can be read and written there without a
-question to the person. Firefox and Safari were not tried. If one of them does not send them, that browser
-is limited to the buttons, and the build says so before it goes on.
+**Clipboard events, tried before the build.** In Chromium, Firefox, Playwright's WebKit and Safari 27.2 on macOS 15,
+all three events arrive without selected text, and the clipboard can be read and written in them without a
+question to the person. Chromium, WebKit and Safari send them to the focused cell. Firefox sends them to
+where the text cursor last was, for example the element that was clicked before. So while
+focus is in the grid, it listens on the document and looks at which cell has focus. No browser is limited to the buttons.
+
+**Found in the build:**
+
+- `useGhostDataGridRanges` has no type parameter. The first version of the sample had one, but none of its types
+  depends on the row.
+- WebKit drops a line break at the very end when text is pasted into a text field. A copied range that ends
+  with an empty cell loses that cell on the way through a field, but not between grids.
+- A press on a cell, and selecting by key, clears text that was selected on the page earlier. Otherwise `Ctrl+C` would
+  copy that text, because it goes first.
+- An empty clipboard, or one that only holds a picture, pastes nothing. It does not clear the cells.
+- Dragging over a cell selected no text before `ranges` either, because the grid cancels that press. So there was
+  nothing to preserve, and a test shows that a grid without `ranges` still does the same as before.
+- While a drag is close to a pinned column, it scrolls back to the columns that lie under it. That holds for
+  `pinnedColumns` and for a column that the app's own CSS makes sticky.
+- Space between the cells (`border-spacing`, which browsers add to an unstyled table) is not an edge. A pointer that
+  rests beside it selects no further cell.
+- A drag with `Shift` goes on from the anchor, as a click with `Shift` does.
+- After a paste of several values, the first pasted cell is active and the last one is the anchor.
+- A press with the secondary button inside the range keeps it. Otherwise an app's context menu could only copy one cell.
+- `selectRange` is for controls outside the grid. A press on one inside makes its cell or header active, and that
+  clears the range. So does a menu that gives focus back to its button in a header. When focus is on a cell or header
+  while code selects a range, it goes to the range's active cell.
+- The server rendered nothing for a cell with an empty text, and Vue then reported a mismatch in the browser. That was so
+  before `ranges` too, and is fixed here.
+- While a header is active, the rules of the [total row amendment](#grid-total-row-ranges) apply: nothing is copied, cut or
+  pasted, and `Shift` selects nothing.
+
+**Not checked by hand yet:** copying to and from Excel, Google Sheets and LibreOffice, a real pen, and how NVDA with
+Firefox and VoiceOver with Safari speak a range. Listen for "not selected" at every step, too: each cell has
+`aria-selected="false"`.
 
 #### Not included {#grid-ranges-not-included}
 
@@ -2788,6 +2839,36 @@ is limited to the buttons, and the build says so before it goes on.
 - **A fill handle** and continued series, such as dates. Pasting one value fills a range.
 - **Protection against formulas in copied text.** The app decides, as in the
   [CSV export](/plans/csv-export), because changed text would not paste back the same. The guide says so.
+
+#### Amendment (approved): showing why nothing was pasted (2026-12-29) {#grid-ranges-on-reject}
+
+> [!NOTE]
+> **Approved for `0.10.0` on 2026-12-29** in
+> [PR #1384](https://github.com/zprue743/ghostvue/pull/1384), on behalf of @zprue743, who asked on that day for
+> 0.10.0 contracts to go ahead without a separate approval. An independent review came first. Design approval only.
+
+The approved contract says why a paste was refused only in the visually hidden status element. A person who looks at the
+page presses `Ctrl+V` and sees nothing happen.
+
+Decision: **`onReject?: (message: string) => void`**, an option of `useGhostDataGridRanges`.
+
+- It is called once for every paste or cut that changes nothing because the copied cells do not fit, or because a cell
+  cannot be edited, even if its text would stay the same. That includes `pasteText` from a button, and any paste or cut
+  in ranges without `onEditRequest`.
+- It gets the finished sentence, `pasteTooLarge` or `editProtected` in the app's language, at the moment the grid
+  announces it. The `onReject` of a file upload gets a list of rejections, each with its file, a `reason` and a
+  `message`, because one intake can fail in several ways. A paste has one reason, so the sentence is enough.
+- It is not called when a paste or a cut is accepted, also if nothing differs, when there is no text to paste, when the
+  browser refuses the clipboard, or when the app itself rejects values with `cellErrors`.
+- The app shows the text near the grid and removes it at the next edit. A paste of the same values makes no call, so the
+  text stays until then. It must not put it into a live region, or it is spoken twice. A GhostVue toast is one. The guide
+  says all of this, and its example does it.
+
+Not chosen:
+
+- **Showing the status element.** It also says "3 rows, 2 columns selected" after every selection, and the grid has no
+  place for text of its own.
+- **A reason code** beside the text. Nothing needs it so far, and it can be added as a second argument.
 
 ### Header controls {#grid-header-controls}
 
@@ -2999,6 +3080,7 @@ guide says so.
 
 - Additive. Each of the four parts is its own change with a minor Changeset. Widths need the header controls and the
   table's resizer first.
+- A grid without `ranges` or `rowWindow` keeps its markup, keys, pointer behavior and events.
 - New exports: the two composables with their option and result types, `DataGridRange`, `DataGridRangeEditRequest`,
   `GhostDataGridRangesMessages` and `DataGridHeaderCellContext`. `messages` gets the key `dataGridRanges` in
   `GhostConfigProvider`.
