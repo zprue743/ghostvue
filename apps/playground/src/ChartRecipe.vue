@@ -23,6 +23,9 @@ import {
  * of buttons and an open values table. The line chart adds an area and a
  * marked point.
  *
+ * `crossed` is a line chart whose series run through all three kinds of
+ * reference labels.
+ *
  * `combo` and `scatter` have no recipe. They are here for the image export
  * (tests/e2e/chart-export.spec.ts), with colors and a height of their own.
  *
@@ -71,6 +74,20 @@ const shared = {
   'opened-point': { seriesKey: 'mail', pointKey: 'wed' },
 }
 
+/* On a fixed scale of 0 to 12, just above the line at 8, just above the band
+ * that ends at 5, and at the top, through the foot of the marked point's label. */
+const crossing: LineChartSeries[] = [
+  { key: 'high', label: 'High', data: [8.6, 8.6, 8.6, 12, 12] },
+  { key: 'low', label: 'Low', data: [5.6, 5.6, 5.6, 5.6, 5.6] },
+].map(({ key, label, data }) => ({
+  key,
+  label,
+  values: points.map((point, i) => ({
+    pointKey: point.key,
+    value: data[i] ?? 0,
+  })),
+}))
+
 const bubbles: GhostScatterChartSeries[] = ['North', 'South'].map(
   (label, seriesIndex) => ({
     key: label.toLowerCase(),
@@ -95,6 +112,17 @@ const bubbles: GhostScatterChartSeries[] = ['North', 'South'].map(
     area
     x-label="Day"
     y-label="Requests"
+  />
+  <GhostLineChart
+    v-else-if="chart === 'crossed'"
+    class="my-chart"
+    label="Requests by day"
+    :points="points"
+    :series="crossing"
+    :y-domain="[0, 12]"
+    :reference-lines="[{ value: 8, label: 'Limit' }]"
+    :reference-bands="bands"
+    :reference-points="marks"
   />
   <GhostComboChart
     v-else-if="chart === 'combo'"

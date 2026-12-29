@@ -83,7 +83,10 @@
     "providers": [],
     "portal": "never"
   },
-  "warnings": [],
+  "warnings": [
+    "GHOST290",
+    "GHOST291"
+  ],
   "styling": {
     "parts": [
       {

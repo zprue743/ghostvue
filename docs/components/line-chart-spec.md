@@ -80,7 +80,7 @@ unresolvedQuestions: []
 > for a single series, for the line, bar, combo and scatter charts. See
 > [Values table, links and legend](#values-table-amendment).
 
-> **Amendment (approved 2026-12-28, not implemented yet):** the labels of reference lines, bands and marked points are
+> **Amendment (approved 2026-12-28, implemented):** the labels of reference lines, bands and marked points are
 > drawn over the series, with an outline. See [Readable reference labels](#reference-labels-amendment).
 
 ## Purpose and user problems
@@ -1782,10 +1782,11 @@ ${valueText}` joined with `, ` and a final `.` for more than one. The text
 
 ### Rendering {#line-chart-reference-lines-rendering}
 
-- **Order.** In the decorative `<svg>`, reference lines and their labels are
-  drawn after the axes, grid lines and `baseline`, and before the first
-  `series` group. So series lines, markers, the guide line and direct labels
-  are painted over them. A reference line at 0 is drawn over the baseline.
+- **Order.** In the decorative `<svg>`, reference lines are drawn after the
+  axes, grid lines and `baseline`, and before the first `series` group. So
+  series lines, markers, the guide line and direct labels are painted over them.
+  Their labels are drawn
+  [after the last `series` group](#reference-labels-amendment). A reference line at 0 is drawn over the baseline.
   The grid layer is above the whole drawing, so pointer events and cell
   positions do not change.
 - **Line.** One `<line data-part="reference-line">` per drawn entry, from
@@ -1817,8 +1818,9 @@ ${valueText}` joined with `, ` and a final `.` for more than one. The text
   cleanly, and a label can cross a neighboring line; the guide recommends few,
   well separated lines. Labels are drawn in every layout, including narrow,
   because the label is the line's main non-color cue. They are not truncated;
-  the guide recommends short labels. A series drawn through the label paints
-  over it; the label's text is also in the summary and the caption.
+  the guide recommends short labels. A series drawn through the label is painted under it, and an
+  [outline](#reference-labels-amendment) keeps the text readable; the text is
+  also in the summary and the caption.
 - **Attributes.** `reference-line` and `reference-label` carry
   `data-reference-index`. Both are added to the `data-part` list in
   [Rendering and customization](#rendering-and-customization), with
@@ -1875,7 +1877,8 @@ ${valueText}` joined with `, ` and a final `.` for more than one. The text
   the example's `text.muted` color would stay and can fall to about 2:1 or
   less against the forced background (`#334155` on a black `Canvas`). The
   example stylesheet therefore sets `reference-line` and `reference-label`
-  to `CanvasText` under `@media (forced-colors: active)`, and the guide
+  to `CanvasText` under `@media (forced-colors: active)`, and the
+  [outline](#reference-labels-amendment) of the label to `Canvas`. The guide
   tells applications that color these parts to do the same.
 - **Print.** The line and label are strokes and text, so they print without
   background graphics, and the same non-color cues hold in grayscale.
@@ -1988,8 +1991,8 @@ The implementation PR adds:
 - **Vue component tests** on the [fixture](#line-chart-fixture) with
   `referenceLines: [{ value: 8, label: 'Capacity' }]`:
   - one `reference-line` and one `reference-label` with
-    `data-reference-index="0"`, both before the first `series` group in the
-    drawing, with the dash and width above;
+    `data-reference-index="0"`, the line before the first `series` group in the
+    drawing and the label after the last, with the dash and width above;
   - the summary contains "Reference line: Capacity at 8." exactly once,
     at the end, after the activation hint when one is shown;
   - the open table's caption contains it exactly once, in
@@ -2212,8 +2215,8 @@ The order of these texts is lines, bands, marked points, hidden series.
   fill of `currentColor` at 8% with a 1-pixel line at each end. The end lines keep
   the band visible in forced colors and grayscale. Both ends join the automatic
   y domain. With a fixed domain the band is cut to the part inside it, without a
-  line at the cut, and it is not drawn when none of it is inside. Its label is
-  placed as the label of a reference line at the band's upper end.
+  line at the cut, and it is not drawn when none of it is inside. Its label is placed and drawn as the label of a reference line at the band's
+  upper end.
 - **Marked points** are lines from top to bottom at the point's x position, with
   `stroke-dasharray="2 4"`. The label starts at the top of the region, on the side
   toward the end, and changes side when it would leave the region. When the
@@ -2666,7 +2669,8 @@ line chart with one series has no legend, and that its plot moves up by that hei
 ## Readable reference labels (approved) {#reference-labels-amendment}
 
 > [!IMPORTANT]
-> **Approved for `0.10.0`, not implemented yet**, as written in [PR #1371](https://github.com/zprue743/ghostvue/pull/1371).
+> **Approved for `0.10.0`**, as written in
+> [PR #1371](https://github.com/zprue743/ghostvue/pull/1371). Implemented in [PR #1379](https://github.com/zprue743/ghostvue/pull/1379).
 > @zprue743 approved the direction for the label of a reference line on 2026-12-27: draw it after the series, with a casing
 > in the surface color, and leave the line behind the series. The wording and the labels of bands and marked points were added
 > after that. They were accepted after an independent review, under the instruction @zprue743 gave on 2026-12-28 to go
@@ -2676,8 +2680,7 @@ line chart with one series has no legend, and that its plot moves up by that hei
 
 A chart has a limit at 8, labelled "Capacity", and a series that starts at 9. The label stands at the start of the
 plot, just above its line, so the series and its markers are drawn through the word. The text is also in the summary
-and the table caption, but a person who looks at the plot sees a dashed line that they cannot name. Today's rule [says
-so](#line-chart-reference-lines-rendering): "A series drawn through the label paints over it."
+and the table caption, but a person who looks at the plot sees a dashed line that they cannot name. The rule before this amendment said so: "A series drawn through the label paints over it."
 
 ### Contract {#reference-labels-contract}
 
@@ -2766,7 +2769,7 @@ copies the two rules again. An app that uses the recipe does nothing when the ch
 the first rule for a chart on another surface. An app that reads the drawing by element order finds the labels after
 the series.
 
-With this amendment, the following also change: the order and the last sentence about labels under [Reference lines,
+With this amendment, the following also changed: the order and the last sentence about labels under [Reference lines,
 Rendering](#line-chart-reference-lines-rendering), the order in the [evidence for reference
 lines](#line-chart-reference-lines-evidence), the stylesheet rules under [Forced colors and
 print](#line-chart-reference-lines-cues), and the first bullet of [Bands and marked

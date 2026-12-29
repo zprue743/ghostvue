@@ -67,7 +67,6 @@ const { diff, rows } = useDiffRows(
   () => ({ before, after, hunks, afterLineCount }),
   () => contextLines,
 )
-const hasChanges = computed(() => diff.value.added + diff.value.removed > 0)
 const sides = computed(() => toDiffSides(rows.value, diff.value.hunks))
 
 const root = useTemplateRef<HTMLElement>('root')
@@ -289,7 +288,9 @@ defineExpose<GhostDiffExposed>({
       </span>
       <span data-part="summary"
         ><bdi>{{
-          hasChanges ? text.summary(diff.added, diff.removed) : text.noChanges
+          diff.added + diff.removed > 0
+            ? text.summary(diff.added, diff.removed)
+            : text.noChanges
         }}</bdi></span
       >
       <slot name="actions" />
@@ -298,7 +299,7 @@ defineExpose<GhostDiffExposed>({
       <bdi>{{ text.lineEndings(diff.lineEndingChanges) }}</bdi>
     </p>
     <div
-      v-if="hasChanges"
+      v-if="rows.length > 0"
       ref="viewport"
       data-part="viewport"
       dir="ltr"

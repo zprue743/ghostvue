@@ -47,6 +47,28 @@ checks. Secondary actions belong on a sibling surface or outside the link card.
 3. **Spotlight only:** `effects={['spotlight']}` or themed `interactive="spotlight"`
    adds decoration; it does not make the card focusable.
 
+## Figures {#figures}
+
+<GhostExample id="card/stats" />
+
+There is no separate stat component, because a figure needs only a card and some text.
+Say above the cards what the figures are about and which time they cover.
+Write the trend out, as in "Up 12% from October". An arrow or a color alone doesn't say
+compared with what, and not everyone can see it. A rise is not always good news, so say
+that in words too, as the badge on **Error rate** does.
+
+## Timeline {#timeline}
+
+<GhostExample id="card/timeline" />
+
+A history of events is an ordered list, oldest event first. Each event has:
+
+- a word for its kind, such as "Failed", so that the marker is not the only sign;
+- a `<time>` with a `datetime`, and a visible text that names the time zone.
+
+The markers and the line are in the example's own style block. To show the newest event
+first, reverse the array and add `reversed` to the `<ol>`.
+
 ## Ambient spotlight
 
 <GhostExample id="card/themed" />

@@ -21,6 +21,7 @@ import {
   type DefineThemeInput,
 } from '../../packages/themes/scripts/lib/define-theme.js'
 import {
+  chartScaleOrderFailures,
   evaluateContrast,
   extractGradientStopColors,
 } from '../../packages/themes/scripts/lib/contrast.js'
@@ -1151,4 +1152,144 @@ describe('defineTheme print', () => {
       await rm(directory, { recursive: true, force: true })
     }
   })
+})
+
+describe('defineTheme chartScaleHue', () => {
+  const input = { name: 'acme', primary: 200 }
+
+  // 30 hues in each test keep every test far below the time limit in CI.
+  it.each(Array.from({ length: 12 }, (_, index) => index * 30))(
+    'keeps the three heatmap rules from hue %i on',
+    (first) => {
+      for (let hue = first; hue < first + 30; hue += 1) {
+        const { tokens } = defineTheme({ ...input, chartScaleHue: hue })
+        const rows = evaluateContrast(tokens).filter(({ fg }) =>
+          fg.startsWith('chart.scale.'),
+        )
+        expect(rows, String(hue)).toHaveLength(18)
+        expect(
+          rows.filter(({ passesWcagAa }) => !passesWcagAa),
+          String(hue),
+        ).toEqual([])
+        expect(chartScaleOrderFailures(tokens), String(hue)).toEqual([])
+      }
+    },
+  )
+
+  it('changes the five shades and nothing else', () => {
+    const plain = defineTheme(input).tokens
+    const hued = defineTheme({ ...input, chartScaleHue: 75 }).tokens
+    expect(
+      hued
+        .filter(
+          ({ value }, index) =>
+            JSON.stringify(value) !== JSON.stringify(plain[index]?.value),
+        )
+        .map(({ name }) => name),
+    ).toEqual([0, 1, 2, 3, 4].map((level) => `chart.scale.${String(level)}`))
+    expect(
+      hued
+        .filter(({ name }) => /^chart\.scale\.\d$/.test(name))
+        .map(({ value }) => [value.light, value.dark]),
+    ).toMatchInlineSnapshot(`
+      [
+        [
+          "#f3e4d0",
+          "#362307",
+        ],
+        [
+          "#cfa976",
+          "#6a4600",
+        ],
+        [
+          "#b07700",
+          "#9a6700",
+        ],
+        [
+          "#7e5400",
+          "#c8913b",
+        ],
+        [
+          "#4f3200",
+          "#e9c89b",
+        ],
+      ]
+    `)
+  })
+
+  it('takes the hue of a color as it is written', () => {
+    const byNumber = defineTheme({ ...input, chartScaleHue: 75 })
+    for (const color of [
+      'oklch(0.7 0.1 75)',
+      // Outside sRGB: the nearest color inside has another hue.
+      'oklch(0.7 0.3 75)',
+      ' oklch(0.2 0.02 75) ',
+    ]) {
+      const byColor = defineTheme({ ...input, chartScaleHue: color })
+      expect(byColor.css, color).toBe(byNumber.css)
+      expect(byColor.paletteCss, color).toBe(byNumber.paletteCss)
+    }
+    expect(defineTheme({ ...input, chartScaleHue: 360 }).css).toBe(
+      defineTheme({ ...input, chartScaleHue: 0 }).css,
+    )
+  })
+
+  it('writes the shades into both outputs', () => {
+    const theme = defineTheme({ ...input, chartScaleHue: 75 })
+    const shade = theme.tokens.find(({ name }) => name === 'chart.scale.4')
+    const light = String(shade?.value.light)
+    expect(light).not.toBe(
+      defineTheme(input).tokens.find(({ name }) => name === 'chart.scale.4')
+        ?.value.light,
+    )
+    expect(theme.css).toContain(light)
+    expect(theme.paletteCss).toContain(light)
+    expect(() => {
+      checkPaletteSheet(theme.paletteCss)
+    }).not.toThrow()
+  })
+
+  it.each([
+    ['#777777', /chartScaleHue needs a color with a hue/],
+    ['oklch(0.7 0.019 75)', /nearly gray/],
+    ['none', /chartScaleHue/],
+    ['currentColor', /chartScaleHue/],
+    [-1, /chartScaleHue must be between 0 and 360/],
+    [361, /chartScaleHue must be between 0 and 360/],
+    [Number.NaN, /chartScaleHue/],
+    [null, /chartScaleHue must be a hue number or CSS color string/],
+    [['75'], /chartScaleHue must be a hue number or CSS color string/],
+  ])('rejects %j', (chartScaleHue, message) => {
+    const call = () => defineTheme({ ...input, chartScaleHue } as never)
+    expect(call).toThrow(DefineThemeError)
+    expect(call).toThrow(message)
+  })
+
+  it.each(['75', '#8a5a00'])(
+    'writes the same CSS from the CLI option %s',
+    async (value) => {
+      const directory = await mkdtemp(join(tmpdir(), 'ghost-scale-'))
+      try {
+        const out = join(directory, 'acme.css')
+        const run = spawnSync(
+          process.execPath,
+          [
+            resolve(process.cwd(), 'packages/themes/scripts/define-theme.mjs'),
+            ...['--name', 'acme', '--primary', '200'],
+            ...['--chart-scale-hue', value, '--out', out],
+          ],
+          { encoding: 'utf8' },
+        )
+        expect(run.status, run.stderr).toBe(0)
+        expect(await readFile(out, 'utf8')).toBe(
+          defineTheme({
+            ...input,
+            chartScaleHue: value === '75' ? 75 : value,
+          }).css,
+        )
+      } finally {
+        await rm(directory, { recursive: true, force: true })
+      }
+    },
+  )
 })
