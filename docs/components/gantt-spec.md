@@ -2181,7 +2181,7 @@ others for this component. None is recorded.
 > [drawing links](#gantt-additions-0-10-links)
 > ([PR #1358](https://github.com/zprue743/ghostvue/pull/1358)), and the
 > [row window](#gantt-additions-0-10-rows)
-> ([PR #PRNUM4](https://github.com/zprue743/ghostvue/pull/PRNUM4)). Where this section differs from the
+> ([PR #1373](https://github.com/zprue743/ghostvue/pull/1373)). Where this section differs from the
 > [non-goals](#non-goals), [D8 or D9](#gantt-decisions) or the
 > [0.9.0 answers](#gantt-additions-answers), this section applies.
 
