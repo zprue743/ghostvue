@@ -10,4 +10,5 @@ its draft when it is scrolled away, and the visible rows stay in place when rows
 `scrollToRow` shows a row without moving focus. The browser's own search and printing reach only the rows in
 the page, so leave the window out of a grid that people print.
 
-Nothing changes in a grid without `rowWindow`.
+A grid without `rowWindow` keeps its markup. In every grid, a click on a cell that is partly out of view now leaves the
+page where it is.

@@ -458,7 +458,8 @@ export function useDataGridController<TData>(
   function focusPlace(place: DataGridPlace, scroll: boolean) {
     const element = getCellElement(place)
     if (element) {
-      moveFocus(element, scroll)
+      // A pressed cell must stay under the pointer.
+      moveFocus(element, scroll, scroll)
       return
     }
     forceRestore = true
@@ -840,7 +841,7 @@ export function useDataGridController<TData>(
     }
     // E10: keep an enclosing dialog open.
     event.preventDefault()
-    activate(cell, false)
+    activate(cell, true)
   }
 
   function onCellFocusin(cell: DataGridPlace, event: FocusEvent) {

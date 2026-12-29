@@ -1,4 +1,4 @@
-import { mergeProps, onScopeDispose, toValue, watch } from 'vue'
+import { mergeProps, nextTick, onScopeDispose, toValue, watch } from 'vue'
 
 import {
   registerDataGridExtension,
@@ -90,25 +90,41 @@ export function useGhostDataGridRowWindow(
   let list: VirtualList<DataTableRowId> | undefined
 
   function connect(grid: DataGridRowWindowHost): DataGridMountedRows {
-    /**
-     * Focus that comes back to a cell, by `Tab` or from its editor, can come to
-     * a row under a sticky header, which browsers count as in view. A press or
-     * another window is no reason to scroll, and neither is an edit that moved
-     * the row away.
+    /*
+     * Focus that comes back to a cell, by `Tab`, from its editor or from a dialog,
+     * can come to a row under a sticky header, which browsers count as in view. A
+     * press or another window is no reason to scroll, and neither is an edit that
+     * moved the row away.
      */
-    function onKeyup({ key, target, currentTarget }: KeyboardEvent): void {
+    let isPressed = false
+    function onPress(): void {
+      isPressed = true
+      setTimeout(() => {
+        isPressed = false
+      })
+    }
+    function onFocusin({ currentTarget, relatedTarget }: FocusEvent): void {
+      if (
+        !isPressed &&
+        relatedTarget instanceof Node &&
+        !(
+          currentTarget instanceof Node && currentTarget.contains(relatedTarget)
+        )
+      )
+        void nextTick(showFocused)
+    }
+    function onKeyup({ key }: KeyboardEvent): void {
+      if (/^(Tab|Enter|Escape)$/.test(key)) void nextTick(showFocused)
+    }
+    /** Runs once the browser has scrolled to the cell and the grid has rendered. */
+    function showFocused(): void {
       const rowId = grid.activeCell.value?.rowId
       const row = grid.rowElements.get(rowId ?? '')
-      if (
-        rowId === undefined ||
-        !/^(Tab|Enter|Escape)$/.test(key) ||
-        !(currentTarget instanceof Element) ||
-        !(target instanceof Node) ||
-        !row?.contains(target)
-      )
+      const viewport = row?.closest('[data-part=viewport]')
+      if (rowId === undefined || !viewport || !row?.matches(':focus-within'))
         return
       const box = row.getBoundingClientRect()
-      const frame = currentTarget.getBoundingClientRect()
+      const frame = viewport.getBoundingClientRect()
       if (box.bottom > frame.top && box.top < frame.bottom)
         connected.reveal(rowId, revealCovered)
     }
@@ -145,6 +161,9 @@ export function useGhostDataGridRowWindow(
           // Firefox makes every element that scrolls a Tab stop.
           tabindex: -1,
           style: { overflow: 'auto' },
+          onMousedownCapture: onPress,
+          onClickCapture: onPress,
+          onFocusin,
           onKeyup,
         }),
       getSpaceProps: (index) => ({

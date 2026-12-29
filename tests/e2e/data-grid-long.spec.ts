@@ -608,6 +608,15 @@ test('focus that comes back shows a cell that the header covers @cross-browser',
   await settle(page)
   expect((await readFocus(page)).isVisible).toBe(true)
 
+  // A dialog gives focus back after a press on its button.
+  await cover()
+  await page.getByTestId('long-outside').click()
+  await cell(page, 'item-104').evaluate((element: HTMLElement) => {
+    element.focus()
+  })
+  await settle(page)
+  expect((await readFocus(page)).isVisible).toBe(true)
+
   // The window gets focus back while the reader is elsewhere.
   await scrollTo(page, 40_000)
   await cell(page, 'item-104').evaluate((element) => {
@@ -667,6 +676,22 @@ test('a press does not scroll away from the pointer @cross-browser', async ({
   await expect(cell(page, 'item-3')).toBeFocused()
   await settle(page)
   expect(await readTop()).toBe(700)
+
+  // A row that the lower edge cuts off, from outside and from another cell.
+  await scrollTo(page, 3000)
+  const [last, beforeLast] = (await readVisible(page)).reverse()
+  const cut = await cell(page, last?.key ?? '').boundingBox()
+  if (!beforeLast || !cut) throw new Error('The grid is not rendered')
+  await scrollTo(page, 3000 - (box.y + box.height - cut.y) + 12)
+  const top = await readTop()
+  for (const from of [page.getByTestId('long-outside'), null]) {
+    if (from) await from.focus()
+    else await focusInPlace(cell(page, beforeLast.key))
+    await page.mouse.click(cut.x + 10, box.y + box.height - 6)
+    await expect(cell(page, last?.key ?? '')).toBeFocused()
+    await settle(page)
+    expect(await readTop()).toBe(top)
+  }
 })
 
 test('the cell that takes over from a removed one in view is shown @cross-browser', async ({
@@ -690,7 +715,7 @@ test('the cell that takes over from a removed one in view is shown @cross-browse
   expect(isVisible).toBe(true)
 })
 
-test('rows that come while the grid is hidden keep the place @cross-browser', async ({
+test('rows that come while the grid is hidden or closed keep the place @cross-browser', async ({
   page,
   playgroundUrl,
 }) => {
@@ -716,11 +741,30 @@ test('rows that come while the grid is hidden keep the place @cross-browser', as
   await settle(page)
   await setDisplay('')
   await settle(page)
-  const after = await readVisible(page)
-  expect(after[0]?.key).toBe(before[0]?.key)
-  expect(
-    Math.abs((after[0]?.top ?? 0) - (before[0]?.top ?? 99)),
-  ).toBeLessThanOrEqual(1)
+  const expectSame = async () => {
+    const after = await readVisible(page)
+    expect(after[0]?.key).toBe(before[0]?.key)
+    expect(
+      Math.abs((after[0]?.top ?? 0) - (before[0]?.top ?? 99)),
+    ).toBeLessThanOrEqual(1)
+  }
+  await expectSame()
+
+  // The same in a pane that closes to no height.
+  const setHeight = (height: string) =>
+    scroller(page).evaluate((element, height) => {
+      element.style.blockSize = height
+    }, height)
+  await setHeight('0px')
+  await settle(page)
+  await page.evaluate(() => {
+    const { longList } = window
+    longList.setKeys(['newest', ...longList.keys()])
+  })
+  await settle(page)
+  await setHeight('')
+  await settle(page)
+  await expectSame()
 })
 
 test('an error in a row that is not mounted is spoken, and can be reached', async ({

@@ -407,9 +407,9 @@ export function useVirtualList<TKey extends VirtualListKey = string>(
    */
   function update(): void {
     const container = scroller
-    // While it is hidden, everything measures 0. The place counts again later.
-    // Its height is 0 without any item too.
-    if (!container?.clientWidth || !start.value) return
+    // Without a height it is hidden or closed, unless nothing is in it. The
+    // place counts again later.
+    if (!container || (!container.clientHeight && elements.size)) return
     // New items report their elements right after the render, one step later.
     if (
       rows.value.some(({ type, key }) => type === 'item' && !elements.has(key))
@@ -452,7 +452,7 @@ export function useVirtualList<TKey extends VirtualListKey = string>(
       const at = target.key === undefined ? -1 : indexOf(target.key)
       if (element) {
         // Measuring the rows around it can have moved it since the last step.
-        if (target.steps > 0) {
+        if (target.steps) {
           container.scrollTop += offset.value - readOffset(container)
         }
         if (target.show) {
@@ -483,9 +483,8 @@ export function useVirtualList<TKey extends VirtualListKey = string>(
     if (Math.abs(nextOffset - offset.value) > 0.05) {
       offset.value = nextOffset
       if (!target) return
-      target.steps += 1
       // The steps run before the next paint, so they must come to an end.
-      if (target.steps < MAX_REVEAL_STEPS) {
+      if (++target.steps < MAX_REVEAL_STEPS) {
         place = undefined
         return
       }
