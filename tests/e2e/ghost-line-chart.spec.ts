@@ -1155,6 +1155,7 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     expect(await styleOf(label)).toMatchObject({
       color: forcedText,
       fill: forcedText,
+      stroke: 'rgb(0, 0, 0)',
     })
   })
 

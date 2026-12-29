@@ -147,6 +147,20 @@ test.describe('chart image export @component:GhostLineChart @component:GhostBarC
     }
   }
 
+  test('keeps the outline of the reference labels', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openChart(page, playgroundUrl, 'chart=crossed&mode=dark')
+    const svg = await toSvg(root)
+    for (const label of ['Usual', 'Limit', 'Release']) {
+      const text = new RegExp(`<text[^>]*>${label}</text>`).exec(svg)?.[0]
+      expect(text).toContain(' stroke="rgb(13, 18, 25)"')
+      expect(text).toContain(' stroke-width="3px"')
+      expect(text).toContain(' paint-order="stroke"')
+    }
+  })
+
   test('leaves out the guide, the readout and the dimming, and changes nothing on the page', async ({
     page,
     playgroundUrl,

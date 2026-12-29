@@ -396,7 +396,7 @@
       },
       {
         "name": "reference-label",
-        "description": "The reference line's label, at the start side of the plot next to its line. Rendered in every layout. Carries data-reference-index."
+        "description": "The reference line's label, at the start side of the plot next to its line. Drawn over the series with an outline: set stroke to the surface behind the chart, Canvas by default. Rendered in every layout. Carries data-reference-index."
       },
       {
         "name": "reference-band",
@@ -404,7 +404,7 @@
       },
       {
         "name": "reference-band-label",
-        "description": "The band's label, placed as the label of a reference line at the band's upper end. Carries data-reference-index."
+        "description": "The band's label, placed and outlined as the label of a reference line at the band's upper end. Carries data-reference-index."
       },
       {
         "name": "reference-point",
@@ -412,7 +412,7 @@
       },
       {
         "name": "reference-point-label",
-        "description": "The marked point's label, at the top of the plot beside its line. Carries data-reference-index."
+        "description": "The marked point's label, at the top of the plot beside its line, outlined as the label of a reference line. Carries data-reference-index."
       },
       {
         "name": "area",

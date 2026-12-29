@@ -743,17 +743,6 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
                 stroke-width="1"
               />
             </g>
-            <text
-              data-part="reference-band-label"
-              :data-reference-index="band.index"
-              :x="drawing.referenceLabelX"
-              :y="band.labelY"
-              :text-anchor="drawing.labelAnchor"
-              dominant-baseline="middle"
-              fill="currentColor"
-            >
-              {{ band.label }}
-            </text>
           </template>
           <!-- Before every line, so no fill covers another series. -->
           <template v-for="entry in drawing.series" :key="entry.key">
@@ -783,17 +772,6 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
               stroke-width="1"
               stroke-dasharray="12 4"
             />
-            <text
-              data-part="reference-label"
-              :data-reference-index="reference.index"
-              :x="drawing.referenceLabelX"
-              :y="reference.labelY"
-              :text-anchor="drawing.labelAnchor"
-              dominant-baseline="middle"
-              fill="currentColor"
-            >
-              {{ reference.label }}
-            </text>
           </template>
           <template v-for="(mark, markIndex) in drawing.marks" :key="markIndex">
             <line
@@ -807,17 +785,6 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
               stroke-width="1"
               stroke-dasharray="2 4"
             />
-            <text
-              data-part="reference-point-label"
-              :data-reference-index="markIndex"
-              :x="mark.labelX"
-              :y="mark.labelY"
-              :text-anchor="mark.anchor"
-              dominant-baseline="middle"
-              fill="currentColor"
-            >
-              {{ mark.label }}
-            </text>
           </template>
           <g
             v-for="(entry, rowIndex) in drawing.series"
@@ -857,6 +824,55 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
               :data-clipped="point.clipped ? '' : undefined"
             />
           </g>
+          <!-- Over the series, with an outline that keeps the text readable there. -->
+          <text
+            v-for="band in drawing.bands"
+            :key="band.index"
+            data-part="reference-band-label"
+            :data-reference-index="band.index"
+            :x="drawing.referenceLabelX"
+            :y="band.labelY"
+            :text-anchor="drawing.labelAnchor"
+            dominant-baseline="middle"
+            fill="currentColor"
+            stroke="Canvas"
+            stroke-width="3"
+            paint-order="stroke"
+          >
+            {{ band.label }}
+          </text>
+          <text
+            v-for="reference in drawing.references"
+            :key="reference.index"
+            data-part="reference-label"
+            :data-reference-index="reference.index"
+            :x="drawing.referenceLabelX"
+            :y="reference.labelY"
+            :text-anchor="drawing.labelAnchor"
+            dominant-baseline="middle"
+            fill="currentColor"
+            stroke="Canvas"
+            stroke-width="3"
+            paint-order="stroke"
+          >
+            {{ reference.label }}
+          </text>
+          <text
+            v-for="(mark, markIndex) in drawing.marks"
+            :key="markIndex"
+            data-part="reference-point-label"
+            :data-reference-index="markIndex"
+            :x="mark.labelX"
+            :y="mark.labelY"
+            :text-anchor="mark.anchor"
+            dominant-baseline="middle"
+            fill="currentColor"
+            stroke="Canvas"
+            stroke-width="3"
+            paint-order="stroke"
+          >
+            {{ mark.label }}
+          </text>
           <line
             v-if="readout"
             data-part="guide"
