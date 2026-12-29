@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'ADR 0009 and PR #1210 cover Spotlight through 0.9.0. The maintainer approved the GhostInteractiveSurface variants implementation plan for 0.10.0 on 2026-12-27, including six built-ins, one showcase at a time and optional artwork slots.'
+  evidence: 'ADR 0009 and PR #1210 cover Spotlight through 0.9.0. The maintainer approved the GhostInteractiveSurface variants implementation plan for 0.10.0 on 2026-12-27, including six built-ins, one showcase at a time and optional artwork slots. The amendment for text over the glow was accepted on 2026-12-29 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #1392: https://github.com/zprue743/ghostvue/pull/1392. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-interactive-surface.manifest.json
   - packages/themes/manifests/ghost-interactive-surface.manifest.json
@@ -48,7 +48,7 @@ unresolvedQuestions: []
 **Status:** Approved for 0.10.0. The [0.9.0 review](#interactive-surface-0-9-0-review)
 remains the basis for keeping action targets stationary.
 
-> **Amendment (proposed for `0.10.0`, not approved yet):** subtle text on a
+> **Amendment (accepted 2026-12-29 for `0.10.0`, not implemented yet):** subtle text on a
 > Spotlight surface takes the muted color, so it stays readable over the glow. See
 > [Text over the glow](#text-over-glow-amendment).
 
@@ -256,7 +256,10 @@ without the glow sets `--ghost-interactive-spotlight-color: transparent`.
 ## Text over the glow {#text-over-glow-amendment}
 
 > [!IMPORTANT]
-> **Proposed for `0.10.0`. Not reviewed, approved or implemented yet.**
+> **Accepted for `0.10.0`, not implemented yet**, as written in
+> [PR #1392](https://github.com/zprue743/ghostvue/pull/1392), after an independent agent review whose findings were
+> applied. @zprue743 did not review this text; it was accepted under the instruction they gave on 2026-12-28 to go ahead
+> with `0.10.0` work without waiting for approvals. Design approval only.
 
 ### Problem {#text-over-glow-problem}
 
@@ -273,13 +276,17 @@ without the motion intensity, which an app can raise to 1:
 | vibrant                              | 3.93:1 | 4.38:1 |
 | `expressive` with black as `primary` | 3.02:1 | 4.29:1 |
 
+At their own motion intensity, calm (0.6) and mono (0.45) stay above 5:1 today. The rule covers them
+because an app can raise the intensity.
+
 Axe does not report this, because it skips text over a gradient.
 
 ### Contract {#text-over-glow-contract}
 
 **On a host with Spotlight, `--ghost-text-subtle` is the theme's `--ghost-text-muted`.** Default,
-muted and subtle text then keep at least 4.5:1 over the glow, on every elevation, in the shipped
-themes and in themes made with `defineTheme`.
+muted and subtle text then keep at least 4.5:1 over one Spotlight with the theme's own glow color and
+opacity, on every elevation, in the shipped themes and in `defineTheme` themes that do not override
+`text.muted`, a surface or an elevation.
 
 - **Where.** The host is any element with `spotlight` in `data-interactive`: `GhostInteractiveSurface`,
   `GhostCard`, `GhostButton`, and headless markup that uses the recipe. The value is inherited, so it also
@@ -288,9 +295,11 @@ themes and in themes made with `defineTheme`.
   pointer would flicker and look like a control. The surface therefore looks the same with reduced motion,
   on a touch screen, in server markup, and with a glow that a theme turned off.
 - **What wins over it.** A nested theme host starts again with its own colors, and so does a nested
-  `data-ghost-mode`. A `--ghost-text-subtle` that the app sets in its own CSS on the host or inside it is used
-  as written, and its contrast is the app's responsibility. A value set further out, or `text.subtle` in the
-  `overrides` of `defineTheme`, does not reach into the surface; `text.muted` does.
+  `data-ghost-mode`. A `--ghost-text-subtle` that the app sets on the host is used as written when its CSS is
+  unlayered or in a layer after `ghostvue-theme`; inside the host it is always used. Its contrast is the app's
+  responsibility. A value set further out, or `text.subtle` in the `overrides` of `defineTheme`, does not reach
+  into the surface; `text.muted` does. An alias declared outside the surface, such as
+  `--app-caption: var(--ghost-text-subtle)`, keeps the old color.
 - **A host with its own `data-ghost-mode`** follows the rule too, in that mode's muted color, whichever
   order the stylesheets load in.
 - **Forced colors** do not change: both tokens are `CanvasText` there.
@@ -301,12 +310,24 @@ No prop, attribute, token or opacity changes.
 
 - **Colored text.** `--ghost-text-primary` and the status text colors fall below 4.5:1 over the glow in most
   themes, down to about 2.4:1 in dark mode. They have no stronger shade to fall back to. The guide tells people
-  to use default or muted text on a Spotlight surface, and to put status in a `GhostBadge`, which has a fill of
-  its own.
-- **The other effects without Spotlight.** They do not change the token.
+  to use default or muted text on a Spotlight surface, and to put status in a soft (the default) or solid
+  `GhostBadge`. The outline and ghost variants have no fill.
+- **An app's own colors.** `defineTheme` does not check an overridden `text.muted`, surface or elevation against the glow.
+  A muted color that is quieter than the generated one can also make subtle text weaker than today. The same goes for
+  a glow color or a higher opacity that the app sets. The app checks the contrast.
+- **More than one layer of decoration.** Spotlight together with X-Ray or Deep Space, and a Spotlight surface without a
+  fill inside another one, can take muted text to about 4:1. Use default text there, or give the inner surface a fill.
+- **A nested mode or theme host without a fill.** Its text has its own subtle color again and is still over the outer
+  glow. Give it a background.
+- **Solid buttons.** Their label has its own color and its own [glow](../adr/0009-ambient-interactivity.md#solid-button-glow).
+  Muted and subtle text do not belong on that fill, with or without Spotlight.
+- **The other effects without Spotlight.** They do not change the token. Subtle text is not guaranteed over them, and over
+  Deep Space it falls to about 3.5:1 in light mode. Use default text there.
 
 ### Alternatives considered {#text-over-glow-alternatives}
 
+- **Only advice in the guide.** Built-in parts use the subtle color themselves, such as the outside days of a
+  calendar and the separators of a breadcrumb, and an app cannot choose another one there.
 - **A weaker glow.** Subtle text needs a peak of at most 0.175 in light mode to hold in every palette tried, and
   about 0.29 in dark mode. Today's peaks are 0.28 and 0.32. The glow would nearly vanish in light mode, also for
   surfaces without subtle text, and the other effects, which take their strength from the same
@@ -328,4 +349,5 @@ No prop, attribute, token or opacity changes.
 
 Patch for `@ghostvue/themes`. Subtle text on a Spotlight surface looks stronger, also at rest: clearly in light
 mode, hardly in dark mode. To keep the old color, an app sets `--ghost-text-subtle` on the surface and checks its
-contrast. `base.css` grows by about 40 bytes with gzip, within its limit.
+contrast. The unsorted mark of a themed data table inside such a surface no longer gets stronger on hover, because it starts
+with the muted color; the background and the focus ring of its button stay. `base.css` grows by about 20 bytes with gzip, within its limit.
