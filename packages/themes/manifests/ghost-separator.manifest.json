@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostSeparator",
   "package": "@ghostvue/themes",
@@ -18,6 +18,11 @@
     {
       "name": "as",
       "type": "'hr' | 'div' | 'li'",
+      "values": [
+        "hr",
+        "div",
+        "li"
+      ],
       "required": false,
       "description": "Rendered root element, forwarded to the unstyled GhostSeparator. Omit to get hr when horizontal and div when vertical. li is for list-shaped menus.",
       "deprecated": false
@@ -33,6 +38,10 @@
     {
       "name": "orientation",
       "type": "'horizontal' | 'vertical'",
+      "values": [
+        "horizontal",
+        "vertical"
+      ],
       "default": "horizontal",
       "required": false,
       "description": "Axis of the line, forwarded to the unstyled GhostSeparator.",

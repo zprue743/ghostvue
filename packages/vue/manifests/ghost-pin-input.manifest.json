@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostPinInput",
   "package": "@ghostvue/vue",
@@ -14,6 +14,10 @@
     {
       "name": "characters",
       "type": "GhostPinInputCharacters",
+      "values": [
+        "alphanumeric",
+        "numeric"
+      ],
       "default": "numeric",
       "required": false,
       "description": "Allowed characters: numeric is 0-9, alphanumeric is A-Z, a-z and 0-9. Case is kept.",

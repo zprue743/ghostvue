@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostFieldLabel",
   "package": "@ghostvue/vue",
@@ -22,6 +22,10 @@
     {
       "name": "associate",
       "type": "GhostFieldLabelAssociate",
+      "values": [
+        "reference",
+        "wrap"
+      ],
       "default": "reference",
       "required": false,
       "description": "`for` association or nested labeling.",

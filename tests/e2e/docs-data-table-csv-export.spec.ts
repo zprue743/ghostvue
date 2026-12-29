@@ -5,7 +5,7 @@ import type { Download, Locator, Page } from '@playwright/test'
 
 import { exampleSourceBlock, openExampleSource } from './docs-example-source'
 import { expectNoAxeViolations, waitForExamplePreview } from '../support'
-import { docsTest } from '../support/docs'
+import { docsTest, waitForHydration } from '../support/docs'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
@@ -275,6 +275,9 @@ docsTest(
   'renders the CSV export recipe in the DataTable guide with its source',
   async ({ page, docsUrl }) => {
     await page.goto(`${docsUrl}/components/data-table.html#csv-export`)
+    // The server renders an empty table; the rows load once Vue takes over,
+    // which on this long page can take longer than one assertion waits.
+    await waitForHydration(page)
     const example = page.locator(`[data-example-id="${EXAMPLE_ID}"]`)
     const table = example.getByRole('table', { name: 'Open issues' })
     await expect(table.locator('tbody tr')).toHaveCount(25)

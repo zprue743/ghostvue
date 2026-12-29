@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostTabs",
   "package": "@ghostvue/vue",
@@ -19,6 +19,10 @@
     {
       "name": "activationMode",
       "type": "'automatic' | 'manual'",
+      "values": [
+        "automatic",
+        "manual"
+      ],
       "default": "automatic",
       "required": false,
       "description": "Focus-driven (`automatic`) vs explicit activation (`manual`) tab selection.",
@@ -34,6 +38,10 @@
     {
       "name": "dir",
       "type": "'ltr' | 'rtl'",
+      "values": [
+        "ltr",
+        "rtl"
+      ],
       "required": false,
       "description": "Explicit text direction for the tab list's arrow keys. When omitted, they follow the list's computed CSS `direction`.",
       "deprecated": false
@@ -48,6 +56,10 @@
     {
       "name": "orientation",
       "type": "'horizontal' | 'vertical'",
+      "values": [
+        "horizontal",
+        "vertical"
+      ],
       "default": "horizontal",
       "required": false,
       "description": "Tab list orientation for arrow-key roving and `aria-orientation`.",

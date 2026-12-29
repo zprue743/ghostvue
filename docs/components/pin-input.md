@@ -194,17 +194,17 @@ Hooks for the headless component. The theme styles the same ones.
 
 <!-- Source: packages/vue/manifests/ghost-pin-input.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                      | Default     | Description                                                                                                                                         |
-| -------------- | ------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `characters`   | `GhostPinInputCharacters` | `"numeric"` | Allowed characters: numeric is 0-9, alphanumeric is A-Z, a-z and 0-9. Case is kept.                                                                 |
-| `defaultValue` | `string`                  | `""`        | Initial uncontrolled value and form-reset seed. Later changes are ignored.                                                                          |
-| `disabled`     | `boolean`                 | `false`     | Prevents editing and focus, and omits the field from form submit.                                                                                   |
-| `invalid`      | `boolean`                 | `false`     | Consumer-owned validity. Sets aria-invalid on the input and data-state=invalid on the root.                                                         |
-| `length`       | `number`                  | `6`         | Number of characters, an integer from 1 to 12. Any other value logs a development warning and is clamped.                                           |
-| `mask`         | `boolean`                 | `false`     | Hides the characters. For a PIN the person knows, not for a code sent to them.                                                                      |
-| `modelValue`   | `string`                  | —           | Controlled value. Omit for uncontrolled mode. An empty string is a real controlled value, not unset. Shown without characters the code cannot hold. |
-| `readonly`     | `boolean`                 | `false`     | Prevents editing. The input stays focusable and is submitted.                                                                                       |
-| `required`     | `boolean`                 | `false`     | Applies the native required constraint.                                                                                                             |
+| Prop           | Type                                                    | Default     | Description                                                                                                                                         |
+| -------------- | ------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `characters`   | `GhostPinInputCharacters` `'alphanumeric' \| 'numeric'` | `"numeric"` | Allowed characters: numeric is 0-9, alphanumeric is A-Z, a-z and 0-9. Case is kept.                                                                 |
+| `defaultValue` | `string`                                                | `""`        | Initial uncontrolled value and form-reset seed. Later changes are ignored.                                                                          |
+| `disabled`     | `boolean`                                               | `false`     | Prevents editing and focus, and omits the field from form submit.                                                                                   |
+| `invalid`      | `boolean`                                               | `false`     | Consumer-owned validity. Sets aria-invalid on the input and data-state=invalid on the root.                                                         |
+| `length`       | `number`                                                | `6`         | Number of characters, an integer from 1 to 12. Any other value logs a development warning and is clamped.                                           |
+| `mask`         | `boolean`                                               | `false`     | Hides the characters. For a PIN the person knows, not for a code sent to them.                                                                      |
+| `modelValue`   | `string`                                                | —           | Controlled value. Omit for uncontrolled mode. An empty string is a real controlled value, not unset. Shown without characters the code cannot hold. |
+| `readonly`     | `boolean`                                               | `false`     | Prevents editing. The input stays focusable and is submitted.                                                                                       |
+| `required`     | `boolean`                                               | `false`     | Applies the native required constraint.                                                                                                             |
 
 | Event      | Payload  | Description                                                                                                                                      |
 | ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |

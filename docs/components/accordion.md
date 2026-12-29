@@ -141,14 +141,14 @@ exposed members, styling hooks, and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-accordion.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                         | Default    | Description                                                |
-| -------------- | ---------------------------- | ---------- | ---------------------------------------------------------- |
-| `collapsible`  | `boolean`                    | `false`    | When `type` is `single`, allow closing the active panel.   |
-| `defaultValue` | `GhostAccordionValue`        | —          | Initial expansion when `modelValue` is omitted.            |
-| `disabled`     | `boolean`                    | `false`    | Disables toggling on every item when `true`.               |
-| `headingLevel` | `GhostAccordionHeadingLevel` | `3`        | Heading level wrapping each accordion trigger (`h1`–`h6`). |
-| `modelValue`   | `GhostAccordionValue`        | —          | Controlled expansion value. Omit for uncontrolled mode.    |
-| `type`         | `GhostAccordionType`         | `"single"` | Single or multiple expanded panels.                        |
+| Prop           | Type                                                      | Default    | Description                                                |
+| -------------- | --------------------------------------------------------- | ---------- | ---------------------------------------------------------- |
+| `collapsible`  | `boolean`                                                 | `false`    | When `type` is `single`, allow closing the active panel.   |
+| `defaultValue` | `GhostAccordionValue`                                     | —          | Initial expansion when `modelValue` is omitted.            |
+| `disabled`     | `boolean`                                                 | `false`    | Disables toggling on every item when `true`.               |
+| `headingLevel` | `GhostAccordionHeadingLevel` `1 \| 2 \| 3 \| 4 \| 5 \| 6` | `3`        | Heading level wrapping each accordion trigger (`h1`–`h6`). |
+| `modelValue`   | `GhostAccordionValue`                                     | —          | Controlled expansion value. Omit for uncontrolled mode.    |
+| `type`         | `GhostAccordionType` `'multiple' \| 'single'`             | `"single"` | Single or multiple expanded panels.                        |
 
 | Slot      | Slot props | Description      |
 | --------- | ---------- | ---------------- |

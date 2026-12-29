@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostScrollSpyLink",
   "package": "@ghostvue/vue",
@@ -23,7 +23,7 @@
       "type": "GhostLinkElement | TTarget",
       "default": "a",
       "required": false,
-      "description": "Element or component to render. Defaults to `a`; a router link component receives the resolved `href`.",
+      "description": "`a` (the default) or a component to render. A router link component receives the resolved `href`.",
       "deprecated": false
     },
     {

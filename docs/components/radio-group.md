@@ -145,16 +145,16 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-radio-group.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                         | Default      | Description                                                                                       |
-| -------------- | ---------------------------- | ------------ | ------------------------------------------------------------------------------------------------- |
-| `as`           | `GhostRadioGroupElement`     | `"fieldset"` | Root host. Non-fieldset hosts use `role="radiogroup"`.                                            |
-| `defaultValue` | `string`                     | —            | Initial value when uncontrolled; omitted means none checked. Form reset restores this seed.       |
-| `disabled`     | `boolean`                    | `false`      | Disables the group.                                                                               |
-| `invalid`      | `boolean`                    | `false`      | Sets `aria-invalid` on the root for Field.                                                        |
-| `modelValue`   | `string`                     | —            | Controlled selected value. Omit for uncontrolled use. After a value, `undefined` means no choice. |
-| `name`         | `string`                     | —            | Shared native `name`; generated when omitted.                                                     |
-| `orientation`  | `GhostRadioGroupOrientation` | `"vertical"` | Themed layout (`data-orientation`); not keyboard behavior.                                        |
-| `required`     | `boolean`                    | `false`      | Native required on item inputs.                                                                   |
+| Prop           | Type                                                      | Default      | Description                                                                                       |
+| -------------- | --------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------- |
+| `as`           | `GhostRadioGroupElement`                                  | `"fieldset"` | Root host. Non-fieldset hosts use `role="radiogroup"`.                                            |
+| `defaultValue` | `string`                                                  | —            | Initial value when uncontrolled; omitted means none checked. Form reset restores this seed.       |
+| `disabled`     | `boolean`                                                 | `false`      | Disables the group.                                                                               |
+| `invalid`      | `boolean`                                                 | `false`      | Sets `aria-invalid` on the root for Field.                                                        |
+| `modelValue`   | `string`                                                  | —            | Controlled selected value. Omit for uncontrolled use. After a value, `undefined` means no choice. |
+| `name`         | `string`                                                  | —            | Shared native `name`; generated when omitted.                                                     |
+| `orientation`  | `GhostRadioGroupOrientation` `'horizontal' \| 'vertical'` | `"vertical"` | Themed layout (`data-orientation`); not keyboard behavior.                                        |
+| `required`     | `boolean`                                                 | `false`      | Native required on item inputs.                                                                   |
 
 | Slot      | Slot props | Description                                                                      |
 | --------- | ---------- | -------------------------------------------------------------------------------- |

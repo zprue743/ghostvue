@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostToolbar",
   "package": "@ghostvue/vue",
@@ -14,6 +14,12 @@
     {
       "name": "as",
       "type": "GhostToolbarElement",
+      "values": [
+        "div",
+        "footer",
+        "header",
+        "section"
+      ],
       "default": "div",
       "required": false,
       "description": "Root element tag for the toolbar container.",
@@ -22,6 +28,10 @@
     {
       "name": "dir",
       "type": "GhostToolbarDirection",
+      "values": [
+        "ltr",
+        "rtl"
+      ],
       "required": false,
       "description": "Explicit text direction for horizontal arrow keys. When omitted, they follow the computed CSS `direction`.",
       "deprecated": false
@@ -44,6 +54,10 @@
     {
       "name": "orientation",
       "type": "GhostToolbarOrientation",
+      "values": [
+        "horizontal",
+        "vertical"
+      ],
       "default": "horizontal",
       "required": false,
       "description": "Toolbar layout and roving arrow axis. Sets aria-orientation when vertical.",

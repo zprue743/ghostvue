@@ -8,8 +8,8 @@
  *
  * It builds on the table recipe (`recipes/table.css`, part of `default.css`),
  * which already gives the grid's `ghost-table-*` classes their borders, muted
- * header text and density-aware cell padding. Both sit in the same layer with
- * zero specificity, so this file must load after the table recipe; the two
+ * header text and density-aware cell padding. The published table recipe has a
+ * layer below this one, so the files can load in any order; the two
  * declarations it overrides there are the invalid cell's inline-start padding
  * and the empty cell's alignment.
  *

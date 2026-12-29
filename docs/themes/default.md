@@ -181,27 +181,27 @@ loads until you import them.
 - **Order across pages.** A bundler can split these files between lazy routes and
   load them in another order. That changes nothing: the base and every recipe
   that another one needs are in layers inside `ghostvue-theme`, below the recipes
-  that build on them.
+  that build on them. `default.css` has a layer below the opt-in recipes too.
 - **Prose.** `recipes/prose.css` styles long-form HTML inside a
   `.ghost-prose` element; it has no component. See [Prose](./prose.md).
 - **Opt-in recipes.** Some recipes theme a headless composite from
   `@ghostvue/vue` and are never part of `default.css`, so apps that already
   style that component see no change until they import the file. Import them
-  on either path, after the palette and the shared base:
+  on either path, in [any order](#opt-in-recipe-order):
   - `recipes/bar-chart.css` for `GhostBarChart`. See
     [Theme recipe](../components/bar-chart.md#theme-recipe).
   - `recipes/board.css` for `GhostBoard`. See
     [Theme recipe](../components/board.md#theme-recipe).
-  - `recipes/data-grid.css` for `GhostDataGrid`. Load it after the table
-    recipe. See [Theme recipe](../components/data-grid.md#theme-recipe).
+  - `recipes/data-grid.css` for `GhostDataGrid`. See
+    [Theme recipe](../components/data-grid.md#theme-recipe).
   - `recipes/gantt.css` for `GhostGantt`. See
     [Theme recipe](../components/gantt.md#theme-recipe).
   - `recipes/line-chart.css` for `GhostLineChart`. See
     [Theme recipe](../components/line-chart.md#theme-recipe).
   - `recipes/query-builder.css` for `GhostQueryBuilder`. See
     [Theme recipe](../components/query-builder.md#theme-recipe).
-  - `recipes/scheduler.css` for `GhostScheduler`. Load it after the field
-    recipe. See [Theme recipe](../components/scheduler.md#theme-recipe).
+  - `recipes/scheduler.css` for `GhostScheduler`. See
+    [Theme recipe](../components/scheduler.md#theme-recipe).
   - `recipes/progress-ring.css` for the ring shape of `GhostProgress`, on top of
     the progress recipe. See [Ring](../components/progress.md#ring).
   - `recipes/layout.css` for the `data-layout` utilities, which style plain
@@ -231,6 +231,21 @@ In a production Vite build of the packed consumer fixture
 465 KB of CSS (40.8 KB gzip). The opt-in setup with the button, dialog,
 field, and input recipes emits about 93 KB (9.2 KB gzip). Most of the opt-in CSS is the
 palette itself; each recipe adds roughly 0.2 to 2 KB gzip.
+
+### Order of opt-in recipes {#opt-in-recipe-order}
+
+From 0.10.0 on, an opt-in recipe such as `recipes/scheduler.css` looks the same
+whether it loads before or after `default.css`.
+
+In 0.9.0 and earlier, the one that loads last wins. Every import from
+`@ghostvue/themes` also loads `default.css`, so an opt-in recipe that you import
+before your first themed component loses some of its rules, and nothing warns you.
+With those versions, import `default.css` yourself, first:
+
+```ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/scheduler.css'
+```
 
 ### Which import each recipe needs {#recipe-imports}
 

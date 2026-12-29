@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostInlineAlert",
   "package": "@ghostvue/vue",
@@ -14,6 +14,11 @@
     {
       "name": "announce",
       "type": "GhostInlineAlertAnnounce",
+      "values": [
+        "alert",
+        "off",
+        "status"
+      ],
       "default": "off",
       "required": false,
       "description": "Live-region behavior. Default `off` for static inline feedback.\nUse `status` or `alert` only when copy appears or changes after mount.",
@@ -22,6 +27,10 @@
     {
       "name": "as",
       "type": "GhostInlineAlertElement",
+      "values": [
+        "div",
+        "section"
+      ],
       "default": "div",
       "required": false,
       "description": "Root element. Prefer `div` inside table cells.",
@@ -30,6 +39,14 @@
     {
       "name": "headingLevel",
       "type": "GhostInlineAlertHeadingLevel",
+      "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
       "default": 3,
       "required": false,
       "description": "Heading level wrapping the `title` slot.",
