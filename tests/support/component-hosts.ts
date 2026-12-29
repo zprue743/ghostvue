@@ -14,6 +14,8 @@ import GhostSegmentedControlIndicator from '../../packages/vue/src/GhostSegmente
 
 import { exampleModules } from '../../examples/load'
 
+import { giveLongListALayout } from './long-list-layout'
+
 /** What one mounted instance rendered, seen from outside the component. */
 export interface HostObservation {
   /** Example or mount that rendered it. */
@@ -239,6 +241,7 @@ export async function visitExamples(
     const host = document.createElement('div')
     document.body.append(host)
     beforeMount?.()
+    const removeLayout = giveLongListALayout(source)
     const app = createApp({ render: () => h(component) })
     app.mount(host)
     await settle()
@@ -254,6 +257,7 @@ export async function visitExamples(
       onChange(source)
     })
     app.unmount()
+    removeLayout()
     document.body.replaceChildren()
   }
 
