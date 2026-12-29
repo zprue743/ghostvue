@@ -287,9 +287,12 @@ const portalHost = useTemplateRef<HTMLElement>('portalHost')
         >
       </GhostSegmentedControl>
     </div>
-    <p class="weekly-series__heading" role="status">
-      Week of {{ dayFormat.format(monday.toDate('UTC')) }}
-    </p>
+    <!-- A heading, because the days of the agenda are headings below it. -->
+    <div role="status">
+      <h2 class="weekly-series__heading">
+        Week of {{ dayFormat.format(monday.toDate('UTC')) }}
+      </h2>
+    </div>
     <GhostScheduler
       ref="scheduler"
       aria-label="Appointments of the week"

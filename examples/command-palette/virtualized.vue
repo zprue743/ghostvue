@@ -217,6 +217,10 @@ function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
 }
 
 @media (forced-colors: active) {
+  .command-palette-demo [role='option'][aria-disabled='true'] {
+    color: GrayText;
+  }
+
   .command-palette-demo [role='option'][data-highlighted] {
     background-color: Highlight;
     color: HighlightText;

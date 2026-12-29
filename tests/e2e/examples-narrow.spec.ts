@@ -130,6 +130,7 @@ test.describe('Examples on a 320px screen', () => {
  * keeping the width of their widest field or button.
  */
 const largeTextExamples = [
+  'card/stats',
   'config-provider/nested-region',
   'config-provider/shared-locale',
   'data-table/column-chooser',
@@ -243,6 +244,20 @@ test.describe('Examples at double text size on a phone', () => {
       await page.keyboard.press(dir === 'ltr' ? 'ArrowLeft' : 'ArrowRight')
       await expectFocus(parent)
     }
+  })
+
+  test('a date filter fits the screen', async ({ page, playgroundUrl }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'data-table/header-date-range',
+    )
+    await enlargeText(page)
+    await preview.getByRole('button', { name: 'Filter Issued' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Filter Issued' })
+    await expect(dialog).toBeVisible()
+    await expect.poll(async () => (await boxOf(dialog)).x).toBeGreaterThan(-1)
+    await expect.poll(async () => (await boxOf(dialog)).right).toBeLessThan(376)
   })
 
   test('a toast moves its action below the text when both do not fit', async ({
