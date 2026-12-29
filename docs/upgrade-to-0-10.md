@@ -73,6 +73,8 @@ const surfaceOnly: GhostInteractiveSurfaceProps['effects'] = ['tilt']
 }
 ```
 
+If your `max-height` only repeats what the recipe does, delete the rule instead. It wins over the recipe, so the popup would miss the new 8px gap to the window edge.
+
 - **Regenerate the CSS of your own theme** made with [`defineTheme`](/themes/define-theme), both `css` and `paletteCss`. Spinners then keep their pace at a lower `motionIntensity`, secondary text is readable in forced colors (Windows contrast themes), a theme with `interactivity: 'expressive'` gets the lighter Spotlight, and the new surface effects have their sizes. [`checkPaletteSheet`](/themes/define-theme#check-generated-palette-sheets) reports an old `paletteCss` sheet, but cannot check a full `css` sheet.
 - **Line chart labels:** the labels of [reference lines](/components/line-chart#reference-lines), bands and marked points are now drawn over the series, with an outline in `Canvas`, the page color. On another background, such as a raised card or a dark page without `color-scheme`, [set the outline color](/components/line-chart#label-outlines), also with the theme recipe. If you copied the styles of an example, copy its two rules for `text[data-reference-index]`.
 - **Total rows:** cells of a `GhostTableFoot` inside a themed `GhostDataTable` now have the padding and background of the table's other cells. Remove your own styles for that.
