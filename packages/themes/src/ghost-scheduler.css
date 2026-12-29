@@ -787,6 +787,50 @@
 
       /* Paper has no buttons to keep whole. */
       @media screen {
+        /*
+         * The time is cut after a whole line, early enough for a button below
+         * it when two lines or more are left. Pressing that button must not
+         * move it, so only focus from the keyboard brings the rest.
+         */
+        &
+          :where(
+            [data-part='row']:not(:focus-visible, :has(:focus-visible))
+              [data-part='time']:not(:has([data-part='event-status']))
+          )
+          > :where(span:first-child) {
+          --_ghost-scheduler-button: calc(
+            var(--ghost-control-size-sm-min) + var(--ghost-space-gap-xs)
+          );
+          /* Under the title, inside the padding and the border. */
+          --_ghost-scheduler-room: calc(
+            100cqb - 1lh - 2 * var(--ghost-space-inset-2xs) - 2px
+          );
+          --_ghost-scheduler-text: calc(
+            var(--_ghost-scheduler-room) - var(--_ghost-scheduler-button)
+          );
+
+          /* The last value is negative with two lines, and huge with fewer. */
+          max-block-size: max(
+            round(down, var(--_ghost-scheduler-text), 1lh),
+            min(
+              round(down, var(--_ghost-scheduler-room), 1lh),
+              999 * (2lh - var(--_ghost-scheduler-text))
+            )
+          );
+          overflow: clip;
+
+          @media (pointer: coarse) {
+            --_ghost-scheduler-button: calc(
+              var(--ghost-control-touch-min) + var(--ghost-space-gap-xs)
+            );
+          }
+
+          /* No button without focus (below). */
+          @container ghost-scheduler-event (inline-size < 7.5rem) {
+            --_ghost-scheduler-button: 0px;
+          }
+        }
+
         &
           :where(
             [data-part='row']:not(:focus-within) [data-part='event-details']

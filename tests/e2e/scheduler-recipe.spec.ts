@@ -427,6 +427,79 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     await page.keyboard.press('Escape')
   })
 
+  for (const { id, event, inline, shown } of [
+    { id: 'all-day-events', event: 'workshop', inline: 1100, shown: true },
+    { id: 'work-week', event: 'workshop', inline: 1100, shown: true },
+    // One line of text would be left above the button, so the text wins.
+    { id: 'work-week', event: 'support', inline: 1100, shown: false },
+    { id: 'rooms', event: 'workshop', inline: 320, shown: false },
+    // A lane under 7.5rem has buttons with focus only.
+    { id: 'new-appointment', event: 'wheel', inline: 320, shown: false },
+  ]) {
+    test(
+      `a long time ends after a whole line and leaves room for a button (${id}, ${event})`,
+      { tag: '@cross-browser' },
+      async ({ page, playgroundUrl }) => {
+        await page.setViewportSize({ width: inline, height: 1200 })
+        await page.goto(
+          new URL(`/examples.html?id=scheduler/${id}`, playgroundUrl).href,
+        )
+        const shownRow = row(page.locator('[data-ghost-scheduler]'), event)
+        await expect(shownRow).toBeVisible()
+        await page.evaluate(() => document.fonts.ready)
+        const time = shownRow.locator('[data-part="time"] > span').first()
+        const button = shownRow.getByRole('button', { name: 'Reschedule' })
+        // The middle, because a pressed button gets a little smaller.
+        const middle = () =>
+          button.evaluate((element) => {
+            const box = element.getBoundingClientRect()
+            return Math.round(box.y + box.height / 2)
+          })
+        const { fits, lines } = await time.evaluate((element) => {
+          const box = element.getBoundingClientRect()
+          const block = element.closest('[data-part="event"]')
+          const line = Number.parseFloat(getComputedStyle(element).lineHeight)
+          return {
+            lines: box.height / line,
+            fits:
+              box.bottom <= (block?.getBoundingClientRect().bottom ?? 0) + 0.5,
+          }
+        })
+        expect(fits).toBe(true)
+        expect(lines).toBeGreaterThan(1.9)
+        expect(Math.abs(lines - Math.round(lines))).toBeLessThan(0.05)
+        expect(await hitAtCenter(button)).toBe(shown)
+
+        // Focus from the keyboard shows all of the text and the button.
+        await page.keyboard.press('Tab')
+        await shownRow.focus()
+        await expect
+          .poll(() =>
+            time.evaluate(
+              (element) => element.scrollHeight <= element.clientHeight + 1,
+            ),
+          )
+          .toBe(true)
+        expect(await hitAtCenter(button)).toBe(true)
+        await shownRow.evaluate((element: HTMLElement) => {
+          element.blur()
+        })
+        expect(await hitAtCenter(button)).toBe(shown)
+
+        // A press keeps the text as it is, so the button stays put.
+        if (!shown) return
+        const before = await middle()
+        await button.hover()
+        await page.mouse.down()
+        expect(await middle()).toBe(before)
+        await page.mouse.up()
+        await expect(editor(page)).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(editor(page)).toBeHidden()
+      },
+    )
+  }
+
   for (const { hasTouch, name } of [
     { hasTouch: false, name: 'fine' },
     { hasTouch: true, name: 'coarse' },
