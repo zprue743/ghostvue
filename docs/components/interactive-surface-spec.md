@@ -48,7 +48,7 @@ unresolvedQuestions: []
 **Status:** Approved for 0.10.0. The [0.9.0 review](#interactive-surface-0-9-0-review)
 remains the basis for keeping action targets stationary.
 
-> **Amendment (accepted 2026-12-29 for `0.10.0`, not implemented yet):** subtle text on a
+> **Amendment (accepted 2026-12-29 for `0.10.0`, implemented):** subtle text on a
 > Spotlight surface takes the muted color, so it stays readable over the glow. See
 > [Text over the glow](#text-over-glow-amendment).
 
@@ -256,7 +256,7 @@ without the glow sets `--ghost-interactive-spotlight-color: transparent`.
 ## Text over the glow {#text-over-glow-amendment}
 
 > [!IMPORTANT]
-> **Accepted for `0.10.0`, not implemented yet**, as written in
+> **Accepted for `0.10.0`, implemented**, as written in
 > [PR #1392](https://github.com/zprue743/ghostvue/pull/1392), after an independent agent review whose findings were
 > applied. @zprue743 did not review this text; it was accepted under the instruction they gave on 2026-12-28 to go ahead
 > with `0.10.0` work without waiting for approvals. Design approval only.

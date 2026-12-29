@@ -89,6 +89,29 @@ variable. If your own CSS reads it, give it a fallback:
 }
 ```
 
+## Text over the glow {#text-over-glow}
+
+Default, muted and subtle text keep at least 4.5:1 over the theme's own glow. For
+that, `--ghost-text-subtle` has the muted color on a surface or card with
+Spotlight, at rest too, so text does not change color under the pointer.
+
+- **Brand and status colors** are too weak over the glow. Write that text in the
+  default or muted color, and show a status in a soft or solid
+  [badge](./badge.md).
+- **On a solid button**, use only the label's own color. Default, muted and subtle
+  text do not belong on its fill.
+- **To keep the theme's own subtle color**, set `--ghost-text-subtle: inherit` on the
+  surface, or set a color of your own there, and check the contrast. A value set further
+  out does not reach into the surface. A variable of your own that you declare outside it
+  from `--ghost-text-subtle` keeps the old color.
+- **Check the contrast yourself** after you override `text.muted` or a surface in
+  [`defineTheme`](../themes/define-theme.md#override-tokens), or change the glow's
+  color or opacity.
+- **Use default text** over Deep Space or X-Ray, and on a Spotlight surface without
+  a background inside another one.
+- **Give a nested theme or color mode a background.** Its subtle text has its own
+  color again.
+
 ## Tilt and border glow {#tilt}
 
 <GhostExample id="interactive-surface/tilt" />
@@ -112,8 +135,9 @@ an element inside it and draws a glow along its edge with
 `interactive.spotlight.size` and `interactive.spotlight.opacity`. The
 default is **subtle** (`10rem` / `0.28`). **expressive** enlarges the glow
 (`20rem` / `0.32`). Calm and mono use subtle. Vibrant uses expressive.
-Default and muted text keep at least 4.5:1 over either glow, on every
-elevation. If you raise the opacity yourself, check that contrast.
+Default, muted and subtle text keep at least 4.5:1 over either glow, on every
+elevation. If you raise the opacity yourself, check that contrast. See
+[text over the glow](#text-over-glow).
 `defineTheme` also picks the solid button glows for its palette.
 
 **none** sets `--ghost-interactive-spotlight-opacity` to zero, hiding every

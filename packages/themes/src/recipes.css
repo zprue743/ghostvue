@@ -240,6 +240,16 @@
     position: relative;
   }
 
+  /*
+   * The glow leaves subtle text less than 4.5:1, so it uses the muted color.
+   * It does so at rest too: text must not change color under the pointer.
+   * Not in :where(), because a palette sheet that loads later declares the
+   * token again on a surface with its own data-ghost-mode.
+   */
+  [data-interactive~='spotlight'] {
+    --ghost-text-subtle: var(--ghost-text-muted);
+  }
+
   :where([data-interactive~='spotlight'] > [data-part='glow']) {
     border-radius: inherit;
     display: block;
