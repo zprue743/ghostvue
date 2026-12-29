@@ -176,6 +176,6 @@
   "spec": {
     "path": "docs/components/tree-select-spec.md",
     "status": "approved",
-    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the available height amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only."
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the available height amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only. The 0.10.0 narrowed v-model type amendment is accepted under the instruction zprue743 gave on 2026-12-28 to go ahead with 0.10.0 work without waiting for approvals; zprue743 has not read its text. It was reviewed by an independent agent and is recorded in PR #1369: https://github.com/zprue743/ghostvue/pull/1369. Design approval only."
   }
 }

@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the available height amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only.'
+  evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the available height amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only. The 0.10.0 narrowed v-model type amendment is accepted under the instruction zprue743 gave on 2026-12-28 to go ahead with 0.10.0 work without waiting for approvals; zprue743 has not read its text. It was reviewed by an independent agent and is recorded in PR #1369: https://github.com/zprue743/ghostvue/pull/1369. Design approval only.'
 manifests:
   - packages/themes/manifests/ghost-tree-select-trigger.manifest.json
   - packages/themes/manifests/ghost-tree-select.manifest.json
@@ -60,7 +60,7 @@ screen reader checks are open.
 > **Amendment (approved 2026-12-27, implemented):** the free height of the popup gets a
 > public name. See [Available height](#tree-select-available-height).
 
-> **Proposed amendment for `0.10.0` (not approved, not implemented):** with a string
+> **Amendment (accepted 2026-12-28 for `0.10.0`, not implemented yet):** with a string
 > `defaultValue`, `v-model` has the type `string`. See
 > [Narrowed v-model type](#tree-select-model-type).
 
@@ -458,10 +458,13 @@ after close. The screenshots stay as they are.
 name. An app that copied the private name from the recipe has to rename it; the Changeset
 says so.
 
-## Narrowed v-model type (proposed) {#tree-select-model-type}
+## Narrowed v-model type (accepted) {#tree-select-model-type}
 
 > [!NOTE]
-> **Proposed for `0.10.0`.** Not approved and not implemented.
+> **Accepted for `0.10.0`** under the instruction @zprue743 gave on 2026-12-28 to go ahead
+> with `0.10.0` work without waiting for approvals. The maintainer has not read this text;
+> an independent agent reviewed it. Recorded in
+> [PR #1369](https://github.com/zprue743/ghostvue/pull/1369). Design approval only. Not implemented yet.
 
 **Problem.** Under `strictTemplates`,
 `<GhostTreeSelect v-model="team" default-value="a">` does not compile with a

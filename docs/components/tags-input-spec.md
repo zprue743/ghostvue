@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: '@zprue743 approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. zprue743 approved the 0.9.0 size amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
+  evidence: '@zprue743 approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. zprue743 approved the 0.9.0 size amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only. The 0.10.0 blur method amendment is accepted under the instruction zprue743 gave on 2026-12-28 to go ahead with 0.10.0 work without waiting for approvals; zprue743 has not read its text. It was reviewed by an independent agent and is recorded in PR #1369: https://github.com/zprue743/ghostvue/pull/1369. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-tags-input.manifest.json
   - packages/themes/manifests/ghost-tags-input.manifest.json
@@ -55,7 +55,7 @@ unresolvedQuestions: []
 > as tall as the inputs beside it. See
 > [Size and height](#tags-input-0-9-0-amendment).
 
-> **Proposed amendment for `0.10.0` (not approved, not implemented):** a `blur()`
+> **Amendment (accepted 2026-12-28 for `0.10.0`, not implemented yet):** a `blur()`
 > method. See [Blur method](#tags-input-blur).
 
 ## Purpose and user problems
@@ -586,10 +586,13 @@ The cost is about 0.15 kB, script and CSS, gzipped (estimate).
 | Remove buttons keep their minimum size and do not overlap                                                                                | An `sm` tag has a 16px target               | Browser test of the bounding boxes, fine and coarse pointer           |
 | Long tags wrap inside the field at 320px                                                                                                 | A fixed height cuts them off                | The existing overflow test, at each size                              |
 
-## Blur method (proposed) {#tags-input-blur}
+## Blur method (accepted) {#tags-input-blur}
 
 > [!NOTE]
-> **Proposed for `0.10.0`.** Not approved and not implemented.
+> **Accepted for `0.10.0`** under the instruction @zprue743 gave on 2026-12-28 to go ahead
+> with `0.10.0` work without waiting for approvals. The maintainer has not read this text;
+> an independent agent reviewed it. Recorded in
+> [PR #1369](https://github.com/zprue743/ghostvue/pull/1369). Design approval only. Not implemented yet.
 
 **Problem.** The template ref has `focus()` but no `blur()`, unlike `GhostInput`,
 `GhostTextarea` and `GhostNumberInput`.
