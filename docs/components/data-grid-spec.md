@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #649: https://github.com/zprue743/ghostvue/pull/649. Design approval only; not merge approval of any implementation or release inclusion. On 2026-12-27 zprue743 approved the spreadsheet work amendment with GS1–GS6 as written, for 0.10.0; recorded in PR #1322: https://github.com/zprue743/ghostvue/pull/1322. Design approval only; not merge approval of any implementation. On 2026-12-27 zprue743 approved the direction of the total row amendment, and on 2026-12-29 let the 0.10.0 contracts go ahead without a separate approval of each text; GT1–GT5 were accepted under that after an independent review, recorded in PR #1374: https://github.com/zprue743/ghostvue/pull/1374.'
+  evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #649: https://github.com/zprue743/ghostvue/pull/649. Design approval only; not merge approval of any implementation or release inclusion. On 2026-12-27 zprue743 approved the spreadsheet work amendment with GS1–GS6 as written, for 0.10.0; recorded in PR #1322: https://github.com/zprue743/ghostvue/pull/1322. Design approval only; not merge approval of any implementation. On 2026-12-27 zprue743 approved the direction of the total row amendment, and on 2026-12-29 let the 0.10.0 contracts go ahead without a separate approval of each text; GT1–GT5 were accepted under that after an independent review, recorded in PR #1374: https://github.com/zprue743/ghostvue/pull/1374. zprue743 did not review GT1–GT5 one by one. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-data-grid.manifest.json
 sections:
@@ -3138,14 +3138,15 @@ const columns: DataGridColumnDef<Task>[] = [
 These rules add to the approved [cell ranges](#grid-ranges), also where they name headers.
 
 - A range never includes a total, and going to a total clears the range, as any move without `Shift` does.
-- `Shift` + a movement key among the data cells stops at the last data row. On a total or a header it moves as without `Shift` and
+- `Shift` + a movement key among the data cells stops at the first and the last data row. On a total or a header it moves as without `Shift` and
   selects nothing. In a grid without `ranges` it stays [unhandled](#grid-keyboard-unhandled-keys).
 - A total and a header are no anchor. `Shift` + click on a data cell while one of them is active only activates that cell, and
   `Shift` + click on one of them is a plain click. A drag that starts on one selects nothing.
 - A drag that reaches a sticky total or header acts as at the edge of the viewport: it scrolls, and selects as far as the last row that
-  is visible beside it. Over a total that does not stick, it selects as far as the last data row.
+  is visible beside it. Over a total or a header that does not stick, it selects as far as the nearest data row.
 - **Copy, cut and paste never use the remembered data cell while a total or a header is active.** That cell can be far out of view. It holds for the keys and
-  for `getText` and `pasteText`, so also for an app's buttons, unless the app has selected a range since.
+  for `getText` and `pasteText`, so also for an app's buttons. The exception is while `range` is not `null`, which only `selectRange` can
+  cause then. Then they use that range.
   - A total is then one cell that cannot be edited. Copying gives its text as shown, cutting copies it and changes nothing,
     and pasting is rejected with the message for such cells. An empty total copies nothing.
   - On a header nothing is copied or requested. `getText` returns an empty text and `pasteText` returns `false`.
