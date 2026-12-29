@@ -7,10 +7,21 @@ import { closestPart, partComponents, partScope } from './xray-measure'
 /** @experimental One `--ghost-*` token that styles a part. */
 export interface GhostXrayToken {
   name: string
-  /** Resolved value, or `undefined` when the token is missing. */
+  /** Resolved value, or `undefined` when nothing sets the token. */
   value: string | undefined
   /** Selector of the rule that uses it. */
   rule: string
+  /**
+   * Whether every listed use of this token has a fallback,
+   * `var(--ghost-x, …)`. Without a value, it is then not set and not missing.
+   * Uses in a pseudo-element count apart from those of the element.
+   */
+  hasFallback: boolean
+}
+
+/** The value of a token, or what it means that there is none. */
+export function tokenText({ value, hasFallback }: GhostXrayToken): string {
+  return value ?? (hasFallback ? 'not set' : 'missing')
 }
 
 /** @experimental What Ghost X-Ray knows about one part. */
@@ -67,8 +78,14 @@ export function componentDiagnostics(
     .reverse()
 }
 
-/** A token that a declaration reads, such as `var(--ghost-color-text`. */
-const TOKEN_USE = /var\(\s*(--ghost-[\w-]+)/g
+/**
+ * A token that a declaration reads, such as `var(--ghost-color-text`, and the
+ * comma of its fallback.
+ */
+const TOKEN_USE = /var\(\s*(--ghost-[\w-]+)\s*(,?)/g
+/** A comment, which a browser keeps next to `var()`, or a string to keep. */
+const COMMENT_OR_STRING =
+  /\/\*[^]*?\*\/|("(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*')/g
 /** `::before`, and the one-colon spelling that CSS keeps for four of them. */
 const PSEUDO_ELEMENT =
   /::[\w-]+(?:\([^)]*\))?|:(?:before|after|first-line|first-letter)\b/g
@@ -87,9 +104,12 @@ interface RuleContext {
 function readTokens(
   element: Element,
 ): Pick<GhostXrayPart, 'tokens' | 'unreadableSheets'> {
-  const uses = new Map<string, Omit<GhostXrayToken, 'value'>>()
-  /** Pseudo-element of a use, which can have its own value for a token. */
-  const pseudos = new Map<string, string>()
+  const uses = new Map<
+    string,
+    Pick<GhostXrayToken, 'name' | 'rule'> & { matched: SelectorMatch }
+  >()
+  /** Tokens that are read without a fallback, by `useKeys`. */
+  const gaps = new Set<string>()
   let unreadableSheets = 0
 
   function readSheet(sheet: CSSStyleSheet): void {
@@ -170,15 +190,16 @@ function readTokens(
   ): void {
     if (!cssText.includes('--ghost-')) return
     const matched = matchSelector(element, selector, scopeRoot)
-    if (!matched) return
+    if (matched.length === 0) return
     const rule = container + selector
-    for (const declaration of cssText.split(';')) {
+    const declarations = cssText.replace(COMMENT_OR_STRING, '$1').split(';')
+    for (const declaration of declarations) {
       // A theme that builds one token from another does not style the part.
       if (declaration.trimStart().startsWith('--ghost-')) continue
-      for (const [, name = ''] of declaration.matchAll(TOKEN_USE)) {
-        const key = `${name} ${rule}`
-        uses.set(key, { name, rule })
-        if (matched.pseudo) pseudos.set(key, matched.pseudo)
+      for (const [, name = '', comma] of declaration.matchAll(TOKEN_USE)) {
+        uses.set(`${name} ${rule}`, { name, rule, matched })
+        if (comma) continue
+        for (const key of useKeys(name, matched)) gaps.add(key)
       }
     }
   }
@@ -189,17 +210,27 @@ function readTokens(
   for (const sheet of styleSheets) readSheet(sheet)
   for (const sheet of adoptedStyleSheets) readSheet(sheet)
 
-  const tokens = [...uses].map(([key, { name, rule }]) => {
+  const tokens = [...uses.values()].map(({ name, rule, matched }) => {
     const read = (pseudo?: string) =>
       getComputedStyle(element, pseudo).getPropertyValue(name).trim()
-    const pseudo = pseudos.get(key)
+    const pseudo = matched.find((name) => name !== '')
     // A browser gives no style for some pseudo-elements.
-    const own = pseudo ? read(pseudo) : ''
+    const own = pseudo ? read(`::${pseudo}`) : ''
     const value = own === '' ? read() : own
-    return { name, value: value === '' ? undefined : value, rule }
+    return {
+      name,
+      value: value === '' ? undefined : value,
+      rule,
+      hasFallback: !useKeys(name, matched).some((key) => gaps.has(key)),
+    }
   })
   tokens.sort((a, b) => a.name.localeCompare(b.name))
   return { tokens, unreadableSheets }
+}
+
+/** Apart for each pseudo-element, which can have its own value for a token. */
+function useKeys(name: string, matched: SelectorMatch): string[] {
+  return matched.map((pseudo) => `${name} ${pseudo}`)
 }
 
 function matchesMedia({ mediaText }: MediaList): boolean {
@@ -219,31 +250,63 @@ function resolveNesting(
   return selector.replaceAll('&', isCompound ? parent : `:is(${parent})`)
 }
 
-/** Whether `selector` matches the element, or a pseudo-element of it. */
+/**
+ * What the branches of a selector list match: the element, as `''`, and its
+ * pseudo-elements, by their names without colons.
+ */
+type SelectorMatch = readonly string[]
+
+/** Finds what `selector` matches of the element, or nothing. */
 function matchSelector(
   element: Element,
   selector: string,
   scopeRoot: Element | undefined,
-): { pseudo: string | undefined } | undefined {
-  let pseudo: string | undefined
-  // The snapshots of a view transition belong to no part.
-  if (selector.includes('::view-transition')) return undefined
-  // `matches()` is always false for a selector with a pseudo-element.
-  const plain = selector.replace(PSEUDO_ELEMENT, (name, offset: number) => {
-    pseudo = name
-    return /(?:^|[\s,>+~(])$/.test(selector.slice(0, offset)) ? '*' : ''
-  })
-  try {
+): SelectorMatch {
+  const matched = new Set<string>()
+  for (const branch of splitSelectorList(selector)) {
+    // The snapshots of a view transition belong to no part.
+    if (branch.includes('::view-transition')) continue
+    let pseudo = ''
+    // `matches()` is always false for a selector with a pseudo-element.
+    const plain = branch.replace(PSEUDO_ELEMENT, (name, offset: number) => {
+      pseudo = name.replace(/^:+/, '')
+      return /(?:^|[\s,>+~(])$/.test(branch.slice(0, offset)) ? '*' : ''
+    })
     // In `matches()`, `:scope` is the element that is asked.
-    const matches =
-      scopeRoot && scopeRoot !== element && plain.includes(':scope')
-        ? [...scopeRoot.querySelectorAll(plain)].includes(element)
-        : element.matches(plain)
-    return matches ? { pseudo } : undefined
-  } catch {
-    // Not a selector any more without its pseudo-element.
-    return undefined
+    const matches = (text: string) =>
+      scopeRoot && scopeRoot !== element && text.includes(':scope')
+        ? [...scopeRoot.querySelectorAll(text)].includes(element)
+        : element.matches(text)
+    try {
+      // A nested rule can name a pseudo-element in `:is()`, where it matches
+      // nothing, next to a selector for the element.
+      if (matches(branch)) matched.add('')
+      else if (pseudo && matches(plain)) matched.add(pseudo)
+    } catch {
+      // Not a selector any more without its pseudo-element.
+    }
   }
+  return [...matched]
+}
+
+/** Splits at the commas that are not in brackets or in a string. */
+function splitSelectorList(selector: string): string[] {
+  const branches: string[] = []
+  let branch = ''
+  let depth = 0
+  for (const [token] of selector.matchAll(
+    /\\[^]|"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|[^]/g,
+  )) {
+    if (token === '(' || token === '[') depth++
+    if (token === ')' || token === ']') depth--
+    if (token === ',' && depth === 0) {
+      branches.push(branch)
+      branch = ''
+    } else {
+      branch += token
+    }
+  }
+  return [...branches, branch].map((text) => text.trim())
 }
 
 /** The nearest `@scope` root around the element that no limit cuts off. */

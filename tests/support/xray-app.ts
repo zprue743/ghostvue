@@ -45,6 +45,7 @@ const outsidePresses = ref(0)
       </GhostTabsList>
     </GhostTabs>
     <p class="note" data-part="note" data-testid="note" data-state="open">Note</p>
+    <p class="hooks" data-part="hooks" data-testid="hooks">Hooks</p>
     <GhostDialog>
       <GhostDialogTrigger data-testid="open">Edit</GhostDialogTrigger>
       <GhostDialogOverlay />
@@ -84,6 +85,37 @@ const outsidePresses = ref(0)
     content: '';
   }
 }
+/* Tokens with and without a value and a fallback. */
+.hooks {
+  --ghost-hook-set: 2px;
+  padding: var(--ghost-hook-set, 1px);
+  color: var(--ghost-hook-outer, var(--ghost-hook-inner));
+  margin: var(--ghost-hook-mixed, 1px);
+  gap: var(--ghost-hook-empty,);
+  width: var(--ghost-hook-comment /* a; b */, auto /* var(--ghost-hook-comment) */);
+  height: var(--ghost-hook-before, auto);
+  max-height: var(--ghost-hook-list, none);
+}
+.hooks[data-part] { margin-top: var(--ghost-hook-mixed); }
+.hooks::before {
+  --ghost-hook-before: 2px;
+  height: var(--ghost-hook-before);
+  width: var(--ghost-hook-set-nowhere);
+  content: '';
+}
+.hooks, .hooks::after { min-height: var(--ghost-hook-list); }
+.hooks, .hooks::before {
+  &:not(.missing) { bottom: var(--ghost-hook-nested); }
+}
+.hooks { bottom: var(--ghost-hook-nested, 0); }
+.hooks::before { left: var(--ghost-hook-pseudos, 0); }
+.hooks::before, .hooks::after { right: var(--ghost-hook-pseudos); }
+.hooks::after { left: var(--ghost-hook-other, 0); }
+.hooks::before, .missing::after { right: var(--ghost-hook-other); }
+.hooks { left: var(--ghost-hook-container, 0); }
+@container (min-width: 99999px) { .hooks { left: var(--ghost-hook-container); } }
+.hooks { inset: var(--ghost-hook-scope, 0); }
+@scope (main) { :scope .hooks, :scope .hooks::before { top: var(--ghost-hook-scope); } }
 @media (min-width: 1px) {
   @supports (color: red) {
     @layer page {
