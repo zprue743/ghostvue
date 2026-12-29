@@ -207,6 +207,9 @@ function apply(layout: (typeof layouts)[number]): void {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;
+    /* The focus ring is drawn inside, where Highlight would not show. */
+    outline-color: HighlightText;
+    outline-offset: -4px;
   }
 }
 </style>
