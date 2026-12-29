@@ -129,7 +129,11 @@ renders anything. Make the slot itself conditional
 (`<template v-if="..." #title>`) to drop a part; a passed `#title` that
 renders nothing leaves an empty heading.
 
-No default slot. No component-specific events. Template ref exposes:
+No default slot. In development, an alert that gets one logs
+[GHOST290](../warnings.md#ghost290) once when it mounts. An alert that mounts with
+neither `title` nor `message` logs [GHOST291](../warnings.md#ghost291), unless
+`announce` makes it a live region without a `title` attribute, which may start
+empty. No component-specific events. Template ref exposes:
 
 - `element: HTMLElement | null` — the root host after mount.
 

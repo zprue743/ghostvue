@@ -420,7 +420,9 @@ components:
             </template>
             {{ message.text }}
             <template v-if="message.failed" #footer>
-              <GhostInlineAlert tone="danger">Not delivered.</GhostInlineAlert>
+              <GhostInlineAlert tone="danger">
+                <template #message>Not delivered.</template>
+              </GhostInlineAlert>
             </template>
           </GhostChatMessage>
         </li>
