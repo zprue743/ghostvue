@@ -3,8 +3,10 @@ import { basename, dirname, resolve } from 'node:path'
 
 import type { Page } from '@playwright/test'
 
+import { defineTheme } from '../../packages/themes/scripts/lib/define-theme.js'
 import {
   createRecipeLayers,
+  layerBase,
   layerDefault,
 } from '../../packages/themes/scripts/lib/recipe-layers.js'
 import { readThemeStylesheets } from '../../scripts/lib/theme-stylesheets.js'
@@ -69,6 +71,7 @@ async function readPublished() {
     /** As it was before it had a layer. */
     plain,
     defaultCss: layerDefault(plain),
+    baseCss: layerBase(await readSheet(resolve(themesSrc, 'base.css'))),
     included: await Promise.all(themesCssImports.map(recipe)),
     optIn: Object.fromEntries(
       await Promise.all(
@@ -211,4 +214,77 @@ test("an app's own rule wins over default.css, whatever its place", async ({
   await expect(button).toHaveCSS('letter-spacing', '7px')
   await readStyles(page, [defaultCss])
   await expect(button).not.toHaveCSS('letter-spacing', '7px')
+})
+
+/*
+ * A palette declares its colors again on a host with its own color mode or
+ * theme. The rule for text over the Spotlight glow has to win there too.
+ */
+test('subtle text over Spotlight has the muted color in any load order', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const { defaultCss, baseCss } = await readPublished()
+  const generated = (file: string) =>
+    readSheet(resolve(themesSrc, 'generated', file))
+  const acme = defineTheme({ name: 'acme', primary: '#0f766e' })
+  const calm = await generated('calm.css')
+  const shared = await generated('palettes/shared.css')
+  const setups: Record<string, [theme: string, sheets: string[]]> = {
+    'default.css': ['default', [defaultCss]],
+    'calm.css after default.css': ['calm', [defaultCss, calm]],
+    'calm.css before default.css': ['calm', [calm, defaultCss]],
+    'calm.css after base.css': ['calm', [baseCss, calm]],
+    'calm.css before base.css': ['calm', [calm, baseCss]],
+    'defineTheme after default.css': ['acme', [defaultCss, acme.css]],
+    'defineTheme before default.css': ['acme', [acme.css, defaultCss]],
+    'paletteCss after base.css': ['acme', [baseCss, shared, acme.paletteCss]],
+    'paletteCss before base.css': ['acme', [shared, acme.paletteCss, baseCss]],
+  }
+
+  await page.goto(new URL(pages['bar-chart'] ?? '', playgroundUrl).href)
+  await removeTheme(page)
+  for (const [name, [theme, sheets]] of Object.entries(setups)) {
+    await page.evaluate((value) => {
+      document.body.innerHTML = `
+        <style>.app-surface { --ghost-text-subtle: #123456 }</style>
+        <div class="ghost-theme" data-ghost-theme="${value}" data-ghost-mode="light">
+          <p id="outside"></p>
+          <p id="surface" data-interactive="spotlight"></p>
+          <p id="own-mode" data-interactive="spotlight" data-ghost-mode="dark"></p>
+          <p id="own-theme" class="ghost-theme" data-ghost-theme="${value}"
+            data-interactive="spotlight" data-ghost-mode="dark"></p>
+          <p id="app-color" class="app-surface" data-interactive="spotlight"
+            data-ghost-mode="dark"></p>
+        </div>`
+    }, theme)
+    await readStyles(page, sheets)
+    const colors = await page.evaluate(() =>
+      Object.fromEntries(
+        [...document.querySelectorAll('p')].map((node) => {
+          const style = getComputedStyle(node)
+          return [
+            node.id,
+            ['subtle', 'muted'].map((key) =>
+              style.getPropertyValue(`--ghost-text-${key}`).trim(),
+            ),
+          ]
+        }),
+      ),
+    )
+    const [lightSubtle = '', lightMuted = ''] = colors['outside'] ?? []
+    const [, darkMuted = ''] = colors['own-mode'] ?? []
+    expect(colors, name).toEqual({
+      outside: [lightSubtle, lightMuted],
+      surface: [lightMuted, lightMuted],
+      'own-mode': [darkMuted, darkMuted],
+      'own-theme': [darkMuted, darkMuted],
+      'app-color': ['#123456', darkMuted],
+    })
+    // Three different colors, so that the comparison above says something.
+    for (const color of [lightSubtle, lightMuted, darkMuted]) {
+      expect(color, name).toMatch(/^#[a-f0-9]{6}$/i)
+    }
+    expect(new Set([lightSubtle, lightMuted, darkMuted]).size, name).toBe(3)
+  }
 })

@@ -77,6 +77,9 @@ Themed `interactive="spotlight"` tracks the pointer across the card. Pointer
 tracking uses `data-interactive-state` so a future `data-state` on the card is
 reserved for consumer semantics.
 
+Subtle text has the muted color on such a card, so it stays readable
+[over the glow](./interactive-surface.md#text-over-glow).
+
 ## Elevation and materials {#elevation}
 
 <GhostExample id="card/surfaces" />
