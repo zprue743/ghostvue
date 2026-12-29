@@ -41,9 +41,9 @@ and `tone="danger"` colors an item that [deletes something](./dropdown-menu.md#d
 
 `@ghostvue/themes` adds these to the headless `GhostContextMenuItem` API, which it forwards:
 
-| Prop   | Type                       | Default     | Description                                                                                                         |
-| ------ | -------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| `tone` | `GhostContextMenuItemTone` | `"neutral"` | Color of the text. `danger` marks an item that deletes or cannot be undone. The label still has to name the action. |
+| Prop   | Type                                               | Default     | Description                                                                                                         |
+| ------ | -------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `tone` | `GhostContextMenuItemTone` `'danger' \| 'neutral'` | `"neutral"` | Color of the text. `danger` marks an item that deletes or cannot be undone. The label still has to name the action. |
 
 <!-- @generated docs-api:themes/ghost-context-menu-item end -->
 

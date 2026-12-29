@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostListbox",
   "package": "@ghostvue/vue",
@@ -26,6 +26,11 @@
     {
       "name": "as",
       "type": "GhostListboxElement",
+      "values": [
+        "div",
+        "ol",
+        "ul"
+      ],
       "default": "div",
       "required": false,
       "description": "Host element. Options inside a `ul` / `ol` root use `as=\"li\"`; groups\nare supported only with the default `div`.",
@@ -71,6 +76,10 @@
     {
       "name": "orientation",
       "type": "GhostListboxOrientation",
+      "values": [
+        "horizontal",
+        "vertical"
+      ],
       "default": "vertical",
       "required": false,
       "description": "Which arrow keys move focus. Horizontal arrows follow reading direction.",
@@ -79,6 +88,10 @@
     {
       "name": "selectionBehavior",
       "type": "GhostListboxSelectionBehavior",
+      "values": [
+        "replace",
+        "toggle"
+      ],
       "default": "toggle",
       "required": false,
       "description": "Multiple mode only: what a plain click or tap does.",

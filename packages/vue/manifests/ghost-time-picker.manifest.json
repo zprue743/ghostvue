@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostTimePicker",
   "package": "@ghostvue/vue",
@@ -50,6 +50,10 @@
     {
       "name": "hourCycle",
       "type": "GhostTimePickerHourCycle",
+      "values": [
+        "h12",
+        "h23"
+      ],
       "required": false,
       "description": "12-hour or 24-hour text. Omitted, the locale decides.",
       "deprecated": false

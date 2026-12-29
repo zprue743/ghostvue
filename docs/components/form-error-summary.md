@@ -141,11 +141,11 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-form-error-summary.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop            | Type                                     | Default | Description                                                                                             |
-| --------------- | ---------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
-| `focusOnSubmit` | `boolean`                                | `true`  | The summary takes focus when a submit ends with errors. False leaves the focus rule of GhostForm alone. |
-| `headingLevel`  | `GhostFormErrorSummaryHeadingLevel`      | `2`     | Level of the native heading around the title.                                                           |
-| `messages`      | `Partial<GhostFormErrorSummaryMessages>` | —       | Localized text: title(count) returns the heading. The default is There is a problem.                    |
+| Prop            | Type                                                             | Default | Description                                                                                             |
+| --------------- | ---------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `focusOnSubmit` | `boolean`                                                        | `true`  | The summary takes focus when a submit ends with errors. False leaves the focus rule of GhostForm alone. |
+| `headingLevel`  | `GhostFormErrorSummaryHeadingLevel` `1 \| 2 \| 3 \| 4 \| 5 \| 6` | `2`     | Level of the native heading around the title.                                                           |
+| `messages`      | `Partial<GhostFormErrorSummaryMessages>`                         | —       | Localized text: title(count) returns the heading. The default is There is a problem.                    |
 
 | Event    | Payload                              | Description                                                                                                           |
 | -------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |

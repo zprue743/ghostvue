@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostForm",
   "package": "@ghostvue/vue",
@@ -51,6 +51,11 @@
     {
       "name": "revalidateOn",
       "type": "GhostFormValidateTrigger",
+      "values": [
+        "blur",
+        "change",
+        "submit"
+      ],
       "default": "change",
       "required": false,
       "description": "Trigger that re-validates a field once it has visible issues or after submit.",
@@ -73,6 +78,11 @@
     {
       "name": "validateOn",
       "type": "GhostFormValidateTrigger",
+      "values": [
+        "blur",
+        "change",
+        "submit"
+      ],
       "default": "submit",
       "required": false,
       "description": "Trigger that first reveals issues on an untouched field before the first submit.",

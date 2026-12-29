@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostTabsContent",
   "package": "@ghostvue/themes",
@@ -33,6 +33,10 @@
     {
       "name": "variant",
       "type": "'framed' | 'plain'",
+      "values": [
+        "framed",
+        "plain"
+      ],
       "default": "framed",
       "required": false,
       "description": "Panel frame. `framed` draws the elevated background, border, radius, and inset padding. `plain` draws none of them, for a panel inside a surface that already frames it. The panel stays a tab stop with the same focus ring. The default omits `data-variant`.",

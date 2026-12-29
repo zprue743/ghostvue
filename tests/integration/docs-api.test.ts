@@ -100,6 +100,28 @@ const themed: DocsApiManifest & StylingHooksManifest = {
 }
 
 describe('renderComponentApi', () => {
+  it('shows what a named type accepts next to its name', () => {
+    const markdown = renderComponentApi(
+      {
+        ...headless,
+        props: [
+          {
+            name: 'side',
+            type: 'GhostSide',
+            values: ['end', 'start'],
+            required: false,
+            description: 'Side.',
+            deprecated: false,
+          },
+        ],
+      },
+      { sourcePath: 'packages/vue/manifests/ghost-widget.manifest.json' },
+    )
+    expect(markdown).toContain(
+      "| `side` | `GhostSide` `'end' \\| 'start'` | — | Side. |",
+    )
+  })
+
   it('renders props, events, and slots as Markdown tables with escaped pipes', () => {
     const markdown = renderComponentApi(headless, {
       sourcePath: 'packages/vue/manifests/ghost-widget.manifest.json',

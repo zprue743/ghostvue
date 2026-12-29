@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostVisuallyHidden",
   "package": "@ghostvue/vue",
@@ -14,6 +14,14 @@
     {
       "name": "as",
       "type": "GhostVisuallyHiddenElement",
+      "values": [
+        "div",
+        "li",
+        "p",
+        "span",
+        "td",
+        "th"
+      ],
       "default": "span",
       "required": false,
       "description": "Rendered root element. Choose the tag that is valid in the parent context. Interactive and void elements are excluded.",

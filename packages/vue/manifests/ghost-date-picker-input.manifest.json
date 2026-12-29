@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostDatePickerInput",
   "package": "@ghostvue/vue",
@@ -30,6 +30,11 @@
     {
       "name": "part",
       "type": "GhostDatePickerPart",
+      "values": [
+        "end",
+        "single",
+        "start"
+      ],
       "default": "single",
       "required": false,
       "description": "Which value this input edits; range pickers need `start` and `end`.",

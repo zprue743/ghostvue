@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostKbd",
   "package": "@ghostvue/themes",
@@ -25,6 +25,11 @@
     {
       "name": "platform",
       "type": "'auto' | 'apple' | 'pc'",
+      "values": [
+        "auto",
+        "apple",
+        "pc"
+      ],
       "default": "auto",
       "required": false,
       "description": "Modifier label set forwarded to the unstyled GhostKbd.",
@@ -33,6 +38,11 @@
     {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
+      "values": [
+        "sm",
+        "md",
+        "lg"
+      ],
       "default": "md",
       "required": false,
       "description": "Type and inset scale. The default omits data-size so CSS can treat a missing hook as md.",

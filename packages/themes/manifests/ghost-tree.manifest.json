@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostTree",
   "package": "@ghostvue/themes",
@@ -49,6 +49,10 @@
     {
       "name": "dir",
       "type": "GhostTreeDirection",
+      "values": [
+        "ltr",
+        "rtl"
+      ],
       "required": false,
       "description": "Explicit writing direction. When omitted, the root's computed CSS `direction`. Forwarded to headless GhostTree.",
       "deprecated": false
@@ -94,6 +98,10 @@
     {
       "name": "selectionMode",
       "type": "GhostTreeSelectionMode",
+      "values": [
+        "multiple",
+        "single"
+      ],
       "default": "single",
       "required": false,
       "description": "Single (`string | undefined`) or multiple (`string[]`) selection. Forwarded to headless GhostTree.",

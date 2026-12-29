@@ -2,6 +2,7 @@ import { mkdir, readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { resolveVerification } from './accessibility-verification.js'
+import { typeParts } from './component-manifest-values.js'
 import { MANIFEST_PACKAGES, pascalToKebab } from './component-manifests.js'
 import { replaceFile } from './replace-file.js'
 
@@ -165,7 +166,7 @@ export function manifestToMarkdown(manifest) {
       ['Name', 'Type', 'Default', 'Required', 'Description'],
       manifest.props.map((prop) => [
         code(prop.name),
-        code(prop.type),
+        typeParts(prop).map(code).join(' '),
         Object.hasOwn(prop, 'default')
           ? code(JSON.stringify(prop.default))
           : '—',

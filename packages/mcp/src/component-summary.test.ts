@@ -57,6 +57,11 @@ describe('summarizeComponent', () => {
         props: [
           prop('title', { required: true }),
           prop('size', { type: "'sm' | 'md'", default: 'md' }),
+          prop('side', {
+            type: 'PanelSide | null',
+            values: ['end', 'start', 2, false, null],
+            default: 'end',
+          }),
           prop('open', { type: 'boolean', default: false }),
           prop('label'),
           prop('old', { deprecated: true, description: 'Dated. Use `size`.' }),
@@ -65,6 +70,8 @@ describe('summarizeComponent', () => {
     ).toEqual([
       'title: string // The title.',
       `size?: 'sm' | 'md' = "md" // The size.`,
+      // The name of a type says nothing about what it accepts.
+      `side?: 'end' | 'start' | 2 | false | null = "end" // The side.`,
       'open?: boolean = false // The open.',
       'label?: string // The label.',
       // The replacement can be in any sentence.

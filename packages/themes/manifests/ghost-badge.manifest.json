@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostBadge",
   "package": "@ghostvue/themes",
@@ -18,6 +18,12 @@
     {
       "name": "variant",
       "type": "'solid' | 'soft' | 'outline' | 'ghost'",
+      "values": [
+        "solid",
+        "soft",
+        "outline",
+        "ghost"
+      ],
       "default": "soft",
       "required": false,
       "description": "Visual treatment. The default omits data-variant so CSS can treat a missing hook as soft.",
@@ -26,6 +32,13 @@
     {
       "name": "tone",
       "type": "'accent' | 'neutral' | 'danger' | 'success' | 'warning'",
+      "values": [
+        "accent",
+        "neutral",
+        "danger",
+        "success",
+        "warning"
+      ],
       "default": "neutral",
       "required": false,
       "description": "Semantic color intent, independent of variant and not a status vocabulary. success and warning use the status tokens and are Badge-only; Button tones stay accent, neutral, and danger. The default omits data-tone.",
@@ -34,6 +47,10 @@
     {
       "name": "size",
       "type": "'sm' | 'md'",
+      "values": [
+        "sm",
+        "md"
+      ],
       "default": "sm",
       "required": false,
       "description": "Compact type and padding. The default omits data-size so CSS can treat a missing hook as sm. Does not use control minimum sizes.",

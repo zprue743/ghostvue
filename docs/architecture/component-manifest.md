@@ -23,8 +23,9 @@ sets `schemaVersion`: `1.0.0`, `1.1.0` when it records
 [`accessibility.verification`](#accessibility-verification), `1.2.0` when it
 has a [`summary`](#summary), or `1.3.0` when it records a
 [family](#family-and-relationships), [slot bindings](#slots-and-type-parameters)
-or another field of that version. Every version after `1.0.0` is additive, so
-older documents stay valid. Every manifest in this repository is `1.3.0`.
+or another field of that version, or `1.4.0` when a prop lists its
+[accepted values](#accepted-values). Every version after `1.0.0` is additive,
+so older documents stay valid. Every manifest in this repository is `1.4.0`.
 Validate with Ajv's 2020 build (`ajv/dist/2020`); CI does this in `pnpm test`.
 
 This is not the [token JSON catalog](./tokens.md) from ADR 0005.
@@ -69,8 +70,9 @@ manifest stays handwritten until it is a `Ghost*.vue` file.
 Every manifest lists:
 
 - `name` (`GhostButton`), `package`, `status`, `description`, `summary`
-- `props` — name, TypeScript type string, default, required, description,
-  deprecated
+- `props` — name, TypeScript type string,
+  [accepted values](#accepted-values) of a closed list, default, required,
+  description, deprecated
 - `models` — v-model prop plus `update:*` event
   ([component-state.md](./component-state.md))
 - `events` and payload types (component emits only)
@@ -578,7 +580,7 @@ or one with a bound `as` is reported as a known element.
 
 ## Schema 1.4.0: accepted values {#accepted-values}
 
-**Status:** accepted on 2026-12-29 for `0.10.0`, not implemented yet, as written
+**Status:** accepted on 2026-12-29 for `0.10.0` and implemented, as written
 in [#1382](https://github.com/zprue743/ghostvue/pull/1382). It was accepted
 after an independent review, under the instruction @zprue743 gave on 2026-12-28
 to go ahead with `0.10.0` work without waiting for approvals. Design approval
@@ -594,9 +596,9 @@ named type, the manifest has only the name:
 ```
 
 A reader without the package's types cannot tell that `start`, `top` and
-`bottom` are accepted too. That holds for 136 props in 0.10.0: 110 headless and
-26 themed ones. The MCP answers, `llms-components.txt` and the docs tables all
-copy the name.
+`bottom` are accepted too. That held for 136 props before `1.4.0`: 110 headless
+and 26 themed ones. The MCP answers, `llms-components.txt` and the docs tables
+all copied the name.
 
 ### The field {#accepted-values-field}
 
@@ -625,7 +627,8 @@ closed list of literals.
 - `undefined` is never listed. `required` already says that a prop can be left
   out.
 - A number is a JSON number: `3` means `:heading-level="3"`, not the string.
-- A member of an `enum` is not a literal here, because TypeScript rejects the plain string of a string enum. No public type is one.
+- A member of an `enum` is not a literal here, because TypeScript rejects the
+  plain string of a string enum. No public type is one.
 - A type that is written out has the list too, so a reader needs one rule
   instead of a parser for TypeScript.
 - **Order.** A type that is written out decides it, because the order can carry
@@ -634,10 +637,9 @@ closed list of literals.
   `false`, `true` and `null`.
 - **Absent** in a manifest from `1.4.0` on means that the type is
   `boolean` or not a closed list, and that `type` and `description` say what is
-  accepted. In an older
-  manifest it means not recorded. This is the one exception to the
-  [rule for absent fields](#proposed-versions): an open type has no explicit
-  form.
+  accepted. In an older manifest it means not recorded. This is the one
+  exception to the [rule for absent fields](#proposed-versions): an open type has
+  no explicit form.
 - `type` keeps its text. A changed meaning would need a new major version, and a
   TypeScript user often needs the name.
 
@@ -657,11 +659,8 @@ The rule covers strings and numbers that `type` hides behind a name. `true`,
 `false`, `null` and a word that `type` already shows, as in
 `'all' | readonly string[]`, need no mention.
 
-Three props do not follow it yet, and the build changes their descriptions:
-`effects` of `GhostInteractiveSurface`, and `as` of `GhostLink` and
-`GhostScrollSpyLink`, which also accept the word `a`. `min` and `secondaryMin`
-of `GhostSplitter` hide no word but a form, `200px`; their descriptions get an
-example, which no check can require.
+`min` and `secondaryMin` of `GhostSplitter` hide no word but a form, `200px`.
+Their descriptions show an example, which no check can require.
 
 ### Where the values come from {#accepted-values-source}
 
@@ -700,8 +699,9 @@ document stays valid. `pnpm manifests:write` moves every manifest in this
 repository to it. The [rules for versions and unknown data](#proposed-versions)
 apply, with the one exception for absent fields named above.
 
-The alternative was to write the values into `type` and drop the name. Both were built and measured on 2026-12-29, in bytes, before #1363 and #1375
-merged. Those changes move the totals by about 0.1%, not the differences:
+The alternative was to write the values into `type` and drop the name. Both were
+built and measured on 2026-12-29, in bytes, before #1363 and #1375 merged. Those
+changes move the totals by about 0.1%, not the differences:
 
 | Measured                                 |     Today | `values` field | Written into `type` |
 | ---------------------------------------- | --------: | -------------: | ------------------: |
