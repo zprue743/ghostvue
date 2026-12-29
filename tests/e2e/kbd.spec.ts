@@ -125,7 +125,7 @@ test.describe('GhostKbd', () => {
         for (const fontSize of ['', '200%']) {
           document.documentElement.style.fontSize = fontSize
           for (const density of ['compact', 'comfortable', 'spacious']) {
-            document.body.dataset.ghostDensity = density
+            document.body.dataset['ghostDensity'] = density
             for (const size of ['sm', 'md', 'lg']) {
               for (const root of [combination, single]) {
                 root.setAttribute('data-size', size)

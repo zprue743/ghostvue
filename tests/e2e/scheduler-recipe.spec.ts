@@ -486,7 +486,7 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
                     else if (inside) whole += 1
                     else {
                       cut.push(
-                        `${String(button.dataset.part)} in ${String(box.width)} by ${String(box.height)}`,
+                        `${String(button.dataset['part'])} in ${String(box.width)} by ${String(box.height)}`,
                       )
                     }
                   }
@@ -498,6 +498,86 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
             // The sizes above reach both sides, or this proves nothing.
             expect(result.whole).toBeGreaterThan(2)
             expect(result.hidden).toBeGreaterThan(2)
+          },
+        )
+      }
+
+      for (const state of ['plain', 'rejected'] as const) {
+        test(
+          `a press on a button that shows is a click, though it moves focus into the row (${state}, ${name} pointer)`,
+          { tag: '@cross-browser' },
+          async ({ page, playgroundUrl }) => {
+            const root = await openRecipe(
+              page,
+              playgroundUrl,
+              state === 'plain' ? { fixture: 'lanes' } : {},
+            )
+            if (state === 'rejected') await prepareStates(page, root)
+            const event = row(root, state === 'plain' ? '08-1' : 'workshop')
+            // Counts the clicks and keeps them from the scheduler.
+            await page.evaluate(() => {
+              document.addEventListener(
+                'click',
+                (click) => {
+                  click.stopPropagation()
+                  if (click.target instanceof HTMLElement) {
+                    document.body.dataset['clicked'] =
+                      click.target.closest<HTMLElement>('[data-part]')?.dataset[
+                        'part'
+                      ] ?? ''
+                  }
+                },
+                true,
+              )
+            })
+            let pressed = 0
+            for (const [inline, hour] of [
+              [600, 84],
+              [800, 100],
+              [1000, 100],
+              [1200, 160],
+            ] as const) {
+              await root.evaluate(
+                (element: HTMLElement, [size, length]) => {
+                  element.style.inlineSize = `${String(size)}px`
+                  element.style.setProperty(
+                    '--ghost-scheduler-hour-size',
+                    `${String(length)}px`,
+                  )
+                },
+                [inline, hour] as const,
+              )
+              for (const part of ['reschedule-button', 'select-button']) {
+                const at = `${part} at ${String(inline)} by ${String(hour)}`
+                await page.evaluate(() => {
+                  delete document.body.dataset['clicked']
+                  if (document.activeElement instanceof HTMLElement) {
+                    document.activeElement.blur()
+                  }
+                })
+                await event.evaluate((element) => {
+                  element.scrollIntoView({ block: 'center' })
+                })
+                const button = event.locator(`[data-part="${part}"]`)
+                const center = await button.evaluate((element) => {
+                  const box = element.getBoundingClientRect()
+                  const x = box.x + box.width / 2
+                  const y = box.y + box.height / 2
+                  const hit = document.elementFromPoint(x, y)
+                  return element.contains(hit) ? { x, y } : null
+                })
+                if (!center) continue
+                pressed += 1
+                await page.mouse.move(center.x, center.y)
+                await page.mouse.down()
+                await page.mouse.up()
+                await expect(page.locator('body'), at).toHaveAttribute(
+                  'data-clicked',
+                  part,
+                )
+              }
+            }
+            expect(pressed).toBeGreaterThan(3)
           },
         )
       }
@@ -539,6 +619,66 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
       })
     })
   }
+
+  test(
+    'the reason of a rejected move shows from its first line at every block length',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      await page.setViewportSize({ width: 1280, height: 900 })
+      const root = await openRecipe(page, playgroundUrl)
+      await prepareStates(page, root)
+      const hidden = await root.evaluate((element) => {
+        const event = element.querySelector('[data-reschedule-error]')
+        const details = event?.querySelector('[data-part="event-details"]')
+        const status = event?.querySelector('[data-part="event-status"]')
+        const overlaps = event?.querySelector('[data-part="overlaps"]')
+        if (
+          !(element instanceof HTMLElement) ||
+          !details ||
+          !status ||
+          !overlaps
+        ) {
+          throw new Error('No rejected event')
+        }
+        const result: string[] = []
+        // A reason is as long as the application makes it.
+        for (const lines of [1, 2, 4]) {
+          status.textContent = 'Room 4 is booked by the facilities team. '
+            .repeat(lines)
+            .trim()
+          for (const inline of [340, 480, 680, 960, 1200]) {
+            element.style.inlineSize = `${String(inline)}px`
+            for (const hour of [38, 42, 48, 60, 100]) {
+              element.style.setProperty(
+                '--ghost-scheduler-hour-size',
+                `${String(hour)}px`,
+              )
+              const range = document.createRange()
+              range.selectNodeContents(status)
+              const first = range.getClientRects()[0]
+              const clip = details.getBoundingClientRect()
+              if (
+                !first ||
+                first.top < clip.top - 0.5 ||
+                first.bottom > clip.bottom + 0.5 ||
+                first.left >= clip.right ||
+                // Nothing is drawn over it.
+                overlaps.getBoundingClientRect().top <
+                  Math.min(status.getBoundingClientRect().bottom, clip.bottom) -
+                    0.5
+              ) {
+                result.push(
+                  `${String(lines)} at ${String(inline)} by ${String(hour)}`,
+                )
+              }
+            }
+          }
+        }
+        return result
+      })
+      expect(hidden).toEqual([])
+    },
+  )
 
   test('the Reschedule dialog puts the date input and its calendar button on one row, with toned alerts', async ({
     page,

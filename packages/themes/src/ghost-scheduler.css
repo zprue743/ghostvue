@@ -533,9 +533,8 @@
     }
 
     /*
-     * On the timeline the status leads the Time cell visually in the panel, in
-     * a focused block and in a narrow lane, so a block that clips its content
-     * still shows Rescheduling… or the reason. A wide block has room for both.
+     * On the timeline the status leads the Time cell visually, so a tall
+     * block that clips its content still shows Rescheduling… or the reason.
      */
     & :where([data-part='time']) > :where([data-part='event-status']) {
       order: -1;
@@ -676,11 +675,10 @@
 
     /*
      * A tall block can still be too short for its details, because their text
-     * wraps in a narrow lane. No query can ask for the height of text, so the
-     * details become a column of the height left under the title line. What
-     * does not fit whole goes to a second column, which is clipped: a button
-     * shows whole or not at all. Focus on the row opens the block (above), and
-     * the keys of the row do what the buttons do.
+     * wraps. No query can ask for the height of text, so the details become a
+     * column of the height left under a title of one line. What does not fit
+     * goes to a second column, which is clipped: a button shows whole or not
+     * at all. Focus on the row opens the block (above).
      */
     @container ghost-scheduler-event (height >= 4.5rem) {
       &
@@ -689,17 +687,19 @@
         block-size: calc(100% - 1lh);
         column-fill: auto;
         columns: 1;
-        display: block;
         overflow: clip;
+      }
+
+      & :where([data-part='event']) > :where([data-part='event-details']) {
+        display: block;
       }
 
       /*
        * Inline boxes, because WebKit cuts a flex item between columns. They
-       * wrap where the flex layout does.
+       * wrap where the flex layout does. With focus too, or a press on a
+       * button would move it away from the pointer.
        */
-      &
-        :where([data-part='row']:not(:focus-within) [data-part='event-details'])
-        > :where([data-part='time']) {
+      & :where([data-part='event-details']) > :where([data-part='time']) {
         display: block;
         /* Takes back the space after the last box of a line. */
         margin-inline-end: calc(-1 * var(--ghost-space-gap-sm));
@@ -717,32 +717,53 @@
           margin-block-start: var(--ghost-space-gap-xs);
         }
       }
-    }
 
-    /*
-     * Inline boxes have no order, and in a narrow lane the status leads
-     * (above), so there the Time cell makes the columns itself. Lines as wide
-     * as the cell make the next column start past the clip. Never both kinds
-     * of columns: Firefox can hang on a wrapping flex column inside them.
-     */
-    @container ghost-scheduler-event (height >= 4.5rem) and (inline-size < 24rem) {
-      &
-        :where([data-part='row']:not(:focus-within))
-        :where([data-part='event-details']:has([data-part='event-status'])) {
+      /*
+       * Inline boxes have no order, and the status leads (above). With a
+       * status each box has a line of its own, and the Time cell makes the
+       * columns itself. Never both kinds of columns: Firefox can hang on a
+       * wrapping flex column inside them.
+       */
+      & :where([data-part='event-details']:has([data-part='event-status'])) {
         columns: auto;
+        flex-basis: 100%;
 
         & > :where([data-part='time']) {
           align-items: flex-start;
           display: flex;
-          flex-flow: column wrap;
+          flex-direction: column;
           margin: 0;
-          max-block-size: 100%;
 
+          /* As wide as the cell, so the next column starts past the clip. */
           & > :where(span) {
             margin: 0;
             min-inline-size: 100%;
           }
+
+          & > :where(button) {
+            margin-block-start: 0;
+          }
+
+          /*
+           * The two cancel out. The time never needs room to stay in the first
+           * column, so it is cut after the lines that fit, as text may be. The
+           * button after it still counts the room for both.
+           */
+          & > :where(span:first-child) {
+            margin-block-end: -99rem;
+          }
+
+          & > :where([data-part='event-status'] + *) {
+            margin-block-start: 99rem;
+          }
         }
+      }
+
+      &
+        :where([data-part='row']:not(:focus-within) [data-part='event-details'])
+        > :where([data-part='time']:has(> [data-part='event-status'])) {
+        /* All of it, as no browser can say how much the lines need. */
+        block-size: 100%;
       }
     }
 

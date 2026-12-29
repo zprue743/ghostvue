@@ -837,8 +837,8 @@ until you add the import. Outside a theme scope it does nothing.
   shows the title as a label above the block while it has focus, and always
   when printed. A taller event whose details wrap past its end, as in a
   narrow lane, shows them running past the block while the row has focus.
-  Until then a button that does not fit whole is left out. No event is
-  stretched beyond its duration.
+  Until then, under a title of one line, a button that does not fit whole is
+  left out. No event is stretched beyond its duration.
 - **Built-in controls.** Reschedule, Select, Save and Cancel and the editor
   dialog use their own recipes, so the scheduler recipe does not restyle
   them; it puts the date input and its calendar button on one row and gives
