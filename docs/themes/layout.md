@@ -26,7 +26,7 @@ the root of a headless or themed GhostVue component, and your
 The utilities are opt-in. Neither `default.css`, `base.css` nor an import from
 `@ghostvue/themes` loads them, so apps that do not use them pay nothing, and an
 app that already has its own `data-layout` attribute sees no change until it
-imports the file. Import it after your theme, on either the all-in or the
+imports the file. Import it next to your theme, on either the all-in or the
 [opt-in path](./default.md#opt-in-theme-css):
 
 ```ts

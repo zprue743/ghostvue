@@ -77,6 +77,7 @@ const surfaceOnly: GhostInteractiveSurfaceProps['effects'] = ['tilt']
 - **Line chart labels:** the labels of [reference lines](/components/line-chart#reference-lines), bands and marked points are now drawn over the series, with an outline in `Canvas`, the page color. On another background, such as a raised card or a dark page without `color-scheme`, [set the outline color](/components/line-chart#label-outlines), also with the theme recipe. If you copied the styles of an example, copy its two rules for `text[data-reference-index]`.
 - **Total rows:** cells of a `GhostTableFoot` inside a themed `GhostDataTable` now have the padding and background of the table's other cells. Remove your own styles for that.
 - **Recipes imported one by one:** the new [surface effects](/components/interactive-surface) need `@ghostvue/themes/recipes/interactive-surface.css`. Spotlight does not.
+- **Opt-in recipes, such as `recipes/scheduler.css`:** they now win over `default.css` [in any order](/themes/default#opt-in-recipe-order). If your app loads one before `default.css`, the rules it used to lose now apply. Remove your own workarounds.
 
 ### Tests and lint
 

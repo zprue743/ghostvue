@@ -146,7 +146,7 @@ defaults. See the [default theme guide](../themes/default.md).
 
 <GhostExample id="progress/ring" />
 
-Import the opt-in stylesheet after your theme and set `data-shape="ring"`:
+Import the opt-in stylesheet next to your theme and set `data-shape="ring"`:
 
 ```ts
 import '@ghostvue/themes/default.css'

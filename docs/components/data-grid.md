@@ -801,7 +801,7 @@ other people edit the same data, check that a cell still has the value that you 
 
 ### Theme recipe {#theme-recipe}
 
-Apps that use `@ghostvue/themes` import the data grid recipe once, after their
+Apps that use `@ghostvue/themes` import the data grid recipe once, next to their
 palette and the table recipe (`default.css` includes it), and put the grid
 inside a theme scope: `.ghost-theme` on the app, or a `.ghost-themed-scope`
 wrapper as in the estimate example above.
@@ -812,8 +812,7 @@ import '@ghostvue/themes/default.css'
 import '@ghostvue/themes/recipes/data-grid.css'
 ```
 
-With a palette plus `base.css` instead, import the table recipe too, before
-the data grid recipe. The grid renders the table's `ghost-table-*` classes,
+With a palette plus `base.css` instead, import the table recipe too. The grid renders the table's `ghost-table-*` classes,
 and the table recipe gives it borders, muted header text, and cell padding
 that follows the density.
 

@@ -20,7 +20,7 @@ import { expect, playgroundTest as test } from '../support/playground'
 /** A page that shows what each opt-in recipe styles. */
 const pages: Record<string, string> = {
   'bar-chart': '/chart-recipe.html?chart=bar',
-  board: '/board-recipe.html',
+  board: '/examples.html?id=board/columns',
   'data-grid': '/data-grid-recipe.html',
   gantt: '/gantt-recipe.html',
   layout: '/layout-recipe.html',
@@ -31,7 +31,7 @@ const pages: Record<string, string> = {
 }
 
 /** These change something that a recipe in `default.css` sets. */
-const overriding = ['data-grid', 'scheduler']
+const overriding = ['board', 'data-grid', 'scheduler']
 
 const root = process.cwd()
 const themesSrc = resolve(root, 'packages/themes/src')
