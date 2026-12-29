@@ -60,9 +60,9 @@ unresolvedQuestions: []
 > progress and baseline are implemented. See
 > [0.9.0 additions](#gantt-additions).
 
-> **Additions (approved 2026-12-27 for 0.10.0, not implemented yet):** drawing links and first
+> **Additions (approved 2026-12-27 for 0.10.0):** drawing links and first
 > dates, application columns, long charts, and functions for slack, cascades and
-> roll-ups. See [0.10.0 additions](#gantt-additions-0-10).
+> roll-ups are implemented. See [0.10.0 additions](#gantt-additions-0-10).
 
 ## Purpose and user problems
 
@@ -109,8 +109,9 @@ edit, a dangling dependency, and selection during editing.
 - **Dependency types** other than the [four named ones](#gantt-additions-dependencies),
   and any check that the dates satisfy a link. (Narrowed on 2026-12-25; the first
   delivery had only `finish-to-start`, without lag.)
-- **Creating or deleting tasks or dependencies**, drawing links by dragging,
-  reparenting, or reordering rows. Hierarchy and order are app data.
+- **Creating or deleting tasks or dependencies**,
+  reparenting, or reordering rows. Hierarchy and order are app data. (Narrowed on 2026-12-27:
+  people can [draw a link](#gantt-additions-0-10-links), which the application adds.)
 - **Converting** a task to a milestone or back, and unscheduling a task.
   Those are app actions outside the chart.
 - **Working calendars.** Snapping and durations use calendar days, including
@@ -118,8 +119,9 @@ edit, a dangling dependency, and selection during editing.
   the days that the application names as not worked.)
 - **Zoom levels** other than the four [time scales](#gantt-additions-scale), such
   as hours or years. (Narrowed on 2026-12-25; the first delivery had only days.)
-- **Virtualized rows or columns.** Every row in the visible hierarchy is
-  mounted ([Performance](#performance)).
+- **Virtualized columns.** Every row in the visible hierarchy is
+  mounted ([Performance](#performance)). (Narrowed on 2026-12-27: a [row window](#gantt-additions-0-10-rows)
+  mounts only the rows near the visible ones.)
 - **Cell-by-cell navigation, typeahead, and range selection.** Rows are the
   focus unit in the first delivery ([D1](#gantt-decisions)).
 - **A themed `GhostGantt` component in `@ghostvue/themes`.** This is the
@@ -2175,10 +2177,11 @@ others for this component. None is recorded.
 > ([PR #1349](https://github.com/zprue743/ghostvue/pull/1349)), the [columns](#gantt-additions-0-10-columns)
 > ([PR #1358](https://github.com/zprue743/ghostvue/pull/1358)),
 > [drawing dates](#gantt-additions-0-10-unscheduled) for a task without any
-> ([PR #1358](https://github.com/zprue743/ghostvue/pull/1358)), and
+> ([PR #1358](https://github.com/zprue743/ghostvue/pull/1358)),
 > [drawing links](#gantt-additions-0-10-links)
-> ([PR #1358](https://github.com/zprue743/ghostvue/pull/1358)). **Not implemented yet:** the others.
-> Until then, the text above describes the component. Where this section differs from the
+> ([PR #1358](https://github.com/zprue743/ghostvue/pull/1358)), and the
+> [row window](#gantt-additions-0-10-rows)
+> ([PR #1373](https://github.com/zprue743/ghostvue/pull/1373)). Where this section differs from the
 > [non-goals](#non-goals), [D8 or D9](#gantt-decisions) or the
 > [0.9.0 answers](#gantt-additions-answers), this section applies.
 
@@ -2440,6 +2443,12 @@ const rowWindow = useGhostGanttRowWindow()
   mounted rows, also when neither end is mounted.
 - **`focusTask`** reaches every row that is not collapsed. A row that is dragged or edited stays
   mounted until that ends.
+- **Details added with the build.** The rows under the sticky header do not count as visible, so the first row
+  below it keeps its place. The recipe sets the `scroll-padding` of the treegrid, so a row that gets
+  the focus from a key is never under the header. `rowWindow` is read in the first render: one that comes
+  later has no effect and logs GHOST086. A chart that nothing limits in height mounts every row and logs GHOST085. With a window the
+  treegrid has `tabindex="-1"`, because Firefox makes an element that scrolls a Tab stop. When an empty chart
+  with the focus gets rows, the first row takes the focus, also without a window.
 - **Lost:** finding text in the page and [printing](#gantt-print-amendment) reach only mounted rows. The guide
   says so first, and leaves the window out of the chart that it prints.
 - **A composable and not a boolean,** as for the

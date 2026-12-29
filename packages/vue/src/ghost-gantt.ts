@@ -10,6 +10,7 @@ import type {
   GanttTaskId,
 } from '@ghostvue/core/gantt'
 import type { CalendarDate } from '@internationalized/date'
+import type { MaybeRefOrGetter } from 'vue'
 
 import type { GhostPortalTarget } from './ghost-portal'
 
@@ -219,6 +220,27 @@ export type GanttSelectionMode = 'single' | 'multiple'
 /** Timeline and arrow-key direction. */
 export type GanttDirection = 'ltr' | 'rtl'
 
+/** Options of `useGhostGanttRowWindow`. */
+export interface GanttRowWindowOptions {
+  /**
+   * Rows mounted past each edge of the visible ones. A whole number of at least 1.
+   * @default 5
+   */
+  overscan?: MaybeRefOrGetter<number> | undefined
+  /**
+   * Rows in the server's HTML, and in the first render in the browser.
+   * @default 20
+   */
+  initialRowCount?: number | undefined
+}
+
+declare const rowWindowBrand: unique symbol
+
+/** What `useGhostGanttRowWindow` returns, only for the `rowWindow` prop. */
+export interface GanttRowWindow {
+  readonly [rowWindowBrand]: true
+}
+
 /** Props for {@link GhostGantt}. */
 export interface GhostGanttProps {
   /** App-owned tasks. Sibling order is array order. Never sorted, filtered, cloned, or mutated. */
@@ -237,6 +259,13 @@ export interface GhostGanttProps {
    * @default undefined
    */
   startDependency?: ((link: GanttDependencyDraft) => void) | undefined
+  /**
+   * Mounts only the rows near the visible ones, for charts with hundreds of tasks
+   * or more. Pass what `useGhostGanttRowWindow()` returns, from the first render on.
+   * The treegrid needs a limited height.
+   * @default undefined
+   */
+  rowWindow?: GanttRowWindow | undefined
   /**
    * Whether a date is not worked. The chart shades these days in the `day` and
    * `week` scales and counts the others in each span's details; dragging and

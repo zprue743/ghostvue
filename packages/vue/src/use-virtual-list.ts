@@ -61,6 +61,11 @@ export interface VirtualListOptions {
    * that closed around it. The next visible item keeps its place otherwise.
    */
   getStandIn?: (key: string) => string | undefined
+  /**
+   * Height of what covers the top of the scroll container, such as a sticky
+   * header. The reader does not see items under it. 0 by default.
+   */
+  getInset?: () => number
   /** Development only: no ancestor scrolls, so every item stays mounted. */
   onUnscrollable?: () => void
 }
@@ -242,6 +247,8 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   let width = 0
   /** The scroll position this list last saw or set. */
   let scrollTop = 0
+  /** The scroll position before a render that only moves the window. */
+  let positionBefore: number | undefined
   let place: Place | undefined
   let keysChanged = false
   /** A stand-in took the place, so only `offset` knows it. */
@@ -249,12 +256,20 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   /** The item to show, or the start of the list when it is not there. */
   let target: { readonly key: string | undefined; near?: boolean } | undefined
 
+  const getInset = (): number => options.getInset?.() ?? 0
+
+  function getViewportSize(container: HTMLElement): number {
+    return container.clientHeight - getInset()
+  }
+
   /** Where an element starts, from the top of the viewport. */
   function topOf(element: HTMLElement, container: HTMLElement): number {
     const painted =
       element.getBoundingClientRect().top -
       container.getBoundingClientRect().top
-    return painted * getLayoutScale(container) - container.clientTop
+    return (
+      painted * getLayoutScale(container) - container.clientTop - getInset()
+    )
   }
 
   function readOffset(container: HTMLElement): number {
@@ -289,7 +304,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
       const side =
         item.top + element.offsetHeight <= 0.5
           ? 'before'
-          : item.top < container.clientHeight
+          : item.top < getViewportSize(container)
             ? 'visible'
             : 'after'
       place[side].push(item)
@@ -336,8 +351,11 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
 
   /** Whether the browser moved the scroll position because the content shrank. */
   function isClamped(container: HTMLElement): boolean {
-    const { scrollTop: top, scrollHeight, clientHeight } = container
-    return top < scrollTop && top >= scrollHeight - clientHeight - 1
+    const top = container.scrollTop
+    return (
+      top < scrollTop &&
+      top >= container.scrollHeight - container.clientHeight - 1
+    )
   }
 
   /**
@@ -352,7 +370,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
       rows.value.some(({ type, key }) => type === 'item' && !elements.has(key))
     )
       return
-    viewportSize.value = container.clientHeight
+    viewportSize.value = getViewportSize(container)
     // Something else scrolled, and its event has not arrived yet.
     if (container.scrollTop !== scrollTop && !isClamped(container)) {
       place = undefined
@@ -445,9 +463,17 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   }
 
   function settle(): void {
+    if (!scroller) return
+    // In a container query, WebKit does a layout in the middle of the style
+    // update after a render. It leaves out the new items and cuts the scroll
+    // position to what is left.
+    if (positionBefore !== undefined && scroller.scrollTop !== positionBefore) {
+      scroller.scrollTop = positionBefore
+    }
+    positionBefore = undefined
     // A popup that fits its height to the window measures itself without a
     // limit first and scrolls back at the end. That is over by the next frame.
-    if (scroller && scroller.clientHeight !== viewportSize.value) {
+    if (getViewportSize(scroller) !== viewportSize.value) {
       updateInFrame()
     } else {
       update()
@@ -475,11 +501,9 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     }
     scroller = null
     observer?.disconnect()
-    observer = undefined
-    if (frame !== undefined) cancelAnimationFrame(frame)
-    frame = undefined
+    cancelAnimationFrame(frame ?? 0)
     clearTimeout(warning)
-    place = undefined
+    observer = frame = place = positionBefore = undefined
     keysChanged = hasStandIn = false
     // Reopened lists measure again: their content or font may have changed.
     sizes.clear()
@@ -554,6 +578,10 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     if (next === undefined) keysChanged = hasStandIn = false
     offset.value = next ?? 0
   })
+  // With new keys, an app may scroll in the same update, for example to the top.
+  watch(rows, () => {
+    positionBefore = keysChanged ? undefined : scroller?.scrollTop
+  })
   watch([rows, request], settle, { flush: 'post' })
 
   return {
@@ -580,7 +608,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
       const element = elements.get(key)
       if (!element || !scroller) return false
       const top = topOf(element, scroller)
-      return top + element.offsetHeight > 0.5 && top < scroller.clientHeight
+      return top + element.offsetHeight > 0.5 && top < getViewportSize(scroller)
     },
     settle,
   }

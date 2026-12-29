@@ -59,6 +59,7 @@ import type {
   GanttDirection,
   GanttGestureKind,
   GanttMessages,
+  GanttRowWindow,
   GanttSelectionMode,
   GanttTaskSlotProps,
   GanttTimeScale,
@@ -73,6 +74,7 @@ import { followScreenShift, type ScreenShift } from './screen-shift'
 import { isImeComposing } from './is-ime-composing'
 import { resolveTextDirection } from './text-direction'
 import { useControllableState } from './use-controllable-state'
+import type { ConnectableGanttRowWindow } from './use-ghost-gantt-row-window'
 
 /*
  * Internal state, focus, and keyboard layer behind GhostGantt
@@ -110,6 +112,7 @@ export interface GanttControllerOptions {
   dir: () => GanttDirection | undefined
   messages: () => Partial<GanttMessages> | undefined
   onEditRequest: (request: GanttEditRequest) => void
+  rowWindow: () => GanttRowWindow | undefined
   startDependency: () => ((link: GanttDependencyDraft) => void) | undefined
   onUpdateExpanded: (expanded: GanttTaskId[]) => void
   onUpdateSelected: (selected: GanttTaskId[]) => void
@@ -142,6 +145,17 @@ export interface GanttGestureState {
   readonly origin: GanttSchedule
   /** The day of the press, while a task without dates gets its first ones. */
   readonly drawnFrom?: CalendarDate
+}
+
+/** What the chart renders in the place of one or more rows. */
+export interface GanttMountedRow {
+  readonly key: string
+  /** Not set for the space of rows that are not mounted. */
+  readonly entry?: GanttRowEntry | undefined
+  /** Position among the rows that are not collapsed. */
+  readonly index: number
+  /** Height of the space in pixels. */
+  readonly size?: number
 }
 
 /** The row under the pointer that a drawn link would end at. */
@@ -204,6 +218,12 @@ function scrollNearest(element: HTMLElement | null | undefined): void {
   }
 }
 
+const findHeader = (container: HTMLElement | null) =>
+  container?.querySelector<HTMLElement>(':scope > [data-part="header"]')
+
+const isSticky = (element: Element) =>
+  getComputedStyle(element).position === 'sticky'
+
 /*
  * The visible timeline, in client coordinates: the treegrid's padding box
  * minus the sticky task-list cells that cover its inline-start side. Read
@@ -220,13 +240,11 @@ function measureTimelineZone(
   let right = left + container.clientWidth
   let top = box.top + container.clientTop
   const bottom = top + container.clientHeight
-  const header = container.querySelector(':scope > [data-part="header"]')
-  if (header && getComputedStyle(header).position === 'sticky') {
-    top = header.getBoundingClientRect().bottom
-  }
+  const header = findHeader(container)
+  if (header && isSticky(header)) top = header.getBoundingClientRect().bottom
   for (const cell of Array.from(header?.children ?? [])) {
     if (cell.getAttribute('data-part') === 'timeline') continue
-    if (getComputedStyle(cell).position !== 'sticky') continue
+    if (!isSticky(cell)) continue
     const rect = cell.getBoundingClientRect()
     if (direction === 'ltr') left = Math.max(left, rect.right)
     else right = Math.min(right, rect.left)
@@ -454,7 +472,9 @@ export function useGanttController(options: GanttControllerOptions) {
   const detailsByTask = computed(
     () =>
       new Map(
-        visibleRows.value.map((entry) => [entry.id, detailsText(entry.task)]),
+        mountedRows.value.flatMap(({ entry }) =>
+          entry ? [[entry.id, detailsText(entry.task)]] : [],
+        ),
       ),
   )
   /** The details text, or `''` for a task that has none. */
@@ -589,22 +609,32 @@ export function useGanttController(options: GanttControllerOptions) {
    * mount another element for the ID first, so only the element this
    * callback registered is removed.
    */
-  function registry(map: Map<GanttTaskId, HTMLElement>) {
+  function registry(
+    map: Map<GanttTaskId, HTMLElement>,
+    onChange?: (id: GanttTaskId, element: HTMLElement | null) => void,
+  ) {
     return (id: GanttTaskId): ElementRef => {
       let registered: HTMLElement | null = null
       return (value) => {
         const element = toElement(value)
         if (element) {
           registered = element
+          const isNew = map.get(id) !== element
           map.set(id, element)
+          if (isNew) onChange?.(id, element)
           return
         }
-        if (registered && map.get(id) === registered) map.delete(id)
+        if (registered && map.get(id) === registered) {
+          map.delete(id)
+          onChange?.(id, null)
+        }
         registered = null
       }
     }
   }
-  const rowRef = registry(rowElements)
+  const rowRef = registry(rowElements, (id, element) => {
+    virtual?.setElement(id, element)
+  })
   const barRef = registry(barElements)
 
   // ---- Navigation and focus ----------------------------------------------------------
@@ -618,13 +648,66 @@ export function useGanttController(options: GanttControllerOptions) {
     return visibleRows.value[0]?.id ?? null
   })
 
+  // ---- Rows that are mounted ----------------------------------------------------------
+
+  /*
+   * A window is connected once, because it belongs to this component. Its rows are
+   * looked up in the data and mounted when they are needed: a row without an element
+   * is out of view, not removed.
+   */
+  const rowWindow = options.rowWindow() as ConnectableGanttRowWindow | undefined
+  const rowIds = computed(() => visibleRows.value.map(({ id }) => id))
+  const virtual = rowWindow?.connect({
+    rows: () => rowIds.value,
+    // A row that is dragged stays, also when the focus goes on from it.
+    active: () => gesture.value?.taskId ?? tabTargetId.value ?? undefined,
+    getStandIn: (id) =>
+      hiddenInAncestor(hierarchy.value, expandedSet.value, id)?.id,
+    getInset() {
+      const header = findHeader(treegridElement)
+      return header && isSticky(header) ? header.offsetHeight : 0
+    },
+  })
+  /** The window, unless the application takes it away again. */
+  const usedWindow = computed(() => options.rowWindow() && virtual)
+  const lateWindow = () => options.rowWindow() !== undefined && !virtual
+
+  /** Rows to render in order, and with a window the space of the others. */
+  const mountedRows = computed((): readonly GanttMountedRow[] => {
+    const entries = visibleRows.value
+    return (
+      usedWindow.value?.rows.value.map((row) =>
+        row.type === 'space'
+          ? { key: `space:${row.key}`, index: -1, size: row.size }
+          : {
+              key: `task:${row.key}`,
+              index: row.index,
+              entry: entries[row.index],
+            },
+      ) ??
+      entries.map((entry, index) => ({ key: `task:${entry.id}`, index, entry }))
+    )
+  })
+
+  /** Connectors whose line crosses a mounted row. */
+  const mountedConnectors = computed(() => {
+    if (!usedWindow.value) return connectors.value
+    return connectors.value.filter(({ fromRow, toRow }) =>
+      mountedRows.value.some(
+        ({ index }) =>
+          index >= Math.min(fromRow, toRow) &&
+          index <= Math.max(fromRow, toRow),
+      ),
+    )
+  })
+
   function focusWithin(element: HTMLElement | null): boolean {
     const focused = activeDocument()?.activeElement
     return Boolean(element && focused && element.contains(focused))
   }
 
   /** Real focus on a row (or the empty chart for `null`), revealing it. */
-  function moveFocusTo(id: GanttTaskId | null): void {
+  function moveFocusTo(id: GanttTaskId | null, reveals = true): void {
     if (id === null) {
       activeId.value = null
       treegridElement?.focus({ preventScroll: true })
@@ -632,13 +715,29 @@ export function useGanttController(options: GanttControllerOptions) {
     }
     activeId.value = id
     const row = rowElements.get(id)
-    if (!row) return
+    if (!row) {
+      if (usedWindow.value) focusOnceMounted(id, reveals)
+      return
+    }
     row.focus({ preventScroll: true })
+    if (!reveals) return
     // An active gesture owns horizontal scrolling (spec "Reveal").
     if (gesture.value?.phase === 'active') return
     // Reveal: the row vertically, then the start of its bar (spec "Reveal").
     scrollNearest(row.querySelector<HTMLElement>('[data-part="title"]') ?? row)
     scrollNearest(barElements.get(id))
+  }
+
+  /* The active row is always mounted, so the next render brings it. */
+  function focusOnceMounted(id: GanttTaskId, reveals: boolean): void {
+    const from = activeDocument()?.activeElement
+    void nextTick(() => {
+      const doc = activeDocument()
+      const focused = doc?.activeElement
+      // The application may have focused something else in the same update.
+      if (focused !== from && focused !== doc?.body) return
+      if (activeId.value === id && rowElements.has(id)) moveFocusTo(id, reveals)
+    })
   }
 
   function readDirection(): GanttDirection {
@@ -664,19 +763,19 @@ export function useGanttController(options: GanttControllerOptions) {
       clips,
     )
     // Sticky header rows cover the top of the scrollport.
-    const header = treegridElement.querySelector('[data-part="header"]')
+    const header = findHeader(treegridElement)
     if (header) {
       const box = header.getBoundingClientRect()
       if (box.bottom > visible.top && box.top <= visible.top) {
         visible.top = box.bottom
       }
     }
-    const rows = visibleRows.value
+    const rows = mountedRows.value.filter(({ entry }) => entry)
     const count = countFullyVisibleDataGridRows(
       rows.length,
       (index) => {
-        const entry = rows[index]
-        const element = entry && rowElements.get(entry.id)
+        const id = rows[index]?.entry?.id
+        const element = id === undefined ? undefined : rowElements.get(id)
         if (!element) return { top: Infinity, bottom: Infinity }
         const box = element.getBoundingClientRect()
         return { top: box.top, bottom: box.bottom }
@@ -768,7 +867,11 @@ export function useGanttController(options: GanttControllerOptions) {
   }
 
   function focusTask(id: GanttTaskId): boolean {
-    if (!visibleIndex.value.has(id) || !rowElements.has(id)) return false
+    if (!visibleIndex.value.has(id)) return false
+    // With a window, a row may have to mount first.
+    if (!rowElements.has(id) && !(usedWindow.value && treegridElement)) {
+      return false
+    }
     moveFocusTo(id)
     return true
   }
@@ -1578,6 +1681,9 @@ export function useGanttController(options: GanttControllerOptions) {
       const remembered = activeId.value
       const rowHadFocus =
         remembered !== null && focusWithin(rowElements.get(remembered) ?? null)
+      // An update scrolls to the row that takes over only from one in view.
+      const reveals =
+        remembered === null || (usedWindow.value?.isInView(remembered) ?? true)
       const visibleNow = new Set(rows.map((entry) => entry.id))
       const previousOrder = previousRows.map((entry) => entry.id)
 
@@ -1607,12 +1713,24 @@ export function useGanttController(options: GanttControllerOptions) {
         }
       }
 
+      const [first] = rows
+      if (
+        first &&
+        previousRows.length === 0 &&
+        activeDocument()?.activeElement === treegridElement
+      ) {
+        // The empty chart held the focus until there was a row to take it.
+        void nextTick(() => {
+          moveFocusTo(first.id, false)
+        })
+      }
+
       if (remembered === null || visibleNow.has(remembered)) {
         if (rowHadFocus) {
           // A keyed re-mount can drop focus; put it back on the same task.
           void nextTick(() => {
             if (!focusWithin(rowElements.get(remembered) ?? null)) {
-              moveFocusTo(remembered)
+              moveFocusTo(remembered, !usedWindow.value)
             }
           })
         }
@@ -1630,7 +1748,7 @@ export function useGanttController(options: GanttControllerOptions) {
         activeId.value = target
         if (rowHadFocus)
           void nextTick(() => {
-            moveFocusTo(target)
+            moveFocusTo(target, reveals)
           })
         return
       }
@@ -1641,7 +1759,7 @@ export function useGanttController(options: GanttControllerOptions) {
         const title = previous.byId.get(remembered)?.title ?? remembered
         announceOwn(messages.value.noLongerShown(title))
         void nextTick(() => {
-          moveFocusTo(target)
+          moveFocusTo(target, reveals)
         })
       }
     },
@@ -1694,8 +1812,11 @@ export function useGanttController(options: GanttControllerOptions) {
     format,
     hierarchy,
     visibleRows,
+    mountedRows,
+    usedWindow,
+    lateWindow,
     hierarchyIndex,
-    connectors,
+    mountedConnectors,
     hasTimeline,
     statusMessage,
     tabTargetId,

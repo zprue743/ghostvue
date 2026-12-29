@@ -115,6 +115,8 @@
       max-inline-size: 100%;
       overflow: auto;
       position: relative;
+      /* A row that gets the focus stops below the sticky header. */
+      scroll-padding-block-start: var(--_ghost-gantt-header);
     }
 
     & > :where([data-part='treegrid']:focus-visible) {

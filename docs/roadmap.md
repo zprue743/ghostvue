@@ -484,6 +484,7 @@ build order, not package boundaries.
 `useGhostField`,
 `useGhostFileUpload`,
 `useGhostForm`,
+`useGhostGanttRowWindow`,
 `useGhostHotkeys`,
 `useGhostHoverCard`,
 `useGhostId`,

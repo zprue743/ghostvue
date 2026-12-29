@@ -371,6 +371,51 @@ const columns = [
 - **Editing and sorting are not included.** Use [`GhostDataGrid`](./data-grid.md) or a
   form to change such values, and sort `tasks` yourself.
 
+## Long charts {#long-charts}
+
+<GhostExample id="gantt/long-plan" />
+
+Choose **Open all regions** and scroll through 6,020 rows, or focus a row and press
+<kbd>End</kbd> to jump to the last one.
+
+With a row window, only the rows near the visible ones are in the page. The browser's own
+search and [printing](#print) then reach only those rows. Use it from a few hundred rows
+on, and leave it out of a chart that you print.
+
+```vue
+<script setup lang="ts">
+const rowWindow = useGhostGanttRowWindow()
+</script>
+
+<template>
+  <GhostGantt class="plan" :row-window="rowWindow" … />
+</template>
+
+<style scoped>
+.plan :deep([data-part='treegrid']) {
+  max-block-size: 30rem;
+}
+</style>
+```
+
+- **A limited height.** Limit the height of the treegrid, as above. Without the
+  [recipe](#theme-recipe), also set `overflow: auto` on it. Otherwise every row is
+  mounted, and [GHOST085](../warnings.md#ghost085) says so in development.
+- **From the start.** Pass `rowWindow` in the first render. A chart that gets it later keeps
+  mounting every row. You can take it away again, which mounts all rows.
+- **Keys and `focusTask()`** reach every row that is not collapsed, with one press or call.
+- **Place.** When rows are added, removed, opened or closed, the first visible row stays
+  where it is. That includes a filter: call `focusTask()` if you want to show a match.
+- **Screen readers** hear the position in the whole chart. The chart also sets
+  `aria-rowcount` and `aria-rowindex`.
+- **Links** to rows that are not mounted are drawn and named as always.
+- **Row height.** All rows have the same height. Set it with `--ghost-gantt-row-height`, and
+  leave no margin or gap between rows.
+- **Options.** `overscan` is the number of rows past each edge, 5 by default.
+  `initialRowCount` is the number of rows in the server's HTML, 20 by default.
+
+In tests that run without a layout, such as jsdom, every row is mounted.
+
 ## Selection {#selection}
 
 Rows have no selection state unless you bind `v-model:selected`, or pass
@@ -728,6 +773,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostGantt` | `data-gantt-layer` (presence)                                                           | Present on the aria-hidden layer that holds the today marker, non-working days, unit lines and connectors.                                                                                                                                                                                                    |
 | `GhostGantt` | `data-gantt-month` (presence)                                                           | Present on the upper labels in the timeline header: months, or years in the month and quarter scales.                                                                                                                                                                                                         |
 | `GhostGantt` | `data-gantt-day` (presence)                                                             | Present on the lower labels in the timeline header: days, or the start of each week, months or quarters.                                                                                                                                                                                                      |
+| `GhostGantt` | `data-virtual-spacer` (presence)                                                        | With rowWindow: on the hidden blocks between the rows, which stand in for rows that are not mounted. Do not size or space them.                                                                                                                                                                               |
 | `GhostGantt` | `data-ghost-gantt-editor` (presence)                                                    | Present on the Edit dates dialog content, which is portaled to portalTo, the body by default.                                                                                                                                                                                                                 |
 | `GhostGantt` | `data-ghost-gantt-editor-overlay` (presence)                                            | Present on the Edit dates dialog overlay.                                                                                                                                                                                                                                                                     |
 | `GhostGantt` | `--ghost-gantt-day-width`                                                               | Set by your stylesheet: the width of one day column.                                                                                                                                                                                                                                                          |
@@ -774,6 +820,7 @@ and so do the target and direction of its overlays.
 | `messages`        | `Partial<GanttMessages>`                             | —                      | Overrides for labels, descriptions, and announcements.                                                                                                                                                                                                                                                                                            |
 | `portalTo`        | `GhostPortalTarget`                                  | —                      | Teleport target for the Edit dates dialog and its date pickers, so they can render inside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.                                                                                                                                                                  |
 | `range`           | `GanttRange`                                         | Required               | Inclusive visible dates. Required so server and client markup agree.                                                                                                                                                                                                                                                                              |
+| `rowWindow`       | `GanttRowWindow`                                     | —                      | Mounts only the rows near the visible ones, for charts with hundreds of tasks or more. Pass what `useGhostGanttRowWindow()` returns, from the first render on. The treegrid needs a limited height.                                                                                                                                               |
 | `selected`        | `readonly string[]`                                  | —                      | Controlled selection (`v-model:selected`). When omitted, rows have no selection state.                                                                                                                                                                                                                                                            |
 | `selectionMode`   | `GanttSelectionMode`                                 | `"single"`             | Used only when `selected` is bound.                                                                                                                                                                                                                                                                                                               |
 | `startDependency` | `((link: GanttDependencyDraft) => void)`             | —                      | Turns on handles beside each bar and milestone, from which people draw a link to another task. Called once for each link drawn; the chart keeps none, so add it to `dependencies`. The pressed task is always the predecessor. Also offer a form that adds a link, for people who cannot drag.                                                    |
@@ -812,7 +859,6 @@ views](./board.md#several-views) adds a chart and the browser's Back.
 
 - Scheduling: rescheduling, dependency enforcement, critical paths, and
   parent roll-ups. Linked tasks that overlap are drawn as supplied.
-- Timed work, durations and snapping in working days, an hour or year scale, and
-  virtualized rows.
+- Timed work, durations and snapping in working days, and an hour or year scale.
 - A themed `GhostGantt` component in `@ghostvue/themes`. Themed apps use the
   opt-in [recipe stylesheet](#theme-recipe) on the headless chart instead.

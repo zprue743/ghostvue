@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Long Gantt chart</title>
+  </head>
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import '@ghostvue/themes/recipes/gantt.css'
+      import GanttLongChart from './src/GanttLongChart.vue'
+
+      if (new URLSearchParams(location.search).get('dir') === 'rtl') {
+        document.documentElement.dir = 'rtl'
+      }
+      createApp(GanttLongChart).mount('#app')
+    </script>
+  </body>
+</html>
