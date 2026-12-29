@@ -310,7 +310,7 @@ both before `stable`. Ships as `experimental`.
 > [PR #1372](https://github.com/zprue743/ghostvue/pull/1372), on behalf of @zprue743, who approved the direction on
 > 2026-12-27 and on 2026-12-28 asked for 0.10.0 contracts to go ahead without a separate approval. An independent
 > review came first, and its findings were applied. Design approval only.
-> **Implemented** in [PR #NNNN](https://github.com/zprue743/ghostvue/pull/NNNN).
+> **Implemented** in [PR #1389](https://github.com/zprue743/ghostvue/pull/1389).
 
 **Problem.** Two panels rarely fit on a phone. An app can set `orientation="vertical"`, but
 that still needs a fixed height, with a scroll area for each panel inside the page's own.
