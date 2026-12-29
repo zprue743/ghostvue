@@ -81,7 +81,7 @@ unresolvedQuestions: []
 > for 0.10.0): controls in headers, column widths and pins, and cell ranges with copy and paste, which are
 > implemented, and grids with thousands of rows, which are not yet. All are opt-in. See the [Spreadsheet work amendment](#grid-spreadsheet-amendment).
 
-> **Amendment** ([approved](https://github.com/zprue743/ghostvue/pull/1374) for 0.10.0, not implemented yet): a column can have a
+> **Amendment** ([approved](https://github.com/zprue743/ghostvue/pull/1374) for 0.10.0, implemented): a column can have a
 > `footerCell`, which adds a read-only total row that the arrow keys reach. See the
 > [Total row amendment](#grid-total-row-amendment).
 
@@ -759,7 +759,8 @@ are **fully visible** in the visible part of the grid body:
   page, not the grid, scrolls the grid, the visible area is the document
   viewport.
 - Header rows are not counted, and neither is a row that is only partly visible
-  (clipped by any of those boundaries).
+  (clipped by any of those boundaries, or under a header or
+  [total](#grid-total-row-sticky) that sticks).
 - The step is `max(1, count − 1)` rows in the same column, clamped at the first
   or last row, and the target is revealed.
 
@@ -3137,8 +3138,8 @@ guide says so.
 ## Total row amendment (approved) {#grid-total-row-amendment}
 
 > [!IMPORTANT]
-> **Approved for 0.10.0, not implemented yet.** Until it is built, the text above describes
-> the component. @zprue743 approved the direction on 2026-12-27: values from the app, read-only, in a
+> **Approved for 0.10.0, and implemented** in [PR #1405](https://github.com/zprue743/ghostvue/pull/1405).
+> @zprue743 approved the direction on 2026-12-27: values from the app, read-only, in a
 > `<tfoot>`, reachable with the arrow keys, and in the same shape as the
 > [data table's total row](/specs/data-table#total-row). On 2026-12-29 they let the 0.10.0 contracts go
 > ahead without a separate approval of each text. This one was accepted under that after an
@@ -3241,7 +3242,8 @@ const columns: DataGridColumnDef<Task>[] = [
   `scroll-margin-block-end` on the body cells and what they hold. It is not `scroll-padding` on the container, because the total
   cells would lie inside that padding and moving along them would scroll the rows.
 - **[Page size](#grid-keyboard-page-size).** A data row that lies under a sticky total does not count as visible, whichever of
-  the two makes it stick.
+  the two makes it stick. Since the build the same holds for a sticky header. Until then `Page Down` could skip rows
+  under it.
 
 ### Accessibility {#grid-total-row-accessibility}
 
@@ -3279,8 +3281,8 @@ These rules add to the approved [cell ranges](#grid-ranges), also where they nam
 
 ### Size {#grid-total-row-size}
 
-Estimates, from a throwaway build on top of the widths and pins that has the row, its keys and focus, the page size and
-the stored result of `footerCell`. It has nothing for ranges or the row window, which do not exist yet. The build
+The table holds the estimates, from a throwaway build on top of the widths and pins that has the row, its keys and focus, the page size and
+the stored result of `footerCell`. It had nothing for ranges or the row window, which did not exist then. The build
 measures, and stops to ask if it needs more. This is room of its own, not taken from what the ranges and the row window have.
 
 | Entry                              | Before    | Prototype | Estimate             |
@@ -3289,6 +3291,10 @@ measures, and stops to ask if it needs more. This is room of its own, not taken 
 | `@ghostvue/themes` `data-grid.css` | 892 B     | 932 B     | At most 60 B more    |
 | `useGhostDataGridRowWindow`        | Not built | Not built | About 0.1 kB more    |
 | `useGhostDataGridRanges`           | Not built | Not built | About 0.15 kB more   |
+
+Built, on top of the ranges and the row window: `GhostDataGrid` grows from 8.95 to 9.29 kB. About 0.03 kB of that is a
+fix for grids without a total row, where `Page Down` and `Page Up` skipped rows under a sticky header. The recipe grows by 28 B, the
+row window by 0.09 kB and the ranges by 0.15 kB.
 
 It is built into the grid. As an import of its own it would have to repeat the cell, pin and focus code.
 
@@ -3317,9 +3323,13 @@ table above ended where it says. `Page Down` skipped no row. Moving along the to
 total through a reversed list, and went to the empty grid when the last row was removed. Twenty moves did not call
 `footerCell`. Firefox and Safari were not tried.
 
+**With the build:** every row above except the last has its automated test. The browser cases are in
+`tests/e2e/data-grid-total.spec.ts`, and those for three engines pass in all of them. The count of rows has cases of its own there, not the
+shared ones. Nobody has listened to a total with a screen reader yet.
+
 ### Documentation plan {#grid-total-row-documentation}
 
-- One of the editing examples gains a total row, with a new sum after each accepted edit.
+- One of the editing examples, the budget, has a total row with a new sum after each accepted edit.
 - A guide section for `footerCell`, the CSS that makes the row stick, and a spoken sum. The keyboard table gains the new rows.
 
 ### Compatibility {#grid-total-row-compatibility}

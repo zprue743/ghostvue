@@ -39,7 +39,13 @@ const expenses = ref<Expense[]>([
 // the column's width comes from the CSS below. Both follow the column ID, so
 // neither depends on the column order.
 const columns: DataGridColumnDef<Expense>[] = [
-  { id: 'item', header: 'Item', accessorKey: 'item', rowHeader: true },
+  {
+    id: 'item',
+    header: 'Item',
+    accessorKey: 'item',
+    rowHeader: true,
+    footerCell: () => 'Total',
+  },
   { id: 'vendor', header: 'Vendor', accessorKey: 'vendor' },
   {
     id: 'amount',
@@ -49,6 +55,9 @@ const columns: DataGridColumnDef<Expense>[] = [
     editable: true,
     editorInputMode: 'numeric',
     cell: ({ row }) => usd.format(row.amount),
+    // Runs again once an edit is accepted, because `data` is new then.
+    footerCell: ({ rows }) =>
+      usd.format(rows.reduce((total, { row }) => total + row.amount, 0)),
   },
 ]
 

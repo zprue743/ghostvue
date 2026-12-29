@@ -56,9 +56,9 @@ function between<TId>(ids: readonly TId[], a: TId, b: TId): readonly TId[] {
 const sameCell = (a: DataGridCellKey, b: DataGridCellKey | null) =>
   a.rowId === b?.rowId && a.columnId === b.columnId
 
-/** The active cell, unless a header is active in its place. */
+/** The active cell, unless a header or total is active in its place. */
 const getActiveCell = (grid: DataGridRangesHost) =>
-  grid.activeHeader.value === null ? grid.activeCell.value : null
+  grid.activeEdge.value ? null : grid.activeCell.value
 
 const isFocused = (grid: DataGridRangesHost, place: DataGridPlace) =>
   grid.getCellElement(place)?.matches(':focus') ?? false
@@ -68,6 +68,10 @@ function getFocusedCell(grid: DataGridRangesHost): DataGridCellKey | null {
   const active = getActiveCell(grid)
   return active && isFocused(grid, active) ? active : null
 }
+
+/** jsdom has no `innerText`. */
+const readShownText = ({ innerText, textContent }: Partial<HTMLElement>) =>
+  (innerText ?? textContent ?? '').trim()
 
 /** Also a column that the app's own CSS keeps in place. */
 function isPinned(grid: DataGridRangesHost, cell: DataGridCellKey): boolean {
@@ -104,7 +108,7 @@ function findPressedCell(
     : null
 }
 
-/** Where a key leads from a cell. A range has no headers, so it stops below. */
+/** Where a key leads from a cell. A range has no headers and no totals. */
 function findNextCell(
   grid: DataGridRangesHost,
   from: DataGridCellKey,
@@ -123,7 +127,7 @@ function findNextCell(
     columnIds.indexOf(from.columnId),
   )
   if (!target) return null
-  const rowId = rowIds[Math.max(target.row, 0)]
+  const rowId = rowIds[Math.min(Math.max(target.row, 0), rowIds.length - 1)]
   const columnId = columnIds[target.column]
   return rowId === undefined || columnId === undefined
     ? null
@@ -239,7 +243,20 @@ export function useGhostDataGridRanges(
     )
   }
 
+  /** The active total. A selected range takes its place. */
+  function getTotal(): HTMLElement | null {
+    const edge = host.value?.activeEdge.value
+    return edge?.rowId === false && !range.value
+      ? (host.value?.getCellElement(edge) ?? null)
+      : null
+  }
+
   function getText(): string {
+    const total = getTotal()
+    if (total) {
+      const text = readShownText(total)
+      return text && writeCellText([[text]])
+    }
     const { rowIds, columnIds } = getSelected()
     return writeCellText(
       rowIds.map((rowId) =>
@@ -281,6 +298,7 @@ export function useGhostDataGridRanges(
   function pasteText(text: string): boolean {
     const grid = host.value
     const selected = getSelected()
+    if (text && getTotal()) return reject(getMessages().editProtected)
     const [rowId] = selected.rowIds
     const [columnId] = selected.columnIds
     // No text is not an empty cell: a picture on the clipboard clears nothing.
@@ -328,9 +346,9 @@ export function useGhostDataGridRanges(
   function onClipboard(event: ClipboardEvent): void {
     const grid = host.value
     const data = event.clipboardData
-    if (!grid || !data || event.defaultPrevented || !getFocusedCell(grid)) {
-      return
-    }
+    if (!grid || !data || event.defaultPrevented) return
+    const total = getTotal()
+    if (!total?.matches(':focus') && !getFocusedCell(grid)) return
     if (event.type === 'paste') {
       const text = data.getData('text/plain')
       if (!text) return
@@ -341,19 +359,25 @@ export function useGhostDataGridRanges(
     // The browser copies text that the person has selected on the page.
     if (getSelection()?.isCollapsed === false) return
     const { rowIds, columnIds } = getSelected()
+    const text = getText()
+    // An empty total leaves what is on the clipboard.
+    if (total && !text) return
     // When this fails, nothing below runs, so a cut never loses a value.
-    data.setData('text/plain', getText())
+    data.setData('text/plain', text)
     event.preventDefault()
+    const { copied, editProtected } = getMessages()
     const isDone =
       event.type === 'copy' ||
-      requestEdits(
-        'cut',
-        rowIds.flatMap((rowId) =>
-          columnIds.map((columnId) => [{ rowId, columnId }, ''] as const),
-        ),
-      )
+      (total
+        ? reject(editProtected)
+        : requestEdits(
+            'cut',
+            rowIds.flatMap((rowId) =>
+              columnIds.map((columnId) => [{ rowId, columnId }, ''] as const),
+            ),
+          ))
     if (isDone)
-      grid.announce(getMessages().copied(rowIds.length * columnIds.length))
+      grid.announce(copied(total ? 1 : rowIds.length * columnIds.length))
   }
 
   /*
@@ -393,16 +417,16 @@ export function useGhostDataGridRanges(
     if (!event.shiftKey) return
     const { key, ctrlKey, metaKey, altKey } = event
     const pressed = { key, ctrlKey, metaKey, altKey }
-    const header = grid.activeHeader.value
-    if (header !== null && isFocused(grid, { rowId: null, columnId: header })) {
+    const edge = grid.activeEdge.value
+    if (edge && isFocused(grid, edge)) {
       // Nothing to select there, so the key moves as it does without `Shift`.
       const preventDefault = () => {
         event.preventDefault()
       }
       grid.navigate(
         { ...pressed, shiftKey: false, preventDefault },
-        -1,
-        grid.columnIds.value.indexOf(header),
+        edge.rowId === null ? -1 : grid.rowIds.value.length,
+        grid.columnIds.value.indexOf(edge.columnId),
       )
       return
     }
@@ -445,11 +469,15 @@ export function useGhostDataGridRanges(
     wasDragged = false
     const grid = host.value
     const pressed = grid && findPressedCell(grid, event)
-    if (!pressed || event.button !== 0) return
+    const isOnTotal =
+      event.target instanceof Element &&
+      event.target.closest('[data-part=footer-cell]') !== null
+    if (!(pressed || isOnTotal) || event.button !== 0) return
     // As every press on a page does, but the grid cancels its mousedown.
     getSelection()?.removeAllRanges()
     // On touch, a drag scrolls.
-    if (event.pointerType !== 'touch') startDrag(grid, pressed, event)
+    if (pressed && event.pointerType !== 'touch')
+      startDrag(grid, pressed, event)
   }
 
   function startDrag(

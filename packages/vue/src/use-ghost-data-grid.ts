@@ -104,6 +104,8 @@ export interface DataGridController<
   settleControl: () => void
   /** The row window, if the grid got one. */
   mountedRows: DataGridMountedRows | undefined
+  /** Whether there is a total row. */
+  hasTotal: ComputedRef<boolean>
   /** What the body renders in order: rows, and the space of the others. */
   bodyRows: ComputedRef<readonly (DataTableRow<TData> | DataGridSpace)[]>
   /** Whether the grid moves focus to a cell that it does not scroll to. */
@@ -234,23 +236,28 @@ export function useDataGridController<TData>(
   const hasHeaderCells = computed(() =>
     model.columns.value.some((column) => column.headerCell),
   )
+  const hasFooterCells = computed(() =>
+    model.columns.value.some((column) => column.footerCell),
+  )
+  const hasTotal = computed(() => hasFooterCells.value && hasDataCell.value)
 
-  // Otherwise the header would take focus back once headers take part again.
+  // Otherwise the header would take focus back once headers take part again. The
+  // same goes for a total. This must not read the rows: each write to a reactive
+  // `data` array would map all of them again. The model leaves a total without rows.
   watch(
-    hasHeaderCells,
-    (takePart) => {
-      if (!takePart) model.leaveHeader()
+    [hasHeaderCells, hasFooterCells],
+    ([hasHeader, hasFoot]) => {
+      const edge = model.activeEdge.value
+      if (edge && !(edge.rowId === null ? hasHeader : hasFoot))
+        model.leaveEdge()
     },
     { flush: 'sync' },
   )
 
-  /** The Tab stop: the active header, or else the active cell. */
-  const activePlace = computed<DataGridPlace | null>(() => {
-    const columnId = model.activeHeader.value
-    return columnId === null
-      ? model.activeCell.value
-      : { rowId: null, columnId }
-  })
+  /** The Tab stop: the active header or total, or else the active cell. */
+  const activePlace = computed<DataGridPlace | null>(
+    () => model.activeEdge.value ?? model.activeCell.value,
+  )
   /** The column that `ArrowUp` returns to from the empty grid. */
   let lastColumnId = ''
   function setActive(place: DataGridPlace): boolean {
@@ -288,7 +295,7 @@ export function useDataGridController<TData>(
     const column = columnOf(cell)
     return cell.rowId === null
       ? column?.headerCell !== undefined
-      : column?.controls === true
+      : cell.rowId !== false && column?.controls === true
   }
 
   const statusMessage = shallowRef('')
@@ -310,7 +317,7 @@ export function useDataGridController<TData>(
   let gridElement: HTMLElement | null = null
   let editorElement: HTMLInputElement | null = null
   const rowElements = new Map<DataTableRowId, HTMLElement>()
-  /** Body cells by row ID, and header cells under `null`. */
+  /** Body cells by row ID, header cells under `null`, totals under `false`. */
   const cellElements = new Map<
     DataGridPlace['rowId'],
     Map<string, HTMLElement>
@@ -366,6 +373,7 @@ export function useDataGridController<TData>(
 
   const mountedRows = getDataGridExtension(options.rowWindow?.())?.connect({
     ...model,
+    hasTotal,
     rowElements,
   })
   const bodyRows = computed(() => {
@@ -533,7 +541,7 @@ export function useDataGridController<TData>(
   watch(
     () =>
       [
-        model.activeCell.value,
+        activePlace.value,
         model.rows.value,
         model.columns.value,
         editingCell.value,
@@ -722,6 +730,14 @@ export function useDataGridController<TData>(
       clips.push(innerVerticalRange(doc.body))
     }
     clips.push({ top: 0, bottom: doc.documentElement.clientHeight })
+    // A header and a total can stick over the rows. Their cells tell where, because
+    // Firefox gives a row the place that it would have without that.
+    const getBox = (part: string) =>
+      gridElement?.querySelector(`[data-part=${part}]`)?.getBoundingClientRect()
+    clips.push({
+      top: getBox('columnheader')?.bottom ?? 0,
+      bottom: getBox('footer-cell')?.top ?? Infinity,
+    })
     const visible = intersectDataGridRanges(
       { top: -Infinity, bottom: Infinity },
       clips,
@@ -748,7 +764,10 @@ export function useDataGridController<TData>(
     focusPlace(cell, scroll)
   }
 
-  /** Where a key leads from a cell, from a header (row -1) or the empty grid. */
+  /**
+   * Where a key leads from a cell, a header (row -1), a total (the row after the
+   * last one) or the empty grid.
+   */
   function getTarget(
     event: DataGridNavigationKeyEvent,
     row: number,
@@ -762,6 +781,7 @@ export function useDataGridController<TData>(
         rowCount: model.rows.value.length,
         columnCount: model.columns.value.length,
         firstRow: hasHeaderCells.value ? -1 : 0,
+        hasTotal: hasTotal.value,
         direction: readDirection(),
         pageStep: paging && !hasModifier(event) ? measurePageStep() : 1,
       },
@@ -782,6 +802,7 @@ export function useDataGridController<TData>(
     if (columnId === undefined) return
     if (target.row < 0) activate({ rowId: null, columnId }, true)
     else if (entry) activate({ rowId: entry.rowId, columnId }, true)
+    else if (hasTotal.value) activate({ rowId: false, columnId }, true)
     else moveFocus(gridElement)
   }
 
@@ -926,7 +947,11 @@ export function useDataGridController<TData>(
     }
     navigate(
       event,
-      cell.rowId === null ? -1 : rowIndexes.value.get(cell.rowId),
+      cell.rowId === null
+        ? -1
+        : cell.rowId === false
+          ? model.rows.value.length
+          : rowIndexes.value.get(cell.rowId),
       columnIndexes.value.get(cell.columnId),
     )
   }
@@ -1221,7 +1246,7 @@ export function useDataGridController<TData>(
     ...(!hasDataCell.value &&
       hasHeaderCells.value && {
         onKeydown: onGridKeydown,
-        onFocus: model.leaveHeader,
+        onFocus: model.leaveEdge,
       }),
   })
 
@@ -1232,7 +1257,7 @@ export function useDataGridController<TData>(
     ...mountedRows?.getRowProps(rowId),
   })
 
-  /** What a cell and a header that take part in the arrow keys share. */
+  /** What all cells that the arrow keys reach share. */
   function getFocusProps(cell: DataGridPlace, controls: boolean) {
     const isTabStop =
       sameCell(activePlace.value, cell) &&
@@ -1280,6 +1305,21 @@ export function useDataGridController<TData>(
       'data-part': 'columnheader',
       ...getDataGridColumnHooks(column),
       ...(hasHeaderCells.value && getFocusProps(header, controls)),
+    }
+  }
+
+  function getFooterCellProps(columnId: string): Record<string, unknown> {
+    const total = { rowId: false, columnId } as const
+    const column = columnOf(total)
+    return {
+      role:
+        column?.footerCell && column === rowHeaderColumn.value
+          ? 'rowheader'
+          : 'gridcell',
+      'aria-readonly': 'true',
+      'data-part': 'footer-cell',
+      ...getDataGridColumnHooks(column),
+      ...getFocusProps(total, false),
     }
   }
 
@@ -1353,8 +1393,10 @@ export function useDataGridController<TData>(
     getControlTabindex,
     getHeaderCellProps,
     getHeaderControlTabindex,
+    getFooterCellProps,
     settleControl,
     mountedRows,
+    hasTotal,
     bodyRows,
     isScrollKept: () => isScrollKept,
     hasDataCell,
@@ -1393,6 +1435,7 @@ export function useGhostDataGrid<TData>(
     getControlTabindex,
     getHeaderCellProps,
     getHeaderControlTabindex,
+    getFooterCellProps,
   } = useDataGridController(options)
   return {
     rows,
@@ -1409,5 +1452,6 @@ export function useGhostDataGrid<TData>(
     getControlTabindex,
     getHeaderCellProps,
     getHeaderControlTabindex,
+    getFooterCellProps,
   }
 }

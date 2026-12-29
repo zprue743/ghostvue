@@ -30,9 +30,9 @@
      * that opens the editor has a 24x24 target.
      */
     &
-      > :where(.ghost-table-body)
+      > :where(.ghost-table-body, .ghost-table-foot)
       > :where(.ghost-table-row)
-      > :where([data-part='cell']) {
+      > :where([data-part='cell'], [data-part='footer-cell']) {
       block-size: 1.5rem;
     }
 
@@ -45,26 +45,22 @@
     }
 
     /*
-     * `align` on a column definition. The header and the values take the same
+     * `align` on a column definition. The header, values and total take the same
      * edge; `start` only matters without the table recipe, where browsers
      * center header cells. The editor inherits the cell's edge and the error
      * sentence below resets it.
      */
     &
-      > :where(.ghost-table-head, .ghost-table-body)
+      > :where(.ghost-table-head, .ghost-table-body, .ghost-table-foot)
       > :where(.ghost-table-row)
-      > :where([data-part='columnheader'], [data-part='cell']):where(
-        [data-align='start']
-      ) {
+      > :where([data-align='start']) {
       text-align: start;
     }
 
     &
-      > :where(.ghost-table-head, .ghost-table-body)
+      > :where(.ghost-table-head, .ghost-table-body, .ghost-table-foot)
       > :where(.ghost-table-row)
-      > :where([data-part='columnheader'], [data-part='cell']):where(
-        [data-align='end']
-      ) {
+      > :where([data-align='end']) {
       text-align: end;
     }
 
@@ -195,16 +191,25 @@
     }
 
     /*
-     * Other cells scroll below pinned ones, so they are never see-through, and
+     * Other cells scroll below pinned ones and totals, so they are never see-through, and
      * a line shows where they go under. The danger border of an invalid cell
      * takes the place of that line.
      */
     &
-      > :where(.ghost-table-head, .ghost-table-body)
+      > :where(.ghost-table-head, .ghost-table-body, .ghost-table-foot)
       > :where(.ghost-table-row)
-      > :where([data-pinned]) {
+      > :where([data-pinned], [data-part='footer-cell']) {
       background: var(--ghost-surface-bg);
       z-index: 1;
+
+      /* A total can stick to the bottom, over pinned cells. */
+      &:where([data-part='footer-cell']) {
+        z-index: 2;
+      }
+
+      &:where([data-part='footer-cell'][data-pinned]) {
+        z-index: 3;
+      }
 
       &:where([data-pinned='start']:not(:has(+ [data-pinned='start']))) {
         border-inline-end: var(--ghost-border-hairline-width) solid
@@ -240,7 +245,7 @@
     }
 
     /*
-     * Focus ring on the focused cell or header, on the editing cell while its editor
+     * Focus ring on the focused cell, header or total, on the editing cell while its editor
      * has focus (so focus never seems to vanish when the editor opens), and on
      * the table itself when an empty grid makes it the Tab stop. The negative
      * offset draws the ring inside the box, so a neighboring cell or the
@@ -249,13 +254,9 @@
      */
     &:where(:focus-visible),
     &
-      > :where(.ghost-table-head, .ghost-table-body)
+      > :where(.ghost-table-head, .ghost-table-body, .ghost-table-foot)
       > :where(.ghost-table-row)
-      > :where(
-        [data-part='columnheader']:focus-visible,
-        [data-part='cell']:focus-visible,
-        [data-part='cell'][data-editing]:focus-within
-      ) {
+      > :where(:focus-visible, [data-editing]:focus-within) {
       outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
       outline-offset: calc(-1 * var(--ghost-focus-ring-width));
     }
@@ -302,12 +303,11 @@
     @media (forced-colors: active) {
       &:where(:focus-visible),
       &
-        > :where(.ghost-table-head, .ghost-table-body)
+        > :where(.ghost-table-head, .ghost-table-body, .ghost-table-foot)
         > :where(.ghost-table-row)
         > :where(
-          [data-part='columnheader']:focus-visible,
-          [data-part='cell']:focus-visible,
-          [data-part='cell'][data-editing]:focus-within,
+          :focus-visible,
+          [data-editing]:focus-within,
           [aria-selected='true']
         ) {
         outline-color: Highlight;
@@ -329,9 +329,9 @@
     @media print {
       &:where(:focus-visible),
       &
-        > :where(.ghost-table-head, .ghost-table-body)
+        > :where(.ghost-table-head, .ghost-table-body, .ghost-table-foot)
         > :where(.ghost-table-row)
-        > :where([data-part='columnheader'], [data-part='cell']) {
+        > :where(*) {
         outline: none;
       }
     }

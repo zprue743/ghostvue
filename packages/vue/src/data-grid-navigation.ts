@@ -26,6 +26,8 @@ export interface DataGridNavigationContext {
   columnCount: number
   /** The top row that `ArrowUp` reaches: `-1` when the header takes part. */
   firstRow: 0 | -1
+  /** Whether `ArrowDown` reaches a total below the last row, at `rowCount`. */
+  hasTotal: boolean
   /** The grid's computed inline direction, read at keypress. */
   direction: 'ltr' | 'rtl'
   /** Rows a `Page Up` / `Page Down` press moves; see {@link getDataGridPageStep}. */
@@ -39,7 +41,8 @@ const clamp = (value: number, max: number) =>
  * The target of a navigation-mode key, or `null` when the grid leaves the key
  * to the browser. At every boundary the target is the current position, so the
  * key is still handled (no wrap, no page scroll) but focus does not move.
- * Row `-1` is the header. Without data rows, row `0` is the empty grid.
+ * Row `-1` is the header, and the row after the last one is the total. Without
+ * data rows, row `0` is the empty grid.
  *
  * Only the documented keys are handled. `Shift`, `Alt`, and `Meta` chords stay
  * with the browser and assistive technology (G1, G3); `Ctrl` is accepted only
@@ -73,7 +76,10 @@ export function getDataGridNavigationTarget(
     case 'ArrowLeft':
       return { row, column: clamp(column - rightStep, lastColumn) }
     case 'ArrowDown':
-      return { row: clamp(row + 1, lastRow), column }
+      return {
+        row: clamp(row + 1, lastRow + Number(context.hasTotal)),
+        column,
+      }
     case 'ArrowUp':
       return { row: Math.max(row - 1, firstRow), column }
     case 'Home':
@@ -81,7 +87,11 @@ export function getDataGridNavigationTarget(
     case 'End':
       return { row, column: lastColumn }
     case 'PageDown':
-      return { row: clamp(row + context.pageStep, lastRow), column }
+      // Stays among the data rows, and on the total when it starts there.
+      return {
+        row: Math.max(row, clamp(row + context.pageStep, lastRow)),
+        column,
+      }
     case 'PageUp':
       // Stays among the data rows, and on the header when it starts there.
       return {

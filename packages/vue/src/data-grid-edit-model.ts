@@ -43,9 +43,9 @@ export type {
   DataGridEditRequest,
 }
 
-/** A cell, or with the row `null` the header of a column. */
+/** A cell, or a column's header (row `null`) or total (row `false`). */
 export interface DataGridPlace {
-  rowId: DataTableRowId | null
+  rowId: DataTableRowId | null | false
   columnId: string
 }
 
@@ -77,28 +77,28 @@ export interface DataGridEditModel<TData> {
   columnIds: ComputedRef<readonly string[]>
   /** Remembered active cell (the `Tab` target); `null` only for the empty grid. */
   activeCell: Readonly<Ref<DataGridCellKey | null>>
-  /** Column whose header is active in place of `activeCell`, or `null`. */
-  activeHeader: Readonly<Ref<string | null>>
+  /** The header or total that is active in place of `activeCell`, or `null`. */
+  activeEdge: Readonly<Ref<DataGridPlace | null>>
   /** Cell whose editor is open, or `null` in navigation mode. */
   editingCell: Readonly<Ref<DataGridCellKey | null>>
   /** Current editor text; `''` in navigation mode. */
   draftText: Readonly<Ref<string>>
-  /** `false` for a header. */
+  /** `false` for a header or total. */
   hasCell: (cell: DataGridPlace) => boolean
   /** Accessor value of an existing cell; `undefined` for a missing cell. */
   getValue: (cell: DataGridCellKey) => unknown
-  /** `false` for a missing cell and for a header. */
+  /** `false` for a missing cell and for a header or total. */
   isEditable: (cell: DataGridPlace) => boolean
   /** Message of the first matching `cellErrors` entry for an existing cell. */
   getCellError: (cell: DataGridCellKey) => string | undefined
   /**
-   * Makes an existing cell or header active. Discards an open draft without
-   * emitting, like focus leaving the editor (E5). Returns `false` for a
-   * missing one. A header leaves `activeCell` as it is.
+   * Makes an existing cell, header or total active. Discards an open draft
+   * without emitting, like focus leaving the editor (E5). Returns `false` for a
+   * missing one. A header or total leaves `activeCell` as it is.
    */
   setActiveCell: (cell: DataGridPlace) => boolean
-  /** Makes no header active. */
-  leaveHeader: () => void
+  /** Makes no header or total active. */
+  leaveEdge: () => void
   /**
    * Opens the editor on `cell` (default: the active cell) and makes it active.
    * The draft starts from the `draftText` of the cell's first `cellErrors`
@@ -240,7 +240,7 @@ export function useDataGridEditModel<TData>(
   }
 
   const activeCell = shallowRef<DataGridCellKey | null>(firstCell())
-  const activeHeader = shallowRef<string | null>(null)
+  const activeEdge = shallowRef<DataGridPlace | null>(null)
   const session = shallowRef<EditSession | null>(null)
   const draftText = shallowRef('')
   const editingCell = computed(() => session.value?.cell ?? null)
@@ -330,13 +330,18 @@ export function useDataGridEditModel<TData>(
       !sameIds(knownColumnIds, nextColumnIds)
     ) {
       recoverActiveCell(knownRowIds, knownColumnIds, nextRowIds, nextColumnIds)
-      if (activeHeader.value !== null) {
-        activeHeader.value = recoverId(
-          activeHeader.value,
+      const edge = activeEdge.value
+      if (edge) {
+        const columnId = recoverId(
+          edge.columnId,
           knownColumnIds,
           nextColumnIds,
           new Set(nextColumnIds),
         )
+        activeEdge.value =
+          columnId === null || (edge.rowId === false && !nextRowIds.length)
+            ? null
+            : { ...edge, columnId }
       }
       knownRowIds = nextRowIds
       knownColumnIds = nextColumnIds
@@ -394,23 +399,22 @@ export function useDataGridEditModel<TData>(
     }
   }
 
-  const leaveHeader = () => {
-    activeHeader.value = null
+  const leaveEdge = () => {
+    activeEdge.value = null
   }
 
   const setActiveCell = ({ rowId, columnId }: DataGridPlace): boolean => {
     reconcile()
+    const isEdge = rowId === null || rowId === false
     if (
-      rowId === null
-        ? !columnsById.value.has(columnId)
-        : !hasCell({ rowId, columnId })
+      !(isEdge ? columnsById.value.has(columnId) : hasCell({ rowId, columnId }))
     )
       return false
     if (session.value) closeEditor()
-    if (rowId === null) {
-      activeHeader.value = columnId
+    if (isEdge) {
+      activeEdge.value = { rowId, columnId }
     } else {
-      leaveHeader()
+      leaveEdge()
       // A copy, so a caller that reuses its key object cannot move the cell.
       activeCell.value = { rowId, columnId }
     }
@@ -454,7 +458,7 @@ export function useDataGridEditModel<TData>(
     // Reopening the cell already being edited keeps its draft.
     if (session.value && sameCell(session.value.cell, target)) return true
     const opened = readSession(target)
-    leaveHeader()
+    leaveEdge()
     activeCell.value = opened.cell
     session.value = opened
     draftText.value = opened.openingText ?? opened.baselineText
@@ -503,7 +507,7 @@ export function useDataGridEditModel<TData>(
     columnIds,
     // Read-only views: only the model's methods change this state.
     activeCell: computed(() => activeCell.value),
-    activeHeader: computed(() => activeHeader.value),
+    activeEdge: computed(() => activeEdge.value),
     editingCell,
     draftText: computed(() => draftText.value),
     hasCell,
@@ -511,7 +515,7 @@ export function useDataGridEditModel<TData>(
     isEditable,
     getCellError,
     setActiveCell,
-    leaveHeader,
+    leaveEdge,
     openEditor,
     setDraftText,
     submitEdit,
