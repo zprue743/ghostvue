@@ -596,7 +596,7 @@
       "0": {
         "$type": "color",
         "$value": "#d7e8fa",
-        "$description": "Shade of the lowest of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level.",
+        "$description": "Shade of the lowest of five heatmap levels. The same in every built-in palette; at least 1.7:1 against the level next to it, and stronger with every level.",
         "text": {
           "$type": "color",
           "$value": "#0f172a",
@@ -606,7 +606,7 @@
       "1": {
         "$type": "color",
         "$value": "#88b3e0",
-        "$description": "Shade of the second of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level.",
+        "$description": "Shade of the second of five heatmap levels. The same in every built-in palette; at least 1.7:1 against the level next to it, and stronger with every level.",
         "text": {
           "$type": "color",
           "$value": "#0f172a",
@@ -616,7 +616,7 @@
       "2": {
         "$type": "color",
         "$value": "#3d86cc",
-        "$description": "Shade of the third of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level.",
+        "$description": "Shade of the third of five heatmap levels. The same in every built-in palette; at least 1.7:1 against the level next to it, and stronger with every level.",
         "text": {
           "$type": "color",
           "$value": "#0f172a",
@@ -626,7 +626,7 @@
       "3": {
         "$type": "color",
         "$value": "#005ea4",
-        "$description": "Shade of the fourth of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level.",
+        "$description": "Shade of the fourth of five heatmap levels. The same in every built-in palette; at least 1.7:1 against the level next to it, and stronger with every level.",
         "text": {
           "$type": "color",
           "$value": "#f8fafc",
@@ -636,7 +636,7 @@
       "4": {
         "$type": "color",
         "$value": "#003967",
-        "$description": "Shade of the highest of five heatmap levels. The same in every palette; at least 1.7:1 against the level next to it, and stronger with every level.",
+        "$description": "Shade of the highest of five heatmap levels. The same in every built-in palette; at least 1.7:1 against the level next to it, and stronger with every level.",
         "text": {
           "$type": "color",
           "$value": "#f8fafc",

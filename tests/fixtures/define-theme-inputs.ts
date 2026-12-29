@@ -17,6 +17,8 @@ export const defineThemeInputs: DefineThemeInput[] = [
     gradient: 'aurora',
     interactivity: 'expressive',
     ink: 'tinted',
+    print: 'light',
+    chartScaleHue: '#8a5a00',
     fontFamily: '"Inter", system-ui, sans-serif',
     monoFamily: '"JetBrains Mono", monospace',
   },
@@ -66,6 +68,7 @@ export const defineThemeInputs: DefineThemeInput[] = [
   { name: 'acme', primary: 'currentColor' },
   { name: 'acme', primary: 'not-a-color' },
   { name: 'acme', primary: 200, roundness: 2 },
+  { name: 'acme', primary: 200, chartScaleHue: '#777777' },
   { name: 'acme', primary: 200, fontFamily: 'Inter; color: red' },
   {
     name: 'acme',
@@ -75,7 +78,7 @@ export const defineThemeInputs: DefineThemeInput[] = [
 ]
 
 /** How many of `defineThemeInputs` must throw. */
-export const rejectedInputCount = 9
+export const rejectedInputCount = 10
 
 /** The sheets and catalogs `defineTheme` returned, or the error it threw. */
 export function defineThemeOutcome<Input>(

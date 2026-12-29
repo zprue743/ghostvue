@@ -154,7 +154,7 @@ export async function previewTheme(primary: string) {
 Name the generated theme on the element that shows it:
 `data-ghost-theme="preview"`.
 
-- **Load it on demand.** The entry adds about 36 kB (gzip) to an app that imports
+- **Load it on demand.** The entry adds about 38 kB (gzip) to an app that imports
   it and nothing to one that does not. With `import()`, as above, people download
   it when they open the editor.
 - **Wait for a pause.** Loading the entry takes about 150 ms of setup and each call
