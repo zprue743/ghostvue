@@ -705,6 +705,8 @@
         )[data-state='loading']
     ) {
       color: transparent;
+      /* Otherwise the label is painted under the spinner. */
+      forced-color-adjust: none;
     }
 
     :where(

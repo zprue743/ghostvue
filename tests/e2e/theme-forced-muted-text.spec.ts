@@ -121,7 +121,7 @@ test('forced colors show which segment is selected', async ({
   })
 })
 
-test('forced colors show which button is pressed', async ({
+test('forced colors show which button is pressed or loading', async ({
   page,
   playgroundUrl,
 }) => {
@@ -145,6 +145,12 @@ test('forced colors show which button is pressed', async ({
   await button.click()
   await expect(button).toHaveAttribute('aria-pressed', 'false')
   await expect(button).not.toHaveCSS('background-color', highlight)
+
+  // The spinner takes the place of the label.
+  await button.evaluate((element) => {
+    element.setAttribute('data-state', 'loading')
+  })
+  await expect(button).toHaveCSS('color', 'rgba(0, 0, 0, 0)')
 })
 
 test('forced colors gray the disabled rows of headless menus and palettes', async ({
