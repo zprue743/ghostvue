@@ -116,7 +116,7 @@ async function colorsIn(page: Page, screenshot: Buffer): Promise<string[]> {
 }
 
 /**
- * Lowest contrast of default and muted text over the Spotlight of `host`, with
+ * Lowest contrast of default, muted and subtle text over the Spotlight of `host`, with
  * the pointer at its center, where the glow peaks. Axe skips text over a
  * gradient, so this reads the painted pixels with the copy hidden.
  */
@@ -139,6 +139,7 @@ async function contrastOverSpotlight(
       text: {
         default: read('--ghost-text-default'),
         muted: read('--ghost-text-muted'),
+        subtle: read('--ghost-text-subtle'),
       },
       // Rounded, because 0.28 * 0.45 is not exactly 0.126.
       peak: String(
@@ -171,7 +172,11 @@ async function contrastOverSpotlight(
     expect(color).toMatch(/^#[a-f0-9]{6}$/i)
     return Math.min(...pixels.map((bg) => wcagContrastRatio(color, bg)))
   }
-  return { default: lowest(text.default), muted: lowest(text.muted) }
+  return {
+    default: lowest(text.default),
+    muted: lowest(text.muted),
+    subtle: lowest(text.subtle),
+  }
 }
 
 test.describe('ambient interactivity', { tag }, () => {
@@ -702,6 +707,65 @@ test.describe('ambient interactivity', { tag }, () => {
     }
   })
 
+  test('subtle text takes the muted color on a Spotlight surface only', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      const colors = await page.evaluate(() => {
+        const root = document.createElement('div')
+        root.className = 'ghost-theme'
+        root.dataset['ghostTheme'] = 'mono'
+        root.dataset['ghostMode'] = 'light'
+        root.innerHTML = `
+          <p id="outside"></p>
+          <div data-interactive="tilt"><p id="other-effect"></p></div>
+          <div data-interactive="spotlight tilt">
+            <p id="inside"></p>
+            <div class="ghost-theme" data-ghost-theme="mono">
+              <p id="nested-host"></p>
+            </div>
+          </div>
+          <div data-interactive="spotlight" data-ghost-mode="dark">
+            <p id="own-mode"></p>
+          </div>
+          <div class="app-surface" data-interactive="spotlight">
+            <p id="app-color"></p>
+          </div>`
+        const style = document.createElement('style')
+        style.textContent = '.app-surface { --ghost-text-subtle: #123456 }'
+        document.head.append(style)
+        document.body.append(root)
+        return Object.fromEntries(
+          [...root.querySelectorAll('p')].map((node) => {
+            const read = (name: string) =>
+              getComputedStyle(node).getPropertyValue(name).trim()
+            return [
+              node.id,
+              {
+                subtle: read('--ghost-text-subtle'),
+                muted: read('--ghost-text-muted'),
+              },
+            ]
+          }),
+        )
+      })
+      const light = { subtle: '#5c5c5c', muted: '#404040' }
+      expect(colors).toEqual({
+        outside: light,
+        'other-effect': light,
+        inside: { subtle: '#404040', muted: '#404040' },
+        'nested-host': light,
+        // The palette declares its tokens again on this surface.
+        'own-mode': { subtle: '#dbdbdb', muted: '#dbdbdb' },
+        'app-color': { subtle: '#123456', muted: '#404040' },
+      })
+    } finally {
+      await playground.close()
+    }
+  })
+
   for (const mode of ['light', 'dark'] as const) {
     test(`default and muted text clear 4.5:1 over foil, ${mode}`, async ({
       page,
@@ -764,7 +828,7 @@ test.describe('ambient interactivity', { tag }, () => {
       }
     })
 
-    test(`default and muted text clear 4.5:1 over Spotlight in every theme, ${mode}`, async ({
+    test(`default, muted and subtle text clear 4.5:1 over Spotlight in every theme, ${mode}`, async ({
       page,
     }) => {
       const playground = await startStaticServer('apps/playground/dist')
@@ -804,6 +868,9 @@ test.describe('ambient interactivity', { tag }, () => {
             expect
               .soft(contrast.muted, `muted text, ${where}`)
               .toBeGreaterThanOrEqual(4.5)
+            expect
+              .soft(contrast.subtle, `subtle text, ${where}`)
+              .toBeGreaterThanOrEqual(4.5)
           }
         }
       } finally {
@@ -812,7 +879,7 @@ test.describe('ambient interactivity', { tag }, () => {
     })
 
     test(
-      `default and muted text clear 4.5:1 over the glow of a vibrant card, ${mode}`,
+      `default, muted and subtle text clear 4.5:1 over the glow of a vibrant card, ${mode}`,
       { tag: '@component:GhostCard' },
       async ({ page }) => {
         const playground = await startStaticServer('apps/playground/dist')
@@ -830,6 +897,7 @@ test.describe('ambient interactivity', { tag }, () => {
           )
           expect.soft(contrast.default).toBeGreaterThanOrEqual(4.5)
           expect.soft(contrast.muted).toBeGreaterThanOrEqual(4.5)
+          expect.soft(contrast.subtle).toBeGreaterThanOrEqual(4.5)
         } finally {
           await playground.close()
         }

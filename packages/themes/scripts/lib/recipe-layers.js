@@ -14,6 +14,10 @@
  * `default.css` is one layer above those, so its own order stays. An opt-in
  * recipe is never in it and has no layer, so it wins over `default.css` also
  * when it loads first.
+ *
+ * A block that opens with `@layer ghostvue-theme /* direct *\/ {` gets none of
+ * these layers. It has to win over a palette sheet such as `calm.css` or the
+ * CSS of `defineTheme`, whose rules are in `ghostvue-theme` itself.
  */
 const LAYER = 'ghostvue-theme'
 const OPENING = `@layer ${LAYER} {`

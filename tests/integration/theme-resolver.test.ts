@@ -126,6 +126,12 @@ describe('layers of the published recipes', () => {
     )
   })
 
+  it('leave out a block marked as direct, which has to win over a palette', () => {
+    const direct = '@layer ghostvue-theme /* direct */ {\n  b {}\n}\n'
+    for (const text of [layerBase(css + direct), layerDefault(css + direct)])
+      expect(text.endsWith(`}\n${direct}`)).toBe(true)
+  })
+
   it('fail for a longer chain and for a recipe outside the theme layer', () => {
     const layer = createRecipeLayers([
       ...recipes,
