@@ -276,7 +276,7 @@ test.describe('Data grid ranges @component:GhostDataGrid', () => {
     })
   }
 
-  for (const query of ['sticky', 'rtl&sticky']) {
+  for (const query of ['sticky', 'rtl&sticky', 'css-pin']) {
     test(`a drag close to a pinned column scrolls back to what it covers on ?${query} @cross-browser`, async ({
       page,
       playgroundUrl,
@@ -291,7 +291,7 @@ test.describe('Data grid ranges @component:GhostDataGrid', () => {
           await estimate.boundingBox(),
         ]
         if (!pinned || !first) throw new Error('No boxes')
-        return query === 'sticky'
+        return query !== 'rtl&sticky'
           ? first.x - (pinned.x + pinned.width)
           : pinned.x - (first.x + first.width)
       }
@@ -302,7 +302,8 @@ test.describe('Data grid ranges @component:GhostDataGrid', () => {
       const box = await title.boundingBox()
       if (!box) throw new Error('No box')
       const inside = 8
-      const x = query === 'sticky' ? box.x + box.width + inside : box.x - inside
+      const x =
+        query !== 'rtl&sticky' ? box.x + box.width + inside : box.x - inside
       const y = (await pointOf(cell(page, 3, 'notes'))).y
       await page.mouse.move(x, y, { steps: 4 })
       await expect(cell(page, 3, 'estimate')).toBeFocused()
@@ -315,6 +316,51 @@ test.describe('Data grid ranges @component:GhostDataGrid', () => {
       await page.mouse.up()
     })
   }
+
+  test('a pointer that rests selects no cell beyond a gap between them @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // Without the theme, browsers put space between the cells.
+    await open(page, playgroundUrl, 'headless&page')
+    await expect(page.locator('table')).toHaveCSS('border-spacing', '2px')
+    const box = await cell(page, 4, 'spent').boundingBox()
+    if (!box) throw new Error('No box')
+    await press(page, cell(page, 3, 'estimate'))
+    for (const [x, y] of [
+      [box.width / 2, 1],
+      [box.width / 2, box.height / 2],
+      [box.width / 2, box.height - 1],
+      [1, box.height / 2],
+      [box.width - 1, box.height / 2],
+      // In the gap itself.
+      [box.width / 2, box.height + 1],
+    ] as const) {
+      await page.mouse.move(box.x + x, box.y + y, { steps: 2 })
+      await page.waitForTimeout(150)
+      expect(await readSelected(page), `${String(x)}, ${String(y)}`).toEqual([
+        '3 estimate',
+        '3 spent',
+        '4 estimate',
+        '4 spent',
+      ])
+    }
+    await page.mouse.up()
+  })
+
+  test('a drag with Shift goes on from where the range started @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await open(page, playgroundUrl)
+    await cell(page, 1, 'estimate').click()
+    await page.keyboard.down('Shift')
+    await press(page, cell(page, 3, 'estimate'))
+    await moveTo(page, cell(page, 4, 'spent'))
+    await page.mouse.up()
+    await page.keyboard.up('Shift')
+    await expect(range(page)).toHaveText('1,2,3,4 / estimate,spent')
+  })
 
   test('a header starts no range, and a drag onto it scrolls @cross-browser', async ({
     page,
@@ -340,6 +386,15 @@ test.describe('Data grid ranges @component:GhostDataGrid', () => {
     await expect(cell(page, 1, 'estimate')).toBeFocused({ timeout: 15_000 })
     await page.mouse.up()
     expect(await readSelected(page)).toHaveLength(19)
+
+    // One that does not stay selects to the nearest row.
+    await open(page, playgroundUrl, 'headers&page')
+    await press(page, cell(page, 3, 'estimate'))
+    await moveTo(page, header)
+    await expect(cell(page, 1, 'estimate')).toBeFocused()
+    await page.waitForTimeout(150)
+    await page.mouse.up()
+    expect(await readSelected(page)).toHaveLength(3)
   })
 
   test('copy, cut and paste do nothing while a header is active @cross-browser', async ({
@@ -423,6 +478,16 @@ test.describe('Data grid ranges @component:GhostDataGrid', () => {
     await expect(elsewhere(page)).toHaveValue(
       '"Say ""hi"""\n"Two\nlines"\n\n"Tab\there"',
     )
+
+    // Selecting by key takes over from text that was selected, too.
+    await focusCell(page, '6', 'spent')
+    await page.getByText('Some words to select').selectText()
+    await page.keyboard.press('Shift+ArrowDown')
+    await page.keyboard.press('ControlOrMeta+c')
+    await elsewhere(page).fill('')
+    await page.keyboard.press('ControlOrMeta+v')
+    await expect(elsewhere(page)).toHaveValue('15\n14')
+    await elsewhere(page).fill('"Say ""hi"""\n"Two\nlines"\n\n"Tab\there"')
 
     // And back, into other cells.
     await page.keyboard.press('ControlOrMeta+a')

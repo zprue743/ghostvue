@@ -1043,7 +1043,10 @@ export function useDataGridController<TData>(
           editingCell.value,
           enteredCell.value,
         ],
-        setActive,
+        setActive: (cell) => {
+          enteredCell.value = null
+          return setActive(cell)
+        },
         activate: (cell) => {
           activate(cell, true)
         },

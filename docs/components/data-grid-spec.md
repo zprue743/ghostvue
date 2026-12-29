@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #649: https://github.com/zprue743/ghostvue/pull/649. Design approval only; not merge approval of any implementation or release inclusion. On 2026-12-27 zprue743 approved the spreadsheet work amendment with GS1–GS6 as written, for 0.10.0; recorded in PR #1322: https://github.com/zprue743/ghostvue/pull/1322. Design approval only; not merge approval of any implementation. On 2026-12-27 zprue743 approved the direction of the total row amendment, and on 2026-12-29 let the 0.10.0 contracts go ahead without a separate approval of each text; GT1–GT5 were accepted under that after an independent review, recorded in PR #1374: https://github.com/zprue743/ghostvue/pull/1374. zprue743 did not review GT1–GT5 one by one. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the whole specification, including E1–E10 and the proposed answers to the three review questions (no requestId, reopen from the current value, iOS keyboard dismissal discards), on 2026-11-30; recorded in PR #649: https://github.com/zprue743/ghostvue/pull/649. Design approval only; not merge approval of any implementation or release inclusion. On 2026-12-27 zprue743 approved the spreadsheet work amendment with GS1–GS6 as written, for 0.10.0; recorded in PR #1322: https://github.com/zprue743/ghostvue/pull/1322. Design approval only; not merge approval of any implementation. On 2026-12-27 zprue743 approved the direction of the total row amendment, and on 2026-12-29 let the 0.10.0 contracts go ahead without a separate approval of each text; GT1–GT5 were accepted under that after an independent review, recorded in PR #1374: https://github.com/zprue743/ghostvue/pull/1374. zprue743 did not review GT1–GT5 one by one. Design approval only; not merge approval of any implementation. The onReject amendment of the cell ranges was accepted under the same statement of 2026-12-29 after an independent review, recorded in PR #1384: https://github.com/zprue743/ghostvue/pull/1384. zprue743 did not review it on its own. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-data-grid.manifest.json
 sections:
@@ -2644,7 +2644,7 @@ its preset do not grow.
 composable adds 2.86 kB to a grid that uses it, about 0.9 kB more than estimated. Most of that is dragging past
 an edge in any container that scrolls, also beside a pinned column, pen input, clipboard events that do not arrive at the
 focused cell in Firefox, and the rules for headers. The lead of the 0.10.0 work accepted this and the new limits
-in [PR #1384](https://github.com/zprue743/ghostvue/pull/1384), under the go-ahead of @zprue743 of 2026-12-28.
+in [PR #1384](https://github.com/zprue743/ghostvue/pull/1384), under the go-ahead of @zprue743 of 2026-12-29.
 
 The [recipe](#grid-recipe-contract) grows from 654 to 892 bytes, with a limit of 900. That is more than the
 800 bytes that its contract expects. The bytes give pinned cells a solid background,
@@ -2702,7 +2702,7 @@ interface DataGridRange {
 interface UseGhostDataGridRangesReturn {
   /** `null` while no more than the active cell is selected. */
   range: ComputedRef<DataGridRange | null>
-  /** Selects a rectangle without moving focus. `false` if a corner does not exist. */
+  /** Selects a rectangle. Focus outside the grid stays. `false` if a corner does not exist. */
   selectRange: (anchor: DataGridCellKey, active: DataGridCellKey) => boolean
   clearRange: () => void
   /** What copying would put on the clipboard. */
@@ -2813,15 +2813,24 @@ focus is in the grid, it listens on the document and looks at which cell has foc
 - An empty clipboard, or one that only holds a picture, pastes nothing. It does not clear the cells.
 - Dragging over a cell selected no text before `ranges` either, because the grid cancels that press. So there was
   nothing to preserve, and a test shows that a grid without `ranges` still does the same as before.
-- While a drag is close to a pinned column, it scrolls back to the columns that lie under it.
+- While a drag is close to a pinned column, it scrolls back to the columns that lie under it. That holds for
+  `pinnedColumns` and for a column that the app's own CSS makes sticky.
+- Space between the cells (`border-spacing`, which browsers add to an unstyled table) is not an edge. A pointer that
+  rests beside it selects no further cell.
+- A drag with `Shift` goes on from the anchor, as a click with `Shift` does.
+- After a paste of several values, the first pasted cell is active and the last one is the anchor.
 - A press with the secondary button inside the range keeps it. Otherwise an app's context menu could only copy one cell.
 - `selectRange` is for controls outside the grid. A press on one inside makes its cell or header active, and that
-  clears the range.
+  clears the range. So does a menu that gives focus back to its button in a header. When focus is on a cell or header
+  while code selects a range, it goes to the range's active cell.
+- The server rendered nothing for a cell with an empty text, and Vue then reported a mismatch in the browser. That was so
+  before `ranges` too, and is fixed here.
 - While a header is active, the rules of the [total row amendment](#grid-total-row-ranges) apply: nothing is copied, cut or
   pasted, and `Shift` selects nothing.
 
-**Not checked by hand yet:** copying to and from Excel, Google Sheets and LibreOffice, and how NVDA with Firefox and
-VoiceOver with Safari speak a range.
+**Not checked by hand yet:** copying to and from Excel, Google Sheets and LibreOffice, a real pen, and how NVDA with
+Firefox and VoiceOver with Safari speak a range. Listen for "not selected" at every step, too: each cell has
+`aria-selected="false"`.
 
 #### Not included {#grid-ranges-not-included}
 
@@ -2831,10 +2840,10 @@ VoiceOver with Safari speak a range.
 - **Protection against formulas in copied text.** The app decides, as in the
   [CSV export](/plans/csv-export), because changed text would not paste back the same. The guide says so.
 
-#### Amendment (approved): showing why nothing was pasted (2026-12-28) {#grid-ranges-on-reject}
+#### Amendment (approved): showing why nothing was pasted (2026-12-29) {#grid-ranges-on-reject}
 
 > [!NOTE]
-> **Approved for `0.10.0` on 2026-12-28** in
+> **Approved for `0.10.0` on 2026-12-29** in
 > [PR #1384](https://github.com/zprue743/ghostvue/pull/1384), on behalf of @zprue743, who asked on that day for
 > 0.10.0 contracts to go ahead without a separate approval. An independent review came first. Design approval only.
 

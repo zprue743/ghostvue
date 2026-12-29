@@ -14,7 +14,8 @@ import {
 
 /*
  * Cell ranges of a data grid. `?rtl` is right to left, `?sticky` scrolls both
- * ways below a sticky header with a pinned column, `?headers` puts the headers in
+ * ways below a sticky header with a pinned column, `?css-pin` does the
+ * same with CSS of the app, `?headers` puts the headers in
  * reach of the arrow keys, `?page` lets the page scroll, `?none` leaves out `ranges`, `?dialog` puts the grid into a dialog, `?dark` is
  * dark, and `?headless` drops the theme.
  */
@@ -144,12 +145,17 @@ Object.assign(window, {
         :portal="has('dialog') ? false : undefined"
       >
         <GhostDialogTitle v-if="has('dialog')">Tasks dialog</GhostDialogTitle>
-        <div :class="{ scroller: !has('page'), sticky: has('sticky') }">
+        <div
+          :class="{
+            scroller: !has('page'),
+            sticky: has('sticky') || has('css-pin'),
+          }"
+        >
           <GhostDataGrid
             v-if="!isRemoved"
             ref="grid"
             aria-label="Tasks"
-            class="tasks"
+            :class="{ 'css-pin': has('css-pin') }"
             :data="tasks"
             :columns="columns"
             :get-row-id="(task) => task.id"
@@ -187,6 +193,22 @@ Object.assign(window, {
 
 .ranges-page .sticky [data-part='columnheader'][data-pinned] {
   z-index: 3;
+}
+
+.ranges-page .css-pin {
+  inline-size: 50rem;
+  table-layout: fixed;
+}
+
+.ranges-page .css-pin [data-column-id='title'] {
+  background: Canvas;
+  inset-inline-start: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+.ranges-page .css-pin [data-column-id]:not([data-column-id='title']) {
+  scroll-margin-inline-start: 10rem;
 }
 
 .ranges-page.plain [aria-selected='true'] {

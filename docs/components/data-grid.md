@@ -253,10 +253,12 @@ does not load the code.
   ```
 
   The browser may refuse both clipboard calls, so catch that and tell people to use the keys. Keep these buttons
-  outside the grid: a press on a control in a cell or header makes that active, which clears the range.
+  outside the grid: a press on a control in a cell or header makes that active, which clears the range. So does a menu that
+  gives focus back to its button there.
 
 - **In a context menu.** A press with the secondary button inside the range keeps it, so your own menu can offer
-  the same actions. On a header, there is nothing to copy, cut or paste.
+  the same actions. A menu that focuses a cell itself when it closes should use the active cell of then, because a paste can
+  have changed it. On a header, there is nothing to copy, cut or paste.
 
 The [members](#ranges-api) of the result are listed below. [Undo an edit](#undo) shows how to
 take back a paste in one step.
@@ -682,8 +684,8 @@ never raises the on-screen keyboard by surprise.
 A press on a control in a cell works at once, and its cell becomes the active
 cell. The same is true for a control in a header.
 
-With [`ranges`](#ranges), a click with `Shift` selects the cells from where the range started, and
-so does dragging with a mouse or pen. Neither opens an editor. Dragging past an edge scrolls. To select part of
+With [`ranges`](#ranges), a click with `Shift` selects the cells from where the range started. Dragging with a mouse
+or pen selects from the pressed cell, or with `Shift` from where the range started. Neither opens an editor. Dragging past an edge scrolls. To select part of
 a cell's text, people open its editor, as in a grid without `ranges`.
 
 ## Jump to a cell {#focus-cell}
@@ -1093,13 +1095,13 @@ re-render never overwrites typed text. Do not bind a `value` of your own.
 
 It returns:
 
-| Member                        | Description                                                                                                                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `range`                       | The selected range with its corners `anchor` and `active`, and its `rowIds` and `columnIds`. `null` while only the active cell is selected.                                           |
-| `selectRange(anchor, active)` | Selects the cells between two corners. `active` becomes the active cell, without moving focus into the grid. Returns `false` when a corner is missing. Call it from outside the grid. |
-| `clearRange()`                | Leaves only the active cell selected.                                                                                                                                                 |
-| `getText()`                   | What copying would put on the clipboard. Empty while a header is active.                                                                                                              |
-| `pasteText(text)`             | Does what pasting this text would do. Returns `false` when it is rejected, which calls `onReject`, or when there is no text or no active cell, which does not.                        |
+| Member                        | Description                                                                                                                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `range`                       | The selected range with its corners `anchor` and `active`, and its `rowIds` and `columnIds`. `null` while only the active cell is selected.                                                 |
+| `selectRange(anchor, active)` | Selects the cells between two corners. `active` becomes the active cell. Focus outside the grid stays where it is. Returns `false` when a corner is missing. Call it from outside the grid. |
+| `clearRange()`                | Leaves only the active cell selected.                                                                                                                                                       |
+| `getText()`                   | What copying would put on the clipboard. Empty while a header is active.                                                                                                                    |
+| `pasteText(text)`             | Does what pasting this text would do. Returns `false` when it is rejected, which calls `onReject`, or when there is no text or no active cell, which does not.                              |
 
 ### Template ref {#template-ref}
 

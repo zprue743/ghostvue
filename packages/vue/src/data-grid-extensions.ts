@@ -41,7 +41,7 @@ export interface DataGridRangesHost {
     cell: DataGridCellKey,
     text: string,
   ) => DataGridEditRequest | null
-  /** Makes a cell active without moving focus into the grid. */
+  /** Makes a cell active. Focus follows only if it is in the grid. */
   setActive: (cell: DataGridCellKey) => boolean
   /** Makes a cell active, focuses it and scrolls it into view. */
   activate: (cell: DataGridCellKey) => void

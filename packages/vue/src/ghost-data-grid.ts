@@ -230,10 +230,10 @@ export interface UseGhostDataGridRangesReturn {
   /** The selected range, or `null` while only the active cell is selected. */
   range: ComputedRef<DataGridRange | null>
   /**
-   * Selects the rectangle between two cells and makes `active` the active cell,
-   * without moving focus into the grid. Returns `false` when a corner does not
-   * exist. Call it from a control outside the grid: a press on one in a cell or
-   * header makes that active, which clears the range.
+   * Selects the rectangle between two cells and makes `active` the active cell.
+   * Focus outside the grid stays where it is. Returns `false` when a corner does
+   * not exist. Call it from a control outside the grid: a press on one in a cell
+   * or header makes that active, which clears the range.
    */
   selectRange: (anchor: DataGridCellKey, active: DataGridCellKey) => boolean
   /** Leaves only the active cell selected. */

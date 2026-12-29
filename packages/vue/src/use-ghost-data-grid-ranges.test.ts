@@ -193,6 +193,11 @@ async function press(
   return event
 }
 
+/** The grid has moved focus after an update of its active cell. */
+async function settled() {
+  for (let update = 0; update < 3; update += 1) await nextTick()
+}
+
 const shift = (pressed: string, init: KeyboardEventInit = {}) =>
   press(pressed, { shiftKey: true, ...init })
 
@@ -467,6 +472,29 @@ describe('useGhostDataGridRanges: from code', () => {
     expect(ranges.range.value).toBeNull()
   })
 
+  it('keeps a range that was selected while a control has focus', async () => {
+    const { ranges } = await start({
+      columns: [
+        ...COLUMNS,
+        {
+          id: 'open',
+          header: 'Open',
+          accessorKey: 'id',
+          controls: true,
+          cell: ({ controlTabindex }) =>
+            h('button', { tabindex: controlTabindex }, 'Open'),
+        },
+      ],
+    })
+    tick()
+    cell(2, 'open').querySelector('button')?.focus()
+    await settled()
+    ranges.selectRange(key('design', 'days'), key('build', 'days'))
+    await settled()
+    expect(ranges.range.value?.rowIds).toEqual(['design', 'build'])
+    expect(document.activeElement).toBe(cell(1, 'days'))
+  })
+
   it('returns false for a corner that does not exist', () => {
     const { ranges } = mountGrid()
     ranges.selectRange(key('design', 'days'), key('build', 'days'))
@@ -626,11 +654,12 @@ describe('useGhostDataGridRanges: copying', () => {
     expect(onReject).not.toHaveBeenCalled()
     expect(status()).toBe('')
 
-    // A range from code counts, also while the header still has focus.
+    // A range from code counts. Focus follows it from the header.
     header.focus()
     ranges.selectRange(key('design', 'days'), key('build', 'days'))
-    await nextTick()
-    expect(document.activeElement).toBe(header)
+    expect(ranges.getText()).toBe('2\n3')
+    await settled()
+    expect(document.activeElement).toBe(cell(1, 'days'))
     expect((await send('copy')).text).toBe('2\n3')
     await send('paste', clipboard('4'))
     expect(requests[0]?.edits).toHaveLength(2)
@@ -742,12 +771,13 @@ describe('useGhostDataGridRanges: pasting', () => {
     // Selected downward, so the active cell is the last one.
     await shift('ArrowDown')
     await shift('ArrowDown')
-    ranges.pasteText('7\n8')
-    await nextTick()
+    await send('paste', clipboard('7\n8'))
+    await settled()
     expect(requests[0]?.edits.map(({ rowId }) => rowId)).toEqual([
       'design',
       'build',
     ])
+    expect(ranges.range.value?.anchor).toEqual(key('build', 'days'))
     expect(ranges.range.value?.active).toEqual(key('design', 'days'))
     expect(ranges.range.value?.rowIds).toEqual(['design', 'build'])
     expect(document.activeElement).toBe(cell(0, 'days'))
@@ -756,7 +786,7 @@ describe('useGhostDataGridRanges: pasting', () => {
     ranges.selectRange(key('build', 'days'), key('test', 'days'))
     get('#outside').focus()
     ranges.pasteText('5\n6')
-    await nextTick()
+    await settled()
     expect(cell(1, 'days').tabIndex).toBe(0)
     expect(document.activeElement).toBe(get('#outside'))
   })
@@ -796,12 +826,22 @@ describe('useGhostDataGridRanges: pasting', () => {
     expect(ranges.pasteText(text)).toBe(false)
   })
 
+  it('says why also when the text of a protected cell stays the same', async () => {
+    const onReject = vi.fn()
+    const { ranges } = await start({ options: { onReject } }, 0, 'task')
+    expect(ranges.pasteText('Design')).toBe(false)
+    await nextTick()
+    expect(onReject.mock.calls).toEqual([[status()]])
+  })
+
   it('clears nothing when the clipboard has no text', async () => {
-    const { ranges, requests } = await start()
+    const onReject = vi.fn()
+    const { ranges, requests } = await start({ options: { onReject } })
     expect((await send('paste')).prevented).toBe(false)
     expect((await send('paste', null)).prevented).toBe(false)
     expect(ranges.pasteText('')).toBe(false)
     expect(requests).toEqual([])
+    expect(onReject).not.toHaveBeenCalled()
   })
 
   it('offers a rejected text again, and its stored value to give up', async () => {
@@ -865,10 +905,12 @@ describe('useGhostDataGridRanges: cutting', () => {
   })
 
   it('without a handler only copies', async () => {
-    const { ranges } = await start({ readonly: true })
+    const onReject = vi.fn()
+    const { ranges } = await start({ readonly: true, options: { onReject } })
     expect((await send('cut')).text).toBe('2')
     expect(ranges.pasteText('4')).toBe(false)
     expect(status()).toContain('can’t be edited')
+    expect(onReject.mock.calls).toEqual([[status()], [status()]])
   })
 })
 
@@ -989,24 +1031,59 @@ describe('useGhostDataGridRanges: announcements', () => {
   })
 })
 
+describe('useGhostDataGridRanges: dragging', () => {
+  it('stops with the grid', async () => {
+    const { shown } = await start()
+    // jsdom has no layout. The pointer is always on the last row here.
+    document.elementFromPoint = () => cell(3, 'days')
+    Element.prototype.setPointerCapture = vi.fn()
+    const idle = vi.getTimerCount()
+    const options = { bubbles: true, button: 0, buttons: 1, pointerId: 1 }
+    cell(0, 'days').dispatchEvent(new PointerEvent('pointerdown', options))
+    window.dispatchEvent(new PointerEvent('pointermove', options))
+    await nextTick()
+    expect(selected()).toHaveLength(4)
+    shown.value = false
+    await nextTick()
+    vi.advanceTimersByTime(1)
+    expect(vi.getTimerCount()).toBe(idle)
+  })
+})
+
 describe('useGhostDataGridRanges: server', () => {
-  it('renders the same attributes as the client', async () => {
-    const html = await renderToString(
-      createSSRApp({
-        setup() {
-          const ranges = useGhostDataGridRanges()
-          return () =>
-            h(GhostDataGrid<Task>, {
-              'aria-label': 'Sprint tasks',
-              data: TASKS,
-              columns: COLUMNS,
-              getRowId: (task: Task) => task.id,
-              ranges,
-            })
-        },
-      }),
-    )
+  const App = (withRanges: boolean) =>
+    defineComponent({
+      setup() {
+        const ranges = useGhostDataGridRanges()
+        return () =>
+          h(GhostDataGrid<Task>, {
+            'aria-label': 'Sprint tasks',
+            data: TASKS,
+            columns: COLUMNS,
+            getRowId: (task: Task) => task.id,
+            ranges: withRanges ? ranges : undefined,
+          })
+      },
+    })
+
+  it('renders the attributes of an empty selection', async () => {
+    const html = await renderToString(createSSRApp(App(true)))
     expect(html).toContain('aria-multiselectable="true"')
     expect(html.match(/aria-selected="false"/g)).toHaveLength(12)
+  })
+
+  // Two of the notes are empty, which a server renders as no node at all.
+  it.each([true, false])('hydrates with ranges: %s', async (withRanges) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(vi.fn())
+    const warn = vi.spyOn(console, 'warn').mockImplementation(vi.fn())
+    const root = document.createElement('div')
+    document.body.append(root)
+    root.innerHTML = await renderToString(createSSRApp(App(withRanges)))
+    const app = createSSRApp(App(withRanges))
+    app.mount(root)
+    await nextTick()
+    app.unmount()
+    expect(error).not.toHaveBeenCalled()
+    expect(warn).not.toHaveBeenCalled()
   })
 })
