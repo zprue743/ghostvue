@@ -12,6 +12,7 @@ import {
   formatHex8,
   parse,
   wcagContrast,
+  wcagLuminance,
 } from 'culori'
 
 import {
@@ -61,6 +62,10 @@ const GRADIENT_FLAVORS = ['none', 'subtle', 'aurora']
 const INTERACTIVITY_FLAVORS = ['none', 'subtle', 'expressive']
 const INK_FLAVORS = ['fixed', 'tinted']
 const PRINT_MODES = ['mode', 'light']
+/** Levels of the heatmap shades, `chart.scale.0` to `chart.scale.4`. */
+const CHART_SCALE_LEVELS = [0, 1, 2, 3, 4]
+/** Below this OKLCH chroma a color looks gray, and its hue is only rounding. */
+const MIN_HUE_CHROMA = 0.02
 /**
  * Tokens `overrides` may set (ADR 0008). Raised surfaces are listed because
  * cards, menus and dialogs fill with `elevation.*.bg`, and in dark mode those
@@ -457,6 +462,50 @@ function resolveColorSeed(seed, label) {
   )
 }
 
+/**
+ * The hue of the heatmap shades, as a number. A color gives only its hue, read
+ * as written: fitting a color to sRGB first, as seeds are, would move the hue.
+ */
+function resolveChartScaleHue(seed) {
+  const resolved = resolveColorSeed(seed, 'chartScaleHue')
+  if (resolved.kind === 'hue') return resolved.hue
+  const { c = 0, h = 0 } = toOklch(parse(resolved.color.trim()))
+  if (c < MIN_HUE_CHROMA) {
+    throw new DefineThemeError(
+      `chartScaleHue needs a color with a hue, and "${seed}" is nearly gray`,
+    )
+  }
+  return h
+}
+
+/**
+ * The color with this chroma and hue that has the luminance of `hex`. Contrast
+ * depends on luminance alone, so the result can take the place of `hex` in every
+ * contrast pair. Keeping the OKLCH lightness instead would not do: at one
+ * lightness, a blue and a green differ in luminance.
+ */
+function withHue(hex, hue) {
+  const { c } = oklchOfHex(hex)
+  const target = wcagLuminance(hex)
+  let low = 0
+  let high = 1
+  // 20 halvings are finer than one step of an 8-bit channel.
+  for (let step = 0; step < 20; step += 1) {
+    const middle = (low + high) / 2
+    if (wcagLuminance(hexFromOklch(middle, c, hue)) < target) low = middle
+    else high = middle
+  }
+  return hexFromOklch(high, c, hue)
+}
+
+/** Moves the heatmap shades of one mode to `hue`. Their text colors stay. */
+function applyChartScaleHue(tree, hue) {
+  for (const level of CHART_SCALE_LEVELS) {
+    const token = tree.chart.scale[level]
+    token.$value = withHue(token.$value, hue)
+  }
+}
+
 function validateInput(input) {
   if (!isPlainObject(input)) {
     throw new DefineThemeError('defineTheme input must be an object')
@@ -533,6 +582,9 @@ function validateInput(input) {
   }
   if (input.print !== undefined && !PRINT_MODES.includes(input.print)) {
     throw new DefineThemeError(`print must be one of ${PRINT_MODES.join(', ')}`)
+  }
+  if (input.chartScaleHue !== undefined) {
+    resolveChartScaleHue(input.chartScaleHue)
   }
   resolveOverrides(input.overrides)
   if (input.fontFamily !== undefined) {
@@ -1279,6 +1331,11 @@ function compileTheme(input) {
   applyGradientFlavor(semanticDark, gradient, 'dark')
   applyInteractivityFlavor(semantic, interactivity)
   applyInteractivityFlavor(semanticDark, interactivity)
+  if (input.chartScaleHue !== undefined) {
+    const hue = resolveChartScaleHue(input.chartScaleHue)
+    applyChartScaleHue(semantic, hue)
+    applyChartScaleHue(semanticDark, hue)
+  }
   if (ink === 'tinted') {
     // The dark focus color is pure white, which has no hue to tint.
     setOverlayTokenValue(

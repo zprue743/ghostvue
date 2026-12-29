@@ -427,6 +427,9 @@ defineExpose<GhostTagsInputExposed>({
   focus() {
     element.value?.focus()
   },
+  blur() {
+    element.value?.blur()
+  },
 })
 </script>
 

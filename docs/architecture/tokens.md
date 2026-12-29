@@ -180,7 +180,8 @@ A heatmap shows how much, not which one, so it has a scale of its own:
 (`--ghost-chart-scale-0` to `-4`), one blue from faint to strong. Each shade has a
 text color, `chart.scale.0.text` to `chart.scale.4.text`
 (`--ghost-chart-scale-0-text`). Strong means dark on a light page and bright on a
-dark page. Every palette has the same shades.
+dark page. Every palette has the same shades, unless a generated theme sets another hue
+with [`chartScaleHue`](../themes/define-theme.md#chart-scale-hue).
 
 - With fewer than five levels, spread them so that the highest one keeps the
   strongest shade: 4 alone; 0 and 4; 0, 2 and 4; 0, 1, 3 and 4.

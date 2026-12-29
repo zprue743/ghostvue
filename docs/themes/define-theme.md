@@ -120,7 +120,7 @@ template lightness. Defaults: `neutralTint` from the primary hue at library
 neutral chroma; status seeds from `default`; `roundness = 1`;
 `density = 'comfortable'`; `motionIntensity = 1`; `elevation = 'standard'`;
 `gradient = 'subtle'`; `interactivity = 'subtle'`; `ink = 'fixed'`;
-`print = 'mode'`; `overrides` unset; `fontFamily` unset (the
+`print = 'mode'`; `chartScaleHue` unset (blue); `overrides` unset; `fontFamily` unset (the
 system UI sans stack); `monoFamily` unset (the system monospace stack).
 
 Invalid names, hues, colors, enums, ranges, overrides, or font family lists **throw**. After the generator
@@ -154,7 +154,7 @@ export async function previewTheme(primary: string) {
 Name the generated theme on the element that shows it:
 `data-ghost-theme="preview"`.
 
-- **Load it on demand.** The entry adds about 36 kB (gzip) to an app that imports
+- **Load it on demand.** The entry adds about 38 kB (gzip) to an app that imports
   it and nothing to one that does not. With `import()`, as above, people download
   it when they open the editor.
 - **Wait for a pause.** Loading the entry takes about 150 ms of setup and each call
@@ -234,6 +234,28 @@ same CSS as before.
   keeps it, unless that theme is made with the option too.
 - CSS of your own that is written for `[data-ghost-mode='dark']`, such as a
   dark gradient, still applies in print.
+
+### Heatmap shades in your hue {#chart-scale-hue}
+
+The five [heatmap shades](../architecture/tokens.md#heatmap-shades) are the same blue
+in every theme. `chartScaleHue` moves them to another hue, given as a number or as a
+color:
+
+```ts
+const harbor = defineTheme({
+  name: 'harbor',
+  primary: '#8a5a00',
+  chartScaleHue: '#8a5a00',
+})
+```
+
+A color gives its hue and nothing else, so the shades are not that exact color. They
+keep the contrast of the blue ones: the text in a cell stays readable and neighboring
+levels can be told apart in every hue. A nearly gray color has no hue to take and
+throws. The script takes `--chart-scale-hue 75` or `--chart-scale-hue '#8a5a00'`.
+
+Series colors stay as they are. To use five exact shades, set the `--ghost-chart-scale-*`
+properties in your own CSS and check their contrast yourself.
 
 ### Tokens you can override {#override-tokens}
 

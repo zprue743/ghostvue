@@ -127,6 +127,8 @@ color for each. The style block of the examples uses them, and it is made to be 
 
 - With fewer than five levels, spread them so that the highest one has the strongest
   shade. `data-level-count` on the root says how many there are.
+- The shades are blue. In a theme of your own, `chartScaleHue` gives them
+  [another hue](../themes/define-theme.md#chart-scale-hue) with the same contrast.
 - Put a heatmap on the page or on a card. On a muted panel the faintest shade nearly blends
   in.
 - Keep the row names in view with `position: sticky`. When a cell gets focus, the heatmap

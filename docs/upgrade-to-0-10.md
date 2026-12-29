@@ -32,6 +32,7 @@ From 0.8.0, go through [Upgrade to 0.9.0](./upgrade-to-0-9.md) first.
 | [`UseGhostDataGridReturn`](/components/data-grid#use-ghost-data-grid)             | `getHeaderCellProps`, `getHeaderControlTabindex`                                                   |
 | [`UseGhostQueryBuilderReturn`](/components/query-builder#use-ghost-query-builder) | `duplicateNode`, `moveNode`                                                                        |
 | [`GhostComboboxContext`](/components/combobox)                                    | `getOptionPosition`                                                                                |
+| [`GhostXrayToken`](/tooling/x-ray)                                                | `hasFallback`                                                                                      |
 
 **A list of effects shared with a card** needs its own type (`@ghostvue/vue`). The `effects` of the headless `GhostCard` still take only Spotlight.
 
@@ -80,6 +81,7 @@ const surfaceOnly: GhostInteractiveSurfaceProps['effects'] = ['tilt']
 - [Popover](/components/popover#long-popovers) and [hover card](/components/hover-card#long-cards) content has a new custom property and `data-overflow`. Update tests that compare whole markup.
 - [`startCreate`](/components/scheduler#start-create) of `GhostScheduler` is called with a second argument, `{ resourceId? }`. Update tests that check its exact arguments, and handlers with a second parameter of their own.
 - The `code` element of a [`GhostDiff`](/components/diff) line is a block and ends with a `<br>`.
+- [`GhostInlineAlert`](/components/inline-alert) warns in development about content outside its named slots ([GHOST290](/warnings#ghost290)) and about an alert without a title and a message ([GHOST291](/warnings#ghost291)). It used to show an empty box. Tests that fail on console warnings can now find such alerts.
 
 ## Changes you will see {#visible}
 
@@ -90,9 +92,11 @@ const surfaceOnly: GhostInteractiveSurfaceProps['effects'] = ['tilt']
 | Spotlight is lighter in the `vibrant` theme and in themes made again with `interactivity: 'expressive'`, so text under it stays readable                                                                                                | Old look: `--ghost-interactive-spotlight-opacity: 0.75`. Check the contrast of your text |
 | Spinners, loading buttons and progress without a value turn at one pace for every motion intensity above 0. They used to turn faster at a lower one                                                                                     | Nothing                                                                                  |
 | Muted and subtle text uses the normal text color in forced colors (Windows contrast themes), not the disabled gray                                                                                                                      | Nothing                                                                                  |
+| People can drag in the empty row of an editable [Gantt](/components/gantt#gestures) task without dates to give it its first ones. `editRequest` gets the request that **Edit dates** already sends                                      | Nothing                                                                                  |
 | Line and bar chart legends have more space between a swatch and its name                                                                                                                                                                | Nothing                                                                                  |
 | Bar and combo charts with `interactiveLegend` show the legend button of a single series too (there was none), so a hidden series can be shown again                                                                                     | Update tests that expect no legend                                                       |
 | Lines copied from a [diff](/components/diff) in Firefox and Safari no longer run together                                                                                                                                               | Remove your own workaround                                                               |
+| A [diff](/components/diff) of two equal texts with `contextLines` set to `Infinity`, or of `hunks` with only unchanged lines, shows the text. Before, only "No changed lines" was left                                                  | For the header alone, pass a finite `contextLines` or an empty `hunks`                   |
 | A [tree select](/components/tree-select) opens with its chosen item in view. Branches that are already open do not grow while it opens                                                                                                  | Nothing                                                                                  |
 | The glow and the lens of an [interactive surface](/components/interactive-surface) follow when the surface changes size under a still pointer                                                                                           | Nothing                                                                                  |
 | The caret of an empty [PIN input](/components/pin-input) blinks in apps built with Vite 5                                                                                                                                               | Nothing                                                                                  |
@@ -102,12 +106,12 @@ const surfaceOnly: GhostInteractiveSurfaceProps['effects'] = ['tilt']
 
 - **Long lists:** [combobox](/components/combobox#very-long-lists) and [tree](/components/tree#very-long-trees) with thousands of rows
 - **Data table:** [column widths and pins](/components/data-table#column-widths-and-pins), [controls in column headers](/components/data-table#header-filter), [filters with counts](/components/data-table#filter-choices), [nested rows](/components/data-table#nested-rows), [a total row](/components/data-table#total-row)
-- **Data grid:** [sort and filter controls in headers](/components/data-grid#header-controls)
+- **Data grid:** [sort and filter controls in headers](/components/data-grid#header-controls), [column widths and pins](/components/data-grid#column-widths-and-pins)
 - **Query builder:** [duplicate and move conditions](/components/query-builder#duplicate-move)
 - **Diff:** [side by side](/components/diff#side-by-side), [changes from a server](/components/diff#hunks)
 - **Scheduler:** [day columns](/components/scheduler#days), [rooms, people and machines](/components/scheduler#resources), [all-day events](/components/scheduler#all-day), an answer for [canceled requests](/components/scheduler#request-reschedule)
 - **Board:** [lanes](/components/board#lanes)
-- **Gantt:** [functions](/components/gantt#planning) that find the tasks a delay moves, the dates of parent tasks, and how many days a task can slip
+- **Gantt:** [your own columns](/components/gantt#columns), [links drawn by dragging](/components/gantt#draw-links), [functions](/components/gantt#planning) that find the tasks a delay moves, the dates of parent tasks, and how many days a task can slip
 - **Charts:** [links from the values table](/components/line-chart#value-links), [your page's own table](/components/line-chart#page-table) instead of the built-in one, a values table that starts open (`defaultValuesTableOpen`)
 - **Calendar, stepper and shell:** [text in a day's accessible name](/components/calendar#cell-text), [no current step](/components/stepper#running-job), [your own close button](/components/navigation-shell#close-as)
 - **Themes:** [more surface effects](/components/interactive-surface), [print in light colors](/themes/define-theme#print)

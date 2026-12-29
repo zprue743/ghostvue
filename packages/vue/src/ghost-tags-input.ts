@@ -40,4 +40,6 @@ export interface GhostTagsInputExposed {
   readonly element: HTMLInputElement | null
   /** Focuses the native text entry. */
   focus(): void
+  /** Removes focus from the native text entry. The draft stays uncommitted. */
+  blur(): void
 }
