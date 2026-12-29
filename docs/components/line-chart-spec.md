@@ -80,6 +80,9 @@ unresolvedQuestions: []
 > for a single series, for the line, bar, combo and scatter charts. See
 > [Values table, links and legend](#values-table-amendment).
 
+> **Amendment (proposed for `0.10.0`):** the labels of reference lines, bands and marked points are
+> drawn over the series, with an outline. See [Readable reference labels](#reference-labels-amendment).
+
 ## Purpose and user problems
 
 A team lead looks at weekly issue closures for several teams and asks three
@@ -2659,3 +2662,99 @@ Read the table with links in NVDA with Firefox and VoiceOver with Safari before 
 Minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`. The upgrade note says that a
 line chart with one series has no legend, and that its plot moves up by that height. An app that reads
 `[data-part='legend']` in a line chart with one series has to expect none.
+
+## Readable reference labels (proposed) {#reference-labels-amendment}
+
+> [!NOTE]
+> **Proposed for `0.10.0`, not implemented yet.** @zprue743 approved the direction for the label of a reference
+> line on 2026-12-27: draw it after the series, with a casing in the surface color, and leave the line behind the
+> series. The labels of bands and marked points were added to it here.
+
+### Problem {#reference-labels-problem}
+
+A chart has a limit at 8, labelled "Capacity", and a series that starts at 9. The label stands at the start of the
+plot, just above its line, so the series and its markers are drawn through the word. The text is also in the summary
+and the table caption, but a person who looks at the plot sees a dashed line that they cannot name. Today's rule
+[says so](#line-chart-reference-lines-rendering): "A series drawn through the label paints over it."
+
+### Contract {#reference-labels-contract}
+
+**Reference labels are drawn over the series, with an outline in the surface color. What they name stays behind
+the series.** This applies to `reference-label`, `reference-band-label` and `reference-point-label`. The bar chart
+already draws its [values](/specs/bar-chart#bar-chart-additions-labels) this way.
+
+- **Order.** From back to front: axes, grid lines and `baseline`; bands; areas; reference lines; marked points; all
+  `series` groups; then the labels of bands, of reference lines and of marked points; the `guide` line; direct labels.
+- **Outline.** Each label is one `<text>` with `stroke="Canvas"`, `stroke-width="3"` and `paint-order="stroke"`, so
+  1.5 pixels show around each letter and the letters keep their shape and weight. `Canvas` is the system color of the
+  page. A stylesheet sets `stroke` to the surface behind the chart, and in forced colors back to `Canvas`, as for the
+  [values of a bar chart](/specs/bar-chart#bar-chart-additions-labels).
+- **What a label covers.** The part of a line or marker under the letters and their outline. No value is lost: the cell
+  box, focus ring, pointer and touch targets lie above the drawing and do not move, and the value is in the
+  readout, the cell name and the table. The same outline covers grid lines, reference lines and the line of a marked
+  point, so a label that crosses a neighboring line stays readable too.
+- **The guide line** is drawn over the labels. It is one pixel wide and half transparent, it is there only during
+  inspection, and it has to lead the eye from the readout to the marker without a break.
+- **Two labels that overlap** are still not readable. The placement rules do not change, so the advice stays: few,
+  well separated lines with short labels.
+- **Dimming.** Labels are not dimmed while a legend button has the pointer or focus, as today.
+- **Image export** writes the outline, because it copies the computed style of each text.
+
+The stylesheet `recipes/line-chart.css` and the shared styles of the examples set the outline. No prop, part,
+attribute, message or text is added, and no position changes.
+
+### Not included {#reference-labels-not-included}
+
+- **Moving a label to an emptier side.** It takes more code, moves labels when values change, and does not help when
+  both sides are busy.
+- **The lines, bands and marks in front of the series.** They are context. Bars can hide a line completely, which is why the
+  bar chart draws them in front. A series here is a thin line and hides only a crossing.
+- **An outline for direct labels and axis text.** They stand outside the plotting region.
+
+### Size {#reference-labels-size}
+
+Measured on a prototype, in bytes with gzip.
+
+| Entry                    | Today  | With the amendment | Limit today | Proposed limit |
+| ------------------------ | ------ | ------------------ | ----------- | -------------- |
+| `GhostLineChart`         | 16,064 | 16,095             | 16,100      | no change      |
+| `recipes/line-chart.css` | 1,638  | 1,659              | 1,640       | 1,680          |
+
+A build that needs more than this stops and asks.
+
+### Evidence {#reference-labels-evidence}
+
+| Must hold                                                                                      | Would break it                                                | Evidence                                                                                                     |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| All three kinds of labels come after the last `series`; their lines and bands before the first | A second series is drawn over the label                       | Vue test of the order, with two series, `area`, a readout and all three kinds                                |
+| A label that a series crosses is readable in light, dark and forced colors                     | The outline has the color of the text, or is over the letters | Browser test that reads pixels around and inside the letters where a series runs through; pictures looked at |
+| The recipe and the example styles use the surface color, and `Canvas` in forced colors         | A white outline on a dark surface                             | Browser test of the computed `stroke` on both                                                                |
+| A value under a label can still be inspected, focused and activated                            | The label takes the press                                     | Browser test with a press and with the keyboard on that value                                                |
+| Label positions, summary, caption and cell names do not change                                 | A label moves                                                 | Existing tests pass; only the ones about order are edited                                                    |
+| Charts without references do not change                                                        | A new element in the default markup                           | Existing tests and screenshots                                                                               |
+
+### Compatibility {#reference-labels-compatibility}
+
+Minor for `@ghostvue/vue`, patch for `@ghostvue/themes`. The Changeset and the upgrade note say who has to act: an app
+with its own chart styles on a surface that is not close to `Canvas`, such as a dark page that does not set
+`color-scheme`, sets the outline once:
+
+```css
+.my-chart text[data-reference-index] {
+  stroke: var(--my-surface);
+}
+
+@media (forced-colors: active) {
+  .my-chart text[data-reference-index] {
+    stroke: Canvas;
+  }
+}
+```
+
+An app that copied the example styles copies the two rules again. An app that uses the recipe does nothing. An app that
+reads the drawing by element order finds the labels after the series.
+
+With this amendment, the following also change: the order and the last sentence about labels under
+[Reference lines, Rendering](#line-chart-reference-lines-rendering), the order in the
+[evidence for reference lines](#line-chart-reference-lines-evidence), and the first bullet of
+[Bands and marked points](#line-chart-additions-marks).
