@@ -232,6 +232,12 @@ to an already published `X.Y` line. See
 for issue pickup and PR targets. The board target selects work. Package
 manifests and changelogs determine the build version.
 
+### Upgrade pages
+
+Each minor release gets its own page, `docs/upgrade-to-X-Y.md`. Keep the
+previous page, and link it from the new one, so that an app that skips a release
+finds every step.
+
 ### Start a maintenance line
 
 A patch for a line ships from its maintenance branch once `master` holds a

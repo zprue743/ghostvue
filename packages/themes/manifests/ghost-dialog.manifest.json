@@ -92,7 +92,7 @@
       },
       {
         "name": "close",
-        "description": "Close control rendered by GhostDialogClose."
+        "description": "Close control rendered by GhostDialogClose. It has no themed look of its own: render it as GhostButton for a themed button."
       }
     ],
     "states": [

@@ -50,7 +50,10 @@ const GhostDrawerCloseComponent = defineComponent({
   },
 })
 
-/** Themed {@link GhostDrawerClose} wrapper. */
+/**
+ * Themed {@link GhostDrawerClose} wrapper. It has no themed look of its own:
+ * render it `as` `GhostButton` for a themed button.
+ */
 export const GhostDrawerClose =
   GhostDrawerCloseComponent as GhostThemedPolymorphicComponent<
     typeof GhostDrawerCloseComponent,

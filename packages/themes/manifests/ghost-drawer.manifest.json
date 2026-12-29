@@ -112,7 +112,7 @@
       },
       {
         "name": "close",
-        "description": "Close control rendered by GhostDrawerClose."
+        "description": "Close control rendered by GhostDrawerClose. It has no themed look of its own: render it as GhostButton for a themed button."
       }
     ],
     "states": [
