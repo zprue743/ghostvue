@@ -33,13 +33,15 @@ export function useDiffRows(
   })
   const rows = computed(() => {
     const context = contextLines()
-    return input().hunks
+    const shown = input().hunks
       ? diff.value.rows
       : toLineDiffRows(
           diff.value.lines,
           // Without a valid number, the default of 3 there.
           isValidContext(context) ? context : undefined,
         )
+    // A marker on its own is no table: nothing changed, and no line is shown.
+    return shown.some(({ kind }) => kind === 'line') ? shown : []
   })
 
   if (process.env.NODE_ENV !== 'production') {

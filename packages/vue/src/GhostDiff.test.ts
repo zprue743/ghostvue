@@ -24,6 +24,11 @@ import GhostDiff from './GhostDiff.vue'
 const before = '1\n2\n3\n4\n5\n6\n7\n8\n9\n'
 const after = before.replace('5\n', 'five\n')
 
+interface BelowLineProps {
+  line: GhostDiffLine
+  hunk: GhostDiffHunk | undefined
+}
+
 type Wrapper = ReturnType<typeof mountDiff>
 
 function mountDiff(
@@ -113,6 +118,57 @@ describe('GhostDiff', () => {
     expect(part(wrapper, 'summary').text()).toBe('No changed lines')
     expect(wrapper.find('table').exists()).toBe(false)
     expect(part(wrapper, 'note').exists()).toBe(false)
+  })
+
+  it('shows every line of equal texts, unmarked, only with Infinity', async () => {
+    const wrapper = mountDiff({
+      before: 'a\r\n\nb',
+      after: 'a\n\nb',
+      contextLines: Infinity,
+    })
+    const unmarked = ['1|1|||a', '2|2|||', '3|3|||b']
+    expect(rows(wrapper)).toEqual(unmarked)
+    expect(
+      wrapper
+        .findAll('[data-part="line"]')
+        .map((line) => line.attributes('data-change')),
+    ).toEqual(['unchanged', 'unchanged', 'unchanged'])
+    expect(part(wrapper, 'summary').text()).toBe('No changed lines')
+    expect(part(wrapper, 'note').text()).toBe(
+      '1 line differs only in its line ending.',
+    )
+    const exposed = wrapper.vm as unknown as GhostDiffExposed
+    expect([exposed.added, exposed.removed]).toEqual([0, 0])
+
+    await wrapper.setProps({ wrap: true })
+    expect(rows(wrapper)).toEqual(unmarked)
+    for (const contextLines of [0, 3, 1e9]) {
+      await wrapper.setProps({ contextLines })
+      expect(wrapper.find('table').exists(), String(contextLines)).toBe(false)
+    }
+    await wrapper.setProps({ before: '', after: '', contextLines: Infinity })
+    expect(wrapper.find('table').exists()).toBe(false)
+  })
+
+  it('keeps the table and the content below a line when the last change goes away', async () => {
+    const wrapper = mountDiff(
+      { contextLines: Infinity },
+      {
+        slots: {
+          belowLine: ({ line, hunk }: BelowLineProps) =>
+            line.afterLine === 2 ? h('p', hunk ? 'changed' : 'note') : [],
+        },
+      },
+    )
+    const table = wrapper.get('table').element
+    const note = wrapper.get('p').element
+    await wrapper.setProps({ after: before })
+    expect(wrapper.get('table').element).toBe(table)
+    expect(wrapper.get('p').element).toBe(note)
+    expect(wrapper.findAll('[data-part="line"]')).toHaveLength(9)
+    await wrapper.setProps({ after })
+    expect(wrapper.get('table').element).toBe(table)
+    expect(wrapper.findAll('[data-part="line"]')).toHaveLength(10)
   })
 
   it('reports line ending changes with and without other changes', async () => {
@@ -366,6 +422,35 @@ describe('GhostDiff', () => {
     it('says that nothing changed for no hunks', () => {
       const wrapper = mountHunks({ hunks: [], afterLineCount: 9 })
       expect(part(wrapper, 'summary').text()).toBe('No changed lines')
+      expect(wrapper.find('table').exists()).toBe(false)
+    })
+
+    it('shows given lines that did not change, with their markers', async () => {
+      const unchanged = (start: number, texts: string[]) => [
+        {
+          beforeStart: start,
+          afterStart: start,
+          lines: texts.map((text) => ({ change: 'unchanged' as const, text })),
+        },
+      ]
+      const wrapper = mountHunks({ hunks: unchanged(1, ['a', '', 'b']) })
+      expect(rows(wrapper)).toEqual(['1|1|||a', '2|2|||', '3|3|||b'])
+      expect(part(wrapper, 'summary').text()).toBe('No changed lines')
+
+      await wrapper.setProps({
+        hunks: unchanged(40, ['a', 'b', 'c']),
+        afterLineCount: 100,
+        contextLines: 0,
+      })
+      expect(rows(wrapper)).toEqual([
+        '39 unchanged lines',
+        '40|40|||a',
+        '41|41|||b',
+        '42|42|||c',
+        '58 unchanged lines',
+      ])
+
+      await wrapper.setProps({ hunks: unchanged(40, []) })
       expect(wrapper.find('table').exists()).toBe(false)
     })
 
