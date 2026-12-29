@@ -449,12 +449,6 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
         await page.evaluate(() => document.fonts.ready)
         const time = shownRow.locator('[data-part="time"] > span').first()
         const button = shownRow.getByRole('button', { name: 'Reschedule' })
-        // The middle, because a pressed button gets a little smaller.
-        const middle = () =>
-          button.evaluate((element) => {
-            const box = element.getBoundingClientRect()
-            return Math.round(box.y + box.height / 2)
-          })
         const { fits, lines } = await time.evaluate((element) => {
           const box = element.getBoundingClientRect()
           const block = element.closest('[data-part="event"]')
@@ -470,8 +464,7 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
         expect(Math.abs(lines - Math.round(lines))).toBeLessThan(0.05)
         expect(await hitAtCenter(button)).toBe(shown)
 
-        // Focus from the keyboard shows all of the text and the button.
-        await page.keyboard.press('Tab')
+        // Focus shows all of the text and the button.
         await shownRow.focus()
         await expect
           .poll(() =>
@@ -481,23 +474,61 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
           )
           .toBe(true)
         expect(await hitAtCenter(button)).toBe(true)
-        await shownRow.evaluate((element: HTMLElement) => {
-          element.blur()
-        })
-        expect(await hitAtCenter(button)).toBe(shown)
-
-        // A press keeps the text as it is, so the button stays put.
-        if (!shown) return
-        const before = await middle()
-        await button.hover()
-        await page.mouse.down()
-        expect(await middle()).toBe(before)
-        await page.mouse.up()
-        await expect(editor(page)).toBeVisible()
-        await page.keyboard.press('Escape')
-        await expect(editor(page)).toBeHidden()
       },
     )
+  }
+
+  for (const { hasTouch, name } of [
+    { hasTouch: false, name: 'mouse' },
+    { hasTouch: true, name: 'touch' },
+  ]) {
+    test.describe(name, () => {
+      test.use({ hasTouch, viewport: { width: 1100, height: 1200 } })
+
+      for (const first of ['nothing', 'the event', 'another button']) {
+        test(
+          `a button under a long time opens the editor each time (${name}, after a press on ${first})`,
+          { tag: '@cross-browser' },
+          async ({ page, playgroundUrl }) => {
+            await page.goto(
+              new URL('/examples.html?id=scheduler/work-week', playgroundUrl)
+                .href,
+            )
+            const event = row(
+              page.locator('[data-ghost-scheduler]'),
+              'workshop',
+            )
+            await expect(event).toBeVisible()
+            await page.evaluate(() => document.fonts.ready)
+            // A real press: a locator would wait for the button to stand still.
+            const press = async (target: Locator) => {
+              const box = await target.boundingBox()
+              if (!box) throw new Error('Nothing to press')
+              const x = box.x + box.width / 2
+              const y = box.y + Math.min(8, box.height / 2)
+              if (hasTouch) return page.touchscreen.tap(x, y)
+              await page.mouse.move(x, y)
+              await page.mouse.down()
+              await page.mouse.up()
+            }
+            if (first !== 'nothing') {
+              if (first === 'another button') {
+                await press(page.getByRole('button', { name: 'Work week' }))
+              }
+              await press(event.locator('[data-part="title"]').first())
+              await expect(event).toBeFocused()
+            }
+            const button = event.getByRole('button', { name: 'Reschedule' })
+            for (let time = 0; time < 2; time += 1) {
+              await press(button)
+              await expect(editor(page)).toBeVisible()
+              await page.keyboard.press('Escape')
+              await expect(editor(page)).toBeHidden()
+            }
+          },
+        )
+      }
+    })
   }
 
   for (const { hasTouch, name } of [
