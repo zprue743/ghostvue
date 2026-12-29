@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333 and, for links in the table, PR #1341: https://github.com/zprue743/ghostvue/pull/1341.'
+  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions L1–L17 as written, after independent reviews whose recommended changes were all applied; the specification merged in PR #808: https://github.com/zprue743/ghostvue/pull/808. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. zprue743 approved the zoom, pan and brush review, which adds no API, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. zprue743 approved the values table, links and legend amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Implemented in PR #1333: https://github.com/zprue743/ghostvue/pull/1333 and, for links in the table, PR #1341: https://github.com/zprue743/ghostvue/pull/1341. The amendment for readable reference labels was accepted on 2026-12-28 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #PRNUM: https://github.com/zprue743/ghostvue/pull/PRNUM. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-line-chart.manifest.json
 sections:
@@ -80,7 +80,7 @@ unresolvedQuestions: []
 > for a single series, for the line, bar, combo and scatter charts. See
 > [Values table, links and legend](#values-table-amendment).
 
-> **Amendment (proposed for `0.10.0`):** the labels of reference lines, bands and marked points are
+> **Amendment (approved 2026-12-28, not implemented yet):** the labels of reference lines, bands and marked points are
 > drawn over the series, with an outline. See [Readable reference labels](#reference-labels-amendment).
 
 ## Purpose and user problems
@@ -2663,52 +2663,60 @@ Minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`. The upgrade note sa
 line chart with one series has no legend, and that its plot moves up by that height. An app that reads
 `[data-part='legend']` in a line chart with one series has to expect none.
 
-## Readable reference labels (proposed) {#reference-labels-amendment}
+## Readable reference labels (approved) {#reference-labels-amendment}
 
-> [!NOTE]
-> **Proposed for `0.10.0`, not implemented yet.** @zprue743 approved the direction for the label of a reference
-> line on 2026-12-27: draw it after the series, with a casing in the surface color, and leave the line behind the
-> series. The labels of bands and marked points were added to it here.
+> [!IMPORTANT]
+> **Approved for `0.10.0`, not implemented yet**, as written in [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
+> @zprue743 approved the direction for the label of a reference line on 2026-12-27: draw it after the series, with a casing
+> in the surface color, and leave the line behind the series. The wording and the labels of bands and marked points were added
+> after that. They were accepted after an independent review, under the instruction @zprue743 gave on 2026-12-28 to go
+> ahead with `0.10.0` work without waiting for approvals. Design approval only.
 
 ### Problem {#reference-labels-problem}
 
 A chart has a limit at 8, labelled "Capacity", and a series that starts at 9. The label stands at the start of the
 plot, just above its line, so the series and its markers are drawn through the word. The text is also in the summary
-and the table caption, but a person who looks at the plot sees a dashed line that they cannot name. Today's rule
-[says so](#line-chart-reference-lines-rendering): "A series drawn through the label paints over it."
+and the table caption, but a person who looks at the plot sees a dashed line that they cannot name. Today's rule [says
+so](#line-chart-reference-lines-rendering): "A series drawn through the label paints over it."
 
 ### Contract {#reference-labels-contract}
 
-**Reference labels are drawn over the series, with an outline in the surface color. What they name stays behind
-the series.** This applies to `reference-label`, `reference-band-label` and `reference-point-label`. The bar chart
-already draws its [values](/specs/bar-chart#bar-chart-additions-labels) this way.
+**Reference labels are drawn over the series, with an outline in the surface color. What they name stays behind the
+series.** This applies to `reference-label`, `reference-band-label` and `reference-point-label`. The bar chart already
+draws its [values](/specs/bar-chart#bar-chart-additions-labels) this way.
 
 - **Order.** From back to front: axes, grid lines and `baseline`; bands; areas; reference lines; marked points; all
   `series` groups; then the labels of bands, of reference lines and of marked points; the `guide` line; direct labels.
 - **Outline.** Each label is one `<text>` with `stroke="Canvas"`, `stroke-width="3"` and `paint-order="stroke"`, so
   1.5 pixels show around each letter and the letters keep their shape and weight. `Canvas` is the system color of the
   page. A stylesheet sets `stroke` to the surface behind the chart, and in forced colors back to `Canvas`, as for the
-  [values of a bar chart](/specs/bar-chart#bar-chart-additions-labels).
-- **What a label covers.** The part of a line or marker under the letters and their outline. No value is lost: the cell
-  box, focus ring, pointer and touch targets lie above the drawing and do not move, and the value is in the
-  readout, the cell name and the table. The same outline covers grid lines, reference lines and the line of a marked
-  point, so a label that crosses a neighboring line stays readable too.
+  [values of a bar chart](/specs/bar-chart#bar-chart-additions-labels). On another surface, such as a raised card, the
+  app sets `stroke` to that surface, also with the recipe. On a gradient or an image `stroke: none` removes the
+  outline.
+- **What a label covers.** The part of a line or marker under the letters and their outline. On the page no value is
+  lost: the cell box, focus ring, pointer and touch targets lie above the drawing and do not move, and the value is in
+  the readout, the cell name and the table. Paper and exported images have only the drawing, and a table when one is
+  shown. There a label can hide most of a marker, where today the marker hides the label. The same outline covers grid
+  lines, reference lines and the line of a marked point, so a label that crosses a neighboring line stays readable
+  too.
 - **The guide line** is drawn over the labels. It is one pixel wide and half transparent, it is there only during
   inspection, and it has to lead the eye from the readout to the marker without a break.
 - **Two labels that overlap** are still not readable. The placement rules do not change, so the advice stays: few,
   well separated lines with short labels.
 - **Dimming.** Labels are not dimmed while a legend button has the pointer or focus, as today.
-- **Image export** writes the outline, because it copies the computed style of each text.
+- **Image export** writes the outline, because it copies the computed style of each text. The `background` option does
+  not change it: for an image on another color than the page, set `stroke` as for another surface.
 
-The stylesheet `recipes/line-chart.css` and the shared styles of the examples set the outline. No prop, part,
-attribute, message or text is added, and no position changes.
+The stylesheet `recipes/line-chart.css` and the shared styles of the examples set the outline to `surface.bg`. The
+labels of reference lines and bands in the [bar chart](/specs/bar-chart#bar-chart-additions-reference) stand outside
+its bars and do not change. No prop, part, attribute, message or text is added, and no position changes.
 
 ### Not included {#reference-labels-not-included}
 
 - **Moving a label to an emptier side.** It takes more code, moves labels when values change, and does not help when
   both sides are busy.
-- **The lines, bands and marks in front of the series.** They are context. Bars can hide a line completely, which is why the
-  bar chart draws them in front. A series here is a thin line and hides only a crossing.
+- **The lines, bands and marks in front of the series.** They are context. Bars can hide a line completely, which is
+  why the bar chart draws them in front. A series here is a thin line and hides only a crossing.
 - **An outline for direct labels and axis text.** They stand outside the plotting region.
 
 ### Size {#reference-labels-size}
@@ -2724,14 +2732,15 @@ A build that needs more than this stops and asks.
 
 ### Evidence {#reference-labels-evidence}
 
-| Must hold                                                                                      | Would break it                                                | Evidence                                                                                                     |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| All three kinds of labels come after the last `series`; their lines and bands before the first | A second series is drawn over the label                       | Vue test of the order, with two series, `area`, a readout and all three kinds                                |
-| A label that a series crosses is readable in light, dark and forced colors                     | The outline has the color of the text, or is over the letters | Browser test that reads pixels around and inside the letters where a series runs through; pictures looked at |
-| The recipe and the example styles use the surface color, and `Canvas` in forced colors         | A white outline on a dark surface                             | Browser test of the computed `stroke` on both                                                                |
-| A value under a label can still be inspected, focused and activated                            | The label takes the press                                     | Browser test with a press and with the keyboard on that value                                                |
-| Label positions, summary, caption and cell names do not change                                 | A label moves                                                 | Existing tests pass; only the ones about order are edited                                                    |
-| Charts without references do not change                                                        | A new element in the default markup                           | Existing tests and screenshots                                                                               |
+| Must hold                                                                                                                              | Would break it                                                             | Evidence                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| All three kinds of labels come after the last `series`; their lines and bands before the first                                         | A second series is drawn over the label                                    | Vue test of the order, with two series, `area`, a readout and all three kinds                                |
+| A label that a series crosses is readable in light, dark and forced colors                                                             | The outline has the color of the text, or is over the letters              | Browser test that reads pixels around and inside the letters where a series runs through; pictures looked at |
+| The recipe and the example styles use `surface.bg`, and `Canvas` in forced colors; one app rule changes the outline on another surface | A white outline on a dark surface, or a recipe rule that wins over the app | Browser test of the computed `stroke` on both, and on the recipe with the rule below                         |
+| An exported image keeps the outline                                                                                                    | The label is unreadable in the image                                       | Browser test of `stroke`, `stroke-width` and `paint-order` on an exported label                              |
+| A value under a label can still be inspected, focused and activated                                                                    | The drawing is moved above the grid layer                                  | Existing pointer and keyboard tests; the layers do not change                                                |
+| Label positions, summary, caption and cell names do not change                                                                         | A label moves                                                              | Existing tests pass; only the ones about order are edited                                                    |
+| Charts without references do not change                                                                                                | A new element in the default markup                                        | Existing tests and screenshots                                                                               |
 
 ### Compatibility {#reference-labels-compatibility}
 
@@ -2740,21 +2749,25 @@ with its own chart styles on a surface that is not close to `Canvas`, such as a 
 `color-scheme`, sets the outline once:
 
 ```css
-.my-chart text[data-reference-index] {
+.my-chart [data-ghost-line-chart] text[data-reference-index] {
   stroke: var(--my-surface);
 }
 
 @media (forced-colors: active) {
-  .my-chart text[data-reference-index] {
+  .my-chart [data-ghost-line-chart] text[data-reference-index] {
     stroke: Canvas;
   }
 }
 ```
 
-An app that copied the example styles copies the two rules again. An app that uses the recipe does nothing. An app that
-reads the drawing by element order finds the labels after the series.
+`.my-chart` is an element around the chart. The rules name the line chart because the labels of a bar chart have the
+same attribute and no room for an outline: a `stroke` there covers the letters. An app that copied the example styles
+copies the two rules again. An app that uses the recipe does nothing when the chart stands on `surface.bg`, and sets
+the first rule for a chart on another surface. An app that reads the drawing by element order finds the labels after
+the series.
 
-With this amendment, the following also change: the order and the last sentence about labels under
-[Reference lines, Rendering](#line-chart-reference-lines-rendering), the order in the
-[evidence for reference lines](#line-chart-reference-lines-evidence), and the first bullet of
-[Bands and marked points](#line-chart-additions-marks).
+With this amendment, the following also change: the order and the last sentence about labels under [Reference lines,
+Rendering](#line-chart-reference-lines-rendering), the order in the [evidence for reference
+lines](#line-chart-reference-lines-evidence), the stylesheet rules under [Forced colors and
+print](#line-chart-reference-lines-cues), and the first bullet of [Bands and marked
+points](#line-chart-additions-marks).
