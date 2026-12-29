@@ -138,6 +138,7 @@
    * Themed GhostTable cells are excluded so the recipe's row rules are not
    * boxed in (the recipe sets only block-end borders); headless GhostTable
    * cells carry the same classes, so the exclusion keys on the themed scope.
+   * The tables of charts with a recipe are excluded for the same reason.
    * GhostDiff rows read as lines of text with or without a theme, so they get
    * no grid either.
    * Authored cell styles still win because they are unlayered.
@@ -151,6 +152,17 @@
       :is(th, td):not(
         :is(.ghost-theme, .ghost-themed-scope)
           :is(.ghost-table-header-cell, .ghost-table-cell),
+        :is(.ghost-theme, .ghost-themed-scope)
+          :is(
+            [data-ghost-bar-chart],
+            [data-ghost-bullet-chart],
+            [data-ghost-combo-chart],
+            [data-ghost-heatmap],
+            [data-ghost-line-chart],
+            [data-ghost-pie-chart],
+            [data-ghost-scatter-chart]
+          )
+          :is(th, td),
         .ghost-diff :is(th, td)
       )
     ) {

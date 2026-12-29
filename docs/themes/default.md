@@ -192,16 +192,28 @@ loads until you import them.
     [Theme recipe](../components/bar-chart.md#theme-recipe).
   - `recipes/board.css` for `GhostBoard`. See
     [Theme recipe](../components/board.md#theme-recipe).
+  - `recipes/bullet-chart.css` for `GhostBulletChart`. See
+    [Theme recipe](../components/bullet-chart.md#theme-recipe).
+  - `recipes/combo-chart.css` for `GhostComboChart`. See
+    [Theme recipe](../components/combo-chart.md#theme-recipe).
   - `recipes/data-grid.css` for `GhostDataGrid`. See
     [Theme recipe](../components/data-grid.md#theme-recipe).
   - `recipes/gantt.css` for `GhostGantt`. See
     [Theme recipe](../components/gantt.md#theme-recipe).
+  - `recipes/heatmap.css` for `GhostHeatmap`. See
+    [Theme recipe](../components/heatmap.md#theme-recipe).
   - `recipes/line-chart.css` for `GhostLineChart`. See
     [Theme recipe](../components/line-chart.md#theme-recipe).
+  - `recipes/pie-chart.css` for `GhostPieChart`. See
+    [Theme recipe](../components/pie-chart.md#theme-recipe).
   - `recipes/query-builder.css` for `GhostQueryBuilder`. See
     [Theme recipe](../components/query-builder.md#theme-recipe).
+  - `recipes/scatter-chart.css` for `GhostScatterChart`. See
+    [Theme recipe](../components/scatter-chart.md#theme-recipe).
   - `recipes/scheduler.css` for `GhostScheduler`. See
     [Theme recipe](../components/scheduler.md#theme-recipe).
+  - `recipes/sparkline.css` for `GhostSparkline`. See
+    [Theme recipe](../components/sparkline.md#theme-recipe).
   - `recipes/progress-ring.css` for the ring shape of `GhostProgress`, on top of
     the progress recipe. See [Ring](../components/progress.md#ring).
   - `recipes/layout.css` for the `data-layout` utilities, which style plain
@@ -252,12 +264,12 @@ import '@ghostvue/themes/recipes/scheduler.css'
 A recipe styles only the components it was written for. Load it with the
 matching import:
 
-| Recipe                                                                                                             | Import the component from                                     | Theme scope                                                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Every component recipe not named below, such as `button.css`, `select.css`, `dialog.css`                           | `@ghostvue/themes/components`, or `@ghostvue/themes` (all-in) | The themed part brings its own. It only needs a palette host above it.                                                              |
-| `bar-chart.css`, `board.css`, `data-grid.css`, `gantt.css`, `line-chart.css`, `query-builder.css`, `scheduler.css` | `@ghostvue/vue`                                               | Put `class="ghost-theme"` on the palette host, next to `data-ghost-theme`. With `data-ghost-theme` alone, these recipes do nothing. |
-| `progress-ring.css`                                                                                                | The same as for `progress.css`                                | It draws a `GhostProgress` with `data-shape="ring"` and needs `progress.css` or `default.css` as well.                              |
-| `prose.css`, `layout.css`                                                                                          | No component                                                  | See [Prose](./prose.md) and [Layout utilities](./layout.md).                                                                        |
+| Recipe                                                                                                                                                                                                                          | Import the component from                                     | Theme scope                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Every component recipe not named below, such as `button.css`, `select.css`, `dialog.css`                                                                                                                                        | `@ghostvue/themes/components`, or `@ghostvue/themes` (all-in) | The themed part brings its own. It only needs a palette host above it.                                                              |
+| `bar-chart.css`, `board.css`, `bullet-chart.css`, `combo-chart.css`, `data-grid.css`, `gantt.css`, `heatmap.css`, `line-chart.css`, `pie-chart.css`, `query-builder.css`, `scatter-chart.css`, `scheduler.css`, `sparkline.css` | `@ghostvue/vue`                                               | Put `class="ghost-theme"` on the palette host, next to `data-ghost-theme`. With `data-ghost-theme` alone, these recipes do nothing. |
+| `progress-ring.css`                                                                                                                                                                                                             | The same as for `progress.css`                                | It draws a `GhostProgress` with `data-shape="ring"` and needs `progress.css` or `default.css` as well.                              |
+| `prose.css`, `layout.css`                                                                                                                                                                                                       | No component                                                  | See [Prose](./prose.md) and [Layout utilities](./layout.md).                                                                        |
 
 Do not count on a recipe from the first row to style the headless part of the
 same name from `@ghostvue/vue`. The result depends on the component, and

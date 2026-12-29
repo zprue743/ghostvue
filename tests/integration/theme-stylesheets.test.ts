@@ -249,11 +249,17 @@ describe('stylesheets of @ghostvue/themes', () => {
     ).toEqual([
       'bar-chart',
       'board',
+      'bullet-chart',
+      'combo-chart',
       'data-grid',
       'gantt',
+      'heatmap',
       'line-chart',
+      'pie-chart',
       'query-builder',
+      'scatter-chart',
       'scheduler',
+      'sparkline',
     ])
 
     const order = recipes.map(({ specifier }) => specifier)

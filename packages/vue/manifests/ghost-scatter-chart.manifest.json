@@ -510,13 +510,17 @@
       {
         "name": "--ghost-scatter-chart-readout-x",
         "description": "Set on the readout: the x position of the inspected mark as a percentage of the plot width."
+      },
+      {
+        "name": "--ghost-scatter-chart-plot-height",
+        "description": "Set by your stylesheet, for the recipes/scatter-chart.css recipe: the height of the plot. Default 45% of the width, at least 18rem."
       }
     ],
     "attributes": [
       {
         "name": "data-ghost-scatter-chart",
         "values": [],
-        "description": "Present on the root."
+        "description": "Present on the root. The recipe starts at it."
       }
     ]
   },

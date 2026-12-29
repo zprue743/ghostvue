@@ -48,6 +48,11 @@ unresolvedQuestions: []
 > written, and the values of the new [color tokens](#heatmap-colors); see
 > [Approval](#approval).
 
+> **Amendment (approved 2026-12-29 and implemented for 0.10.0):** an opt-in stylesheet, `recipes/heatmap.css`, in place
+> of the example CSS to copy. See
+> [Recipes for the other six charts](/specs/line-chart#chart-recipes-amendment) in the
+> line chart.
+
 ## Purpose and user problems
 
 "When do requests come in?" has two answers at once: the day and the hour.

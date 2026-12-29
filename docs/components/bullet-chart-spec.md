@@ -47,6 +47,11 @@ unresolvedQuestions: []
 > specification on 2026-12-25, accepting each of the [decisions](#bullet-chart-decisions) as
 > written; see [Approval](#approval).
 
+> **Amendment (approved 2026-12-29 and implemented for 0.10.0):** an opt-in stylesheet, `recipes/bullet-chart.css`, in place
+> of the example CSS to copy. See
+> [Recipes for the other six charts](/specs/line-chart#chart-recipes-amendment) in the
+> line chart.
+
 ## Purpose and user problems
 
 "27 of 40 closed, and who got us there?" is one amount, made of parts, against a

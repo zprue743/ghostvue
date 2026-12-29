@@ -47,6 +47,12 @@ unresolvedQuestions: []
 > specification on 2026-12-25, accepting each of the [decisions](#sparkline-decisions) as
 > written; see [Approval](#approval).
 
+> **Amendment (approved 2026-12-29 and implemented for 0.10.0):** an opt-in stylesheet, `recipes/sparkline.css`, in place
+> of the example CSS to copy. See
+> [Recipes for the other six charts](/specs/line-chart#chart-recipes-amendment) in the
+> line chart. With it a sparkline has the first series color, not the color of the text
+> around it.
+
 ## Purpose and user problems
 
 A tile, a table row or a sentence says "18 closed this week". The reader also

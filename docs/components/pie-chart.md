@@ -88,6 +88,34 @@ it: it is hidden from assistive technology, because the table already has the to
 `formatValue` or `locale` changes how numbers are written. Shares follow `locale`.
 `messages` changes the column headers and the other words.
 
+## Theme recipe {#theme-recipe}
+
+Apps that use `@ghostvue/themes` don't need the CSS below. Import the recipe once, next to
+the theme, and put the chart inside a theme scope: `.ghost-theme` on the app, or a
+`.ghost-themed-scope` wrapper as in the examples on this page.
+
+```ts
+// main.ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/pie-chart.css'
+```
+
+The recipe is opt-in: neither `default.css` nor any import from `@ghostvue/themes` loads it.
+Your own CSS always wins over it.
+
+- **Colors.** The slices
+  take the [chart colors](../architecture/tokens.md#chart-colors) of the palette in turn. Set
+  `--ghost-chart-series-0` to `--ghost-chart-series-3` on the chart to use your own.
+- **Size.** The drawing is `13rem` wide, and square. Set `--ghost-pie-chart-size` on the chart
+  or any ancestor to change it. The table is beside it, or below it when there is no room.
+
+```css
+.my-chart {
+  --ghost-pie-chart-size: 10rem;
+  --ghost-chart-series-0: var(--ghost-text-primary);
+}
+```
+
 ## Styling {#styling}
 
 The drawing is 200 pixels wide until your CSS sets the `inline-size` of
@@ -118,26 +146,28 @@ color rules work for both.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component       | Hook                             | Description                                                                                                     |
-| --------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `GhostPieChart` | `data-part="root"`               | The whole chart.                                                                                                |
-| `GhostPieChart` | `data-part="drawing"`            | The square with the circle, hidden from assistive technology. 200 pixels wide until CSS sets its `inline-size`. |
-| `GhostPieChart` | `data-part="outline"`            | A circle just outside the slices.                                                                               |
-| `GhostPieChart` | `data-part="slice"`              | One part above 0.                                                                                               |
-| `GhostPieChart` | `data-part="center"`             | The text inside the ring of a donut.                                                                            |
-| `GhostPieChart` | `data-part="table"`              | The table with every part.                                                                                      |
-| `GhostPieChart` | `data-part="row"`                | The table row of a part.                                                                                        |
-| `GhostPieChart` | `data-part="sample"`             | The swatch next to a part’s name, with its fill pattern.                                                        |
-| `GhostPieChart` | `data-part="value"`              | A cell with a value, also in the total row.                                                                     |
-| `GhostPieChart` | `data-part="share"`              | A cell with a share. Empty in the total row.                                                                    |
-| `GhostPieChart` | `data-part="total"`              | The last row, with the sum of the values.                                                                       |
-| `GhostPieChart` | `data-part="empty"`              | Shown instead of the drawing and the table when there are no slices.                                            |
-| `GhostPieChart` | `data-state="data-shape"`        | On the root: `donut` or `pie`.                                                                                  |
-| `GhostPieChart` | `data-state="data-series-index"` | On a slice and its sample: its position, from 0.                                                                |
-| `GhostPieChart` | `data-state="data-pattern"`      | On a slice and its sample: the name of the fill pattern.                                                        |
-| `GhostPieChart` | `data-state="data-highlighted"`  | On a slice and its row while the mouse is over either one.                                                      |
-| `GhostPieChart` | `data-state="data-missing"`      | On the row of a part without a value.                                                                           |
-| `GhostPieChart` | `data-state="data-incomplete"`   | On the total row and the outline, which is then dashed: at least one part has no value.                         |
+| Component       | Hook                              | Description                                                                                                             |
+| --------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `GhostPieChart` | `data-part="root"`                | The whole chart.                                                                                                        |
+| `GhostPieChart` | `data-part="drawing"`             | The square with the circle, hidden from assistive technology. 200 pixels wide until CSS sets its `inline-size`.         |
+| `GhostPieChart` | `data-part="outline"`             | A circle just outside the slices.                                                                                       |
+| `GhostPieChart` | `data-part="slice"`               | One part above 0.                                                                                                       |
+| `GhostPieChart` | `data-part="center"`              | The text inside the ring of a donut.                                                                                    |
+| `GhostPieChart` | `data-part="table"`               | The table with every part.                                                                                              |
+| `GhostPieChart` | `data-part="row"`                 | The table row of a part.                                                                                                |
+| `GhostPieChart` | `data-part="sample"`              | The swatch next to a part’s name, with its fill pattern.                                                                |
+| `GhostPieChart` | `data-part="value"`               | A cell with a value, also in the total row.                                                                             |
+| `GhostPieChart` | `data-part="share"`               | A cell with a share. Empty in the total row.                                                                            |
+| `GhostPieChart` | `data-part="total"`               | The last row, with the sum of the values.                                                                               |
+| `GhostPieChart` | `data-part="empty"`               | Shown instead of the drawing and the table when there are no slices.                                                    |
+| `GhostPieChart` | `data-state="data-shape"`         | On the root: `donut` or `pie`.                                                                                          |
+| `GhostPieChart` | `data-state="data-series-index"`  | On a slice and its sample: its position, from 0.                                                                        |
+| `GhostPieChart` | `data-state="data-pattern"`       | On a slice and its sample: the name of the fill pattern.                                                                |
+| `GhostPieChart` | `data-state="data-highlighted"`   | On a slice and its row while the mouse is over either one.                                                              |
+| `GhostPieChart` | `data-state="data-missing"`       | On the row of a part without a value.                                                                                   |
+| `GhostPieChart` | `data-state="data-incomplete"`    | On the total row and the outline, which is then dashed: at least one part has no value.                                 |
+| `GhostPieChart` | `data-ghost-pie-chart` (presence) | Present on the root. The recipe starts at it.                                                                           |
+| `GhostPieChart` | `--ghost-pie-chart-size`          | Set by your stylesheet, for the recipes/pie-chart.css recipe: the width of the drawing, which is square. Default 13rem. |
 
 <!-- @generated docs-api:styling/ghost-pie-chart end -->
 

@@ -48,6 +48,11 @@ unresolvedQuestions: []
 > written; see [Approval](#approval). That includes
 > the first one, that the library has this chart.
 
+> **Amendment (approved 2026-12-29 and implemented for 0.10.0):** an opt-in stylesheet, `recipes/pie-chart.css`, in place
+> of the example CSS to copy. See
+> [Recipes for the other six charts](/specs/line-chart#chart-recipes-amendment) in the
+> line chart.
+
 ## Purpose and user problems
 
 "Where does the budget go?" is a question about shares of one whole. A donut

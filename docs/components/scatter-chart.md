@@ -126,6 +126,38 @@ for a tick of the axis. `locale` sets the default format, and `messages` changes
 />
 ```
 
+## Theme recipe {#theme-recipe}
+
+Apps that use `@ghostvue/themes` don't need the CSS below. Import the recipe once, next to
+the theme, and put the chart inside a theme scope: `.ghost-theme` on the app, or a
+`.ghost-themed-scope` wrapper as in the examples on this page.
+
+```ts
+// main.ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/scatter-chart.css'
+```
+
+The recipe is opt-in: neither `default.css` nor any import from `@ghostvue/themes` loads it.
+Your own CSS always wins over it.
+
+- **Colors.** The series
+  take the [chart colors](../architecture/tokens.md#chart-colors) of the palette in turn. Set
+  `--ghost-chart-series-0` to `--ghost-chart-series-3` on the chart to use your own.
+- **Height.** The plot is 45% as high as the chart is wide, and at least `18rem`. Set
+  `--ghost-scatter-chart-plot-height` on the chart or any ancestor to change it.
+- **Width.** The chart adapts to its own width, so give it a parent that has one: a flex
+  item may need `flex: 1`.
+- **Print.** The button that shows the table is left out. Open the table with
+  `values-table="visible"` when a printed page needs the numbers.
+
+```css
+.my-chart {
+  --ghost-scatter-chart-plot-height: 24rem;
+  --ghost-chart-series-0: var(--ghost-text-primary);
+}
+```
+
 ## Styling {#styling}
 
 Give `[data-part='plot']` a height in your CSS; the chart measures it. Everything is drawn in
@@ -196,13 +228,14 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostScatterChart` | `data-state="data-press-activates"`         | On grid: a mouse press at the pointer would activate the inspected point. Use it for cursor: pointer.                                                                      |
 | `GhostScatterChart` | `data-state="data-side"`                    | On readout: start or end, the half of the plot the inspected mark is in.                                                                                                   |
 | `GhostScatterChart` | `data-state="data-open"`                    | On table-toggle: the table is open.                                                                                                                                        |
-| `GhostScatterChart` | `data-ghost-scatter-chart` (presence)       | Present on the root.                                                                                                                                                       |
+| `GhostScatterChart` | `data-ghost-scatter-chart` (presence)       | Present on the root. The recipe starts at it.                                                                                                                              |
 | `GhostScatterChart` | `--ghost-scatter-chart-y-axis-width`        | Read by the chart: width reserved for y ticks. Default 40px.                                                                                                               |
 | `GhostScatterChart` | `--ghost-scatter-chart-x-axis-height`       | Read by the chart: height reserved for x ticks. Default 28px.                                                                                                              |
 | `GhostScatterChart` | `--ghost-scatter-chart-tick-spacing`        | Read by the chart: about the distance between x ticks. Default 56px.                                                                                                       |
 | `GhostScatterChart` | `--ghost-scatter-chart-readout-band-height` | Read by the chart: height of the readout band above the plotting region. Default 40px.                                                                                     |
 | `GhostScatterChart` | `--ghost-scatter-chart-size-max`            | Read by the chart: width of the largest bubble. Default 40px.                                                                                                              |
 | `GhostScatterChart` | `--ghost-scatter-chart-readout-x`           | Set on the readout: the x position of the inspected mark as a percentage of the plot width.                                                                                |
+| `GhostScatterChart` | `--ghost-scatter-chart-plot-height`         | Set by your stylesheet, for the recipes/scatter-chart.css recipe: the height of the plot. Default 45% of the width, at least 18rem.                                        |
 
 The components on this page also set `[aria-readonly]`, `[aria-current]`, `[aria-expanded]`, `[aria-pressed]`; you can select on them too.
 

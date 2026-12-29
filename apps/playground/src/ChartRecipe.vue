@@ -3,10 +3,16 @@ import { computed } from 'vue'
 
 import {
   GhostBarChart,
+  GhostBulletChart,
   GhostComboChart,
+  GhostHeatmap,
   GhostLineChart,
+  GhostPieChart,
   GhostScatterChart,
+  GhostSparkline,
   type BarChartSeries,
+  type GhostBulletChartSegment,
+  type GhostPieChartSlice,
   type GhostScatterChartSeries,
   type LineChartPoint,
   type LineChartReferenceBand,
@@ -24,10 +30,9 @@ import {
  * marked point.
  *
  * `crossed` is a line chart whose series run through all three kinds of
- * reference labels.
- *
- * `combo` and `scatter` have no recipe. They are here for the image export
- * (tests/e2e/chart-export.spec.ts), with colors and a height of their own.
+ * reference labels, `slices` a pie chart with the most slices it is meant for,
+ * `all` one chart for each recipe, and `slotted` charts in the empty text of
+ * others.
  *
  * The `my-chart` class only gives the cascade test a single-class consumer
  * selector to aim at.
@@ -55,15 +60,24 @@ const series: (LineChartSeries & BarChartSeries)[] = rows.map(
   }),
 )
 
-const isLine = computed(() => props.chart === 'line')
-const lines = computed<LineChartReferenceLine[]>(() => [
-  { value: isLine.value ? 13 : 24, label: 'Limit' },
-])
+const lines: LineChartReferenceLine[] = [{ value: 13, label: 'Limit' }]
+const barLines: LineChartReferenceLine[] = [{ value: 24, label: 'Limit' }]
 const bands: LineChartReferenceBand[] = [{ from: 2, to: 5, label: 'Usual' }]
 const marks: LineChartReferencePoint[] = [{ pointKey: 'thu', label: 'Release' }]
 
+const kinds = [
+  'line',
+  'bar',
+  'combo',
+  'scatter',
+  'bullet',
+  'pie',
+  'heatmap',
+  'sparkline',
+]
+const shown = computed(() => (props.chart === 'all' ? kinds : [props.chart]))
+
 const shared = {
-  class: 'my-chart',
   label: 'Requests by day',
   points,
   series,
@@ -88,84 +102,151 @@ const crossing: LineChartSeries[] = [
   })),
 }))
 
-const bubbles: GhostScatterChartSeries[] = ['North', 'South'].map(
-  (label, seriesIndex) => ({
-    key: label.toLowerCase(),
-    label,
-    points: [1, 2, 3, 4].map((n) => ({
-      key: String(n),
-      label: `Shop ${String(n)}`,
-      x: n * 10 + seriesIndex * 4,
-      y: ((n * 7) % 5) + seriesIndex,
-      size: n * 20,
-    })),
-  }),
-)
+const bubbles: GhostScatterChartSeries[] = rows.map(([label], seriesIndex) => ({
+  key: label.toLowerCase(),
+  label,
+  points: [1, 2, 3, 4].map((n) => ({
+    key: String(n),
+    label: `Shop ${String(n)}`,
+    x: n * 10 + seriesIndex * 2,
+    y: ((n * 7) % 5) + seriesIndex,
+    size: n * 20,
+  })),
+}))
+
+const segments: GhostBulletChartSegment[] = [
+  ...rows.map(([label], i) => ({ key: label, label, value: 9 - i })),
+  { key: 'fax', label: 'Fax', value: undefined },
+]
+const slices: GhostPieChartSlice[] = Array.from({ length: 12 }, (_, i) => ({
+  key: String(i),
+  label: `Team ${String(i + 1)}`,
+  value: 20 - i,
+}))
 </script>
 
 <template>
-  <GhostLineChart
-    v-if="isLine"
-    v-bind="shared"
-    :reference-lines="lines"
-    :reference-points="marks"
-    area
-    x-label="Day"
-    y-label="Requests"
-  />
-  <GhostLineChart
-    v-else-if="chart === 'crossed'"
-    class="my-chart"
-    label="Requests by day"
-    :points="points"
-    :series="crossing"
-    :y-domain="[0, 12]"
-    :reference-lines="[{ value: 8, label: 'Limit' }]"
-    :reference-bands="bands"
-    :reference-points="marks"
-  />
-  <GhostComboChart
-    v-else-if="chart === 'combo'"
-    class="my-chart plain-chart"
-    label="Requests by day"
-    :points="points"
-    :bars="series.slice(0, 2)"
-    :lines="series.slice(2, 3)"
-    interactive-legend
-  />
-  <GhostScatterChart
-    v-else-if="chart === 'scatter'"
-    class="my-chart plain-chart"
-    label="Shops"
-    x-label="Visitors"
-    y-label="Rating"
-    size-label="Sales"
-    :series="bubbles"
-    interactive-legend
-  />
-  <GhostBarChart
-    v-else
-    v-bind="shared"
-    :reference-lines="lines"
-    :orientation="chart === 'rows' ? 'horizontal' : 'vertical'"
-    :style="{ '--ghost-bar-chart-rows': points.length }"
-    point-label="Day"
-    value-label="Requests"
-  />
+  <template v-for="kind in shown" :key="kind">
+    <GhostLineChart
+      v-if="kind === 'line'"
+      v-bind="shared"
+      class="my-chart"
+      :reference-lines="lines"
+      :reference-points="marks"
+      area
+      x-label="Day"
+      y-label="Requests"
+    />
+    <GhostLineChart
+      v-else-if="kind === 'crossed'"
+      class="my-chart"
+      label="Requests by day"
+      :points="points"
+      :series="crossing"
+      :y-domain="[0, 12]"
+      :reference-lines="[{ value: 8, label: 'Limit' }]"
+      :reference-bands="bands"
+      :reference-points="marks"
+    />
+    <GhostComboChart
+      v-else-if="kind === 'combo'"
+      class="my-chart"
+      label="Requests by day"
+      :points="points"
+      :bars="series.slice(0, 2)"
+      :lines="series.slice(2)"
+      interactive-legend
+      values-table-open
+      activatable
+      :opened-point="shared['opened-point']"
+    />
+    <GhostScatterChart
+      v-else-if="kind === 'scatter'"
+      class="my-chart"
+      label="Shops"
+      x-label="Visitors"
+      y-label="Rating"
+      size-label="Sales"
+      :series="bubbles"
+      interactive-legend
+      values-table-open
+      activatable
+      :opened-point="{ seriesKey: 'mail', pointKey: '3' }"
+    />
+    <GhostBulletChart
+      v-else-if="kind === 'bullet'"
+      class="my-chart"
+      label="Requests by channel"
+      :segments="segments"
+      :target="{ label: 'Goal', value: 40 }"
+      :ranges="[
+        { to: 20, label: 'Low' },
+        { to: 45, label: 'Usual' },
+      ]"
+    />
+    <GhostPieChart
+      v-else-if="kind === 'pie' || kind === 'slices'"
+      class="my-chart"
+      label="Hours by team"
+      :slices="kind === 'pie' ? slices.slice(0, 5) : slices"
+    />
+    <template v-else-if="kind === 'slotted'">
+      <component
+        :is="outer"
+        v-for="(outer, i) in [GhostPieChart, GhostBulletChart, GhostHeatmap]"
+        :key="i"
+        class="my-chart"
+        label="Nothing yet"
+        :slices="[]"
+        :segments="[]"
+        :points="[]"
+        :series="[]"
+        series-label="Channel"
+      >
+        <template #empty>
+          <GhostScatterChart
+            label="Shops"
+            x-label="Visitors"
+            y-label="Rating"
+            :series="bubbles"
+            values-table-open
+          />
+          <GhostHeatmap
+            label="Requests by channel and day"
+            :points="points"
+            :series="series"
+            series-label="Channel"
+          />
+          <GhostPieChart label="Hours by team" :slices="slices" />
+          <GhostBulletChart label="Requests by channel" :segments="segments" />
+        </template>
+      </component>
+    </template>
+    <GhostHeatmap
+      v-else-if="kind === 'heatmap'"
+      class="my-chart"
+      label="Requests by channel and day"
+      :points="points"
+      :series="series"
+      series-label="Channel"
+      activatable
+      :opened-point="shared['opened-point']"
+    />
+    <GhostSparkline
+      v-else-if="kind === 'sparkline'"
+      class="my-chart"
+      label="Requests"
+      :values="[12, 9, 14, null, 11]"
+    />
+    <GhostBarChart
+      v-else
+      v-bind="shared"
+      class="my-chart"
+      :reference-lines="barLines"
+      :orientation="kind === 'rows' ? 'horizontal' : 'vertical'"
+      :style="{ '--ghost-bar-chart-rows': points.length }"
+      point-label="Day"
+      value-label="Requests"
+    />
+  </template>
 </template>
-
-<style>
-.plain-chart [data-part='plot'] {
-  block-size: 20rem;
-}
-.plain-chart [data-series-index='0'] {
-  color: var(--ghost-chart-series-0);
-}
-.plain-chart [data-series-index='1'] {
-  color: var(--ghost-chart-series-1);
-}
-.plain-chart [data-dimmed] {
-  opacity: 0.25;
-  transition: opacity 150ms;
-}
-</style>

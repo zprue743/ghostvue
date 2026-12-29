@@ -1,5 +1,6 @@
 {
   "limits": {
+    "@ghostvue/themes/recipes/bullet-chart.css": 800,
     "@ghostvue/vue:GhostBulletChart": 3950
   }
 }

@@ -290,9 +290,9 @@ test.describe('GhostComboChart @component:GhostComboChart', () => {
       if (setting === 'unstyled')
         await page.addStyleTag({
           content: `
-            .combo-chart-demo [data-part='series'] { color: inherit !important }
-            .combo-chart-demo [data-part$='-casing'] { stroke: Canvas !important }
-            .combo-chart-demo [data-part='marker-casing'] { fill: Canvas !important }`,
+            [data-ghost-combo-chart] [data-part='series'] { color: inherit !important }
+            [data-ghost-combo-chart] [data-part$='-casing'] { stroke: Canvas !important }
+            [data-ghost-combo-chart] [data-part='marker-casing'] { fill: Canvas !important }`,
         })
       // Halfway between the bar's middle and its edge, away from the marker.
       const bar = await centerOf(part(page, 'bar').nth(10))

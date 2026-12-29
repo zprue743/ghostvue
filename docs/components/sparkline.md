@@ -80,6 +80,36 @@ sentence. It gets the facts, already formatted:
 The default sentence never says "up" or "down", because the component cannot know which
 one is good.
 
+## Theme recipe {#theme-recipe}
+
+Apps that use `@ghostvue/themes` don't need the CSS below. Import the recipe once, next to
+the theme, and put the sparkline inside a theme scope: `.ghost-theme` on the app, or a
+`.ghost-themed-scope` wrapper as in the examples on this page.
+
+```ts
+// main.ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/sparkline.css'
+```
+
+The recipe is opt-in: neither `default.css` nor any import from `@ghostvue/themes` loads it.
+Your own CSS always wins over it.
+
+- **Color.** The line takes the first [chart color](../architecture/tokens.md#chart-colors) of
+  the palette. Set `color` on the sparkline to change it: `inherit` gives it the color of the
+  text around it.
+- **Size.** The drawing is `6rem` by `1.5rem`, and sits in a line of text like a word. Set
+  `--ghost-sparkline-width` and `--ghost-sparkline-height` on the sparkline or any ancestor
+  to change it.
+
+```css
+/* As wide as its tile */
+.tile {
+  --ghost-sparkline-width: 100%;
+  --ghost-sparkline-height: 2rem;
+}
+```
+
 ## Size and color {#styling}
 
 The drawing is 96 by 24 pixels until your CSS sizes it. It stretches to any size, and
@@ -103,13 +133,16 @@ The line and its dots can reach a little past the box, so leave some space aroun
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component        | Hook                      | Description                                                                    |
-| ---------------- | ------------------------- | ------------------------------------------------------------------------------ |
-| `GhostSparkline` | `data-part="root"`        | The image, with the summary as its accessible name.                            |
-| `GhostSparkline` | `data-part="drawing"`     | The svg, hidden from assistive technology. 96 by 24 pixels until CSS sizes it. |
-| `GhostSparkline` | `data-part="line"`        | One path for each run of values without a gap.                                 |
-| `GhostSparkline` | `data-part="point"`       | A dot for a value with no measured value on either side.                       |
-| `GhostSparkline` | `data-state="data-empty"` | On the root: no value is measured, so nothing is drawn.                        |
+| Component        | Hook                              | Description                                                                                              |
+| ---------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `GhostSparkline` | `data-part="root"`                | The image, with the summary as its accessible name.                                                      |
+| `GhostSparkline` | `data-part="drawing"`             | The svg, hidden from assistive technology. 96 by 24 pixels until CSS sizes it.                           |
+| `GhostSparkline` | `data-part="line"`                | One path for each run of values without a gap.                                                           |
+| `GhostSparkline` | `data-part="point"`               | A dot for a value with no measured value on either side.                                                 |
+| `GhostSparkline` | `data-state="data-empty"`         | On the root: no value is measured, so nothing is drawn.                                                  |
+| `GhostSparkline` | `data-ghost-sparkline` (presence) | Present on the root. The recipe starts at it.                                                            |
+| `GhostSparkline` | `--ghost-sparkline-width`         | Set by your stylesheet, for the recipes/sparkline.css recipe: the width of the drawing. Default 6rem.    |
+| `GhostSparkline` | `--ghost-sparkline-height`        | Set by your stylesheet, for the recipes/sparkline.css recipe: the height of the drawing. Default 1.5rem. |
 
 <!-- @generated docs-api:styling/ghost-sparkline end -->
 

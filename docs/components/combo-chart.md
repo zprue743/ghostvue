@@ -103,6 +103,38 @@ readers hide a series. Both work as in the [bar chart](./bar-chart.md).
 `chartToSvg` and `chartToPng` turn the chart into a file, with its patterns, lines and both axes.
 [Save as an image or CSV](./line-chart.md#export) describes both.
 
+## Theme recipe {#theme-recipe}
+
+Apps that use `@ghostvue/themes` don't need the CSS below. Import the recipe once, next to
+the theme, and put the chart inside a theme scope: `.ghost-theme` on the app, or a
+`.ghost-themed-scope` wrapper as in the examples on this page.
+
+```ts
+// main.ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/combo-chart.css'
+```
+
+The recipe is opt-in: neither `default.css` nor any import from `@ghostvue/themes` loads it.
+Your own CSS always wins over it.
+
+- **Colors.** The bars and then the lines
+  take the [chart colors](../architecture/tokens.md#chart-colors) of the palette in turn. Set
+  `--ghost-chart-series-0` to `--ghost-chart-series-3` on the chart to use your own.
+- **Height.** The plot is a third as high as the chart is wide, and at least `16rem`. Set
+  `--ghost-combo-chart-plot-height` on the chart or any ancestor to change it.
+- **Width.** The chart adapts to its own width, so give it a parent that has one: a flex
+  item may need `flex: 1`.
+- **Print.** The button that shows the table is left out. Open the table with
+  `values-table="visible"` when a printed page needs the numbers.
+
+```css
+.my-chart {
+  --ghost-combo-chart-plot-height: 14rem;
+  --ghost-chart-series-0: var(--ghost-text-primary);
+}
+```
+
 ## Styling {#styling}
 
 Give `[data-part='plot']` a height in your CSS; the chart measures it. Everything is drawn in
@@ -191,7 +223,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostComboChart` | `data-state="data-press-activates"`       | On grid: a mouse press at the pointer would activate the inspected value. Use it for cursor: pointer.                                                                                                               |
 | `GhostComboChart` | `data-state="data-side"`                  | On readout: start or end, the half of the plot it is anchored in.                                                                                                                                                   |
 | `GhostComboChart` | `data-state="data-open"`                  | On table-toggle: the table is open.                                                                                                                                                                                 |
-| `GhostComboChart` | `data-ghost-combo-chart` (presence)       | Present on the root.                                                                                                                                                                                                |
+| `GhostComboChart` | `data-ghost-combo-chart` (presence)       | Present on the root. The recipe starts at it.                                                                                                                                                                       |
 | `GhostComboChart` | `--ghost-combo-chart-point-axis-size`     | Read by the chart: room for point labels. Default 28px.                                                                                                                                                             |
 | `GhostComboChart` | `--ghost-combo-chart-value-axis-size`     | Read by the chart: room for the ticks of valueAxis. Default 40px.                                                                                                                                                   |
 | `GhostComboChart` | `--ghost-combo-chart-line-axis-size`      | Read by the chart: room for the ticks of lineAxis. Default 40px, taken only with lineAxis.                                                                                                                          |
@@ -199,6 +231,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostComboChart` | `--ghost-combo-chart-bar-max-size`        | Read by the chart: largest bar thickness. Default 48px.                                                                                                                                                             |
 | `GhostComboChart` | `--ghost-combo-chart-readout-band-height` | Read by the chart: height of the readout band above the plotting region. Default 40px; raise it for more series.                                                                                                    |
 | `GhostComboChart` | `--ghost-combo-chart-readout-x`           | Set on the readout: the inspected column as a percentage of the plot width.                                                                                                                                         |
+| `GhostComboChart` | `--ghost-combo-chart-plot-height`         | Set by your stylesheet, for the recipes/combo-chart.css recipe: the height of the plot. Default a third of the width, at least 16rem.                                                                               |
 
 The components on this page also set `[aria-readonly]`, `[aria-current]`, `[aria-expanded]`, `[aria-pressed]`; you can select on them too.
 

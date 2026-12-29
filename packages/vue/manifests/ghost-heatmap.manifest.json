@@ -333,7 +333,7 @@
       {
         "name": "data-ghost-heatmap",
         "values": [],
-        "description": "Present on the root."
+        "description": "Present on the root. The recipe starts at it."
       }
     ]
   },
