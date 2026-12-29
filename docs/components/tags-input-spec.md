@@ -55,7 +55,7 @@ unresolvedQuestions: []
 > as tall as the inputs beside it. See
 > [Size and height](#tags-input-0-9-0-amendment).
 
-> **Amendment (accepted 2026-12-28 for `0.10.0`, not implemented yet):** a `blur()`
+> **Amendment (accepted 2026-12-28 for `0.10.0`, implemented):** a `blur()`
 > method. See [Blur method](#tags-input-blur).
 
 ## Purpose and user problems
@@ -93,8 +93,8 @@ themed API.
 | `messages`     | `Partial<GhostTagsInputMessages>` | omitted | Reactive overrides for component-owned text. See [Messages](#messages).               |
 
 The only model event is `update:modelValue(next: string[])`. Each emitted
-array is fresh. The instance exposes `element: HTMLInputElement | null` and
-`focus()`, which focuses the text input. The default tag display shows the
+array is fresh. The instance exposes `element: HTMLInputElement | null`,
+`focus()`, which focuses the text input, and [`blur()`](#tags-input-blur). The default tag display shows the
 tag text and a native remove button. A `tag` slot exposes
 `{ value: string }` for the text content while the component retains control
 of the remove button, its name and its keyboard behavior. Tag slot content is
@@ -592,7 +592,8 @@ The cost is about 0.15 kB, script and CSS, gzipped (estimate).
 > **Accepted for `0.10.0`** under the instruction @zprue743 gave on 2026-12-28 to go ahead
 > with `0.10.0` work without waiting for approvals. The maintainer has not read this text;
 > an independent agent reviewed it. Recorded in
-> [PR #1369](https://github.com/zprue743/ghostvue/pull/1369). Design approval only. Not implemented yet.
+> [PR #1369](https://github.com/zprue743/ghostvue/pull/1369). Design approval only. Implemented in
+> [PR #1383](https://github.com/zprue743/ghostvue/pull/1383).
 
 **Problem.** The template ref has `focus()` but no `blur()`, unlike `GhostInput`,
 `GhostTextarea` and `GhostNumberInput`.

@@ -5,7 +5,10 @@ import { createSSRApp, h, nextTick, ref } from 'vue'
 
 import GhostTagsInput from './GhostTagsInput.vue'
 import { waitForFormResetDeferral } from './form-reset'
-import type { GhostTagsInputProps } from './ghost-tags-input'
+import type {
+  GhostTagsInputExposed,
+  GhostTagsInputProps,
+} from './ghost-tags-input'
 
 const cleanup: (() => void)[] = []
 afterEach(() => {
@@ -591,5 +594,29 @@ describe('GhostTagsInput', () => {
     expect(warnings).toEqual([])
     expect(proposals).toEqual([])
     expect(document.activeElement).toBe(document.body)
+  })
+
+  it('takes focus from the entry with blur() and keeps the draft', async () => {
+    const { wrapper, entry } = editor({ defaultValue: ['vue'] })
+    const field = wrapper.vm as GhostTagsInputExposed
+    await entry.setValue('unfinished')
+    field.focus()
+    expect(document.activeElement).toBe(entry.element)
+
+    field.blur()
+    await flushPromises()
+    expect(document.activeElement).toBe(document.body)
+    expect(entry.element.value).toBe('unfinished')
+    expect(wrapper.emitted('update:modelValue') ?? []).toEqual([])
+    expect(wrapper.get('[role=status]').text()).toBe('')
+  })
+
+  it('leaves a focused remove button alone on blur()', () => {
+    const { wrapper } = editor({ defaultValue: ['vue'] })
+    const remove = wrapper.get<HTMLButtonElement>('[data-part=remove]').element
+    remove.focus()
+    const field = wrapper.vm as GhostTagsInputExposed
+    field.blur()
+    expect(document.activeElement).toBe(remove)
   })
 })

@@ -124,6 +124,12 @@
       "kind": "method",
       "type": "() => void",
       "description": "Focuses the native entry."
+    },
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the native entry. The draft stays uncommitted."
     }
   ],
   "styling": {

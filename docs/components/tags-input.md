@@ -88,6 +88,10 @@ Escape, Up, and Down retain their native behavior.
   `undefined`, to empty the field.
 - To catch an entry that was never added, read `element.value` of the template
   ref in your submit handler. Leaving the field does not add it.
+- The template ref also has `focus()` and `blur()` for the text entry. `blur()`
+  keeps an unfinished entry and sends no update, like leaving with Tab. Keyboard
+  users then have no focused element, so when there is a next control, focus that
+  one instead.
 - Use `messages` to localize remove-button names, accepted additions, removals,
   duplicates, and the required validation message. Overrides can change while
   the field is mounted.
