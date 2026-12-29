@@ -82,6 +82,10 @@ unresolvedQuestions: []
 > paste, column widths and pins, and grids with thousands of
 > rows, which are not yet. All are opt-in. See the [Spreadsheet work amendment](#grid-spreadsheet-amendment).
 
+> **Amendment** (proposed for 0.10.0, not implemented yet): a column can have a
+> `footerCell`, which adds a read-only total row that the arrow keys reach. See the
+> [Total row amendment](#grid-total-row-amendment).
+
 ## Purpose and user problems
 
 Phase one deliberately keeps `GhostDataTable` a native `<table>` with ordinary
@@ -2175,6 +2179,7 @@ the union to a shared type, if the table adopts it, is a type-only change.
   totals outside it. A totals row raises its own questions (`tfoot` or
   another row, navigation and `Tab` order, editing, announcements) and is a
   separate decision for the maintainer; this amendment does not propose one.
+  The [total row amendment](#grid-total-row-amendment) answers it.
 - Custom editors, in-cell buttons and header controls stay
   [non-goals](#non-goals).
 - Column resizing by the user, a `className` column field and `center`
@@ -3000,3 +3005,194 @@ guide says so.
 5. **GS5: the row window keeps the place after every change**, sorting included, like the long trees
    proposed for the same release.
 6. **GS6: no fill handle, no formulas, no unmounted columns, and undo stays with the app.**
+
+## Total row amendment (proposed) {#grid-total-row-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.10.0, not implemented yet.** Until it is built, the text above describes
+> the component. The direction was approved on 2026-12-27: values from the app, read-only, in a
+> `<tfoot>`, reachable with the arrow keys, and in the same shape as the
+> [data table's total row](/specs/data-table#total-row). It answers the question that the
+> [column hooks amendment](#grid-column-hooks-out-of-scope) left open.
+
+### User task {#grid-total-row-task}
+
+A planner changes estimates and reads the new sum below the column. Today the app shows the
+sum outside the grid, where it lines up with nothing and the arrow keys do not reach it.
+
+### Contract {#grid-total-row-contract}
+
+```ts
+interface DataGridColumnDef<TData> {
+  // …
+  /** Content of this column's cell in the total row. For display only. */
+  footerCell?: (context: DataGridFooterCellContext<TData>) => VNodeChild
+}
+
+interface DataGridFooterCellContext<TData> {
+  column: DataGridColumnDef<TData>
+  /** Every row in `data`, in its order, mounted or not. */
+  rows: readonly DataTableRow<TData>[]
+}
+
+interface UseGhostDataGridReturn<TData> {
+  // … for custom markup
+  getFooterCellProps: (columnId: string) => Record<string, unknown>
+}
+```
+
+```ts
+const columns: DataGridColumnDef<Task>[] = [
+  {
+    id: 'task',
+    header: 'Task',
+    accessorKey: 'task',
+    rowHeader: true,
+    footerCell: () => 'Total',
+  },
+  {
+    id: 'estimate',
+    header: 'Estimate',
+    accessorKey: 'estimate',
+    align: 'end',
+    editable: true,
+    footerCell: ({ rows }) =>
+      rows.reduce((sum, { row }) => sum + row.estimate, 0),
+  },
+]
+```
+
+- **When it is there.** While at least one column has a `footerCell` and `data` has a row, the grid adds a
+  `<tfoot>` with one row and a cell for each column. Cells without a `footerCell` are empty. The empty
+  grid has no total row.
+- **The app calculates.** The grid adds nothing up and formats nothing. A function that takes
+  `{ rows }` works in both tables. If the app filters `data`, `rows` holds what is left. A total from a
+  server, or one over hidden rows, comes from the app's own state.
+- **It is current.** The row is drawn again when `data` or `columns` changes, or when something changes that a
+  `footerCell` reads. An open draft does not count until the app has accepted it. Moving the active cell or typing in the
+  editor does not call `footerCell`, so a sum over 10,000 rows costs nothing per key.
+- **It is not data.** It cannot be edited, has no row id, and never appears in `activeCell`, `editRequest`,
+  `cellErrors` or `focusCell`.
+- **Display only.** A link or button in a `footerCell` is not supported, also in a `controls` column. It would add a `Tab` stop.
+- **Layout.** The cells follow `align`, [widths and pins](#grid-widths-and-pins). They have
+  `data-part="footer-cell"`, `data-column-id` and, if set, `data-align` and `data-pinned`. The row
+  has `data-part="row"`, like the header's.
+- **Custom markup** with `useGhostDataGrid` renders the `<tfoot>` under the same condition, and spreads
+  `getFooterCellProps` on each of its cells.
+
+### Keyboard, pointer and focus {#grid-total-row-keyboard}
+
+| Input                                    | Behavior                                                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `ArrowDown` in the last row              | Goes to the total of that column. There, `ArrowDown` does nothing.                                |
+| `ArrowUp` in the total row               | Goes back to the last row, whichever rows are in view.                                            |
+| `ArrowLeft`, `ArrowRight`, `Home`, `End` | Move along the total row, including its empty cells.                                              |
+| `Ctrl+Home`, `Ctrl+End`                  | Go to the first and the last data cell, also from the total row.                                  |
+| `Page Down`                              | Stops at the last data row. In the total row it does nothing.                                     |
+| `Page Up` in the total row               | Goes up by a page, counted from the total row, and never above the first data row.                |
+| `Enter`, `F2`, `Delete` and typing       | Do nothing, as in a read-only cell.                                                               |
+| `Tab`, `Shift+Tab`                       | Leave the grid. The next `Tab` into it goes back to the total cell.                               |
+| Click or tap                             | Makes the total cell active. An open editor closes and drops its draft, as for any press outside. |
+
+- The first Tab stop of a grid is still its first data cell. There is one Tab stop at any time.
+- As with [headers](#grid-header-controls), `activeCell` still names the last active data cell while a total has
+  focus, and so does `data-active`.
+- A change to `data` leaves focus on the total. If its column goes, focus moves along the row by the
+  [usual rule](#grid-keyboard-identity-and-recovery). If the total row goes, focus moves to the remembered data cell, or
+  to the empty grid. If focus is elsewhere, only the Tab stop changes.
+
+### In view {#grid-total-row-sticky}
+
+- **With a [row window](#grid-row-window)** the row is always mounted and stays at the bottom of the viewport
+  (`position: sticky`). The active cell, a control or editor in it, and the targets of `focusCell` and `scrollToRow` come to rest
+  above it.
+- **Without one** it is the last row of the table. The guide has the CSS that makes it stick, with a
+  `scroll-margin-block-end` on the body cells and what they hold. It is not `scroll-padding` on the container, because the total
+  cells would lie inside that padding and moving along them would scroll the rows.
+- **[Page size](#grid-keyboard-page-size).** A data row that lies under a sticky total does not count as visible, whichever of
+  the two makes it stick.
+
+### Accessibility {#grid-total-row-accessibility}
+
+- The row has `role="row"`, and its cells `role="gridcell"` with `aria-readonly="true"`. In the `rowHeader` column the
+  cell is the `rowheader`, if it has a `footerCell`. So a screen reader can say "Total" and "Estimate" with the sum,
+  as it says the task and "Estimate" with a value. The app writes that word there. The grid adds
+  no text of its own that would need a translation.
+- **A new sum is not announced.** The grid cannot tell which change matters, and after each edit the
+  person would hear it over the cell that they return to. An app that wants it spoken writes it into a status element
+  of its own. The guide shows it.
+- With a row window, `aria-rowcount` includes the total row, and its `aria-rowindex` is the last one. This adds to
+  [that section's answer 4](#grid-row-window-contract). Without a row window there are no counts, as today.
+
+### Ranges, copying and export {#grid-total-row-ranges}
+
+- A [range](#grid-ranges) never includes a total. `Shift` with a movement key stops at the last data row, and a drag over the total
+  row selects as far as the last data row.
+- Going to a total clears the range, as any move without `Shift` does. `Shift` + arrow and `Shift` + click there do
+  nothing that the same input without `Shift` would not do.
+- `Ctrl+C`, `Ctrl+X` and `Ctrl+V` on a total or a header are left to the browser. They never use the
+  remembered data cell, which the person cannot see is meant.
+- Pasting past the last row is rejected, as without a total row.
+- The grid has no CSV export. In the [recipe](/plans/csv-export) a file holds records, so the total is not in it:
+  whoever adds up the column in a spreadsheet would count it twice.
+
+### Size {#grid-total-row-size}
+
+**Measured** in a throwaway build on top of the widths and pins. The limits are for this part alone and are not taken from
+the room that the ranges and the row window have.
+
+| Entry                               | Before  | Prototype | At most      |
+| ----------------------------------- | ------- | --------- | ------------ |
+| `GhostDataGrid`                     | 8.29 kB | 8.54 kB   | 0.35 kB more |
+| `@ghostvue/themes` `data-grid.css`  | 892 B   | 932 B     | 60 B more    |
+| `useGhostDataGridRowWindow` (later) | None    | Not built | 0.1 kB more  |
+
+It is built into the grid. As an import of its own it would have to repeat the cell, pin and focus code.
+
+### Evidence {#grid-total-row-evidence}
+
+| Must hold                                                                                                       | Would break it                                       | Evidence                                                                                         |
+| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Every key of the table above ends on the cell it names, in both text directions.                                | `Ctrl+End` lands on a total.                         | Browser, three engines                                                                           |
+| The total row is no Tab stop until it was active, and there is only one stop.                                   | `Tab` stops twice in the grid.                       | Browser, three engines                                                                           |
+| An accepted edit changes the sum. An open or rejected draft does not.                                           | The old sum stays.                                   | Browser: edit and reject                                                                         |
+| Moving the active cell twenty times does not call `footerCell`.                                                 | A long grid lags on every arrow.                     | Vue test: count the calls                                                                        |
+| Focus on a total survives a sort, an added and a removed row, and a removed column.                             | Focus falls to the page.                             | Browser                                                                                          |
+| Removing the last row, or the last `footerCell`, moves focus from the total to the empty grid or the data cell. | Focus falls to the page.                             | Browser                                                                                          |
+| Moving to and along a sticky total does not scroll the rows, from any scroll position.                          | The rows jump.                                       | Browser, three engines: the guide's CSS and a row window                                         |
+| The active cell and its control or editor are fully above a sticky total, and `Page Down` skips no row.         | The total covers them.                               | Browser, three engines: the guide's CSS and a row window                                         |
+| Total cells stay in line with their columns when widths and pins change, and lie above the cells under them.    | A pinned column shows through the total.             | Browser: scroll both ways, LTR and RTL                                                           |
+| No range, copy, cut or paste includes a total or acts on the remembered cell from it.                           | `Ctrl+X` on a total empties an estimate out of view. | Browser: focus a total, press each shortcut                                                      |
+| The largest `aria-rowindex` equals `aria-rowcount`.                                                             | "Row 10,002 of 10,001".                              | Browser: the [shared cases](/plans/shared-row-virtualization#contract-evidence) with a total row |
+| Server and client render the same total row.                                                                    | A hydration warning.                                 | SSR test                                                                                         |
+| A grid without `footerCell` has no `<tfoot>`, and `ArrowDown` in the last row stays there.                      | An empty row after the upgrade.                      | Existing snapshots and tests                                                                     |
+| "Total", the column and the sum are spoken.                                                                     | A number without a name.                             | Manual: NVDA with Firefox and VoiceOver with Safari                                              |
+
+**Already observed** with the prototype in Chromium, with a sticky header, a pinned column and a sticky total: every key of the table above
+except `Delete` ended where it says. Moving along the total row in the middle of the list scrolled sideways only. Focus stayed on the
+total through a reversed list, and went to the empty grid when the last row was removed. Firefox and Safari were not tried.
+
+### Documentation plan {#grid-total-row-documentation}
+
+- One of the editing examples gains a total row, with a new sum after each accepted edit.
+- A guide section for `footerCell`, the CSS that makes the row stick, and a spoken sum. The keyboard table gains the new rows.
+
+### Compatibility {#grid-total-row-compatibility}
+
+- Additive, with a minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. A grid without a `footerCell` keeps its markup, keys and events.
+- New export: the type `DataGridFooterCellContext`. `UseGhostDataGridReturn` gains one member, which only matters to code that
+  builds one by hand.
+- It is built after the [ranges and the row window](#grid-spreadsheet-amendment), because they change the same files. The rules for them here apply to
+  whichever of them has shipped.
+
+### Decisions {#grid-total-row-decisions}
+
+1. **GT1: `footerCell` on the column, as in the data table.** Not chosen: a slot or a separate `totals` prop, because an app would
+   learn two shapes for the same thing.
+2. **GT2: the arrow keys reach the row, and `Ctrl+End` does not.** `Ctrl+End` keeps the meaning it has in a grid without a total,
+   and `ArrowDown` is then one more key. Not chosen: a second Tab stop.
+3. **GT3: the whole row takes part, empty cells too.** Not chosen: skipping them, because `ArrowDown` in a column without a total
+   would then change the column or do nothing.
+4. **GT4: a new sum is silent.** Not chosen: a live region, for the reasons [above](#grid-total-row-accessibility).
+5. **GT5: a total is never copied or exported.** Not chosen: copying the text that is shown, because it is formatted for reading and
+   would not paste back as a number.
