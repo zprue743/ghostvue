@@ -1770,6 +1770,24 @@ GhostScheduler leaves out the all-day event "{id}", because its end is before it
 
 Related: [./components/scheduler.md#all-day](./components/scheduler.md#all-day)
 
+<!-- Reserved range GHOST290–GHOST294: GhostInlineAlert -->
+
+## GHOST290
+
+**Warning:** GhostInlineAlert content outside its named slots
+
+GhostInlineAlert does not show content outside its named slots. Put the text in <template #message>, a heading in <template #title> and buttons in <template #actions>.
+
+Related: [./components/inline-alert.md#named-slots](./components/inline-alert.md#named-slots)
+
+## GHOST291
+
+**Warning:** GhostInlineAlert without a title or a message
+
+GhostInlineAlert has neither a #title nor a #message slot, so it says nothing. Put the text in <template #message>. A title attribute is not shown as a heading: use <template #title>.
+
+Related: [./components/inline-alert.md#named-slots](./components/inline-alert.md#named-slots)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.

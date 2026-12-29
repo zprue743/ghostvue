@@ -364,6 +364,9 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST285'
       | 'GHOST286'
       | 'GHOST287'
+      // Reserved range GHOST290–GHOST294: GhostInlineAlert
+      | 'GHOST290'
+      | 'GHOST291'
     >()
   })
 

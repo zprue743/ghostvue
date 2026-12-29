@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, useAttrs, useSlots, useTemplateRef } from 'vue'
+import { computed, onMounted, useAttrs, useSlots, useTemplateRef } from 'vue'
 
+import { logGhostCode } from './dev-codes'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostInlineAlertExposed,
@@ -51,6 +52,22 @@ const hostAttrs = computed(() => ({
   ...rootProps.value,
   class: [attrs.class, rootProps.value.class],
 }))
+
+if (process.env.NODE_ENV !== 'production') {
+  onMounted(() => {
+    if (slots['default']) {
+      logGhostCode('GHOST290')
+    } else if (
+      !hasTitle.value &&
+      !hasMessage.value &&
+      // A live region has to exist before its text, so it may start empty. A
+      // `title` attribute shows that the text was meant for the slot.
+      (props.announce === 'off' || 'title' in attrs)
+    ) {
+      logGhostCode('GHOST291')
+    }
+  })
+}
 
 defineExpose<GhostInlineAlertExposed>({
   get element() {

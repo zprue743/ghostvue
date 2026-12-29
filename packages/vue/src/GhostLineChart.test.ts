@@ -979,9 +979,12 @@ describe('GhostLineChart reference lines', () => {
       'axis-x',
       'baseline',
       'reference-line',
-      'reference-label',
+      'series',
       'series',
     ])
+    expect(order.indexOf('reference-label')).toBeGreaterThan(
+      order.lastIndexOf('series'),
+    )
   })
 
   it('ends the summary with the text once, after the activation hint', () => {
@@ -1431,13 +1434,17 @@ describe('GhostLineChart bands and marked points', () => {
   const summary = (wrapper: VueWrapper) =>
     wrapper.get('[data-part="summary"]').text()
 
-  it('draws them behind the series, in order', () => {
-    const { wrapper } = setup({
+  it('draws them behind the series and their labels over it, in order', async () => {
+    const { wrapper, chart } = setup({
       referenceLines: [{ value: 8, label: 'Capacity' }],
       referenceBands: NORMAL,
       referencePoints: OUTAGE,
       area: true,
     })
+    // For the guide line.
+    chart.value?.focusPoint({ seriesKey: 'platform', pointKey: '2027-W01' })
+    await nextTick()
+    await nextTick()
     const order = [
       ...wrapper.get('[data-part="drawing"]').element.children,
     ].map((element) => element.getAttribute('data-part'))
@@ -1446,15 +1453,27 @@ describe('GhostLineChart bands and marked points', () => {
       'axis-x',
       'baseline',
       'reference-band',
-      'reference-band-label',
       'area',
       'reference-line',
-      'reference-label',
       'reference-point',
-      'reference-point-label',
       'series',
+      'reference-band-label',
+      'reference-label',
+      'reference-point-label',
+      'guide',
       'direct-label',
     ])
+    // Two, so that no label is between them.
+    expect(order.filter((part) => part === 'series')).toHaveLength(2)
+    for (const part of ['band-label', 'label', 'point-label'])
+      expect(
+        wrapper.get(`[data-part="reference-${part}"]`).attributes(),
+      ).toMatchObject({
+        fill: 'currentColor',
+        stroke: 'Canvas',
+        'stroke-width': '3',
+        'paint-order': 'stroke',
+      })
 
     const band = wrapper.get('[data-part="reference-band"]')
     expect(band.get('rect').attributes()).toMatchObject({

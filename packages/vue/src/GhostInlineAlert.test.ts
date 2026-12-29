@@ -12,6 +12,66 @@ import type {
 import { useGhostInlineAlert } from './use-ghost-inline-alert'
 
 describe('GhostInlineAlert', () => {
+  describe('lost content', () => {
+    function warningsOf(options: Parameters<typeof mount>[1]): string[] {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      mount(GhostInlineAlert, options)
+      const messages = warn.mock.calls.map(([message]) => String(message))
+      warn.mockRestore()
+      return messages
+    }
+
+    it('warns once about content in the default slot and names #message', () => {
+      const messages = warningsOf({
+        attrs: { title: 'Not possible' },
+        slots: { default: 'Reason' },
+      })
+      expect(messages).toHaveLength(1)
+      expect(messages[0]).toContain('GHOST290')
+      expect(messages[0]).toContain('#message')
+    })
+
+    it('warns about the default slot beside a title, and in a live region', () => {
+      for (const announce of ['off', 'alert'] as const) {
+        const messages = warningsOf({
+          props: { announce },
+          slots: { title: 'Not possible', default: 'Reason' },
+        })
+        expect(messages).toHaveLength(1)
+        expect(messages[0]).toContain('GHOST290')
+      }
+    })
+
+    it('warns once about an alert with neither a title nor a message', () => {
+      const messages = warningsOf({ slots: { actions: 'Retry' } })
+      expect(messages).toHaveLength(1)
+      expect(messages[0]).toContain('GHOST291')
+      expect(messages[0]).toContain('#message')
+    })
+
+    it('warns about a live region that only has a title attribute', () => {
+      const messages = warningsOf({
+        props: { announce: 'alert' },
+        attrs: { title: 'Not possible' },
+      })
+      expect(messages).toHaveLength(1)
+      expect(messages[0]).toContain('GHOST291')
+    })
+
+    it('accepts a title or a message alone, and a live region that starts empty', () => {
+      expect(warningsOf({ slots: { title: 'Saved' } })).toEqual([])
+      expect(warningsOf({ slots: { message: 'Saved' } })).toEqual([])
+      expect(warningsOf({ props: { announce: 'status' } })).toEqual([])
+    })
+
+    it('does not warn in production', () => {
+      vi.stubEnv('NODE_ENV', 'production')
+      expect(warningsOf({ slots: { default: 'Reason' } })).toEqual([])
+      expect(warningsOf({})).toEqual([])
+      vi.unstubAllEnvs()
+    })
+  })
+
   describe('WCAG 1.3.1 Info and Relationships', () => {
     it.each<GhostInlineAlertHeadingLevel>([1, 2, 3, 4, 5, 6])(
       'renders the title at heading level %s',

@@ -1540,6 +1540,21 @@ export const ghostCodes = {
       'GhostScheduler leaves out the all-day event "{id}", because its end is before its start. Both dates are included, so an event of one day has the same start and end.',
     relatedDocs: './components/scheduler.md#all-day',
   },
+  // Reserved range GHOST290–GHOST294: GhostInlineAlert
+  GHOST290: {
+    level: 'warn',
+    title: 'GhostInlineAlert content outside its named slots',
+    message:
+      'GhostInlineAlert does not show content outside its named slots. Put the text in <template #message>, a heading in <template #title> and buttons in <template #actions>.',
+    relatedDocs: './components/inline-alert.md#named-slots',
+  },
+  GHOST291: {
+    level: 'warn',
+    title: 'GhostInlineAlert without a title or a message',
+    message:
+      'GhostInlineAlert has neither a #title nor a #message slot, so it says nothing. Put the text in <template #message>. A title attribute is not shown as a heading: use <template #title>.',
+    relatedDocs: './components/inline-alert.md#named-slots',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1667,6 +1682,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   // (docs/components/scheduler-spec.md#scheduler-additions-0-10). The gap leaves
   // room for components developed at the same time.
   { component: 'GhostScheduler', first: 'GHOST285', last: 'GHOST289' },
+  // Lost content (docs/components/inline-alert.md#named-slots).
+  { component: 'GhostInlineAlert', first: 'GHOST290', last: 'GHOST294' },
 ]
 
 /**

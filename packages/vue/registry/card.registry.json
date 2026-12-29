@@ -61,6 +61,18 @@
       "layer": "themed"
     },
     {
+      "id": "card/stats",
+      "title": "Figures with a trend",
+      "description": "Four figures in cards. Each trend is written out, and the arrow beside it is decoration.",
+      "layer": "themed"
+    },
+    {
+      "id": "card/timeline",
+      "title": "Timeline of events",
+      "description": "The history of a deployment as an ordered list of dated events, each with a marker and a word for its kind.",
+      "layer": "themed"
+    },
+    {
       "id": "card/composable",
       "title": "Composable card",
       "description": "useGhostCard bindings on a custom host.",
