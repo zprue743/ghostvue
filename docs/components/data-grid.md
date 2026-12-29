@@ -189,7 +189,10 @@ it, also to and from a spreadsheet. Pass its result to one grid:
 const problem = ref('')
 const ranges = useGhostDataGridRanges({
   // Every cell that a paste or a cut changes, in the shape of `editRequest`.
-  onEditRequest: ({ edits }) => save(edits),
+  onEditRequest: ({ edits }) => {
+    problem.value = ''
+    save(edits)
+  },
   onReject: (message) => {
     problem.value = message
   },
@@ -221,8 +224,9 @@ does not load the code.
 - **Say why nothing was pasted.** If one of the cells can't be edited, or lies past the last
   row or column, the grid changes nothing and calls `onReject` with a sentence for people.
   Screen reader users hear it from the grid. Everybody else sees nothing unless you show it. Use plain text
-  for that, without `role="alert"`, `role="status"` or a toast that speaks, or it is read
-  out twice. A cut like that still copies.
+  for that, without `role="alert"`, `role="status"` or a toast (GhostVue's toasts always speak), or it is read
+  out twice. Clear the text when you save the next edit, or it still says "Not pasted" after a paste that worked.
+  A cut like that still copies.
 - **What is copied** is the text that each editor would open with (`toDraftText`), so copying
   and pasting back changes nothing. A cell that shows "3 days" copies as `3`. Read-only cells
   are copied too.
@@ -248,7 +252,11 @@ does not load the code.
   }
   ```
 
-  The browser may refuse both clipboard calls, so catch that and tell people to use the keys.
+  The browser may refuse both clipboard calls, so catch that and tell people to use the keys. Keep these buttons
+  outside the grid: a press on a control in a cell or header makes that active, which clears the range.
+
+- **In a context menu.** A press with the secondary button inside the range keeps it, so your own menu can offer
+  the same actions. On a header, there is nothing to copy, cut or paste.
 
 The [members](#ranges-api) of the result are listed below. [Undo an edit](#undo) shows how to
 take back a paste in one step.
@@ -660,7 +668,8 @@ Once a column has a [`headerCell`](#header-controls), these keys reach the heade
 | `Escape`                   | From a control, return to its header. An open popup closes first.                                         |
 | `Tab` / `Shift+Tab`        | From a header, leave the grid. From a control, go to the next or previous one in the header, or leave it. |
 
-`Page Up` stays in the rows and never goes to a header.
+`Page Up` stays in the rows and never goes to a header. With [`ranges`](#ranges), these keys do
+the same with `Shift` on a header, and select nothing.
 
 ## Pointer and touch {#pointer}
 
@@ -674,8 +683,8 @@ A press on a control in a cell works at once, and its cell becomes the active
 cell. The same is true for a control in a header.
 
 With [`ranges`](#ranges), a click with `Shift` selects the cells from where the range started, and
-so does dragging with a mouse or pen. Neither opens an editor. Dragging past an edge scrolls. Dragging can no longer
-select part of a cell's text, so people open the editor for that.
+so does dragging with a mouse or pen. Neither opens an editor. Dragging past an edge scrolls. To select part of
+a cell's text, people open its editor, as in a grid without `ranges`.
 
 ## Jump to a cell {#focus-cell}
 
@@ -697,12 +706,15 @@ type Edits = readonly DataGridEditRequest[]
 const undoSteps: Edits[] = []
 const redoSteps: Edits[] = []
 
+/** An empty text is no number. `Number('')` would store 0 after a cut. */
+const parse = (text: string) => (text.trim() === '' ? null : Number(text))
+
 /** One edit, or all edits of one paste or cut. */
 function save(edits: Edits) {
   // Reject what does not parse here, before it enters the history.
   undoSteps.push(edits)
   redoSteps.length = 0
-  setValues(edits, (edit) => Number(edit.draftText))
+  setValues(edits, (edit) => parse(edit.draftText))
 }
 
 function undo() {
@@ -717,7 +729,7 @@ function redo() {
   const edits = redoSteps.pop()
   if (!edits) return
   undoSteps.push(edits)
-  setValues(edits, (edit) => Number(edit.draftText))
+  setValues(edits, (edit) => parse(edit.draftText))
   show(edits)
 }
 
@@ -1081,13 +1093,13 @@ re-render never overwrites typed text. Do not bind a `value` of your own.
 
 It returns:
 
-| Member                        | Description                                                                                                                                            |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `range`                       | The selected range with its corners `anchor` and `active`, and its `rowIds` and `columnIds`. `null` while only the active cell is selected.            |
-| `selectRange(anchor, active)` | Selects the cells between two corners. `active` becomes the active cell, without moving focus into the grid. Returns `false` when a corner is missing. |
-| `clearRange()`                | Leaves only the active cell selected.                                                                                                                  |
-| `getText()`                   | What copying would put on the clipboard.                                                                                                               |
-| `pasteText(text)`             | Does what pasting this text would do. Returns `false` when it is rejected.                                                                             |
+| Member                        | Description                                                                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `range`                       | The selected range with its corners `anchor` and `active`, and its `rowIds` and `columnIds`. `null` while only the active cell is selected.                                           |
+| `selectRange(anchor, active)` | Selects the cells between two corners. `active` becomes the active cell, without moving focus into the grid. Returns `false` when a corner is missing. Call it from outside the grid. |
+| `clearRange()`                | Leaves only the active cell selected.                                                                                                                                                 |
+| `getText()`                   | What copying would put on the clipboard. Empty while a header is active.                                                                                                              |
+| `pasteText(text)`             | Does what pasting this text would do. Returns `false` when it is rejected, which calls `onReject`, or when there is no text or no active cell, which does not.                        |
 
 ### Template ref {#template-ref}
 

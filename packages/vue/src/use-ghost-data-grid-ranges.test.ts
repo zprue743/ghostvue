@@ -4,6 +4,7 @@ import {
   createSSRApp,
   defineComponent,
   h,
+  mergeProps,
   nextTick,
   ref,
   shallowRef,
@@ -21,6 +22,7 @@ import type {
   UseGhostDataGridRangesOptions,
   UseGhostDataGridRangesReturn,
 } from './ghost-data-grid'
+import { useGhostDataGrid } from './use-ghost-data-grid'
 import { useGhostDataGridRanges } from './use-ghost-data-grid-ranges'
 
 /*
@@ -53,6 +55,12 @@ const COLUMNS: readonly DataGridColumnDef<Task>[] = [
     editable: (task) => task.id !== 'ship',
   },
 ]
+
+/** With headers that take part in the arrow keys. */
+const HEADER_COLUMNS = COLUMNS.map((column) => ({
+  ...column,
+  headerCell: () => column.header,
+}))
 
 let mounted: VueWrapper | undefined
 
@@ -249,6 +257,19 @@ describe('useGhostDataGridRanges: selecting', () => {
     expect(document.querySelectorAll('[aria-selected]')).toHaveLength(0)
   })
 
+  it('keeps the aria-selected of an app that has no ranges', () => {
+    const { getCellProps } = useGhostDataGrid({
+      data: TASKS,
+      columns: COLUMNS,
+      getRowId: (task) => task.id,
+    })
+    const props = mergeProps(
+      { 'aria-selected': true },
+      getCellProps(key('design', 'days')),
+    )
+    expect(props['aria-selected']).toBe(true)
+  })
+
   it('grows, shrinks and turns around its anchor by key', async () => {
     const { ranges } = await start(undefined, 1)
     await shift('ArrowDown')
@@ -293,12 +314,7 @@ describe('useGhostDataGridRanges: selecting', () => {
   })
 
   it('stays below headers that take part in the arrow keys', async () => {
-    const { ranges } = await start({
-      columns: COLUMNS.map((column) => ({
-        ...column,
-        headerCell: () => column.header,
-      })),
-    })
+    const { ranges } = await start({ columns: HEADER_COLUMNS })
     await shift('ArrowUp')
     expect(document.activeElement).toBe(cell(0, 'days'))
     await shift('ArrowRight')
@@ -306,8 +322,27 @@ describe('useGhostDataGridRanges: selecting', () => {
     // Without `Shift` the header is a stop as always, and ends the range.
     await press('ArrowUp')
     expect(ranges.range.value).toBeNull()
-    expect((await shift('ArrowRight')).defaultPrevented).toBe(false)
+    // There, the key moves with `Shift` too, but selects nothing.
+    expect((await shift('ArrowLeft')).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(get('thead [data-column-id="days"]'))
+    expect(ranges.range.value).toBeNull()
+    await shift('ArrowDown')
+    expect(document.activeElement).toBe(cell(0, 'days'))
     expect(selected()).toEqual([])
+  })
+
+  it('does not select from a header', async () => {
+    const { ranges } = await start({ columns: HEADER_COLUMNS }, 2)
+    const header = get('thead [data-column-id="note"]')
+    header.focus()
+    await nextTick()
+    await click(cell(1, 'note'), { shiftKey: true })
+    expect(ranges.range.value).toBeNull()
+    expect(document.activeElement).toBe(cell(1, 'note'))
+    await shift('ArrowDown')
+    await click(header, { shiftKey: true })
+    expect(ranges.range.value).toBeNull()
+    expect(document.activeElement).toBe(header)
   })
 
   it.each([
@@ -361,10 +396,11 @@ describe('useGhostDataGridRanges: selecting', () => {
     expect(document.activeElement).toBe(cell(2, 'note'))
     // On the cell that is already active, a press usually opens the editor.
     await click(cell(2, 'note'), { shiftKey: true })
+    expect(document.querySelector('input')).toBeNull()
     expect(selected()).toHaveLength(6)
     await click(cell(1, 'task'), { shiftKey: true })
-    expect(selected()).toEqual(['0 task', '0 days', '1 task', '1 days'])
     expect(document.querySelector('input')).toBeNull()
+    expect(selected()).toEqual(['0 task', '0 days', '1 task', '1 days'])
 
     await click(cell(3, 'days'))
     expect(ranges.range.value).toBeNull()
@@ -377,6 +413,25 @@ describe('useGhostDataGridRanges: selecting', () => {
     await shift('ArrowDown')
     await click(cell(1, 'task'))
     expect(ranges.range.value).toBeNull()
+  })
+
+  it('keeps a range for a context menu that opens inside it', async () => {
+    const { ranges } = await start()
+    await shift('ArrowDown')
+    get('#outside').focus()
+    const pressOther = (target: Element) =>
+      !target.dispatchEvent(
+        new MouseEvent('mousedown', {
+          bubbles: true,
+          cancelable: true,
+          button: 2,
+        }),
+      )
+    // Prevented, so the browser does not focus the pressed cell.
+    expect(pressOther(cell(0, 'days'))).toBe(true)
+    expect(ranges.getText()).toBe('2\n3')
+    expect(document.activeElement).toBe(cell(1, 'days'))
+    expect(pressOther(cell(2, 'days'))).toBe(false)
   })
 
   it('keeps a range while focus is outside the grid', async () => {
@@ -532,6 +587,14 @@ describe('useGhostDataGridRanges: copying', () => {
     expect((await send('paste', clipboard('9'))).prevented).toBe(false)
 
     cell(0, 'days').focus()
+    const handle = (event: Event) => {
+      event.preventDefault()
+    }
+    document.body.addEventListener('paste', handle)
+    await send('paste', clipboard('9'))
+    document.body.removeEventListener('paste', handle)
+    expect(requests).toEqual([])
+
     await press('Enter')
     for (const type of ['copy', 'cut', 'paste'] as const) {
       expect((await send(type, clipboard('9'), get('input'))).prevented).toBe(
@@ -540,6 +603,81 @@ describe('useGhostDataGridRanges: copying', () => {
     }
     expect(requests).toEqual([])
     expect(ranges.range.value).toBeNull()
+  })
+
+  it('never uses the cell from before while a header is active', async () => {
+    const onReject = vi.fn()
+    const { ranges, requests } = await start(
+      { columns: HEADER_COLUMNS, options: { onReject } },
+      2,
+    )
+    const header = get('thead [data-column-id="days"]')
+    tick()
+    header.focus()
+    await nextTick()
+    for (const type of ['copy', 'cut', 'paste'] as const) {
+      expect((await send(type, clipboard('9'))).prevented).toBe(false)
+    }
+    // An app's buttons do the same. Focus is on them, but the header is active.
+    get('#outside').focus()
+    expect(ranges.getText()).toBe('')
+    expect(ranges.pasteText('9')).toBe(false)
+    expect(requests).toEqual([])
+    expect(onReject).not.toHaveBeenCalled()
+    expect(status()).toBe('')
+
+    // A range from code counts, also while the header still has focus.
+    header.focus()
+    ranges.selectRange(key('design', 'days'), key('build', 'days'))
+    await nextTick()
+    expect(document.activeElement).toBe(header)
+    expect((await send('copy')).text).toBe('2\n3')
+    await send('paste', clipboard('4'))
+    expect(requests[0]?.edits).toHaveLength(2)
+    expect((await press('Escape')).defaultPrevented).toBe(true)
+    expect(ranges.range.value).toBeNull()
+  })
+
+  it('works when the ranges come after focus', async () => {
+    const { enabled } = await start()
+    enabled.value = false
+    await nextTick()
+    expect((await send('copy')).prevented).toBe(false)
+    enabled.value = true
+    await nextTick()
+    await press('Control', { ctrlKey: true })
+    expect((await send('copy')).text).toBe('2')
+  })
+
+  it('listens on the document only while focus is in the grid', async () => {
+    const listened = new Map<string, number>()
+    const change = (by: number) => (type: string) => {
+      listened.set(type, (listened.get(type) ?? 0) + by)
+    }
+    const add = document.addEventListener.bind(document)
+    vi.spyOn(document, 'addEventListener').mockImplementation(
+      (type: string, listener: unknown, options?: unknown) => {
+        change(1)(type)
+        const { signal } = (options ?? {}) as AddEventListenerOptions
+        signal?.addEventListener('abort', () => {
+          change(-1)(type)
+        })
+        add(type, listener as EventListener, options as AddEventListenerOptions)
+      },
+    )
+    const { shown } = await start()
+    const count = () =>
+      ['copy', 'cut', 'paste'].map((type) => listened.get(type))
+    expect(count()).toEqual([1, 1, 1])
+    await press('ArrowDown')
+    expect(count()).toEqual([1, 1, 1])
+    get('#outside').focus()
+    expect(count()).toEqual([0, 0, 0])
+    cell(1, 'days').focus()
+    expect(count()).toEqual([1, 1, 1])
+    shown.value = false
+    await nextTick()
+    expect(count()).toEqual([0, 0, 0])
   })
 })
 
@@ -597,6 +735,30 @@ describe('useGhostDataGridRanges: pasting', () => {
       'build',
     ])
     expect(ranges.range.value?.rowIds).toEqual(['design', 'build'])
+  })
+
+  it('makes the first pasted cell active when it was not', async () => {
+    const { ranges, requests } = await start()
+    // Selected downward, so the active cell is the last one.
+    await shift('ArrowDown')
+    await shift('ArrowDown')
+    ranges.pasteText('7\n8')
+    await nextTick()
+    expect(requests[0]?.edits.map(({ rowId }) => rowId)).toEqual([
+      'design',
+      'build',
+    ])
+    expect(ranges.range.value?.active).toEqual(key('design', 'days'))
+    expect(ranges.range.value?.rowIds).toEqual(['design', 'build'])
+    expect(document.activeElement).toBe(cell(0, 'days'))
+
+    // From a button, focus stays there.
+    ranges.selectRange(key('build', 'days'), key('test', 'days'))
+    get('#outside').focus()
+    ranges.pasteText('5\n6')
+    await nextTick()
+    expect(cell(1, 'days').tabIndex).toBe(0)
+    expect(document.activeElement).toBe(get('#outside'))
   })
 
   it('leaves out the cells that a shorter row does not have', async () => {
@@ -743,6 +905,42 @@ describe('useGhostDataGridRanges: announcements', () => {
     vi.runAllTimers()
     await nextTick()
     expect(status()).toBe('Nothing was saved.')
+  })
+
+  it('lets an error of the app stand after a cut of the same size', async () => {
+    const cellErrors = shallowRef<readonly DataGridCellError[]>([])
+    const setup = await start({
+      options: {
+        onEditRequest: () => {
+          cellErrors.value = [
+            { ...key('design', 'days'), message: 'Not saved.' },
+          ]
+          setup.cellErrors.value = cellErrors.value
+        },
+      },
+    })
+    await send('copy')
+    expect(status()).toBe('1 cell copied')
+    await send('cut')
+    await nextTick()
+    expect(status()).toBe('Not saved.')
+  })
+
+  it('keeps the same refusal twice in a row', async () => {
+    const { ranges } = await start({ readonly: true })
+    ranges.pasteText('9')
+    await nextTick()
+    const reason = status()
+    expect(reason).not.toBe('')
+    await shift('ArrowDown')
+    vi.advanceTimersByTime(300)
+    ranges.pasteText('9')
+    await nextTick()
+    await nextTick()
+    expect(status()).toBe(reason)
+    vi.runAllTimers()
+    await nextTick()
+    expect(status()).toBe(reason)
   })
 
   it('takes its texts from the option, then from a provider', async () => {

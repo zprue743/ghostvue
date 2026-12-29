@@ -2632,7 +2632,7 @@ of their own, so that a small grid does not carry them.
 | Entry                             | Budget today | Estimate                                                                           |
 | --------------------------------- | ------------ | ---------------------------------------------------------------------------------- |
 | `GhostDataGrid`                   | 7.10 kB      | At most 1.6 kB more: header controls, widths, pins and the hooks for the two below |
-| `useGhostDataGridRanges` (new)    | None         | About 2 kB. Measured: 2.60 kB                                                      |
+| `useGhostDataGridRanges` (new)    | None         | About 2 kB. Measured: 2.86 kB                                                      |
 | `useGhostDataGridRowWindow` (new) | None         | About 2.5 kB, most of it the window code that the data table's viewport also uses  |
 
 **Measured** for the header controls: `GhostDataGrid` grows from 7.03 to 7.35 kB, and its
@@ -2640,10 +2640,11 @@ limit from 7.10 to 7.40 kB. With widths and pins it is 8.29 kB, with a limit of 
 leaves about 0.35 kB of the 1.6 kB for the hooks that cell ranges and the row window need. The data table and
 its preset do not grow.
 
-**Measured** for cell ranges: their hooks take `GhostDataGrid` from 8.29 to 8.52 kB, with a limit of 8.60 kB. The
-composable adds 2.60 kB to a grid that uses it, 0.6 kB more than estimated. Most of that is dragging past
-an edge in any container that scrolls, pen input, and clipboard events that do not arrive at the focused
-cell in Firefox.
+**Measured** for cell ranges: their hooks take `GhostDataGrid` from 8.29 to 8.54 kB, with a limit of 8.60 kB. The
+composable adds 2.86 kB to a grid that uses it, about 0.9 kB more than estimated. Most of that is dragging past
+an edge in any container that scrolls, also beside a pinned column, pen input, clipboard events that do not arrive at the
+focused cell in Firefox, and the rules for headers. The lead of the 0.10.0 work accepted this and the new limits
+in [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM), under the go-ahead of @zprue743 of 2026-12-28.
 
 The [recipe](#grid-recipe-contract) grows from 654 to 892 bytes, with a limit of 900. That is more than the
 800 bytes that its contract expects. The bytes give pinned cells a solid background,
@@ -2706,7 +2707,10 @@ interface UseGhostDataGridRangesReturn {
   clearRange: () => void
   /** What copying would put on the clipboard. */
   getText: () => string
-  /** Does what pasting this text would do. `false` if it is rejected. */
+  /**
+   * Does what pasting this text would do. `false` if it is rejected, which calls
+   * `onReject`, or if there is no text or no active cell, which does not.
+   */
   pasteText: (text: string) => boolean
 }
 
@@ -2779,18 +2783,18 @@ selected", and what was copied or rejected. The recipe marks the range with more
 
 #### Evidence {#grid-ranges-evidence}
 
-| Must hold                                                                                                     | Would break it                                     | Evidence                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Keys, `Shift` + click and dragging select the same rectangle, growing and shrinking, in both text directions. | A range that shrinks leaves cells marked.          | Browser, three engines                                                                                   |
-| Tabs, quotation marks, line breaks and empty cells survive copy and paste.                                    | One cell becomes two.                              | Unit test in both directions; browser with the real clipboard; manual: Excel, Google Sheets, LibreOffice |
-| Pasting over a protected cell changes nothing.                                                                | The cells before it are changed.                   | Unit test and browser                                                                                    |
-| Cutting without clipboard access keeps the values.                                                            | The cells are empty and nothing was copied.        | Unit test: the clipboard write fails                                                                     |
-| One paste is one request and one undo.                                                                        | Twelve requests.                                   | Browser: the example with undo                                                                           |
-| A sort clears the range and keeps the active cell.                                                            | The range covers other rows.                       | Browser                                                                                                  |
-| Copy, cut and paste reach a cell without selected text.                                                       | A browser sends no event there.                    | Browser, three engines, before anything else is built                                                    |
-| Selecting text in a cell works in a grid without `ranges`.                                                    | Dragging no longer selects text after the upgrade. | Existing tests                                                                                           |
-| A person who sees the page learns why a paste or a cut changed nothing, and nobody hears it twice.            | Nothing happens on the page.                       | Unit test: one call for each refusal, none after a paste; browser: the example                           |
-| The size of the range is spoken once.                                                                         | Every cell on the way is.                          | Manual: NVDA with Firefox and VoiceOver with Safari                                                      |
+| Must hold                                                                                                     | Would break it                               | Evidence                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Keys, `Shift` + click and dragging select the same rectangle, growing and shrinking, in both text directions. | A range that shrinks leaves cells marked.    | Browser, three engines                                                                                   |
+| Tabs, quotation marks, line breaks and empty cells survive copy and paste.                                    | One cell becomes two.                        | Unit test in both directions; browser with the real clipboard; manual: Excel, Google Sheets, LibreOffice |
+| Pasting over a protected cell changes nothing.                                                                | The cells before it are changed.             | Unit test and browser                                                                                    |
+| Cutting without clipboard access keeps the values.                                                            | The cells are empty and nothing was copied.  | Unit test: the clipboard write fails                                                                     |
+| One paste is one request and one undo.                                                                        | Twelve requests.                             | Browser: the example with undo                                                                           |
+| A sort clears the range and keeps the active cell.                                                            | The range covers other rows.                 | Browser                                                                                                  |
+| Copy, cut and paste reach a cell without selected text.                                                       | A browser sends no event there.              | Browser, three engines, before anything else is built                                                    |
+| A drag and `Shift` do what they did in a grid without `ranges`.                                               | `Shift+ArrowDown` selects after the upgrade. | Browser: the same presses without `ranges`                                                               |
+| A person who sees the page learns why a paste or a cut changed nothing, and nobody hears it twice.            | Nothing happens on the page.                 | Unit test: one call for each refusal, none after a paste; browser: the example                           |
+| The size of the range is spoken once.                                                                         | Every cell on the way is.                    | Manual: NVDA with Firefox and VoiceOver with Safari                                                      |
 
 **Clipboard events, tried before the build.** In Chromium, Firefox, Playwright's WebKit and Safari 27.2 on macOS 15,
 all three events arrive without selected text, and the clipboard can be read and written in them without a
@@ -2807,6 +2811,14 @@ focus is in the grid, it listens on the document and looks at which cell has foc
 - A press on a cell, and selecting by key, clears text that was selected on the page earlier. Otherwise `Ctrl+C` would
   copy that text, because it goes first.
 - An empty clipboard, or one that only holds a picture, pastes nothing. It does not clear the cells.
+- Dragging over a cell selected no text before `ranges` either, because the grid cancels that press. So there was
+  nothing to preserve, and a test shows that a grid without `ranges` still does the same as before.
+- While a drag is close to a pinned column, it scrolls back to the columns that lie under it.
+- A press with the secondary button inside the range keeps it. Otherwise an app's context menu could only copy one cell.
+- `selectRange` is for controls outside the grid. A press on one inside makes its cell or header active, and that
+  clears the range.
+- While a header is active, the rules of the [total row amendment](#grid-total-row-ranges) apply: nothing is copied, cut or
+  pasted, and `Shift` selects nothing.
 
 **Not checked by hand yet:** copying to and from Excel, Google Sheets and LibreOffice, and how NVDA with Firefox and
 VoiceOver with Safari speak a range.
@@ -2832,13 +2844,16 @@ page presses `Ctrl+V` and sees nothing happen.
 Decision: **`onReject?: (message: string) => void`**, an option of `useGhostDataGridRanges`.
 
 - It is called once for every paste or cut that changes nothing because the copied cells do not fit, or because a cell
-  cannot be edited. That includes `pasteText` from a button, and any paste into ranges without `onEditRequest`.
+  cannot be edited, even if its text would stay the same. That includes `pasteText` from a button, and any paste or cut
+  in ranges without `onEditRequest`.
 - It gets the finished sentence, `pasteTooLarge` or `editProtected` in the app's language, at the moment the grid
-  announces it. The `onReject` of a file upload gets a list of files instead.
-- It is not called when a paste is accepted, when nothing differs, when the clipboard has no text, or when the app itself rejects values with
-  `cellErrors`.
-- The app shows the text near the grid and removes it after the next edit. It must not put it into a live region, or it
-  is spoken twice. The guide says so, and its example does it.
+  announces it. The `onReject` of a file upload gets a list of rejections, each with its file, a `reason` and a
+  `message`, because one intake can fail in several ways. A paste has one reason, so the sentence is enough.
+- It is not called when a paste or a cut is accepted, also if nothing differs, when there is no text to paste, when the
+  browser refuses the clipboard, or when the app itself rejects values with `cellErrors`.
+- The app shows the text near the grid and removes it at the next edit. A paste of the same values makes no call, so the
+  text stays until then. It must not put it into a live region, or it is spoken twice. A GhostVue toast is one. The guide
+  says all of this, and its example does it.
 
 Not chosen:
 

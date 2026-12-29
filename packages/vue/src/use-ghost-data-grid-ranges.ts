@@ -1,6 +1,6 @@
 import { computed, shallowRef, toValue, watch } from 'vue'
 
-import { sameIds } from './data-grid-edit-model'
+import { sameIds, type DataGridPlace } from './data-grid-edit-model'
 import {
   CONTROL,
   registerDataGridRanges,
@@ -41,7 +41,7 @@ const defaultMessages: GhostDataGridRangesMessages = {
     `${plural(rows, 'row')}, ${plural(columns, 'column')} selected`,
   copied: (cells) => `${plural(cells, 'cell')} copied`,
   pasteTooLarge: 'Not pasted: the copied cells need more rows or columns.',
-  editProtected: 'Not changed: the selection has cells that can’t be edited.',
+  editProtected: 'Not changed: this would change cells that can’t be edited.',
 }
 
 /** The IDs from one to the other, or none when either is missing. */
@@ -55,6 +55,39 @@ function between<TId>(ids: readonly TId[], a: TId, b: TId): readonly TId[] {
 
 const sameCell = (a: DataGridCellKey, b: DataGridCellKey | null) =>
   a.rowId === b?.rowId && a.columnId === b.columnId
+
+/** The active cell, unless a header is active in its place. */
+const getActiveCell = (grid: DataGridRangesHost) =>
+  grid.activeHeader.value === null ? grid.activeCell.value : null
+
+const isFocused = (grid: DataGridRangesHost, place: DataGridPlace) =>
+  grid.getCellElement(place)?.matches(':focus') ?? false
+
+/** The position of the header that has focus itself, or -1. */
+const findFocusedHeader = (grid: DataGridRangesHost) =>
+  grid.columnIds.value.findIndex((columnId) =>
+    isFocused(grid, { rowId: null, columnId }),
+  )
+
+/*
+ * Whether keys are for the selected cells: the active cell itself has focus, and
+ * not an editor or control in it. A header can have focus while code has selected
+ * a range, because that makes a cell active without moving focus.
+ */
+function hasFocus(
+  grid: DataGridRangesHost,
+  range: DataGridRange | null,
+): boolean {
+  const active = getActiveCell(grid)
+  return (
+    active !== null &&
+    (isFocused(grid, active) ||
+      (range !== null && findFocusedHeader(grid) >= 0))
+  )
+}
+
+const isPinned = (grid: DataGridRangesHost, cell: DataGridCellKey) =>
+  grid.getCellElement(cell)?.hasAttribute('data-pinned') ?? false
 
 /** The cell of the grid that holds an element. */
 function findCell(
@@ -149,19 +182,23 @@ export function useGhostDataGridRanges(
     )
     if (rowIds.length * columnIds.length < 2) return
     range.value = { anchor, active, rowIds, columnIds }
-    const before = grid.statusMessage.value
     announcement = setTimeout(() => {
-      // An error that the app reported meanwhile matters more.
-      if (grid.statusMessage.value === before) {
-        grid.announce(
-          getMessages().rangeSelected(rowIds.length, columnIds.length),
-        )
-      }
+      grid.announce(
+        getMessages().rangeSelected(rowIds.length, columnIds.length),
+      )
     }, ANNOUNCE_DELAY)
   }
+  // Whatever else is said meanwhile matters more, such as an error of the app.
+  watch(
+    () => host.value?.statusMessage.value,
+    () => {
+      clearTimeout(announcement)
+    },
+    { flush: 'sync' },
+  )
 
   const getAnchor = (grid: DataGridRangesHost) =>
-    range.value?.anchor ?? grid.activeCell.value
+    range.value?.anchor ?? getActiveCell(grid)
 
   /** Clears a range that no longer covers the same rows and columns. */
   function settle(): void {
@@ -202,7 +239,7 @@ export function useGhostDataGridRanges(
 
   /** What copying, cutting and pasting start from: at least the active cell. */
   function getSelected(): Pick<DataGridRange, 'rowIds' | 'columnIds'> {
-    const active = host.value?.activeCell.value
+    const active = host.value && getActiveCell(host.value)
     return (
       range.value ?? {
         rowIds: active ? [active.rowId] : [],
@@ -292,7 +329,8 @@ export function useGhostDataGridRanges(
       if (fill) return
       // Before the request, because the app may sort the rows in answer to it.
       // The first cell stays active, so focus does not go to the last one.
-      grid.setActive(first)
+      if (hasFocus(grid, range.value)) grid.activate(first)
+      else grid.setActive(first)
       select(last, first)
     })
   }
@@ -300,13 +338,11 @@ export function useGhostDataGridRanges(
   function onClipboard(event: ClipboardEvent): void {
     const grid = host.value
     const data = event.clipboardData
-    const active = grid?.activeCell.value
     if (
+      !grid ||
       !data ||
       event.defaultPrevented ||
-      !active ||
-      // In an editor, a control and a header, these keys are not the grid's.
-      !grid.getCellElement(active)?.matches(':focus')
+      !hasFocus(grid, range.value)
     ) {
       return
     }
@@ -342,7 +378,7 @@ export function useGhostDataGridRanges(
    */
   let clipboardListeners: AbortController | undefined
   function onFocusin(): void {
-    onFocusout()
+    if (clipboardListeners) return
     clipboardListeners = new AbortController()
     const { signal } = clipboardListeners
     for (const type of ['copy', 'cut', 'paste'] as const) {
@@ -351,22 +387,42 @@ export function useGhostDataGridRanges(
   }
   function onFocusout(): void {
     clipboardListeners?.abort()
+    clipboardListeners = undefined
   }
 
   // ---- Selecting by key -----------------------------------------------------
 
   function onKeydownCapture(event: KeyboardEvent): void {
     const grid = host.value
-    const active = grid?.activeCell.value
-    if (!active || event.target !== grid.getCellElement(active)) return
-    if (event.key === 'Escape' && (range.value || stopDrag)) {
+    if (!grid) return
+    // Focus may have been here before the ranges were, or before hydration.
+    onFocusin()
+    if (
+      event.key === 'Escape' &&
+      (range.value || stopDrag) &&
+      hasFocus(grid, range.value)
+    ) {
       // E10: keep an enclosing dialog open.
       event.preventDefault()
       stopDrag?.()
       clearRange()
       return
     }
-    const next = event.shiftKey ? findNextCell(grid, active, event) : null
+    if (!event.shiftKey) return
+    const { key, ctrlKey, metaKey, altKey } = event
+    const pressed = { key, ctrlKey, metaKey, altKey }
+    const header = findFocusedHeader(grid)
+    if (header >= 0) {
+      // Nothing to select there, so the key moves as it does without `Shift`.
+      const preventDefault = () => {
+        event.preventDefault()
+      }
+      grid.navigate({ ...pressed, shiftKey: false, preventDefault }, -1, header)
+      return
+    }
+    const active = getActiveCell(grid)
+    if (!active || !isFocused(grid, active)) return
+    const next = findNextCell(grid, active, pressed)
     const anchor = getAnchor(grid)
     if (!next || !anchor) return
     event.preventDefault()
@@ -377,6 +433,23 @@ export function useGhostDataGridRanges(
   }
 
   // ---- Selecting by pointer -------------------------------------------------
+
+  const isSelected = ({ rowId, columnId }: DataGridCellKey) =>
+    selectedRows.value.has(rowId) && selectedColumns.value.has(columnId)
+
+  /*
+   * The secondary button would focus the pressed cell and so end the range,
+   * just before the app opens its context menu for it.
+   */
+  function onMousedown(event: MouseEvent): void {
+    const grid = host.value
+    const active = grid?.activeCell.value
+    const pressed = grid && findPressedCell(grid, event)
+    if (event.button !== 2 || !active || !pressed || !isSelected(pressed))
+      return
+    event.preventDefault()
+    grid.getCellElement(active)?.focus({ preventScroll: true })
+  }
 
   let stopDrag: (() => void) | undefined
   /** A drag took place, so the click that ends it opens and activates nothing. */
@@ -424,7 +497,13 @@ export function useGhostDataGridRanges(
       const box = active && grid.getCellElement(active)?.getBoundingClientRect()
       if (!box) return
       const under = findCellAt()
-      const isEdge = (x: number, y: number) => Number(!findCellAt(x, y))
+      /** Other columns may lie under a pinned one, unless that is selected. */
+      const isCovered = (cell: DataGridCellKey) =>
+        under !== null && isPinned(grid, cell) && !isPinned(grid, under)
+      const isEdge = (x: number, y: number) => {
+        const near = findCellAt(x, y)
+        return Number(!near || isCovered(near))
+      }
       const down = under
         ? isEdge(0, EDGE) - isEdge(0, -EDGE)
         : Number(clientY > box.bottom) - Number(clientY < box.top)
@@ -438,7 +517,8 @@ export function useGhostDataGridRanges(
       ] as const) {
         if (direction !== 0) {
           const key = direction < 0 ? back : forward
-          next = findNextCell(grid, next, { key }) ?? next
+          const further = findNextCell(grid, next, { key })
+          if (further && !isCovered(further)) next = further
         }
       }
       if (!sameCell(next, active)) show(next)
@@ -538,11 +618,11 @@ export function useGhostDataGridRanges(
       onFocusin,
       onFocusout,
       onPointerdown,
+      onMousedown,
       onClickCapture,
       onClick,
     },
-    isSelected: ({ rowId, columnId }) =>
-      selectedRows.value.has(rowId) && selectedColumns.value.has(columnId),
+    isSelected,
   })
   return ranges
 }

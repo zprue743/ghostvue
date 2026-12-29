@@ -195,7 +195,10 @@ export interface DataGridRangeEditRequest {
   readonly edits: readonly DataGridEditRequest[]
 }
 
-/** Built-in texts of {@link useGhostDataGridRanges}, all announcements. */
+/**
+ * Built-in texts of {@link useGhostDataGridRanges}, all announcements. The two
+ * refusals also go to `onReject`, to be shown.
+ */
 export interface GhostDataGridRangesMessages {
   /** A range was selected. "3 rows, 2 columns selected" */
   rangeSelected: (rows: number, columns: number) => string
@@ -203,7 +206,7 @@ export interface GhostDataGridRangesMessages {
   copied: (cells: number) => string
   /** The pasted cells don't fit. "Not pasted: the copied cells need more rows or columns." */
   pasteTooLarge: string
-  /** A cell can't be edited. "Not changed: the selection has cells that can't be edited." */
+  /** A cell can't be edited. "Not changed: this would change cells that can't be edited." */
   editProtected: string
 }
 
@@ -229,14 +232,19 @@ export interface UseGhostDataGridRangesReturn {
   /**
    * Selects the rectangle between two cells and makes `active` the active cell,
    * without moving focus into the grid. Returns `false` when a corner does not
-   * exist.
+   * exist. Call it from a control outside the grid: a press on one in a cell or
+   * header makes that active, which clears the range.
    */
   selectRange: (anchor: DataGridCellKey, active: DataGridCellKey) => boolean
   /** Leaves only the active cell selected. */
   clearRange: () => void
-  /** What copying would put on the clipboard. */
+  /** What copying would put on the clipboard. Empty while a header is active. */
   getText: () => string
-  /** Does what pasting this text would do. Returns `false` when it is rejected. */
+  /**
+   * Does what pasting this text would do. Returns `false` when it is rejected,
+   * which calls `onReject`, or when there is no text or no active cell, which
+   * does not.
+   */
   pasteText: (text: string) => boolean
 }
 

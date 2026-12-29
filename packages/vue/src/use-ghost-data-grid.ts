@@ -271,7 +271,8 @@ export function useDataGridController<TData>(
     // Live regions ignore identical text; clear it first.
     statusMessage.value = ''
     void nextTick(() => {
-      statusMessage.value = message
+      // Something else may have been said meanwhile.
+      statusMessage.value ||= message
     })
   }
 
@@ -689,7 +690,7 @@ export function useDataGridController<TData>(
   }
 
   function navigate(
-    event: KeyboardEvent,
+    event: DataGridNavigationKeyEvent & Pick<Event, 'preventDefault'>,
     row: number | undefined,
     column: number | undefined,
   ) {
@@ -1047,6 +1048,7 @@ export function useDataGridController<TData>(
           activate(cell, true)
         },
         getTarget,
+        navigate,
         rowElements,
         getCellElement,
         announce,
@@ -1213,7 +1215,8 @@ export function useDataGridController<TData>(
       'data-editing': editing ? 'true' : undefined,
       'data-readonly': editable ? undefined : 'true',
       'data-invalid': error ? 'true' : undefined,
-      'aria-selected': ranges.value?.isSelected(key),
+      // Left out without ranges, or it would remove the app's own attribute.
+      ...(ranges.value && { 'aria-selected': ranges.value.isSelected(key) }),
       ...getFocusProps(key),
     }
   }

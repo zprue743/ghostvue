@@ -22,7 +22,10 @@ interface CellKey {
 interface GridRangesFixture {
   requests: () => EditRequest[]
   reverse: () => void
+  remove: () => void
   select: (anchor: CellKey, active: CellKey) => boolean
+  text: () => string
+  paste: (text: string) => boolean
   focus: (rowId: string, columnId: string) => boolean
 }
 
@@ -272,6 +275,132 @@ test.describe('Data grid ranges @component:GhostDataGrid', () => {
       expect(await readSelected(page)).toEqual(before)
     })
   }
+
+  for (const query of ['sticky', 'rtl&sticky']) {
+    test(`a drag close to a pinned column scrolls back to what it covers on ?${query} @cross-browser`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await open(page, playgroundUrl, query)
+      await focusCell(page, '2', 'notes')
+      const title = cell(page, 2, 'title')
+      const estimate = cell(page, 2, 'estimate')
+      const gap = async () => {
+        const [pinned, first] = [
+          await title.boundingBox(),
+          await estimate.boundingBox(),
+        ]
+        if (!pinned || !first) throw new Error('No boxes')
+        return query === 'sticky'
+          ? first.x - (pinned.x + pinned.width)
+          : pinned.x - (first.x + first.width)
+      }
+      // The pinned column covers at least part of the next one.
+      expect(await gap()).toBeLessThan(-20)
+
+      await press(page, cell(page, 2, 'notes'))
+      const box = await title.boundingBox()
+      if (!box) throw new Error('No box')
+      const inside = 8
+      const x = query === 'sticky' ? box.x + box.width + inside : box.x - inside
+      const y = (await pointOf(cell(page, 3, 'notes'))).y
+      await page.mouse.move(x, y, { steps: 4 })
+      await expect(cell(page, 3, 'estimate')).toBeFocused()
+      await expect.poll(gap).toBeGreaterThan(-1)
+      // It stops there. Only a pointer on the pinned column selects that.
+      await page.waitForTimeout(200)
+      expect(await readSelected(page)).toHaveLength(2 * 4)
+      await moveTo(page, cell(page, 3, 'title'))
+      expect(await readSelected(page)).toHaveLength(2 * 5)
+      await page.mouse.up()
+    })
+  }
+
+  test('a header starts no range, and a drag onto it scrolls @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await open(page, playgroundUrl, 'headers&sticky')
+    const header = page.locator('thead [data-column-id=estimate]')
+    await press(page, header)
+    await moveTo(page, cell(page, 3, 'spent'))
+    await page.mouse.up()
+    expect(await readSelected(page)).toEqual([])
+
+    await header.click()
+    await expect(header).toBeFocused()
+    await cell(page, 3, 'estimate').click({ modifiers: ['Shift'] })
+    await expect(cell(page, 3, 'estimate')).toBeFocused()
+    expect(await readSelected(page)).toEqual([])
+
+    // From far down, onto the header that stays in view.
+    await focusCell(page, '20', 'estimate')
+    await press(page, cell(page, 19, 'estimate'))
+    await moveTo(page, header)
+    await expect(cell(page, 1, 'estimate')).toBeFocused({ timeout: 15_000 })
+    await page.mouse.up()
+    expect(await readSelected(page)).toHaveLength(19)
+  })
+
+  test('copy, cut and paste do nothing while a header is active @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await open(page, playgroundUrl, 'headers')
+    await elsewhere(page).fill('9')
+    await elsewhere(page).selectText()
+    await page.keyboard.press('ControlOrMeta+c')
+    // The estimate of the last task stays the remembered cell, out of view.
+    await focusCell(page, '20', 'estimate')
+    await page.locator('thead [data-column-id=estimate]').focus()
+    for (const key of ['c', 'x', 'v']) {
+      await page.keyboard.press(`ControlOrMeta+${key}`)
+    }
+    expect(
+      await page.evaluate(() => [
+        window.gridRanges.text(),
+        window.gridRanges.paste('9'),
+      ]),
+    ).toEqual(['', false])
+    expect(await readRequests(page)).toEqual([])
+    await expect(page.locator('[data-part=status]')).toHaveText('')
+    await expect(cell(page, 20, 'estimate')).toHaveText('20')
+    // What was copied before is still there.
+    await elsewhere(page).fill('')
+    await page.keyboard.press('ControlOrMeta+v')
+    await expect(elsewhere(page)).toHaveValue('9')
+  })
+
+  test('a drag ends when the grid goes or the release was lost', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await open(page, playgroundUrl)
+    await press(page, cell(page, 2, 'estimate'))
+    await moveTo(page, cell(page, 3, 'estimate'))
+    // As when the button is released over another window.
+    await cell(page, 5, 'spent').dispatchEvent('pointermove', {
+      pointerId: 1,
+      buttons: 0,
+      bubbles: true,
+    })
+    await moveTo(page, cell(page, 5, 'spent'))
+    expect(await readSelected(page)).toEqual(['2 estimate', '3 estimate'])
+    await page.mouse.up()
+
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await press(page, cell(page, 2, 'estimate'))
+    await moveTo(page, cell(page, 3, 'estimate'))
+    await page.evaluate(() => {
+      window.gridRanges.remove()
+    })
+    await expect(range(page)).toHaveText('no range')
+    await page.mouse.move(300, 300, { steps: 3 })
+    await page.mouse.up()
+    await expect(range(page)).toHaveText('no range')
+    expect(errors).toEqual([])
+  })
 
   test('copies to and from another field with the real clipboard @cross-browser', async ({
     page,

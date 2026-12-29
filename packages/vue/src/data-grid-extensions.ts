@@ -1,5 +1,6 @@
 import { toRaw, type ComputedRef, type Ref } from 'vue'
 
+import type { DataGridPlace } from './data-grid-edit-model'
 import type {
   DataGridNavigationKeyEvent,
   DataGridPosition,
@@ -26,7 +27,10 @@ export const CONTROL =
 export interface DataGridRangesHost {
   rowIds: ComputedRef<readonly DataTableRowId[]>
   columnIds: ComputedRef<readonly string[]>
+  /** Stays set while a header is active, and can then be far out of view. */
   activeCell: Readonly<Ref<DataGridCellKey | null>>
+  /** Column whose header is active in place of `activeCell`, or `null`. */
+  activeHeader: Readonly<Ref<string | null>>
   /** Changes when another cell, a header, an editor or a control takes over. */
   readPlace: () => unknown
   isEditable: (cell: DataGridCellKey) => boolean
@@ -47,8 +51,14 @@ export interface DataGridRangesHost {
     row: number,
     column: number,
   ) => DataGridPosition | null
+  /** Moves as a key does. Headers are row -1. */
+  navigate: (
+    event: DataGridNavigationKeyEvent & Pick<Event, 'preventDefault'>,
+    row: number,
+    column: number,
+  ) => void
   rowElements: ReadonlyMap<DataTableRowId, HTMLElement>
-  getCellElement: (cell: DataGridCellKey) => HTMLElement | null
+  getCellElement: (cell: DataGridPlace) => HTMLElement | null
   /** Speaks through the grid's status element. */
   announce: (message: string) => void
   statusMessage: Readonly<Ref<string>>

@@ -14,8 +14,8 @@ import {
 
 /*
  * Cell ranges of a data grid. `?rtl` is right to left, `?sticky` scrolls both
- * ways below a sticky header with a pinned column, `?page` lets the page scroll,
- * `?none` leaves out `ranges`, `?dialog` puts the grid into a dialog, `?dark` is
+ * ways below a sticky header with a pinned column, `?headers` puts the headers in
+ * reach of the arrow keys, `?page` lets the page scroll, `?none` leaves out `ranges`, `?dialog` puts the grid into a dialog, `?dark` is
  * dark, and `?headless` drops the theme.
  */
 const query = new URLSearchParams(window.location.search)
@@ -68,6 +68,9 @@ const columns: DataGridColumnDef<Task>[] = [
   },
   { id: 'notes', header: 'Notes', accessorKey: 'notes', editable: true },
 ]
+if (has('headers')) {
+  for (const column of columns) column.headerCell = ({ label }) => label
+}
 
 const requests = ref<DataGridRangeEditRequest[]>([])
 
@@ -102,6 +105,7 @@ const summary = computed(() => {
     : 'no range'
 })
 
+const isRemoved = ref(false)
 const grid = useTemplateRef<GhostDataGridExposed>('grid')
 
 Object.assign(window, {
@@ -110,7 +114,12 @@ Object.assign(window, {
     reverse: () => {
       tasks.value = [...tasks.value].reverse()
     },
+    remove: () => {
+      isRemoved.value = true
+    },
     select: ranges.selectRange,
+    text: ranges.getText,
+    paste: ranges.pasteText,
     focus: (rowId: string, columnId: string) =>
       grid.value?.focusCell({ rowId, columnId }),
   },
@@ -137,6 +146,7 @@ Object.assign(window, {
         <GhostDialogTitle v-if="has('dialog')">Tasks dialog</GhostDialogTitle>
         <div :class="{ scroller: !has('page'), sticky: has('sticky') }">
           <GhostDataGrid
+            v-if="!isRemoved"
             ref="grid"
             aria-label="Tasks"
             class="tasks"

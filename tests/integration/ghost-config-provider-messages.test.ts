@@ -281,7 +281,7 @@ const rows: Record<Family, Row> = {
   dataGridRanges: {
     render: (_part, props) => h(GridWithRanges, props),
     member: 'editProtected',
-    fallback: 'Not changed: the selection has cells that can’t be edited.',
+    fallback: 'Not changed: this would change cells that can’t be edited.',
     // An announcement keeps its words until the next one.
     act: async () => {
       document.querySelector<HTMLElement>('#paste')?.click()
