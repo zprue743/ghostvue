@@ -138,6 +138,11 @@ All effects are decorative. Forced colors hide artwork. Reduced motion and coars
 SSR markup is `data-state="off"`; capable surfaces become `idle` after
 mount. Setup does not read browser globals.
 
+To check the fallbacks in Chrome or Edge, open the developer tools' Rendering
+panel and emulate `prefers-reduced-motion: reduce` or `forced-colors: active`.
+Surfaces react to reduced motion without a reload. For a coarse pointer, turn
+on device emulation with a touch device and reload the page.
+
 See the [approved specification](/specs/interactive-surface).
 
 ## Advanced: headless composition {#advanced-headless-composition}
