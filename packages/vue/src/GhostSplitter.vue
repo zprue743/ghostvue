@@ -45,6 +45,7 @@ const props = withDefaults(
     collapsed: undefined,
     defaultCollapsed: false,
     disabled: false,
+    unsplit: false,
   },
 )
 
@@ -82,7 +83,9 @@ const collapsedModel = useControllableState<boolean>({
 const size = computed(() =>
   resolveSplitterSize(sizeModel.value, props.defaultSize),
 )
-const isCollapsed = computed(() => props.collapsible && collapsedModel.value)
+const isCollapsed = computed(
+  () => props.collapsible && collapsedModel.value && !props.unsplit,
+)
 
 /** Pixels along the splitter. 0 until mount, and while it is hidden. */
 const metrics = shallowRef({ total: 0, handle: 0 })
@@ -117,6 +120,7 @@ provide(ghostSplitterContextKey, {
   orientation: computed(() => props.orientation),
   primary: computed(() => props.primary),
   disabled: computed(() => props.disabled),
+  isUnsplit: computed(() => props.unsplit),
   isCollapsible: computed(() => props.collapsible),
   isCollapsed,
   isDragging,
@@ -204,6 +208,20 @@ watch(hiddenSide, (side) => {
 
 watch(() => props.orientation, measure, { flush: 'post' })
 
+// The panel above a focused field gets much longer or shorter.
+watch(
+  () => props.unsplit,
+  () => {
+    measure()
+    const active = document.activeElement
+    // jsdom has no scrollIntoView.
+    if (active && 'scrollIntoView' in active && root.value?.contains(active)) {
+      active.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+  },
+  { flush: 'post' },
+)
+
 let observer: ResizeObserver | undefined
 
 onMounted(() => {
@@ -233,18 +251,21 @@ if (process.env.NODE_ENV !== 'production') {
     },
     { immediate: true },
   )
-  onMounted(async () => {
+  const reportMissingParts = async (): Promise<void> => {
     await nextTick()
     if (!root.value) return
     const missing = [
       panels.start.value ? '' : '<GhostSplitterPanel side="start">',
-      handle.value ? '' : '<GhostSplitterHandle>',
+      handle.value || props.unsplit ? '' : '<GhostSplitterHandle>',
       panels.end.value ? '' : '<GhostSplitterPanel side="end">',
     ].filter(Boolean)
     if (missing.length > 0) {
       logGhostCode('GHOST217', { parts: missing.join(', ') })
     }
-  })
+  }
+  onMounted(reportMissingParts)
+  // A handle is only needed from here on.
+  watch(() => props.unsplit, reportMissingParts)
 }
 
 defineExpose<GhostSplitterExposed>({
@@ -259,15 +280,20 @@ defineExpose<GhostSplitterExposed>({
     ref="root"
     class="ghost-splitter"
     data-part="root"
-    :data-orientation="orientation"
+    :data-orientation="unsplit ? undefined : orientation"
     :data-state="isCollapsed ? 'collapsed' : 'expanded'"
     :data-dragging="isDragging ? '' : undefined"
     :data-disabled="disabled ? '' : undefined"
-    :style="{
-      display: 'flex',
-      flexDirection: orientation === 'horizontal' ? 'row' : 'column',
-      '--_ghost-splitter-size': `${size}%`,
-    }"
+    :data-unsplit="unsplit ? '' : undefined"
+    :style="
+      unsplit
+        ? undefined
+        : {
+            display: 'flex',
+            flexDirection: orientation === 'horizontal' ? 'row' : 'column',
+            '--_ghost-splitter-size': `${size}%`,
+          }
+    "
   >
     <slot />
   </div>

@@ -35,6 +35,7 @@ if (!context) {
 const {
   orientation,
   primary,
+  isUnsplit,
   isCollapsed: isSplitterCollapsed,
   min,
   secondaryMin,
@@ -59,7 +60,8 @@ const isCollapsed = computed(() => isPrimary.value && isSplitterCollapsed.value)
  *
  * The size is a custom property of the root, so a drag renders no panel.
  */
-const layout = computed((): CSSProperties => {
+const layout = computed((): CSSProperties | undefined => {
+  if (isUnsplit.value) return undefined
   const isHorizontal = orientation.value === 'horizontal'
   if (isCollapsed.value) {
     return {
@@ -123,12 +125,13 @@ defineExpose<GhostSplitterExposed>({
     v-bind="$attrs"
     class="ghost-splitter-panel"
     data-part="panel"
-    :data-orientation="orientation"
+    :data-orientation="isUnsplit ? undefined : orientation"
     :data-side="side"
     :data-primary="isPrimary ? '' : undefined"
     :data-state="
       isPrimary ? (isCollapsed ? 'collapsed' : 'expanded') : undefined
     "
+    :data-unsplit="isUnsplit ? '' : undefined"
     :inert="isCollapsed || undefined"
     :style="layout"
   >

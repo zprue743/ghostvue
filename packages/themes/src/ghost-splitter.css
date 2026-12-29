@@ -18,6 +18,11 @@
     .ghost-themed-scope .ghost-splitter-panel
   ) {
     overflow: auto;
+
+    /* The page scrolls instead. */
+    &[data-unsplit] {
+      overflow: visible;
+    }
   }
 
   :where(

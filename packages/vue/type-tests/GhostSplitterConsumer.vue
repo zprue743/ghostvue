@@ -26,14 +26,20 @@ const percentText: GhostSplitterLength = '10%'
 // @ts-expect-error a panel needs its side
 const panel: GhostSplitterPanelProps = {}
 const handle: GhostSplitterHandleProps = { 'aria-label': 'Files width' }
-const props: GhostSplitterProps = { size: undefined, primary: 'end' }
+const props: GhostSplitterProps = {
+  size: undefined,
+  primary: 'end',
+  unsplit: true,
+}
+// @ts-expect-error the app decides when, there is no breakpoint
+const breakpoint: GhostSplitterProps = { unsplit: '40rem' }
 
 function save(event: GhostSplitterResizeEndEvent): void {
   size.value = event.size
   collapsed.value = event.collapsed
 }
 
-markUsed([element, lengths, percentText, panel, handle, props])
+markUsed([element, lengths, percentText, panel, handle, props, breakpoint])
 </script>
 
 <template>
@@ -45,6 +51,7 @@ markUsed([element, lengths, percentText, panel, handle, props])
     min="200px"
     :secondary-min="20"
     collapsible
+    :unsplit="size > 50"
     @resize-end="save"
   >
     <GhostSplitterPanel id="files" side="start">Files</GhostSplitterPanel>

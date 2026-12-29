@@ -13,6 +13,7 @@ import { expect, playgroundTest as test } from '../support/playground'
 const LIST = 'splitter/list-detail' satisfies GhostExampleId
 const NESTED = 'splitter/nested' satisfies GhostExampleId
 const NARROW = 'splitter/narrow-screen' satisfies GhostExampleId
+const ONE_PAGE = 'splitter/one-page' satisfies GhostExampleId
 const HEADLESS = 'splitter/headless' satisfies GhostExampleId
 
 const handleOf = (preview: Locator, name: string) =>
@@ -368,6 +369,131 @@ test.describe('GhostSplitter @component:GhostSplitter', () => {
     await handle.focus()
     await page.keyboard.press('ArrowDown')
     await expect(handle).toHaveAttribute('aria-valuenow', '60')
+  })
+
+  test('unsplit: both panels show everything in the page and keep what was typed @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(page, playgroundUrl, ONE_PAGE)
+    const handle = handleOf(preview, 'Messages width')
+    const reply = preview.getByRole('textbox', { name: 'Reply' })
+    const root = preview.locator('.ghost-splitter')
+    await handle.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(handle).toHaveAttribute('aria-valuenow', '50')
+    await reply.fill('A refund is on its way.')
+
+    await page.setViewportSize({ width: 390, height: 500 })
+    await expect(root).toHaveAttribute('data-unsplit', '')
+    await expect(handle).toHaveCount(0)
+    await expect(reply).toHaveValue('A refund is on its way.')
+    const boxes = await root.evaluate((element) => {
+      const panels = [
+        ...element.querySelectorAll<HTMLElement>(':scope > [data-part=panel]'),
+      ]
+      return {
+        width: element.clientWidth,
+        page: document.documentElement.scrollWidth <= window.innerWidth,
+        panels: panels.map((panel) => {
+          const rect = panel.getBoundingClientRect()
+          return {
+            top: rect.top,
+            bottom: rect.bottom,
+            width: rect.width,
+            isCut: panel.scrollHeight > panel.clientHeight,
+            overflow: getComputedStyle(panel).overflow,
+            inlineStyles: panel.style.length,
+          }
+        }),
+      }
+    })
+    const [first, second] = boxes.panels
+    if (!first || !second) throw new Error('A panel is missing')
+    expect(boxes.page).toBe(true)
+    // The long line of the log scrolls inside its own box.
+    expect(
+      await preview
+        .getByRole('region', { name: 'Log from Priya Natarajan' })
+        .evaluate((element) => element.scrollWidth > element.clientWidth),
+    ).toBe(true)
+    // One below the other, each as wide as the splitter and with all of its
+    // content in the page's own scroll.
+    expect(second.top).toBeGreaterThanOrEqual(first.bottom - 0.5)
+    for (const panel of [first, second]) {
+      expect(panel.width).toBeCloseTo(boxes.width, 0)
+      expect(panel).toMatchObject({
+        isCut: false,
+        overflow: 'visible',
+        inlineStyles: 0,
+      })
+    }
+
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await expect(handle).toHaveAttribute('aria-valuenow', '50')
+    await expect(reply).toHaveValue('A refund is on its way.')
+    const layout = await measure(handle)
+    expect(percent(layout.start, layout)).toBe(50)
+  })
+
+  test('unsplit: a focused field stays in view @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 300 })
+    const preview = await waitForExamplePreview(page, playgroundUrl, ONE_PAGE)
+    const reply = preview.getByRole('textbox', { name: 'Reply' })
+    await reply.focus()
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 300 })
+      await expect(handleOf(preview, 'Messages width')).toHaveCount(
+        width === 390 ? 0 : 1,
+      )
+      if (width === 390) {
+        // The field would be below the screen, had the page not moved.
+        const first = await preview
+          .locator('[data-side=start]')
+          .evaluate((element) => element.getBoundingClientRect().height)
+        expect(first).toBeGreaterThan(300)
+      }
+      await expect(reply).toBeFocused()
+      await expect
+        .poll(() =>
+          reply.evaluate((element) => {
+            const { top, bottom } = element.getBoundingClientRect()
+            return top >= 0 && bottom <= window.innerHeight
+          }),
+        )
+        .toBe(true)
+    }
+  })
+
+  for (const [key, role, name] of [
+    ['Tab', 'textbox', 'Reply'],
+    ['Shift+Tab', 'region', 'Log from Priya Natarajan'],
+  ] as const) {
+    test(`unsplit: ${key} goes on from where the handle was @cross-browser`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const preview = await waitForExamplePreview(page, playgroundUrl, ONE_PAGE)
+      const handle = handleOf(preview, 'Messages width')
+      await handle.focus()
+      await page.setViewportSize({ width: 390, height: 500 })
+      await expect(handle).toHaveCount(0)
+      await page.keyboard.press(key)
+      await expect(preview.getByRole(role, { name })).toBeFocused()
+    })
+  }
+
+  test('unsplit: one page passes axe', async ({ page, playgroundUrl }) => {
+    await page.setViewportSize({ width: 390, height: 500 })
+    const preview = await waitForExamplePreview(page, playgroundUrl, ONE_PAGE)
+    await expect(preview.locator('.ghost-splitter')).toHaveAttribute(
+      'data-unsplit',
+      '',
+    )
+    await expectNoAxeViolations(page)
   })
 
   test('the pointer area is large enough and takes no space @cross-browser', async ({

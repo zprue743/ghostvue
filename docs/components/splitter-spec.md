@@ -249,7 +249,7 @@ saved size to be known there, for example from a cookie; the guide shows it.
   keyboard. The app provides it, with buttons or a menu that set
   `v-model:size`, so an app that must meet AA controls the size. The guide's first
   example has the menu. The splitter does not add visible buttons.
-- On a narrow screen an app changes `orientation`, or shows one panel at a time.
+- On a narrow screen an app changes `orientation`, sets [`unsplit`](#unsplit-amendment), or shows one panel at a time.
   Panels keep their content mounted when `orientation` changes.
 
 ## Performance
@@ -310,6 +310,7 @@ both before `stable`. Ships as `experimental`.
 > [PR #1372](https://github.com/zprue743/ghostvue/pull/1372), on behalf of @zprue743, who approved the direction on
 > 2026-12-27 and on 2026-12-28 asked for 0.10.0 contracts to go ahead without a separate approval. An independent
 > review came first, and its findings were applied. Design approval only.
+> **Implemented** in [PR #NNNN](https://github.com/zprue743/ghostvue/pull/NNNN).
 
 **Problem.** Two panels rarely fit on a phone. An app can set `orientation="vertical"`, but
 that still needs a fixed height, with a scroll area for each panel inside the page's own.
@@ -331,12 +332,12 @@ one panel painted over the other.
 
 While `unsplit` is set:
 
-- **Layout.** The parts set no inline styles. The root is a block without a height of its own
+- **Layout.** The root and the panels set no inline styles. The root is a block without a height of its own
   and the panels are blocks as high as their content. `size`, `min`, `secondaryMin`
   and `orientation` have no effect. A height that the app sets on the splitter still applies, so
   its rule needs the condition too, as the guide shows.
-- **The handle renders nothing.** It leaves the page, the Tab order and the
-  accessibility tree. Its exposed `element` is `null`. A splitter without a handle is not reported.
+- **The handle is hidden** with `display: none`. It leaves the page, the Tab order and the
+  accessibility tree, and ignores keys. A splitter without a handle is not reported.
 - **A collapsed panel is shown,** because there is no handle to open it. It is not `inert`, and
   `data-state` is `expanded`. An app that wants to leave the panel out on a phone hides its content itself.
 - **The models stay.** `size` and `collapsed` keep their values, and changing `unsplit` emits
@@ -358,7 +359,8 @@ While `unsplit` is set:
 longer, so when `unsplit` changes the splitter scrolls that element into view, by the shortest way and not at all
 when it is in view already.
 
-The handle goes away. When it had focus, for example because someone zoomed in until
+The handle goes away. It is hidden and not removed, because Safari forgets the place of an element that is
+gone: `Tab` would go to the first control of the first panel. When it had focus, for example because someone zoomed in until
 the narrow layout applied, focus is not moved to a control that the person did not choose. The next
 Tab goes to the first control after the place where the handle was, and `Shift+Tab` to the last one before it. Inside a focus trap, such as
 a modal dialog, the trap brings focus back to its first or last control instead. When a collapsed splitter comes back and focus is in the panel that hides, focus goes to
@@ -379,16 +381,18 @@ container. A value `orientation="none"`: the direction to come back to would be 
 **Size.** Measured on a prototype, with gzip: `GhostSplitter` 2,496 to 2,540 bytes,
 `GhostSplitterHandle` 1,913 to 1,953, `GhostSplitterPanel` 896 to 927, and the recipe 645 to 660. The limits of the
 handle go from 1,950 to 2,000 bytes (themed from 2,000 to 2,050) and that of the panel from 920 to 950.
+The prototype did not scroll a focused field into view yet. With that, `GhostSplitter` is 2,600 bytes, and its limit goes
+from 2,550 to 2,650.
 
-| Must hold                                         | Broken if                                                   | Evidence                                                                                                                                             |
-| ------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Both panels show all their content in the page    | A panel scrolls, is cut, or lies over the other             | Browser test at 390px in three engines, with a wide block in a scroll area of its own: geometry, no inline styles, no sideways scroll                |
-| Typed text survives both changes                  | A field is mounted again                                    | The same test, wide to narrow to wide, with the size restored                                                                                        |
-| A focused field stays in view                     | It is far below the screen after the panel above it unrolls | Browser test in three engines with a first panel taller than the screen                                                                              |
-| The keyboard goes on where it was                 | Tab starts at the top of the page after the handle goes     | Browser test in three engines: focus on the handle, narrow, `Tab`, and the same with `Shift+Tab`. Vue test in a modal dialog                         |
-| A collapsed panel is readable and stays collapsed | It is hidden or `inert`, or an event fires                  | Vue test: set `unsplit` while collapsed, check both states and that nothing was emitted, change both models meanwhile; focus when it collapses again |
-| A drag ends without a trace                       | `resizeEnd` fires, or the size stays changed                | Vue test that sets `unsplit` during a drag                                                                                                           |
-| Nothing changes without the prop                  | Markup or a screenshot differs                              | Existing tests and screenshots                                                                                                                       |
+| Must hold                                         | Broken if                                                   | Evidence                                                                                                                                                         |
+| ------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Both panels show all their content in the page    | A panel scrolls, is cut, or lies over the other             | Browser test at 390px in three engines, with a wide block in a scroll area of its own: geometry, no inline styles on the root and the panels, no sideways scroll |
+| Typed text survives both changes                  | A field is mounted again                                    | The same test, wide to narrow to wide, with the size restored                                                                                                    |
+| A focused field stays in view                     | It is far below the screen after the panel above it unrolls | Browser test in three engines with a first panel taller than the screen                                                                                          |
+| The keyboard goes on where it was                 | Tab starts at the top of the page after the handle goes     | Browser test in three engines: focus on the handle, narrow, `Tab`, and the same with `Shift+Tab`. Vue test in a modal dialog                                     |
+| A collapsed panel is readable and stays collapsed | It is hidden or `inert`, or an event fires                  | Vue test: set `unsplit` while collapsed, check both states and that nothing was emitted, change both models meanwhile; focus when it collapses again             |
+| A drag ends without a trace                       | `resizeEnd` fires, or the size stays changed                | Vue test that sets `unsplit` during a drag                                                                                                                       |
+| Nothing changes without the prop                  | Markup or a screenshot differs                              | Existing tests and screenshots                                                                                                                                   |
 
 Also: server rendering in both states, hydration, the warning for a missing handle when `unsplit` ends, the
 themed export, and axe. NVDA and VoiceOver are not checked.
