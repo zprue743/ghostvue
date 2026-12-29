@@ -608,6 +608,7 @@ async function runExport(scope: 'filtered' | 'selected'): Promise<void> {
 }
 
 async function deleteIssue58(): Promise<void> {
+  if (deleted.value) return
   deleted.value = true
   await server.deleteIssue(58)
   // The selection is kept: issue 58 stays selected but no longer exists.
@@ -617,11 +618,13 @@ async function deleteIssue58(): Promise<void> {
 
 <template>
   <div class="issue-export">
+    <!-- aria-disabled, not disabled: a disabled button would lose keyboard focus. -->
     <GhostButton
       size="sm"
       tone="neutral"
       variant="outline"
-      :disabled="deleted"
+      :aria-disabled="deleted ? 'true' : undefined"
+      :data-state="deleted ? 'disabled' : undefined"
       @click="deleteIssue58"
     >
       Delete issue 58 on the server

@@ -216,10 +216,15 @@ async function clearSearch(): Promise<void> {
       </template>
       <template #bulkActions="{ selectedCount, clearSelection }">
         <span>{{ selectedCount }} selected</span>
+        <!-- aria-disabled, not disabled: a disabled button would lose keyboard focus. -->
         <GhostButton
           size="sm"
           :loading="saving"
-          :disabled="!payableIds.length"
+          v-bind="
+            saving || payableIds.length
+              ? {}
+              : { 'aria-disabled': 'true', 'data-state': 'disabled' }
+          "
           @click="markPaid"
         >
           Mark paid

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { reactive, ref, useTemplateRef } from 'vue'
 
 import {
   GhostButton,
@@ -89,6 +89,8 @@ const values = reactive<WebhooksInput>({
 
 const savedMessage = ref('')
 
+const addButton = useTemplateRef<{ focus: () => void }>('addButton')
+
 function addEndpoint(): void {
   values.endpoints.push(createEndpoint(''))
 }
@@ -96,6 +98,8 @@ function addEndpoint(): void {
 function removeEndpoint(index: number): void {
   if (values.endpoints.length <= 1) return
   values.endpoints.splice(index, 1)
+  // The pressed button goes away with its row, so focus moves to one that stays.
+  addButton.value?.focus()
 }
 
 function handleSave({
@@ -181,7 +185,12 @@ function handleReset(): void {
         </div>
 
         <div>
-          <GhostButton type="button" variant="outline" @click="addEndpoint">
+          <GhostButton
+            ref="addButton"
+            type="button"
+            variant="outline"
+            @click="addEndpoint"
+          >
             Add endpoint
           </GhostButton>
         </div>

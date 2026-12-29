@@ -615,10 +615,16 @@ const today = new CalendarDate(2026, 12, 6)
               >
                 {{ dirty ? 'Save applied filter' : 'Save filter' }}
               </GhostButton>
+              <!--
+                aria-disabled, not disabled: a disabled button would lose
+                keyboard focus when it is pressed. Without edits, it changes
+                nothing.
+              -->
               <GhostButton
                 variant="ghost"
                 tone="neutral"
-                :disabled="!dirty"
+                :aria-disabled="dirty ? undefined : 'true'"
+                :data-state="dirty ? undefined : 'disabled'"
                 @click="reset()"
               >
                 Reset

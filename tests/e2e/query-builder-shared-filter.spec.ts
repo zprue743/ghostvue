@@ -154,6 +154,20 @@ test.describe('Shared filter example @component:GhostQueryBuilder', () => {
     await expect(message).toHaveText('')
   })
 
+  test('Reset takes away what the page said about the edits', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, EXAMPLE_ID)
+    const { root, message, link } = parts(page)
+    await root.getByRole('checkbox', { name: /^NOT/ }).press('Space')
+    await link.fill('https://example.com/?filter=%7B')
+    await link.press('Enter')
+    await expect(message).toHaveText(/^Apply or reset your changes/)
+    await root.getByRole('button', { name: 'Reset' }).press('Enter')
+    await expect(message).toHaveText('')
+  })
+
   test('chips are removed by keyboard, and wait while there are edits', async ({
     page,
     playgroundUrl,
