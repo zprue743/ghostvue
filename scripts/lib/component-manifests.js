@@ -29,8 +29,15 @@ import {
   loadSpecFamilies,
 } from './component-manifest-relations.js'
 import { readSlotContract } from './component-manifest-slots.js'
+import {
+  propValues,
+  readExportedPropLiterals,
+  readPropLiterals,
+  validatePropLiterals,
+} from './component-manifest-values.js'
 import { readPublicValueExportNames } from './component-registries.js'
 import { loadApprovedSpecMetadata } from './component-specs.js'
+import { compareManifestMemberNames } from './manifest-names.js'
 import { atLeast } from './schema-version.js'
 
 /**
@@ -38,7 +45,7 @@ import { atLeast } from './schema-version.js'
  * fields of 1.3.0, so an older file moves up when it is regenerated; a file
  * that already declares a later version keeps it.
  */
-export const CURRENT_SCHEMA_VERSION = '1.3.0'
+export const CURRENT_SCHEMA_VERSION = '1.4.0'
 
 export const MANIFEST_PACKAGES = [
   { directory: 'vue', name: '@ghostvue/vue' },
@@ -320,17 +327,6 @@ export async function resolveManifestFamilies(repositoryRoot, entries) {
 
 export function serializeManifest(manifest) {
   return `${JSON.stringify(manifest, null, 2)}\n`
-}
-
-const MANIFEST_NAME_COLLATOR = new Intl.Collator('en', { sensitivity: 'base' })
-
-export function compareManifestMemberNames(left, right) {
-  const primary = MANIFEST_NAME_COLLATOR.compare(left, right)
-  if (primary !== 0) return primary
-  // sensitivity: 'base' treats 'A' and 'a' as equal; break ties in code-unit order.
-  if (left < right) return -1
-  if (left > right) return 1
-  return 0
 }
 
 /** `=>` uses `>` but must not close an angle-bracket or nesting segment. */
@@ -689,6 +685,8 @@ export async function hostAttributeCollisions(checker, filePath, meta, name) {
   return violations
 }
 
+export { compareManifestMemberNames }
+
 export function buildDerivedContract(meta, { name, packageName }) {
   const violations = []
   const props = []
@@ -709,9 +707,11 @@ export function buildDerivedContract(meta, { name, packageName }) {
     const parsedDefault = optional
       ? parseDefaultValue(prop.default)
       : { present: false }
+    const type = normalizeType(prop.type, { optional })
     const entry = {
       name: prop.name,
-      type: normalizeType(prop.type, { optional }),
+      type,
+      values: propValues(type, meta.propLiterals?.get(prop.name)),
       required: prop.required,
       description: prop.description,
       deprecated: isDeprecated(prop.tags),
@@ -953,6 +953,20 @@ export function withForwardedContract(manifest, relations, headless) {
   return next
 }
 
+/** A handwritten manifest whose props list what the component accepts. */
+export function withPropValues(manifest, literals) {
+  if (!Array.isArray(manifest.props)) return manifest
+  return {
+    ...manifest,
+    props: manifest.props.map((prop) => {
+      const { name, type, ...rest } = prop
+      delete rest.values
+      const values = propValues(type, literals?.get(name))
+      return { name, type, ...(values ? { values } : {}), ...rest }
+    }),
+  }
+}
+
 export function mergeManifest(
   derived,
   existing,
@@ -975,6 +989,7 @@ export function mergeManifest(
     return {
       name: prop.name,
       type: prop.type,
+      ...(prop.values ? { values: prop.values } : {}),
       ...(Object.hasOwn(prop, 'default') ? { default: prop.default } : {}),
       required: prop.required,
       description: memberDescription(
@@ -1280,7 +1295,11 @@ export function extractComponentMeta(checker, filePath) {
     )
   }
   const program = checker.getProgram()
-  const contract = { ...meta, ...readSlotContract(program, filePath) }
+  const contract = {
+    ...meta,
+    ...readSlotContract(program, filePath),
+    propLiterals: readPropLiterals(program, filePath),
+  }
   if (meta.type !== TypeMetaFunction) return contract
   const constraints = typeParameterConstraints(program, filePath)
   return {
@@ -1320,6 +1339,19 @@ export async function syncRepositoryManifests({
   const exported =
     families.length > 0 ? await readPublicValueExportNames(repositoryRoot) : {}
   const headlessManifests = new Map()
+  // Read once, and only when a handwritten manifest needs it.
+  let themedLiterals
+  const readThemedLiterals = () => {
+    const { tsconfig, srcDir } = resolveManifestPackage(repositoryRoot, {
+      directory: 'themes',
+    })
+    // A fixture repository can have manifests and no packages.
+    if (!existsSync(tsconfig)) return new Map()
+    return readExportedPropLiterals(
+      createMetaChecker(tsconfig).getProgram(),
+      join(srcDir, 'index.ts'),
+    )
+  }
 
   // Handwritten manifests keep their prose, but `spec`, `relations` and the
   // bindings of forwarded slots are derived the same way as on generated
@@ -1329,12 +1361,26 @@ export async function syncRepositoryManifests({
   // and a fixture's handwritten fields are left alone.
   const syncHandwritten = async (absolutePath, relativePath, manifest) => {
     if (!repositoryRoot || typeof manifest.name !== 'string') return
-    const next = withForwardedContract(
-      withApprovedSpec(manifest, approvedSpecs.get(manifest.name)),
-      deriveRelations(manifest, families, exported),
-      headlessManifests.get(manifest.name),
+    themedLiterals ??= readThemedLiterals()
+    const literals = themedLiterals.get(manifest.name)
+    violations.push(
+      ...validatePropLiterals({ file: relativePath, manifest, literals }),
     )
-    const stale = ['spec', 'relations', 'slots', 'schemaVersion'].filter(
+    const next = withPropValues(
+      withForwardedContract(
+        withApprovedSpec(manifest, approvedSpecs.get(manifest.name)),
+        deriveRelations(manifest, families, exported),
+        headlessManifests.get(manifest.name),
+      ),
+      literals,
+    )
+    const stale = [
+      'spec',
+      'relations',
+      'props',
+      'slots',
+      'schemaVersion',
+    ].filter(
       (field) =>
         JSON.stringify(next[field] ?? null) !==
         JSON.stringify(manifest[field] ?? null),
@@ -1346,7 +1392,7 @@ export async function syncRepositoryManifests({
       return
     }
     violations.push(
-      `${relativePath} is stale (${stale.join(', ')}) versus the approved spec or the headless component. Run pnpm manifests:write`,
+      `${relativePath} is stale (${stale.join(', ')}) versus the approved spec, the headless component or the props of the wrapper. Run pnpm manifests:write`,
     )
   }
 
@@ -1433,6 +1479,13 @@ export async function syncRepositoryManifests({
         deriveRelations(derived, families, exported),
       )
       if (pkg.name === HEADLESS_PACKAGE) headlessManifests.set(name, next)
+      violations.push(
+        ...validatePropLiterals({
+          file: relativeManifest,
+          manifest: next,
+          literals: meta.propLiterals,
+        }),
+      )
       const serialized = serializeManifest(next)
       checked.push(relativeManifest)
 

@@ -35,13 +35,14 @@ export interface GhostSplitterProps {
    */
   orientation?: 'horizontal' | 'vertical'
   /**
-   * Smallest size of the primary panel, in percent or pixels.
+   * Smallest size of the primary panel, in percent (`20`) or pixels
+   * (`'200px'`).
    * @default 10
    */
   min?: GhostSplitterLength
   /**
-   * Smallest size of the other panel, in percent or pixels. This limits how
-   * large the primary panel can get.
+   * Smallest size of the other panel, in percent (`20`) or pixels
+   * (`'200px'`). This limits how large the primary panel can get.
    * @default 10
    */
   secondaryMin?: GhostSplitterLength

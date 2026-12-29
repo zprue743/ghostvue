@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostInteractiveSurface",
   "package": "@ghostvue/themes",
@@ -18,6 +18,12 @@
     {
       "name": "as",
       "type": "'div' | 'article' | 'section' | 'aside'",
+      "values": [
+        "div",
+        "article",
+        "section",
+        "aside"
+      ],
       "default": "div",
       "required": false,
       "description": "Rendered root element, forwarded to the unstyled GhostInteractiveSurface.",
@@ -28,7 +34,7 @@
       "type": "InteractiveEffect[]",
       "default": "['spotlight']",
       "required": false,
-      "description": "Combine any accents and one showcase. Omit for Spotlight or pass [] to disable.",
+      "description": "Any of the accents `spotlight`, `edge-light`, `tilt` and `magnetic`, and one showcase of `holographic`, `x-ray` and `deep-space`. Omit for Spotlight or pass [] to disable.",
       "deprecated": false
     }
   ],

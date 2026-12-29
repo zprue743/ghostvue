@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostMenubar",
   "package": "@ghostvue/vue",
@@ -34,6 +34,10 @@
     {
       "name": "dir",
       "type": "'ltr' | 'rtl'",
+      "values": [
+        "ltr",
+        "rtl"
+      ],
       "required": false,
       "description": "Direction for horizontal arrow keys. Omit to inherit it from the page.",
       "deprecated": false

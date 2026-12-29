@@ -19,6 +19,7 @@ import {
   validateSlotBindings,
   validateSlotUsages,
 } from './component-manifest-slots.js'
+import { validateValuesVersion } from './component-manifest-values.js'
 import {
   readThemedWrappers,
   validateWrapperProps,
@@ -41,6 +42,7 @@ export async function validateRepositoryContracts(repositoryRoot, entries) {
   return [
     ...validateManifestRelations(entries, { families, exported }),
     ...validateAdditiveFields(entries),
+    ...validateValuesVersion(entries),
     ...validateSlotBindings(entries),
     ...validateSlotUsages(entries, examples),
     ...validateWrapperProps(entries, wrappers),

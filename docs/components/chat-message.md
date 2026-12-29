@@ -271,11 +271,11 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-chat-message.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop          | Type                     | Default      | Description                                                                                                                               |
-| ------------- | ------------------------ | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `side`        | `GhostChatMessageSide`   | `"start"`    | Which inline side the message sits on. Never changes DOM or reading order, only `data-side` and the themed layout.                        |
-| `status`      | `GhostChatMessageStatus` | `"complete"` | Arrival state. `typing` renders the typing indicator instead of the default slot. The component never sets `aria-busy`.                   |
-| `typingLabel` | `string`                 | `"Typing"`   | Visually hidden text read in place of the typing dots while `status` is `typing`. Localize it, usually with the author ("Ada is typing"). |
+| Prop          | Type                                                             | Default      | Description                                                                                                                               |
+| ------------- | ---------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `side`        | `GhostChatMessageSide` `'end' \| 'start'`                        | `"start"`    | Which inline side the message sits on. Never changes DOM or reading order, only `data-side` and the themed layout.                        |
+| `status`      | `GhostChatMessageStatus` `'complete' \| 'streaming' \| 'typing'` | `"complete"` | Arrival state. `typing` renders the typing indicator instead of the default slot. The component never sets `aria-busy`.                   |
+| `typingLabel` | `string`                                                         | `"Typing"`   | Visually hidden text read in place of the typing dots while `status` is `typing`. Localize it, usually with the author ("Ada is typing"). |
 
 | Slot      | Slot props | Description                                                                               |
 | --------- | ---------- | ----------------------------------------------------------------------------------------- |

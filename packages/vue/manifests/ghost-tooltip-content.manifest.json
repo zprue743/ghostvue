@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostTooltipContent",
   "package": "@ghostvue/vue",
@@ -37,6 +37,20 @@
     {
       "name": "placement",
       "type": "Placement",
+      "values": [
+        "bottom",
+        "bottom-end",
+        "bottom-start",
+        "left",
+        "left-end",
+        "left-start",
+        "right",
+        "right-end",
+        "right-start",
+        "top",
+        "top-end",
+        "top-start"
+      ],
       "default": "top",
       "required": false,
       "description": "Preferred placement relative to the trigger.",
@@ -68,6 +82,10 @@
     {
       "name": "strategy",
       "type": "Strategy",
+      "values": [
+        "absolute",
+        "fixed"
+      ],
       "default": "absolute",
       "required": false,
       "description": "CSS positioning strategy passed to `useFloating`.",

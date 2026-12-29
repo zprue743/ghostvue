@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostComboboxInput",
   "package": "@ghostvue/themes",
@@ -18,6 +18,11 @@
     {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
+      "values": [
+        "sm",
+        "md",
+        "lg"
+      ],
       "default": "md",
       "required": false,
       "description": "Field height, text size, and padding from `control.size.<size>`, matching a GhostInput or GhostButton of the same size. Give a GhostComboboxTrigger beside it the same size. The open list does not change. The wrapper consumes size, so it never sets the native width in characters. The default omits data-size so CSS can treat a missing hook as md.",

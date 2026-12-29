@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostSeparator",
   "package": "@ghostvue/vue",
@@ -14,6 +14,11 @@
     {
       "name": "as",
       "type": "GhostSeparatorElement",
+      "values": [
+        "div",
+        "hr",
+        "li"
+      ],
       "required": false,
       "description": "Rendered root element. Omit to get hr when horizontal and div when vertical. li is valid inside a list-shaped menu (role=menu).",
       "deprecated": false
@@ -29,6 +34,10 @@
     {
       "name": "orientation",
       "type": "GhostSeparatorOrientation",
+      "values": [
+        "horizontal",
+        "vertical"
+      ],
       "default": "horizontal",
       "required": false,
       "description": "Axis of the line. Vertical has no native element, so the default as becomes div.",
