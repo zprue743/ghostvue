@@ -586,6 +586,9 @@ The recipe is opt-in: neither `default.css` nor any import from
 `@ghostvue/themes` loads it, so a chart you already style keeps its look until
 you add the import. Outside a theme scope it does nothing.
 
+In 0.9.0 and earlier, import it after
+`@ghostvue/themes/default.css`. Later versions take [any order](../themes/default.md#opt-in-recipe-order).
+
 - **Look.** Colors come from semantic tokens, so light and dark modes and every
   palette apply. Spacing, radii, row height, and day width follow the density
   (`data-ghost-density`).

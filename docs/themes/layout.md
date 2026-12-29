@@ -34,6 +34,9 @@ import '@ghostvue/themes/default.css'
 import '@ghostvue/themes/recipes/layout.css'
 ```
 
+In 0.9.0 and earlier, import it after
+`@ghostvue/themes/default.css`. Later versions take [any order](./default.md#opt-in-recipe-order).
+
 The gaps read spacing tokens, so the element must sit inside a theme host
 (`.ghost-theme` or `data-ghost-theme`). Outside one, the layouts still apply
 but have no gap.

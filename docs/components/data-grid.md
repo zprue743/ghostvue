@@ -830,6 +830,9 @@ The recipe is opt-in: neither `default.css` nor any import from
 you add the import. Outside a theme scope it does nothing. Every rule is in the
 `ghostvue-theme` layer with zero specificity, so your own rules win.
 
+In 0.9.0 and earlier, import it after
+`@ghostvue/themes/default.css`. Later versions take [any order](../themes/default.md#opt-in-recipe-order).
+
 - **Focus.** The focused cell or header, the cell whose editor is open, and a
   focused empty grid get the token focus ring, drawn inside the box so a neighboring
   cell or your scroll region never clips it. The remembered `data-active`

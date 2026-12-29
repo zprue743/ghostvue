@@ -463,6 +463,7 @@ describe('declaresThemeLayer', () => {
       true,
     )
     expect(declaresThemeLayer('@layer ghostvue-theme {\n  .x {}\n}')).toBe(true)
+    expect(declaresThemeLayer('@layer ghostvue-theme.default{.x{}}')).toBe(true)
     // An order statement names the layer but carries no styles.
     expect(declaresThemeLayer('@layer reset, ghostvue-theme;')).toBe(false)
     expect(declaresThemeLayer('@layer ghostvue-themes{}')).toBe(false)
