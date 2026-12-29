@@ -4,6 +4,7 @@
     "@ghostvue/vue:GhostDataGrid": 8600
   },
   "sharedGrowth": {
-    "@ghostvue/vue": 4070
+    "@ghostvue/vue": 4070,
+    "@ghostvue/vue/resolver": 22
   }
 }
