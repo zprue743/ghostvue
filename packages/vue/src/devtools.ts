@@ -5,6 +5,7 @@ import type { GhostDiagnostic } from './ghost-diagnostic'
 import {
   componentDiagnostics,
   describePart,
+  tokenText,
   type GhostXrayPart,
 } from './xray-describe'
 import { findParts, partComponents, partLabel } from './xray-measure'
@@ -15,8 +16,8 @@ const GROUP = 'GhostVue'
 interface PartState extends Pick<GhostXrayPart, 'element' | 'states' | 'aria'> {
   /** How often the component renders this part, when more than once. */
   count?: number
-  /** Resolved values by token name; `undefined` when nothing sets it. */
-  tokens: Record<string, string | undefined>
+  /** Resolved values by token name, or "not set" or "missing" as in X-Ray. */
+  tokens: Record<string, string>
   /** Selectors of the rules that use a token, by its name. */
   rules: Record<string, string[]>
   /** Stylesheets that the browser did not let it read, when there are any. */
@@ -83,7 +84,9 @@ function partState(
 ): PartState {
   const values: PartState['tokens'] = {}
   const rules: PartState['rules'] = {}
-  for (const { name, value, rule } of tokens) {
+  for (const token of tokens) {
+    const { name, rule } = token
+    const value = tokenText(token)
     // A pseudo-element can have its own value for a token.
     const key =
       name in values && values[name] !== value ? `${name} (${rule})` : name

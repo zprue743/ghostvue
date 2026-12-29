@@ -7,7 +7,7 @@
 
 **Amendment for 0.10.0:** `hasFallback` and "not set", see
 [Tokens without a value](#not-set). Covered by the approval that @zprue743 gave on
-2026-12-29 for all 0.10.0 contracts. Not built yet.
+2026-12-29 for all 0.10.0 contracts. Built.
 
 ## Problem
 

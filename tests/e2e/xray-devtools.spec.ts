@@ -62,7 +62,7 @@ defineProps<{ id: string }>()
 </template>
 
 <style>
-.row { color: var(--ghost-not-there); margin: var(--ghost-space-gap-sm); }
+.row { color: var(--ghost-not-there); inset: var(--ghost-hook, auto); margin: var(--ghost-space-gap-sm); }
 </style>
 `
 
@@ -163,7 +163,7 @@ test('shows the same as X-Ray @cross-browser', async ({ page }) => {
           ...rest
         } = entry.value as {
           element: Element
-          tokens: Record<string, string | undefined>
+          tokens: Record<string, string>
           rules: Record<string, string[]>
         }
         const list = (value: readonly { code: string }[] = []) =>
@@ -182,8 +182,10 @@ test('shows the same as X-Ray @cross-browser', async ({ page }) => {
           xray: {
             states: part.states,
             aria: part.aria,
-            tokens: part.tokens.map(({ name, value, rule }) =>
-              [name, value, rule].join(' | '),
+            tokens: part.tokens.map(({ name, value, rule, hasFallback }) =>
+              [name, value ?? (hasFallback ? 'not set' : 'missing'), rule].join(
+                ' | ',
+              ),
             ),
             warnings: list(part.diagnostics),
           },
@@ -220,7 +222,7 @@ test('shows the same as X-Ray @cross-browser', async ({ page }) => {
   expect(dialog.group).toEqual(dialog.xray)
 })
 
-test('describes a repeated part once and marks a missing token', async ({
+test('describes a repeated part once and tells an unset token from a missing one', async ({
   page,
 }) => {
   await open(page)
@@ -230,11 +232,12 @@ test('describes a repeated part once and marks a missing token', async ({
         const { count, states, tokens } = value as {
           count: number
           states: Record<string, string>
-          tokens: Record<string, string | undefined>
+          tokens: Record<string, string>
         }
         return {
           ...{ key, editable, count, state: states['data-state'] },
-          missing: Object.keys(tokens).filter((name) => !tokens[name]),
+          missing: tokens['--ghost-not-there'],
+          notSet: tokens['--ghost-hook'],
         }
       },
     ),
@@ -244,7 +247,8 @@ test('describes a repeated part once and marks a missing token', async ({
     editable: false,
     count: 3,
     state: 'row 1',
-    missing: ['--ghost-not-there'],
+    missing: 'missing',
+    notSet: 'not set',
   })
   expect(others).toEqual([])
 })
