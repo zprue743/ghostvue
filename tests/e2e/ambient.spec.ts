@@ -362,6 +362,101 @@ test.describe('ambient interactivity', { tag }, () => {
     }
   })
 
+  test('the X-Ray lens stays under a still pointer when the page scrolls', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      const host = page.getByTestId('x-ray')
+      await host.scrollIntoViewIfNeeded()
+      const box = await host.boundingBox()
+      if (!box) throw new Error('x-ray has no box')
+      const point = { x: box.x + 80, y: box.y + box.height / 2 }
+      await page.mouse.move(point.x, point.y)
+      await expect(host).toHaveAttribute('data-state', 'tracking')
+      await expect.poll(() => lensDistance(host, point)).toBeLessThanOrEqual(1)
+
+      // No pointer event of ours follows: only the page moves.
+      await page.evaluate(() => {
+        window.scrollBy(0, 40)
+      })
+      await expect
+        .poll(async () => (await host.boundingBox())?.y)
+        .toBeCloseTo(box.y - 40, 0)
+      await expect(host).toHaveAttribute('data-state', 'tracking')
+      await expect.poll(() => lensDistance(host, point)).toBeLessThanOrEqual(1)
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('a surface hidden under a still pointer settles and tracks again', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      const host = page.getByTestId('x-ray')
+      await host.scrollIntoViewIfNeeded()
+      await host.hover({ position: { x: 40, y: 30 } })
+      await expect(host).toHaveAttribute('data-state', 'tracking')
+
+      await host.evaluate((node) => {
+        node.style.display = 'none'
+      })
+      await expect(host).toHaveAttribute('data-state', 'idle')
+      expect(await offsetsOf(host)).toEqual({ nx: '0', ny: '0' })
+
+      await host.evaluate((node) => {
+        node.style.display = ''
+      })
+      const box = await host.boundingBox()
+      if (!box) throw new Error('x-ray has no box')
+      const point = { x: box.x + 90, y: box.y + 45 }
+      await page.mouse.move(point.x, point.y)
+      await expect(host).toHaveAttribute('data-state', 'tracking')
+      await expect.poll(() => lensDistance(host, point)).toBeLessThanOrEqual(1)
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test.describe('with a coarse pointer', () => {
+    test.use({ hasTouch: true, isMobile: true })
+
+    test('surfaces stay off, hide their artwork and keep their actions', async ({
+      page,
+    }) => {
+      const playground = await startStaticServer('apps/playground/dist')
+      try {
+        await page.goto(playground.url)
+        expect(
+          await page.evaluate(() => matchMedia('(pointer: coarse)').matches),
+        ).toBe(true)
+        for (const name of ['holographic', 'x-ray', 'deep-space']) {
+          const host = page.getByTestId(name)
+          await host.scrollIntoViewIfNeeded()
+          await host.getByRole('button').tap()
+          await expect(
+            page.getByTestId('ambient-stage').getByRole('status'),
+          ).toHaveText('Selected ' + name)
+          await expect(host).toHaveAttribute('data-state', 'off')
+          await expect(host.locator('[data-part="face"]')).toBeHidden()
+          await expect(host.locator('[data-part="edge"]')).toBeHidden()
+        }
+        await expect(
+          page.getByTestId('x-ray').locator('[data-part="lens"]'),
+        ).toBeHidden()
+        await expectNoAxeViolations(page, {
+          include: '[data-testid="ambient-stage"]',
+        })
+      } finally {
+        await playground.close()
+      }
+    })
+  })
+
   test('the closest theme controls foil color and moving artwork settles on leave', async ({
     page,
   }) => {

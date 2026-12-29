@@ -297,6 +297,118 @@ describe('useGhostInteractiveSurface', () => {
     expect(element.style.getPropertyValue('--ghost-pointer-x')).toBe('130px')
   })
 
+  it('reads layout on entry, not on each move, and renders nothing per sample', async () => {
+    stubPointerMedia({})
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      frames.push(callback),
+    )
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    const host = ref<HTMLElement | null>(null)
+    let renders = 0
+    let rootProps!: ReturnType<typeof useGhostInteractiveSurface>['rootProps']
+    const wrapper = mountSurface(
+      () => {
+        ;({ rootProps } = useGhostInteractiveSurface(host, {
+          effects: ['x-ray', 'spotlight', 'edge-light', 'magnetic', 'tilt'],
+        }))
+      },
+      () => {
+        renders += 1
+        return h('div', { ref: host, ...rootProps.value }, 'Card')
+      },
+    )
+    await nextTick()
+    const element = wrapper.get('div').element
+    const measure = vi.fn(() => new DOMRect(0, 0, 200, 100))
+    element.getBoundingClientRect = measure
+
+    element.dispatchEvent(new PointerEvent('pointerenter'))
+    await nextTick()
+    expect(measure).toHaveBeenCalledTimes(1)
+    const rendersWhileTracking = renders
+
+    for (let x = 1; x <= 30; x++) {
+      element.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: x, clientY: 50 }),
+      )
+      // Every other move shares the frame of the one before it.
+      if (x % 2 === 0) frames.at(-1)?.(0)
+    }
+    await nextTick()
+
+    expect(frames).toHaveLength(15)
+    expect(element.style.getPropertyValue('--ghost-pointer-x')).toBe('30px')
+    expect(measure).toHaveBeenCalledTimes(1)
+    expect(renders).toBe(rendersWhileTracking)
+  })
+
+  it.each(['the surface leaves view', 'the tab is hidden'])(
+    'drops the pending sample and stops watching when %s',
+    async (reason) => {
+      stubPointerMedia({})
+      let intersect: IntersectionObserverCallback | undefined
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          constructor(callback: IntersectionObserverCallback) {
+            intersect = callback
+          }
+          observe(): void {
+            return undefined
+          }
+          disconnect(): void {
+            return undefined
+          }
+        },
+      )
+      const frames: FrameRequestCallback[] = []
+      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+        frames.push(callback),
+      )
+      const cancel = vi.fn()
+      vi.stubGlobal('cancelAnimationFrame', cancel)
+      const onWindow = countListeners(window)
+      const onDocument = countListeners(document)
+      const host = ref<HTMLElement | null>(null)
+      let rootProps!: ReturnType<typeof useGhostInteractiveSurface>['rootProps']
+      const wrapper = mountSurface(
+        () => {
+          ;({ rootProps } = useGhostInteractiveSurface(host))
+        },
+        () => h('div', { ref: host, ...rootProps.value }, 'Card'),
+      )
+      await nextTick()
+      const element = wrapper.get('div').element
+      element.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100)
+      element.dispatchEvent(
+        new PointerEvent('pointerenter', { clientX: 40, clientY: 25 }),
+      )
+      element.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 90, clientY: 60 }),
+      )
+      expect(frames).toHaveLength(1)
+
+      if (reason === 'the tab is hidden') {
+        vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+        document.dispatchEvent(new Event('visibilitychange'))
+      } else {
+        intersect?.(
+          [{ isIntersecting: false } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        )
+      }
+
+      expect(rootProps.value['data-state']).toBe('idle')
+      expect(cancel).toHaveBeenCalledTimes(1)
+      expect(onWindow('scroll')).toBe(0)
+      expect(onWindow('resize')).toBe(0)
+      expect(onDocument('visibilitychange')).toBe(0)
+      expect(element.style.getPropertyValue('--ghost-pointer-x')).toBe('40px')
+      expect(element.style.getPropertyValue('--ghost-pointer-nx')).toBe('0')
+    },
+  )
+
   it('turns off when reduced motion starts during tracking', async () => {
     const { reduced } = stubPointerMedia({})
     const onWindow = countListeners(window)
