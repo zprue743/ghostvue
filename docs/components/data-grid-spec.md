@@ -2608,7 +2608,7 @@ Resolved 2026-12-25: accepted as written.
 > [PR #1360](https://github.com/zprue743/ghostvue/pull/1360), [column widths and pins](#grid-widths-and-pins) in
 > [PR #1363](https://github.com/zprue743/ghostvue/pull/1363), [cell ranges](#grid-ranges) in
 > [PR #1384](https://github.com/zprue743/ghostvue/pull/1384), and the [row window](#grid-row-window) in
-> [PR #XXXX](https://github.com/zprue743/ghostvue/pull/XXXX). It answers the
+> [PR #1394](https://github.com/zprue743/ghostvue/pull/1394). It answers the
 > [ideas left on hold](#grid-cell-entry-on-hold) by the last amendment.
 
 ### What was considered {#grid-spreadsheet-considered}
@@ -2652,7 +2652,7 @@ in [PR #1384](https://github.com/zprue743/ghostvue/pull/1384), under the go-ahea
 composable adds 3.56 kB to a grid that uses it, about 1.1 kB more than estimated. The reason is the code that it shares with long
 comboboxes, trees and Gantt charts. The estimate counted the window code of the data table, and the shared code also measures the rows and
 keeps the reader's place. The lead of the 0.10.0 work accepted this and the new limits in
-[PR #XXXX](https://github.com/zprue743/ghostvue/pull/XXXX), under the same go-ahead.
+[PR #1394](https://github.com/zprue743/ghostvue/pull/1394), under the same go-ahead.
 
 The [recipe](#grid-recipe-contract) grows from 654 to 892 bytes, with a limit of 900. That is more than the
 800 bytes that its contract expects. The bytes give pinned cells a solid background,
