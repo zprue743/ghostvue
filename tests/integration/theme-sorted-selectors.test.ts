@@ -90,12 +90,12 @@ describe('selectors that a browser can sort by class', () => {
 })
 
 /*
- * Vite's CSS minifier folds a list with `:has()` in it into one `:is()`. A
- * browser can't sort that by class, and a list that ends in `*` is then tried
- * on every element: large Gantt charts mounted 17% slower. Such selectors need
- * a rule each.
+ * For browsers without `:has()`, as in Vite's default target, the CSS minifier
+ * folds a list that uses it into one `:is()`. A browser can't sort that by
+ * class, and a list that ends in `:where(*)` is then tried on every element:
+ * large Gantt charts mounted 17% slower. Such selectors need a rule each.
  */
-it('has no selector for every element that a minifier folds into `:is()`', async () => {
+it('has no list ending in `:where(*)` that a minifier folds into `:is()`', async () => {
   const themesSrc = resolve(process.cwd(), 'packages/themes/src')
   // As copy-css.mjs publishes them.
   const published = readdirSync(themesSrc)
@@ -104,6 +104,9 @@ it('has no selector for every element that a minifier folds into `:is()`', async
       sortStylesheet(readFileSync(resolve(themesSrc, file), 'utf8')),
     )
     .join('\n')
+  // Shows that the minifier still folds, and that the check below sees it.
+  const joined =
+    ':where(.x) :where(*):not(:has(b)), :where(.y) :where(*):not(:has(b)) { opacity: 0 }'
   const result = await build({
     configFile: false,
     logLevel: 'error',
@@ -111,6 +114,7 @@ it('has no selector for every element that a minifier folds into `:is()`', async
     build: {
       write: false,
       cssMinify: 'lightningcss',
+      cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari16.4'],
       rolldownOptions: { input: 'virtual:recipes.css' },
     },
     plugins: [
@@ -118,7 +122,7 @@ it('has no selector for every element that a minifier folds into `:is()`', async
         name: 'published-recipes',
         resolveId: (id) =>
           id === 'virtual:recipes.css' ? '/recipes.css' : undefined,
-        load: (id) => (id === '/recipes.css' ? published : undefined),
+        load: (id) => (id === '/recipes.css' ? published + joined : undefined),
       },
     ],
   })
@@ -135,10 +139,6 @@ it('has no selector for every element that a minifier folds into `:is()`', async
   const selectors = [...minified.matchAll(/(?<=[{};])[^{};]+(?=\{)/gu)].map(
     ([selector]) => selector,
   )
-  // The minifier still folds, and the rules under test are there.
-  expect(selectors.some((selector) => /^:is\(.*:has\(/u.test(selector))).toBe(
-    true,
-  )
   expect(
     selectors.some((selector) =>
       selector.startsWith(':where(.ghost-button[data-state=loading])'),
@@ -148,7 +148,7 @@ it('has no selector for every element that a minifier folds into `:is()`', async
     selectors.filter((selector) =>
       /^:is\(.*:where\(\*\)(?::not\(.*\))?[,)]/u.test(selector),
     ),
-  ).toEqual([])
+  ).toEqual([expect.stringContaining('.x')])
 })
 
 /*
