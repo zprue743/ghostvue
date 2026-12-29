@@ -824,6 +824,8 @@
             1lh
           );
           overflow: clip;
+          /* Ends the wait below. */
+          transition: none;
 
           @media (pointer: coarse) {
             --_ghost-scheduler-button: calc(
@@ -850,7 +852,12 @@
          * then would move the button. So the text keeps its length while the
          * pointer is over a button, which it also is during a tap.
          */
-        & :where([data-part='time']:has(> button:hover) > span) {
+        &
+          :where(
+            [data-part='row']:not(:focus-visible, :has(:focus-visible))
+              [data-part='time']:has(> button:hover)
+              > span
+          ) {
           transition: max-block-size 0s 99s;
         }
 

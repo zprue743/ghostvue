@@ -478,6 +478,46 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     )
   }
 
+  test(
+    'a pointer that rests on a button does not hold back a long time for longer',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      await page.setViewportSize({ width: 1100, height: 1200 })
+      await page.goto(
+        new URL('/examples.html?id=scheduler/work-week', playgroundUrl).href,
+      )
+      const event = row(page.locator('[data-ghost-scheduler]'), 'workshop')
+      await expect(event).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      const time = event.locator('[data-part="time"] > span').first()
+      const height = () =>
+        time.evaluate((element) => element.getBoundingClientRect().height)
+      const all = await time.evaluate((element) => element.scrollHeight)
+      const button = event.getByRole('button', { name: 'Reschedule' })
+      const rest = await height()
+      expect(rest).toBeLessThan(all - 1)
+
+      // Focus from the keyboard shows all of it under a resting pointer.
+      await button.hover()
+      await page.keyboard.press('Tab')
+      await event.focus()
+      await expect.poll(height).toBeGreaterThan(all - 1)
+      await event.evaluate((element: HTMLElement) => {
+        element.blur()
+      })
+      await page.mouse.move(0, 0)
+      await expect.poll(height).toBe(rest)
+
+      // A press waits, and the length follows as soon as the pointer leaves.
+      await button.hover()
+      await page.mouse.down()
+      expect(await height()).toBe(rest)
+      await page.mouse.move(0, 0)
+      await expect.poll(height).toBeGreaterThan(all - 1)
+      await page.mouse.up()
+    },
+  )
+
   for (const { hasTouch, name } of [
     { hasTouch: false, name: 'mouse' },
     { hasTouch: true, name: 'touch' },
