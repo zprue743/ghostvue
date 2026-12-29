@@ -656,6 +656,14 @@ GhostGantt task "{id}" has a baseline that is not shown. Use a milestone, or a s
 
 Related: [./components/gantt.md](./components/gantt.md)
 
+## GHOST084
+
+**Warning:** GhostGantt column left out
+
+GhostGantt leaves out a column with the ID "{id}". Give each column an ID of its own, and use the text 'dependencies' only for the built-in column.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
 <!-- Reserved range GHOST087–GHOST096: GhostBoard -->
 
 ## GHOST087

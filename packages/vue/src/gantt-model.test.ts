@@ -20,12 +20,14 @@ import {
   countWorkingDays,
   createGanttDateFormatter,
   defaultGanttMessages,
+  drawnDates,
   findNonWorkingDays,
   gesturePreview,
   gestureTargets,
   hiddenInAncestor,
   layoutBar,
   layoutConnectors,
+  nearestEdge,
   moveOffsetBounds,
   nonWorkingRuns,
   progressFill,
@@ -199,6 +201,24 @@ describe('gestures', () => {
     // An unmeasurable timeline never moves anything.
     expect(snapDayOffset(100, 0, 'ltr')).toBe(0)
     expect(snapDayOffset(Number.NaN, 28, 'ltr')).toBe(0)
+  })
+
+  it('counts the days between the press and the pointer when the press has a place', () => {
+    // Pressed at 90% of June 14: 3 px later is June 15, and 25 px earlier June 14.
+    expect(snapDayOffset(3, 28, 'ltr', 13.9)).toBe(1)
+    expect(snapDayOffset(-25, 28, 'ltr', 13.9)).toBe(0)
+    expect(snapDayOffset(-26, 28, 'ltr', 13.9)).toBe(-1)
+    expect(snapDayOffset(-3, 28, 'rtl', 13.9)).toBe(1)
+    expect(snapDayOffset(26, 28, 'rtl', 13.9)).toBe(-1)
+    expect(Object.is(snapDayOffset(1, 28, 'rtl', 13.5), -0)).toBe(false)
+  })
+
+  it('draws first dates in either direction, inside the range', () => {
+    expect(drawnDates(june(14), 0, JUNE)).toEqual(span(14, 14))
+    expect(drawnDates(june(14), 2, JUNE)).toEqual(span(14, 16))
+    expect(drawnDates(june(14), -2, JUNE)).toEqual(span(12, 14))
+    expect(drawnDates(june(14), 40, JUNE)).toEqual(span(14, 30))
+    expect(drawnDates(june(14), -40, JUNE)).toEqual(span(1, 14))
   })
 
   it('counts chart scroll during auto-scroll as movement', () => {
@@ -661,6 +681,38 @@ describe('non-working days', () => {
     })
     expect(asked).toEqual([])
     expect(nonWorkingRuns(range, days)).toEqual([])
+  })
+})
+
+describe('nearestEdge', () => {
+  const at = (day: number, start: CalendarDate, finish: CalendarDate) =>
+    nearestEdge({ kind: 'span', start, finish }, day, JUNE)
+
+  it('is the nearer end of the dates, beside the bar too', () => {
+    const [start, finish] = [june(4), june(7)]
+    expect([0, 3, 4.9].map((day) => at(day, start, finish))).toEqual([
+      'start',
+      'start',
+      'start',
+    ])
+    expect([5.1, 7, 29].map((day) => at(day, start, finish))).toEqual([
+      'finish',
+      'finish',
+      'finish',
+    ])
+  })
+
+  it('counts from the dates that the range cuts off', () => {
+    // June 1 and 2 are the last two days of ten.
+    expect(at(0.1, new CalendarDate(2027, 5, 24), june(2))).toBe('finish')
+    expect(at(29.9, june(30), new CalendarDate(2027, 7, 9))).toBe('start')
+  })
+
+  it('is always the start of a milestone', () => {
+    const schedule = { kind: 'milestone', date: june(9) } as const
+    expect([0, 8.5, 30].map((day) => nearestEdge(schedule, day, JUNE))).toEqual(
+      ['start', 'start', 'start'],
+    )
   })
 })
 

@@ -11,7 +11,7 @@
   },
   "vueBarrel": [
     "export { default as GhostGantt } from './GhostGantt.vue'",
-    "export type {\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTimeScale,\n  GanttUnscheduled,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n} from './ghost-gantt'"
+    "export type {\n  GanttCellSlotProps,\n  GanttColumn,\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyDraft,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTimeScale,\n  GanttUnscheduled,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n} from './ghost-gantt'"
   ],
   "examples": [
     {
@@ -51,6 +51,12 @@
       "layer": "themed"
     },
     {
+      "id": "gantt/draw-links",
+      "title": "Draw links between tasks",
+      "description": "Drag from a handle beside a bar to another task to say that one waits for the other. The form below adds the same links from the keyboard, and each link has a Remove button. The app refuses a second link between two tasks and one that closes a circle.",
+      "layer": "themed"
+    },
+    {
       "id": "gantt/working-days",
       "title": "Working days, progress and baseline",
       "description": "Weekends and a holiday are hatched, and a worked Saturday is not. A line in each bar shows how much is done, and a thin line below it the approved dates. Each row's description says the same in words.",
@@ -72,6 +78,12 @@
       "id": "gantt/resources",
       "title": "Work by person",
       "description": "Each person is a parent row with their tasks below it. The app adds an Overloaded row for each period in which someone has more than a full day of work, and the rows follow when a task gets new dates or another person.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/columns",
+      "title": "Columns for owner and status",
+      "description": "Two columns that the app fills stand between the dates and the timeline, and the Status cell shows a badge. A checkbox brings the Dependencies column back into view. While it is hidden, screen readers still hear what each task waits for.",
       "layer": "themed"
     }
   ]

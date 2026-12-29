@@ -8,6 +8,7 @@ import {
   type GanttHierarchy,
   type GanttRowEntry,
   type GanttDependency,
+  type GanttDependencyEdge,
   type GanttEditRequest,
   type GanttRange,
   type GanttSchedule,
@@ -29,6 +30,8 @@ import {
   canDragAtScale,
   countWorkingDays,
   createGanttDateFormatter,
+  drawnDates,
+  edgeDay,
   findNonWorkingDays,
   gesturePreview,
   gestureTargets,
@@ -36,6 +39,7 @@ import {
   rangeDays,
   layoutBar,
   layoutConnectors,
+  nearestEdge,
   nonWorkingRuns,
   progressFill,
   readBaseline,
@@ -51,6 +55,7 @@ import {
 } from './gantt-model'
 import type {
   GanttDateFormatter,
+  GanttDependencyDraft,
   GanttDirection,
   GanttGestureKind,
   GanttMessages,
@@ -61,7 +66,6 @@ import type {
 import {
   startPointerDragSession,
   type PointerDragPoint,
-  type PointerDragResult,
   type PointerDragSession,
   type PointerDragZone,
 } from './pointer-drag-session'
@@ -106,6 +110,7 @@ export interface GanttControllerOptions {
   dir: () => GanttDirection | undefined
   messages: () => Partial<GanttMessages> | undefined
   onEditRequest: (request: GanttEditRequest) => void
+  startDependency: () => ((link: GanttDependencyDraft) => void) | undefined
   onUpdateExpanded: (expanded: GanttTaskId[]) => void
   onUpdateSelected: (selected: GanttTaskId[]) => void
   /** SSR-stable ID that marks this chart's editor content. */
@@ -128,12 +133,21 @@ export interface GanttEditorState {
 /** A pointer or touch gesture on one task (spec "State model"). */
 export interface GanttGestureState {
   readonly taskId: GanttTaskId
-  readonly kind: GanttGestureKind
+  /** `link` draws a dependency and changes no dates. */
+  readonly kind: GanttGestureKind | 'link'
   readonly pointerType: string
   /** Pending until the movement threshold or touch hold; then active. */
   readonly phase: 'pending' | 'active'
   /** Authoritative schedule at the press. A different schedule cancels. */
   readonly origin: GanttSchedule
+  /** The day of the press, while a task without dates gets its first ones. */
+  readonly drawnFrom?: CalendarDate
+}
+
+/** The row under the pointer that a drawn link would end at. */
+export interface GanttLinkTarget {
+  readonly taskId: GanttTaskId
+  readonly edge: GanttDependencyEdge
 }
 
 /** Preview dates of the active gesture's task. */
@@ -147,7 +161,7 @@ export interface GanttPreview {
  * customization"): scrolling stays available before activation, a long press
  * selects no text and opens no callout. Not theming hooks.
  */
-const GESTURE_STYLE: Readonly<Record<string, string>> = {
+export const GESTURE_STYLE: Readonly<Record<string, string>> = {
   'touch-action': 'pan-x pan-y',
   'user-select': 'none',
   '-webkit-user-select': 'none',
@@ -170,6 +184,9 @@ function toElement(value: unknown): HTMLElement | null {
   return root instanceof HTMLElement ? root : null
 }
 
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value))
+
 const activeDocument = () => (typeof document === 'undefined' ? null : document)
 
 function clipsContent(element: Element): boolean {
@@ -191,8 +208,8 @@ function scrollNearest(element: HTMLElement | null | undefined): void {
  * The visible timeline, in client coordinates: the treegrid's padding box
  * minus the sticky task-list cells that cover its inline-start side. Read
  * at activation and then moved with the treegrid (`screen-shift.ts`); the
- * sticky cells do not move while the chart scrolls horizontally. Only the left
- * and right edges are used (`axis: 'x'`).
+ * sticky cells do not move while the chart scrolls horizontally. A gesture on
+ * dates uses only the left and right edges (`axis: 'x'`).
  */
 function measureTimelineZone(
   container: HTMLElement,
@@ -201,8 +218,12 @@ function measureTimelineZone(
   const box = container.getBoundingClientRect()
   let left = box.left + container.clientLeft
   let right = left + container.clientWidth
-  const top = box.top + container.clientTop
+  let top = box.top + container.clientTop
+  const bottom = top + container.clientHeight
   const header = container.querySelector(':scope > [data-part="header"]')
+  if (header && getComputedStyle(header).position === 'sticky') {
+    top = header.getBoundingClientRect().bottom
+  }
   for (const cell of Array.from(header?.children ?? [])) {
     if (cell.getAttribute('data-part') === 'timeline') continue
     if (getComputedStyle(cell).position !== 'sticky') continue
@@ -210,7 +231,7 @@ function measureTimelineZone(
     if (direction === 'ltr') left = Math.max(left, rect.right)
     else right = Math.min(right, rect.left)
   }
-  return { left, right, top, bottom: top + container.clientHeight }
+  return { left, right, top, bottom }
 }
 
 export function useGanttController(options: GanttControllerOptions) {
@@ -474,11 +495,17 @@ export function useGanttController(options: GanttControllerOptions) {
       ? gestureTargets(getSchedule(task), options.range())
       : NO_TARGETS
 
+  /* A task without dates has no bar to press: its empty timeline cell is. */
+  const canDraw = (task: GanttTask) =>
+    canDrag(task) &&
+    hasTimeline.value &&
+    getSchedule(task).kind === 'unscheduled'
+
   function getGestureStyle(
     task: GanttTask,
   ): Record<string, string> | undefined {
     const targets = getGestureTargets(task)
-    return targets.move || targets.start || targets.finish
+    return targets.move || targets.start || targets.finish || canDraw(task)
       ? GESTURE_STYLE
       : undefined
   }
@@ -905,25 +932,34 @@ export function useGanttController(options: GanttControllerOptions) {
         ? targets.start
         : targets.finish
 
-  /* One day column of the row's rendered timeline, read at activation. */
-  function measureDayWidth(id: GanttTaskId): number {
-    const days = rangeDays(options.range())
-    const timeline = rowElements
+  /* The row's rendered timeline, read at activation. */
+  const measureRowTimeline = (id: GanttTaskId) =>
+    rowElements
       .get(id)
-      ?.querySelector<HTMLElement>(':scope > [data-part="timeline"]')
-    if (!timeline || days === 0) return 0
-    return timeline.getBoundingClientRect().width / days
+      ?.querySelector(':scope > [data-part="timeline"]')
+      ?.getBoundingClientRect()
+
+  /** Where `clientX` is in a row's timeline, in day columns from `range.start`. */
+  const dayColumnAt = (
+    clientX: number,
+    box: DOMRect,
+    direction: GanttDirection,
+  ) =>
+    ((direction === 'rtl' ? box.right - clientX : clientX - box.left) /
+      box.width) *
+    rangeDays(options.range())
+
+  function datesAt(state: GanttGestureState, days: number) {
+    if (state.kind === 'link') return undefined
+    return state.drawnFrom
+      ? drawnDates(state.drawnFrom, days, options.range())
+      : gesturePreview(state.origin, state.kind, days, options.range())
   }
 
   function setPreview(days: number): void {
     const state = gesture.value
     if (state?.phase !== 'active') return
-    const dates = gesturePreview(
-      state.origin,
-      state.kind,
-      days,
-      options.range(),
-    )
+    const dates = datesAt(state, days)
     if (!dates) return
     const current = preview.value
     if (
@@ -945,60 +981,42 @@ export function useGanttController(options: GanttControllerOptions) {
     session?.dispose()
     session = null
     stopShift()
-    gesture.value = null
-    preview.value = null
+    clearGesture()
     if (announcement !== undefined) announceOwn(announcement)
   }
 
-  function finishGesture(
-    result: PointerDragResult,
-    toDays: (point: PointerDragPoint) => number,
-  ): void {
-    const state = gesture.value
-    session = null
-    // Release uses the scroll positions at that moment, page included.
-    shift?.measure()
-    const days = result.type === 'release' ? toDays(result.point) : undefined
-    stopShift()
+  function clearGesture(): void {
     gesture.value = null
-    // The preview goes before the request (spec "Release").
     preview.value = null
-    if (!state) return
-    if (result.type === 'click') {
-      // Less movement than the threshold is a click: it focuses the row.
-      if (visibleIndex.value.has(state.taskId)) moveFocusTo(state.taskId)
-      return
-    }
-    if (days === undefined) return
-    const task = hierarchy.value.byId.get(state.taskId)
-    if (!task) return
-    // A schedule the app changed in its own `pointerup` handler is not yet
-    // seen by the update watcher (spec "Source data changes mid-gesture").
-    if (endChangedGesture(state, task)) return
-    if (!task.editable) return
-    const proposed = gesturePreview(
-      state.origin,
-      state.kind,
-      days,
-      options.range(),
-    )
-    if (proposed) emitRequest(task, proposed)
+    link.value = null
+    linkTarget.value = null
+  }
+
+  /** What a gesture does with the pointer; `startGesture` does the rest. */
+  interface GestureHandlers {
+    readonly axis: 'x' | 'both'
+    /** At activation, with the row's timeline on screen: what to add to the state. */
+    readonly activate: (box: DOMRect) => Partial<GanttGestureState>
+    /** At activation, then for each change of the pointer or of a scroll position. */
+    readonly follow: (point: PointerDragPoint) => void
+    /** Reads the release. What it returns runs once the preview is gone. */
+    readonly release: (
+      point: PointerDragPoint,
+    ) => (state: GanttGestureState) => void
   }
 
   /**
-   * Primary press on a gesture target: the body (`move`) or an edge. Starts
-   * a pending gesture; focus is unchanged until activation.
+   * Starts a pending gesture with a primary press on one of its targets. Focus
+   * is unchanged until activation.
    */
-  function onGesturePointerDown(
-    id: GanttTaskId,
-    kind: GanttGestureKind,
+  function startGesture(
     event: PointerEvent,
+    pressed: Pick<GanttGestureState, 'taskId' | 'kind' | 'origin'>,
+    direction: GanttDirection,
+    handlers: GestureHandlers,
   ): void {
-    if (event.button !== 0 || !event.isPrimary) return
-    if (gesture.value?.phase === 'active' || editor.value) return
-    if (!treegridElement) return
-    const task = hierarchy.value.byId.get(id)
-    if (!task || !gestureAllowed(getGestureTargets(task), kind)) return
+    const container = treegridElement
+    if (!container) return
     // A pending press whose release never arrived is replaced.
     cancelGesture()
     // An edge sits inside the body; its press is not also a move.
@@ -1007,25 +1025,12 @@ export function useGanttController(options: GanttControllerOptions) {
     // Touch keeps its default so a swipe still scrolls.
     if (event.pointerType !== 'touch') event.preventDefault()
     gesture.value = {
-      taskId: id,
-      kind,
+      ...pressed,
       pointerType: event.pointerType,
       phase: 'pending',
-      origin: getSchedule(task),
     }
-    const container = treegridElement
-    // Read once at the press, for both snapping and the sticky-cell side.
-    const direction = readDirection()
-    let dayWidth = 0
+    let added: Partial<GanttGestureState> = {}
     let zone: PointerDragZone | null = null
-    // The offset last previewed; the session reports per pixel.
-    let shownDays = 0
-    const toDays = (point: PointerDragPoint) =>
-      snapDayOffset(
-        point.clientX - event.clientX + point.scrollX - (shift?.x ?? 0),
-        dayWidth,
-        direction,
-      )
     // The last reported point, for a page scroll under a still pointer.
     let last: PointerDragPoint = {
       clientX: event.clientX,
@@ -1035,20 +1040,17 @@ export function useGanttController(options: GanttControllerOptions) {
     }
     const follow = (point: PointerDragPoint) => {
       last = point
-      // Moves within one day keep the preview, as whole-day reports did.
-      const days = toDays(point)
-      if (days === shownDays) return
-      shownDays = days
-      setPreview(days)
+      handlers.follow(point)
     }
     session = startPointerDragSession({
       event,
       container,
-      axis: 'x',
+      axis: handlers.axis,
       canActivate: () => {
-        dayWidth = measureDayWidth(id)
+        const box = measureRowTimeline(pressed.taskId)
         // Nothing to snap to (for example a hidden or unstyled timeline).
-        if (!(dayWidth > 0)) return false
+        if (!box || !(box.width > 0)) return false
+        added = handlers.activate(box)
         zone = measureTimelineZone(container, direction)
         shift = followScreenShift(container, () => {
           follow(last)
@@ -1062,17 +1064,254 @@ export function useGanttController(options: GanttControllerOptions) {
       onActivate: () => {
         const state = gesture.value
         if (!state) return
-        gesture.value = { ...state, phase: 'active' }
+        gesture.value = { ...state, ...added, phase: 'active' }
         // A pointer gesture on a row is a deliberate move into the chart.
-        moveFocusTo(id)
-        setPreview(0)
+        moveFocusTo(state.taskId)
+        follow(last)
       },
       onMove: follow,
       onFinish: (result) => {
-        finishGesture(result, toDays)
+        const state = gesture.value
+        session = null
+        // Release uses the scroll positions at that moment, page included.
+        shift?.measure()
+        const finish =
+          result.type === 'release' ? handlers.release(result.point) : undefined
+        stopShift()
+        // The preview goes before the request (spec "Release").
+        clearGesture()
+        if (!state) return
+        if (result.type === 'click') {
+          // Less movement than the threshold is a click: it focuses the row.
+          if (visibleIndex.value.has(state.taskId)) moveFocusTo(state.taskId)
+          return
+        }
+        finish?.(state)
       },
     })
   }
+
+  const canPress = (event: PointerEvent) =>
+    event.button === 0 &&
+    event.isPrimary &&
+    gesture.value?.phase !== 'active' &&
+    !editor.value
+
+  /**
+   * Primary press on a gesture target: the body (`move`), an edge, or the empty
+   * timeline cell of a task without dates (`move` too, which is also how its
+   * cancellation is announced).
+   */
+  function onGesturePointerDown(
+    id: GanttTaskId,
+    kind: GanttGestureKind,
+    event: PointerEvent,
+  ): void {
+    if (!canPress(event)) return
+    const task = hierarchy.value.byId.get(id)
+    if (!task) return
+    const drawing = canDraw(task)
+    if (!drawing && !gestureAllowed(getGestureTargets(task), kind)) return
+    // Read once at the press, for both snapping and the sticky-cell side.
+    const direction = readDirection()
+    let dayWidth = 0
+    // For drawing: where the press is, in day columns from `range.start`.
+    let pressed: number | undefined
+    // The offset last previewed; the session reports per pixel.
+    let shownDays: number | undefined
+    const toDays = (point: PointerDragPoint) =>
+      snapDayOffset(
+        point.clientX - event.clientX + point.scrollX - (shift?.x ?? 0),
+        dayWidth,
+        direction,
+        pressed,
+      )
+    startGesture(
+      event,
+      { taskId: id, kind, origin: getSchedule(task) },
+      direction,
+      {
+        axis: 'x',
+        activate: (box) => {
+          const range = options.range()
+          dayWidth = box.width / rangeDays(range)
+          if (!drawing) return {}
+          // The edges belong to the first and the last day. In RTL a press on the
+          // left edge is otherwise in the day after the range.
+          pressed = clamp(
+            dayColumnAt(event.clientX, box, direction),
+            0,
+            rangeDays(range) - 1e-6,
+          )
+          return {
+            drawnFrom: range.start.add({ days: Math.floor(pressed) }),
+          }
+        },
+        follow: (point) => {
+          // Moves within one day keep the preview, as whole-day reports did.
+          const days = toDays(point)
+          if (days === shownDays) return
+          shownDays = days
+          setPreview(days)
+        },
+        release: (point) => {
+          const days = toDays(point)
+          return (state) => {
+            const current = hierarchy.value.byId.get(id)
+            if (!current) return
+            // A schedule the app changed in its own `pointerup` handler is not yet
+            // seen by the update watcher (spec "Source data changes mid-gesture").
+            if (endChangedGesture(state, current)) return
+            if (!current.editable) return
+            const proposed = datesAt(state, days)
+            if (proposed) emitRequest(current, proposed)
+          }
+        },
+      },
+    )
+  }
+
+  // ---- Drawing links ------------------------------------------------------------------------
+
+  /** The handle a link is drawn from; set only while that gesture is active. */
+  const link = shallowRef<GanttLinkTarget | null>(null)
+  const linkTarget = shallowRef<GanttLinkTarget | null>(null)
+
+  const hasDates = (id: GanttTaskId | undefined) => {
+    const task = id === undefined ? undefined : hierarchy.value.byId.get(id)
+    return task !== undefined && getSchedule(task).kind !== 'unscheduled'
+  }
+
+  /** Where the line starts, in the units of the connectors. */
+  const linkStart = computed(() => {
+    const from = link.value
+    const row = from ? visibleIndex.value.get(from.taskId) : undefined
+    const task = from && hierarchy.value.byId.get(from.taskId)
+    const schedule = task && getSchedule(task)
+    return !from ||
+      row === undefined ||
+      schedule?.kind === undefined ||
+      schedule.kind === 'unscheduled'
+      ? undefined
+      : { day: edgeDay(schedule, from.edge, options.range()), row }
+  })
+
+  /*
+   * The line's end is written to the element and is not state: it changes with
+   * every movement of the pointer, and rendering all rows for each is slow.
+   */
+  let linkElement: HTMLElement | null = null
+  let linkEnd = { day: 0, row: 0 }
+  function placeLinkEnd(): void {
+    linkElement?.style.setProperty('--ghost-gantt-to-day', String(linkEnd.day))
+    linkElement?.style.setProperty('--ghost-gantt-to-row', String(linkEnd.row))
+  }
+  const linkRef: ElementRef = (value) => {
+    linkElement = toElement(value)
+    placeLinkEnd()
+  }
+
+  /* The task whose row is at a point on screen, under anything drawn over it. */
+  function rowAt(x: number, y: number): GanttTaskId | undefined {
+    // The header covers rows that are scrolled under it, so the first row wins.
+    const hit = treegridElement?.ownerDocument
+      .elementsFromPoint(x, y)
+      .find(
+        (element) =>
+          element.parentElement === treegridElement &&
+          element.getAttribute('role') === 'row',
+      )
+    for (const [id, element] of rowElements) if (element === hit) return id
+    return undefined
+  }
+
+  /** Primary press on a handle beside a bar or milestone. */
+  function onLinkPointerDown(
+    id: GanttTaskId,
+    edge: GanttDependencyEdge,
+    event: PointerEvent,
+  ): void {
+    const task = hierarchy.value.byId.get(id)
+    if (!canPress(event) || !task) return
+    const direction = readDirection()
+    const follow = ({ clientX, clientY }: PointerDragPoint) => {
+      const box = measureRowTimeline(id)
+      const row = rowElements.get(id)?.getBoundingClientRect()
+      const index = visibleIndex.value.get(id)
+      if (!box || !row || index === undefined) return
+      const range = options.range()
+      const day = dayColumnAt(clientX, box, direction)
+      // Kept on the chart, or the line would make it longer and scroll for ever.
+      linkEnd = {
+        day: clamp(day, 0, rangeDays(range)),
+        row:
+          clamp(
+            index + (clientY - row.top) / row.height,
+            0,
+            visibleRows.value.length,
+          ) - 0.5,
+      }
+      placeLinkEnd()
+      const over = rowAt(clientX, clientY)
+      const target =
+        over !== undefined && over !== id
+          ? hierarchy.value.byId.get(over)
+          : undefined
+      const schedule = target && getSchedule(target)
+      const next =
+        !target || !schedule || schedule.kind === 'unscheduled'
+          ? null
+          : {
+              taskId: target.id,
+              edge: nearestEdge(schedule, day, range),
+            }
+      const shown = linkTarget.value
+      if (shown?.taskId !== next?.taskId || shown?.edge !== next?.edge) {
+        linkTarget.value = next
+      }
+    }
+    startGesture(
+      event,
+      { taskId: id, kind: 'link', origin: getSchedule(task) },
+      direction,
+      {
+        axis: 'both',
+        activate: () => ({}),
+        follow: (point) => {
+          link.value ??= { taskId: id, edge }
+          follow(point)
+        },
+        release: (point) => {
+          follow(point)
+          const target = linkTarget.value
+          return () => {
+            if (!target || !hasDates(id)) return
+            options.startDependency()?.({
+              predecessorId: id,
+              successorId: target.taskId,
+              type: `${edge}-to-${target.edge}`,
+            })
+          }
+        },
+      },
+    )
+  }
+
+  /** The ends of a drawn bar or milestone that have a handle. */
+  function getLinkEdges(
+    task: GanttTask,
+    bar: GanttBarLayout,
+  ): readonly GanttDependencyEdge[] {
+    if (!options.startDependency() || !hasDates(task.id)) return []
+    if (bar.kind === 'milestone') return ['start', 'finish']
+    const edges: GanttDependencyEdge[] = []
+    if (!bar.clippedStart) edges.push('start')
+    if (!bar.clippedFinish) edges.push('finish')
+    return edges
+  }
+
+  const getLinkTarget = (id: GanttTaskId) =>
+    linkTarget.value?.taskId === id ? linkTarget.value.edge : undefined
 
   // ---- Time scale ---------------------------------------------------------------------------
 
@@ -1112,6 +1351,15 @@ export function useGanttController(options: GanttControllerOptions) {
   watch(
     () => ({ scale: options.timeScale(), range: { ...options.range() } }),
     (current, { scale, range }) => {
+      const state = gesture.value
+      // Drawing a link or first dates ends when the days it is drawn over change.
+      if (
+        (state?.kind === 'link' || state?.drawnFrom) &&
+        (current.range.start.compare(range.start) !== 0 ||
+          current.range.finish.compare(range.finish) !== 0)
+      ) {
+        cancelGesture()
+      }
       if (current.scale === scale) return
       // The drag measured the old day width when it began.
       cancelGesture()
@@ -1200,6 +1448,7 @@ export function useGanttController(options: GanttControllerOptions) {
     state: GanttGestureState,
     task: GanttTask,
   ): boolean {
+    if (state.kind === 'link') return false
     if (isSameGanttSchedule(getSchedule(task), state.origin)) return false
     cancelGesture(
       state.phase === 'active'
@@ -1223,6 +1472,16 @@ export function useGanttController(options: GanttControllerOptions) {
   ): void {
     const state = gesture.value
     if (!state) return
+    if (state.kind === 'link') {
+      // Either task without a row or dates ends it. Other changes do not.
+      const target = linkTarget.value
+      for (const id of target
+        ? [state.taskId, target.taskId]
+        : [state.taskId]) {
+        if (!visibleNow.has(id) || !hasDates(id)) cancelGesture()
+      }
+      return
+    }
     const active = state.phase === 'active'
     const task = current.byId.get(state.taskId)
     if (!task) {
@@ -1461,6 +1720,7 @@ export function useGanttController(options: GanttControllerOptions) {
     shadedDays,
     getBar,
     canDrag,
+    canDraw,
     getGestureTargets,
     getGestureStyle,
     isPreviewing,
@@ -1473,6 +1733,11 @@ export function useGanttController(options: GanttControllerOptions) {
     onToggleClick,
     onEditButtonClick,
     onGesturePointerDown,
+    getLinkEdges,
+    getLinkTarget,
+    linkStart,
+    linkRef,
+    onLinkPointerDown,
     onGestureTouchMove,
     onGestureContextMenu,
     setDraft,

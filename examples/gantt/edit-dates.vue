@@ -421,6 +421,11 @@ function onEditRequest(request: GanttEditRequest) {
   cursor: grab;
 }
 
+/* Docs has no dates yet: dragging in its empty row draws them. */
+.gantt-demo [data-kind='unscheduled'][data-editable] > [data-part='timeline'] {
+  cursor: crosshair;
+}
+
 .gantt-demo :is([data-part='start-edge'], [data-part='finish-edge']) {
   block-size: 1.5rem;
   cursor: ew-resize;

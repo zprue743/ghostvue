@@ -2172,7 +2172,12 @@ others for this component. None is recorded.
 > [PR #1323](https://github.com/zprue743/ghostvue/pull/1323), with decisions D14 to D19.
 > Each addition ships as its own change. **Implemented:** the
 > [functions](#gantt-additions-0-10-functions) with the examples for cascades, the critical path and resources
-> ([PR #1349](https://github.com/zprue743/ghostvue/pull/1349)). **Not implemented yet:** the others.
+> ([PR #1349](https://github.com/zprue743/ghostvue/pull/1349)), the [columns](#gantt-additions-0-10-columns)
+> ([PR #1358](https://github.com/zprue743/ghostvue/pull/1358)),
+> [drawing dates](#gantt-additions-0-10-unscheduled) for a task without any
+> ([PR #1358](https://github.com/zprue743/ghostvue/pull/1358)), and
+> [drawing links](#gantt-additions-0-10-links)
+> ([PR #1358](https://github.com/zprue743/ghostvue/pull/1358)). **Not implemented yet:** the others.
 > Until then, the text above describes the component. Where this section differs from the
 > [non-goals](#non-goals), [D8 or D9](#gantt-decisions) or the
 > [0.9.0 answers](#gantt-additions-answers), this section applies.
@@ -2274,6 +2279,10 @@ In `@ghostvue/core/gantt`, without Vue: the three
   [scheduler](/specs/scheduler#scheduler-additions-create), an application that supplies
   `startDependency` **must** also have a form that adds a link: two selects for the tasks and one for the
   type. The guide's example has it, and removing a link too.
+- **Details added with the build.** The other end of the line stays on the chart when the pointer leaves it. A new
+  `range` object with the same dates does not end the gesture, and neither do changes to other
+  tasks. The recipe moves the text of a milestone past its finish handle. When the pressed task is removed, the focus moves
+  on and that is announced, as for [every removed row](#gantt-focus-recovery).
 
 ### Drawing dates for an unscheduled task {#gantt-additions-0-10-unscheduled}
 
@@ -2290,6 +2299,10 @@ In `@ghostvue/core/gantt`, without Vue: the three
 - **Cancellation** leaves the task without dates. A change to its dates or its removal follows the
   [rules for a move](#gantt-gestures).
 - **Keyboard:** **Edit dates**, as today.
+- **Details added with the build.** A touch hold that is released where it began gives that one day.
+  A cancellation is announced as that of a move ("Move canceled."), so there is no new message. The empty cell gets
+  the inline `touch-action` and `user-select` that an editable bar has. Other dates in `range`
+  end the gesture without a request or an announcement, as for a link, because the days under the pointer change.
 
 ### Columns {#gantt-additions-0-10-columns}
 
@@ -2304,7 +2317,10 @@ In `@ghostvue/core/gantt`, without Vue: the three
 - `data-column-id` is on header and cells. The recipe gives each `8rem`, from
   `--ghost-gantt-column-width`, cuts long text off, and hides them visually in the narrow layout.
   The connectors, the today line and the [print geometry](#gantt-print-block) use the sum of the widths.
-- A duplicate ID or `dependencies` as an ID is left out with a warning.
+- A duplicate ID or `dependencies` as an ID is left out with a warning (GHOST084).
+- **Styling, added with the build.** Header and cells are part `cell`. The treegrid has
+  `--ghost-gantt-columns`, the number of application columns, and `--ghost-gantt-dependencies`, `0`
+  while Dependencies is out of view. Both are absent when they do not apply. Out of view, Dependencies comes last.
 - Editing in a cell, sorting and resizing are left out. Editing belongs in the application's form or in
   [`GhostDataGrid`](/specs/data-grid).
 

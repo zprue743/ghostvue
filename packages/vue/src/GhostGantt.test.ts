@@ -19,7 +19,10 @@ import {
   type GhostConfigOptions,
 } from './ghost-config-provider'
 import type {
+  GanttCellSlotProps,
+  GanttColumn,
   GanttDependency,
+  GanttDependencyDraft,
   GanttEditRequest,
   GanttExposed,
   GanttMessages,
@@ -118,6 +121,7 @@ interface Harness {
   focusAtEmit: (Element | null)[]
   chart: Ref<GanttExposed | null>
   timeScale: Ref<GanttTimeScale | undefined>
+  range: ShallowRef<GanttRange>
 }
 
 let mounted: VueWrapper | undefined
@@ -141,6 +145,7 @@ function mountGantt(
     timeScale?: GanttTimeScale
     attrs?: Record<string, unknown>
     empty?: boolean
+    slots?: Record<string, unknown>
     provided?: GhostConfigOptions
   } = {},
 ): Harness {
@@ -152,6 +157,7 @@ function mountGantt(
   const selected = ref<readonly string[] | undefined>(options.selected)
   const chart = ref<GanttExposed | null>(null)
   const timeScale = ref(options.timeScale)
+  const range = shallowRef<GanttRange>(RANGE)
   const requests: GanttEditRequest[] = []
   const focusAtEmit: (Element | null)[] = []
   const Host = defineComponent({
@@ -166,7 +172,7 @@ function mountGantt(
               ref: chart,
               tasks: tasks.value,
               dependencies: DEPENDENCIES,
-              range: RANGE,
+              range: range.value,
               taskErrors: taskErrors.value,
               expanded: expanded.value,
               'onUpdate:expanded': (next: string[]) => {
@@ -187,7 +193,7 @@ function mountGantt(
               'aria-label': 'Release plan',
               ...options.attrs,
             },
-            options.empty ? { empty: () => 'No tasks yet' } : undefined,
+            options.empty ? { empty: () => 'No tasks yet' } : options.slots,
           ),
         ])
     },
@@ -204,6 +210,7 @@ function mountGantt(
     focusAtEmit,
     chart,
     timeScale,
+    range,
   }
 }
 
@@ -1950,6 +1957,539 @@ describe('GhostGantt gestures', () => {
     ])
   })
 
+  describe('drawing the dates of a task without any', () => {
+    /* `startDrag` presses 100 px into the timeline: in June 4. */
+    const drawn = (start: number, finish: number) => ({
+      taskId: 'docs',
+      intent: 'schedule',
+      proposed: { kind: 'span', start: june(start), finish: june(finish) },
+    })
+    const timeline = (title = 'Docs') => timelineElement(title, 'timeline')
+    const docsBar = () =>
+      row('Docs').querySelector<HTMLElement>('[data-part="bar"]')
+
+    it('previews the span and emits the request of Edit dates on release', async () => {
+      const harness = mountForGestures()
+      const pointerId = await startDrag(timeline(), 2)
+      expect(document.activeElement).toBe(row('Docs'))
+      expect(docsBar()?.dataset['state']).toBe('previewing')
+      expect(docsBar()?.style.getPropertyValue('--ghost-gantt-offset')).toBe(
+        '3',
+      )
+      expect(docsBar()?.style.getPropertyValue('--ghost-gantt-days')).toBe('3')
+      expect(datesText('Docs')).toBe('June 4 to June 6, 3 days')
+      await release(pointerId, 2)
+      // Without an answer from the app the task still has no dates.
+      expect(docsBar()).toBeNull()
+      expect(datesText('Docs')).toBe('Not scheduled')
+      expect(harness.requests).toEqual([drawn(4, 6)])
+      expect(harness.focusAtEmit).toEqual([row('Docs')])
+
+      await openEditor('Docs')
+      await typeDate('Start', '2027-06-04')
+      await typeDate('Finish', '2027-06-06')
+      button('Save').click()
+      await flushPromises()
+      expect(harness.requests[1]).toEqual(harness.requests[0])
+    })
+
+    it.each([
+      ['backward', -2, 'ltr', drawn(2, 4)],
+      ['past the start of the range', -9, 'ltr', drawn(1, 4)],
+      ['past the end of the range', 60, 'ltr', drawn(4, 30)],
+      // 100 px from the left is 740 px from the right: June 27.
+      ['in RTL', 2, 'rtl', drawn(25, 27)],
+    ] as const)(
+      'draws %s with the start before the finish',
+      async (_name, days, dir, request) => {
+        const harness = mountForGestures({ dir })
+        const pointerId = await startDrag(timeline(), days)
+        await release(pointerId, days)
+        expect(harness.requests).toEqual([request])
+      },
+    )
+
+    // The left edge belongs to the last day, not to the day after the range.
+    it.each([
+      ['stays in its day', 5, drawn(30, 30)],
+      ['goes back by two days', 2 * DAY, drawn(28, 30)],
+    ])(
+      'draws from the last day in RTL when a press on the left edge %s',
+      async (_name, moved, request) => {
+        const harness = mountForGestures({ dir: 'rtl' })
+        pointer('pointerdown', timeline(), { pointerId: 98, clientX: 0 })
+        pointer('pointermove', window, { pointerId: 98, clientX: moved })
+        await frame()
+        expect(docsBar()).not.toBeNull()
+        pointer('pointerup', window, { pointerId: 98, clientX: moved })
+        await flushPromises()
+        expect(harness.requests).toEqual([request])
+      },
+    )
+
+    it('ends without a request when other days come into view', async () => {
+      const harness = mountForGestures()
+      const pointerId = await startDrag(timeline(), 2)
+      harness.range.value = { start: june(10), finish: june(30) }
+      await nextTick()
+      expect(docsBar()).toBeNull()
+      expect(datesText('Docs')).toBe('Not scheduled')
+      await release(pointerId, 2)
+      expect(harness.requests).toEqual([])
+    })
+
+    it('goes on when the application passes the same dates in a new range', async () => {
+      const harness = mountForGestures()
+      const pointerId = await startDrag(timeline(), 2)
+      harness.range.value = { start: june(1), finish: june(30) }
+      await nextTick()
+      await release(pointerId, 2)
+      expect(harness.requests).toEqual([drawn(4, 6)])
+    })
+
+    it('draws one day when the pointer stays in the day of the press', async () => {
+      const harness = mountForGestures()
+      const pointerId = await startDrag(timeline(), 0.3)
+      expect(datesText('Docs')).toBe('June 4, 1 day')
+      await release(pointerId, 0.3)
+      expect(harness.requests).toEqual([drawn(4, 4)])
+    })
+
+    it('does nothing on a click', async () => {
+      const harness = mountForGestures()
+      pointer('pointerdown', timeline(), { pointerId: 90, clientX: 100 })
+      pointer('pointermove', window, { pointerId: 90, clientX: 103 })
+      pointer('pointerup', window, { pointerId: 90, clientX: 103 })
+      await flushPromises()
+      expect(harness.requests).toEqual([])
+      expect(docsBar()).toBeNull()
+    })
+
+    it.each([
+      ['a read-only task', { ...DOCS, editable: false }, 'day'],
+      ['a scale with narrow days', DOCS, 'month'],
+      ['a task with dates', { ...DOCS, schedule: span(20, 21) }, 'day'],
+    ] as const)(
+      'has nothing to draw on for %s',
+      async (_name, docs, timeScale) => {
+        const harness = mountForGestures({
+          tasks: [...TASKS.slice(0, -1), docs],
+          timeScale,
+        })
+        expect(timeline().hasAttribute('style')).toBe(false)
+        const pointerId = await startDrag(timeline(), 2)
+        await release(pointerId, 2)
+        expect(harness.requests).toEqual([])
+      },
+    )
+
+    it('is drawn in the week scale, and only an empty row blocks scrolling', async () => {
+      const harness = mountForGestures({ timeScale: 'week' })
+      expect(timeline().style.userSelect).toBe('none')
+      expect(timeline('Design').hasAttribute('style')).toBe(false)
+      const pointerId = await startDrag(timeline(), 1)
+      await release(pointerId, 1)
+      expect(harness.requests).toEqual([drawn(4, 5)])
+    })
+
+    it('leaves the task without dates on Escape', async () => {
+      const harness = mountForGestures()
+      const pointerId = await startDrag(timeline(), 2)
+      await press(row('Docs'), 'Escape')
+      expect(docsBar()).toBeNull()
+      expect(datesText('Docs')).toBe('Not scheduled')
+      await release(pointerId, 2)
+      expect(harness.requests).toEqual([])
+      expect(status()).toBe('')
+    })
+
+    it('cancels like a move when the task gets dates or is removed', async () => {
+      const harness = mountForGestures()
+      let pointerId = await startDrag(timeline(), 2)
+      harness.tasks.value = [
+        ...TASKS.slice(0, -1),
+        { ...DOCS, schedule: span(20, 21) },
+      ]
+      await flushPromises()
+      expect(status()).toBe(
+        'Docs changed to June 20 to June 21. Move canceled.',
+      )
+      expect(docsBar()?.hasAttribute('data-state')).toBe(false)
+      await release(pointerId, 2)
+
+      harness.tasks.value = TASKS
+      await flushPromises()
+      pointerId = await startDrag(timeline(), 2)
+      harness.tasks.value = TASKS.slice(0, -1)
+      await flushPromises()
+      expect(status()).toBe('Docs is no longer shown.')
+      await release(pointerId, 2)
+      expect(harness.requests).toEqual([])
+    })
+
+    it('draws after a touch hold, and not on a swipe', async () => {
+      const harness = mountForGestures()
+      vi.useFakeTimers()
+      try {
+        const touch = { pointerId: 95, pointerType: 'touch' }
+        pointer('pointerdown', timeline(), { ...touch, clientX: 100 })
+        pointer('pointermove', window, { ...touch, clientX: 100, clientY: 20 })
+        vi.advanceTimersByTime(600)
+        expect(docsBar()).toBeNull()
+
+        touch.pointerId = 96
+        const down = pointer('pointerdown', timeline(), {
+          ...touch,
+          clientX: 100,
+        })
+        expect(down.defaultPrevented).toBe(false)
+        vi.advanceTimersByTime(500)
+        await nextTick()
+        expect(datesText('Docs')).toBe('June 4, 1 day')
+        pointer('pointerup', window, { ...touch, clientX: 100 + DAY })
+      } finally {
+        vi.useRealTimers()
+      }
+      await flushPromises()
+      expect(harness.requests).toEqual([drawn(4, 5)])
+    })
+  })
+
+  describe('drawing links', () => {
+    const ROW = 40
+    /* Rows are ROW pixels high from the top of the page, in display order. */
+    function mountWithLinks(options: Parameters<typeof mountGantt>[0] = {}) {
+      const links: GanttDependencyDraft[] = []
+      const harness = mountForGestures({
+        ...options,
+        attrs: {
+          startDependency: (link: GanttDependencyDraft) => links.push(link),
+          ...options.attrs,
+        },
+      })
+      // On top of the layout of the timeline, which has no rows.
+      const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      const measure = spy.getMockImplementation()
+      spy.mockImplementation(function (this: HTMLElement) {
+        const index = rows().indexOf(this)
+        const box = measure?.call(this) ?? new DOMRect()
+        return index === -1
+          ? box
+          : new DOMRect(box.left, index * ROW, box.width, ROW)
+      })
+      Object.assign(document, {
+        elementsFromPoint: (_x: number, y: number) => {
+          const hit = rows()[Math.floor(y / ROW)]
+          return hit ? [hit.firstElementChild, hit] : []
+        },
+      })
+      return { ...harness, links }
+    }
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'elementsFromPoint')
+    })
+
+    const handles = (title: string) =>
+      [
+        ...row(title).querySelectorAll<HTMLElement>(
+          '[data-part="link-start"], [data-part="link-finish"]',
+        ),
+      ].map((element) => element.dataset['part'])
+    /* A place in June: the middle of the day, and of a task's row. */
+    const at = (title: string, day: number) => ({
+      clientX: (day - 0.5) * DAY,
+      clientY: (rows().indexOf(row(title)) + 0.5) * ROW,
+    })
+    const targets = () =>
+      rows().flatMap((element) =>
+        element.dataset['linkTarget'] === undefined
+          ? []
+          : [
+              [
+                element.querySelector('[role="rowheader"]')?.textContent.trim(),
+                element.dataset['linkTarget'],
+              ],
+            ],
+      )
+    const line = () =>
+      document.querySelector<HTMLElement>('[data-part="link-preview"]')
+
+    async function drag(
+      title: string,
+      edge: 'start' | 'finish',
+      to: PointerEventInit,
+    ): Promise<number> {
+      nextPointerId += 1
+      const pointerId = nextPointerId
+      const from = at(title, 15)
+      pointer('pointerdown', timelineElement(title, `link-${edge}`), {
+        pointerId,
+        ...from,
+      })
+      pointer('pointermove', window, { pointerId, ...to })
+      await frame()
+      await flushPromises()
+      return pointerId
+    }
+    async function drop(pointerId: number, to: PointerEventInit) {
+      pointer('pointerup', window, { pointerId, ...to })
+      await flushPromises()
+    }
+
+    it('has handles only with the prop, on each end that is in view', () => {
+      mountForGestures()
+      expect(document.querySelector('[data-part^="link-"]')).toBeNull()
+      mounted?.unmount()
+      const clipped: GanttTask = {
+        id: 'clipped',
+        title: 'Clipped',
+        schedule: {
+          kind: 'span',
+          start: june(1).add({ days: -4 }),
+          finish: june(2),
+        },
+      }
+      const outsideRange: GanttTask = {
+        id: 'later',
+        title: 'Later',
+        schedule: { kind: 'milestone', date: june(30).add({ days: 1 }) },
+      }
+      mountWithLinks({ tasks: [...TASKS, clipped, outsideRange] })
+      // Also from a read-only task: a link moves no dates.
+      expect(handles('Release')).toEqual(['link-start', 'link-finish'])
+      expect(handles('Design')).toEqual(['link-start', 'link-finish'])
+      expect(handles('Launch')).toEqual(['link-start', 'link-finish'])
+      expect(handles('Clipped')).toEqual(['link-finish'])
+      expect(handles('Later')).toEqual([])
+      expect(handles('Docs')).toEqual([])
+    })
+
+    it('goes on when the application passes the same dates in a new range', async () => {
+      const range = shallowRef({ start: june(1), finish: june(30) })
+      const links: GanttDependencyDraft[] = []
+      mountWithLinks()
+      mounted?.unmount()
+      mounted = mount(
+        () =>
+          h(GhostGantt, {
+            tasks: TASKS,
+            range: range.value,
+            startDependency: (link: GanttDependencyDraft) => links.push(link),
+            'aria-label': 'Release plan',
+          }),
+        { attachTo: document.body },
+      )
+      await drag('Design', 'finish', at('Build', 4))
+      range.value = { ...range.value }
+      await flushPromises()
+      expect(line()).not.toBeNull()
+      range.value = { start: june(1), finish: june(29) }
+      await flushPromises()
+      expect(line()).toBeNull()
+      expect(links).toEqual([])
+    })
+
+    it.each(['week', 'month', 'quarter'] as const)(
+      'has handles in the %s scale',
+      (timeScale) => {
+        mountWithLinks({ timeScale })
+        expect(handles('Build')).toEqual(['link-start', 'link-finish'])
+      },
+    )
+
+    // Build is June 4 to 6: June 4 is nearer to its start, and June 6 to its finish.
+    it.each([
+      ['finish', 4, 'finish-to-start'],
+      ['finish', 6, 'finish-to-finish'],
+      ['start', 4, 'start-to-start'],
+      ['start', 6, 'start-to-finish'],
+    ] as const)(
+      'draws from the %s to June %i as %s',
+      async (edge, day, type) => {
+        const { links, requests } = mountWithLinks()
+        const to = at('Build', day)
+        const pointerId = await drag('Design', edge, to)
+        expect(document.activeElement).toBe(row('Design'))
+        expect(targets()).toEqual([['Build', type.split('-to-')[1]]])
+        await drop(pointerId, to)
+        expect(links).toEqual([
+          { predecessorId: 'design', successorId: 'build', type },
+        ])
+        expect(requests).toEqual([])
+        expect(targets()).toEqual([])
+        expect(line()).toBeNull()
+        expect(status()).toBe('')
+        expect(document.activeElement).toBe(row('Design'))
+      },
+    )
+
+    it('mirrors the ends in RTL', async () => {
+      const { links } = mountWithLinks({ dir: 'rtl' })
+      const place = at('Build', 4)
+      const to = { ...place, clientX: 30 * DAY - place.clientX }
+      await drop(await drag('Design', 'finish', to), to)
+      expect(links[0]?.type).toBe('finish-to-start')
+    })
+
+    it('joins a milestone at its start, wherever the pointer is', async () => {
+      const { links } = mountWithLinks()
+      for (const day of [3, 20]) {
+        const to = at('Launch', day)
+        await drop(await drag('Build', 'finish', to), to)
+      }
+      expect(links.map(({ type }) => type)).toEqual([
+        'finish-to-start',
+        'finish-to-start',
+      ])
+    })
+
+    it('draws a line from the handle to the pointer and keeps it on the chart', async () => {
+      mountWithLinks()
+      const read = (name: string) =>
+        Number(line()?.style.getPropertyValue(`--ghost-gantt-${name}`))
+      const pointerId = await drag('Design', 'finish', at('Launch', 12))
+      expect([read('from-day'), read('from-row')]).toEqual([3, 1])
+      expect([read('to-day'), read('to-row')]).toEqual([11.5, 4])
+      pointer('pointermove', window, {
+        pointerId,
+        clientX: 9000,
+        clientY: 9000,
+      })
+      await frame()
+      await flushPromises()
+      // The end of June, and the end of the last row.
+      expect([read('to-day'), read('to-row')]).toEqual([30, 5.5])
+    })
+
+    it.each([
+      ['its own row', 'Design'],
+      ['a task without dates', 'Docs'],
+    ])('does nothing on %s', async (_name, title) => {
+      const { links } = mountWithLinks()
+      const to = at(title, 20)
+      const pointerId = await drag('Design', 'finish', to)
+      expect(line()).not.toBeNull()
+      expect(targets()).toEqual([])
+      await drop(pointerId, to)
+      expect(links).toEqual([])
+      expect(status()).toBe('')
+    })
+
+    it('does nothing beside the rows, or on a click', async () => {
+      const { links } = mountWithLinks()
+      const to = { clientX: 300, clientY: 5000 }
+      await drop(await drag('Design', 'finish', to), to)
+      pointer('pointerdown', timelineElement('Build', 'link-start'), {
+        pointerId: 97,
+        ...at('Build', 3),
+      })
+      await drop(97, at('Build', 3))
+      expect(links).toEqual([])
+      expect(document.activeElement).toBe(row('Build'))
+    })
+
+    it('leaves nothing behind on Escape', async () => {
+      const { links } = mountWithLinks()
+      const to = at('Build', 4)
+      const pointerId = await drag('Design', 'finish', to)
+      await press(row('Design'), 'Escape')
+      expect(line()).toBeNull()
+      expect(targets()).toEqual([])
+      await drop(pointerId, to)
+      expect(links).toEqual([])
+    })
+
+    const without = (id: string) => TASKS.filter((task) => task.id !== id)
+    const undated = (id: string) =>
+      TASKS.map((task) =>
+        task.id === id
+          ? { ...task, schedule: { kind: 'unscheduled' as const } }
+          : task,
+      )
+    it.each([
+      ['the pressed task is removed', without('design')],
+      ['the target is removed', without('build')],
+      ['the pressed task loses its dates', undated('design')],
+      ['the target loses its dates', undated('build')],
+    ])('ends when %s', async (_name, tasks) => {
+      const harness = mountWithLinks()
+      const pointerId = await drag('Design', 'finish', at('Build', 4))
+      outside().focus()
+      harness.tasks.value = tasks
+      await flushPromises()
+      expect(line()).toBeNull()
+      expect(targets()).toEqual([])
+      expect(status()).toBe('')
+      await drop(pointerId, at('Launch', 9))
+      expect(harness.links).toEqual([])
+    })
+
+    it('ends when a row is hidden, or the scale or range changes', async () => {
+      const harness = mountWithLinks({
+        expanded: ['release'],
+        timeScale: 'day',
+      })
+      const to = at('Build', 4)
+      await drag('Design', 'finish', to)
+      harness.expanded.value = []
+      await flushPromises()
+      expect(line()).toBeNull()
+
+      harness.expanded.value = ['release']
+      await flushPromises()
+      await drag('Design', 'finish', to)
+      expect(line()).not.toBeNull()
+      harness.timeScale.value = 'week'
+      await flushPromises()
+      expect(line()).toBeNull()
+      expect(harness.links).toEqual([])
+      expect(status()).toBe('')
+    })
+
+    it('goes on when other things change', async () => {
+      const harness = mountWithLinks()
+      const pointerId = await drag('Design', 'finish', at('Build', 4))
+      harness.tasks.value = TASKS.filter((task) => task.id !== 'review').map(
+        (task) =>
+          task.id === 'design'
+            ? {
+                ...task,
+                title: 'Design work',
+                schedule: span(1, 5),
+                editable: false,
+              }
+            : { ...task },
+      )
+      await flushPromises()
+      expect(line()?.style.getPropertyValue('--ghost-gantt-from-day')).toBe('5')
+      // The end that the pointer moved stays with the line.
+      expect(line()?.style.getPropertyValue('--ghost-gantt-to-day')).toBe('3.5')
+      await drop(pointerId, at('Launch', 9))
+      expect(harness.links).toEqual([
+        {
+          predecessorId: 'design',
+          successorId: 'launch',
+          type: 'finish-to-start',
+        },
+      ])
+    })
+
+    it('opens no editor and starts no other gesture meanwhile', async () => {
+      const harness = mountWithLinks()
+      const to = at('Build', 4)
+      const pointerId = await drag('Design', 'finish', to)
+      await press(row('Design'), 'Enter')
+      expect(dialog()).toBeNull()
+      pointer('pointerdown', timelineElement('Build'), {
+        pointerId: 98,
+        clientX: 100,
+      })
+      await drop(pointerId, to)
+      expect(harness.links).toHaveLength(1)
+      expect(harness.requests).toEqual([])
+    })
+  })
+
   it('removes its listeners when the chart unmounts mid-gesture', async () => {
     const harness = mountForGestures()
     const removed = vi.spyOn(window, 'removeEventListener')
@@ -2560,5 +3100,173 @@ describe('GhostGantt taskAttrs', () => {
     const taskAttrs = vi.fn(() => ({ 'data-status': 'draft' }))
     mountGantt({ tasks: [], empty: true, attrs: { taskAttrs } })
     expect(taskAttrs).not.toHaveBeenCalled()
+  })
+})
+
+describe('GhostGantt columns', () => {
+  const OWNERS: Readonly<Record<string, string>> = {
+    design: 'Design team',
+    build: 'Web team',
+  }
+  const OWNER: GanttColumn = {
+    id: 'owner',
+    header: 'Owner',
+    text: (task) => OWNERS[task.id] ?? '',
+  }
+  const KIND: GanttColumn = {
+    id: 'kind',
+    header: 'Kind',
+    text: (task) => task.schedule.kind,
+  }
+
+  const headers = () =>
+    [...document.querySelectorAll('[role="columnheader"]')].map((element) =>
+      element.textContent.trim(),
+    )
+  const cells = (title: string) =>
+    [
+      ...row(title).querySelectorAll<HTMLElement>(
+        '[data-part="dates"] ~ [role="gridcell"]',
+      ),
+    ].map(
+      (element) => element.dataset['columnId'] ?? element.dataset['part'] ?? '',
+    )
+  const cell = (title: string, id: string) =>
+    row(title).querySelector<HTMLElement>(`[data-column-id="${id}"]`)
+  const described = (title: string) =>
+    (row(title).getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent.trim())
+      .join(' ')
+  const chartVariable = (name: string) =>
+    treegrid()?.style.getPropertyValue(name)
+  const markup = () => {
+    const html = document.body.innerHTML.replace(/ghost-[\w-]*?\d+/g, 'id')
+    mounted?.unmount()
+    return html
+  }
+
+  it('changes nothing without the prop', () => {
+    mountGantt()
+    expect(headers()).toEqual(['Task', 'Dates', 'Dependencies'])
+    expect(chartVariable('--ghost-gantt-columns')).toBe('')
+    expect(chartVariable('--ghost-gantt-dependencies')).toBe('')
+    const plain = markup()
+    expect(plain).not.toMatch(/data-column-id|data-part="cell"/)
+    mountGantt({ attrs: { columns: ['dependencies'] } })
+    expect(markup()).toBe(plain)
+  })
+
+  it('shows the columns after Task and Dates in their order', () => {
+    mountGantt({ attrs: { columns: [OWNER, 'dependencies', KIND] } })
+    expect(headers()).toEqual([
+      'Task',
+      'Dates',
+      'Owner',
+      'Dependencies',
+      'Kind',
+    ])
+    expect(cells('Build')).toEqual(['owner', 'dependencies', 'kind'])
+    expect(cell('Build', 'owner')?.textContent).toBe('Web team')
+    expect(cell('Launch', 'kind')?.textContent).toBe('milestone')
+    expect(chartVariable('--ghost-gantt-columns')).toBe('2')
+    expect(chartVariable('--ghost-gantt-dependencies')).toBe('')
+  })
+
+  it('renders an empty text as an empty cell', () => {
+    mountGantt({ attrs: { columns: [OWNER] } })
+    expect(cell('Docs', 'owner')?.textContent).toBe('')
+    expect(cells('Docs')).toEqual(['owner', 'dependencies'])
+  })
+
+  it('keeps application columns out of the row name and description', () => {
+    mountGantt({ attrs: { columns: [OWNER] } })
+    const build = row('Build')
+    const names = (build.getAttribute('aria-labelledby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent.trim())
+      .join(' ')
+    expect(names).toContain('Build')
+    expect(`${names} ${described('Build')}`).not.toContain('Web team')
+  })
+
+  it.each([
+    ['no column', []],
+    ['only application columns', [OWNER]],
+  ] as const)(
+    'still describes rows by their dependencies with %s',
+    (_name, columns) => {
+      mountGantt({ attrs: { columns } })
+      const hidden = [
+        ...document.querySelectorAll<HTMLElement>('[data-part="dependencies"]'),
+      ]
+      // The header and every row: last, out of sight, and not `display: none`.
+      expect(hidden).toHaveLength(1 + TASKS.length)
+      for (const element of hidden) {
+        expect(element.style.position).toBe('absolute')
+        expect(element.style.inlineSize || element.style.width).toBe('1px')
+        expect(element.closest('[hidden], [aria-hidden="true"]')).toBeNull()
+      }
+      expect(cells('Build').at(-1)).toBe('dependencies')
+      expect(described('Build')).toContain('After Design finishes')
+      expect(chartVariable('--ghost-gantt-dependencies')).toBe('0')
+      expect(chartVariable('--ghost-gantt-columns')).toBe(
+        columns.length ? String(columns.length) : '',
+      )
+    },
+  )
+
+  it('gives the cell slot the task, its state and the column', () => {
+    const seen: GanttCellSlotProps[] = []
+    mountGantt({
+      selected: ['build'],
+      attrs: { columns: [OWNER, KIND] },
+      slots: {
+        cell: (props: GanttCellSlotProps) => {
+          seen.push(props)
+          return h('b', `${props.column.id}: ${props.column.text(props.task)}`)
+        },
+      },
+    })
+    expect(cell('Build', 'owner')?.innerHTML).toBe('<b>owner: Web team</b>')
+    const build = seen.filter(({ task }) => task.id === 'build')
+    expect(build.map(({ column }) => column.id)).toEqual(['owner', 'kind'])
+    expect(build[0]?.task).toBe(BUILD)
+    expect(build[0]).toMatchObject({ level: 2, selected: true })
+  })
+
+  it('leaves out a repeated ID and `dependencies` as an ID, with one warning each', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { tasks } = mountGantt({
+      attrs: {
+        columns: [
+          OWNER,
+          { ...KIND, id: 'owner' },
+          { ...KIND, id: 'dependencies' },
+          'dependencies',
+        ],
+      },
+    })
+    expect(headers()).toEqual(['Task', 'Dates', 'Owner', 'Dependencies'])
+    expect(cells('Build')).toEqual(['owner', 'dependencies'])
+    tasks.value = [...TASKS]
+    await nextTick()
+    expect(
+      warn.mock.calls.map(
+        ([message]) => /GHOST084.*ID "([^"]+)"/.exec(String(message))?.[1],
+      ),
+    ).toEqual(['owner', 'dependencies'])
+  })
+
+  it('does not let taskAttrs set the ID of a column', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mountGantt({
+      attrs: {
+        columns: [OWNER],
+        taskAttrs: () => ({ 'data-column-id': 'mine' }),
+      },
+    })
+    expect(row('Build').dataset['columnId']).toBeUndefined()
+    expect(String(warn.mock.calls[0]?.[0])).toContain('GHOST077')
   })
 })

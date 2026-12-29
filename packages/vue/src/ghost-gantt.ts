@@ -1,5 +1,6 @@
 import type {
   GanttDependency,
+  GanttDependencyType,
   GanttEditRequest,
   GanttRange,
   GanttSchedule,
@@ -173,6 +174,30 @@ export interface GanttTaskSlotProps {
   readonly error: string | undefined
 }
 
+/** A link that was drawn. The application gives it an ID. */
+export interface GanttDependencyDraft {
+  /** The task whose handle was pressed. */
+  readonly predecessorId: GanttTaskId
+  readonly successorId: GanttTaskId
+  readonly type: GanttDependencyType
+}
+
+/** A column that the application fills, such as Owner. */
+export interface GanttColumn {
+  /** Unique, and not `dependencies`. */
+  readonly id: string
+  /** Column header. Plain text. */
+  readonly header: string
+  /** The cell's text. An empty string is an empty cell. */
+  readonly text: (task: GanttTask) => string
+}
+
+/** Props of the `cell` slot. */
+export interface GanttCellSlotProps extends GanttTaskSlotProps {
+  /** The entry of `columns` that this cell belongs to. */
+  readonly column: GanttColumn
+}
+
 /** Methods available from a template ref to {@link GhostGantt}. */
 export interface GanttExposed {
   /** Focuses a visible row and makes it the Tab target. `false` if hidden or absent. */
@@ -205,6 +230,14 @@ export interface GhostGanttProps {
    */
   dependencies?: readonly GanttDependency[]
   /**
+   * Turns on handles beside each bar and milestone, from which people draw a
+   * link to another task. Called once for each link drawn; the chart keeps
+   * none, so add it to `dependencies`. The pressed task is always the
+   * predecessor. Also offer a form that adds a link, for people who cannot drag.
+   * @default undefined
+   */
+  startDependency?: ((link: GanttDependencyDraft) => void) | undefined
+  /**
    * Whether a date is not worked. The chart shades these days in the `day` and
    * `week` scales and counts the others in each span's details; dragging and
    * **Edit dates** still accept every date. Pure and synchronous, with the same
@@ -212,6 +245,13 @@ export interface GhostGanttProps {
    * each render is asked again each time.
    */
   isNonWorkingDay?: ((date: CalendarDate) => boolean) | undefined
+  /**
+   * The columns after Task and Dates, in order. `[]` shows none. Without
+   * `'dependencies'` that column is hidden from view, and still describes each
+   * row for screen readers.
+   * @default ['dependencies']
+   */
+  columns?: readonly ('dependencies' | GanttColumn)[]
   /** Inclusive visible dates. Required so server and client markup agree. */
   range: GanttRange
   /**
@@ -299,6 +339,11 @@ export interface GhostGanttSlots {
   task?: (props: GanttTaskSlotProps) => unknown
   /** Visual label inside a bar. `aria-hidden`; must not contain focusable content. */
   bar?: (props: GanttTaskSlotProps) => unknown
+  /**
+   * Content of a cell of an application column. Must not contain focusable
+   * content. Default: `column.text(task)`.
+   */
+  cell?: (props: GanttCellSlotProps) => unknown
   /** Content of the empty chart. */
   empty?: () => unknown
 }

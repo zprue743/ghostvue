@@ -376,16 +376,37 @@ export function gestureTargets(
  * since activation; it is negated in RTL before rounding, so a half day
  * rounds the same way in both directions. Returns `0` (never `-0`) for an
  * unmeasurable day width.
+ *
+ * With `pressed`, the place of the press in day columns from `range.start`, the
+ * offset is to the day under the pointer, however far into its own day the
+ * press was.
  */
 export function snapDayOffset(
   deltaPixels: number,
   dayWidth: number,
   dir: 'ltr' | 'rtl',
+  pressed?: number,
 ): number {
   if (!(dayWidth > 0) || !Number.isFinite(deltaPixels)) return 0
   const logical = dir === 'rtl' ? -deltaPixels : deltaPixels
+  if (pressed !== undefined) {
+    return Math.floor(pressed + logical / dayWidth) - Math.floor(pressed)
+  }
   const days = Math.round(logical / dayWidth)
   return days === 0 ? 0 : days
+}
+
+/**
+ * First dates drawn for a task that has none: from the day of the press to the
+ * day `offset` days from it, in either direction, inside `range`.
+ */
+export function drawnDates(
+  from: CalendarDate,
+  offset: number,
+  range: GanttRange,
+): GanttSpan {
+  const to = clampDate(from.add({ days: offset }), range.start, range.finish)
+  return { kind: 'span', start: earlier(from, to), finish: later(from, to) }
 }
 
 /**
@@ -548,7 +569,7 @@ export interface GanttConnectorLayout {
 }
 
 /** Where an edge is drawn. A milestone has one date, so one place, for both. */
-function edgeDay(
+export function edgeDay(
   schedule: GanttScheduledDates,
   edge: GanttDependencyEdge,
   range: GanttRange,
@@ -559,6 +580,20 @@ function edgeDay(
   return edge === 'start'
     ? schedule.start.compare(range.start)
     : schedule.finish.compare(range.start) + 1
+}
+
+/**
+ * The edge that a link dropped at `day` joins: the nearer one of the unclipped
+ * dates, and always the start of a milestone.
+ */
+export function nearestEdge(
+  schedule: GanttScheduledDates,
+  day: number,
+  range: GanttRange,
+): GanttDependencyEdge {
+  const distance = (edge: GanttDependencyEdge) =>
+    Math.abs(day - edgeDay(schedule, edge, range))
+  return distance('start') <= distance('finish') ? 'start' : 'finish'
 }
 
 /**

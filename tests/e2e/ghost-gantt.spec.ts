@@ -478,6 +478,85 @@ test.describe('GhostGantt @component:GhostGantt', () => {
   })
 
   for (const direction of ['ltr', 'rtl'] as const) {
+    test(`drawing dates in an empty row proposes what Edit dates proposes (${direction})`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { section, chart, requests } = await openReference(
+        page,
+        playgroundUrl,
+      )
+      if (direction === 'rtl') {
+        await section.getByRole('button', { name: 'Direction: ltr' }).click()
+      }
+      const docs = ganttRow(chart, 'Docs')
+      await docs.scrollIntoViewIfNeeded()
+      const cases = [
+        { from: 14, to: 16, start: 14, finish: 16, name: '3 days' },
+        // The other way, and past both ends of the range.
+        { from: 16, to: 14, start: 14, finish: 16, name: '3 days' },
+        { from: 3, to: -1, start: 1, finish: 3, name: '3 days' },
+        { from: 28, to: 33, start: 28, finish: 30, name: '3 days' },
+        { from: 7, to: 7.3, start: 7, finish: 7, name: '1 day' },
+      ]
+      for (const { from, to, start, finish, name } of cases) {
+        const timeline = await docs
+          .locator('[data-part="timeline"]')
+          .boundingBox()
+        if (!timeline) throw new Error('Timeline is not rendered')
+        // The middle of a day of June.
+        const x = (day: number) =>
+          direction === 'ltr'
+            ? timeline.x + (day - 0.5) * REFERENCE_DAY
+            : timeline.x + timeline.width - (day - 0.5) * REFERENCE_DAY
+        const y = timeline.y + timeline.height / 2
+        await page.mouse.move(x(from), y)
+        await page.mouse.down()
+        await page.mouse.move(x(to), y, { steps: 8 })
+        await expect(
+          docs.locator('[data-part="bar"][data-state="previewing"]'),
+        ).toBeVisible()
+        await expect(docs).toHaveAccessibleName(
+          new RegExp(`^Docs June ${String(start)}.*${name}$`),
+        )
+        await expect(docs).toBeFocused()
+        await page.mouse.up()
+        await expect(docs.locator('[data-part="bar"]')).toHaveCount(0)
+        const drawn = `docs: schedule, 2027-06-${String(start).padStart(2, '0')} to 2027-06-${String(finish).padStart(2, '0')}`
+        await expect(requests.last()).toHaveText(drawn)
+
+        await page.keyboard.press('Enter')
+        const editor = page.getByRole('dialog', { name: 'Edit dates: Docs' })
+        for (const [field, day] of [
+          ['Start', start],
+          ['Finish', finish],
+        ] as const) {
+          await editor
+            .getByRole('textbox', { name: field })
+            .fill(`2027-06-${String(day).padStart(2, '0')}`)
+        }
+        await editor.getByRole('button', { name: 'Save' }).press('Enter')
+        await expect(editor).toBeHidden()
+        await expect(requests.last()).toHaveText(drawn)
+      }
+      await expect(requests).toHaveCount(2 * cases.length)
+
+      // A click proposes nothing, and Escape cancels.
+      await docs.locator('[data-part="timeline"]').click()
+      const start = await centerOf(docs.locator('[data-part="timeline"]'))
+      await page.mouse.move(start.x, start.y)
+      await page.mouse.down()
+      await page.mouse.move(start.x + 40, start.y, { steps: 4 })
+      await expect(docs.locator('[data-part="bar"]')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(docs.locator('[data-part="bar"]')).toHaveCount(0)
+      await page.mouse.up()
+      await expect(docs).toHaveAccessibleName('Docs Not scheduled')
+      await expect(requests).toHaveCount(2 * cases.length)
+    })
+  }
+
+  for (const direction of ['ltr', 'rtl'] as const) {
     test(`a sideways page scroll during a drag keeps the bar and the edge under the pointer (${direction})${direction === 'ltr' ? ' @cross-browser' : ''}`, async ({
       page,
       playgroundUrl,
@@ -843,6 +922,53 @@ test.describe('GhostGantt @component:GhostGantt', () => {
       await expect(bar).not.toHaveAttribute('data-state', 'previewing')
       await touch.end()
       await expect(requests).toHaveCount(3)
+    })
+
+    test('a tap or swipe in an empty row proposes nothing, and a hold draws dates', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { chart, requests } = await openReference(page, playgroundUrl)
+      const touch = touchscreen(await page.context().newCDPSession(page))
+      const docs = ganttRow(chart, 'Docs')
+      const timeline = docs.locator('[data-part="timeline"]')
+      const press = await centerOf(timeline)
+
+      await touch.start(press.x, press.y)
+      await touch.end()
+      // Sideways and up: the chart or the page scrolls.
+      for (const [x, y] of [
+        [-15, 0],
+        [0, -15],
+      ] as const) {
+        const from = await centerOf(timeline)
+        await touch.start(from.x, from.y)
+        for (let step = 1; step <= 6; step += 1) {
+          await touch.move(from.x + step * x, from.y + step * y)
+        }
+        await touch.end()
+      }
+      await page.waitForTimeout(650)
+      await expect(docs.locator('[data-part="bar"]')).toHaveCount(0)
+      await expect(requests).toHaveCount(0)
+
+      const box = await timeline.boundingBox()
+      if (!box) throw new Error('Timeline is not rendered')
+      const hold = await centerOf(timeline)
+      const day = Math.floor((hold.x - box.x) / REFERENCE_DAY) + 1
+      await touch.start(hold.x, hold.y)
+      await page.waitForTimeout(650)
+      await expect(docs.locator('[data-part="bar"]')).toHaveAttribute(
+        'data-state',
+        'previewing',
+      )
+      for (let step = 1; step <= 4; step += 1) {
+        await touch.move(hold.x + (step * 2 * REFERENCE_DAY) / 4, hold.y)
+      }
+      await touch.end()
+      await expect(requests).toHaveText([
+        `docs: schedule, 2027-06-${String(day).padStart(2, '0')} to 2027-06-${String(day + 2).padStart(2, '0')}`,
+      ])
     })
   })
 })

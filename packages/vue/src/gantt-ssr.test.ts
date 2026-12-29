@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { setHostTimeZone } from '../test-fixtures/host-time-zone'
 import GhostGantt from './GhostGantt.vue'
-import type { GanttTask, GanttTaskError } from './ghost-gantt'
+import type { GanttTask, GanttTaskError, GhostGanttProps } from './ghost-gantt'
 
 const june = (day: number) => new CalendarDate(2027, 6, day)
 
@@ -33,7 +33,11 @@ const tasks: GanttTask[] = [
   },
 ]
 
-function render(data: GanttTask[], taskErrors: GanttTaskError[] = []) {
+function render(
+  data: GanttTask[],
+  taskErrors: GanttTaskError[] = [],
+  columns?: GhostGanttProps['columns'],
+) {
   return renderToString(
     createSSRApp(
       defineComponent({
@@ -46,6 +50,7 @@ function render(data: GanttTask[], taskErrors: GanttTaskError[] = []) {
               range: { start: june(1), finish: june(30) },
               today: june(4),
               taskErrors,
+              ...(columns && { columns }),
               dependencies: [
                 {
                   id: 'design-launch',
@@ -118,5 +123,34 @@ describe('GhostGantt SSR', () => {
       /role="treegrid"[^>]*tabindex="0"|tabindex="0"[^>]*role="treegrid"/,
     )
     expect(html).toContain('No tasks.')
+  })
+
+  it('renders the application columns, and hidden dependencies that still describe a row', async () => {
+    const html = await render(
+      tasks,
+      [],
+      [
+        {
+          id: 'level',
+          header: 'Level',
+          text: (task) => task.parentId ?? 'Top',
+        },
+      ],
+    )
+    expect(html).toMatch(/--ghost-gantt-columns: ?1/)
+    expect(html).toMatch(/--ghost-gantt-dependencies: ?0/)
+    // The header, then the cell of the first row.
+    const [header, cell] = html
+      .split('data-column-id="level"')
+      .slice(1)
+      .map((rest) => rest.split('</div>')[0])
+    expect(header).toContain('Level')
+    expect(cell).toContain('Top')
+    const describedBy = [...html.matchAll(/aria-describedby="([^" ]+)"/g)].at(
+      -1,
+    )?.[1]
+    expect(html).toMatch(
+      new RegExp(`id="${describedBy ?? 'missing'}"[^>]*position: ?absolute`),
+    )
   })
 })
