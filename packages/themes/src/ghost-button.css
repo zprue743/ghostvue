@@ -468,19 +468,22 @@
    * because a themed child sits in a wrapper without a box. The selector is not
    * all inside `:where()` on purpose: a child's own recipe can load later. The
    * ancestor comes first, so `:has()` is not tested on the rest of the page.
+   * One selector for each class: the browser then skips elements without such
+   * an ancestor at once, which it can't do for a list of classes.
    */
   :where(
-    .ghost-theme
-      :is(
-        .ghost-button,
-        .ghost-link[data-appearance='button']
-      )[data-state='loading']
-      *,
+    .ghost-theme .ghost-button[data-state='loading'] *,
+    .ghost-themed-scope .ghost-button[data-state='loading'] *
+  ):not(
+    [data-part='glow'],
+    [data-part='loading-indicator'],
+    [data-part='loading-indicator'] *,
+    :has([data-part='loading-indicator'])
+  ),
+  :where(
+    .ghost-theme .ghost-link[data-appearance='button'][data-state='loading'] *,
     .ghost-themed-scope
-      :is(
-        .ghost-button,
-        .ghost-link[data-appearance='button']
-      )[data-state='loading']
+      .ghost-link[data-appearance='button'][data-state='loading']
       *
   ):not(
     [data-part='glow'],
@@ -655,6 +658,25 @@
       scale: 1;
     }
 
+    /* Pressed is only a tint otherwise, and forced colors drop tints. */
+    :where(
+      .ghost-theme
+        .ghost-button[aria-pressed='true']:not(:disabled):not(
+          [aria-disabled='true']
+        ),
+      .ghost-themed-scope
+        .ghost-button[aria-pressed='true']:not(:disabled):not(
+          [aria-disabled='true']
+        )
+    ) {
+      --_ghost-button-color: HighlightText;
+
+      background-color: Highlight;
+      border-color: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+
     :where(
       .ghost-theme
         :is(.ghost-button, .ghost-link[data-appearance='button']):is(
@@ -686,6 +708,8 @@
         )[data-state='loading']
     ) {
       color: transparent;
+      /* Otherwise the label is painted under the spinner. */
+      forced-color-adjust: none;
     }
 
     :where(

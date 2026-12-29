@@ -307,8 +307,12 @@ const today = new CalendarDate(2026, 11, 17)
     border-color: CanvasText;
   }
 
+  /* The same `:not()` as above, so this wins over its color. */
+  .date-picker-demo__popup [data-part='cell'][data-outside-month],
   .date-picker-demo__popup
-    [data-part='cell']:is(:disabled, [aria-disabled='true']) {
+    [data-part='cell']:is(:disabled, [aria-disabled='true']):not(
+      [data-outside-month]
+    ) {
     color: GrayText;
   }
 

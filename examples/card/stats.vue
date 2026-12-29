@@ -105,6 +105,7 @@ const stats: Stat[] = [
 
 .stats__item {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   min-inline-size: 0;
 }
@@ -137,6 +138,7 @@ const stats: Stat[] = [
 }
 
 .stats__note {
+  white-space: normal;
   margin-block-start: var(--ghost-space-stack-sm);
 }
 
