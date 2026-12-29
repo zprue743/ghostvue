@@ -303,7 +303,9 @@ No category implies another. Automated keyboard and axe success never set
 an empty `evidence` array. A manifest without `verification` means every
 category is `not-reviewed`. Readers resolve that default with
 `resolveVerification` in `scripts/lib/accessibility-verification.js` rather
-than inventing their own.
+than inventing their own. In this repository every `@ghostvue/vue` manifest
+that declares keys has the record, also when its answer is `not-reviewed`;
+`tests/integration/accessibility-verification.test.ts` names one that lacks it.
 
 ```json
 "verification": {

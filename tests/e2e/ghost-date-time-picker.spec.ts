@@ -147,6 +147,37 @@ test('a form reports each half and submits one moment @cross-browser', async ({
   await expect(status).toHaveText('Saved as 2027-06-08T14:15:00.000Z.')
 })
 
+test('Escape restores the text of one input, and Enter submits once nothing is left to commit', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'date-time-picker/meeting',
+  )
+  const { date, time } = parts(preview)
+  const status = preview.getByRole('status').filter({ hasText: 'Saved' })
+  await date.fill('2027-06-08')
+  await time.fill('9 am')
+  await page.keyboard.press('Enter')
+  await expect(time).toHaveValue('9:00 AM')
+  await expect(status).toHaveCount(0)
+  const committed = await date.inputValue()
+
+  // Each input takes back its own text only.
+  await date.fill('2027-06-09')
+  await page.keyboard.press('Escape')
+  await expect(date).toHaveValue(committed)
+  await time.fill('10')
+  await page.keyboard.press('Escape')
+  await expect(time).toHaveValue('9:00 AM')
+  await expect(date).toHaveValue(committed)
+
+  await page.keyboard.press('Enter')
+  await expect(status).toHaveText('Saved as 2027-06-08T14:00:00.000Z.')
+})
+
 test('the fields wrap at 320 pixels', async ({ page, playgroundUrl }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   const preview = await waitForExamplePreview(

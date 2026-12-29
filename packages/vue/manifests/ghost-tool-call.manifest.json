@@ -319,7 +319,68 @@
       "aria-expanded",
       "aria-controls",
       "aria-label"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-tool-call.spec.ts",
+              "title": "GhostToolCall › asks without taking focus, decides once per request, and keeps focus on the call",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-tool-call.spec.ts",
+              "title": "GhostToolCall › Tab goes from the details button to the footer, and Enter and Space reject",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-tool-call.spec.ts",
+              "title": "GhostToolCall › asks without taking focus, decides once per request, and keeps focus on the call",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-tool-call.spec.ts",
+              "title": "GhostToolCall › Tab goes from the details button to the footer, and Enter and Space reject",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-tool-call.spec.ts",
+              "title": "GhostToolCall › a double click, a held key or a press from the last request never decides the next one",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-tool-call.spec.ts",
+              "title": "GhostToolCall › asks without taking focus, decides once per request, and keeps focus on the call",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-tool-call.spec.ts",
+              "title": "GhostToolCall › Tab goes from the details button to the footer, and Enter and Space reject",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-tool-call.spec.ts",
+              "title": "GhostToolCall › a double click, a held key or a press from the last request never decides the next one",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "tool-call/headless"

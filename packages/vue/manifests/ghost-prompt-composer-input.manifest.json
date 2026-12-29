@@ -144,7 +144,36 @@
       "Enter": "Sends the draft, or does nothing while it cannot be sent. With submitOnEnter off, a new line.",
       "Shift+Enter": "A new line, also while busy."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-prompt-composer.spec.ts",
+              "title": "GhostPromptComposer › sends once with a held Enter, keeps the next draft, and hands focus back from Stop",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Enter": [
+            {
+              "spec": "tests/e2e/ghost-prompt-composer.spec.ts",
+              "title": "GhostPromptComposer › sends once with a held Enter, keeps the next draft, and hands focus back from Stop",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

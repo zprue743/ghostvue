@@ -119,6 +119,31 @@ test.describe('GhostPromptComposer', () => {
     },
   )
 
+  test('Enter on Send sends, and Space on Stop stops once', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(page, playgroundUrl, TEXT)
+    const field = input(preview)
+    await field.focus()
+    await page.keyboard.type('Any wind today?')
+    await page.keyboard.press('Tab')
+    await expect(sendButton(preview)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(asked(preview)).toHaveCount(2)
+    await expect(asked(preview).last()).toContainText('Any wind today?')
+
+    await stopButton(preview).focus()
+    await page.keyboard.press('Space')
+    await expect(stopButton(preview)).toHaveCount(0)
+    await expect(preview.getByRole('status').first()).toHaveText(
+      'Reply stopped',
+    )
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue('')
+    await expect(asked(preview)).toHaveCount(2)
+  })
+
   test(
     'keeps presses on Send and Stop apart',
     { tag: '@cross-browser' },

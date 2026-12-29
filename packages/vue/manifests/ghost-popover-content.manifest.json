@@ -187,7 +187,46 @@
     },
     "requiredAriaAttributes": [
       "aria-labelledby"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-popover-keyboard.spec.ts",
+              "title": "GhostPopover keyboard › toggles from Enter and Space, closes from Escape and Close, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-popover-keyboard.spec.ts",
+              "title": "GhostPopover keyboard › Escape closes nested popovers one layer at a time from the keyboard @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-popover-tab-order.spec.ts",
+              "title": "GhostPopover Tab order › Tab and Shift+Tab cross both edges of portaled content and keep it open @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/popover-overflow.spec.ts",
+              "title": "long popovers › Tab and Shift+Tab stop at the content, portaled @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

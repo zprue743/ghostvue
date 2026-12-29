@@ -125,6 +125,38 @@ test('every documented key moves or edits the active cell @cross-browser', async
   await expect(input).toHaveValue('123456')
 })
 
+test('letters fill the cells where they are allowed, and Enter submits the form', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const states = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'pin-input/states',
+  )
+  const letters = states.getByRole('textbox', { name: 'Letters and digits' })
+  await letters.focus()
+  await page.keyboard.press('End')
+  await page.keyboard.type('k-7')
+  await expect(letters).toHaveValue('gH42k7')
+  const digits = states.getByRole('textbox', { name: 'Small' })
+  await digits.focus()
+  await page.keyboard.press('End')
+  await page.keyboard.type('k7')
+  await expect(digits).toHaveValue('1237')
+
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'pin-input/sign-in-code',
+  )
+  await preview.getByRole('textbox', { name: /^Sign-in code/ }).focus()
+  await page.keyboard.type('12')
+  await expect(preview.getByText('Enter all 6 digits.')).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(preview.getByText('Enter all 6 digits.')).toBeVisible()
+})
+
 test('a press picks a filled cell or the first empty one @cross-browser', async ({
   page,
   playgroundUrl,

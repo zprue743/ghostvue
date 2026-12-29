@@ -109,7 +109,64 @@
       "aria-controls",
       "aria-autocomplete",
       "aria-activedescendant"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-command-palette.spec.ts",
+              "title": "GhostCommandPalette › command-palette/basic: keyboard-only activation, grouped labels, Tab trap, empty state, focus restore, and axe",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-command-palette.spec.ts",
+              "title": "GhostCommandPalette › command-palette/basic: keyboard-only activation, grouped labels, Tab trap, empty state, focus restore, and axe",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-command-palette.spec.ts",
+              "title": "GhostCommandPalette › command-palette/basic: keyboard-only activation, grouped labels, Tab trap, empty state, focus restore, and axe",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-command-palette.spec.ts",
+              "title": "GhostCommandPalette › command-palette/basic: keyboard-only activation, grouped labels, Tab trap, empty state, focus restore, and axe",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-command-palette.spec.ts",
+              "title": "GhostCommandPalette › command-palette/basic: keyboard-only activation, grouped labels, Tab trap, empty state, focus restore, and axe",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-command-palette.spec.ts",
+              "title": "GhostCommandPalette › command-palette/basic: keyboard-only activation, grouped labels, Tab trap, empty state, focus restore, and axe",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {
