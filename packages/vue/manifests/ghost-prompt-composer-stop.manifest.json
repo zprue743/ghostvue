@@ -93,6 +93,11 @@
               "spec": "tests/e2e/ghost-prompt-composer.spec.ts",
               "title": "GhostPromptComposer › sends once with a held Enter, keeps the next draft, and hands focus back from Stop",
               "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-prompt-composer.spec.ts",
+              "title": "GhostPromptComposer › Enter on Send sends, and Space on Stop stops once",
+              "package": "@ghostvue/themes"
             }
           ],
           "Space": [

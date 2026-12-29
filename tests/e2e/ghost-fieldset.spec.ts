@@ -30,6 +30,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
     await expectNoAxeViolations(page, scope)
 
     // Tab passes the group itself.
+    expect(await group.evaluate((element) => element.tabIndex)).toBe(-1)
     await city.focus()
     await page.keyboard.press('Tab')
     await expect(postcode).toBeFocused()

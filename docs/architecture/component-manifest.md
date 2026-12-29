@@ -385,10 +385,8 @@ categories separately with their own status and evidence, resolve a missing
 
 ### Adoption
 
-Recording evidence is opt-in per manifest while components are experimental.
-The first set covers the headless `GhostAccordion`, `GhostCheckbox`,
-`GhostCombobox`, `GhostSlider`, `GhostSwitch`, `GhostTree`, `GhostTreeGroup`,
-and `GhostTreeItem` manifests. Once a manifest records `passed`, adding a key
+A headless manifest that declares keys needs the record from the start, and
+`not-reviewed` is enough for an experimental component. Once a manifest records `passed`, adding a key
 to its `keyboard` map without a test fails CI.
 
 ## Manifest collections

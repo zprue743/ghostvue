@@ -213,7 +213,7 @@
             {
               "spec": "tests/e2e/popover-overflow.spec.ts",
               "title": "long popovers › Tab and Shift+Tab stop at the content, portaled @cross-browser",
-              "package": "@ghostvue/vue"
+              "package": "@ghostvue/themes"
             }
           ]
         }

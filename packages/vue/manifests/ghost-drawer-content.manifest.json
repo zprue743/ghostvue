@@ -223,7 +223,7 @@
             {
               "spec": "tests/e2e/family-part-keyboard.spec.ts",
               "title": "Family part keyboard › Tab and Shift+Tab leave a non-modal drawer and keep it open",
-              "package": "@ghostvue/vue"
+              "package": "@ghostvue/themes"
             }
           ],
           "Shift+Tab": [
@@ -235,7 +235,7 @@
             {
               "spec": "tests/e2e/family-part-keyboard.spec.ts",
               "title": "Family part keyboard › Tab and Shift+Tab leave a non-modal drawer and keep it open",
-              "package": "@ghostvue/vue"
+              "package": "@ghostvue/themes"
             }
           ]
         }
