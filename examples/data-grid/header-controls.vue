@@ -10,6 +10,7 @@ import {
   GhostButton,
   GhostCheckbox,
   GhostCheckboxGroup,
+  GhostDataTableColumnResizer,
   GhostPopover,
   GhostPopoverContent,
   GhostPopoverTrigger,
@@ -28,17 +29,47 @@ interface Task {
   id: string
   title: string
   owner: string
+  status: string
   /** Days. */
   estimate: number
+  next: string
 }
 
 type HeaderContext = DataGridHeaderCellContext<Task>
 
 const tasks = ref<Task[]>([
-  { id: 'notes', title: 'Release notes', owner: 'Ana', estimate: 2 },
-  { id: 'audit', title: 'Security audit', owner: 'Ben', estimate: 10 },
-  { id: 'docs', title: 'Update docs', owner: 'Cy', estimate: 4 },
-  { id: 'demo', title: 'Record demo', owner: 'Ana', estimate: 3 },
+  {
+    id: 'notes',
+    title: 'Release notes',
+    owner: 'Ana',
+    status: 'In progress',
+    estimate: 2,
+    next: 'Send the draft to Ben',
+  },
+  {
+    id: 'audit',
+    title: 'Security audit',
+    owner: 'Ben',
+    status: 'Not started',
+    estimate: 10,
+    next: 'Book the review',
+  },
+  {
+    id: 'docs',
+    title: 'Update docs',
+    owner: 'Cy',
+    status: 'In progress',
+    estimate: 4,
+    next: 'Check the examples',
+  },
+  {
+    id: 'demo',
+    title: 'Record demo',
+    owner: 'Ana',
+    status: 'Blocked',
+    estimate: 3,
+    next: 'Wait for the final build',
+  },
 ])
 const allOwners = [...new Set(tasks.value.map((task) => task.owner))]
 
@@ -49,6 +80,40 @@ const owners = ref<string[]>([])
 function toggleSort() {
   estimateSort.value = estimateSort.value === 'asc' ? 'desc' : 'asc'
 }
+
+// The app owns the widths too. Save them on the handle's `resizeEnd`.
+const widths = ref<Record<string, number>>({
+  title: 200,
+  owner: 180,
+  status: 150,
+  estimate: 150,
+  next: 240,
+})
+const isTaskPinned = ref(true)
+
+/** The way to change a width without dragging and without a keyboard. */
+function resizeTask(change: number) {
+  const width = (widths.value['title'] ?? 200) + change
+  widths.value = {
+    ...widths.value,
+    title: Math.min(320, Math.max(120, width)),
+  }
+}
+
+const taskHeader = ({ column, label, controlTabindex }: HeaderContext) => [
+  label,
+  h(GhostDataTableColumnResizer, {
+    columnId: column.id,
+    label: `Width of ${label}`,
+    min: 120,
+    max: 320,
+    tabindex: controlTabindex,
+    widths: widths.value,
+    'onUpdate:widths': (next: Record<string, number>) => {
+      widths.value = next
+    },
+  }),
+]
 
 // Every control in a header gets `tabindex: controlTabindex`. The grid stays
 // one Tab stop, and Enter moves from the header to its controls.
@@ -116,13 +181,20 @@ const ownerFilter = ({ label, controlTabindex }: HeaderContext) =>
   ])
 
 const columns = computed<DataGridColumnDef<Task>[]>(() => [
-  { id: 'title', header: 'Task', accessorKey: 'title', rowHeader: true },
+  {
+    id: 'title',
+    header: 'Task',
+    accessorKey: 'title',
+    rowHeader: true,
+    headerCell: taskHeader,
+  },
   {
     id: 'owner',
     header: 'Owner',
     accessorKey: 'owner',
     headerCell: ownerFilter,
   },
+  { id: 'status', header: 'Status', accessorKey: 'status' },
   {
     id: 'estimate',
     header: 'Estimate',
@@ -133,6 +205,7 @@ const columns = computed<DataGridColumnDef<Task>[]>(() => [
     sort: estimateSort.value,
     headerCell: sortButton,
   },
+  { id: 'next', header: 'Next step', accessorKey: 'next' },
 ])
 
 // The functions behind the data table, so both put values in the same order.
@@ -177,6 +250,18 @@ function onEditRequest({ rowId, draftText }: DataGridEditRequest) {
       Press the up arrow in the first row to reach the headers, and Enter to use
       their controls.
     </p>
+    <div class="layout" role="group" aria-label="Task column">
+      <GhostButton size="sm" variant="outline" @click="resizeTask(-40)">
+        Make Task narrower
+      </GhostButton>
+      <GhostButton size="sm" variant="outline" @click="resizeTask(40)">
+        Make Task wider
+      </GhostButton>
+      <label>
+        <GhostCheckbox v-model="isTaskPinned" />
+        Keep Task in view
+      </label>
+    </div>
     <div
       class="ghost-table-scroll-container"
       role="region"
@@ -189,6 +274,8 @@ function onEditRequest({ rowId, draftText }: DataGridEditRequest) {
         :data="shown"
         :columns="columns"
         :get-row-id="(task) => task.id"
+        :column-widths="widths"
+        :pinned-columns="isTaskPinned ? { title: 'start' } : {}"
         @edit-request="onEditRequest"
       >
         <template #empty>No tasks for these owners.</template>
@@ -199,10 +286,27 @@ function onEditRequest({ rowId, draftText }: DataGridEditRequest) {
 </template>
 
 <style scoped>
+.layout,
+.layout label {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.layout {
+  margin-block-end: 1rem;
+}
+
 .release :deep(.owner-header) {
   align-items: center;
   display: flex;
   gap: 0.25rem;
+}
+
+/* Pinned cells have this background, so the others take it too. */
+.release .ghost-table-scroll-container {
+  background: var(--ghost-surface-bg);
 }
 
 /* The label and its mark end on the same edge as the numbers. */

@@ -4,6 +4,7 @@ import {
   onBeforeUnmount,
   onMounted,
   shallowRef,
+  useAttrs,
   useTemplateRef,
   watch,
 } from 'vue'
@@ -26,6 +27,8 @@ import { resolveTextDirection } from './text-direction'
  * by `data-column-id`, which the default renderers set. It never changes the
  * table: the app hands the emitted record to `columnWidths`.
  */
+defineOptions({ inheritAttrs: false })
+
 const props = withDefaults(
   defineProps<
     GhostDataTableColumnResizerProps &
@@ -45,6 +48,14 @@ defineSlots<{
   /** Decoration only, such as a grip. It must hold no controls. */
   default?(): unknown
 }>()
+
+const attrs = useAttrs()
+
+/** A grid passes its own `tabindex`, but a disabled handle is no Tab stop. */
+const getAttrs = (): Record<string, unknown> => ({
+  ...attrs,
+  tabindex: props.disabled ? undefined : (attrs['tabindex'] ?? 0),
+})
 
 const element = useTemplateRef<HTMLElement>('element')
 const isDragging = shallowRef(false)
@@ -243,7 +254,6 @@ defineExpose<GhostDataTableColumnResizerExposed>({
     role="separator"
     aria-orientation="vertical"
     :aria-label="label"
-    :tabindex="disabled ? undefined : 0"
     :aria-valuenow="value"
     :aria-valuemin="min"
     :aria-valuemax="max"
@@ -252,6 +262,7 @@ defineExpose<GhostDataTableColumnResizerExposed>({
     :data-dragging="isDragging ? '' : undefined"
     :data-disabled="disabled ? '' : undefined"
     :style="{ touchAction: 'none', userSelect: 'none' }"
+    v-bind="getAttrs()"
     @focus="measure"
     @keydown="handleKeydown"
     @pointerdown="handlePointerdown"

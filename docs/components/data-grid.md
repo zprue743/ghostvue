@@ -283,6 +283,92 @@ near the grid, as the example does.
 
 `GHOST163` also warns about header controls that do not follow `controlTabindex`.
 
+## Resize and pin columns {#column-widths-and-pins}
+
+In the [example above](#header-controls), drag the edge of **Task**, or press `Enter` on its
+header and then the arrow keys. `columnWidths` and `pinnedColumns` draw what you give them,
+and `GhostDataTableColumnResizer` in a `headerCell` changes a width:
+
+```ts
+const widths = ref<Record<string, number>>({})
+
+const columns = computed<DataGridColumnDef<Task>[]>(() => [
+  {
+    id: 'title',
+    header: 'Task',
+    accessorKey: 'title',
+    headerCell: ({ column, label, controlTabindex }) => [
+      label,
+      h(GhostDataTableColumnResizer, {
+        columnId: column.id,
+        label: `Width of ${label}`,
+        tabindex: controlTabindex,
+        widths: widths.value,
+        'onUpdate:widths': (next: Record<string, number>) => {
+          widths.value = next
+        },
+        onResizeEnd: () => save(widths.value),
+      }),
+    ],
+  },
+  // …
+])
+```
+
+```vue-html
+<GhostDataGrid
+  :data="tasks"
+  :columns="columns"
+  :get-row-id="(task) => task.id"
+  :column-widths="widths"
+  :pinned-columns="{ title: 'start' }"
+  aria-label="Tasks"
+/>
+```
+
+Both props, the handle and its keys work as in the
+[data table](./data-table.md#column-widths-and-pins). That guide also has the
+[layout helper](./data-table.md#choose-columns), which stores widths, pins, order and hidden columns
+together and takes grid columns too. In a grid:
+
+- **From the first width or pin on, all columns have a fixed width.** The grid is as wide
+  as they are together, and a column without a width gets 160 pixels. Put the grid in a box
+  that scrolls sideways. A width from [CSS](#column-width) does nothing then.
+- **The handle is no `Tab` stop of its own.** `ArrowUp` goes to the header, `Enter` to the handle, and the
+  arrow keys change the width. `Escape` goes back to the header.
+- **Offer another way than dragging,** such as the buttons in the example. Some people can
+  point but not drag.
+- **The active cell is never under a pinned one,** whichever element scrolls. You need no
+  `scroll-padding` for it.
+- **On a narrow screen, nothing is pinned.** Once pinned columns would cover more than half of
+  the element that scrolls, they scroll like the others.
+- **Pins do not move columns.** Put pinned columns at the edges yourself, or use the helper.
+- **An open draft stays** when its column is resized, pinned or moved.
+
+The [recipe](#styling) gives pinned cells `--ghost-surface-bg`, which should be the color behind
+the grid. Without the recipe, start with this CSS, and add the
+[CSS for the handle](./data-table.md#column-widths-and-pins):
+
+```css
+.task-grid {
+  /* Collapsed borders would scroll away from pinned cells. */
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.task-grid [data-pinned] {
+  /* Other cells scroll below, so this must not be see-through. */
+  background: Canvas;
+  z-index: 1;
+}
+
+/* Room for the handle. */
+.task-grid [data-part='columnheader'] {
+  padding-inline-end: 24px;
+  position: relative;
+}
+```
+
 ## Align and size columns {#column-layout}
 
 <GhostExample id="data-grid/column-layout" />
@@ -348,6 +434,9 @@ the example does.
 
 ### Sticky header and pinned column {#sticky}
 
+To pin columns that people can resize, use [`pinnedColumns`](#column-widths-and-pins)
+instead of the CSS for a column below. The CSS for the header row works with both.
+
 Keep the header row or a column in view with `position: sticky`. Tell the browser
 how much they cover, so that the focused cell is never underneath them: the
 pinned column with `scroll-padding` on the scroll container, and the header row with
@@ -383,6 +472,11 @@ pinned column with `scroll-padding` on the scroll container, and the header row 
 
 .task-scroller [data-part='columnheader'][data-column-id='task'] {
   inline-size: 12rem;
+  z-index: 3;
+}
+
+/* With `pinnedColumns`: */
+.task-scroller [data-part='columnheader'][data-pinned] {
   z-index: 3;
 }
 ```
@@ -704,22 +798,23 @@ above.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component       | Hook                         | Description                                                                                                           |
-| --------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `GhostDataGrid` | `data-part="grid"`           | The &lt;table role="grid"&gt;. Consumer class, style, and other attributes land here.                                 |
-| `GhostDataGrid` | `data-part="row"`            | Header and body rows.                                                                                                 |
-| `GhostDataGrid` | `data-part="columnheader"`   | Column header cells. With headerCell on a column they hold its controls, and all of them take part in the arrow keys. |
-| `GhostDataGrid` | `data-part="cell"`           | Body cells, including the row header column (role rowheader).                                                         |
-| `GhostDataGrid` | `data-part="editor"`         | The labeled text input rendered inside a cell while it is edited.                                                     |
-| `GhostDataGrid` | `data-part="cell-error"`     | Visible cellErrors message inside the cell, referenced by aria-describedby.                                           |
-| `GhostDataGrid` | `data-part="empty"`          | The cell holding the empty slot when there are no rows or columns.                                                    |
-| `GhostDataGrid` | `data-part="status"`         | Visually hidden polite status element after the grid that announces new cell errors.                                  |
-| `GhostDataGrid` | `data-active`: `true`        | On the remembered active cell (the Tab stop).                                                                         |
-| `GhostDataGrid` | `data-editing`: `true`       | On the cell whose editor is open.                                                                                     |
-| `GhostDataGrid` | `data-readonly`: `true`      | On read-only cells, together with aria-readonly="true", and on controls cells, which have no aria-readonly.           |
-| `GhostDataGrid` | `data-invalid`: `true`       | On cells with a cellErrors entry.                                                                                     |
-| `GhostDataGrid` | `data-column-id` (presence)  | On header and body cells: the column's id, exactly as given.                                                          |
-| `GhostDataGrid` | `data-align`: `start`, `end` | On header and body cells of a column that sets align.                                                                 |
+| Component       | Hook                          | Description                                                                                                           |
+| --------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `GhostDataGrid` | `data-part="grid"`            | The &lt;table role="grid"&gt;. Consumer class, style, and other attributes land here.                                 |
+| `GhostDataGrid` | `data-part="row"`             | Header and body rows.                                                                                                 |
+| `GhostDataGrid` | `data-part="columnheader"`    | Column header cells. With headerCell on a column they hold its controls, and all of them take part in the arrow keys. |
+| `GhostDataGrid` | `data-part="cell"`            | Body cells, including the row header column (role rowheader).                                                         |
+| `GhostDataGrid` | `data-part="editor"`          | The labeled text input rendered inside a cell while it is edited.                                                     |
+| `GhostDataGrid` | `data-part="cell-error"`      | Visible cellErrors message inside the cell, referenced by aria-describedby.                                           |
+| `GhostDataGrid` | `data-part="empty"`           | The cell holding the empty slot when there are no rows or columns.                                                    |
+| `GhostDataGrid` | `data-part="status"`          | Visually hidden polite status element after the grid that announces new cell errors.                                  |
+| `GhostDataGrid` | `data-active`: `true`         | On the remembered active cell (the Tab stop).                                                                         |
+| `GhostDataGrid` | `data-editing`: `true`        | On the cell whose editor is open.                                                                                     |
+| `GhostDataGrid` | `data-readonly`: `true`       | On read-only cells, together with aria-readonly="true", and on controls cells, which have no aria-readonly.           |
+| `GhostDataGrid` | `data-invalid`: `true`        | On cells with a cellErrors entry.                                                                                     |
+| `GhostDataGrid` | `data-column-id` (presence)   | On header and body cells: the column's id, exactly as given.                                                          |
+| `GhostDataGrid` | `data-align`: `start`, `end`  | On header and body cells of a column that sets align.                                                                 |
+| `GhostDataGrid` | `data-pinned`: `start`, `end` | On header and body cells of a pinned column, while it is pinned. They also have position: sticky as an inline style.  |
 
 The components on this page also set `[aria-readonly]`; you can select on them too.
 
@@ -782,13 +877,15 @@ re-render never overwrites typed text. Do not bind a `value` of your own.
 
 <!-- Source: packages/vue/manifests/ghost-data-grid.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop         | Type                                  | Default  | Description                                                                                                                                                                                                                                                                   |
-| ------------ | ------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cellErrors` | `readonly DataGridCellError[]`        | `"[]"`   | App-controlled messages shown on cells; the grid never adds or clears entries. An entry's optional draftText is the text its editor reopens with.                                                                                                                             |
-| `columns`    | `readonly DataGridColumnDef<TData>[]` | Required | Column definitions in reading order. Column IDs must be unique.                                                                                                                                                                                                               |
-| `data`       | `readonly TData[]`                    | Required | Consumer-owned rows in display order. Never sorted, cloned, or mutated.                                                                                                                                                                                                       |
-| `editOnType` | `boolean`                             | —        | Opens the editor of the active editable cell when the user types. A printable key replaces the text, and `Delete` or `Backspace` starts from empty text. Only `Enter` or `Tab` then proposes the edit. Skip `defaultPrevented` events in single-letter shortcuts of your own. |
-| `getRowId`   | `DataTableGetRowId<TData>`            | Required | Stable row ID, as in DataTable. Focus and open drafts follow it across reorders. Row IDs must be unique.                                                                                                                                                                      |
+| Prop            | Type                                         | Default  | Description                                                                                                                                                                                                                                                                   |
+| --------------- | -------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cellErrors`    | `readonly DataGridCellError[]`               | `"[]"`   | App-controlled messages shown on cells; the grid never adds or clears entries. An entry's optional draftText is the text its editor reopens with.                                                                                                                             |
+| `columns`       | `readonly DataGridColumnDef<TData>[]`        | Required | Column definitions in reading order. Column IDs must be unique.                                                                                                                                                                                                               |
+| `columnWidths`  | `Readonly<Record<string, number>>`           | —        | Width in CSS pixels by column id, padding and border included. From the first entry on, the grid has a fixed layout, is as wide as its columns together, and gives a column without an entry 160 pixels. The grid never changes this record.                                  |
+| `data`          | `readonly TData[]`                           | Required | Consumer-owned rows in display order. Never sorted, cloned, or mutated.                                                                                                                                                                                                       |
+| `editOnType`    | `boolean`                                    | —        | Opens the editor of the active editable cell when the user types. A printable key replaces the text, and `Delete` or `Backspace` starts from empty text. Only `Enter` or `Tab` then proposes the edit. Skip `defaultPrevented` events in single-letter shortcuts of your own. |
+| `getRowId`      | `DataTableGetRowId<TData>`                   | Required | Stable row ID, as in DataTable. Focus and open drafts follow it across reorders. Row IDs must be unique.                                                                                                                                                                      |
+| `pinnedColumns` | `Readonly<Record<string, 'end' \| 'start'>>` | —        | The edge at which a column stays in view, by column id. It does not reorder columns, and it has the same effect on widths as `columnWidths`. While pinned columns would cover more than half of the element that scrolls, none is pinned.                                     |
 
 | Event         | Payload               | Description                                                                                                                                                                                               |
 | ------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

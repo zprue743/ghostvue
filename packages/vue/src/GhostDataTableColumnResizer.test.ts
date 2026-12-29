@@ -288,4 +288,20 @@ describe('GhostDataTableColumnResizer', () => {
     expect(warn).toHaveBeenCalledTimes(1)
     expect(String(warn.mock.calls[0]?.[0])).toContain('GHOST072')
   })
+
+  it('takes the tabindex of a grid, but is never a Tab stop when disabled', async () => {
+    const wrapper = mount(GhostDataTableColumnResizer, {
+      props: { columnId: 'name', label: 'Width of Name' },
+      attrs: { tabindex: -1, class: 'own', 'aria-label': 'Own name' },
+      attachTo: document.body,
+    })
+    mounted.push(wrapper)
+    expect(wrapper.attributes()).toMatchObject({
+      tabindex: '-1',
+      class: 'ghost-data-table-column-resizer own',
+      'aria-label': 'Own name',
+    })
+    await wrapper.setProps({ disabled: true })
+    expect(wrapper.attributes('tabindex')).toBeUndefined()
+  })
 })

@@ -33,6 +33,13 @@
       "deprecated": false
     },
     {
+      "name": "columnWidths",
+      "type": "Readonly<Record<string, number>>",
+      "required": false,
+      "description": "Width in CSS pixels by column id, padding and border included. From the\nfirst entry on, the grid has a fixed layout, is as wide as its columns\ntogether, and gives a column without an entry 160 pixels. The grid never\nchanges this record.",
+      "deprecated": false
+    },
+    {
       "name": "data",
       "type": "readonly TData[]",
       "required": true,
@@ -51,6 +58,13 @@
       "type": "DataTableGetRowId<TData>",
       "required": true,
       "description": "Stable row ID, as in DataTable. Focus and open drafts follow it across reorders. Row IDs must be unique.",
+      "deprecated": false
+    },
+    {
+      "name": "pinnedColumns",
+      "type": "Readonly<Record<string, 'end' | 'start'>>",
+      "required": false,
+      "description": "The edge at which a column stays in view, by column id. It does not\nreorder columns, and it has the same effect on widths as `columnWidths`.\nWhile pinned columns would cover more than half of the element that\nscrolls, none is pinned.",
       "deprecated": false
     }
   ],
@@ -174,6 +188,14 @@
           "end"
         ],
         "description": "On header and body cells of a column that sets align."
+      },
+      {
+        "name": "data-pinned",
+        "values": [
+          "start",
+          "end"
+        ],
+        "description": "On header and body cells of a pinned column, while it is pinned. They also have position: sticky as an inline style."
       }
     ]
   },

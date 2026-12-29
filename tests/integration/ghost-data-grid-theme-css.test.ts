@@ -258,6 +258,9 @@ describe('@ghostvue/themes recipes/data-grid.css', () => {
     const tokens = new Set(
       [...css.matchAll(/var\((--ghost-[\w-]+)/g)].map((match) => match[1]),
     )
+    // The surface behind pinned cells, and the touch size of a column handle.
+    tokens.delete('--ghost-surface-bg')
+    tokens.delete('--ghost-control-touch-min')
     for (const token of tokens) {
       expect(token).toMatch(
         /^--ghost-(?:text|border|focus-ring|space|type)-[\w-]+$/,

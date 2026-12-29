@@ -47,8 +47,8 @@
     },
     {
       "id": "data-grid/header-controls",
-      "title": "Sort and filter in headers",
-      "description": "headerCell puts a sort button and a filter popover into two headers. The arrow keys reach the headers, Enter or F2 moves focus to their controls, and the grid stays one Tab stop. The app orders and filters data with the functions of the data table and sets sort for aria-sort.",
+      "title": "Sort, filter and resize in headers",
+      "description": "headerCell puts a sort button, a filter popover and a column handle into three headers, and the Task column stays in view. The arrow keys reach the headers, Enter or F2 moves focus to their controls, and the grid stays one Tab stop. The app orders and filters data with the functions of the data table and sets sort for aria-sort.",
       "layer": "themed"
     },
     {

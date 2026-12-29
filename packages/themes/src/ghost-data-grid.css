@@ -179,6 +179,69 @@
     }
 
     /*
+     * Column widths and pins. With a fixed layout, a long word breaks instead
+     * of running into the next column.
+     */
+    &:where(:has(> colgroup)) {
+      overflow-wrap: anywhere;
+    }
+
+    /*
+     * Pinned cells carry their own borders: collapsed borders belong to the
+     * table and would scroll away. An invalid cell then has its whole border
+     * inside, so its padding gives back all of it and the cell before nothing.
+     */
+    &:where(:has(> .ghost-table-head > .ghost-table-row > [data-pinned])) {
+      border-collapse: separate;
+
+      &
+        > :where(.ghost-table-body)
+        > :where(.ghost-table-row)
+        > :where([data-part='cell'][data-invalid]) {
+        padding-inline-start: calc(
+          var(--ghost-space-inset-md) - var(--ghost-focus-ring-width)
+        );
+      }
+
+      &
+        > :where(.ghost-table-body)
+        > :where(.ghost-table-row)
+        > :where([data-part='cell']:has(+ [data-part='cell'][data-invalid])) {
+        padding-inline-end: var(--ghost-space-inset-md);
+      }
+    }
+
+    /* Other cells scroll below pinned ones, so they are never see-through. */
+    &
+      > :where(.ghost-table-head, .ghost-table-body)
+      > :where(.ghost-table-row)
+      > :where([data-pinned]) {
+      background: var(--ghost-surface-bg);
+      z-index: 1;
+    }
+
+    /*
+     * Room for a column handle, which lies at the edge of its header cell. The
+     * handle itself has its look from the data table recipe.
+     */
+    &
+      > :where(.ghost-table-head)
+      > :where(.ghost-table-row)
+      > :where(:has(.ghost-data-table-column-resizer)) {
+      padding-inline-end: var(--_ghost-data-table-resizer, 1.5rem);
+      position: relative;
+
+      &:where([data-pinned='end']) {
+        padding-inline: var(--_ghost-data-table-resizer, 1.5rem)
+          var(--ghost-space-inset-md);
+      }
+    }
+
+    @media (pointer: coarse) {
+      --_ghost-data-table-resizer: var(--ghost-control-touch-min);
+    }
+
+    /*
      * Read-only cells keep the editable cells' text color and surface: their
      * values must stay as legible. `aria-readonly` conveys the state.
      */

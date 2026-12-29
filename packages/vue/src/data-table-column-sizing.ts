@@ -19,8 +19,8 @@ import type { GhostTableExposed } from './ghost-table'
  * Internal: not exported from the package entry.
  */
 
-type ColumnWidths = Readonly<Record<string, number>>
-type ColumnPins = Readonly<Record<string, 'start' | 'end'>>
+export type ColumnWidths = Readonly<Record<string, number>>
+export type ColumnPins = Readonly<Record<string, 'start' | 'end'>>
 
 /** A width that can be drawn. Stored layouts can hold anything. */
 export function isColumnWidth(value: unknown): value is number {
@@ -113,7 +113,7 @@ export function getDataTableColumnSizing(
 }
 
 /** The element whose sideways scrolling a pinned cell sticks to. */
-function scrollContainerOf(table: HTMLElement): HTMLElement {
+export function scrollContainerOf(table: HTMLElement): HTMLElement {
   let element = table.parentElement
   while (
     element &&

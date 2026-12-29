@@ -1,8 +1,16 @@
 <script setup lang="ts" generic="TData">
-import { computed, mergeProps, onMounted, useAttrs, watch } from 'vue'
+import {
+  computed,
+  mergeProps,
+  onMounted,
+  useAttrs,
+  useTemplateRef,
+  watch,
+} from 'vue'
 
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { logGhostCode } from './dev-codes'
+import { useDataGridColumnSizing } from './data-grid-column-sizing'
 import { DataTableCellContent as CellContent } from './data-table-render'
 import type {
   DataGridColumnDef,
@@ -59,6 +67,11 @@ const grid = useDataGridController<TData>({
   },
 })
 
+const bodyRef = useTemplateRef<HTMLElement>('bodyRef')
+const sizing = useDataGridColumnSizing(props, bodyRef, () =>
+  grid.columns.value.map((column) => column.id),
+)
+
 const emptyId = useGhostId('ghost-data-grid-empty')
 
 const gridAttrs = computed(() => {
@@ -66,6 +79,7 @@ const gridAttrs = computed(() => {
     class: 'ghost-table',
     'data-ghost-table': '',
     ...grid.getGridProps(),
+    style: sizing.value?.tableStyle,
   })
   if (!grid.hasDataCell.value) {
     // The focused empty grid describes itself with its empty state.
@@ -87,6 +101,7 @@ function cellBindings(
 ) {
   return {
     ...grid.getCellProps({ rowId: entry.rowId, columnId: column.id }),
+    ...sizing.value?.getCellProps(column.id),
     class: 'ghost-table-cell',
     scope: isRowHeader(column) ? 'row' : undefined,
   }
@@ -148,12 +163,22 @@ defineExpose<GhostDataGridExposed>({
 
 <template>
   <table v-bind="gridAttrs">
+    <colgroup v-if="sizing">
+      <col
+        v-for="(size, index) in sizing.cols"
+        :key="index"
+        :style="{ width: size }"
+      />
+    </colgroup>
     <thead v-if="grid.columns.value.length > 0" class="ghost-table-head">
       <tr role="row" class="ghost-table-row" data-part="row">
         <th
           v-for="column in grid.columns.value"
           :key="column.id"
-          v-bind="grid.getHeaderCellProps(column.id)"
+          v-bind="{
+            ...grid.getHeaderCellProps(column.id),
+            ...sizing?.getCellProps(column.id),
+          }"
           class="ghost-table-header-cell"
         >
           <CellContent
@@ -165,7 +190,7 @@ defineExpose<GhostDataGridExposed>({
         </th>
       </tr>
     </thead>
-    <tbody class="ghost-table-body">
+    <tbody ref="bodyRef" class="ghost-table-body">
       <template v-if="grid.hasDataCell.value">
         <tr
           v-for="entry in grid.rows.value"

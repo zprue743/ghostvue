@@ -78,9 +78,8 @@ unresolvedQuestions: []
 
 > **Amendment** ([approved
 > 2026-12-27](https://github.com/zprue743/ghostvue/pull/1322) by @zprue743,
-> for 0.10.0): controls in headers, which are implemented, and cell ranges with copy and
-> paste, column widths and pins, and grids with thousands of
-> rows, which are not yet. All are opt-in. See the [Spreadsheet work amendment](#grid-spreadsheet-amendment).
+> for 0.10.0): controls in headers and column widths and pins, which are implemented, and cell ranges
+> with copy and paste and grids with thousands of rows, which are not yet. All are opt-in. See the [Spreadsheet work amendment](#grid-spreadsheet-amendment).
 
 ## Purpose and user problems
 
@@ -2177,8 +2176,8 @@ the union to a shared type, if the table adopts it, is a type-only change.
   separate decision for the maintainer; this amendment does not propose one.
 - Custom editors, in-cell buttons and header controls stay
   [non-goals](#non-goals).
-- Column resizing by the user, a `className` column field and `center`
-  alignment are not proposed.
+- Column resizing by the user came later, with [column widths and pins](#grid-widths-and-pins). A
+  `className` column field and `center` alignment are not proposed.
 
 ### Compatibility {#grid-column-hooks-compatibility}
 
@@ -2597,7 +2596,8 @@ Resolved 2026-12-25: accepted as written.
 > **Approved 2026-12-27** by @zprue743 in
 > [PR #1322](https://github.com/zprue743/ghostvue/pull/1322), for 0.10.0.
 > Each part ships as its own change. [Header controls](#grid-header-controls) are implemented in
-> [PR #1360](https://github.com/zprue743/ghostvue/pull/1360). The other parts are **not
+> [PR #1360](https://github.com/zprue743/ghostvue/pull/1360), and [column widths and pins](#grid-widths-and-pins) in
+> [PR #1363](https://github.com/zprue743/ghostvue/pull/1363). The other parts are **not
 > implemented yet**, and until then the text above describes the component. It answers the
 > [ideas left on hold](#grid-cell-entry-on-hold) by the last amendment.
 
@@ -2628,7 +2628,13 @@ of their own, so that a small grid does not carry them.
 | `useGhostDataGridRowWindow` (new) | None         | About 2.5 kB, most of it the window code that the data table's viewport also uses  |
 
 **Measured** for the header controls: `GhostDataGrid` grows from 7.03 to 7.35 kB, and its
-limit from 7.10 to 7.40 kB. That leaves 1.3 kB of the 1.6 kB for widths, pins and the hooks.
+limit from 7.10 to 7.40 kB. With widths and pins it is 8.29 kB, with a limit of 8.40 kB. That
+leaves about 0.35 kB of the 1.6 kB for the hooks that cell ranges and the row window need. The data table and
+its preset do not grow.
+
+The [recipe](#grid-recipe-contract) grows from 654 to 840 bytes, with a limit of 900. That is more than the
+800 bytes that its contract expects. The bytes give pinned cells a solid background and
+borders that stay with the cell, and make room for the handle.
 
 ### Cell ranges, copy and paste {#grid-ranges}
 
@@ -2887,6 +2893,12 @@ What differs in a grid:
 | An open editor and its draft survive a resize, a pin and a move of its column. | The draft is lost, or lands in another column. | Browser: change the props while editing         |
 | The active cell is fully visible after every arrow key.                        | It lies under the pinned column.               | Browser: LTR and RTL, both edges, sticky header |
 | At 320 px every cell can be reached and read.                                  | Pinned columns cover the active cell.          | Browser                                         |
+
+**Found in the build:** a control in a cell has no scroll margin of its own. So when `Tab` moves to a control, the grid
+scrolls its whole cell into view. A disabled handle ignores `tabindex: controlTabindex`, or it would be
+a stop in its header.
+
+**Not checked by hand yet:** how NVDA with Firefox and VoiceOver with Safari speak the handle in a header.
 
 **Already observed** in a throwaway page in Chromium: with `scroll-margin-inline-start` a cell that was
 covered comes fully into view. Focus alone did not move it, so the grid's own scrolling, which it does today, is needed.
