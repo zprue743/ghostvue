@@ -966,6 +966,9 @@ and bidirectional text; the grid handles no arrow keys there.
 - **Identity indexing.** Row-ID and column-ID index maps are rebuilt in O(n)
   when the `data` or `columns` reference changes, so every movement key is
   O(1), and recovery is O(n) once per update, never per keypress.
+- **Movement cost.** An arrow key updates the attributes of the mounted cells and
+  renders the content of none. The `cell`, `headerCell` and `toDraftText` hooks run to
+  render a cell when its row, its column or reactive state that they read changes.
 - **Editing cost.** The draft lives in the editor; typing re-renders no other
   cell. Invalidation evaluates `toDraftText` for the one editing cell per
   update.

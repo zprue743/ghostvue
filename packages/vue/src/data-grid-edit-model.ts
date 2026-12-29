@@ -286,10 +286,11 @@ export function useDataGridEditModel<TData>(
   const findCellError = (
     cell: DataGridCellKey,
   ): DataGridCellError | undefined => {
+    const error = toValue(options.cellErrors)?.find((entry) =>
+      sameCell(cell, entry),
+    )
     // Entries for cells that no longer exist are ignored (spec: Async behavior).
-    if (!hasCell(cell)) return undefined
-    const errors = toValue(options.cellErrors) ?? []
-    return errors.find((error) => sameCell(cell, error))
+    return error && hasCell(cell) ? error : undefined
   }
 
   const getCellError = (cell: DataGridCellKey): string | undefined =>

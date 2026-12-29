@@ -13,8 +13,8 @@ import {
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { logGhostCode } from './dev-codes'
 import { useDataGridColumnSizing } from './data-grid-column-sizing'
-import { DataTableCellContent as CellContent } from './data-table-render'
 import type {
+  DataGridCellKey,
   DataGridColumnDef,
   GhostDataGridEmits,
   GhostDataGridExposed,
@@ -117,49 +117,45 @@ const gridAttrs = computed(() => {
 const isRowHeader = (column: DataGridColumnDef<TData>) =>
   column === grid.rowHeaderColumn.value
 
+const cellOf = (
+  entry: DataTableRow<TData>,
+  column: DataGridColumnDef<TData>,
+): DataGridCellKey => ({ rowId: entry.rowId, columnId: column.id })
+
 function cellBindings(
   entry: DataTableRow<TData>,
   column: DataGridColumnDef<TData>,
 ) {
   return {
-    ...grid.getCellProps({ rowId: entry.rowId, columnId: column.id }),
+    ...grid.getCellProps(cellOf(entry, column)),
     ...sizing.value?.getCellProps(column.id),
     class: 'ghost-table-cell',
     scope: isRowHeader(column) ? 'row' : undefined,
   }
 }
 
-function renderHeader(column: DataGridColumnDef<TData>) {
-  return () =>
-    column.headerCell?.({
+/**
+ * The content of a cell, or without an entry of a header with controls. It is
+ * a component, so an arrow key renders no content again: only new data, new
+ * columns and what the content itself reads do.
+ */
+const CellContent: FunctionalComponent<{
+  entry?: DataTableRow<TData>
+  column: DataGridColumnDef<TData>
+}> = ({ entry, column }) => {
+  if (!entry) {
+    return column.headerCell?.({
       column,
       label: column.header,
       controlTabindex: grid.getHeaderControlTabindex(column.id),
     })
+  }
+  return column.cell
+    ? column.cell(grid.getCellContext(entry, column))
+    : // The server renders nothing for an empty text, which hydration misses.
+      grid.getCellText(entry, column) || null
 }
-
-function renderCell(
-  entry: DataTableRow<TData>,
-  column: DataGridColumnDef<TData>,
-) {
-  return () =>
-    column.cell
-      ? column.cell(grid.getCellContext(entry, column))
-      : // The server renders nothing for an empty text, which hydration misses.
-        grid.getCellText(entry, column) || null
-}
-
-// The template puts a space before the error text so the cell's text reads
-// "3 Build estimate not saved: …" rather than running the two together.
-const errorFor = (
-  entry: DataTableRow<TData>,
-  column: DataGridColumnDef<TData>,
-) => grid.getCellContext(entry, column).error
-
-const isEditing = (
-  entry: DataTableRow<TData>,
-  column: DataGridColumnDef<TData>,
-) => grid.isEditingCell({ rowId: entry.rowId, columnId: column.id })
+CellContent.props = ['entry', 'column']
 
 if (process.env.NODE_ENV !== 'production') {
   watch(
@@ -222,7 +218,7 @@ defineExpose<GhostDataGridExposed>({
           >
             <CellContent
               v-if="column.headerCell"
-              :render="renderHeader(column)"
+              :column="column"
               @vue:updated="grid.settleControl"
             />
             <template v-else>{{ column.header }}</template>
@@ -253,26 +249,25 @@ defineExpose<GhostDataGridExposed>({
                 v-bind="cellBindings(entry, column)"
               >
                 <input
-                  v-if="isEditing(entry, column)"
+                  v-if="grid.isEditingCell(cellOf(entry, column))"
                   v-bind="grid.getEditorProps()"
                 />
                 <CellContent
                   v-else
-                  :render="renderCell(entry, column)"
+                  :entry="entry"
+                  :column="column"
                   @vue:updated="grid.settleControl"
                 />
-                <template v-if="errorFor(entry, column)">{{ ' ' }}</template>
+                <template v-if="grid.getCellError(cellOf(entry, column))">{{
+                  // The text of the cell reads "3 Build estimate not saved: …".
+                  ' '
+                }}</template>
                 <span
-                  v-if="errorFor(entry, column)"
-                  :id="
-                    grid.getCellErrorId({
-                      rowId: entry.rowId,
-                      columnId: column.id,
-                    })
-                  "
+                  v-if="grid.getCellError(cellOf(entry, column))"
+                  :id="grid.getCellErrorId(cellOf(entry, column))"
                   data-part="cell-error"
                 >
-                  {{ errorFor(entry, column) }}
+                  {{ grid.getCellError(cellOf(entry, column)) }}
                 </span>
               </component>
             </template>

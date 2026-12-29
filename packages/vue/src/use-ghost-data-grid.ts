@@ -96,6 +96,7 @@ export interface DataGridController<
     entry: DataTableRow<TData>,
     column: DataGridColumnDef<TData>,
   ) => string
+  getCellError: (cell: DataGridCellKey) => string | undefined
   /** SSR-stable ID of a cell's error text element. */
   getCellErrorId: (cell: DataGridCellKey) => string
   isEditingCell: (cell: DataGridCellKey) => boolean
@@ -1186,7 +1187,7 @@ export function useDataGridController<TData>(
     return `${baseId.value}-error-${row}-${column}`
   }
 
-  const isEditingCell = (cell: DataGridCellKey) =>
+  const isEditingCell = (cell: DataGridPlace) =>
     sameCell(editingCell.value, cell)
 
   function editorLabel(cell: DataGridCellKey): string {
@@ -1232,11 +1233,11 @@ export function useDataGridController<TData>(
   })
 
   /** What a cell and a header that take part in the arrow keys share. */
-  function getFocusProps(cell: DataGridPlace) {
+  function getFocusProps(cell: DataGridPlace, controls: boolean) {
     const isTabStop =
       sameCell(activePlace.value, cell) &&
       !isEntered(cell) &&
-      !sameCell(editingCell.value, cell)
+      !isEditingCell(cell)
     return {
       ref: cellRef(cell),
       // E8: while editing, the editor is the only Tab stop. In an entered cell
@@ -1254,7 +1255,7 @@ export function useDataGridController<TData>(
       onClick: (event: MouseEvent) => {
         onCellClick(cell, event)
       },
-      ...(hasControls(cell) && {
+      ...(controls && {
         onKeydownCapture: onCellKeydownCapture,
         onFocusin: (event: FocusEvent) => {
           onCellFocusin(cell, event)
@@ -1267,6 +1268,7 @@ export function useDataGridController<TData>(
   function getHeaderCellProps(columnId: string): Record<string, unknown> {
     const header = { rowId: null, columnId }
     const column = columnOf(header)
+    const controls = hasControls(header)
     const sort = column?.sort
     return {
       role: 'columnheader',
@@ -1274,15 +1276,16 @@ export function useDataGridController<TData>(
       'aria-sort':
         sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : sort,
       // Its controls would otherwise be part of the name of every cell.
-      'aria-label': hasControls(header) ? column?.header : undefined,
+      'aria-label': controls ? column?.header : undefined,
       'data-part': 'columnheader',
       ...getDataGridColumnHooks(column),
-      ...(hasHeaderCells.value && getFocusProps(header)),
+      ...(hasHeaderCells.value && getFocusProps(header, controls)),
     }
   }
 
   function getCellProps(cell: DataGridCellKey): Record<string, unknown> {
     const column = columnOf(cell)
+    const controls = column?.controls === true
     const active = sameCell(model.activeCell.value, cell)
     const editing = isEditingCell(cell)
     const editable = model.isEditable(cell)
@@ -1292,7 +1295,7 @@ export function useDataGridController<TData>(
       role:
         column && column === rowHeaderColumn.value ? 'rowheader' : 'gridcell',
       // The grid cannot tell whether controls change anything.
-      'aria-readonly': editable || hasControls(cell) ? undefined : 'true',
+      'aria-readonly': editable || controls ? undefined : 'true',
       'aria-describedby': error ? getCellErrorId(key) : undefined,
       'data-part': 'cell',
       ...getDataGridColumnHooks(column),
@@ -1302,7 +1305,7 @@ export function useDataGridController<TData>(
       'data-invalid': error ? 'true' : undefined,
       // Left out without ranges, or it would remove the app's own attribute.
       ...(ranges.value && { 'aria-selected': ranges.value.isSelected(key) }),
-      ...getFocusProps(key),
+      ...getFocusProps(key, controls),
     }
   }
 
@@ -1358,6 +1361,7 @@ export function useDataGridController<TData>(
     rowHeaderColumn,
     getCellContext,
     getCellText,
+    getCellError: model.getCellError,
     getCellErrorId,
     isEditingCell,
   }
