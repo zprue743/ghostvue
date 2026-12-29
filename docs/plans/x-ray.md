@@ -5,6 +5,10 @@
 [guide](../tooling/x-ray.md). So is `@ghostvue/vue/devtools`, see
 [its guide](../tooling/devtools.md).
 
+**Amendment for 0.10.0:** `hasFallback` and "not set", see
+[Tokens without a value](#not-set). Covered by the approval that @zprue743 gave on
+2026-12-29 for all 0.10.0 contracts. Not built yet.
+
 ## Problem
 
 When a GhostVue component looks or behaves wrong, the answer is usually in the
@@ -76,10 +80,16 @@ export interface GhostXrayPart {
   aria: Readonly<Record<string, string>>
   tokens: readonly {
     name: string
-    /** Resolved value, or `undefined` when the token is missing. */
+    /** Resolved value, or `undefined` when nothing sets the token. */
     value: string | undefined
     /** Selector of the rule that uses it. */
     rule: string
+    /**
+     * Whether every listed use of this token has a fallback,
+     * `var(--ghost-x, …)`. Without a value, it is then not set and not missing.
+     * Uses in a pseudo-element count apart from those of the element.
+     */
+    hasFallback: boolean
   }[]
   /** Stylesheets that the browser did not let the inspector read. */
   unreadableSheets: number
@@ -108,7 +118,7 @@ is on:
   press. While Shift is held it stays on the current part, so that the pointer can
   reach the panel. It shows the part, its `data-*` states and ARIA attributes, and each
   `--ghost-*` token that a matching style rule uses, with the resolved value and
-  the rule. A token without a value is marked as missing. If a stylesheet cannot be
+  the rule. A token without a value is marked as [not set or missing](#not-set). If a stylesheet cannot be
   read because it comes from another origin, the panel says how many.
 - **Focus.** The active focus trap and the focused part have their own outline,
   told apart by line style and label, not only by color.
@@ -116,6 +126,36 @@ is on:
   their code, text and link. The last 100 are kept. A warning is attached to a
   component only when it was raised in that component; the others are listed for the
   page. The inspector does not guess.
+
+### Tokens without a value {#not-set}
+
+Many recipes read an optional styling hook with a fallback, such as
+`var(--ghost-button-background, …)`. Nothing is wrong when nobody sets it. A token that a
+rule reads without a fallback is reported as a gap: that `var()` has no value of its own.
+
+| `value`     | `hasFallback` | The panel and DevTools show |
+| ----------- | ------------- | --------------------------- |
+| a string    | either        | the value                   |
+| `undefined` | `true`        | "not set"                   |
+| `undefined` | `false`       | "missing"                   |
+
+- `hasFallback` belongs to the token, not to one rule. It is `true` only when every
+  use in the matching rules, the ones that `tokens` lists, has a fallback. One use
+  without a fallback makes it `false` in every entry of that token.
+- The element and each of its pseudo-elements count apart, because each can have its own
+  value. A use in `::before` without a fallback does not make a hook of the element
+  "missing".
+- A rule in `@container` counts, although nothing tells whether its condition
+  holds. When only such a rule has no fallback, "missing" applies while the condition holds.
+- An empty fallback, `var(--ghost-x,)`, is a fallback.
+- A token inside a fallback is a use of its own. In
+  `var(--ghost-a, var(--ghost-b))`, `--ghost-a` has a fallback and `--ghost-b` has none.
+  When neither has a value, `--ghost-a` is "not set" and `--ghost-b` is "missing".
+- It says what the rules contain, not which fallback the browser took. An unset
+  `--ghost-b` is "missing" also while `--ghost-a` has a value, because the gap
+  shows as soon as that value is removed. A fallback that is reached through another
+  custom property, as in `--x: var(--ghost-a); color: var(--x, red)`, is not followed.
+- The value of the fallback is not shown.
 
 ### It must not change what it inspects
 
@@ -162,8 +202,8 @@ connectGhostDevtools(app)
 ```
 
 - Selecting a GhostVue component in DevTools adds a "GhostVue" group to its state:
-  parts, tokens and warnings, from the same function as `describe()`. The values
-  are read-only.
+  parts, tokens and warnings, from the same function as `describe()`. A token without a
+  value reads "not set" or "missing", as in the panel. The values are read-only.
 - Each call belongs to one application. Two applications on a page do not see each
   other's components.
 - It returns nothing. In a production build it does nothing.
@@ -176,21 +216,28 @@ connectGhostDevtools(app)
 
 ## Behavior and evidence
 
-| Invariant                                  | Violating example                                                       | Evidence the implementation supplies                                                                                                |
-| ------------------------------------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| A production build contains nothing of it. | The warnings list is kept in production.                                | Packed Vite build searched for marker strings, plus the bundle budget. A second fixture that keeps the import must fail the search. |
-| Teleported parts are shown.                | Only parts inside `#app` are outlined.                                  | Browser test with an open dialog and a select inside it.                                                                            |
-| The page does not notice it.               | Clicking a link in the panel closes the menu under inspection.          | Browser test: focus, open state and layout are equal before and after toggling, hovering and clicking a link.                       |
-| Token values are the ones in use.          | The panel shows the palette value although a nested theme overrides it. | Compare with `getComputedStyle` in a nested theme, and one deliberately missing token.                                              |
-| Warnings are complete and not invented.    | A page warning is shown under an unrelated component.                   | One warning raised in setup, one from an event, one before the inspector started, and one focus trap, all with the packed package.  |
-| `stop()` leaves nothing behind.            | A listener still answers the shortcut.                                  | Count listeners, observers and nodes after `stop()` and after a hot reload.                                                         |
-| DevTools and overlay agree.                | Two implementations round a value differently.                          | Integration test that compares both for the same component, with two applications on the page.                                      |
+| Invariant                                  | Violating example                                                       | Evidence the implementation supplies                                                                                                                                    |
+| ------------------------------------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A production build contains nothing of it. | The warnings list is kept in production.                                | Packed Vite build searched for marker strings, plus the bundle budget. A second fixture that keeps the import must fail the search.                                     |
+| Teleported parts are shown.                | Only parts inside `#app` are outlined.                                  | Browser test with an open dialog and a select inside it.                                                                                                                |
+| The page does not notice it.               | Clicking a link in the panel closes the menu under inspection.          | Browser test: focus, open state and layout are equal before and after toggling, hovering and clicking a link.                                                           |
+| Token values are the ones in use.          | The panel shows the palette value although a nested theme overrides it. | Compare with `getComputedStyle` in a nested theme, and one deliberately missing token.                                                                                  |
+| Only a gap is marked as missing.           | An optional hook of a themed button reads "missing".                    | Browser test: read without a fallback in one of two rules, read only with fallbacks, nested fallback, a pseudo-element with its own value, and set. Panel and DevTools. |
+| Warnings are complete and not invented.    | A page warning is shown under an unrelated component.                   | One warning raised in setup, one from an event, one before the inspector started, and one focus trap, all with the packed package.                                      |
+| `stop()` leaves nothing behind.            | A listener still answers the shortcut.                                  | Count listeners, observers and nodes after `stop()` and after a hot reload.                                                                                             |
+| DevTools and overlay agree.                | Two implementations round a value differently.                          | Integration test that compares both for the same component, with two applications on the page.                                                                          |
 
 ## Compatibility
 
 Additive minor release for `@ghostvue/vue`: two entry points and one optional peer.
 The text and layout of the overlay are not a public API. `describe()` and its types
 are, and are marked experimental in the first release.
+
+`hasFallback` is a new field of an object that only the inspector creates, so code that
+reads it keeps working. `value` stays `undefined` in both cases. In the DevTools
+group, a token without a value becomes one of the two texts instead of `undefined`. The
+guides to [X-Ray](../tooling/x-ray.md#rules) and [DevTools](../tooling/devtools.md#rules)
+change with the implementation.
 
 Supported browsers are the ones GhostVue supports. Reading the rules that match an
 element depends on the browser's stylesheet API, so tokens are tested in all three
