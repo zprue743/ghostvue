@@ -26,6 +26,9 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue
 >
 > **Approved amendment (2026-12-27), implemented:** a theme that always prints
 > light. See [Amendment (approved): `print` input](#print-amendment).
+>
+> **Proposed amendment (2026-12-28):** one hue for the heatmap shades. See
+> [Amendment (proposed): `chartScaleHue` input](#chart-scale-hue-amendment).
 
 ## Context
 
@@ -1184,3 +1187,60 @@ same. An unknown value throws. The CLI option writes the same CSS as the input.
 
 **Compatibility.** Minor Changeset for `@ghostvue/themes`. `docs/themes/default.md` and the
 `defineTheme` guide get the option.
+
+## Amendment (proposed): `chartScaleHue` input (2026-12-28) {#chart-scale-hue-amendment}
+
+> [!NOTE]
+> **Proposed for `0.10.0`.**
+
+The five heatmap shades, `chart.scale.0` to `chart.scale.4`, are one blue in every theme
+([colors of the heatmap](/specs/heatmap#heatmap-colors)). A brand in warm colors has blue heatmaps, or overrides ten
+custom properties in every dark-mode selector and checks the contrast by hand.
+
+Decision: **`chartScaleHue?: ColorSeed`** for `defineTheme`, unset by default. The CLI takes
+`--chart-scale-hue <hue|color>`.
+
+- **Unset** is what themes do today. The generated CSS stays the same, byte for byte. The built-in themes don't set it.
+- **A number** is an OKLCH hue in `[0, 360]`, as in `primary`. **A color** gives its hue and nothing else, so the shades
+  are not that exact color. The guide says so.
+- **The contrast steps are kept, not the OKLCH lightness.** Each shade gets the new hue, the chroma of the approved
+  shade (less where sRGB has no such color), and the lightness at which its WCAG luminance equals that of the approved
+  shade. Contrast depends on luminance alone, so every ratio stays as approved, apart from rounding to hex. With the
+  OKLCH lightness kept instead, the shades of 167 of 360 whole hues in light mode and 117 in dark mode miss 4.5:1 or
+  1.7:1, because colors of one OKLCH lightness differ in luminance.
+- **The text colors stay** as they are, `ink: 'tinted'` included.
+- **Checked like the rest.** The three [heatmap rules](/specs/heatmap#heatmap-colors) hold for every hue: text on its shade at
+  4.5:1, neighbors at 1.7:1, and lightness in one direction. `defineTheme` checks the two contrast rules on each call and
+  throws if one fails. A test over all whole hues covers all three.
+- **What it rejects.** A number outside the range or something that is not a color throws, as for `primary`. So does a
+  color with an OKLCH chroma below 0.02: it looks gray, and its hue is only rounding.
+- **Both outputs, both entries.** It works in `css` and `paletteCss`, in Node and in the browser. Forced colors still
+  replace the shades.
+
+Measured with `culori` over the 360 whole hues. The first column has the approved blue:
+
+| Requirement                              | Approved, light / dark | Any hue, light | Any hue, dark |
+| ---------------------------------------- | ---------------------- | -------------- | ------------- |
+| Text on its shade, at least 4.5:1        | 4.66 / 4.66            | 4.65 or more   | 4.60 or more  |
+| Contrast between neighbors, at least 1.7 | 1.75 / 1.75            | 1.72 to 1.79   | 1.72 to 1.79  |
+| Neighbors in the worst vision, dE00      | 11.4 / 12.5            | 9.2 or more    | 7.8 or more   |
+
+The last row is a measurement and not a rule. Some hues are closer to each other than the blue ones, but
+their order is carried by lightness, and a number or the readout always gives the value.
+
+**Not added.** Series colors: they are also checked against each other and stay fixed. A gray scale
+(`'none'`): nobody asked, and it would need its own look at the faintest shade beside a cell without data. Exact shades
+through `overrides`: an app that has five approved shades sets the custom properties, as before. A second hue for
+negative values: a heatmap [has no middle](/specs/heatmap).
+
+**Size.** Measured on a prototype, with gzip: the browser entry grows from 37,932 to 38,149 bytes and `define` from 32,778 to
+32,985, both within their limits. A full sheet stays the same size and `paletteCss` grows by about 130 bytes, only with
+the option. A call takes about 2 ms longer.
+
+**Tests.** All whole hues in both modes against the three rules. A snapshot that output without the option is the same. A
+color and its hue as a number give the same CSS. Gray, a number out of range and other types throw. `css` and
+`paletteCss` give the same computed colors in a browser, in both modes and in forced colors. The CLI option writes the
+same CSS as the input.
+
+**Compatibility.** Minor Changeset for `@ghostvue/themes`. The `defineTheme` guide, the heatmap guide and the token
+page get the option.

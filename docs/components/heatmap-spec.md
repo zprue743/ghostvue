@@ -318,6 +318,10 @@ full-strength protanopia, deuteranopia and tritanopia filters.
   fails: text on its shade at 4.5:1, neighbors at 1.7:1, and shades in one direction.
 - **An app overrides** the custom properties, as with the series colors. `defineTheme`
   gets no new input.
+  An amendment proposed for `0.10.0` adds one:
+  [`chartScaleHue`](../adr/0008-define-theme.md#chart-scale-hue-amendment) gives the shades
+  another hue and keeps their contrast steps. The rules above don't change, and the built-in
+  themes keep these values.
 
 In forced colors a stylesheet maps the shades to `Canvas` and their text to
 `CanvasText`.
