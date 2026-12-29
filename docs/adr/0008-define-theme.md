@@ -27,8 +27,8 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue
 > **Approved amendment (2026-12-27), implemented:** a theme that always prints
 > light. See [Amendment (approved): `print` input](#print-amendment).
 >
-> **Proposed amendment (2026-12-28):** one hue for the heatmap shades. See
-> [Amendment (proposed): `chartScaleHue` input](#chart-scale-hue-amendment).
+> **Approved amendment (2026-12-28):** one hue for the heatmap shades. See
+> [Amendment (approved): `chartScaleHue` input](#chart-scale-hue-amendment).
 
 ## Context
 
@@ -1188,10 +1188,13 @@ same. An unknown value throws. The CLI option writes the same CSS as the input.
 **Compatibility.** Minor Changeset for `@ghostvue/themes`. `docs/themes/default.md` and the
 `defineTheme` guide get the option.
 
-## Amendment (proposed): `chartScaleHue` input (2026-12-28) {#chart-scale-hue-amendment}
+## Amendment (approved): `chartScaleHue` input (2026-12-28) {#chart-scale-hue-amendment}
 
 > [!NOTE]
-> **Proposed for `0.10.0`.**
+> **Approved for `0.10.0` on 2026-12-28** in
+> [PR #1372](https://github.com/zprue743/ghostvue/pull/1372), on behalf of @zprue743, who approved the direction on
+> 2026-12-27 and on 2026-12-28 asked for 0.10.0 contracts to go ahead without a separate approval. An independent
+> review came first, and its findings were applied. Design approval only.
 
 The five heatmap shades, `chart.scale.0` to `chart.scale.4`, are one blue in every theme
 ([colors of the heatmap](/specs/heatmap#heatmap-colors)). A brand in warm colors has blue heatmaps, or overrides ten
@@ -1202,7 +1205,8 @@ Decision: **`chartScaleHue?: ColorSeed`** for `defineTheme`, unset by default. T
 
 - **Unset** is what themes do today. The generated CSS stays the same, byte for byte. The built-in themes don't set it.
 - **A number** is an OKLCH hue in `[0, 360]`, as in `primary`. **A color** gives its hue and nothing else, so the shades
-  are not that exact color. The guide says so.
+  are not that exact color. The guide says so. The hue is read from the color as written, before it is fitted to sRGB,
+  which would move it.
 - **The contrast steps are kept, not the OKLCH lightness.** Each shade gets the new hue, the chroma of the approved
   shade (less where sRGB has no such color), and the lightness at which its WCAG luminance equals that of the approved
   shade. Contrast depends on luminance alone, so every ratio stays as approved, apart from rounding to hex. With the
@@ -1238,7 +1242,7 @@ negative values: a heatmap [has no middle](/specs/heatmap).
 the option. A call takes about 2 ms longer.
 
 **Tests.** All whole hues in both modes against the three rules. A snapshot that output without the option is the same. A
-color and its hue as a number give the same CSS. Gray, a number out of range and other types throw. `css` and
+color and its hue as a number give the same CSS, also for an `oklch()` color outside sRGB. Gray, a number out of range and other types throw. `css` and
 `paletteCss` give the same computed colors in a browser, in both modes and in forced colors. The CLI option writes the
 same CSS as the input.
 
