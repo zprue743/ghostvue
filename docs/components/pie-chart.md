@@ -159,14 +159,14 @@ Inside a [config provider](./config-provider.md), an unset `locale` follows the 
 
 <!-- Source: packages/vue/manifests/ghost-pie-chart.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop          | Type                             | Default   | Description                                                                         |
-| ------------- | -------------------------------- | --------- | ----------------------------------------------------------------------------------- |
-| `formatValue` | `((value: number) => string)`    | —         | Text for the values and the total. When omitted, `Intl.NumberFormat` with `locale`. |
-| `label`       | `string`                         | Required  | The title. Rendered as the table's caption.                                         |
-| `locale`      | `string`                         | —         | Locale of the default formatter and of the shares.                                  |
-| `messages`    | `Partial<GhostPieChartMessages>` | —         | Text overrides, merged over the English defaults.                                   |
-| `shape`       | `GhostPieChartShape`             | `"donut"` | `donut` is a ring with room for the total, `pie` a full circle.                     |
-| `slices`      | `readonly GhostPieChartSlice[]`  | Required  | The parts, clockwise from the top, and top to bottom in the table.                  |
+| Prop          | Type                                    | Default   | Description                                                                         |
+| ------------- | --------------------------------------- | --------- | ----------------------------------------------------------------------------------- |
+| `formatValue` | `((value: number) => string)`           | —         | Text for the values and the total. When omitted, `Intl.NumberFormat` with `locale`. |
+| `label`       | `string`                                | Required  | The title. Rendered as the table's caption.                                         |
+| `locale`      | `string`                                | —         | Locale of the default formatter and of the shares.                                  |
+| `messages`    | `Partial<GhostPieChartMessages>`        | —         | Text overrides, merged over the English defaults.                                   |
+| `shape`       | `GhostPieChartShape` `'donut' \| 'pie'` | `"donut"` | `donut` is a ring with room for the total, `pie` a full circle.                     |
+| `slices`      | `readonly GhostPieChartSlice[]`         | Required  | The parts, clockwise from the top, and top to bottom in the table.                  |
 
 | Slot     | Slot props                  | Description                                                                                                                              |
 | -------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |

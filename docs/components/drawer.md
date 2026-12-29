@@ -187,13 +187,13 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-drawer.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop          | Type                   | Default | Description                                                                        |
-| ------------- | ---------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `defaultOpen` | `boolean`              | `false` | Initial open state when `open` is omitted.                                         |
-| `dir`         | `GhostDrawerDirection` | —       | Explicit writing direction for mapping logical `start` / `end` sides.              |
-| `modal`       | `boolean`              | `true`  | Enables modal behavior (trapped focus, scroll lock, inert background, overlay).    |
-| `open`        | `boolean`              | —       | Controlled open state. Omit for uncontrolled mode.                                 |
-| `side`        | `GhostDrawerSide`      | `"end"` | Viewport edge the drawer is anchored to (`'start'`, `'end'`, `'top'`, `'bottom'`). |
+| Prop          | Type                                                      | Default | Description                                                                        |
+| ------------- | --------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `defaultOpen` | `boolean`                                                 | `false` | Initial open state when `open` is omitted.                                         |
+| `dir`         | `GhostDrawerDirection` `'ltr' \| 'rtl'`                   | —       | Explicit writing direction for mapping logical `start` / `end` sides.              |
+| `modal`       | `boolean`                                                 | `true`  | Enables modal behavior (trapped focus, scroll lock, inert background, overlay).    |
+| `open`        | `boolean`                                                 | —       | Controlled open state. Omit for uncontrolled mode.                                 |
+| `side`        | `GhostDrawerSide` `'bottom' \| 'end' \| 'start' \| 'top'` | `"end"` | Viewport edge the drawer is anchored to (`'start'`, `'end'`, `'top'`, `'bottom'`). |
 
 | Slot      | Slot props                                                    | Description                                                            |
 | --------- | ------------------------------------------------------------- | ---------------------------------------------------------------------- |

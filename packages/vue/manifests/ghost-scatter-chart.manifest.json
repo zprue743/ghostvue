@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostScatterChart",
   "package": "@ghostvue/vue",
@@ -45,6 +45,10 @@
     {
       "name": "dir",
       "type": "LineChartDirection",
+      "values": [
+        "ltr",
+        "rtl"
+      ],
       "required": false,
       "description": "Plot and arrow direction. When omitted, read from the root's computed\n`direction` in the browser; server markup is LTR.",
       "deprecated": false
@@ -145,6 +149,11 @@
     {
       "name": "valuesTable",
       "type": "'none' | 'toggle' | 'visible'",
+      "values": [
+        "none",
+        "toggle",
+        "visible"
+      ],
       "default": "toggle",
       "required": false,
       "description": "`toggle` renders a disclosure button for the values table; `visible`\nalways renders the table and no button.",

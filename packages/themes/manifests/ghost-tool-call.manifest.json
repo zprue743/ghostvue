@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostToolCall",
   "package": "@ghostvue/themes",
@@ -68,6 +68,15 @@
     {
       "name": "status",
       "type": "GhostToolCallStatus",
+      "values": [
+        "awaiting-approval",
+        "cancelled",
+        "complete",
+        "failed",
+        "pending",
+        "rejected",
+        "running"
+      ],
       "default": "pending",
       "required": false,
       "description": "What is happening to the call. Only `awaiting-approval` shows Approve and Reject. Set it once `input` is final, and change it after every decision.",

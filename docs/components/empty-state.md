@@ -109,10 +109,10 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-empty-state.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                          | Default | Description                                    |
-| -------------- | ----------------------------- | ------- | ---------------------------------------------- |
-| `as`           | `GhostEmptyStateElement`      | `"div"` | Root element. Prefer `div` inside table cells. |
-| `headingLevel` | `GhostEmptyStateHeadingLevel` | `3`     | Heading level wrapping the `title` slot.       |
+| Prop           | Type                                                       | Default | Description                                    |
+| -------------- | ---------------------------------------------------------- | ------- | ---------------------------------------------- |
+| `as`           | `GhostEmptyStateElement` `'div' \| 'section'`              | `"div"` | Root element. Prefer `div` inside table cells. |
+| `headingLevel` | `GhostEmptyStateHeadingLevel` `1 \| 2 \| 3 \| 4 \| 5 \| 6` | `3`     | Heading level wrapping the `title` slot.       |
 
 | Slot          | Slot props | Description                                                 |
 | ------------- | ---------- | ----------------------------------------------------------- |

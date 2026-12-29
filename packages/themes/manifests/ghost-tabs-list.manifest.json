@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostTabsList",
   "package": "@ghostvue/themes",
@@ -26,6 +26,11 @@
     {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
+      "values": [
+        "sm",
+        "md",
+        "lg"
+      ],
       "default": "md",
       "required": false,
       "description": "Height, label size, and padding of every trigger in the list from `control.size.<size>`, matching a GhostButton or GhostInput of the same size. Panels keep their padding at every size. The default omits data-size so CSS can treat a missing hook as md.",

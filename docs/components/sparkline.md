@@ -132,7 +132,7 @@ and so does the direction until the sparkline mounts.
 
 | Prop          | Type                                       | Default  | Description                                                                                                                                |
 | ------------- | ------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `dir`         | `LineChartDirection`                       | —        | The first value is on the left, or on the right in `rtl`. When omitted, read from the computed `direction` once after mount.               |
+| `dir`         | `LineChartDirection` `'ltr' \| 'rtl'`      | —        | The first value is on the left, or on the right in `rtl`. When omitted, read from the computed `direction` once after mount.               |
 | `formatValue` | `((value: number) => string)`              | —        | Text for the values in the summary. When omitted, `Intl.NumberFormat` with `locale`.                                                       |
 | `label`       | `string`                                   | Required | What the trend shows. Starts the accessible name.                                                                                          |
 | `locale`      | `string`                                   | —        | Locale of the default formatter.                                                                                                           |

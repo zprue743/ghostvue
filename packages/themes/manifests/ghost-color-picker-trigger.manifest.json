@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostColorPickerTrigger",
   "package": "@ghostvue/themes",
@@ -26,6 +26,11 @@
     {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
+      "values": [
+        "sm",
+        "md",
+        "lg"
+      ],
       "default": "md",
       "required": false,
       "description": "Height, text size and padding from `control.size.<size>`, like a GhostSelectTrigger of the same size. The open content does not change.",

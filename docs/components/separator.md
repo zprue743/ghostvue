@@ -157,11 +157,11 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-separator.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop          | Type                        | Default        | Description                                                                                                                                                   |
-| ------------- | --------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `as`          | `GhostSeparatorElement`     | —              | Rendered root element. Omit to get hr when horizontal and div when vertical. li is valid inside a list-shaped menu (role=menu).                               |
-| `decorative`  | `boolean`                   | `false`        | When true, sets role=none so the line is omitted from the accessibility tree. Defaults false so native hr and menu/toolbar grouping keep separator semantics. |
-| `orientation` | `GhostSeparatorOrientation` | `"horizontal"` | Axis of the line. Vertical has no native element, so the default as becomes div.                                                                              |
+| Prop          | Type                                                     | Default        | Description                                                                                                                                                   |
+| ------------- | -------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`          | `GhostSeparatorElement` `'div' \| 'hr' \| 'li'`          | —              | Rendered root element. Omit to get hr when horizontal and div when vertical. li is valid inside a list-shaped menu (role=menu).                               |
+| `decorative`  | `boolean`                                                | `false`        | When true, sets role=none so the line is omitted from the accessibility tree. Defaults false so native hr and menu/toolbar grouping keep separator semantics. |
+| `orientation` | `GhostSeparatorOrientation` `'horizontal' \| 'vertical'` | `"horizontal"` | Axis of the line. Vertical has no native element, so the default as becomes div.                                                                              |
 
 <!-- @generated docs-api:vue/ghost-separator end -->
 

@@ -70,6 +70,12 @@ const mergeValues = (
   themed: readonly string[] = [],
 ) => [...new Set([...headless, ...themed])]
 
+/** The accepted values where the manifest lists them, or else the type. */
+const acceptedBy = ({ type, values }: Prop) =>
+  values
+    ?.map((value) => (typeof value === 'string' ? `'${value}'` : String(value)))
+    .join(' | ') ?? type
+
 function propLine(prop: Prop): string {
   const optional = prop.required ? '' : '?'
   const fallback =
@@ -78,7 +84,7 @@ function propLine(prop: Prop): string {
   const text = prop.deprecated
     ? `Deprecated. ${prop.description}`
     : firstSentence(prop.description)
-  return `${prop.name}${optional}: ${prop.type}${fallback} // ${text}`
+  return `${prop.name}${optional}: ${acceptedBy(prop)}${fallback} // ${text}`
 }
 
 function slotLine(name: string, slot: SlotText, note = ''): string {

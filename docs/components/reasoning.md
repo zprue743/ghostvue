@@ -155,13 +155,13 @@ The components on this page also set `[aria-expanded]`; you can select on them t
 
 <!-- Source: packages/vue/manifests/ghost-reasoning.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop                 | Type                              | Default      | Description                                                                                                                                          |
-| -------------------- | --------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `collapseOnComplete` | `boolean`                         | `true`       | Closes the disclosure when `status` becomes `complete`. `false` leaves it as it is.                                                                  |
-| `defaultOpen`        | `boolean`                         | —            | First state when `open` is omitted. Without it, the disclosure starts open while streaming and closed when complete.                                 |
-| `messages`           | `Partial<GhostReasoningMessages>` | `"{}"`       | Label text, merged over the defaults.                                                                                                                |
-| `open`               | `boolean`                         | —            | Controlled open state (`v-model:open`). Every change is then a request the parent may ignore. Omit it to let the component keep the state.           |
-| `status`             | `GhostReasoningStatus`            | `"complete"` | Whether summaries are still arriving. Completing closes the disclosure and starting again opens it, until the reader toggles it. Sets `data-status`. |
+| Prop                 | Type                                               | Default      | Description                                                                                                                                          |
+| -------------------- | -------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `collapseOnComplete` | `boolean`                                          | `true`       | Closes the disclosure when `status` becomes `complete`. `false` leaves it as it is.                                                                  |
+| `defaultOpen`        | `boolean`                                          | —            | First state when `open` is omitted. Without it, the disclosure starts open while streaming and closed when complete.                                 |
+| `messages`           | `Partial<GhostReasoningMessages>`                  | `"{}"`       | Label text, merged over the defaults.                                                                                                                |
+| `open`               | `boolean`                                          | —            | Controlled open state (`v-model:open`). Every change is then a request the parent may ignore. Omit it to let the component keep the state.           |
+| `status`             | `GhostReasoningStatus` `'complete' \| 'streaming'` | `"complete"` | Whether summaries are still arriving. Completing closes the disclosure and starting again opens it, until the reader toggles it. Sets `data-status`. |
 
 | Slot      | Slot props                                      | Description                                                                                         |
 | --------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |

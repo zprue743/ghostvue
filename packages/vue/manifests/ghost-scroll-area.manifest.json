@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostScrollArea",
   "package": "@ghostvue/vue",
@@ -14,6 +14,9 @@
     {
       "name": "as",
       "type": "'div'",
+      "values": [
+        "div"
+      ],
       "default": "div",
       "required": false,
       "description": "Scroll root host. Closed union; only div is supported initially.",
@@ -29,6 +32,11 @@
     {
       "name": "orientation",
       "type": "GhostScrollAreaOrientation",
+      "values": [
+        "both",
+        "horizontal",
+        "vertical"
+      ],
       "default": "vertical",
       "required": false,
       "description": "Which axes may scroll when content exceeds the box.",
@@ -52,6 +60,10 @@
     {
       "name": "type",
       "type": "GhostScrollAreaOverflowType",
+      "values": [
+        "auto",
+        "scroll"
+      ],
       "default": "auto",
       "required": false,
       "description": "Native overflow mode on enabled axes: auto or scroll.",

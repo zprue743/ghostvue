@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostContextMenuTrigger",
   "package": "@ghostvue/vue",
@@ -37,6 +37,10 @@
     {
       "name": "focusTarget",
       "type": "GhostContextMenuFocusTarget",
+      "values": [
+        "descendant",
+        "self"
+      ],
       "default": "self",
       "required": false,
       "description": "Where focus lives. `'self'` makes the trigger a tab stop. `'descendant'` makes it a passive wrapper around a composite such as a listbox.",

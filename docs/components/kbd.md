@@ -168,10 +168,10 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-kbd.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop       | Type                          | Default  | Description                                                                                                                                                                                              |
-| ---------- | ----------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keys`     | `readonly string[] \| string` | `"[]"`   | Key tokens rendered as nested kbd elements. A string is one key; an array is a combination. Tokens are matched case-insensitively. Unknown tokens render as given, except a single letter is uppercased. |
-| `platform` | `GhostKbdPlatform`            | `"auto"` | Modifier label set. auto uses PC labels until after mount, then Apple labels when the browser looks like Apple. Explicit apple and pc are deterministic from the prop.                                   |
+| Prop       | Type                                           | Default  | Description                                                                                                                                                                                              |
+| ---------- | ---------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `keys`     | `readonly string[] \| string`                  | `"[]"`   | Key tokens rendered as nested kbd elements. A string is one key; an array is a combination. Tokens are matched case-insensitively. Unknown tokens render as given, except a single letter is uppercased. |
+| `platform` | `GhostKbdPlatform` `'apple' \| 'auto' \| 'pc'` | `"auto"` | Modifier label set. auto uses PC labels until after mount, then Apple labels when the browser looks like Apple. Explicit apple and pc are deterministic from the prop.                                   |
 
 | Slot      | Slot props | Description                                                                                                                                                 |
 | --------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |

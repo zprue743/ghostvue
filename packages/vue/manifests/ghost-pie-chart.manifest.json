@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "generated",
   "name": "GhostPieChart",
   "package": "@ghostvue/vue",
@@ -42,6 +42,10 @@
     {
       "name": "shape",
       "type": "GhostPieChartShape",
+      "values": [
+        "donut",
+        "pie"
+      ],
       "default": "donut",
       "required": false,
       "description": "`donut` is a ring with room for the total, `pie` a full circle.",

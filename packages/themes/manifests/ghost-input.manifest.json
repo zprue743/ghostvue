@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "source": "handwritten",
   "name": "GhostInput",
   "package": "@ghostvue/themes",
@@ -33,6 +33,14 @@
     {
       "name": "type",
       "type": "'text' | 'search' | 'email' | 'password' | 'tel' | 'url'",
+      "values": [
+        "text",
+        "search",
+        "email",
+        "password",
+        "tel",
+        "url"
+      ],
       "default": "text",
       "required": false,
       "description": "Native text-like type, forwarded to the unstyled GhostInput.",
@@ -73,6 +81,11 @@
     {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
+      "values": [
+        "sm",
+        "md",
+        "lg"
+      ],
       "default": "md",
       "required": false,
       "description": "Control size. The default omits data-size so CSS can treat a missing hook as md.",
