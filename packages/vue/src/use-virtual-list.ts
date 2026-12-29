@@ -23,9 +23,12 @@ const INITIAL_SIZE = 32
 /** How long a stylesheet may take before a list without a scroller warns. */
 const WARNING_DELAY = 1000
 
-export interface VirtualListOptions {
+/** Keys are compared as in a `Map`, so `1` and `'1'` differ. */
+type VirtualListKey = string | number
+
+export interface VirtualListOptions<TKey extends VirtualListKey = string> {
   /** Stable, unique keys in display order. */
-  keys: () => readonly string[]
+  keys: () => readonly TKey[]
   /** Nothing is mounted while this is false. */
   enabled: () => boolean
   /** Items mounted past each edge of the visible ones. 5 when omitted. */
@@ -34,7 +37,7 @@ export interface VirtualListOptions {
    * Key of the active item. It stays mounted when it is scrolled away. It may
    * belong to a neighbor of this list in the same scroll container.
    */
-  active: () => string | undefined
+  active: () => TKey | undefined
   /**
    * Whether a change of `keys` answers a new question from the reader, such as
    * typed text. The list then goes to its start, or to the active item if that
@@ -45,7 +48,7 @@ export interface VirtualListOptions {
    * The mounted element of a key, for hosts whose active item can belong to a
    * neighbor. This list's own items by default.
    */
-  getElement?: (key: string) => HTMLElement | null
+  getElement?: (key: TKey) => HTMLElement | null
   /**
    * Every mounted item in the scroll container, in document order, for hosts
    * that render items beside this list. This list's own items by default.
@@ -60,40 +63,55 @@ export interface VirtualListOptions {
    * The key that takes the place of a key that went away, such as the branch
    * that closed around it. The next visible item keeps its place otherwise.
    */
-  getStandIn?: (key: string) => string | undefined
+  getStandIn?: (key: TKey) => TKey | undefined
   /**
    * Height of what covers the top of the scroll container, such as a sticky
    * header. The reader does not see items under it. 0 by default.
    */
   getInset?: () => number
+  /** Assumed size of an item until the first ones are measured. */
+  getItemSize?: () => number
+  /** Every item has exactly that size, so none is measured. */
+  isFixed?: boolean
   /** Development only: no ancestor scrolls, so every item stays mounted. */
   onUnscrollable?: () => void
 }
 
 /** One child to render: an item, or an empty block for items not mounted. */
-export type VirtualListRow =
-  | { readonly type: 'item'; readonly key: string; readonly index: number }
+export type VirtualListRow<TKey extends VirtualListKey = string> =
+  | { readonly type: 'item'; readonly key: TKey; readonly index: number }
   | { readonly type: 'space'; readonly key: string; readonly size: number }
 
-export interface VirtualList {
+/** Scrolls `container` so that `element` is where it should be. */
+export type VirtualListReveal = (
+  element: HTMLElement,
+  container: HTMLElement,
+) => void
+
+export interface VirtualList<TKey extends VirtualListKey = string> {
   /**
    * What to render, in this order. Key each row by `type` and `key`: an item
    * then never changes its order among its siblings, so it is never moved in
    * the DOM and keeps focus.
    */
-  readonly rows: ComputedRef<readonly VirtualListRow[]>
+  readonly rows: ComputedRef<readonly VirtualListRow<TKey>[]>
   /** The host sets this to the element of the first row, which is a space. */
   readonly start: ShallowRef<HTMLElement | null>
   /** Position of a key in `keys`, or -1. */
-  indexOf: (key: string) => number
+  indexOf: (key: TKey) => number
+  /** Distance from the first item's start to that of the item at a position. */
+  offsetOf: (index: number) => number
   /** Nothing scrolls the list, so every item is mounted. */
   readonly mountsAll: Readonly<ShallowRef<boolean>>
   /** Hosts report each mounted item, and `null` before it is removed. */
-  setElement: (key: string, element: HTMLElement | null) => void
-  /** Scrolls the least distance that shows an item. */
-  reveal: (key: string) => void
+  setElement: (key: TKey, element: HTMLElement | null) => void
+  /**
+   * Scrolls the least distance that shows an item, or as `show` does once the
+   * item is mounted. `show` runs again until nothing moves anymore.
+   */
+  reveal: (key: TKey, show?: VirtualListReveal) => void
   /** Whether a part of a mounted item is in the viewport. */
-  isInView: (key: string) => boolean
+  isInView: (key: TKey) => boolean
   /** Puts the reader's place back after a change beside this list. */
   settle: () => void
 }
@@ -163,12 +181,14 @@ function getLayoutScale(scroller: HTMLElement): number {
  * container. Each list corrects the scroll position from what the DOM shows,
  * so a second one finds nothing left to correct.
  */
-export function useVirtualList(options: VirtualListOptions): VirtualList {
+export function useVirtualList<TKey extends VirtualListKey = string>(
+  options: VirtualListOptions<TKey>,
+): VirtualList<TKey> {
   const start = shallowRef<HTMLElement | null>(null)
-  const elements = new Map<string, HTMLElement>()
+  const elements = new Map<TKey, HTMLElement>()
 
   // Kept outside reactivity: `sizesVersion` announces a new measurement.
-  const sizes = new Map<string, number>()
+  const sizes = new Map<TKey | undefined, number>()
   let estimate: number | undefined
   const sizesVersion = shallowRef(0)
 
@@ -182,12 +202,16 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   const positions = computed(
     () => new Map(options.keys().map((key, at) => [key, at])),
   )
-  const indexOf = (key: string): number => positions.value.get(key) ?? -1
+  const indexOf = (key: TKey): number => positions.value.get(key) ?? -1
 
-  function buildSizeIndex(keys: readonly string[]): VirtualSizeIndex {
+  const getItemSize = (): number =>
+    estimate ?? options.getItemSize?.() ?? INITIAL_SIZE
+
+  function buildSizeIndex(keys: readonly TKey[]): VirtualSizeIndex {
+    const itemSize = getItemSize()
     return createPrefixSizeIndex(
       keys.length,
-      (at) => sizes.get(keys[at] ?? '') ?? estimate ?? INITIAL_SIZE,
+      (at) => sizes.get(keys[at]) ?? itemSize,
     )
   }
   const sizeIndex = computed(() => {
@@ -195,7 +219,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     return buildSizeIndex(options.keys())
   })
 
-  const rows = computed((): readonly VirtualListRow[] => {
+  const rows = computed((): readonly VirtualListRow<TKey>[] => {
     if (!options.enabled()) return []
     const keys = options.keys()
     const index = sizeIndex.value
@@ -212,11 +236,11 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
       overscan:
         initialCount ??
         normalizeVirtualCount(options.overscan(), 5, 1) -
-          Math.round(gap / (estimate ?? INITIAL_SIZE)),
+          Math.round(gap / getItemSize()),
       pinned: active === undefined ? undefined : indexOf(active),
     })
 
-    const result: VirtualListRow[] = []
+    const result: VirtualListRow<TKey>[] = []
     let next = 0
     const addSpace = (key: string, end: number): void => {
       const size = index.offsetOf(end) - index.offsetOf(next)
@@ -227,8 +251,8 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     }
     const addItems = (space: string, from: number, end: number): void => {
       addSpace(space, from)
-      for (let at = from; at < end; at += 1) {
-        result.push({ type: 'item', key: keys[at] ?? '', index: at })
+      for (const [at, key] of keys.slice(from, end).entries()) {
+        result.push({ type: 'item', key, index: from + at })
       }
       next = end
     }
@@ -254,7 +278,13 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
   /** A stand-in took the place, so only `offset` knows it. */
   let hasStandIn = false
   /** The item to show, or the start of the list when it is not there. */
-  let target: { readonly key: string | undefined; near?: boolean } | undefined
+  let target:
+    | {
+        readonly key: TKey | undefined
+        readonly show?: VirtualListReveal | undefined
+        near?: boolean
+      }
+    | undefined
 
   const getInset = (): number => options.getInset?.() ?? 0
 
@@ -276,7 +306,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     return start.value ? -topOf(start.value, container) : 0
   }
 
-  function getElement(key: string): HTMLElement | null {
+  function getElement(key: TKey): HTMLElement | null {
     return options.getElement
       ? options.getElement(key)
       : (elements.get(key) ?? null)
@@ -333,6 +363,11 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
 
   /** Records the mounted items' sizes. Returns whether one is new. */
   function measure(container: HTMLElement): boolean {
+    if (options.isFixed) {
+      const previous = estimate
+      estimate = options.getItemSize?.()
+      return estimate !== previous
+    }
     const scale = getLayoutScale(container)
     let changed = false
     let total = 0
@@ -406,11 +441,13 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
         target.key === undefined ? undefined : getElement(target.key)
       const at = target.key === undefined ? -1 : indexOf(target.key)
       if (element) {
-        // Measuring the rows around it can have pushed it into view.
+        // Measuring the rows around it can have moved it since the last step.
         if (target.near) {
           container.scrollTop += offset.value - readOffset(container)
         }
-        revealInContainer(element, container, 'nearest')
+        if (target.show) target.show(element, container)
+        else revealInContainer(element, container, 'nearest')
+        target.near = true
       } else if (at < 0) {
         container.scrollTop = 0
       } else {
@@ -491,7 +528,9 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     // Nothing to do for the event of a position that `update` set.
     if (Math.abs(nextOffset - offset.value) <= 0.05) return
     offset.value = nextOffset
-    place = undefined
+    // Before the render: items that are mounted above can have another size
+    // than assumed, and would push the visible ones away.
+    place = readPlace(scroller)
   }
 
   function detach(): void {
@@ -589,6 +628,7 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
     start,
     mountsAll,
     indexOf,
+    offsetOf: (index) => sizeIndex.value.offsetOf(index),
     setElement(key, element) {
       const previous = elements.get(key)
       if (previous) observer?.unobserve(previous)
@@ -600,8 +640,8 @@ export function useVirtualList(options: VirtualListOptions): VirtualList {
         elements.delete(key)
       }
     },
-    reveal(key) {
-      target = { key }
+    reveal(key, show) {
+      target = { key, show }
       request.value += 1
     },
     isInView(key) {

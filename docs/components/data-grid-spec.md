@@ -52,10 +52,10 @@ unresolvedQuestions: []
 > [recorded](#grid-keyboard-decisions) and the editing decisions E1–E10 are
 > [approved](#grid-editing-decisions); both are folded into the sections
 > below. It is not covered by the approved
-> [GhostDataTable specification](/specs/data-table). Hierarchical treegrid and
-> virtualized-row navigation remain separate design work (see
-> [Deferred: treegrid](#grid-keyboard-deferred-treegrid) and
-> [Deferred: virtualized rows](#grid-keyboard-deferred-virtualized-rows)).
+> [GhostDataTable specification](/specs/data-table). Hierarchical treegrid
+> navigation remains separate design work (see
+> [Deferred: treegrid](#grid-keyboard-deferred-treegrid)). Rows that are not mounted came later, as the
+> [row window](#grid-row-window).
 
 > **Amendment (approved 2026-12-23, implemented):** a
 > `cellErrors` entry may carry an optional `draftText`, and reopening that
@@ -122,8 +122,8 @@ It defines:
 
 - Hierarchy, expand and collapse, and `role="treegrid"`
   ([deferred](#grid-keyboard-deferred-treegrid)).
-- Rows that are not mounted
-  ([deferred](#grid-keyboard-deferred-virtualized-rows)).
+- Rows that are not mounted. They came later as an import that the app passes in:
+  [Row window](#grid-row-window). Without it, and in custom markup, every row is mounted.
 - Range or multi-cell selection and `Shift`+arrow extension. They came later as an
   import that the app passes in: [Cell ranges](#grid-ranges). Selecting rows, and
   selecting cells without that import, stay out. Selection in the
@@ -960,8 +960,8 @@ and bidirectional text; the grid handles no arrow keys there.
 ## Performance
 
 - **Scale.** Fully mounted rows only: hundreds of rows and around ten columns
-  (on the order of a few thousand cells). Larger data needs the deferred
-  virtualized design. The 10k-row DataTable comparison is separate benchmark
+  (on the order of a few thousand cells). Larger data needs a
+  [row window](#grid-row-window). The 10k-row DataTable comparison is separate benchmark
   work and does not apply here.
 - **Identity indexing.** Row-ID and column-ID index maps are rebuilt in O(n)
   when the `data` or `columns` reference changes, so every movement key is
@@ -1244,7 +1244,9 @@ Not part of `0.3.0`. A separate design issue must answer at least:
 
 ## Deferred: virtualized rows {#grid-keyboard-deferred-virtualized-rows}
 
-Not part of `0.3.0`; the flat grid above assumes every displayed row is
+**Since built:** the [row window](#grid-row-window) answers the questions below.
+
+It was not part of `0.3.0`; the flat grid above assumes every displayed row is
 mounted. The
 [DataTable virtualization specification](/specs/data-table-virtualization)
 (#318) provides the hooks a later design should build on (see its
@@ -2554,7 +2556,7 @@ The approval of this amendment does not cover these. Each needs its own decision
 | Resizing columns                      | On hold with the [data table](/specs/data-table#table-additions-on-hold), so that both get one design. Widths are [CSS by column id](#grid-column-hooks-width) today.                                                          |
 | Pinned columns and a sticky header    | Covered: `position: sticky` on `[data-column-id]` and on the header, with `scroll-padding` on the scroll container so that the focused cell is never underneath. A guide section shows it.                                     |
 | Sorting and filtering in headers      | Since built: [Header controls](#grid-header-controls). It waited because headers would become focus targets, which changes the first `Tab` stop and `Ctrl+Home` for every grid. A control outside the grid sorts `data` today. |
-| Rows that are not mounted             | Still [deferred](#grid-keyboard-deferred-virtualized-rows). The grid should follow one shared set of rules for long lists, and none is approved yet.                                                                           |
+| Rows that are not mounted             | Since built: [Row window](#grid-row-window). It waited for one shared set of rules for long lists.                                                                                                                             |
 | Rendering only the visible columns    | On hold with the data table. Hiding columns lowers the number of cells first.                                                                                                                                                  |
 | Formulas                              | Covered: `accessorFn` computes a value from the row. A formula language is a product of its own.                                                                                                                               |
 
@@ -2604,9 +2606,9 @@ Resolved 2026-12-25: accepted as written.
 > [PR #1322](https://github.com/zprue743/ghostvue/pull/1322), for 0.10.0.
 > Each part ships as its own change. [Header controls](#grid-header-controls) are implemented in
 > [PR #1360](https://github.com/zprue743/ghostvue/pull/1360), [column widths and pins](#grid-widths-and-pins) in
-> [PR #1363](https://github.com/zprue743/ghostvue/pull/1363), and [cell ranges](#grid-ranges) in
-> [PR #1384](https://github.com/zprue743/ghostvue/pull/1384). The [row window](#grid-row-window) is **not
-> implemented yet**, and until then a grid mounts all its rows. It answers the
+> [PR #1363](https://github.com/zprue743/ghostvue/pull/1363), [cell ranges](#grid-ranges) in
+> [PR #1384](https://github.com/zprue743/ghostvue/pull/1384), and the [row window](#grid-row-window) in
+> [PR #XXXX](https://github.com/zprue743/ghostvue/pull/XXXX). It answers the
 > [ideas left on hold](#grid-cell-entry-on-hold) by the last amendment.
 
 ### What was considered {#grid-spreadsheet-considered}
@@ -2629,11 +2631,11 @@ A grid that uses none of this keeps its markup, keys and events.
 measures, and stops to ask if it needs more. The two large additions are imports
 of their own, so that a small grid does not carry them.
 
-| Entry                             | Budget today | Estimate                                                                           |
-| --------------------------------- | ------------ | ---------------------------------------------------------------------------------- |
-| `GhostDataGrid`                   | 7.10 kB      | At most 1.6 kB more: header controls, widths, pins and the hooks for the two below |
-| `useGhostDataGridRanges` (new)    | None         | About 2 kB. Measured: 2.89 kB                                                      |
-| `useGhostDataGridRowWindow` (new) | None         | About 2.5 kB, most of it the window code that the data table's viewport also uses  |
+| Entry                             | Budget today | Estimate                                                                                             |
+| --------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------- |
+| `GhostDataGrid`                   | 7.10 kB      | At most 1.6 kB more: header controls, widths, pins and the hooks for the two below                   |
+| `useGhostDataGridRanges` (new)    | None         | About 2 kB. Measured: 2.89 kB                                                                        |
+| `useGhostDataGridRowWindow` (new) | None         | About 2.5 kB, most of it the window code that the data table's viewport also uses. Measured: 3.56 kB |
 
 **Measured** for the header controls: `GhostDataGrid` grows from 7.03 to 7.35 kB, and its
 limit from 7.10 to 7.40 kB. With widths and pins it is 8.29 kB, with a limit of 8.40 kB. That
@@ -2645,6 +2647,12 @@ composable adds 2.89 kB to a grid that uses it, about 0.9 kB more than estimated
 an edge in any container that scrolls, also beside a pinned column, pen input, clipboard events that do not arrive at the
 focused cell in Firefox, and the rules for headers. The lead of the 0.10.0 work accepted this and the new limits
 in [PR #1384](https://github.com/zprue743/ghostvue/pull/1384), under the go-ahead of @zprue743 of 2026-12-29.
+
+**Measured** for the row window: its hooks take `GhostDataGrid` from 8.55 to 8.92 kB, with a limit of 8.95 kB. The
+composable adds 3.56 kB to a grid that uses it, about 1.1 kB more than estimated. The reason is the code that it shares with long
+comboboxes, trees and Gantt charts. The estimate counted the window code of the data table, and the shared code also measures the rows and
+keeps the reader's place. The lead of the 0.10.0 work accepted this and the new limits in
+[PR #XXXX](https://github.com/zprue743/ghostvue/pull/XXXX), under the same go-ahead.
 
 The [recipe](#grid-recipe-contract) grows from 654 to 892 bytes, with a limit of 900. That is more than the
 800 bytes that its contract expects. The bytes give pinned cells a solid background,
@@ -3050,6 +3058,20 @@ The answers to the open questions:
 - **Ranges** cover unmounted rows. Copying and pasting use the data.
 - **`cellErrors`** of unmounted rows are announced as today. The app can go there with `focusCell`, which mounts the row and then moves focus before the next frame.
 
+**Details added with the build:**
+
+- `rowHeight` and `overscan` can also be refs or getters. `scrollToRow` also returns `false` before the grid is mounted.
+- `rowWindow` is read in the first render. A later change has no effect and logs GHOST166.
+- A grid that nothing limits in height mounts every row and logs GHOST164. In `fixed` mode a row of another height logs
+  GHOST165. In both modes a row counts with its padding and border.
+- A header that sticks counts as covering the rows, whichever element has the `position: sticky`: the first visible row is the
+  one below it, and the active row, `focusCell` and `scrollToRow` come to rest there.
+- The scrolling element has `tabindex="-1"`, because Firefox makes an element that scrolls a Tab stop.
+- Putting focus back after a change of the data does not scroll, except to a cell that takes over from one in view.
+- Without a layout, as in jsdom, every row is mounted.
+- The [recipe](#grid-recipe-contract) gives the cells borders of their own in a row window, as for pinned columns, because
+  collapsed ones would scroll away from a header that sticks.
+
 The work follows the [shared contract](/plans/shared-row-virtualization#shared-contract), uses the internal window code of the data
 table, and shares the calculation of the place with the other long lists of 0.10.0. Whichever is built first adds it.
 
@@ -3057,15 +3079,15 @@ table, and shares the calculation of the place with the other long lists of 0.10
 
 The [shared cases](/plans/shared-row-virtualization#contract-evidence) in three engines, and:
 
-| Must hold                                                                             | Would break it                                 | Evidence                                             |
-| ------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------- |
-| The same keys end on the same cell with and without a row window.                     | `Page Down` skips rows.                        | Browser: both grids side by side, fixed and measured |
-| `Ctrl+End` in 10,000 rows focuses the last cell, with few rows mounted.               | Focus falls to the page, or all rows mount.    | Browser: count the rows                              |
-| An editor with a draft survives scrolling away and rows inserted above.               | The draft is dropped or saved.                 | Browser                                              |
-| Removing the active row far from view, without focus in the grid, does not scroll it. | The page jumps.                                | Browser                                              |
-| Server and client render the same first rows.                                         | A hydration warning.                           | SSR test                                             |
-| Without a `rowWindow`, no wrapper and no row counts are added.                        | CSS that expects the table as the root breaks. | Existing snapshots                                   |
-| Position and count are spoken.                                                        | "Row 7 of 20".                                 | Manual: NVDA with Firefox and VoiceOver with Safari  |
+| Must hold                                                                             | Would break it                                 | Evidence                                                           |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------ |
+| The same keys end on the same cell with and without a row window.                     | `Page Down` skips rows.                        | Browser: both grids side by side, fixed and measured               |
+| `Ctrl+End` in 10,000 rows focuses the last cell, with few rows mounted.               | Focus falls to the page, or all rows mount.    | Browser: count the rows                                            |
+| An editor with a draft survives scrolling away and rows inserted above.               | The draft is dropped or saved.                 | Browser                                                            |
+| Removing the active row far from view, without focus in the grid, does not scroll it. | The page jumps.                                | Browser                                                            |
+| Server and client render the same first rows.                                         | A hydration warning.                           | SSR test                                                           |
+| Without a `rowWindow`, no wrapper and no row counts are added.                        | CSS that expects the table as the root breaks. | Existing snapshots                                                 |
+| Position and count are spoken.                                                        | "Row 7 of 20".                                 | Manual: NVDA with Firefox and VoiceOver with Safari. Not done yet. |
 
 **Not included:** loading rows from a server while scrolling. Finding text in the page and printing reach only the mounted rows. The
 guide says so.

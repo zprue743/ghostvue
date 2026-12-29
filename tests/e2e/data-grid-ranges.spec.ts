@@ -348,6 +348,26 @@ test.describe('Data grid ranges @component:GhostDataGrid', () => {
     await page.mouse.up()
   })
 
+  test('a pointer in the empty part of a grid selects to its edge @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // The table is larger than its rows here, so the pointer stays inside it.
+    await open(page, playgroundUrl, 'headless&page')
+    await page.addStyleTag({ content: 'table { padding-block-end: 200px }' })
+    const last = page.locator('tbody tr:last-child [data-column-id=spent]')
+    const row = page.locator('tbody tr:nth-last-child(4)')
+    await page.evaluate(() => {
+      scrollTo(0, document.documentElement.scrollHeight)
+    })
+    await press(page, row.locator('[data-column-id=estimate]'))
+    const { x, y } = await pointOf(last)
+    await page.mouse.move(x, y + 100, { steps: 2 })
+    await expect(last).toBeFocused()
+    expect(await readSelected(page)).toHaveLength(2 * 4)
+    await page.mouse.up()
+  })
+
   test('a drag with Shift goes on from where the range started @cross-browser', async ({
     page,
     playgroundUrl,

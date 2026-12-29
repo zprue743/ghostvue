@@ -1,0 +1,230 @@
+import { onScopeDispose, toValue, watch } from 'vue'
+
+import {
+  registerDataGridExtension,
+  type DataGridMountedRows,
+  type DataGridRowWindowHost,
+} from './data-grid-extensions'
+import { logGhostCode } from './dev-codes'
+import type {
+  UseGhostDataGridRowWindowOptions,
+  UseGhostDataGridRowWindowReturn,
+} from './ghost-data-grid'
+import type { DataTableRowId } from './ghost-data-table'
+import type { DataTableScrollAlign } from './ghost-data-table-viewport'
+import {
+  useVirtualList,
+  type VirtualList,
+  type VirtualListReveal,
+} from './use-virtual-list'
+import { normalizeItemSize, normalizeVirtualCount } from './virtual-window'
+
+/*
+ * Mounts only the rows of a grid that are near the visible ones
+ * (docs/components/data-grid-spec.md#grid-row-window). The grid keeps the active
+ * cell, focus and keys. The window decides which rows are mounted, keeps the
+ * reader's place when the rows change, and scrolls to a row.
+ */
+
+/** More rows than fit on a screen, for the warning below. */
+const TOO_MANY_ROWS = 200
+
+/** How long a stylesheet may take before the warnings below. */
+const WARNING_DELAY = 1000
+
+const VIEWPORT_PROPS = {
+  'data-part': 'viewport',
+  // Firefox makes every element that scrolls a Tab stop.
+  tabindex: -1,
+  style: { overflow: 'auto' },
+}
+
+/**
+ * How much of the viewport the rows of a section cover while they stick to an
+ * edge. CSS can set `position: sticky` on the section, its row or the cells. A
+ * pinned column is sticky too, but only sideways.
+ */
+function getCoveredSize(
+  section: HTMLTableSectionElement | null | undefined,
+  edge: 'top' | 'bottom',
+): number {
+  const row = section?.rows[0]
+  for (const element of [section, row, row?.cells[0]]) {
+    if (!section || !element) return 0
+    const style = getComputedStyle(element)
+    if (style.position === 'sticky' && style[edge] !== 'auto')
+      return section.offsetHeight
+  }
+  return 0
+}
+
+/** Scrolls a row to an edge or the middle of what the sticky rows leave free. */
+function getReveal(align: DataTableScrollAlign): VirtualListReveal {
+  return (row, viewport) => {
+    const table = row.closest('table')
+    const covered = getCoveredSize(table?.tHead, 'top')
+    const free =
+      viewport.clientHeight - covered - getCoveredSize(table?.tFoot, 'bottom')
+    const box = row.getBoundingClientRect()
+    const top =
+      box.top -
+      viewport.getBoundingClientRect().top -
+      viewport.clientTop -
+      covered
+    const room = free - box.height
+    // Engines snap `scrollTop` to whole or device pixels, so a row can stay
+    // clipped by a fraction of one after this. That counts as shown.
+    if (align === 'nearest' && top > -1 && top < room + 1) return
+    // Rounded away from the row, so snapping does not leave its edge clipped. A
+    // row taller than the viewport shows its start.
+    viewport.scrollTop +=
+      room < 0 || align === 'start' || (align === 'nearest' && top < 0)
+        ? Math.floor(top)
+        : align === 'center'
+          ? Math.round(top - room / 2)
+          : Math.ceil(top - room)
+  }
+}
+
+const revealNearest = getReveal('nearest')
+
+/**
+ * Lets a `GhostDataGrid` mount only the rows near the visible ones, for hundreds of
+ * rows or more. Pass the result to the grid's `rowWindow`, and give its scrolling
+ * element a height with `viewportAttrs`. Finding text in the page and printing
+ * reach only the mounted rows.
+ */
+export function useGhostDataGridRowWindow(
+  options: UseGhostDataGridRowWindowOptions,
+): UseGhostDataGridRowWindowReturn {
+  const isFixed = options.rowHeightMode !== 'measured'
+  let list: VirtualList<DataTableRowId> | undefined
+
+  function connect(grid: DataGridRowWindowHost): DataGridMountedRows {
+    const connected: VirtualList<DataTableRowId> = useVirtualList({
+      keys: () => grid.rowIds.value,
+      enabled: () => true,
+      overscan: () => toValue(options.overscan),
+      active: () => grid.activeCell.value?.rowId,
+      initialCount: normalizeVirtualCount(options.initialRowCount, 20, 1),
+      getInset: () =>
+        getCoveredSize(connected.start.value?.closest('table')?.tHead, 'top'),
+      getItemSize: () => normalizeItemSize(toValue(options.rowHeight)).size,
+      isFixed,
+    })
+    list = connected
+    onScopeDispose(() => {
+      if (list === connected) list = undefined
+    })
+    if (process.env.NODE_ENV !== 'production') {
+      checkRows(grid, connected)
+    }
+
+    return {
+      rows: connected.rows,
+      setElement: connected.setElement,
+      viewportProps: VIEWPORT_PROPS,
+      getSpaceProps: (index) => ({
+        // The first one marks where the rows start.
+        ref:
+          index === 0
+            ? (element: HTMLElement | null) => {
+                connected.start.value = element
+              }
+            : undefined,
+        'aria-hidden': 'true',
+        'data-virtual-spacer': '',
+      }),
+      getSpaceCellProps: (size) => ({
+        colspan: grid.columnIds.value.length,
+        style: { blockSize: `${String(size)}px`, border: 0, padding: 0 },
+      }),
+      getGridProps: () => ({
+        'aria-rowcount': grid.activeCell.value
+          ? grid.rowIds.value.length + 1
+          : undefined,
+      }),
+      // The header is not in the list, which gives it -1.
+      getRowProps: (rowId) => ({
+        'aria-rowindex': grid.activeCell.value
+          ? (rowId === null ? -1 : connected.indexOf(rowId)) + 2
+          : undefined,
+      }),
+      reveal(cell) {
+        if (cell && cell.rowId !== null)
+          connected.reveal(cell.rowId, revealNearest)
+      },
+      revealsFocus: (active, previous) =>
+        active !== previous &&
+        previous !== null &&
+        (grid.hasCell(previous) || connected.isInView(previous.rowId)),
+      getRowRange(index) {
+        // Counted from a row that is always mounted. Collapsed borders can move
+        // the rows by half a pixel against the space above them.
+        const active = grid.activeCell.value?.rowId ?? ''
+        const { top = 0 } =
+          grid.rowElements.get(active)?.getBoundingClientRect() ?? {}
+        const start = top - connected.offsetOf(connected.indexOf(active))
+        return {
+          top: start + connected.offsetOf(index),
+          bottom: start + connected.offsetOf(index + 1),
+        }
+      },
+    }
+  }
+
+  /** Development only: says so when the CSS does not fit the options. */
+  function checkRows(
+    grid: DataGridRowWindowHost,
+    { rows }: VirtualList<DataTableRowId>,
+  ): void {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const warned = new Set<string>()
+    const warnOnce = (
+      code: 'GHOST164' | 'GHOST165',
+      values: Record<string, string>,
+    ): void => {
+      if (warned.has(code)) return
+      warned.add(code)
+      logGhostCode(code, values)
+    }
+    function check(): void {
+      const count = grid.rowElements.size
+      // Every row is mounted without a layout too, as in jsdom.
+      if (document.documentElement.clientHeight === 0) return
+      if (count > TOO_MANY_ROWS) warnOnce('GHOST164', { count: String(count) })
+      const rowHeight = toValue(options.rowHeight)
+      for (const row of isFixed ? grid.rowElements.values() : []) {
+        const { height } = row.getBoundingClientRect()
+        // Half a pixel is a border that a row shares with the one next to it.
+        if (height > 0 && !(Math.abs(height - rowHeight) <= 0.5)) {
+          warnOnce('GHOST165', {
+            measured: height.toFixed(1),
+            expected: String(rowHeight),
+          })
+        }
+      }
+    }
+    watch(
+      rows,
+      () => {
+        clearTimeout(timer)
+        timer = setTimeout(check, WARNING_DELAY)
+      },
+      { flush: 'post' },
+    )
+    onScopeDispose(() => {
+      clearTimeout(timer)
+    })
+  }
+
+  const rowWindow: UseGhostDataGridRowWindowReturn = {
+    scrollToRow(rowId, { align = 'nearest' } = {}) {
+      if (!list?.start.value || list.indexOf(rowId) < 0) return false
+      list.reveal(rowId, getReveal(align))
+      return true
+    },
+  }
+  registerDataGridExtension(rowWindow, { connect })
+  return rowWindow
+}

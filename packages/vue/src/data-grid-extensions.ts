@@ -4,13 +4,16 @@ import type { DataGridPlace } from './data-grid-edit-model'
 import type {
   DataGridNavigationKeyEvent,
   DataGridPosition,
+  DataGridVerticalRange,
 } from './data-grid-navigation'
 import type {
   DataGridCellKey,
   DataGridEditRequest,
   UseGhostDataGridRangesReturn,
+  UseGhostDataGridRowWindowReturn,
 } from './ghost-data-grid'
 import type { DataTableRowId } from './ghost-data-table'
+import type { VirtualList } from './use-virtual-list'
 
 /*
  * How a grid meets the composables that an app passes to it. Each composable
@@ -73,18 +76,79 @@ export interface DataGridRangesHooks {
   isSelected: (cell: DataGridCellKey) => boolean
 }
 
-const rangesHooks = new WeakMap<object, DataGridRangesHooks>()
+/** What `useGhostDataGridRowWindow` uses of the grid it is passed to. */
+export interface DataGridRowWindowHost {
+  rowIds: ComputedRef<readonly DataTableRowId[]>
+  columnIds: ComputedRef<readonly string[]>
+  /** Its row is always mounted. `null` in an empty grid. */
+  activeCell: Readonly<Ref<DataGridCellKey | null>>
+  hasCell: (cell: DataGridCellKey) => boolean
+  /** The mounted rows. */
+  rowElements: ReadonlyMap<DataTableRowId, HTMLElement>
+}
 
-export function registerDataGridRanges(
-  ranges: UseGhostDataGridRangesReturn,
+/**
+ * What a grid renders and does while only some of its rows are mounted. As much of
+ * it as possible is here, because every grid pays for what is in the grid.
+ */
+export interface DataGridMountedRows extends Pick<
+  VirtualList<DataTableRowId>,
+  'rows' | 'setElement'
+> {
+  /** For the element around the table, which scrolls. */
+  viewportProps: Readonly<Record<string, unknown>>
+  /** For a row that stands for rows that are not mounted. */
+  getSpaceProps: (index: number) => Record<string, unknown>
+  /** For the only cell of such a row. */
+  getSpaceCellProps: (size: number) => Record<string, unknown>
+  /** The number of rows, with the header. Nothing for an empty grid. */
+  getGridProps: () => Record<string, unknown>
+  /** The position of a row, or of the header row under `null`. */
+  getRowProps: (rowId: DataTableRowId | null) => Record<string, unknown>
+  /** Scrolls the least distance that shows a cell's row, below a sticky header. */
+  reveal: (cell: DataGridPlace | null) => void
+  /**
+   * Whether an update that puts focus back also scrolls to it. New data keeps the
+   * reader's place, so only a cell that takes over from one in view is shown.
+   */
+  revealsFocus: (
+    active: DataGridCellKey | null,
+    previous: DataGridCellKey | null,
+  ) => boolean
+  /** Where the row at an index is on the screen, mounted or not. */
+  getRowRange: (index: number) => DataGridVerticalRange
+}
+
+/** What a grid uses of `useGhostDataGridRowWindow`. */
+export interface DataGridRowWindowHooks {
+  /** Serves this grid until it unmounts. Called in its setup. */
+  connect: (grid: DataGridRowWindowHost) => DataGridMountedRows
+}
+
+const extensions = new WeakMap<object, unknown>()
+
+export function registerDataGridExtension(
+  extension: UseGhostDataGridRangesReturn,
   hooks: DataGridRangesHooks,
+): void
+export function registerDataGridExtension(
+  extension: UseGhostDataGridRowWindowReturn,
+  hooks: DataGridRowWindowHooks,
+): void
+export function registerDataGridExtension(
+  extension: object,
+  hooks: object,
 ): void {
-  rangesHooks.set(ranges, hooks)
+  extensions.set(extension, hooks)
 }
 
 /** Also finds the hooks of an object that the app keeps in reactive state. */
-export function getDataGridRangesHooks(
-  ranges: UseGhostDataGridRangesReturn | undefined,
-): DataGridRangesHooks | undefined {
-  return ranges && rangesHooks.get(toRaw(ranges))
+export function getDataGridExtension(
+  extension: UseGhostDataGridRangesReturn | undefined,
+): DataGridRangesHooks | undefined
+export function getDataGridExtension(
+  extension: UseGhostDataGridRowWindowReturn | undefined,
+): DataGridRowWindowHooks | undefined
+export function getDataGridExtension(extension: object | undefined): unknown {
+  return extension && extensions.get(toRaw(extension))
 }

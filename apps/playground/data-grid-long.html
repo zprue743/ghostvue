@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Long data grid</title>
+  </head>
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import '@ghostvue/themes/recipes/data-grid.css'
+      import DataGridLong from './src/DataGridLong.vue'
+
+      createApp(DataGridLong).mount('#app')
+    </script>
+  </body>
+</html>

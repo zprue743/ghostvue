@@ -801,6 +801,46 @@ describe('useGhostDataGridRanges: pasting', () => {
     ])
   })
 
+  it('uses the new data when it changed just before, without an update since', () => {
+    const [design, build, test] = TASKS
+    if (!design || !build || !test) throw new Error('No tasks')
+    const data = shallowRef([design, build])
+    const requests: DataGridRangeEditRequest[] = []
+    const ranges = useGhostDataGridRanges({
+      onEditRequest: (request) => requests.push(request),
+    })
+    // Custom markup reads the data itself, before Vue updates anything.
+    mounted = mount(
+      defineComponent({
+        setup() {
+          const { getGridProps } = useGhostDataGrid({
+            data,
+            columns: COLUMNS,
+            getRowId: (task) => task.id,
+            ranges,
+          })
+          return () => h('table', getGridProps())
+        },
+      }),
+    )
+    ranges.selectRange(key('design', 'days'), key('build', 'days'))
+    expect(ranges.getText()).toBe('2\n3')
+
+    // A row between the corners: the range ends, and only the active cell is left.
+    data.value = [design, test, build]
+    expect(ranges.pasteText('7')).toBe(true)
+    expect(requests.map(({ edits }) => edits)).toEqual([
+      [expect.objectContaining({ ...key('build', 'days'), draftText: '7' })],
+    ])
+    expect(ranges.range.value).toBeNull()
+
+    // The active row went, and nothing has taken its place yet.
+    data.value = [design, test]
+    expect(ranges.getText()).toBe('')
+    expect(ranges.pasteText('8')).toBe(false)
+    expect(requests).toHaveLength(1)
+  })
+
   it('makes no request when nothing differs', async () => {
     const { ranges, requests } = await start()
     await shift('ArrowRight')

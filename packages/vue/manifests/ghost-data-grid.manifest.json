@@ -73,6 +73,20 @@
       "required": false,
       "description": "The result of `useGhostDataGridRanges`. People can then select a rectangle\nof cells with `Shift` or by dragging, and copy, cut and paste it. One result\nserves one grid.",
       "deprecated": false
+    },
+    {
+      "name": "rowWindow",
+      "type": "UseGhostDataGridRowWindowReturn",
+      "required": false,
+      "description": "The result of `useGhostDataGridRowWindow`, from the first render on. The grid\nthen scrolls in an element of its own and mounts only the rows near the visible\nones, for hundreds of rows or more. Give that element a height with\n`viewportAttrs`. One result serves one grid.",
+      "deprecated": false
+    },
+    {
+      "name": "viewportAttrs",
+      "type": "Pick<HTMLAttributes, 'class' | 'style'>",
+      "required": false,
+      "description": "`class` and `style` of the element that scrolls with a `rowWindow`. All other\nattributes go to the grid.",
+      "deprecated": false
     }
   ],
   "models": [],
@@ -115,7 +129,10 @@
     "GHOST021",
     "GHOST022",
     "GHOST023",
-    "GHOST024"
+    "GHOST024",
+    "GHOST162",
+    "GHOST163",
+    "GHOST166"
   ],
   "styling": {
     "parts": [
@@ -150,6 +167,10 @@
       {
         "name": "status",
         "description": "Visually hidden polite status element after the grid that announces new cell errors, and what happens to ranges."
+      },
+      {
+        "name": "viewport",
+        "description": "With rowWindow: the element around the table that scrolls. viewportAttrs sets its class and style. Its overflow is an inline style."
       }
     ],
     "states": [],
@@ -203,6 +224,11 @@
           "end"
         ],
         "description": "On header and body cells of a pinned column, while it is pinned. They also have position: sticky as an inline style."
+      },
+      {
+        "name": "data-virtual-spacer",
+        "values": [],
+        "description": "With rowWindow: on the hidden rows that stand in for rows that are not mounted. Do not size or space them."
       }
     ]
   },
@@ -781,6 +807,7 @@
     "data-grid/estimate-editor",
     "data-grid/header-controls",
     "data-grid/locked-rows",
+    "data-grid/long-list",
     "data-grid/ranges",
     "data-grid/rejected-edit",
     "data-grid/rtl"

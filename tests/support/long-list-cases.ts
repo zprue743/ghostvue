@@ -43,6 +43,16 @@ export interface LongListHost {
   viewport: string
   /** Selector of a mounted item, inside `viewport`. */
   item: string
+  /**
+   * Selector of what takes focus inside an item, for items that do not take it
+   * themselves, such as the rows of a grid.
+   */
+  stop?: string
+  /**
+   * Selector of the element that takes focus while there are no items; the
+   * viewport if not set.
+   */
+  emptyStop?: string
   /** Attribute of an item that holds its key. */
   keyAttribute: string
   /** Attribute with an item's position, such as `aria-posinset`. */
@@ -130,6 +140,8 @@ async function readList(page: Page, host: Selectors): Promise<ListState> {
     ({
       viewport,
       item,
+      stop,
+      emptyStop,
       keyAttribute,
       positionAttribute,
       countAttribute,
@@ -176,14 +188,21 @@ async function readList(page: Page, host: Selectors): Promise<ListState> {
           ),
         ],
         size: window.longList.count(),
-        tabStops: [element, ...items]
-          .filter((node) => node.getAttribute('tabindex') === '0')
-          .map((node) => node.getAttribute(keyAttribute) ?? ''),
+        tabStops: [
+          (emptyStop ? document.querySelector(emptyStop) : null) ?? element,
+          ...items,
+        ].flatMap((node, at) =>
+          (at > 0 && stop ? [...node.querySelectorAll(stop)] : [node])
+            .filter((target) => target.getAttribute('tabindex') === '0')
+            .map(() => node.getAttribute(keyAttribute) ?? ''),
+        ),
       }
     },
     {
       viewport: host.viewport,
       item: host.item,
+      stop: host.stop,
+      emptyStop: host.emptyStop,
       keyAttribute: host.keyAttribute,
       positionAttribute: host.positionAttribute,
       countAttribute: host.countAttribute,
@@ -311,7 +330,8 @@ function readActive(
   host: Selectors,
 ): Promise<{ key: string; position: number }> {
   return page.evaluate(
-    ({ keyTarget, keyAttribute, positionAttribute, header }) => {
+    ({ keyTarget, item: itemSelector, stop, ...host }) => {
+      const { keyAttribute, positionAttribute, header } = host
       const id = keyTarget
         ? document
             .querySelector(keyTarget)
@@ -319,7 +339,9 @@ function readActive(
         : undefined
       const item = keyTarget
         ? document.getElementById(id ?? '')
-        : document.activeElement
+        : stop
+          ? document.activeElement?.closest(itemSelector)
+          : document.activeElement
       return {
         key: item?.getAttribute(keyAttribute) ?? '',
         position:
@@ -328,6 +350,8 @@ function readActive(
     },
     {
       keyTarget: host.keyTarget,
+      item: host.item,
+      stop: host.stop,
       keyAttribute: host.keyAttribute,
       positionAttribute: host.positionAttribute,
       header: host.header,
@@ -400,6 +424,27 @@ export function testLongList(host: LongListHost): void {
             return Math.abs(end - scrollTop) / clientHeight
           }, share)
         expect(distance).toBeLessThan(0.5)
+      }
+    },
+  )
+
+  test(
+    title('scrolling back moves the items as far as the reader scrolls'),
+    async ({ page, playgroundUrl }) => {
+      await host.open(page, playgroundUrl, 10_000)
+      await scrollTo(page, host, 0.6)
+      // Items that are mounted above may have another height than assumed.
+      for (let step = 0; step < 8; step += 1) {
+        const { visible } = await readList(page, host)
+        await page.locator(host.viewport).evaluate((element) => {
+          element.scrollTop -= 40
+        })
+        const after = await readList(page, host)
+        const first = visible.find(({ top }) => top >= 0)
+        const now = after.visible.find(({ key }) => key === first?.key)
+        expect(Math.abs((now?.top ?? 0) - (first?.top ?? 0) - 40)).toBeLessThan(
+          1.5,
+        )
       }
     },
   )
@@ -570,11 +615,10 @@ function testRovingFocus(
     await scrollTo(page, host, 0.4)
     const { visible } = await readList(page, host)
     const key = visible[1]?.key ?? ''
-    await page
-      .locator(`${host.viewport} [${host.keyAttribute}="${key}"]`)
-      .evaluate((node) => {
-        ;(node as HTMLElement).focus({ preventScroll: true })
-      })
+    const item = page.locator(
+      `${host.viewport} [${host.keyAttribute}="${key}"]`,
+    )
+    await focusInPlace(host.stop ? item.locator(host.stop).first() : item)
     expect(await activeKey(page)).toBe(key)
     return key
   }
@@ -674,7 +718,7 @@ function testRovingFocus(
       await host.open(page, playgroundUrl, 10_000)
       await enterMiddle(page)
       await setKeys(page, [])
-      await expect(page.locator(host.viewport)).toBeFocused()
+      await expect(page.locator(host.emptyStop ?? host.viewport)).toBeFocused()
       expect((await readList(page, host)).tabStops).toEqual([''])
 
       const keys = Array.from(

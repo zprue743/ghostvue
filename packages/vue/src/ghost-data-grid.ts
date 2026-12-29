@@ -1,10 +1,20 @@
-import type { ComputedRef, MaybeRefOrGetter, Ref, VNodeChild } from 'vue'
+import type {
+  ComputedRef,
+  HTMLAttributes,
+  MaybeRefOrGetter,
+  Ref,
+  VNodeChild,
+} from 'vue'
 
 import type {
   DataTableGetRowId,
   DataTableRow,
   DataTableRowId,
 } from './ghost-data-table'
+import type {
+  DataTableRowHeightMode,
+  DataTableScrollToRowOptions,
+} from './ghost-data-table-viewport'
 
 /*
  * Public GhostDataGrid contracts (docs/components/data-grid-spec.md, "Types
@@ -173,6 +183,42 @@ export interface UseGhostDataGridOptions<TData> {
   ranges?: MaybeRefOrGetter<UseGhostDataGridRangesReturn | undefined>
 }
 
+/** Options of {@link useGhostDataGridRowWindow}. */
+export interface UseGhostDataGridRowWindowOptions {
+  /**
+   * Height of a row in pixels. With `rowHeightMode: 'measured'` it is a guess
+   * that counts until the first rows are measured.
+   */
+  rowHeight: MaybeRefOrGetter<number>
+  /**
+   * `'fixed'`: every row is exactly `rowHeight` tall, which your CSS has to make
+   * true. `'measured'`: for rows that wrap or show an error below the value.
+   * @default 'fixed'
+   */
+  rowHeightMode?: DataTableRowHeightMode | undefined
+  /**
+   * Rows mounted past each edge of the visible ones. A whole number of at least 1.
+   * @default 5
+   */
+  overscan?: MaybeRefOrGetter<number> | undefined
+  /**
+   * Rows in the server's HTML, and in the first render in the browser.
+   * @default 20
+   */
+  initialRowCount?: number | undefined
+}
+
+export interface UseGhostDataGridRowWindowReturn {
+  /**
+   * Scrolls the grid to a row, by default the least distance that shows it. Moves
+   * no focus. Returns `false` for an unknown row, and until a grid is mounted.
+   */
+  scrollToRow: (
+    rowId: DataTableRowId,
+    options?: Pick<DataTableScrollToRowOptions, 'align'>,
+  ) => boolean
+}
+
 /** A rectangle of selected cells. */
 export interface DataGridRange {
   /** The corner where the selection started. */
@@ -326,6 +372,19 @@ export interface GhostDataGridProps<TData> {
    * @default undefined (only the active cell is selected)
    */
   ranges?: UseGhostDataGridRangesReturn | undefined
+  /**
+   * The result of `useGhostDataGridRowWindow`, from the first render on. The grid
+   * then scrolls in an element of its own and mounts only the rows near the visible
+   * ones, for hundreds of rows or more. Give that element a height with
+   * `viewportAttrs`. One result serves one grid.
+   * @default undefined (all rows are mounted)
+   */
+  rowWindow?: UseGhostDataGridRowWindowReturn | undefined
+  /**
+   * `class` and `style` of the element that scrolls with a `rowWindow`. All other
+   * attributes go to the grid.
+   */
+  viewportAttrs?: Pick<HTMLAttributes, 'class' | 'style'> | undefined
 }
 
 /** Events emitted by {@link GhostDataGrid}. */

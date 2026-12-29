@@ -1090,6 +1090,30 @@ GhostDataGrid column "{column}" renders a control that Tab reaches while its cel
 
 Related: [./components/data-grid.md#cell-controls](./components/data-grid.md#cell-controls)
 
+## GHOST164
+
+**Warning:** GhostDataGrid row window without a height
+
+GhostDataGrid mounted {count} rows although it has a rowWindow, because nothing limits the height of the element that scrolls. Give it a block-size or max-block-size through viewportAttrs.
+
+Related: [./components/data-grid.md#long-grids](./components/data-grid.md#long-grids)
+
+## GHOST165
+
+**Warning:** GhostDataGrid row height differs from rowHeight
+
+A row of GhostDataGrid is {measured}px tall, but the rowHeight of its rowWindow is {expected}. Make every row exactly that tall in CSS, without wrapping, or set rowHeightMode to "measured".
+
+Related: [./components/data-grid.md#long-grids](./components/data-grid.md#long-grids)
+
+## GHOST166
+
+**Warning:** GhostDataGrid row window changed later
+
+GhostDataGrid got another rowWindow after its first render and ignores it. Pass the same one from the start, or change the key of the grid with it.
+
+Related: [./components/data-grid.md#long-grids](./components/data-grid.md#long-grids)
+
 <!-- Reserved range GHOST170–GHOST179: Form and date components -->
 
 ## GHOST170

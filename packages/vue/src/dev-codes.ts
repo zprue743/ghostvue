@@ -956,6 +956,27 @@ export const ghostCodes = {
       'GhostDataGrid column "{column}" renders a control that Tab reaches while its cell or header is not entered, so the grid is more than one Tab stop. Bind context.controlTabindex as tabindex on every control in it.',
     relatedDocs: './components/data-grid.md#cell-controls',
   },
+  GHOST164: {
+    level: 'warn',
+    title: 'GhostDataGrid row window without a height',
+    message:
+      'GhostDataGrid mounted {count} rows although it has a rowWindow, because nothing limits the height of the element that scrolls. Give it a block-size or max-block-size through viewportAttrs.',
+    relatedDocs: './components/data-grid.md#long-grids',
+  },
+  GHOST165: {
+    level: 'warn',
+    title: 'GhostDataGrid row height differs from rowHeight',
+    message:
+      'A row of GhostDataGrid is {measured}px tall, but the rowHeight of its rowWindow is {expected}. Make every row exactly that tall in CSS, without wrapping, or set rowHeightMode to "measured".',
+    relatedDocs: './components/data-grid.md#long-grids',
+  },
+  GHOST166: {
+    level: 'warn',
+    title: 'GhostDataGrid row window changed later',
+    message:
+      'GhostDataGrid got another rowWindow after its first render and ignores it. Pass the same one from the start, or change the key of the grid with it.',
+    relatedDocs: './components/data-grid.md#long-grids',
+  },
   // Reserved range GHOST170–GHOST179: Form and date components
   GHOST170: {
     level: 'warn',
