@@ -1,3 +1,8 @@
+/** @vitest-environment node */
+
+import { readdirSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
 import { describe, expect, it } from 'vitest'
 
 import { manifestFieldsSchema } from './component-catalog.js'
@@ -280,5 +285,66 @@ describe('summarizeComponent', () => {
       ],
       cssProperties: ['--ghost-panel-bg // The --ghost-panel-bg.'],
     })
+  })
+})
+
+/** Every shipped manifest of one package, by component name. */
+function shipped(pkg: 'vue' | 'themes') {
+  const directory = fileURLToPath(
+    new URL(`../../${pkg}/manifests/`, import.meta.url),
+  )
+  return new Map(
+    readdirSync(directory)
+      .filter((file) => file.endsWith('.manifest.json'))
+      .map((file) => {
+        const read = manifestFieldsSchema.parse(
+          JSON.parse(readFileSync(`${directory}${file}`, 'utf8')),
+        )
+        return [read.name, read] as const
+      }),
+  )
+}
+
+describe('a renderless component', () => {
+  const headless = shipped('vue')
+  const themed = shipped('themes')
+  const renderless = [...headless.values()]
+    .filter((each) => each.host?.kind === 'renderless')
+    .map((each) => each.name)
+
+  /** The names whose compact answer says that it renders no element. */
+  const saying = (pkg: 'vue' | 'themes') =>
+    [...headless.keys()].filter(
+      (name) =>
+        summarizeComponent(
+          {
+            headless: headless.get(name),
+            themed: pkg === 'themes' ? themed.get(name) : undefined,
+          },
+          'compact',
+        ).renders !== undefined,
+    )
+
+  it('says so in the compact answer, and no other component does', () => {
+    expect(renderless).toContain('GhostCollapsible')
+    expect(saying('vue')).toEqual(renderless)
+  })
+
+  // A themed wrapper can add the element that the headless root lacks.
+  it('says nothing for a themed wrapper that renders an element', () => {
+    expect(saying('themes')).toEqual(
+      renderless.filter(
+        (name) => !['GhostCalendar', 'GhostDataTable'].includes(name),
+      ),
+    )
+  })
+
+  it('leaves the styling answer to its host field', () => {
+    const answer = summarizeComponent(
+      { headless: headless.get('GhostCollapsible'), themed: undefined },
+      'styling',
+    )
+    expect(answer.renders).toBeUndefined()
+    expect(answer.host?.kind).toBe('renderless')
   })
 })

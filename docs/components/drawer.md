@@ -115,6 +115,10 @@ Dialogs, popovers, selects, and menus opened inside a drawer stack above it.
 `Escape` dismisses only the topmost layer. `GhostDrawer` uses its own injection
 key, so `GhostDialog` parts inside a drawer always bind to their own dialog.
 
+In the theme, these overlays share one `z-index`, and the one that opened last is
+on top. Do not raise it on a drawer: see
+[stacking order of overlays](../themes/default.md#overlay-order).
+
 ## Motion
 
 With `prefers-reduced-motion: no-preference`, panels slide in from their edge on
