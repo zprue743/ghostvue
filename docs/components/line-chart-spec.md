@@ -2960,7 +2960,7 @@ points](#line-chart-additions-marks).
 > [!IMPORTANT]
 > **Approved for `0.11.0`.** The maintainer approved this section on 2026-12-30, as written in
 > [PR #1426](https://github.com/zprue743/ghostvue/pull/1426). It applies to `GhostLineChart`, `GhostBarChart`,
-> `GhostComboChart` and `GhostScatterChart`, and is implemented in [PR #NNNN](https://github.com/zprue743/ghostvue/pull/NNNN).
+> `GhostComboChart` and `GhostScatterChart`, and is implemented in [PR #1432](https://github.com/zprue743/ghostvue/pull/1432).
 > That pull request also changed one rule: the room "only grows" in a bar chart with `valueLabels`, and no longer in
 > every chart, because only there the labels depend on the room.
 
