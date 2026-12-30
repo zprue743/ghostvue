@@ -1,5 +1,11 @@
 # @ghostvue/mcp
 
+## 0.11.0
+
+### Patch Changes
+
+- 901f291: The compact answer of `get_component` says when a component renders no element, so a `class` on it goes nowhere.
+
 ## 0.10.0
 
 ### Minor Changes

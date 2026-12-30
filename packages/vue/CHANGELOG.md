@@ -1,5 +1,28 @@
 # @ghostvue/vue
 
+## 0.11.0
+
+### Minor Changes
+
+- ff9fc23: 34 more components move from `experimental` to `beta`: `GhostAlertDialog`, `GhostAvatarGroup`, `GhostBulletChart`, `GhostCarousel`, `GhostCitation`, `GhostColorPicker`, `GhostColorSwatch`, `GhostComboChart`, `GhostCopyButton`, `GhostDateTimePicker`, `GhostEditable`, `GhostFieldset`, `GhostFloatingActionBar`, `GhostFormErrorSummary`, `GhostIcon`, `GhostInputGroup`, `GhostMention`, `GhostMeter`, `GhostNavigationMenu`, `GhostNavigationShell`, `GhostPasswordInput`, `GhostPieChart`, `GhostPinInput`, `GhostPromptComposer`, `GhostRating`, `GhostReasoning`, `GhostSparkline`, `GhostSplitter`, `GhostTag`, `GhostTimePicker`, `GhostToolCall`, `GhostTour`, `GhostTransfer` and `GhostTreeSelect`. Their parts and themed versions move with them. Nothing changes in how they work. From now on, a breaking change to one of them comes with migration notes, preferably after a deprecation (see the [component stability policy](https://github.com/zprue743/ghostvue/blob/master/docs/standards/component-stability.md)). No screen reader review was done for this step.
+
+  `GhostScheduler` stays `experimental` because its contract is still changing. `GhostBarChart`, `GhostBoard`, `GhostDiff`, `GhostHeatmap` and `GhostScatterChart` stay `experimental` because their specifications ask for manual checks first.
+
+  The manifest of the themed `GhostSplitter` now lists `unsplit`, which the component already accepted.
+
+- 8ff0573: An app that loads its routes on demand downloads only the GhostVue components that each route uses. The package used to be one file, so every route got the components of all routes. Now it has one file per module behind the same imports, and there is still one copy of each module, so a combobox from one route works inside a dialog from another. In a test app with 30 pages, a page loads 59 to 180 KiB of JavaScript instead of 290 to 316 KiB, in more files. Importing the package without a bundler, such as when a server starts, takes about 0.15 s longer, once.
+- 6b413c9: In the `days` view of `GhostScheduler`, an event no longer shows the date that its column names: "9:00 AM to 10:00 AM, 1 hour" instead of "Monday, June 7 at 9:00 AM to Monday, June 7 at 10:00 AM, 1 hour". An end on another day keeps its date, and so do row names and what screen readers get. The Time cell then holds both texts, so a test that compares its whole text needs a change: look for the row by its accessible name.
+
+### Patch Changes
+
+- 36e66d1: Line, bar, combo and scatter charts printed from a phone or another narrow window are no longer stretched: on paper, the plot is at most as large as on the screen. A chart that only paper shows is printed at its `initialSize`.
+- 2a8a8f8: `GhostScheduler` writes the times of its events faster. After a change to one of 600 events, the day columns are up to date about 20% sooner than in 0.10.0, and a timeline about 40% sooner. The texts are the same, except that an event in another calendar than the Gregorian one no longer gets a wrong "first" or "second" on days near a clock change.
+- ce51328: A small `GhostKbd` keeps room around longer keys such as Shift and Enter in compact density. `GhostButton` logs `GHOST295` in development when it gets `as`, `href` or `to`, and names `GhostLink` with `appearance=\"button\"` instead. `GhostInteractiveSurface` accepts a readonly array in `effects`, so a list declared `as const` can be bound.
+- 9dcb8cd: Long value labels stay inside line, bar, combo and scatter charts: a value axis beside the plot is now as wide as its longest label needs, up to half of the width, or 40% for each side of a combo chart. A size that you set, such as `--ghost-line-chart-y-axis-width`, is still used as written. Charts above each other can start at different places when only one has long labels: set the same size on both.
+- 018f306: Prepared for Vue 3.6: Ghost X-Ray no longer stops with an error when a component sits inside a Vapor component. Checked with Vue 3.6.0-rc.21.
+- dc40e48: The component manifests now describe the models, slot props and exposed members that had generated placeholder text.
+- @ghostvue/core@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes

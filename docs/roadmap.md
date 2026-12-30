@@ -87,18 +87,26 @@ app has to change.
 ## In development
 
 0.11.0 adds a way to design a theme in the browser, and makes what 0.9.0 and
-0.10.0 added dependable. It adds no new components. This list can still change.
+0.10.0 added dependable. It adds no new components.
+[Upgrade to 0.11.0](./upgrade-to-0-11.md) lists what an app has to change.
 
-- **Theme Studio**: a page on this site that shows a realistic app, changes its
-  theme live, and exports one CSS file for your app. It builds on
-  [`defineTheme`](./themes/define-theme.md). More theme settings are under
-  review.
-- **Beta**: a review of the components that are still experimental, to move
-  those with a settled API to [beta](./standards/component-stability.md).
-- **Vue 3.6**: type checks and tests on the coming Vue release.
+- **Theme Studio**: [a page on this site](./themes/studio.md) that shows a
+  realistic app, changes its theme live, checks the contrast, and exports one
+  CSS file for your app. The same file opens again to keep editing.
+- **Themes**: [`defineTheme`](./themes/define-theme.md) sets 72 more values
+  exactly, such as button colors, type sizes, motion, and chart colors, and
+  reports every problem as data.
+- **Smaller pages**: a route downloads only the components that it uses, with
+  the same imports.
+- **Beta**: 34 more components moved to
+  [beta](./standards/component-stability.md).
+- **Charts and Scheduler**: room for long value labels, undistorted charts on
+  paper, and shorter times in the day columns of the
+  [Scheduler](./components/scheduler.md).
+- **Vue 3.6**: type checks and tests pass with its release candidate.
 - **Fixes**: speed of long tables, the [data grid](./components/data-grid.md),
-  and the [Scheduler](./components/scheduler.md), small screens, and what turns
-  up after 0.10.0.
+  and the Scheduler, buttons with only `aria-disabled`, danger text in dark
+  dialogs, and small screens.
 
 ## Component implementation history
 
