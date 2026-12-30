@@ -85,6 +85,52 @@ describe('The contrast report', () => {
     expect(report({ primary: 215 }).changed).toEqual([])
   })
 
+  it('measures bright exact buttons as the recipes draw them', () => {
+    const yellow = { light: '#facc15', dark: '#fde047' }
+    const found = report({
+      primary: '#f97316',
+      overrides: { 'action.primary.bg': yellow },
+    })
+    // Links and outlines keep the generated shade in light mode.
+    expect(titles(found)).toEqual([])
+    const { contrast } = measure({
+      name: 'my-theme',
+      primary: '#f97316',
+      overrides: { 'action.primary.bg': yellow },
+    })
+    const plain = contrast.filter(
+      ({ subject, part }) => subject === 'plain.primary' && part === 'rest',
+    )
+    expect(plain.map(({ mode, color }) => [mode, color])).toEqual([
+      ['light', '#b85000'],
+      ['dark', '#fde047'],
+    ])
+    // The buttons have the color that was chosen for them.
+    expect(found.changed).toEqual([])
+  })
+
+  it('leads to the exact color of a solid button', () => {
+    const label = { light: '#ffffff', dark: '#0f172a' }
+    const { problems } = report({
+      primary: '#1d4ed8',
+      overrides: {
+        'action.primary.bg': { light: '#767676', dark: '#93c5fd' },
+        'action.primary.fg': label,
+      },
+    })
+    expect(
+      problems.map(({ title, settings }) => [
+        title,
+        settings.map(({ id }) => id),
+      ]),
+    ).toEqual([
+      [
+        'Primary solid button',
+        ['overrides.action.primary.bg', 'overrides.action.primary.fg'],
+      ],
+    ])
+  })
+
   it('finds chart colors that a page color hides', () => {
     // Text is readable on it, so the generator takes it.
     const page = { light: '#b0bccd', dark: '#0f172a' }

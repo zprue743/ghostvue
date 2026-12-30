@@ -64,7 +64,9 @@ async function openSection(page: Page, name: string): Promise<void> {
 }
 
 async function openAllSections(page: Page): Promise<void> {
-  const closed = page.locator('.theme-studio-panel h3 [aria-expanded="false"]')
+  const closed = page.locator(
+    '.theme-studio-panel :is(h3, h4) [aria-expanded="false"]',
+  )
   while ((await closed.count()) > 0) await closed.first().click()
 }
 
@@ -204,7 +206,9 @@ test.describe('Theme Studio', () => {
     // Nothing is known about a color that the theme in the preview is not from.
     const name = page.getByRole('textbox', { name: 'Theme name' })
     await name.fill('My Theme')
-    await expect(page.getByRole('button', { name: 'Fix' })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Fix Theme name' }),
+    ).toBeVisible()
     await setColor(page, 'Primary color', '#0f766e')
     await expect(page.getByText('You chose')).toHaveCount(0)
   })
@@ -280,6 +284,84 @@ test.describe('Theme Studio', () => {
       page.getByRole('button', { name: 'Fix Theme name' }),
     ).toBeVisible()
     await expectTheme(page, start)
+  })
+
+  test('sets the finer parts of a theme under All settings', async ({
+    page,
+    docsUrl,
+  }) => {
+    await openStudio(page, docsUrl)
+    await openSection(page, 'Text sizes and weights')
+    const size = page.getByRole('spinbutton', { name: 'Medium text' })
+    await size.fill('1')
+    await size.press('Tab')
+    const overrides: NonNullable<DefineThemeInput['overrides']> = {
+      'type.size.md': '1rem',
+    }
+    await expectTheme(page, { ...start, overrides })
+    const features = page.getByRole('textbox', { name: 'Font features' })
+    await features.fill('kern 1, ss01')
+    overrides['type.feature.default'] = { kern: 1, ss01: 1 }
+    await expectTheme(page, { ...start, overrides })
+    await expect(features).toHaveValue('kern 1, ss01')
+
+    // Opening follows Slowing down, and has a curve of its own after that.
+    await openSection(page, 'Curves and springs')
+    const opening = page.getByRole('combobox', { name: 'Opening curve' })
+    await page.getByRole('combobox', { name: 'Slowing down' }).click()
+    await page.getByRole('option', { name: 'Even' }).click()
+    await expect(opening).toHaveText('Even')
+    await expect(
+      page.getByRole('button', { name: 'Reset Opening curve' }),
+    ).toHaveCount(0)
+    await opening.click()
+    await page.getByRole('option', { name: 'Own curve' }).click()
+    const y2 = page.getByRole('spinbutton', { name: /^Opening curve y2/ })
+    await y2.fill('1.4')
+    await y2.press('Tab')
+    overrides['motion.easing.decelerate'] = [0, 0, 1, 1]
+    overrides['motion.enter.easing'] = [0, 0, 1, 1.4]
+    await expectTheme(page, { ...start, overrides })
+    await page.getByRole('button', { name: 'Reset Opening curve' }).click()
+    await expect(opening).toBeFocused()
+    await expect(opening).toHaveText('Even')
+    await expect(y2).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Reset Medium text' }).click()
+    await expect(size).toBeFocused()
+    await expect(size).toHaveValue('0.875')
+  })
+
+  test('says what a spring needs, and what no theme changes', async ({
+    page,
+    docsUrl,
+  }) => {
+    await openStudio(page, docsUrl)
+    await openSection(page, 'Curves and springs')
+    const damping = page.getByRole('spinbutton', {
+      name: 'Bouncy spring Damping',
+    })
+    for (const amount of ['1', '200']) {
+      await damping.fill(amount)
+      await damping.press('Tab')
+      await expect(damping).toHaveAttribute('aria-invalid', 'true')
+      await expect(damping).toHaveAccessibleDescription(
+        /takes more than 2 seconds to rest/,
+      )
+    }
+    await expectTheme(page, start)
+    await page.reload()
+    await page.getByRole('button', { name: 'Fix Bouncy spring' }).click()
+    await expect(
+      page.getByRole('spinbutton', { name: 'Bouncy spring Stiffness' }),
+    ).toBeFocused()
+
+    await page
+      .getByRole('searchbox', { name: 'Search settings' })
+      .fill('control.touch.min')
+    await expect(
+      page.getByText('On touch screens, controls are at least 44px high.'),
+    ).toBeVisible()
   })
 
   test('works from the keyboard alone', async ({ page, docsUrl }) => {

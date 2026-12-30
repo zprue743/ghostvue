@@ -38,18 +38,46 @@ export interface MeasuredPair {
  * Measures everything in a theme that the report covers. The colors come from
  * the tokens and not from the preview, which shows one mode and few states.
  */
-export function measureContrast(tokens: Tokens): MeasuredPair[] {
+export function measureContrast({
+  tokens,
+  css,
+}: Pick<DefinedTheme, 'tokens' | 'css'>): MeasuredPair[] {
+  const readable = withAccents(tokens, css)
   return [
     ...evaluateContrast(flattenFieldEdge(tokens), pairsOf(tokens)).map((row) =>
       toPair(row, row.fg, row.bg),
     ),
     ...composed('solid', evaluateSolidContrast(tokens)),
-    ...composed('soft', evaluateSoftContrast(tokens)),
-    ...composed('plain', evaluatePlainContrast(tokens)),
+    ...composed('soft', evaluateSoftContrast(readable)),
+    ...composed('plain', evaluatePlainContrast(readable)),
     ...evaluateMenuDangerContrast(tokens).map((row) =>
       toPair(row, 'menu.danger', stateOf(row)),
     ),
   ]
+}
+
+/**
+ * The recipes draw soft, outline and ghost buttons in the fill of the solid one,
+ * unless an exact fill is hard to read there. Then the stylesheet has another
+ * color for them, for the mode or modes in which that is so.
+ */
+function withAccents(tokens: Tokens, css: string): Tokens {
+  return tokens.map((token) => {
+    const tone = /^action\.(\w+)\.bg$/.exec(token.name)?.[1]
+    if (!tone) return token
+    const accentIn = (mode: 'light' | 'dark'): string | undefined =>
+      new RegExp(
+        `--_ghost-accent-${tone}: [^;]*--_ghost-${mode}, (#[\\da-f]{6})\\)`,
+      ).exec(css)?.[1]
+    const { light, dark } = token.value
+    return {
+      ...token,
+      value: {
+        light: accentIn('light') ?? light,
+        dark: accentIn('dark') ?? dark,
+      },
+    }
+  })
 }
 
 function pairsOf(tokens: Tokens): ContrastPair[] {

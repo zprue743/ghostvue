@@ -13,7 +13,13 @@ import {
   GhostInput,
 } from '@ghostvue/themes'
 
-import { searchControls, type ControlSection } from '../controls'
+import {
+  searchControls,
+  type ControlSection,
+  type StudioControl,
+} from '../controls'
+import type { ThemeColors } from '../generate-theme'
+import { movedColor } from '../moved-color'
 import {
   readSetting,
   startingPoints,
@@ -44,11 +50,26 @@ const start = computed({
   },
 })
 
+/** Known only while the theme in the preview is made from the current color. */
+function movedOf(control: StudioControl): ThemeColors[string] {
+  if (control.kind !== 'seed' || !shown.value) return undefined
+  const { settings, colors } = shown.value
+  const isShown =
+    readSetting(settings, control.id) ===
+    readSetting(state.value.settings, control.id)
+  return isShown ? movedColor(control, settings, colors) : undefined
+}
+
 const query = defineModel<string>('query', { required: true })
 const searching = computed(() => query.value.trim() !== '')
-const sections = computed(() => searchControls(query.value))
+const levels = computed(() => searchControls(query.value))
+const sections = computed(() => levels.value.flatMap((level) => level.sections))
 const found = computed(() =>
-  sections.value.reduce((sum, section) => sum + idsOf(section).length, 0),
+  sections.value.reduce(
+    (sum, section) =>
+      sum + idsOf(section).length + (section.fixed?.length ?? 0),
+    0,
+  ),
 )
 
 /** Open sections. A search opens all that it finds, and leaves these alone. */
@@ -134,53 +155,88 @@ onBeforeUnmount(() => {
       }}
     </p>
 
-    <GhostAccordion v-model="openNow" type="multiple" :heading-level="3">
-      <GhostAccordionItem
-        v-for="section in sections"
-        :key="section.id"
-        :value="section.id"
+    <div
+      v-for="level in levels"
+      :key="level.id"
+      class="theme-studio-panel__level"
+    >
+      <template v-if="level.title">
+        <h3>{{ level.title }}</h3>
+        <p v-if="level.help" class="theme-studio-panel__help">
+          {{ level.help }}
+        </p>
+      </template>
+      <GhostAccordion
+        v-model="openNow"
+        type="multiple"
+        :heading-level="level.title ? 4 : 3"
       >
-        <GhostAccordionTrigger>
-          {{ section.title }}
-          <GhostBadge
-            v-if="changesIn(section) > 0"
-            size="sm"
-            tone="accent"
-            variant="soft"
-            >{{ changesIn(section) }} changed</GhostBadge
-          >
-        </GhostAccordionTrigger>
-        <GhostAccordionContent lazy>
-          <div class="theme-studio-panel__section">
-            <p v-if="section.help" class="theme-studio-panel__help">
-              {{ section.help }}
-            </p>
-            <div
-              v-for="(group, index) in section.groups"
-              :key="group.title ?? index"
-              class="theme-studio-panel__group"
+        <GhostAccordionItem
+          v-for="section in level.sections"
+          :key="section.id"
+          :value="section.id"
+        >
+          <GhostAccordionTrigger>
+            {{ section.title }}
+            <GhostBadge
+              v-if="changesIn(section) > 0"
+              size="sm"
+              tone="accent"
+              variant="soft"
+              >{{ changesIn(section) }} changed</GhostBadge
             >
-              <h4 v-if="group.title">{{ group.title }}</h4>
-              <SettingRow
-                v-for="control in group.controls"
-                :key="control.id"
-                :control="control"
-                :value="readSetting(state.settings, control.id)"
-                :changed="changed.has(control.id)"
-                :problem="problemOf(control.id)"
-                :colors="shown?.colors ?? {}"
-                :shown-value="shown && readSetting(shown.settings, control.id)"
-                :narrow="narrow"
-                @change="(value) => studio.set(control.id, value)"
-                @reset="studio.reset(control.id)"
-                @exact-color="
-                  (mode, color) => changeExactColor(control.id, mode, color)
-                "
-              />
+          </GhostAccordionTrigger>
+          <GhostAccordionContent lazy>
+            <div class="theme-studio-panel__section">
+              <p v-if="section.help" class="theme-studio-panel__help">
+                {{ section.help }}
+              </p>
+              <div
+                v-for="(group, index) in section.groups"
+                :key="group.title ?? index"
+                class="theme-studio-panel__group"
+              >
+                <component
+                  :is="level.title ? 'h5' : 'h4'"
+                  v-if="group.title"
+                  class="theme-studio-panel__group-title"
+                  >{{ group.title }}</component
+                >
+                <SettingRow
+                  v-for="control in group.controls"
+                  :key="control.id"
+                  :control="control"
+                  :value="readSetting(state.settings, control.id)"
+                  :changed="changed.has(control.id)"
+                  :problem="problemOf(control.id)"
+                  :colors="shown?.colors ?? {}"
+                  :moved="movedOf(control)"
+                  :narrow="narrow"
+                  @change="(value) => studio.set(control.id, value)"
+                  @reset="studio.reset(control.id)"
+                  @exact-color="
+                    (mode, color) => changeExactColor(control.id, mode, color)
+                  "
+                />
+              </div>
+              <dl
+                v-if="section.fixed?.length"
+                class="theme-studio-panel__fixed"
+              >
+                <div v-for="entry in section.fixed" :key="entry.title">
+                  <dt>{{ entry.title }}</dt>
+                  <dd>
+                    {{ entry.reason }}
+                    <code v-for="token in entry.tokens" :key="token">{{
+                      token
+                    }}</code>
+                  </dd>
+                </div>
+              </dl>
             </div>
-          </div>
-        </GhostAccordionContent>
-      </GhostAccordionItem>
-    </GhostAccordion>
+          </GhostAccordionContent>
+        </GhostAccordionItem>
+      </GhostAccordion>
+    </div>
   </div>
 </template>
