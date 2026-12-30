@@ -321,8 +321,14 @@
       > :where([data-part='dates'])
       > :where([data-part='edit-button']) {
       --ghost-button-background: transparent;
-      --ghost-button-border-color: var(--ghost-action-neutral-border);
-      --ghost-button-foreground: var(--ghost-action-neutral-bg);
+      --ghost-button-border-color: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-border)
+      );
+      --ghost-button-foreground: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-bg)
+      );
       --ghost-button-fill: none;
       --ghost-button-shadow: none;
     }
@@ -471,7 +477,8 @@
       > :where(*) {
       background-color: color-mix(
         in oklab,
-        var(--ghost-action-primary-bg) calc(100% * var(--ghost-state-mix-soft)),
+        var(--_ghost-accent-primary, var(--ghost-action-primary-bg))
+          calc(100% * var(--ghost-state-mix-soft)),
         var(--ghost-surface-bg)
       );
     }
@@ -655,7 +662,10 @@
     }
 
     & :where([data-part='timeline'] > [data-part='milestone'])::before {
-      background-color: var(--ghost-action-primary-bg);
+      background-color: var(
+        --_ghost-accent-primary,
+        var(--ghost-action-primary-bg)
+      );
       clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
       content: '';
       inset-block: 0;
@@ -831,8 +841,14 @@
         [data-link-target='start'] [data-part='link-start'],
         [data-link-target='finish'] [data-part='link-finish']
       )::before {
-      background-color: var(--ghost-action-primary-bg);
-      border-color: var(--ghost-action-primary-bg);
+      background-color: var(
+        --_ghost-accent-primary,
+        var(--ghost-action-primary-bg)
+      );
+      border-color: var(
+        --_ghost-accent-primary,
+        var(--ghost-action-primary-bg)
+      );
     }
 
     @media (pointer: coarse) {
@@ -1355,8 +1371,14 @@
     /* The outline look of Edit dates (above), so Save stands out. */
     & > :where([data-part='editor-form']) > :where([data-part='cancel']) {
       --ghost-button-background: transparent;
-      --ghost-button-border-color: var(--ghost-action-neutral-border);
-      --ghost-button-foreground: var(--ghost-action-neutral-bg);
+      --ghost-button-border-color: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-border)
+      );
+      --ghost-button-foreground: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-bg)
+      );
       --ghost-button-fill: none;
       --ghost-button-shadow: none;
     }

@@ -30,8 +30,8 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue
 > **Approved amendment (2026-12-28):** one hue for the heatmap shades. See
 > [Amendment (approved): `chartScaleHue` input](#chart-scale-hue-amendment).
 >
-> **Approved amendment (2026-12-30), partly implemented:** exact values for the variables that no
-> input sets, and a list of failures on the error, are implemented. Exact button colors are not yet. See
+> **Approved amendment (2026-12-30), implemented:** exact values for the variables that no
+> input sets, exact button colors, and a list of failures on the error. See
 > [Amendment (approved): every theme variable through `overrides`](#every-variable-amendment).
 
 ## Context
@@ -461,9 +461,9 @@ Details settled with the build:
   change throw instead of being altered: anything outside sRGB, and
   translucent surfaces, text or focus colors. Other borders may be translucent, as
   the default hairline is.
-- **`paletteCss`.** An override can give both modes one color. Colors that vary by
-  mode without overrides stay in the mode rules, so the difference sheet still
-  replaces every shared declaration.
+- **`paletteCss`.** An override or a status color can give both modes one color.
+  Colors that vary by mode without overrides, or in the shared sheet, stay in the
+  mode rules, so the difference sheet still replaces every shared declaration.
 - The CLI accepts `--ink` and `--overrides <file.json>`.
 
 Component tokens, the `default` theme, the flagship palettes and browser
@@ -1261,8 +1261,8 @@ page get the option.
 > **Approved by @zprue743 on 2026-12-30 for `0.11.0`**, with both [questions](#every-variable-decision) answered as
 > recommended, in [PR #1414](https://github.com/zprue743/ghostvue/pull/1414). Design approval only.
 > **Implemented:** the values, chart series, glass and `failures`, in
-> [PR #1421](https://github.com/zprue743/ghostvue/pull/1421). **Not implemented yet:** [button fills](#every-variable-fills),
-> so `defineTheme` still refuses the six `action.<tone>.bg` and `.fg` tokens.
+> [PR #1421](https://github.com/zprue743/ghostvue/pull/1421), and [button fills](#every-variable-fills) in
+> [PR #1425](https://github.com/zprue743/ghostvue/pull/1425).
 
 ### Evidence {#every-variable-evidence}
 
@@ -1427,6 +1427,8 @@ fallback. Other themes don't declare it, so their sheets stay as they are, and a
 property on every theme host, so a nested theme never gets the color of the one around it. Forced colors
 reset it as well. In a theme that declares it, an app's own `--ghost-action-primary-bg` moves only the areas with a
 label. The guide says so, and shows the way to move everything in one region: a second generated theme on it.
+Links have no separate hover color in such a theme, because the private property has one value for each mode. The underline still
+shows the hover. The guide says that too.
 
 ### Contrast {#every-variable-contrast}
 

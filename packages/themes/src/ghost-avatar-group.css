@@ -71,13 +71,14 @@
     /* As the avatar's fallback, so the count reads as one more of the row. */
     background-color: color-mix(
       in oklab,
-      var(--ghost-action-neutral-bg) calc(100% * var(--ghost-state-mix-soft)),
+      var(--_ghost-accent-neutral, var(--ghost-action-neutral-bg))
+        calc(100% * var(--ghost-state-mix-soft)),
       var(--ghost-surface-bg)
     );
     block-size: var(--_ghost-avatar-group-size);
     border-radius: inherit;
     box-sizing: border-box;
-    color: var(--ghost-action-neutral-bg);
+    color: var(--_ghost-accent-neutral, var(--ghost-action-neutral-bg));
     display: inline-flex;
     font-family: var(--ghost-type-family-sans);
     font-size: var(--_ghost-avatar-group-font-size);

@@ -53,7 +53,8 @@
     --_ghost-scheduler-hatch: var(--ghost-border-default);
     --_ghost-scheduler-event-fill: color-mix(
       in oklab,
-      var(--ghost-action-primary-bg) calc(100% * var(--ghost-state-mix-soft)),
+      var(--_ghost-accent-primary, var(--ghost-action-primary-bg))
+        calc(100% * var(--ghost-state-mix-soft)),
       var(--ghost-surface-bg)
     );
 
@@ -276,7 +277,8 @@
     & :where([data-part='axis']) > :where([data-part='selected-interval']) {
       background-color: color-mix(
         in oklab,
-        var(--ghost-action-primary-bg) calc(100% * var(--ghost-state-mix-soft)),
+        var(--_ghost-accent-primary, var(--ghost-action-primary-bg))
+          calc(100% * var(--ghost-state-mix-soft)),
         transparent
       );
       block-size: calc(
@@ -296,7 +298,8 @@
     & :where([data-part='axis']) > :where([data-part='draft-interval']) {
       background-color: color-mix(
         in oklab,
-        var(--ghost-action-primary-bg) calc(100% * var(--ghost-state-mix-soft)),
+        var(--_ghost-accent-primary, var(--ghost-action-primary-bg))
+          calc(100% * var(--ghost-state-mix-soft)),
         transparent
       );
       block-size: calc(
@@ -524,8 +527,14 @@
       :where([data-part='time'], [data-part='item'])
       > :where([data-part='reschedule-button'], [data-part='select-button']) {
       --ghost-button-background: transparent;
-      --ghost-button-border-color: var(--ghost-action-neutral-border);
-      --ghost-button-foreground: var(--ghost-action-neutral-bg);
+      --ghost-button-border-color: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-border)
+      );
+      --ghost-button-foreground: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-bg)
+      );
       --ghost-button-fill: none;
       --ghost-button-shadow: none;
     }
@@ -1517,8 +1526,14 @@
     /* The outline look of Reschedule (above), so Save stands out. */
     & > :where(form) > :where([data-scheduler-part='cancel']) {
       --ghost-button-background: transparent;
-      --ghost-button-border-color: var(--ghost-action-neutral-border);
-      --ghost-button-foreground: var(--ghost-action-neutral-bg);
+      --ghost-button-border-color: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-border)
+      );
+      --ghost-button-foreground: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-bg)
+      );
       --ghost-button-fill: none;
       --ghost-button-shadow: none;
     }

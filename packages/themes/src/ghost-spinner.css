@@ -5,7 +5,10 @@
  */
 @layer ghostvue-theme {
   :where(.ghost-theme .ghost-spinner, .ghost-themed-scope .ghost-spinner) {
-    --_ghost-spinner-color: var(--ghost-action-primary-bg);
+    --_ghost-spinner-color: var(
+      --_ghost-accent-primary,
+      var(--ghost-action-primary-bg)
+    );
     --_ghost-spinner-size: var(--ghost-action-spinner-size);
     --_ghost-spinner-width: var(--ghost-action-spinner-width);
 
@@ -39,14 +42,20 @@
     .ghost-theme .ghost-spinner[data-tone='neutral'],
     .ghost-themed-scope .ghost-spinner[data-tone='neutral']
   ) {
-    --_ghost-spinner-color: var(--ghost-action-neutral-bg);
+    --_ghost-spinner-color: var(
+      --_ghost-accent-neutral,
+      var(--ghost-action-neutral-bg)
+    );
   }
 
   :where(
     .ghost-theme .ghost-spinner[data-tone='danger'],
     .ghost-themed-scope .ghost-spinner[data-tone='danger']
   ) {
-    --_ghost-spinner-color: var(--ghost-action-danger-bg);
+    --_ghost-spinner-color: var(
+      --_ghost-accent-danger,
+      var(--ghost-action-danger-bg)
+    );
   }
 
   :where(

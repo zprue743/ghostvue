@@ -156,7 +156,7 @@
     > :where([data-part='save'], [data-part='cancel']) {
     background: transparent;
     border: var(--ghost-border-hairline-width) solid
-      var(--ghost-action-neutral-border);
+      var(--_ghost-accent-neutral, var(--ghost-action-neutral-border));
     border-radius: var(--ghost-action-radius);
     box-sizing: border-box;
     color: var(--ghost-text-default);

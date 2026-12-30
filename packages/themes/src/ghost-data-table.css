@@ -466,7 +466,7 @@
         & > :where(.ghost-table-cell, .ghost-table-header-cell) {
           background: color-mix(
             in oklab,
-            var(--ghost-action-primary-bg)
+            var(--_ghost-accent-primary, var(--ghost-action-primary-bg))
               calc(100% * var(--_ghost-data-table-wash)),
             var(--ghost-surface-bg)
           );

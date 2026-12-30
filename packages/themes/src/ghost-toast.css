@@ -89,6 +89,7 @@
     --_ghost-toast-tone-color: var(--ghost-action-neutral-bg);
     --_ghost-toast-tone-contrast: var(--ghost-action-neutral-fg);
     --_ghost-toast-tone-border: var(--ghost-action-neutral-border);
+    --_ghost-toast-accent: var(--_ghost-accent-neutral);
     --_ghost-toast-fill: none;
     --_ghost-toast-background: var(--ghost-elevation-3-bg);
     --_ghost-toast-border-color: var(--ghost-elevation-3-border);
@@ -250,6 +251,7 @@
     --_ghost-toast-tone-color: var(--ghost-action-primary-bg);
     --_ghost-toast-tone-contrast: var(--ghost-action-primary-fg);
     --_ghost-toast-tone-border: var(--ghost-action-primary-border);
+    --_ghost-toast-accent: var(--_ghost-accent-primary);
   }
 
   :where(
@@ -262,6 +264,7 @@
     --_ghost-toast-tone-color: var(--ghost-action-danger-bg);
     --_ghost-toast-tone-contrast: var(--ghost-action-danger-fg);
     --_ghost-toast-tone-border: var(--ghost-action-danger-border);
+    --_ghost-toast-accent: var(--_ghost-accent-danger);
   }
 
   :where(
@@ -272,12 +275,14 @@
     /* OKLab keeps toned fills off hue 0 in dark mode; see ghost-badge.css. */
     --_ghost-toast-background: color-mix(
       in oklab,
-      var(--_ghost-toast-tone-color) calc(100% * var(--ghost-state-mix-soft)),
+      var(--_ghost-toast-accent, var(--_ghost-toast-tone-color))
+        calc(100% * var(--ghost-state-mix-soft)),
       var(--ghost-elevation-3-bg)
     );
     --_ghost-toast-border-color: color-mix(
       in oklab,
-      var(--_ghost-toast-tone-color) calc(100% * var(--ghost-state-mix-border)),
+      var(--_ghost-toast-accent, var(--_ghost-toast-tone-color))
+        calc(100% * var(--ghost-state-mix-border)),
       var(--ghost-elevation-3-bg)
     );
   }

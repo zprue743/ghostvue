@@ -26,7 +26,8 @@
     align-items: start;
     background-color: color-mix(
       in oklab,
-      var(--ghost-action-primary-bg) calc(100% * var(--_ghost-radio-card-layer)),
+      var(--_ghost-accent-primary, var(--ghost-action-primary-bg))
+        calc(100% * var(--_ghost-radio-card-layer)),
       var(--_ghost-radio-card-bg)
     );
     border: var(--_ghost-radio-card-border-width) solid

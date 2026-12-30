@@ -40,6 +40,8 @@ export const defineThemeInputs: DefineThemeInput[] = [
         dark: 'rgb(243 233 216 / 0.16)',
       },
       'chart.series.0': { light: '#8a5a00', dark: '#e0a84a' },
+      'action.primary.bg': { light: '#f97316', dark: '#f97316' },
+      'action.danger.fg': { light: '#fff7e6', dark: '#1a0505' },
       'material.glass.bg': {
         light: 'rgb(247 241 230 / 0.7)',
         dark: 'rgb(23 18 11 / 0.6)',

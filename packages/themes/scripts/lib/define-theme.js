@@ -18,12 +18,15 @@ import {
 import {
   applyButtonSpotlights,
   BUTTON_SPOTLIGHT_TOKENS,
+  BUTTON_SPOTLIGHT_TONES,
 } from './button-spotlight.js'
 import {
   compileTokenDocuments,
   computeSharedPaletteSheet,
+  cssVariableName,
   DEFAULT_DENSITY,
   DEFAULT_THEME_NAME,
+  isModeInvariant,
   readPaletteSheetStamp,
   renderPaletteDifferenceSheet,
   sharedPaletteSheetHash,
@@ -37,6 +40,7 @@ import {
   FOCUS_CONTRAST_PAIR,
   isHexColor,
   RECESSED_TEXT_PAIRS,
+  TOKEN_MODES,
   WCAG_AA_GRAPHICS,
   WCAG_AA_NORMAL_TEXT,
 } from './contrast.js'
@@ -56,6 +60,7 @@ import {
   semanticTemplate,
 } from './theme-sources.js'
 
+const BLACK = '#000000'
 const toOklch = converter('oklch')
 const toRgb = converter('rgb')
 
@@ -106,7 +111,15 @@ const COLOR_TOKENS = [
   'chart.series.2',
   'chart.series.3',
   'material.glass.bg',
+  'action.primary.bg',
+  'action.primary.fg',
+  'action.neutral.bg',
+  'action.neutral.fg',
+  'action.danger.bg',
+  'action.danger.fg',
 ]
+/** How far OKLCH lightness moves from an exact fill to its hover color. */
+const FILL_HOVER_STEP = 0.06
 const TRACK_SIZES = ['sm', 'md', 'lg']
 /** Rounding slack for colors converted from OKLCH that sit on the sRGB edge. */
 const SRGB_TOLERANCE = 0.002
@@ -991,6 +1004,8 @@ function applyPrimitiveTint(primitives, seeds, ink) {
  */
 function applyColorOverrides(semantic, semanticDark, colors) {
   for (const [token, value] of colors) {
+    // Fills and labels wait for the generated ones, see applyActionOverrides.
+    if (token.startsWith('action.')) continue
     const path = token === 'border.focus' ? 'focus.ring.color' : token
     setTokenValue(semantic, path, value.light)
     setOverlayTokenValue(semanticDark, path, 'color', value.dark)
@@ -1063,9 +1078,9 @@ function overrideContrastPairs(tokens, names) {
   if (names.has('border.focus') || names.has('surface.bg')) {
     pairs.push(FOCUS_CONTRAST_PAIR)
   }
-  // Setting only a series or the glass must not make other text darker.
+  // Setting only a series, a button or the glass must not change other text.
   const setsTextOrSurface = [...names].some(
-    (name) => !/^(?:chart|material)\./.test(name),
+    (name) => !/^(?:action|chart|material)\./.test(name),
   )
   return setsTextOrSurface ? [...pairs, ...RECESSED_TEXT_PAIRS] : pairs
 }
@@ -1275,6 +1290,61 @@ export function ensureReadableActionFills(tokens) {
       )
     }
   }
+}
+
+/**
+ * Sets the exact button fills and labels over the generated ones. A fill is
+ * flat, and its label, edge, hover and active colors follow it.
+ *
+ * Recipes also draw the tone where it is not behind a label: links, outlines,
+ * bars. A fill that is hard to read there would hide them. Returns a private
+ * property for each such tone, with the color to use instead: the generated one
+ * in a mode where the fill is not readable, and the fill in the other mode.
+ */
+function applyActionOverrides(tokens, colors) {
+  const tokensByName = new Map(tokens.map((token) => [token.name, token]))
+  const accents = []
+  for (const tone of BUTTON_SPOTLIGHT_TONES) {
+    const stem = `action.${tone}`
+    const fill = colors.get(`${stem}.bg`)
+    const label = colors.get(`${stem}.fg`)
+    const accent = {}
+    for (const mode of TOKEN_MODES) {
+      const read = (name) => tokensByName.get(name).value[mode]
+      const set = (name, hex) =>
+        setTokenModeValue(tokensByName, name, mode, hex)
+      if (label) set(`${stem}.fg`, label[mode])
+      if (!fill) continue
+      const exact = fill[mode]
+      accent[mode] = isReadableOn(exact, [
+        { value: read('surface.bg') },
+        { value: read('elevation.3.bg') },
+      ])
+        ? `var(${cssVariableName(`${stem}.bg`)})`
+        : read(`${stem}.bg`)
+      const text =
+        label?.[mode] ??
+        [read('color.white'), read('color.ink')].find((hex) =>
+          isReadableOn(hex, [{ value: exact }]),
+        ) ??
+        BLACK
+      const { l, c, h } = oklchOfHex(exact)
+      const step = oklchOfHex(text).l > l ? -FILL_HOVER_STEP : FILL_HOVER_STEP
+      const shifted = (steps) =>
+        hexFromOklch(Math.min(1, Math.max(0, l + steps * step)), c, h)
+      set(`${stem}.fg`, text)
+      set(`${stem}.bg`, exact)
+      set(`${stem}.bg.hover`, shifted(1))
+      set(`${stem}.bg.active`, shifted(2))
+      for (const part of ['border', 'gradient.from', 'gradient.to']) {
+        set(`${stem}.${part}`, exact)
+      }
+    }
+    if (fill && TOKEN_MODES.some((mode) => isHexColor(accent[mode]))) {
+      accents.push({ cssVar: `--_ghost-accent-${tone}`, value: accent })
+    }
+  }
+  return accents
 }
 
 function lowestContrast(color, backgrounds) {
@@ -1521,11 +1591,12 @@ function compileTheme(input) {
     defaultDensity: density,
     printLight: input.print === 'light',
     progressIntensityBaseline: motionIntensity || 1,
-    // Both modes can end up with one color: an override may set it, and a
-    // button glow may be picked. Keep these tokens in the mode rules, where
-    // the shared palette sheet declares them too; moved to the once-per-host
-    // rule, they would leave `paletteCss` inheriting the shared value.
-    perModeTokens: new Set(BUTTON_SPOTLIGHT_TOKENS),
+    // Both modes can end up with one color: a status color or an override may
+    // lead to it, and a button glow may be picked. Keep these tokens in the
+    // mode rules, where the shared palette sheet declares them too; moved to
+    // the once-per-host rule, they would leave `paletteCss` inheriting the
+    // shared value.
+    perModeTokens: new Set(sharedModeTokens),
   }
   if (colors.size > 0) {
     // The same for every color that varies without overrides.
@@ -1534,6 +1605,10 @@ function compileTheme(input) {
       if (token.type === 'color' && token.value.light !== token.value.dark) {
         compileOptions.perModeTokens.add(token.name)
       }
+    }
+    // An exact fill makes the gradient flat, which can be one color as well.
+    for (const tone of BUTTON_SPOTLIGHT_TONES) {
+      compileOptions.perModeTokens.add(`gradient.action.${tone}`)
     }
     applyColorOverrides(semantic, semanticDark, colors)
   }
@@ -1544,6 +1619,7 @@ function compileTheme(input) {
 
   const beforeFill = snapshotTokenValues(compiled.tokens)
   ensureReadableActionFills(compiled.tokens)
+  compileOptions.accents = applyActionOverrides(compiled.tokens, colors)
   if (syncChangedTokens(beforeFill, compiled.tokens, semantic, semanticDark)) {
     compiled = compileTokenDocuments(documents, compileOptions)
   }
@@ -1602,7 +1678,7 @@ export function defineTheme(input) {
  * The `default` palette's full sheet, compiled from the same DTCG templates
  * as `tokens.css` (the package build writes that file from these sources).
  */
-function compileDefaultThemeCss() {
+function compileDefaultTheme() {
   return compileTokenDocuments([
     {
       file: 'generated/ramps.json',
@@ -1629,8 +1705,13 @@ function compileDefaultThemeCss() {
       overlayDensity: 'spacious',
       tree: semanticSpaciousTemplate,
     },
-  ]).css
+  ])
 }
+
+const defaultTheme = compileDefaultTheme()
+
+/** Tokens that the shared palette sheet declares for each mode. */
+const sharedModeTokens = new Set(BUTTON_SPOTLIGHT_TOKENS)
 
 /*
  * The shared sheet is computed here, from the built-in palettes, rather than
@@ -1641,7 +1722,7 @@ function compileDefaultThemeCss() {
  */
 function computeBuiltInPalettes() {
   const full = [
-    { name: DEFAULT_THEME_NAME, css: compileDefaultThemeCss() },
+    { name: DEFAULT_THEME_NAME, css: defaultTheme.css },
     ...FLAGSHIP_THEME_INPUTS.map((input) => {
       const theme = compileTheme(input)
       return { name: theme.name, css: theme.css }
@@ -1664,6 +1745,15 @@ function computeBuiltInPalettes() {
 }
 
 const builtInPalettes = computeBuiltInPalettes()
+
+for (const token of defaultTheme.tokens) {
+  if (
+    !isModeInvariant(token) &&
+    builtInPalettes.sharedCss.includes(`${cssVariableName(token.name)}:`)
+  ) {
+    sharedModeTokens.add(token.name)
+  }
+}
 
 /**
  * Build-time view of the built-in palettes: their full sheets, the shared

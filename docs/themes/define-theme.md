@@ -347,23 +347,25 @@ properties in your own CSS and check their contrast yourself.
 
 ### Colors you can set {#override-tokens}
 
-| Token                                      | Colors                                                                                             |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `surface.bg`                               | The page. In light mode, raised surfaces too unless you set them                                   |
-| `surface.fg`                               | Text on surfaces. `text.default` follows it unless you set that too                                |
-| `surface.subtle.bg`, `surface.muted.bg`    | Quiet fills, such as table headers, hovered items and code blocks. They do not follow `surface.bg` |
-| `surface.inverse.bg`, `surface.inverse.fg` | Inverse areas. `text.inverse` follows `surface.inverse.fg`                                         |
-| `elevation.1.bg` to `elevation.5.bg`       | Raised surfaces: cards, menus, popovers and dialogs                                                |
-| `text.default`, `text.muted`               | Body and secondary text                                                                            |
-| `text.subtle`, `text.inverse`              | Tertiary text, and text on inverse areas                                                           |
-| `text.primary`                             | Text in the brand color                                                                            |
-| `border.default`, `border.muted`           | Standard and quiet lines                                                                           |
-| `border.strong`, `border.hairline`         | Emphasized lines, and the thin line around cards, menus and other panels                           |
-| `border.primary`                           | Lines in the brand color                                                                           |
-| `border.focus`                             | The focus color. It also sets the focus ring, `focus.ring.color`                                   |
-| `control.border`                           | The resting border of text fields and select triggers. It does not follow `border.default`         |
-| `chart.series.0` to `chart.series.3`       | The four [chart series](../architecture/tokens.md#chart-colors)                                    |
-| `material.glass.bg`                        | The [glass](./elevation.md#materials) fill, usually translucent                                    |
+| Token                                                        | Colors                                                                                             |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `surface.bg`                                                 | The page. In light mode, raised surfaces too unless you set them                                   |
+| `surface.fg`                                                 | Text on surfaces. `text.default` follows it unless you set that too                                |
+| `surface.subtle.bg`, `surface.muted.bg`                      | Quiet fills, such as table headers, hovered items and code blocks. They do not follow `surface.bg` |
+| `surface.inverse.bg`, `surface.inverse.fg`                   | Inverse areas. `text.inverse` follows `surface.inverse.fg`                                         |
+| `elevation.1.bg` to `elevation.5.bg`                         | Raised surfaces: cards, menus, popovers and dialogs                                                |
+| `text.default`, `text.muted`                                 | Body and secondary text                                                                            |
+| `text.subtle`, `text.inverse`                                | Tertiary text, and text on inverse areas                                                           |
+| `text.primary`                                               | Text in the brand color                                                                            |
+| `border.default`, `border.muted`                             | Standard and quiet lines                                                                           |
+| `border.strong`, `border.hairline`                           | Emphasized lines, and the thin line around cards, menus and other panels                           |
+| `border.primary`                                             | Lines in the brand color                                                                           |
+| `border.focus`                                               | The focus color. It also sets the focus ring, `focus.ring.color`                                   |
+| `control.border`                                             | The resting border of text fields and select triggers. It does not follow `border.default`         |
+| `action.primary.bg`, `action.neutral.bg`, `action.danger.bg` | The fill of [solid buttons](#button-colors) and other filled parts of that tone                    |
+| `action.primary.fg`, `action.neutral.fg`, `action.danger.fg` | The label on that fill                                                                             |
+| `chart.series.0` to `chart.series.3`                         | The four [chart series](../architecture/tokens.md#chart-colors)                                    |
+| `material.glass.bg`                                          | The [glass](./elevation.md#materials) fill, usually translucent                                    |
 
 - **Both modes.** Every color needs `light` and `dark`. An unknown token, or an
   entry with one mode, throws a `DefineThemeError` that names the token.
@@ -396,6 +398,35 @@ properties in your own CSS and check their contrast yourself.
 - **Status colors.** They take seeds, not overrides. `info` stays sky blue until you
   set `status.info`, as the example does; `success`, `warning` and `danger`
   work the same way.
+
+### Button colors {#button-colors}
+
+`primary` is a starting point: the generator looks for a shade of it that carries a white or dark label
+and reads as a link. In light mode, `#f97316` becomes a `#b85000` button. To get the exact color, set the fill:
+
+```ts
+const harbor = defineTheme({
+  name: 'harbor',
+  primary: '#f97316',
+  overrides: {
+    'action.primary.bg': { light: '#f97316', dark: '#f97316' },
+  },
+})
+```
+
+- **What gets the fill:** everything with a label on it. Solid buttons, badges, tags and alerts, checked
+  boxes, switches and selected days. The fill is flat, without the usual gradient.
+- **The label** is white or the theme's ink, and black where neither reaches 4.5:1. To choose it, set
+  `action.primary.fg` too. A label that you set is never changed: below 4.5:1 on the fill, or on its hover or
+  active color, `defineTheme` throws.
+- **Links, outlines and bars** use the fill only where it reaches 4.5:1 on both `surface.bg` and
+  `elevation.3.bg`, the surface of menus. Otherwise they keep the generated shade, `#b85000` in this example. Each mode
+  decides for itself, so in dark mode the links are `#f97316` as well.
+  In such a theme a link keeps its color under the pointer, in both modes. Its underline still changes.
+- **The hover, active, edge and glow colors** follow the fill. They are not settings.
+- **Your own CSS in such a theme.** `--ghost-action-primary-bg` on a wrapper then changes only the parts with a
+  label, not the links. To change a whole region, put a second generated theme on it. In
+  a theme without an exact fill, or with one that is readable everywhere, the variable moves both.
 
 ### Sizes, type and motion {#override-values}
 
@@ -466,7 +497,8 @@ const harbor = defineTheme({
 
 Some variables belong to a set that has to fit together, so the set has one setting: `density`
 for control sizes and spacing, `roundness` for corners, `motionIntensity` for durations,
-`elevation` for shadows. The seeds set button and status colors. A few are fixed, such as the
+`elevation` for shadows. The seeds set status colors, and the hover and active
+colors of buttons. A few are fixed, such as the
 44px touch minimum and the text on heatmap shades. `defineTheme` refuses all of these by name.
 Your own CSS can still set any of them, without a contrast check.
 

@@ -70,6 +70,11 @@ export interface CompileTokenOptions {
   defaultDensity?: 'compact' | 'comfortable' | 'spacious'
   /** Tokens kept in the mode rules even when both modes share one value. */
   perModeTokens?: ReadonlySet<string>
+  /** Private properties with a value for each mode. Forced colors unset them. */
+  accents?: readonly {
+    cssVar: string
+    value: { light: string; dark: string }
+  }[]
 }
 
 export function compileTokenDocuments(

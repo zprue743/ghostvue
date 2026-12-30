@@ -7,13 +7,15 @@
     /* OKLab for the reason given in ghost-inline-alert.css. */
     background-color: color-mix(
       in oklab,
-      var(--ghost-action-danger-bg) calc(100% * var(--ghost-state-mix-soft)),
+      var(--_ghost-accent-danger, var(--ghost-action-danger-bg))
+        calc(100% * var(--ghost-state-mix-soft)),
       var(--ghost-surface-bg)
     );
     border: var(--ghost-border-hairline-width) solid
       color-mix(
         in oklab,
-        var(--ghost-action-danger-bg) calc(100% * var(--ghost-state-mix-border)),
+        var(--_ghost-accent-danger, var(--ghost-action-danger-bg))
+          calc(100% * var(--ghost-state-mix-border)),
         var(--ghost-surface-bg)
       );
     border-radius: var(--ghost-radius-md);

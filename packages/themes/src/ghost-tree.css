@@ -187,7 +187,7 @@
     background-color: var(--ghost-surface-bg);
     block-size: var(--ghost-action-icon-size);
     border: var(--ghost-border-hairline-width) solid
-      var(--ghost-action-primary-border);
+      var(--_ghost-accent-primary, var(--ghost-action-primary-border));
     border-radius: var(--ghost-radius-sm);
     box-sizing: border-box;
     color: var(--ghost-action-primary-fg);
@@ -212,6 +212,7 @@
       )
   )::before {
     background-color: var(--ghost-action-primary-bg);
+    border-color: var(--ghost-action-primary-border);
   }
 
   :where(

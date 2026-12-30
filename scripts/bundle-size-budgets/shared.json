@@ -10,10 +10,10 @@
     "@ghostvue/core/table": 1850,
     "@ghostvue/shared": 100,
     "@ghostvue/themes": 260567,
-    "@ghostvue/themes/base.css": 1600,
+    "@ghostvue/themes/base.css": 1640,
     "@ghostvue/themes/calm.css": 6100,
     "@ghostvue/themes/components": 260567,
-    "@ghostvue/themes/default.css": 50620,
+    "@ghostvue/themes/default.css": 51020,
     "@ghostvue/themes/define": 35900,
     "@ghostvue/themes/define/browser": 41100,
     "@ghostvue/themes/mono.css": 6000,
@@ -33,7 +33,7 @@
   "sizes": {
     "@ghostvue/themes": 257967,
     "@ghostvue/themes/components": 257967,
-    "@ghostvue/themes/default.css": 50020,
+    "@ghostvue/themes/default.css": 50415,
     "@ghostvue/vue": 332678,
     "@ghostvue/vue/resolver": 1772
   }

@@ -26,7 +26,7 @@
     align-items: start;
     background-color: color-mix(
       in oklab,
-      var(--ghost-action-primary-bg)
+      var(--_ghost-accent-primary, var(--ghost-action-primary-bg))
         calc(100% * var(--_ghost-checkbox-card-layer)),
       var(--_ghost-checkbox-card-bg)
     );

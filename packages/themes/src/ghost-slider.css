@@ -14,9 +14,11 @@
 @layer ghostvue-theme {
   :where(.ghost-theme .ghost-slider, .ghost-themed-scope .ghost-slider) {
     --_ghost-slider-track: var(--ghost-border-default);
-    --_ghost-slider-fill: var(--ghost-action-primary-bg);
+    --_ghost-slider-fill: var(
+      --_ghost-accent-primary,
+      var(--ghost-action-primary-bg)
+    );
     --_ghost-slider-thumb: var(--ghost-surface-bg);
-    --_ghost-slider-thumb-ring: var(--ghost-action-primary-bg);
     --_ghost-slider-track-size: var(--ghost-track-thickness-md);
     --_ghost-slider-thumb-size: var(--ghost-track-thumb-md);
     /* Negative inset growing paint to the hit target; 0 once paint is larger. */
@@ -160,8 +162,7 @@
   ) {
     background-color: var(--_ghost-slider-thumb);
     block-size: var(--_ghost-slider-thumb-size);
-    border: var(--ghost-border-hairline-width) solid
-      var(--_ghost-slider-thumb-ring);
+    border: var(--ghost-border-hairline-width) solid var(--_ghost-slider-fill);
     border-radius: 50%;
     box-shadow: var(--ghost-action-shadow);
     box-sizing: border-box;
@@ -193,16 +194,20 @@
     .ghost-theme .ghost-slider[data-tone='neutral'],
     .ghost-themed-scope .ghost-slider[data-tone='neutral']
   ) {
-    --_ghost-slider-fill: var(--ghost-action-neutral-bg);
-    --_ghost-slider-thumb-ring: var(--ghost-action-neutral-bg);
+    --_ghost-slider-fill: var(
+      --_ghost-accent-neutral,
+      var(--ghost-action-neutral-bg)
+    );
   }
 
   :where(
     .ghost-theme .ghost-slider[data-tone='danger'],
     .ghost-themed-scope .ghost-slider[data-tone='danger']
   ) {
-    --_ghost-slider-fill: var(--ghost-action-danger-bg);
-    --_ghost-slider-thumb-ring: var(--ghost-action-danger-bg);
+    --_ghost-slider-fill: var(
+      --_ghost-accent-danger,
+      var(--ghost-action-danger-bg)
+    );
   }
 
   :where(

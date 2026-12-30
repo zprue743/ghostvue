@@ -722,7 +722,7 @@ describe('composed Button and Badge contrast', () => {
       )
       const share = new RegExp(
         `--_ghost-${recipe}-color: color-mix\\(\\s*in oklab,\\s*` +
-          `var\\(--_ghost-${recipe}-tone-color\\) (\\d+)%,\\s*` +
+          `var\\(--_ghost-${recipe}-accent, var\\(--_ghost-${recipe}-tone-color\\)\\) (\\d+)%,\\s*` +
           'var\\(--ghost-surface-fg\\)',
       ).exec(css)?.[1]
       expect(Number(share) / 100).toBe(SOFT_TEXT_TONE_SHARE)
@@ -736,7 +736,7 @@ describe('composed Button and Badge contrast', () => {
     )
     const share = new RegExp(
       '--_ghost-inline-alert-button-color,\\s*color-mix\\(\\s*in oklab,\\s*' +
-        'var\\(--_ghost-button-tone-color\\) (\\d+)%,\\s*' +
+        'var\\(--_ghost-button-accent, var\\(--_ghost-button-tone-color\\)\\) (\\d+)%,\\s*' +
         'var\\(--ghost-surface-fg\\)',
     ).exec(css)?.[1]
     expect(Number(share) / 100).toBe(PLAIN_STATE_TEXT_TONE_SHARE)

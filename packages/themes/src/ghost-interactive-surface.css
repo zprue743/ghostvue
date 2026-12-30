@@ -54,7 +54,11 @@
   :where([data-interactive] > [data-part='face']) {
     background: linear-gradient(
       125deg,
-      color-mix(in oklab, var(--ghost-action-primary-bg) 18%, transparent),
+      color-mix(
+        in oklab,
+        var(--_ghost-accent-primary, var(--ghost-action-primary-bg)) 18%,
+        transparent
+      ),
       transparent 55%,
       color-mix(in oklab, currentColor 8%, transparent)
     );
@@ -91,7 +95,7 @@
     background: radial-gradient(
       ellipse closest-side,
       currentColor,
-      var(--ghost-action-primary-bg) 35%,
+      var(--_ghost-accent-primary, var(--ghost-action-primary-bg)) 35%,
       transparent
     );
     translate: calc(var(--ghost-pointer-x, 0px) - 50%)
@@ -152,7 +156,11 @@
     background:
       linear-gradient(var(--_line) 1px, transparent 1px) center/16px 16px,
       linear-gradient(90deg, var(--_line) 1px, transparent 1px) center/16px 16px,
-      color-mix(in oklab, var(--ghost-action-primary-bg) 24%, transparent);
+      color-mix(
+        in oklab,
+        var(--_ghost-accent-primary, var(--ghost-action-primary-bg)) 24%,
+        transparent
+      );
   }
   :where([data-interactive~='deep-space'] > [data-part='face'] > *) {
     position: absolute;
@@ -188,7 +196,7 @@
       radial-gradient(circle, currentColor 0.5px, transparent 1px) 0 0/41px 23px,
       radial-gradient(
         ellipse at 70% 45%,
-        var(--ghost-action-primary-bg),
+        var(--_ghost-accent-primary, var(--ghost-action-primary-bg)),
         transparent 64%
       );
     opacity: 0.38;
