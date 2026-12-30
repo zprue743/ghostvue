@@ -1261,7 +1261,7 @@ page get the option.
 > **Approved by @zprue743 on 2026-12-30 for `0.11.0`**, with both [questions](#every-variable-decision) answered as
 > recommended, in [PR #1414](https://github.com/zprue743/ghostvue/pull/1414). Design approval only.
 > **Implemented:** the values, chart series, glass and `failures`, in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). **Not implemented yet:** [button fills](#every-variable-fills),
+> [PR #1421](https://github.com/zprue743/ghostvue/pull/1421). **Not implemented yet:** [button fills](#every-variable-fills),
 > so `defineTheme` still refuses the six `action.<tone>.bg` and `.fg` tokens.
 
 ### Evidence {#every-variable-evidence}
