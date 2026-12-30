@@ -36,6 +36,13 @@ describe('selectors that a browser can sort by class', () => {
       ],
     ],
     [
+      'takes the ancestors of a part out of its list',
+      ':where(:where(.t, .s) .a > [data-part="x"] > [data-part="y"])::before',
+      [
+        ':where(:where(.t, .s) .a > [data-part="x"]) > :where([data-part="y"])::before',
+      ],
+    ],
+    [
       'drops alternatives that a wider one includes',
       ':where(.a, .t .a, .a:hover)',
       [':where(.a)'],
@@ -54,6 +61,8 @@ describe('selectors that a browser can sort by class', () => {
       'an ancestor inside :has()',
       ':where(.a):has(:where(.t .b > [data-part="x"], .s .b > [data-part="y"]))',
     ],
+    ['ancestors without a class or an attribute', ':where(li > ul)'],
+    ['ancestors of a class', ':where(.a > .b)'],
     ['a comma or bracket in a value', '[data-a="),("]:where(:hover, .c)'],
   ])('leaves %s alone', (_, selector) => {
     expect(sortedSelectors(selector)).toEqual([selector])
@@ -68,6 +77,16 @@ describe('selectors that a browser can sort by class', () => {
         ':where(.p):has(:where(.t .a > [data-x], .s .a > [data-x]))',
       ),
     ).toEqual([':where(.p):has(:where([data-x]):where(.t .a > *, .s .a > *))'])
+  })
+
+  it('keeps one selector for the rules nested below an ancestor', () => {
+    const selector = ':where(.a) :where([data-x], [data-y])'
+    const separate =
+      ':where(.a) :where([data-x]),\n  :where(.a) :where([data-y])'
+    const nested = ' { /* { */ color: red; & > b { color: red } }'
+    const plain = ' { color: red } b { color: red }'
+    expect(sortStylesheet(selector + nested)).toBe(selector + nested)
+    expect(sortStylesheet(selector + plain)).toBe(separate + plain)
   })
 
   it('changes only the rules of a stylesheet that it can', () => {
@@ -170,4 +189,17 @@ it('has no recipe that selects by the style attribute', () => {
       ),
     ),
   ).toEqual([])
+})
+
+/*
+ * `:has()` on a part that every event has is looked up for each of them: a week
+ * of 600 events took 3% longer to appear. The row has a state for a status.
+ */
+it('finds the status of a Scheduler event without :has()', () => {
+  const recipe = readFileSync(
+    resolve(process.cwd(), 'packages/themes/src/ghost-scheduler.css'),
+    'utf8',
+  )
+  expect(recipe).toContain("[data-part='event-status']")
+  expect(recipe).not.toMatch(/:has\([^)]*event-status/u)
 })

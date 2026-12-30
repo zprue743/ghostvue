@@ -108,13 +108,15 @@
 
   /*
    * What holds the columns: the region, or each lane with `lanes`. Both are
-   * matched from the board root, so a board without lanes keeps its rules.
+   * matched from the board root, so a board without lanes keeps its rules. The
+   * root also stands in front, where a browser can read it. Otherwise it tries
+   * each rule below on every element of the page.
    */
-  :where(.ghost-theme, .ghost-themed-scope)
+  :where([data-ghost-board])
     :where(
       [data-ghost-board] > [data-part='region'],
       [data-ghost-board] > [data-part='region'] > [data-part='lane']
-    ) {
+    ):where(.ghost-theme *, .ghost-themed-scope *) {
     /*
      * Columns, card lists and cards are containing blocks for the drop
      * indicators. `--_ghost-board-drop-color` is the indicator color, which
