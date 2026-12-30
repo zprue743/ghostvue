@@ -598,7 +598,7 @@
     "cssProperties": [
       {
         "name": "--ghost-line-chart-y-axis-width",
-        "description": "Read by the chart: width reserved for y ticks. Default 40px."
+        "description": "Read by the chart: width reserved for y ticks. Without it, as wide as the longest label needs: at least 40px, at most half of the width."
       },
       {
         "name": "--ghost-line-chart-x-axis-height",

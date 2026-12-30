@@ -76,12 +76,35 @@ export interface UseChartMeasurementOptions<Geometry extends object> {
   readonly dir: () => LineChartDirection | undefined
   readonly initialSize: LineChartSize
   readonly defaultGeometry: Geometry
+  /**
+   * The value axes beside the plot: the variable for the room of the labels, and
+   * the selector of the axis.
+   */
+  readonly labelAxes: readonly (readonly [property: string, axis: string])[]
+  /** Text of those labels. Other text can need other room. */
+  readonly labels: () => string
+  /** Width that axis titles and direct labels take, which the axes can't have. */
+  readonly taken: () => number
+  /**
+   * For a chart whose scale depends on the room, because texts at its marks may
+   * not fit: all else that the scale depends on. As long as that is the same, the
+   * room only grows. Otherwise two scales that need each other's room would
+   * alternate forever. Empty without such texts.
+   */
+  readonly scaleInputs?: () => readonly unknown[]
   readonly readGeometry: (
     read: (property: string) => string,
     textScale: number,
     rem: number,
   ) => Geometry
 }
+
+/** Room for an axis title at text scale 1. */
+export const TITLE_SIZE = 16
+/* Between a value label and the plot. */
+const LABEL_GAP = 6
+/* The default room for the labels of a value axis beside the plot. */
+const LABEL_ROOM = 40
 
 /** Plot size, geometry variables and direction, measured after mount. */
 export function useChartMeasurement<Geometry extends object>(
@@ -93,7 +116,7 @@ export function useChartMeasurement<Geometry extends object>(
   /** Measures at once, for a style change that no resize reports. */
   measure: () => void
 } {
-  const { elements } = options
+  const { elements, scaleInputs = () => [] } = options
   const size = shallowRef<LineChartSize>({ ...options.initialSize })
   const geometry: ShallowRef<Geometry> = shallowRef(options.defaultGeometry)
   // Follows a `dir` change on an ancestor; `measure` picks up any other change.
@@ -101,6 +124,9 @@ export function useChartMeasurement<Geometry extends object>(
 
   let resizeObserver: ResizeObserver | undefined
   let measureFrame = 0
+  // The room so far for the same `scaleInputs`, plot size and text size.
+  let room = 0
+  let roomFor = ''
 
   function measure(): void {
     measureFrame = 0
@@ -114,9 +140,33 @@ export function useChartMeasurement<Geometry extends object>(
     if (width <= 0 || height <= 0) return
     const style = getComputedStyle(root)
     const tick = plot.querySelector('[data-part="tick"]')
+    const textScale = Math.max(1, (tick ? fontSize(tick) : 0) / LABEL_SIZE)
+    const nextFor = String([width, height, textScale])
+    if (nextFor !== roomFor) room = 0
+    roomFor = nextFor
+    // Long labels get the room they need, up to a share that leaves a plot.
+    const most =
+      (width - options.taken()) * (options.labelAxes.length > 1 ? 0.4 : 0.5)
+    const labelRoom = (property: string): string => {
+      const axis = options.labelAxes.find(([name]) => name === property)
+      if (!axis) return ''
+      const widths = Array.from(
+        plot.querySelectorAll<SVGTextElement>(
+          `${axis[1]} > [data-part="tick"]`,
+        ),
+        (label) =>
+          // Not in a test DOM.
+          'getComputedTextLength' in label
+            ? Math.ceil(label.getComputedTextLength()) + LABEL_GAP
+            : 0,
+      )
+      const needed = Math.min(Math.max(room, ...widths), most)
+      if (scaleInputs().length > 0) room = needed
+      return needed > LABEL_ROOM * textScale ? String(needed) : ''
+    }
     const nextGeometry = options.readGeometry(
-      (property) => style.getPropertyValue(property),
-      Math.max(1, (tick ? fontSize(tick) : 0) / LABEL_SIZE),
+      (property) => style.getPropertyValue(property) || labelRoom(property),
+      textScale,
       fontSize(root.ownerDocument.documentElement),
     )
     if (!sameLengths(nextGeometry, geometry.value))
@@ -159,6 +209,15 @@ export function useChartMeasurement<Geometry extends object>(
     observePlot()
     // The plot is re-created after the empty state; observe the new element.
     watch(elements.plot, observePlot, { flush: 'post' })
+    // After the whole update: another watcher can change the labels once more, and
+    // the page has to show the text that is measured.
+    const measureNext = () => void nextTick(measure)
+    watch(() => options.labels() + String(options.taken()), measureNext)
+    // Apart from the labels, which also change with the room.
+    watch(scaleInputs, () => {
+      room = 0
+      measureNext()
+    })
     window.addEventListener('beforeprint', capPlot)
     window.addEventListener('afterprint', capPlot)
   })
@@ -171,6 +230,13 @@ export function useChartMeasurement<Geometry extends object>(
   })
 
   return { size, geometry, dir, measure }
+}
+
+/** Every tick text, for {@link UseChartMeasurementOptions.labels}. */
+export function axisTexts(
+  axes: readonly { readonly ticks: readonly { readonly text: string }[] }[],
+): string {
+  return axes.flatMap(({ ticks }) => ticks.map(({ text }) => text)).join()
 }
 
 /* 0 where nothing computes a size, such as a test DOM. */

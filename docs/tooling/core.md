@@ -339,7 +339,10 @@ export function weeklySvg(
   stylesheet sets on a page, such as the width of the y axis.
 - A server cannot measure text. Pass `measureText` if you have font metrics:
   without it, the labels of marked points can overlap and a bar chart has no
-  value labels.
+  value labels. For the same reason the value axis beside the plot keeps its default
+  of 40 pixels, while the components make room for longer labels. For values such as
+  `3,000,000`, pass `geometry: { yAxisWidth: 66 }` for lines or
+  `geometry: { valueAxisSize: 66 }` for bars.
 - An image needs a text alternative. Put the numbers next to it, or write them
   into its `alt` text.
 

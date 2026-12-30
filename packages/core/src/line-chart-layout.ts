@@ -388,7 +388,10 @@ export interface LineChartLayoutOptions<
   readonly referenceLines?: readonly LineChartReferenceLine[] | undefined
   readonly referenceBands?: readonly LineChartReferenceBand[] | undefined
   readonly referencePoints?: readonly LineChartReferencePoint[] | undefined
-  /** Sizes that a stylesheet sets on a page, such as `yAxisWidth`. */
+  /**
+   * Sizes that a stylesheet sets on a page, such as `yAxisWidth`. That one stays
+   * 40 pixels without it, because a server cannot measure long labels.
+   */
   readonly geometry?: Partial<LineChartGeometry> | undefined
   /**
    * Width of the label of a marked point. Without it these labels do not make

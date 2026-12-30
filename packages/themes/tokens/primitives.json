@@ -52,7 +52,7 @@
       },
       "4": {
         "$type": "color",
-        "$value": "#323840",
+        "$value": "#2d333b",
         "$description": "Dark-mode elevation 4 fill for dialogs and sheets."
       },
       "5": {

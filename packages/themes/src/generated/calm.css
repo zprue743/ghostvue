@@ -287,7 +287,7 @@
     --ghost-elevation-3-border: var(--_ghost-light, oklch(0.254 0.028 213.303574/ 0.18))var(--_ghost-dark, oklch(0.96 0.005 250 / 0.16));
     --ghost-elevation-3-highlight: var(--_ghost-light, inset 0px 0.5px 0px 0px transparent)var(--_ghost-dark, inset 0px 0.5px 0px 0px oklch(1 0.005 213.303574/ 0.12));
     --ghost-elevation-3-shadow: var(--_ghost-light, 0px 2px 4px 0px oklch(0.254 0.028 213.303574/ 0.08), 0px 4px 10px 0px oklch(0.254 0.028 213.303574/ 0.14))var(--_ghost-dark, 0px 2px 4px 0px oklch(0.08 0.02 258 / 0.32), 0px 3px 8px 0px oklch(0.08 0.02 258 / 0.2));
-    --ghost-elevation-4-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #2e3a3d);
+    --ghost-elevation-4-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #293538);
     --ghost-elevation-4-border: var(--_ghost-light, oklch(0.254 0.028 213.303574/ 0.18))var(--_ghost-dark, oklch(0.96 0.005 250 / 0.16));
     --ghost-elevation-4-highlight: var(--_ghost-light, inset 0px 0.5px 0px 0px transparent)var(--_ghost-dark, inset 0px 0.5px 0px 0px oklch(1 0.005 213.303574/ 0.12));
     --ghost-elevation-4-shadow: var(--_ghost-light, 0px 4px 8px 0px oklch(0.254 0.028 213.303574/ 0.08), 0px 8px 16px 0px oklch(0.254 0.028 213.303574/ 0.14))var(--_ghost-dark, 0px 3px 6px 0px oklch(0.08 0.02 258 / 0.34), 0px 5px 12px 0px oklch(0.08 0.02 258 / 0.22));
@@ -423,7 +423,7 @@
       --ghost-elevation-3-border: var(--_ghost-light, oklch(0.254 0.028 213.303574/ 0.18))var(--_ghost-dark, oklch(0.96 0.005 250 / 0.16));
       --ghost-elevation-3-highlight: var(--_ghost-light, inset 0px 0.5px 0px 0px transparent)var(--_ghost-dark, inset 0px 0.5px 0px 0px oklch(1 0.005 213.303574/ 0.12));
       --ghost-elevation-3-shadow: var(--_ghost-light, 0px 2px 4px 0px oklch(0.254 0.028 213.303574/ 0.08), 0px 4px 10px 0px oklch(0.254 0.028 213.303574/ 0.14))var(--_ghost-dark, 0px 2px 4px 0px oklch(0.08 0.02 258 / 0.32), 0px 3px 8px 0px oklch(0.08 0.02 258 / 0.2));
-      --ghost-elevation-4-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #2e3a3d);
+      --ghost-elevation-4-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #293538);
       --ghost-elevation-4-border: var(--_ghost-light, oklch(0.254 0.028 213.303574/ 0.18))var(--_ghost-dark, oklch(0.96 0.005 250 / 0.16));
       --ghost-elevation-4-highlight: var(--_ghost-light, inset 0px 0.5px 0px 0px transparent)var(--_ghost-dark, inset 0px 0.5px 0px 0px oklch(1 0.005 213.303574/ 0.12));
       --ghost-elevation-4-shadow: var(--_ghost-light, 0px 4px 8px 0px oklch(0.254 0.028 213.303574/ 0.08), 0px 8px 16px 0px oklch(0.254 0.028 213.303574/ 0.14))var(--_ghost-dark, 0px 3px 6px 0px oklch(0.08 0.02 258 / 0.34), 0px 5px 12px 0px oklch(0.08 0.02 258 / 0.22));

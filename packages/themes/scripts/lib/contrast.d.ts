@@ -67,6 +67,11 @@ export function evaluatePlainContrast(
   toneShare?: number,
 ): ContrastResult[]
 
+/** The same on the surfaces of cards, menus and dialogs. */
+export function evaluateRaisedPlainContrast(
+  tokens: { name: string; value: { light: unknown; dark: unknown } }[],
+): ContrastResult[]
+
 /** Where the label of a solid Button starts and ends in the height of its fill. */
 export const SOLID_LABEL_SPAN: readonly [start: number, end: number]
 

@@ -1,4 +1,4 @@
-import { createApp } from 'vue'
+import { createApp, h, ref } from 'vue'
 
 import { chartToPng, chartToSvg } from '@ghostvue/vue'
 
@@ -24,7 +24,8 @@ import { applyExamplesHost, resolveExamplesHost } from './examples-host'
  * (tests/e2e/chart-export.spec.ts), which calls the two functions on `window`.
  * Token host attributes go on <body> beside
  * `.ghost-theme`, so a flagship palette named there wins over the default
- * tokens `.ghost-theme` hosts.
+ * tokens `.ghost-theme` hosts. The hash multiplies the values, and changes the
+ * data of a chart that is already on the page.
  */
 Object.assign(window, { chartToPng, chartToSvg })
 
@@ -34,4 +35,15 @@ if (params.get('dir') === 'rtl') {
   document.documentElement.dir = 'rtl'
 }
 
-createApp(ChartRecipe, { chart: params.get('chart') ?? 'line' }).mount('#app')
+const readFactor = () => Number(window.location.hash.slice(1) || 1)
+const factor = ref(readFactor())
+window.addEventListener('hashchange', () => {
+  factor.value = readFactor()
+})
+
+createApp(() =>
+  h(ChartRecipe, {
+    chart: params.get('chart') ?? 'line',
+    factor: factor.value,
+  }),
+).mount('#app')

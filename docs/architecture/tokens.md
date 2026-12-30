@@ -199,8 +199,9 @@ both modes. Chart series colors also need 3:1 on `surface.muted.bg` and 3:1
 against the next series. Neighboring heatmap shades need 1.7:1, and every level has
 to be darker than the one before it, or every one lighter. `pnpm contrast` fails the
 build when one of these is missed. It also computes the colors of buttons, badges and
-danger menu items in each state, which no token holds. Theme Studio reports these
-for the theme that someone makes there. APCA Lc
+danger menu items in each state, which no token holds, and checks outline and ghost
+buttons on cards, menus and dialogs too. Theme Studio reports these for the theme that
+someone makes there, except on such raised surfaces. APCA Lc
 (0.0.98G-4g, implemented locally; no `apca` package) is printed as
 advisory and never fails the build.
 
