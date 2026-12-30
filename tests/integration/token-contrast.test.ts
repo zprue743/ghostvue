@@ -16,6 +16,7 @@ import {
   evaluateMenuDangerContrast,
   evaluatePlainContrast,
   evaluateSoftContrast,
+  evaluateSolidContrast,
   extractGradientStopColors,
   PLAIN_STATE_TEXT_TONE_SHARE,
   SOFT_TEXT_TONE_SHARE,
@@ -620,6 +621,41 @@ describe('composed Button and Badge contrast', () => {
         expect(results.filter((result) => !result.passesWcagAa)).toEqual([])
       }
     }
+  })
+
+  it('keeps the label of a solid button readable in every state on the shipped palettes', async () => {
+    const catalogs = [
+      (await compileThemeTokens(tokensDir)).tokens,
+      ...FLAGSHIP_THEME_INPUTS.map((input) => defineTheme(input).tokens),
+    ]
+    for (const tokens of catalogs) {
+      const results = evaluateSolidContrast(tokens)
+      // Three tones, four states, two modes.
+      expect(results).toHaveLength(24)
+      expect(results.filter((result) => !result.passesWcagAa)).toEqual([])
+    }
+  })
+
+  it('finds a solid button that passes at rest and fails on press', () => {
+    const tokens = brand('#767676')
+    expect(evaluateContrast(tokens).every((row) => row.passesWcagAa)).toBe(true)
+    const failing = (theme: typeof tokens) =>
+      evaluateSolidContrast(theme)
+        .filter((result) => !result.passesWcagAa)
+        .map(({ mode, bg }) => `${mode} ${bg}`)
+    expect(failing(tokens)).toEqual([
+      'light solid primary fill (hover)',
+      'light solid primary fill (selected)',
+      'light solid primary fill (pressed)',
+    ])
+
+    // Without a gradient, all of the fill is as light as its lightest part.
+    const pressed = (gradient: 'none' | 'subtle') =>
+      evaluateSolidContrast(
+        defineTheme({ name: 'brand', primary: '#767676', gradient }).tokens,
+      ).find(({ bg, mode }) => mode === 'light' && bg.includes('pressed'))
+    expect(pressed('none')?.bgValue).toBe('#868686')
+    expect(pressed('none')?.wcag).toBeLessThan(pressed('subtle')?.wcag ?? 0)
   })
 
   it('names the state and colors that failed while every token pair passed', () => {

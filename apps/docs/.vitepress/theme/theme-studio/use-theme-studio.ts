@@ -8,6 +8,7 @@ import {
 } from './files/read-theme'
 import type { ThemeAnswer, ThemeColors } from './generate-theme'
 import { latestOnly } from './latest-only'
+import type { MeasuredPair } from './measure-contrast'
 import { describeProblems, type SettingProblem } from './problems'
 import { loadWork, saveWork } from './saved-work'
 import {
@@ -32,6 +33,7 @@ export interface ShownTheme {
   css: string
   paletteCss: string
   colors: ThemeColors
+  contrast: readonly MeasuredPair[]
 }
 
 /** A theme that someone opened. */

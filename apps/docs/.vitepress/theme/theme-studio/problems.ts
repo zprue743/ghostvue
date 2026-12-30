@@ -33,7 +33,7 @@ export function describeProblems(
     return {
       ids: controls.map(({ id }) => id),
       mode,
-      message: `${nameOf(token)} on ${nameOf(against)} has a contrast of ${floor(measured)}:1 in ${mode} mode. It needs ${String(needed)}:1.`,
+      message: `${nameOf(token)} on ${nameOf(against)} has a contrast of ${formatRatio(measured)}:1 in ${mode} mode. It needs ${String(needed)}:1.`,
     }
   })
 }
@@ -43,6 +43,6 @@ function nameOf(token: string): string {
 }
 
 /** Rounded down, so that 4.496 does not read as the 4.5 that it misses. */
-function floor(ratio: number): string {
+export function formatRatio(ratio: number): string {
   return (Math.floor(ratio * 100) / 100).toFixed(2)
 }

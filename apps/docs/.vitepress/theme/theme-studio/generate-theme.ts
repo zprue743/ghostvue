@@ -4,6 +4,7 @@ import type {
   DefineThemeInput,
   ThemeColorOverride,
 } from '../../../../../packages/themes/scripts/lib/define-theme'
+import { measureContrast, type MeasuredPair } from './measure-contrast'
 
 /** Hex colors of the generated theme by token, such as `action.primary.bg`. */
 export type ThemeColors = Readonly<
@@ -14,7 +15,12 @@ export type ThemeFailure = DefineThemeError['failures'][number]
 
 /** What the settings make: a theme, or the reasons why they make none. */
 export type ThemeAnswer =
-  | { css: string; paletteCss: string; colors: ThemeColors }
+  | {
+      css: string
+      paletteCss: string
+      colors: ThemeColors
+      contrast: readonly MeasuredPair[]
+    }
   | { failures: readonly ThemeFailure[] }
 
 /**
@@ -39,6 +45,7 @@ export function generateTheme(
             return light && dark ? [[name, { light, dark }]] : []
           }),
       ),
+      contrast: measureContrast(tokens),
     }
   } catch (error) {
     if (isDefineThemeError(error) && error.failures.length > 0) {

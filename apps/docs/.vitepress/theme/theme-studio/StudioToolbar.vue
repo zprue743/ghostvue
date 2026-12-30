@@ -10,7 +10,7 @@ import ExportTheme from './files/ExportTheme.vue'
 import OpenTheme from './files/OpenTheme.vue'
 import type { ThemeStudio } from './use-theme-studio'
 
-/* What works on the whole theme. The slot is for more controls. */
+/* What works on the whole theme. The slots are for more controls. */
 const props = defineProps<{ studio: ThemeStudio }>()
 const mode = defineModel<'light' | 'dark'>('mode', { required: true })
 const settingsOpen = defineModel<boolean>('settingsOpen', { required: true })
@@ -76,6 +76,8 @@ const modes = [
     <OpenTheme :studio="studio" />
     <ExportTheme :studio="studio" />
   </div>
+  <!-- Buttons that open something in the place of the settings. -->
+  <slot name="panels" />
   <GhostButton
     class="theme-studio__toggle"
     variant="outline"
