@@ -1102,7 +1102,17 @@ export function renderTokenCss(allTokens, options = {}) {
     ),
     renderOverrideSignature(RADIUS_OVERRIDES, radiusTokens, radii.varying),
   )
-  const varyingVars = renderModeVaryingProperties(rest.varying)
+  // Private properties beside the tokens. The recipes fall back to the token.
+  const accents = options.accents ?? []
+  const varyingVars = joinDeclarations(
+    renderModeVaryingProperties(rest.varying),
+    accents
+      .map(
+        ({ cssVar, value }) =>
+          `${cssVar}: ${modeSwitchedValue(value.light, value.dark)};`,
+      )
+      .join('\n'),
+  )
   const varyingDescendantVars = renderModeVaryingProperties([
     ...durations.varying,
     ...radii.varying,
@@ -1124,7 +1134,10 @@ export function renderTokenCss(allTokens, options = {}) {
           ),
         ])
       : ''
-  const forcedVars = renderForcedColors(tokens)
+  const forcedVars = joinDeclarations(
+    renderForcedColors(tokens),
+    accents.map(({ cssVar }) => `${cssVar}: initial;`).join('\n'),
+  )
   const forcedColorsBlock = forcedVars
     ? cssBlock('@media (forced-colors: active)', [
         renderHostBlock(cssHost, hostAndModes, forcedVars),

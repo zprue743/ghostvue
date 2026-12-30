@@ -20,6 +20,21 @@
 
 @import './recipes.css';
 
+/*
+ * A theme with an exact button color (`overrides` of `defineTheme`) that is
+ * hard to read as text sets one of these to a readable color of the same tone.
+ * The recipes use it wherever the tone is not behind a label: links, edges,
+ * bars. Every host starts without them, so that a nested theme does not take
+ * the color of the one around it. The shared layer is below every theme sheet.
+ */
+@layer ghostvue-theme.shared {
+  :where(.ghost-theme, [data-ghost-theme]) {
+    --_ghost-accent-danger: initial;
+    --_ghost-accent-neutral: initial;
+    --_ghost-accent-primary: initial;
+  }
+}
+
 @layer ghostvue-theme {
   :where(.ghost-themed-scope) {
     display: contents;

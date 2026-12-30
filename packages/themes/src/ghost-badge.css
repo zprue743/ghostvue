@@ -10,6 +10,7 @@
     --_ghost-badge-tone-color: var(--ghost-action-neutral-bg);
     --_ghost-badge-tone-contrast: var(--ghost-action-neutral-fg);
     --_ghost-badge-tone-border: var(--ghost-action-neutral-border);
+    --_ghost-badge-accent: var(--_ghost-accent-neutral);
     --_ghost-badge-fill: none;
     /*
      * Soft fills mix in OKLab, not OKLCH. Dark palettes pair a light, low-chroma
@@ -21,18 +22,20 @@
      */
     --_ghost-badge-background: color-mix(
       in oklab,
-      var(--_ghost-badge-tone-color) calc(100% * var(--ghost-state-mix-soft)),
+      var(--_ghost-badge-accent, var(--_ghost-badge-tone-color))
+        calc(100% * var(--ghost-state-mix-soft)),
       var(--ghost-surface-bg)
     );
     --_ghost-badge-border-color: color-mix(
       in oklab,
-      var(--_ghost-badge-tone-color) calc(100% * var(--ghost-state-mix-border)),
+      var(--_ghost-badge-accent, var(--_ghost-badge-tone-color))
+        calc(100% * var(--ghost-state-mix-border)),
       var(--ghost-surface-bg)
     );
     /* The same text color as the soft GhostButton; see ghost-button.css. */
     --_ghost-badge-color: color-mix(
       in oklab,
-      var(--_ghost-badge-tone-color) 75%,
+      var(--_ghost-badge-accent, var(--_ghost-badge-tone-color)) 75%,
       var(--ghost-surface-fg)
     );
     --_ghost-badge-font-size: var(--ghost-type-size-xs);
@@ -69,6 +72,7 @@
     --_ghost-badge-tone-color: var(--ghost-action-primary-bg);
     --_ghost-badge-tone-contrast: var(--ghost-action-primary-fg);
     --_ghost-badge-tone-border: var(--ghost-action-primary-border);
+    --_ghost-badge-accent: var(--_ghost-accent-primary);
   }
 
   :where(
@@ -78,6 +82,7 @@
     --_ghost-badge-tone-color: var(--ghost-action-danger-bg);
     --_ghost-badge-tone-contrast: var(--ghost-action-danger-fg);
     --_ghost-badge-tone-border: var(--ghost-action-danger-border);
+    --_ghost-badge-accent: var(--_ghost-accent-danger);
   }
 
   /*
@@ -93,6 +98,7 @@
     --_ghost-badge-tone-color: var(--ghost-status-success-fg);
     --_ghost-badge-tone-contrast: var(--ghost-status-success-bg);
     --_ghost-badge-tone-border: var(--ghost-status-success-fg);
+    --_ghost-badge-accent: initial;
     --_ghost-badge-background: var(--ghost-status-success-bg);
     --_ghost-badge-border-color: var(--ghost-status-success-border);
     --_ghost-badge-color: var(--_ghost-badge-tone-color);
@@ -105,6 +111,7 @@
     --_ghost-badge-tone-color: var(--ghost-status-warning-fg);
     --_ghost-badge-tone-contrast: var(--ghost-status-warning-bg);
     --_ghost-badge-tone-border: var(--ghost-status-warning-fg);
+    --_ghost-badge-accent: initial;
     --_ghost-badge-background: var(--ghost-status-warning-bg);
     --_ghost-badge-border-color: var(--ghost-status-warning-border);
     --_ghost-badge-color: var(--_ghost-badge-tone-color);
@@ -149,8 +156,14 @@
     .ghost-themed-scope .ghost-badge[data-variant='outline']
   ) {
     --_ghost-badge-background: transparent;
-    --_ghost-badge-border-color: var(--_ghost-badge-tone-border);
-    --_ghost-badge-color: var(--_ghost-badge-tone-color);
+    --_ghost-badge-border-color: var(
+      --_ghost-badge-accent,
+      var(--_ghost-badge-tone-border)
+    );
+    --_ghost-badge-color: var(
+      --_ghost-badge-accent,
+      var(--_ghost-badge-tone-color)
+    );
     --_ghost-badge-fill: none;
   }
 
@@ -160,7 +173,10 @@
   ) {
     --_ghost-badge-background: transparent;
     --_ghost-badge-border-color: transparent;
-    --_ghost-badge-color: var(--_ghost-badge-tone-color);
+    --_ghost-badge-color: var(
+      --_ghost-badge-accent,
+      var(--_ghost-badge-tone-color)
+    );
     --_ghost-badge-fill: none;
   }
 
@@ -179,7 +195,10 @@
    * visually hidden text with the dot.
    */
   :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-badge[data-dot]) {
-    background-color: var(--_ghost-badge-tone-color);
+    background-color: var(
+      --_ghost-badge-accent,
+      var(--_ghost-badge-tone-color)
+    );
     background-image: none;
     block-size: 0.5rem;
     border: 0;

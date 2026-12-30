@@ -22,6 +22,7 @@
     --_ghost-inline-alert-tone-color: var(--ghost-action-neutral-bg);
     --_ghost-inline-alert-tone-contrast: var(--ghost-action-neutral-fg);
     --_ghost-inline-alert-tone-border: var(--ghost-action-neutral-border);
+    --_ghost-inline-alert-accent: var(--_ghost-accent-neutral);
     --_ghost-inline-alert-fill: none;
     /*
      * Mix in OKLab, not OKLCH: in OKLCH a near-grey neutral tone and surface
@@ -32,7 +33,7 @@
       --ghost-inline-alert-background,
       color-mix(
         in oklab,
-        var(--_ghost-inline-alert-tone-color)
+        var(--_ghost-inline-alert-accent, var(--_ghost-inline-alert-tone-color))
           calc(100% * var(--ghost-state-mix-soft)),
         var(--ghost-surface-bg)
       )
@@ -41,7 +42,7 @@
       --ghost-inline-alert-border-color,
       color-mix(
         in oklab,
-        var(--_ghost-inline-alert-tone-color)
+        var(--_ghost-inline-alert-accent, var(--_ghost-inline-alert-tone-color))
           calc(100% * var(--ghost-state-mix-border)),
         var(--ghost-surface-bg)
       )
@@ -217,6 +218,7 @@
     --_ghost-inline-alert-tone-color: var(--ghost-action-primary-bg);
     --_ghost-inline-alert-tone-contrast: var(--ghost-action-primary-fg);
     --_ghost-inline-alert-tone-border: var(--ghost-action-primary-border);
+    --_ghost-inline-alert-accent: var(--_ghost-accent-primary);
   }
 
   :where(
@@ -227,6 +229,7 @@
     --_ghost-inline-alert-tone-color: var(--ghost-action-danger-bg);
     --_ghost-inline-alert-tone-contrast: var(--ghost-action-danger-fg);
     --_ghost-inline-alert-tone-border: var(--ghost-action-danger-border);
+    --_ghost-inline-alert-accent: var(--_ghost-accent-danger);
   }
 
   /* Status tones use the status fg/bg pair as GhostBadge does; solid swaps it. */
@@ -238,6 +241,7 @@
     --_ghost-inline-alert-tone-color: var(--ghost-status-success-fg);
     --_ghost-inline-alert-tone-contrast: var(--ghost-status-success-bg);
     --_ghost-inline-alert-tone-border: var(--ghost-status-success-fg);
+    --_ghost-inline-alert-accent: initial;
     --_ghost-inline-alert-background: var(--ghost-status-success-bg);
     --_ghost-inline-alert-border-color: var(--ghost-status-success-border);
     --_ghost-inline-alert-color: var(--ghost-status-success-fg);
@@ -253,6 +257,7 @@
     --_ghost-inline-alert-tone-color: var(--ghost-status-warning-fg);
     --_ghost-inline-alert-tone-contrast: var(--ghost-status-warning-bg);
     --_ghost-inline-alert-tone-border: var(--ghost-status-warning-fg);
+    --_ghost-inline-alert-accent: initial;
     --_ghost-inline-alert-background: var(--ghost-status-warning-bg);
     --_ghost-inline-alert-border-color: var(--ghost-status-warning-border);
     --_ghost-inline-alert-color: var(--ghost-status-warning-fg);
@@ -335,8 +340,14 @@
     .ghost-inline-alert[data-themed][data-variant='outline']
   ) {
     --_ghost-inline-alert-background: transparent;
-    --_ghost-inline-alert-border-color: var(--_ghost-inline-alert-tone-border);
-    --_ghost-inline-alert-color: var(--_ghost-inline-alert-tone-color);
+    --_ghost-inline-alert-border-color: var(
+      --_ghost-inline-alert-accent,
+      var(--_ghost-inline-alert-tone-border)
+    );
+    --_ghost-inline-alert-color: var(
+      --_ghost-inline-alert-accent,
+      var(--_ghost-inline-alert-tone-color)
+    );
     --_ghost-inline-alert-fill: none;
   }
 
@@ -347,7 +358,10 @@
   ) {
     --_ghost-inline-alert-background: transparent;
     --_ghost-inline-alert-border-color: transparent;
-    --_ghost-inline-alert-color: var(--_ghost-inline-alert-tone-color);
+    --_ghost-inline-alert-color: var(
+      --_ghost-inline-alert-accent,
+      var(--_ghost-inline-alert-tone-color)
+    );
     --_ghost-inline-alert-fill: none;
   }
 

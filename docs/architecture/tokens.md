@@ -275,6 +275,11 @@ GHO-68) and published as `@ghostvue/themes/calm.css`, `vibrant.css`, and
 - Do not put the tier word in the token name.
 - Do not add per-component tokens; map component tones onto semantic roles
   (`accent` → `action.primary`).
+- In a recipe, read `--ghost-action-<tone>-bg` and `-border` directly only
+  where a label of that tone is on the color. For text, lines and bars, write
+  `var(--_ghost-accent-<tone>, var(--ghost-action-<tone>-bg))`: a theme can set a
+  button color that is [too bright to read](../themes/define-theme.md#button-colors)
+  there. `tests/integration/theme-exact-fills.test.ts` checks it.
 - Shadow tokens use the DTCG `shadow` composite (`offsetX`, `offsetY`,
   `blur`, `spread`, `color`, optional `inset`). Gradients use stop lists
   or layered `{ style, interpolation, stops }` objects and compile to

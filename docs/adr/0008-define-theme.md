@@ -30,8 +30,8 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue
 > **Approved amendment (2026-12-28):** one hue for the heatmap shades. See
 > [Amendment (approved): `chartScaleHue` input](#chart-scale-hue-amendment).
 >
-> **Approved amendment (2026-12-30), partly implemented:** exact values for the variables that no
-> input sets, and a list of failures on the error, are implemented. Exact button colors are not yet. See
+> **Approved amendment (2026-12-30), implemented:** exact values for the variables that no
+> input sets, exact button colors, and a list of failures on the error. See
 > [Amendment (approved): every theme variable through `overrides`](#every-variable-amendment).
 
 ## Context
@@ -1261,8 +1261,8 @@ page get the option.
 > **Approved by @zprue743 on 2026-12-30 for `0.11.0`**, with both [questions](#every-variable-decision) answered as
 > recommended, in [PR #1414](https://github.com/zprue743/ghostvue/pull/1414). Design approval only.
 > **Implemented:** the values, chart series, glass and `failures`, in
-> [PR #1421](https://github.com/zprue743/ghostvue/pull/1421). **Not implemented yet:** [button fills](#every-variable-fills),
-> so `defineTheme` still refuses the six `action.<tone>.bg` and `.fg` tokens.
+> [PR #1421](https://github.com/zprue743/ghostvue/pull/1421), and [button fills](#every-variable-fills) in
+> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
 
 ### Evidence {#every-variable-evidence}
 

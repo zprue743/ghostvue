@@ -7,7 +7,10 @@
     .ghost-theme .ghost-link:not([data-appearance='button']),
     .ghost-themed-scope .ghost-link:not([data-appearance='button'])
   ) {
-    --_ghost-link-color: var(--ghost-action-primary-bg);
+    --_ghost-link-color: var(
+      --_ghost-accent-primary,
+      var(--ghost-action-primary-bg)
+    );
     --_ghost-link-underline-active: currentColor;
     --_ghost-link-gap: var(--ghost-space-gap-xs);
 
@@ -79,7 +82,10 @@
     .ghost-themed-scope
       .ghost-link:not([data-appearance='button']):is(:hover, :focus-visible)
   ) {
-    --_ghost-link-color: var(--ghost-action-primary-bg-hover);
+    --_ghost-link-color: var(
+      --_ghost-accent-primary,
+      var(--ghost-action-primary-bg-hover)
+    );
     text-decoration-color: var(--_ghost-link-underline-active);
   }
 
@@ -87,7 +93,10 @@
     .ghost-theme .ghost-link:not([data-appearance='button']):active,
     .ghost-themed-scope .ghost-link:not([data-appearance='button']):active
   ) {
-    --_ghost-link-color: var(--ghost-action-primary-bg-active);
+    --_ghost-link-color: var(
+      --_ghost-accent-primary,
+      var(--ghost-action-primary-bg-active)
+    );
   }
 
   :where(

@@ -19,20 +19,23 @@
     --_ghost-tag-tone: var(--ghost-action-neutral-bg);
     --_ghost-tag-contrast: var(--ghost-action-neutral-fg);
     --_ghost-tag-line: var(--ghost-action-neutral-border);
+    --_ghost-tag-accent: var(--_ghost-accent-neutral);
     /* OKLab, as in ghost-badge.css: OKLCH tints near-gray palettes pink. */
     --_ghost-tag-background: color-mix(
       in oklab,
-      var(--_ghost-tag-tone) calc(100% * var(--ghost-state-mix-soft)),
+      var(--_ghost-tag-accent, var(--_ghost-tag-tone))
+        calc(100% * var(--ghost-state-mix-soft)),
       var(--ghost-surface-bg)
     );
     --_ghost-tag-border: color-mix(
       in oklab,
-      var(--_ghost-tag-tone) calc(100% * var(--ghost-state-mix-border)),
+      var(--_ghost-tag-accent, var(--_ghost-tag-tone))
+        calc(100% * var(--ghost-state-mix-border)),
       var(--ghost-surface-bg)
     );
     --_ghost-tag-color: color-mix(
       in oklab,
-      var(--_ghost-tag-tone) 75%,
+      var(--_ghost-tag-accent, var(--_ghost-tag-tone)) 75%,
       var(--ghost-surface-fg)
     );
     --_ghost-tag-padding: var(--ghost-space-inset-sm);
@@ -66,12 +69,14 @@
     --_ghost-tag-tone: var(--ghost-action-primary-bg);
     --_ghost-tag-contrast: var(--ghost-action-primary-fg);
     --_ghost-tag-line: var(--ghost-action-primary-border);
+    --_ghost-tag-accent: var(--_ghost-accent-primary);
   }
 
   :where(.ghost-tag[data-themed][data-tone='danger']) {
     --_ghost-tag-tone: var(--ghost-action-danger-bg);
     --_ghost-tag-contrast: var(--ghost-action-danger-fg);
     --_ghost-tag-line: var(--ghost-action-danger-border);
+    --_ghost-tag-accent: var(--_ghost-accent-danger);
   }
 
   /* Status fg and bg are already a contrast pair, so nothing is mixed in. */
@@ -79,6 +84,7 @@
     --_ghost-tag-tone: var(--ghost-status-success-fg);
     --_ghost-tag-contrast: var(--ghost-status-success-bg);
     --_ghost-tag-line: var(--ghost-status-success-fg);
+    --_ghost-tag-accent: initial;
     --_ghost-tag-background: var(--ghost-status-success-bg);
     --_ghost-tag-border: var(--ghost-status-success-border);
     --_ghost-tag-color: var(--ghost-status-success-fg);
@@ -88,6 +94,7 @@
     --_ghost-tag-tone: var(--ghost-status-warning-fg);
     --_ghost-tag-contrast: var(--ghost-status-warning-bg);
     --_ghost-tag-line: var(--ghost-status-warning-fg);
+    --_ghost-tag-accent: initial;
     --_ghost-tag-background: var(--ghost-status-warning-bg);
     --_ghost-tag-border: var(--ghost-status-warning-border);
     --_ghost-tag-color: var(--ghost-status-warning-fg);
@@ -101,14 +108,14 @@
 
   :where(.ghost-tag[data-themed][data-variant='outline']) {
     --_ghost-tag-background: transparent;
-    --_ghost-tag-border: var(--_ghost-tag-line);
-    --_ghost-tag-color: var(--_ghost-tag-tone);
+    --_ghost-tag-border: var(--_ghost-tag-accent, var(--_ghost-tag-line));
+    --_ghost-tag-color: var(--_ghost-tag-accent, var(--_ghost-tag-tone));
   }
 
   :where(.ghost-tag[data-themed][data-variant='ghost']) {
     --_ghost-tag-background: transparent;
     --_ghost-tag-border: transparent;
-    --_ghost-tag-color: var(--_ghost-tag-tone);
+    --_ghost-tag-color: var(--_ghost-tag-accent, var(--_ghost-tag-tone));
   }
 
   :where(.ghost-tag[data-themed]) > :where([data-part='label']) {

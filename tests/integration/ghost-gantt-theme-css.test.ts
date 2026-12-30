@@ -181,8 +181,8 @@ describe('@ghostvue/themes recipes/gantt.css', () => {
     expect(edit.map((rule) => rule.declarations)).toEqual([
       [
         '--ghost-button-background: transparent',
-        '--ghost-button-border-color: var(--ghost-action-neutral-border)',
-        '--ghost-button-foreground: var(--ghost-action-neutral-bg)',
+        '--ghost-button-border-color: var( --_ghost-accent-neutral, var(--ghost-action-neutral-border) )',
+        '--ghost-button-foreground: var( --_ghost-accent-neutral, var(--ghost-action-neutral-bg) )',
         '--ghost-button-fill: none',
         '--ghost-button-shadow: none',
       ],

@@ -53,7 +53,10 @@ describe('themed GhostMeter', () => {
   it('keeps every fill at 3:1 against the track in the four flagships', async () => {
     const track = /background-color: var\((--ghost-[a-z-]+)\)/.exec(css)?.[1]
     const fills = [
-      ...css.matchAll(/--_ghost-meter-fill: var\((--ghost-[a-z-]+)\)/g),
+      // The fill of the primary tone has a private accent before the token.
+      ...css.matchAll(
+        /--_ghost-meter-fill: var\((?:\s*--_ghost-accent-primary,\s*var\()?(--ghost-[a-z-]+)\)/g,
+      ),
     ].map((match) => match[1])
     expect(track).toBe('--ghost-border-muted')
     expect(fills).toHaveLength(4)

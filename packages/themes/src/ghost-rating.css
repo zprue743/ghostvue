@@ -7,7 +7,10 @@
   :where(.ghost-rating[data-themed]) {
     --_ghost-rating-mark: 1.5rem;
     --_ghost-rating-target: 2rem;
-    --_ghost-rating-on: var(--ghost-action-primary-bg);
+    --_ghost-rating-on: var(
+      --_ghost-accent-primary,
+      var(--ghost-action-primary-bg)
+    );
     /* The lightest border token that keeps 3:1 against the page. */
     --_ghost-rating-off: var(--ghost-border-strong);
 
@@ -28,7 +31,10 @@
   }
 
   :where(.ghost-rating[data-themed][data-state='invalid']) {
-    --_ghost-rating-off: var(--ghost-action-danger-bg);
+    --_ghost-rating-off: var(
+      --_ghost-accent-danger,
+      var(--ghost-action-danger-bg)
+    );
   }
 
   :where(.ghost-rating[data-themed]) > :where([data-part='item']) {

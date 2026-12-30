@@ -20,6 +20,7 @@
     --_ghost-button-tone-color: var(--ghost-action-primary-bg);
     --_ghost-button-tone-contrast: var(--ghost-action-primary-fg);
     --_ghost-button-tone-border: var(--ghost-action-primary-border);
+    --_ghost-button-accent: var(--_ghost-accent-primary);
     --_ghost-button-spotlight: var(--ghost-action-primary-spotlight);
     --_ghost-button-fill: var(
       --ghost-button-fill,
@@ -122,6 +123,7 @@
     --_ghost-button-tone-color: var(--ghost-action-neutral-bg);
     --_ghost-button-tone-contrast: var(--ghost-action-neutral-fg);
     --_ghost-button-tone-border: var(--ghost-action-neutral-border);
+    --_ghost-button-accent: var(--_ghost-accent-neutral);
     --_ghost-button-spotlight: var(--ghost-action-neutral-spotlight);
     --_ghost-button-fill: var(
       --ghost-button-fill,
@@ -144,6 +146,7 @@
     --_ghost-button-tone-color: var(--ghost-action-danger-bg);
     --_ghost-button-tone-contrast: var(--ghost-action-danger-fg);
     --_ghost-button-tone-border: var(--ghost-action-danger-border);
+    --_ghost-button-accent: var(--_ghost-accent-danger);
     --_ghost-button-spotlight: var(--ghost-action-danger-spotlight);
     --_ghost-button-fill: var(
       --ghost-button-fill,
@@ -166,12 +169,14 @@
     /* OKLab keeps neutral soft buttons off hue 0 in dark mode; see ghost-badge.css. */
     --_ghost-button-background: color-mix(
       in oklab,
-      var(--_ghost-button-tone-color) calc(100% * var(--ghost-state-mix-soft)),
+      var(--_ghost-button-accent, var(--_ghost-button-tone-color))
+        calc(100% * var(--ghost-state-mix-soft)),
       var(--ghost-surface-bg)
     );
     --_ghost-button-border-color: color-mix(
       in oklab,
-      var(--_ghost-button-tone-color) calc(100% * var(--ghost-state-mix-border)),
+      var(--_ghost-button-accent, var(--_ghost-button-tone-color))
+        calc(100% * var(--ghost-state-mix-border)),
       var(--ghost-surface-bg)
     );
     /*
@@ -181,7 +186,7 @@
      */
     --_ghost-button-color: color-mix(
       in oklab,
-      var(--_ghost-button-tone-color) 75%,
+      var(--_ghost-button-accent, var(--_ghost-button-tone-color)) 75%,
       var(--ghost-surface-fg)
     );
     --_ghost-button-fill: none;
@@ -204,11 +209,11 @@
     --_ghost-button-background: transparent;
     --_ghost-button-border-color: var(
       --_ghost-inline-alert-button-color,
-      var(--_ghost-button-tone-border)
+      var(--_ghost-button-accent, var(--_ghost-button-tone-border))
     );
     --_ghost-button-color: var(
       --_ghost-inline-alert-button-color,
-      var(--_ghost-button-tone-color)
+      var(--_ghost-button-accent, var(--_ghost-button-tone-color))
     );
     --_ghost-button-fill: none;
     --_ghost-button-focus-ring-color: var(--_ghost-inline-alert-button-color);
@@ -232,7 +237,7 @@
     --_ghost-button-border-color: transparent;
     --_ghost-button-color: var(
       --_ghost-inline-alert-button-color,
-      var(--_ghost-button-tone-color)
+      var(--_ghost-button-accent, var(--_ghost-button-tone-color))
     );
     --_ghost-button-fill: none;
     --_ghost-button-focus-ring-color: var(--_ghost-inline-alert-button-color);
@@ -388,7 +393,7 @@
       --_ghost-inline-alert-button-color,
       color-mix(
         in oklab,
-        var(--_ghost-button-tone-color) 75%,
+        var(--_ghost-button-accent, var(--_ghost-button-tone-color)) 75%,
         var(--ghost-surface-fg)
       )
     );

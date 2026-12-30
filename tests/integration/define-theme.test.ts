@@ -30,6 +30,7 @@ import {
   evaluateContrast,
   extractGradientStopColors,
 } from '../../packages/themes/scripts/lib/contrast.js'
+import { wcagContrastRatio } from '../support/wcag-contrast'
 
 describe('defineTheme', () => {
   it('applies documented defaults', () => {
@@ -1541,6 +1542,150 @@ describe('defineTheme overrides for every variable', () => {
       // The color that the theme has without the override.
       ['text.muted', '#001003', 'elevation.1.bg'],
     ])
+  })
+
+  describe('exact button fills', () => {
+    const tones = ['primary', 'neutral', 'danger'] as const
+    const valuesOf = (theme: ReturnType<typeof defineTheme>) =>
+      new Map(theme.tokens.map(({ name, value }) => [name, value]))
+    const accentsOf = (css: string) =>
+      Object.fromEntries(
+        [...css.matchAll(/^ {4}(--_ghost-accent-\w+): (.*);$/gm)].map(
+          ([, name = '', value = '']) => [name, value],
+        ),
+      )
+
+    it('keeps every fill exact, with a readable label in each state', () => {
+      const channels = ['00', '55', 'aa', 'ff']
+      const fills = channels.flatMap((red) =>
+        channels.flatMap((green) =>
+          channels.map((blue) => `#${red}${green}${blue}`),
+        ),
+      )
+      // Neither white nor the ink reads on these grays, only black.
+      fills.push('#777777', '#7a7a7a')
+      const labels = new Set<string>()
+      for (let index = 0; index < fills.length; index += tones.length) {
+        const overrides = Object.fromEntries(
+          tones.map((tone, offset) => {
+            const light = fills[(index + offset) % fills.length] ?? ''
+            const dark = fills[(index + offset + 7) % fills.length] ?? ''
+            return [`action.${tone}.bg`, { light, dark }]
+          }),
+        )
+        const values = valuesOf(themeWith(overrides))
+        for (const tone of tones) {
+          for (const mode of ['light', 'dark'] as const) {
+            const read = (part: string) =>
+              values.get(`action.${tone}.${part}`)?.[mode] ?? ''
+            const exact = overrides[`action.${tone}.bg`]?.[mode] ?? ''
+            const label = read('fg')
+            labels.add(label)
+            for (const part of ['bg', 'border', 'gradient.from', 'gradient.to'])
+              expect(read(part), part).toBe(exact)
+            for (const part of ['bg', 'bg.hover', 'bg.active']) {
+              expect(
+                wcagContrastRatio(label, read(part)),
+                `${label} on ${part} of ${exact}`,
+              ).toBeGreaterThanOrEqual(4.5)
+            }
+          }
+        }
+      }
+      expect([...labels].sort()).toEqual(['#000000', '#0f172a', '#ffffff'])
+    })
+
+    it('uses a readable color where the tone is not behind a label', () => {
+      const generated = valuesOf(
+        defineTheme({ name: 'acme', primary: '#f97316' }),
+      ).get('action.primary.bg')
+      const theme = defineTheme({
+        name: 'acme',
+        primary: '#f97316',
+        overrides: { 'action.primary.bg': both('#f97316') },
+      })
+      const accents = {
+        '--_ghost-accent-primary': `var(--_ghost-light, ${String(generated?.light)})var(--_ghost-dark, var(--ghost-action-primary-bg))`,
+      }
+      expect(accentsOf(theme.css)).toEqual(accents)
+      expect(accentsOf(theme.paletteCss)).toEqual(accents)
+      // It is not a token.
+      expect(JSON.stringify(theme.tokens)).not.toContain('_ghost-accent')
+      // Forced colors unset it, on the host and on a nested mode.
+      for (const css of [theme.css, theme.paletteCss]) {
+        expect(css.match(/--_ghost-accent-primary: initial;/g)).toHaveLength(2)
+      }
+    })
+
+    it('needs no second color for a fill that is readable on the page', () => {
+      const { css } = themeWith({
+        'action.primary.bg': { light: '#1d4ed8', dark: '#93c5fd' },
+        'action.neutral.fg': { light: '#ffffee', dark: '#000000' },
+      })
+      expect(css).not.toContain('--_ghost-accent')
+      // A page color of the theme decides, not the built-in one.
+      expect(
+        accentsOf(
+          themeWith({
+            'action.primary.bg': { light: '#1d4ed8', dark: '#93c5fd' },
+            'elevation.3.bg': { light: '#ffffff', dark: '#3a4150' },
+          }).css,
+        ),
+      ).toEqual({})
+      expect(
+        Object.keys(
+          accentsOf(
+            themeWith({
+              'action.primary.bg': { light: '#6b7280', dark: '#93c5fd' },
+              'surface.bg': { light: '#f1ece0', dark: '#0b1120' },
+            }).css,
+          ),
+        ),
+      ).toEqual(['--_ghost-accent-primary'])
+    })
+
+    it('takes a label alone and changes nothing else', () => {
+      const label = { light: '#fff7e6', dark: '#111111' }
+      const plain = valuesOf(defineTheme(base))
+      const changed = [
+        ...valuesOf(themeWith({ 'action.danger.fg': label })),
+      ].filter(
+        ([name, value]) =>
+          JSON.stringify(value) !== JSON.stringify(plain.get(name)),
+      )
+      expect(changed).toEqual([['action.danger.fg', label]])
+    })
+
+    it('refuses a label that is hard to read on the fill or its states', () => {
+      expect(
+        overrideFailures({
+          'action.primary.bg': both('#f97316'),
+          'action.primary.fg': { light: '#ffffff', dark: '#000000' },
+        })[0],
+      ).toMatchObject({
+        kind: 'contrast',
+        token: 'action.primary.fg',
+        against: 'action.primary.bg',
+        mode: 'light',
+        color: '#ffffff',
+        background: '#f97316',
+        needed: 4.5,
+      })
+      // White reads on the generated fill of the light mode only.
+      expect(
+        overrideFailures({
+          'action.primary.fg': { light: '#ffffff', dark: '#ffffff' },
+        }).every(
+          (failure) =>
+            failure.kind === 'contrast' &&
+            failure.token === 'action.primary.fg' &&
+            failure.mode === 'dark',
+        ),
+      ).toBe(true)
+      expect(
+        overrideFailures({ 'action.danger.bg': both('rgb(0 0 0 / 0.5)') }),
+      ).toHaveLength(2)
+    })
   })
 
   it('reports every wrong part of one color entry', () => {

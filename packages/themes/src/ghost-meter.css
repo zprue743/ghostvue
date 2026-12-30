@@ -5,7 +5,10 @@
  */
 @layer ghostvue-theme {
   :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-meter) {
-    --_ghost-meter-fill: var(--ghost-action-primary-bg);
+    --_ghost-meter-fill: var(
+      --_ghost-accent-primary,
+      var(--ghost-action-primary-bg)
+    );
     --_ghost-meter-size: var(--ghost-track-thickness-md);
 
     /* Muted, not default: dark fills are under 3:1 on the default border. */

@@ -236,7 +236,8 @@
       > :where([aria-selected='true']) {
       background: color-mix(
         in oklab,
-        var(--ghost-action-primary-bg) calc(100% * var(--ghost-state-mix-soft)),
+        var(--_ghost-accent-primary, var(--ghost-action-primary-bg))
+          calc(100% * var(--ghost-state-mix-soft)),
         var(--ghost-surface-bg)
       );
       outline: var(--ghost-border-hairline-width) solid

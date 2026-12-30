@@ -12,7 +12,10 @@
   :where(.ghost-theme .ghost-progress, .ghost-themed-scope .ghost-progress) {
     /* Muted, not default: dark accent and danger are under 3:1 on default. */
     --_ghost-progress-track: var(--ghost-border-muted);
-    --_ghost-progress-fill: var(--ghost-action-primary-bg);
+    --_ghost-progress-fill: var(
+      --_ghost-accent-primary,
+      var(--ghost-action-primary-bg)
+    );
     --_ghost-progress-size: var(--ghost-track-thickness-md);
     --_ghost-progress-band: var(--ghost-text-default);
 
@@ -45,14 +48,20 @@
     .ghost-theme .ghost-progress[data-tone='neutral'],
     .ghost-themed-scope .ghost-progress[data-tone='neutral']
   ) {
-    --_ghost-progress-fill: var(--ghost-action-neutral-bg);
+    --_ghost-progress-fill: var(
+      --_ghost-accent-neutral,
+      var(--ghost-action-neutral-bg)
+    );
   }
 
   :where(
     .ghost-theme .ghost-progress[data-tone='danger'],
     .ghost-themed-scope .ghost-progress[data-tone='danger']
   ) {
-    --_ghost-progress-fill: var(--ghost-action-danger-bg);
+    --_ghost-progress-fill: var(
+      --_ghost-accent-danger,
+      var(--ghost-action-danger-bg)
+    );
   }
 
   :where(

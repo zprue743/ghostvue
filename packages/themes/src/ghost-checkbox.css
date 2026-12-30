@@ -8,6 +8,7 @@
     --_ghost-checkbox-tone-color: var(--ghost-action-primary-bg);
     --_ghost-checkbox-tone-contrast: var(--ghost-action-primary-fg);
     --_ghost-checkbox-tone-border: var(--ghost-action-primary-border);
+    --_ghost-checkbox-accent: var(--_ghost-accent-primary);
     --_ghost-checkbox-fill: var(--ghost-surface-bg);
     --_ghost-checkbox-mark: var(--_ghost-checkbox-tone-contrast);
     --_ghost-checkbox-hit: var(--ghost-control-size-md-min);
@@ -46,7 +47,7 @@
   )::before {
     background-color: var(--_ghost-checkbox-fill);
     border: var(--ghost-border-hairline-width) solid
-      var(--_ghost-checkbox-tone-border);
+      var(--_ghost-checkbox-accent, var(--_ghost-checkbox-tone-border));
     /* radius.sm, not action-radius: the latter is sized for buttons and
        would pill a 1.1em box into a circle. The cap keeps the spacious radius
        from coming close to one, which would look like a radio button. */
@@ -83,6 +84,7 @@
     --_ghost-checkbox-tone-color: var(--ghost-action-neutral-bg);
     --_ghost-checkbox-tone-contrast: var(--ghost-action-neutral-fg);
     --_ghost-checkbox-tone-border: var(--ghost-action-neutral-border);
+    --_ghost-checkbox-accent: var(--_ghost-accent-neutral);
   }
 
   :where(
@@ -92,6 +94,7 @@
     --_ghost-checkbox-tone-color: var(--ghost-action-danger-bg);
     --_ghost-checkbox-tone-contrast: var(--ghost-action-danger-fg);
     --_ghost-checkbox-tone-border: var(--ghost-action-danger-border);
+    --_ghost-checkbox-accent: var(--_ghost-accent-danger);
   }
 
   :where(
@@ -114,6 +117,8 @@
       .ghost-checkbox:is(:checked, :indeterminate, [data-state])
   ) {
     --_ghost-checkbox-fill: var(--_ghost-checkbox-tone-color);
+    /* The edge of a filled box has the color of its fill. */
+    --_ghost-checkbox-accent: initial;
   }
 
   :where(
@@ -124,7 +129,7 @@
   ) {
     --_ghost-checkbox-fill: color-mix(
       in oklab,
-      var(--_ghost-checkbox-tone-color)
+      var(--_ghost-checkbox-accent, var(--_ghost-checkbox-tone-color))
         calc(100% * var(--ghost-state-layer-hover)),
       var(--ghost-surface-bg)
     );
@@ -217,6 +222,7 @@
     --_ghost-checkbox-fill: var(--ghost-action-disabled-bg);
     --_ghost-checkbox-mark: var(--ghost-action-disabled-fg);
     --_ghost-checkbox-tone-border: var(--ghost-action-disabled-border);
+    --_ghost-checkbox-accent: initial;
 
     cursor: not-allowed;
   }

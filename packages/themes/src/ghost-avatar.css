@@ -12,12 +12,13 @@
     /* OKLab keeps the neutral fill off hue 0 in dark mode; see ghost-badge.css. */
     background-color: color-mix(
       in oklab,
-      var(--ghost-action-neutral-bg) calc(100% * var(--ghost-state-mix-soft)),
+      var(--_ghost-accent-neutral, var(--ghost-action-neutral-bg))
+        calc(100% * var(--ghost-state-mix-soft)),
       var(--ghost-surface-bg)
     );
     border-radius: 50%;
     box-sizing: border-box;
-    color: var(--ghost-action-neutral-bg);
+    color: var(--_ghost-accent-neutral, var(--ghost-action-neutral-bg));
     display: inline-flex;
     flex: none;
     font-family: var(--ghost-type-family-sans);

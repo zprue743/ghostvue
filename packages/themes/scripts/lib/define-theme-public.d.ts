@@ -33,6 +33,7 @@ export type ThemeOverrideToken =
   | 'border.primary'
   | 'border.focus'
   | 'control.border'
+  | `action.${'primary' | 'neutral' | 'danger'}.${'bg' | 'fg'}`
   | `chart.series.${0 | 1 | 2 | 3}`
   | 'material.glass.bg'
 

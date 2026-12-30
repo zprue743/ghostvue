@@ -48,7 +48,10 @@
     .ghost-themed-scope .ghost-radio-group-item
   ) {
     --_ghost-radio-dot: calc(var(--ghost-action-icon-size) * 0.45);
-    --_ghost-radio-ring: var(--ghost-action-primary-border);
+    --_ghost-radio-ring: var(
+      --_ghost-accent-primary,
+      var(--ghost-action-primary-border)
+    );
     --_ghost-radio-fill: var(--ghost-surface-bg);
 
     appearance: none;
@@ -114,7 +117,10 @@
     .ghost-theme .ghost-radio-group-item[data-state='checked'],
     .ghost-themed-scope .ghost-radio-group-item[data-state='checked']
   )::after {
-    background-color: var(--ghost-action-primary-bg);
+    background-color: var(
+      --_ghost-accent-primary,
+      var(--ghost-action-primary-bg)
+    );
     block-size: var(--_ghost-radio-dot);
     border-radius: 50%;
     content: '';

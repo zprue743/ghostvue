@@ -22,14 +22,14 @@
     :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
     a.ghost-citation[data-themed]
   ) {
-    color: var(--ghost-action-primary-bg);
+    color: var(--_ghost-accent-primary, var(--ghost-action-primary-bg));
   }
 
   :where(
     :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
     a.ghost-citation[data-themed]
   ):where(:hover, :focus-visible) {
-    color: var(--ghost-action-primary-bg-hover);
+    color: var(--_ghost-accent-primary, var(--ghost-action-primary-bg-hover));
     text-decoration: underline;
   }
 
