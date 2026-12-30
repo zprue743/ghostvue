@@ -59,12 +59,12 @@
         {
           "name": "index",
           "type": "number",
-          "description": "Slot prop `index`."
+          "description": "Position among the shown people, starting at 0."
         },
         {
           "name": "item",
           "type": "TItem",
-          "description": "Slot prop `item`."
+          "description": "The person's record from `items`."
         }
       ],
       "description": "One person. Replaces the avatar and its hidden name, so it supplies the name. Nothing around it is hidden from assistive technology."

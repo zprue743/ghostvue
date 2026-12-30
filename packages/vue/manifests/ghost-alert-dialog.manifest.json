@@ -90,7 +90,7 @@
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for whether the dialog is open (`v-model:open`)."
     }
   ],
   "events": [
@@ -108,7 +108,7 @@
         {
           "name": "pending",
           "type": "boolean",
-          "description": "Slot prop `pending`."
+          "description": "Whether the confirmed action is still running."
         }
       ],
       "description": "Optional content between the description and the buttons, such as a field to type a name in."
@@ -120,7 +120,7 @@
         {
           "name": "open",
           "type": "boolean",
-          "description": "Slot prop `open`."
+          "description": "Whether the dialog is open."
         }
       ],
       "description": "Optional opener, such as a GhostDialogTrigger. Leave it out and open with v-model:open."

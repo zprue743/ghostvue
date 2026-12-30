@@ -125,13 +125,13 @@
       "prop": "editing",
       "event": "update:editing",
       "type": "boolean",
-      "description": "v-model binding for `editing`."
+      "description": "Two-way binding for whether the field is open for editing (`v-model:editing`)."
     },
     {
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "string",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the committed value, not the draft being typed (`v-model`)."
     }
   ],
   "events": [

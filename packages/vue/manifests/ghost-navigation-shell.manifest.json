@@ -60,7 +60,7 @@
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for whether the narrow-layout drawer is open (`v-model:open`)."
     }
   ],
   "events": [],

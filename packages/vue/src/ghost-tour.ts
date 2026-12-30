@@ -96,6 +96,7 @@ export interface GhostTourEmits {
 
 /** Slot props of the default slot. */
 export interface GhostTourSlotProps<T extends GhostTourStep = GhostTourStep> {
+  /** The current step's record from `steps`. */
   readonly step: T
   /** Starts at 0. */
   readonly index: number

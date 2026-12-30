@@ -69,7 +69,7 @@
         {
           "name": "total",
           "type": "GhostPieChartTotal",
-          "description": "Slot prop `total`."
+          "description": "The sum of the slices: `value`, `incomplete` and the ready `text`."
         }
       ],
       "description": "Text inside the ring, by default the total. Hidden from assistive technology, so it must not hold controls. Not used by the `pie` shape."

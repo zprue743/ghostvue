@@ -74,6 +74,7 @@ export interface GhostScatterChartReadoutSlotProps<
 > extends GhostScatterChartObservation<TSeries> {
   /** x, y and, with `sizeLabel`, size. */
   readonly measures: readonly GhostScatterChartMeasure[]
+  /** The marker shape drawn for this point's series. */
   readonly marker: LineChartMarker
   /** Other shown points with their center within 4 pixels. */
   readonly overlapping: number

@@ -66,7 +66,7 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "string",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the `value` of the current slide (`v-model`)."
     }
   ],
   "events": [],
@@ -122,7 +122,7 @@
         {
           "name": "current",
           "type": "boolean",
-          "description": "Slot prop `current`."
+          "description": "Whether this is the current slide."
         },
         {
           "name": "index",
@@ -132,7 +132,7 @@
         {
           "name": "slide",
           "type": "T",
-          "description": "Slot prop `slide`."
+          "description": "The slide's record from `slides`."
         }
       ],
       "description": "One slide's content."

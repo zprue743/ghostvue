@@ -79,7 +79,7 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "string",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the `value` of the open item (`v-model`). `undefined` means that none is open."
     }
   ],
   "events": [],

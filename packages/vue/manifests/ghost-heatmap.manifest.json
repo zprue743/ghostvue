@@ -149,22 +149,22 @@
         {
           "name": "point",
           "type": "TPoint",
-          "description": "Slot prop `point`."
+          "description": "The record from `points` for the inspected cell's column."
         },
         {
           "name": "pointIndex",
           "type": "number",
-          "description": "Slot prop `pointIndex`."
+          "description": "Position of that point, starting at 0, after duplicate keys are dropped."
         },
         {
           "name": "pointKey",
           "type": "string",
-          "description": "Slot prop `pointKey`."
+          "description": "The `key` of the inspected point."
         },
         {
           "name": "series",
           "type": "TSeries",
-          "description": "Slot prop `series`."
+          "description": "The record from `series` for the inspected cell's row."
         },
         {
           "name": "seriesIndex",
@@ -174,7 +174,7 @@
         {
           "name": "seriesKey",
           "type": "string",
-          "description": "Slot prop `seriesKey`."
+          "description": "The `key` of the inspected series."
         },
         {
           "name": "text",

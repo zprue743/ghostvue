@@ -131,7 +131,7 @@
       "prop": "collapsedColumns",
       "event": "update:collapsedColumns",
       "type": "readonly string[]",
-      "description": "v-model binding for `collapsedColumns`."
+      "description": "Two-way binding for the IDs of the columns whose cards are hidden (`v-model:collapsedColumns`)."
     }
   ],
   "events": [],

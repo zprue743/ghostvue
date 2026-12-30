@@ -72,7 +72,13 @@ export interface GhostAlertDialogEmits {
 /** Slots of {@link GhostAlertDialog}. */
 export interface GhostAlertDialogSlots {
   /** Optional opener, such as a `GhostDialogTrigger`. */
-  trigger?(props: { open: boolean }): unknown
+  trigger?(props: {
+    /** Whether the dialog is open. */
+    open: boolean
+  }): unknown
   /** Optional content between the description and the buttons. */
-  default?(props: { pending: boolean }): unknown
+  default?(props: {
+    /** Whether the confirmed action is still running. */
+    pending: boolean
+  }): unknown
 }

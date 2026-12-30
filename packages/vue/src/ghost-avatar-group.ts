@@ -35,7 +35,9 @@ export interface GhostAvatarGroupProps<
 export interface GhostAvatarGroupItemSlotProps<
   TItem extends GhostAvatarGroupItem = GhostAvatarGroupItem,
 > {
+  /** The person's record from `items`. */
   readonly item: TItem
+  /** Position among the shown people, starting at 0. */
   readonly index: number
 }
 

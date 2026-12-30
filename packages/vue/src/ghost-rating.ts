@@ -52,6 +52,7 @@ export interface GhostRatingExposed {
   readonly element: HTMLElement | null
   /** Focuses the checked radio, else the first. Does nothing when read-only. */
   focus: (options?: FocusOptions) => void
+  /** Removes focus from the focused radio, if one has it. */
   blur: () => void
 }
 
