@@ -57,6 +57,16 @@ async function expectTheme(
   )
 }
 
+/** Nothing lies over the upper or the lower edge of the element. */
+function isUncovered(focused: Locator): Promise<boolean> {
+  return focused.evaluate((element) => {
+    const { left, top, bottom, width } = element.getBoundingClientRect()
+    return [top + 4, bottom - 4].every((y) =>
+      element.contains(document.elementFromPoint(left + width / 2, y)),
+    )
+  })
+}
+
 async function openSection(page: Page, name: string): Promise<void> {
   const trigger = page.getByRole('button', { name, exact: true })
   await trigger.click()
@@ -500,6 +510,61 @@ test.describe('Theme Studio', () => {
     expect(
       await drawer.evaluate((sheet) => sheet.scrollWidth - sheet.clientWidth),
     ).toBeLessThanOrEqual(0)
+  })
+
+  // A phone on its side, and a laptop at 400% zoom.
+  for (const { width, height } of [
+    { width: 844, height: 390 },
+    { width: 320, height: 200 },
+  ]) {
+    test(`shows what has focus above the drawer at ${String(width)} by ${String(height)}`, async ({
+      page,
+      docsUrl,
+    }) => {
+      await page.setViewportSize({ width, height })
+      await openStudio(page, docsUrl)
+      await page.getByRole('button', { name: 'Theme settings' }).click()
+      const drawer = page.getByRole('dialog', { name: 'Theme settings' })
+      await expect(drawer).toBeVisible()
+
+      const names = ['Undo', 'Redo', 'Reset all', 'Screen in the preview']
+      names.push('Light', 'Open', 'Export', 'Contrast', 'Theme settings')
+      names.push('Skip the preview')
+      await page.evaluate(() => {
+        window.scrollTo(0, 0)
+      })
+      await page.locator('#theme-studio-title').focus()
+      for (const name of names) {
+        await page.keyboard.press('Tab')
+        const focused = page.locator(':focus')
+        await expect(focused).toHaveAccessibleName(new RegExp(`^${name}`))
+        await expect.poll(() => isUncovered(focused)).toBe(true)
+      }
+    })
+  }
+
+  test('shows what has focus below the navigation in a low window', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 200 })
+    await openStudio(page, docsUrl)
+    // The browser scrolls to what is outside the window, not to what is covered.
+    await page.getByRole('button', { name: 'Desktop' }).evaluate((button) => {
+      window.scrollBy(0, button.getBoundingClientRect().top - 8)
+    })
+    await page
+      .getByRole('button', { name: /^Skip the preview/ })
+      .evaluate((button) => {
+        button.focus({ preventScroll: true })
+      })
+    const names = ['Desktop', 'Overview']
+    for (const name of names) {
+      await page.keyboard.press('Shift+Tab')
+      const focused = page.locator(':focus')
+      await expect(focused).toHaveAccessibleName(new RegExp(`^${name}`))
+      await expect.poll(() => isUncovered(focused)).toBe(true)
+    }
   })
 
   for (const mode of ['light', 'dark'] as const) {

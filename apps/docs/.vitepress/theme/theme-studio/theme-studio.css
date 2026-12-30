@@ -27,6 +27,18 @@
   padding-block-end: 50dvh;
 }
 
+/*
+ * On a low window the drawer reaches over the toolbar and the preview, and the
+ * navigation covers what is under it. Tab scrolls to a place between the two.
+ */
+html:has(.theme-studio) {
+  scroll-padding-block-start: var(--vp-nav-height);
+}
+
+html:has(.theme-studio[data-settings='below']) {
+  scroll-padding-block-end: 50dvh;
+}
+
 .theme-studio__toolbar {
   align-items: center;
   border-block-end: 1px solid var(--ghost-border-default);

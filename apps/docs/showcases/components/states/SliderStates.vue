@@ -20,5 +20,6 @@ import { GhostSlider } from '@ghostvue/themes'
 .sliders {
   display: grid;
   gap: var(--ghost-space-stack-md);
+  grid-template-columns: minmax(0, 1fr);
 }
 </style>

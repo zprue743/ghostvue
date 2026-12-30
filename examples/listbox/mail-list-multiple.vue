@@ -198,6 +198,13 @@ function act(verb: string): void {
   font-size: var(--ghost-type-size-sm);
 }
 
+/* A selected option has its own text color in forced colors. */
+@media (forced-colors: active) {
+  .mail-multiple-example__date {
+    color: inherit;
+  }
+}
+
 .mail-multiple-example__hint {
   margin: 0;
 }
