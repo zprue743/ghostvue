@@ -359,6 +359,13 @@ function reverse(): void {
   color: var(--ghost-text-muted);
 }
 
+/* A selected row has its own text color in forced colors. */
+@media (forced-colors: active) {
+  .phone-list :deep(:where(.phone-list__value .phone-list__label)) {
+    color: inherit;
+  }
+}
+
 @container phone-list (min-width: 34rem) {
   /* An open list is portaled, so the focus in it is not within the bar. */
   .phone-list__sort:not(:focus-within, :has([aria-expanded='true'])) {

@@ -145,7 +145,7 @@ function submit(): void {
 .plan :deep(.plan__cards) {
   display: grid;
   gap: var(--ghost-space-gap-md);
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
 }
 
 .plan__legend {

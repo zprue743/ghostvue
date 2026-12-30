@@ -404,6 +404,14 @@ In 0.9.0 and earlier, import it after
 }
 ```
 
+## Long value labels {#long-value-labels}
+
+In a chart with columns, the value axis makes room for its longest label, so `3,000,000`
+stays inside the chart. It takes at most half of the width. Set
+`--ghost-bar-chart-value-axis-size` for a size of your own, and see [the line
+chart](./line-chart.md#long-value-labels) for a shorter format. The names beside rows
+get no more room by themselves: set `--ghost-bar-chart-point-axis-size` for them.
+
 ## Height and printing {#height-and-printing}
 
 Give the plot a height of at least `10rem`, or `12rem` with axis titles. The axis labels
@@ -525,7 +533,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostBarChart` | `data-state="data-open"`                 | On table-toggle: the table is open.                                                                                                                                                                                                                     |
 | `GhostBarChart` | `data-ghost-bar-chart` (presence)        | Present on the root. The recipe starts at it.                                                                                                                                                                                                           |
 | `GhostBarChart` | `--ghost-bar-chart-point-axis-size`      | Read by the chart: room for point labels. Default 28px in vertical, 96px in horizontal, there at most half the width.                                                                                                                                   |
-| `GhostBarChart` | `--ghost-bar-chart-value-axis-size`      | Read by the chart: room for value ticks. Default 40px in vertical, 28px in horizontal.                                                                                                                                                                  |
+| `GhostBarChart` | `--ghost-bar-chart-value-axis-size`      | Read by the chart: room for value ticks. Without it, 28px in horizontal, and in vertical as wide as the longest label needs: at least 40px, at most half of the width.                                                                                  |
 | `GhostBarChart` | `--ghost-bar-chart-tick-spacing`         | Read by the chart: minimum distance between point labels in vertical. Default 56px.                                                                                                                                                                     |
 | `GhostBarChart` | `--ghost-bar-chart-bar-max-size`         | Read by the chart: largest bar thickness. Default 48px.                                                                                                                                                                                                 |
 | `GhostBarChart` | `--ghost-bar-chart-readout-band-height`  | Read by the chart: height of the readout band above the plotting region. Default 40px; raise it for more series.                                                                                                                                        |

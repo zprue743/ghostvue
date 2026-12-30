@@ -235,7 +235,7 @@ tokens that alias them.
 | `elevation.3.border` | `--ghost-elevation-3-border` | color | `oklch(0.254 0.028 257.5 / 0.18)` | `oklch(0.96 0.005 250 / 0.16)` | Level 3 hairline border. |
 | `elevation.3.highlight` | `--ghost-elevation-3-highlight` | shadow | `inset 0px 1px 0px 0px transparent` | `inset 0px 1px 0px 0px oklch(1 0.005 258 / 0.12)` | Level 3 inset highlight. Unused in light mode. |
 | `elevation.3.shadow` | `--ghost-elevation-3-shadow` | shadow | `0px 4px 8px 0px oklch(0.254 0.028 257.5 / 0.08), 0px 8px 20px 0px oklch(0.254 0.028 257.5 / 0.14)` | `0px 4px 8px 0px oklch(0.08 0.02 258 / 0.32), 0px 6px 16px 0px oklch(0.08 0.02 258 / 0.2)` | Level 3 layered shadow. Ambient plus key light. |
-| `elevation.4.bg` | `--ghost-elevation-4-bg` | color | `#ffffff` | `#323840` | Level 4 surface. Dialogs and sheets. |
+| `elevation.4.bg` | `--ghost-elevation-4-bg` | color | `#ffffff` | `#2d333b` | Level 4 surface. Dialogs and sheets. |
 | `elevation.4.border` | `--ghost-elevation-4-border` | color | `oklch(0.254 0.028 257.5 / 0.18)` | `oklch(0.96 0.005 250 / 0.16)` | Level 4 hairline border. |
 | `elevation.4.highlight` | `--ghost-elevation-4-highlight` | shadow | `inset 0px 1px 0px 0px transparent` | `inset 0px 1px 0px 0px oklch(1 0.005 258 / 0.12)` | Level 4 inset highlight. Unused in light mode. |
 | `elevation.4.shadow` | `--ghost-elevation-4-shadow` | shadow | `0px 8px 16px 0px oklch(0.254 0.028 257.5 / 0.08), 0px 16px 32px 0px oklch(0.254 0.028 257.5 / 0.14)` | `0px 6px 12px 0px oklch(0.08 0.02 258 / 0.34), 0px 10px 24px 0px oklch(0.08 0.02 258 / 0.22)` | Level 4 layered shadow. Ambient plus key light. |
@@ -633,7 +633,7 @@ tokens can alias a stable OKLCH scale.
 | `color.raised.1` | color | `#1b2128` | Dark-mode elevation 1 fill for resting cards and controls above subtle surfaces. |
 | `color.raised.2` | color | `#23282f` | Dark-mode elevation 2 fill for raised cards, menus, and tooltips. |
 | `color.raised.3` | color | `#2a3038` | Dark-mode elevation 3 fill for popovers and floating panels. |
-| `color.raised.4` | color | `#323840` | Dark-mode elevation 4 fill for dialogs and sheets. |
+| `color.raised.4` | color | `#2d333b` | Dark-mode elevation 4 fill for dialogs and sheets. |
 | `color.raised.5` | color | `#3a4048` | Dark-mode elevation 5 fill for the highest floating layer. |
 | `color.shadow.ambient` | color | `oklch(0.254 0.028 257.5 / 0.08)` | Neutral-hue ambient shadow tint. Alpha is the light-mode rest value. |
 | `color.shadow.highlight` | color | `oklch(1 0.005 258 / 0.12)` | Inset top highlight used by dark-mode elevation. |

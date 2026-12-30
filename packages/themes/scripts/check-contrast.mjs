@@ -7,6 +7,7 @@ import {
   evaluateContrast,
   evaluateMenuDangerContrast,
   evaluatePlainContrast,
+  evaluateRaisedPlainContrast,
   evaluateSoftContrast,
   evaluateSolidContrast,
   formatContrastReport,
@@ -38,6 +39,7 @@ for (const catalog of catalogs) {
     ...evaluateContrast(catalog.tokens),
     ...evaluateSoftContrast(catalog.tokens),
     ...evaluatePlainContrast(catalog.tokens),
+    ...evaluateRaisedPlainContrast(catalog.tokens),
     ...evaluateMenuDangerContrast(catalog.tokens),
     ...(catalog.solid === false ? [] : evaluateSolidContrast(catalog.tokens)),
   ]

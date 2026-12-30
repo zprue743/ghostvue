@@ -1,6 +1,6 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/combo-chart.css": 1750,
-    "@ghostvue/vue:GhostComboChart": 18050
+    "@ghostvue/vue:GhostComboChart": 18400
   }
 }

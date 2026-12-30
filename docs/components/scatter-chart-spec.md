@@ -57,6 +57,9 @@ unresolvedQuestions: []
 > [Recipes for the other six charts](/specs/line-chart#chart-recipes-amendment) in the
 > line chart.
 
+> **Amendment (approved 2026-12-30 and implemented for 0.11.0):** the y axis makes room for its longest label. See
+> [Room for long value labels](/specs/line-chart#value-label-room) in the line chart.
+
 ## Purpose and user problems
 
 "Do bigger changes take longer to review?" is a question about two numbers of each
@@ -326,7 +329,8 @@ checks.
   `table`, `table-button`, `all-hidden`, `empty`. State attributes as in the line
   chart, and `data-size="missing | zero"` on `marker`.
 - Geometry variables as in the line chart, under `--ghost-scatter-chart-*`. They
-  follow its [text size](/specs/line-chart#line-chart-text-size) rule.
+  follow its rules for [text size](/specs/line-chart#line-chart-text-size) and
+  [long labels](/specs/line-chart#value-label-room).
 
 **Pointer.** The nearest mark within 24 pixels of the pointer is inspected; inside
 several bubbles, the smallest one. Farther away the

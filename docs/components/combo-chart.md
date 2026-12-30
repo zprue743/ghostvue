@@ -58,6 +58,8 @@ Give `line-axis`, and the lines get their own scale at the end side:
 - **Put the unit in `formatValue`.** A screen reader hears a value without seeing which axis
   it belongs to. `formatValue` gets the observation for a value, and nothing for a tick or a
   total, so ticks can be shorter.
+- **Long labels get more room.** Each axis is as wide as its longest label needs, up to 40%
+  of the width. The two variables for the axis sizes set a size of your own.
 - **Zero is one line.** Both axes include 0, and both zeros are at the same height. When only
   one of them has negative values, the other one gets empty room below 0.
 
@@ -226,8 +228,8 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostComboChart` | `data-state="data-open"`                  | On table-toggle: the table is open.                                                                                                                                                                                 |
 | `GhostComboChart` | `data-ghost-combo-chart` (presence)       | Present on the root. The recipe starts at it.                                                                                                                                                                       |
 | `GhostComboChart` | `--ghost-combo-chart-point-axis-size`     | Read by the chart: room for point labels. Default 28px.                                                                                                                                                             |
-| `GhostComboChart` | `--ghost-combo-chart-value-axis-size`     | Read by the chart: room for the ticks of valueAxis. Default 40px.                                                                                                                                                   |
-| `GhostComboChart` | `--ghost-combo-chart-line-axis-size`      | Read by the chart: room for the ticks of lineAxis. Default 40px, taken only with lineAxis.                                                                                                                          |
+| `GhostComboChart` | `--ghost-combo-chart-value-axis-size`     | Read by the chart: room for the ticks of valueAxis. Without it, as wide as the longest label needs: at least 40px, at most 40% of the width.                                                                        |
+| `GhostComboChart` | `--ghost-combo-chart-line-axis-size`      | Read by the chart: room for the ticks of lineAxis, taken only with lineAxis. Without it, as wide as the longest label needs: at least 40px, at most 40% of the width.                                               |
 | `GhostComboChart` | `--ghost-combo-chart-tick-spacing`        | Read by the chart: minimum distance between point labels. Default 56px.                                                                                                                                             |
 | `GhostComboChart` | `--ghost-combo-chart-bar-max-size`        | Read by the chart: largest bar thickness. Default 48px.                                                                                                                                                             |
 | `GhostComboChart` | `--ghost-combo-chart-readout-band-height` | Read by the chart: height of the readout band above the plotting region. Default 40px; raise it for more series.                                                                                                    |

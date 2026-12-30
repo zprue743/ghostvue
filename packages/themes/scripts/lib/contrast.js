@@ -446,6 +446,17 @@ export function evaluateSoftContrast(tokens, toneShare = SOFT_TEXT_TONE_SHARE) {
   })
 }
 
+const PLAIN_TREATMENT = {
+  treatment: 'outline and ghost',
+  reason: 'composed outline and ghost Button',
+}
+
+/** At rest the text is the tone itself. */
+function plainText(toneShare) {
+  return ({ tone, read, state }) =>
+    state === 'rest' ? tone : mixOklab(tone, toneShare, read('surface.fg'))
+}
+
 /**
  * Contrast of outline and ghost Button text on `surface.bg`. At rest the text
  * is the tone itself. The other states mix in the surface text color, because
@@ -459,12 +470,35 @@ export function evaluatePlainContrast(
   toneShare = PLAIN_STATE_TEXT_TONE_SHARE,
 ) {
   return evaluateComposedContrast(tokens, {
-    treatment: 'outline and ghost',
-    reason: 'composed outline and ghost Button',
+    ...PLAIN_TREATMENT,
     fill: ({ read }) => read('surface.bg'),
-    text: ({ tone, read, state }) =>
-      state === 'rest' ? tone : mixOklab(tone, toneShare, read('surface.fg')),
+    text: plainText(toneShare),
   })
+}
+
+/**
+ * Raised surfaces that components fill themselves with. Dialogs, drawers and the
+ * command palette have the highest one. Nothing uses `elevation.5.bg`.
+ */
+const RAISED_SURFACES = [1, 2, 3, 4].map((level) => `elevation.${level}.bg`)
+
+/**
+ * The same as `evaluatePlainContrast` on raised surfaces. In dark mode these are
+ * lighter than the page, so text that passes there can fail in a dialog. Leaves
+ * out the dragged state: no component drags a Button.
+ *
+ * @param {{ name: string, value: { light: unknown, dark: unknown } }[]} tokens
+ */
+export function evaluateRaisedPlainContrast(tokens) {
+  return RAISED_SURFACES.flatMap((surface) =>
+    evaluateComposedContrast(tokens, {
+      ...PLAIN_TREATMENT,
+      fill: ({ read }) => read(surface),
+      text: plainText(PLAIN_STATE_TEXT_TONE_SHARE),
+    })
+      .filter(({ bg }) => !bg.endsWith('(dragged)'))
+      .map((row) => ({ ...row, bg: `${row.bg} over ${surface}` })),
+  )
 }
 
 /**

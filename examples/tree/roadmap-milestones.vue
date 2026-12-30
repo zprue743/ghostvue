@@ -701,6 +701,13 @@ const laneIdPrefix = useId()
   font-weight: var(--ghost-type-weight-regular);
 }
 
+/* A selected item has its own text color in forced colors. */
+@media (forced-colors: active) {
+  .roadmap-tree__meta {
+    color: inherit;
+  }
+}
+
 .roadmap-details__initiative,
 .roadmap-details__hint {
   color: var(--ghost-text-muted);

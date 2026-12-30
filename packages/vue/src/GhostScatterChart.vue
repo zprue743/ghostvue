@@ -47,6 +47,7 @@ import {
   type ScatterRow,
 } from './scatter-chart-model'
 import {
+  TITLE_SIZE,
   useChartInteraction,
   useChartMeasurement,
   useChartValuesTable,
@@ -261,10 +262,12 @@ const { size, geometry, dir } = useChartMeasurement({
   initialSize: props.initialSize,
   defaultGeometry: SCATTER_GEOMETRY,
   readGeometry: readScatterGeometry,
+  labelAxes: [['--ghost-scatter-chart-y-axis-width', '[data-part="axis-y"]']],
+  labels: (): string => drawing.value.yTicks.map(({ text }) => text).join(),
+  taken: (): number => titleSize.value,
 })
 
 /* Room for the axis titles, added to the axis areas. */
-const TITLE_SIZE = 16
 const NARROW_REGION = 120
 
 const sized = computed(() => props.sizeLabel !== undefined)

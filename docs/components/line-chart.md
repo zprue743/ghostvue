@@ -318,6 +318,9 @@ key in the handler itself, not later.
   every linked readout hides.
 - One `Escape` closes them all.
 - A key that a chart does not have shows nothing there.
+- Each chart makes room for [its own value labels](#long-value-labels), so the plots can
+  start at different places. To line them up, set `--ghost-line-chart-y-axis-width` and
+  `--ghost-bar-chart-value-axis-size` to the same length.
 - Screen readers hear only the chart they are in. The other one has its own cells
   and table.
 
@@ -898,6 +901,24 @@ In 0.9.0 and earlier, import it after
 }
 ```
 
+## Long value labels {#long-value-labels}
+
+The value axis makes room for its longest label, so `3,000,000` stays inside the chart. It
+takes at most half of the width that axis titles and direct labels leave. For longer
+values, or for a wider plot on a phone, use a short format:
+
+```ts
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact' })
+const formatValue = (value: number) => compact.format(value) // 3M
+```
+
+`formatValue` also writes the readout, the table and what screen readers hear. It gets
+the observation as its second argument for a value, and nothing for a tick, so ticks can
+be shorter than values.
+
+Set `--ghost-line-chart-y-axis-width` for a size of your own. It is used as written, also
+when the labels need more.
+
 ## Height and printing {#height-and-printing}
 
 Give the plot a height of at least `10rem`, or `12rem` with axis titles. The axis labels
@@ -967,7 +988,7 @@ Give `plot` a height in CSS; the chart measures it. The examples carry a
 complete stylesheet to copy.
 
 The chart reads these lengths from the root once per measurement, in `px` or
-`rem`: `--ghost-line-chart-y-axis-width` (40px),
+`rem`: `--ghost-line-chart-y-axis-width` (40px, or what [long labels](#long-value-labels) need),
 `--ghost-line-chart-x-axis-height` (28px),
 `--ghost-line-chart-direct-label-width` (96px),
 `--ghost-line-chart-tick-spacing` (56px) and
@@ -1048,7 +1069,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostLineChart` | `data-state="data-side"`                 | On readout: start or end, the half of the plot the guide line is in.                                                                                                                                                                      |
 | `GhostLineChart` | `data-state="data-open"`                 | On table-toggle: the table is open.                                                                                                                                                                                                       |
 | `GhostLineChart` | `data-ghost-line-chart` (presence)       | Present on the root. The recipe starts at it.                                                                                                                                                                                             |
-| `GhostLineChart` | `--ghost-line-chart-y-axis-width`        | Read by the chart: width reserved for y ticks. Default 40px.                                                                                                                                                                              |
+| `GhostLineChart` | `--ghost-line-chart-y-axis-width`        | Read by the chart: width reserved for y ticks. Without it, as wide as the longest label needs: at least 40px, at most half of the width.                                                                                                  |
 | `GhostLineChart` | `--ghost-line-chart-x-axis-height`       | Read by the chart: height reserved for x ticks. Default 28px.                                                                                                                                                                             |
 | `GhostLineChart` | `--ghost-line-chart-direct-label-width`  | Read by the chart: width reserved for direct labels when they show. Default 96px.                                                                                                                                                         |
 | `GhostLineChart` | `--ghost-line-chart-tick-spacing`        | Read by the chart: minimum distance between x tick labels. Default 56px.                                                                                                                                                                  |

@@ -706,12 +706,14 @@ const thousands = (value: number) => `${String(value)}k`
   gap: 1.5rem;
   /* Let the charts shrink to the container on narrow screens. */
   grid-template-columns: minmax(0, 1fr);
+  /* The same room for the values of both, so that the weeks line up. */
+  --ghost-line-chart-y-axis-width: 3rem;
+  --ghost-bar-chart-value-axis-size: 3rem;
 }
-/* Values with a unit are longer: labels need more room, and readouts wrap. */
+/* Values with a unit are longer, so readouts wrap. */
 @container (max-width: 30rem) {
   .linked-charts [data-ghost-line-chart] {
     --ghost-line-chart-readout-band-height: 4.25rem;
-    --ghost-line-chart-y-axis-width: 3rem;
   }
 }
 </style>

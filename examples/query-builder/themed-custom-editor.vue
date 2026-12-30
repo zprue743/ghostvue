@@ -429,6 +429,13 @@ function onTyped(slot: PersonSlot, query: string): void {
   margin: 0;
 }
 
+/* A selected option has its own text color in forced colors. */
+@media (forced-colors: active) {
+  .qb-people__team {
+    color: inherit;
+  }
+}
+
 .qb-people__results {
   display: grid;
   gap: var(--ghost-space-gap-sm);

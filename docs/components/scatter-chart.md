@@ -148,6 +148,8 @@ Your own CSS always wins over it.
   `--ghost-scatter-chart-plot-height` on the chart or any ancestor to change it.
 - **Width.** The chart adapts to its own width, so give it a parent that has one: a flex
   item may need `flex: 1`.
+- **Long labels of the y axis** get the room they need, as in the [line
+  chart](./line-chart.md#long-value-labels).
 - **Print.** The button that shows the table is left out. Open the table with
   `values-table="visible"` when a printed page needs the numbers. The plot is
   [at most as large as on the screen](./line-chart.md#height-and-printing).
@@ -230,7 +232,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostScatterChart` | `data-state="data-side"`                    | On readout: start or end, the half of the plot the inspected mark is in.                                                                                                   |
 | `GhostScatterChart` | `data-state="data-open"`                    | On table-toggle: the table is open.                                                                                                                                        |
 | `GhostScatterChart` | `data-ghost-scatter-chart` (presence)       | Present on the root. The recipe starts at it.                                                                                                                              |
-| `GhostScatterChart` | `--ghost-scatter-chart-y-axis-width`        | Read by the chart: width reserved for y ticks. Default 40px.                                                                                                               |
+| `GhostScatterChart` | `--ghost-scatter-chart-y-axis-width`        | Read by the chart: width reserved for y ticks. Without it, as wide as the longest label needs: at least 40px, at most half of the width.                                   |
 | `GhostScatterChart` | `--ghost-scatter-chart-x-axis-height`       | Read by the chart: height reserved for x ticks. Default 28px.                                                                                                              |
 | `GhostScatterChart` | `--ghost-scatter-chart-tick-spacing`        | Read by the chart: about the distance between x ticks. Default 56px.                                                                                                       |
 | `GhostScatterChart` | `--ghost-scatter-chart-readout-band-height` | Read by the chart: height of the readout band above the plotting region. Default 40px.                                                                                     |

@@ -16,7 +16,11 @@ const modes = ['light', 'dark'] as const
 const tones = ['accent', 'neutral', 'danger'] as const
 
 /** Text contrast on the surface, the fill and the state layer together. */
-async function textContrast(control: Locator): Promise<number> {
+async function textContrast(
+  control: Locator,
+  /** What the control is on. Without it, the page. */
+  behind?: Locator,
+): Promise<number> {
   const style = await control.evaluate((element) => {
     const own = getComputedStyle(element)
     const layer = getComputedStyle(element, '::after')
@@ -30,8 +34,11 @@ async function textContrast(control: Locator): Promise<number> {
           : { color: layer.backgroundColor, opacity: Number(layer.opacity) },
     }
   })
+  const surface = await behind?.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  )
   const background = [
-    { color: style.surface },
+    { color: surface ?? style.surface },
     { color: style.fill },
     ...(style.layer ? [style.layer] : []),
   ]
@@ -121,6 +128,42 @@ test.describe('Rendered contrast of soft, outline and ghost treatments', () => {
       })
     }
   }
+
+  test('a danger outline or ghost button stays at 4.5:1 in a dark dialog', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const palette of ['default', 'calm', 'vibrant', 'mono'] as const) {
+      await page.goto(
+        `${playgroundUrl}/examples.html?id=dialog/alert&theme=${palette}&mode=dark`,
+      )
+      await page.addStyleTag({
+        content:
+          '*, ::before, ::after { transition: none !important; animation: none !important; }',
+      })
+      await page.getByRole('button', { name: 'Delete workspace' }).click()
+      const dialog = page.getByRole('alertdialog')
+      const button = dialog.getByRole('button', { name: 'Cancel' })
+      for (const variant of ['outline', 'ghost']) {
+        // The example has another tone and variant, and only CSS reads these.
+        await button.evaluate((element, value) => {
+          element.setAttribute('data-tone', 'danger')
+          element.setAttribute('data-variant', value)
+        }, variant)
+        const name = `${palette}, ${variant}`
+        await page.mouse.move(0, 0)
+        expect(await layerOpacity(button)).toBe(0)
+        expect
+          .soft(await textContrast(button, dialog), `${name} at rest`)
+          .toBeGreaterThanOrEqual(4.5)
+        await button.hover()
+        expect(await layerOpacity(button)).toBeGreaterThan(0)
+        expect
+          .soft(await textContrast(button, dialog), `${name} on hover`)
+          .toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
 
   test('the tone alone as text fails on hover while the token pairs pass', async ({
     page,
