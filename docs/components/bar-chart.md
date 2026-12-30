@@ -404,6 +404,43 @@ In 0.9.0 and earlier, import it after
 }
 ```
 
+## Height and printing {#height-and-printing}
+
+Give the plot a height of at least `10rem`, or `12rem` with axis titles. The axis labels
+and the readout take a fixed part of it, so in a lower plot the values run together. For rows,
+use a height per row.
+
+On paper the plot is at most as large as on the screen, so a page printed from a phone
+has a small chart with clear labels. For a larger one, add a chart that only paper shows.
+The page never measures it, so it is printed at its `initial-size`. Choose a width that fits the sheet, and the height that your CSS gives the plot. It keeps the default sizes: `--ghost-bar-chart-*` lengths for the axes and larger text do not apply, so give long values a short format:
+
+```vue
+<template>
+  <GhostBarChart class="on-screen" label="Requests" :points :series />
+  <GhostBarChart
+    class="on-paper"
+    label="Requests"
+    :points
+    :series
+    :initial-size="{ width: 680, height: 320 }"
+    values-table="visible"
+  />
+</template>
+
+<style>
+@media screen {
+  .on-paper {
+    display: none;
+  }
+}
+@media print {
+  .on-screen {
+    display: none;
+  }
+}
+</style>
+```
+
 ## Styling hooks {#styling}
 
 The focused cell's own box is the focus indicator: style

@@ -130,6 +130,20 @@ export function useChartMeasurement<Geometry extends object>(
     measureFrame = requestAnimationFrame(measure)
   }
 
+  /*
+   * A page is laid out for the sheet after `beforeprint`, and no resize reports
+   * it. A drawing from a narrow screen would stretch over the sheet, so until
+   * `afterprint` the plot is at most as large as its layout. That keeps the grid
+   * in its place too. A chart that only paper shows gets its initial size.
+   */
+  function capPlot({ type }: Event): void {
+    for (const side of ['width', 'height'] as const)
+      elements.plot.value?.style.setProperty(
+        `max-${side}`,
+        type === 'beforeprint' ? `${String(size.value[side])}px` : '',
+      )
+  }
+
   function observePlot(): void {
     resizeObserver?.disconnect()
     if (!elements.plot.value) return
@@ -145,9 +159,13 @@ export function useChartMeasurement<Geometry extends object>(
     observePlot()
     // The plot is re-created after the empty state; observe the new element.
     watch(elements.plot, observePlot, { flush: 'post' })
+    window.addEventListener('beforeprint', capPlot)
+    window.addEventListener('afterprint', capPlot)
   })
 
   onBeforeUnmount(() => {
+    window.removeEventListener('beforeprint', capPlot)
+    window.removeEventListener('afterprint', capPlot)
     resizeObserver?.disconnect()
     cancelAnimationFrame(measureFrame)
   })
