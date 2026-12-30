@@ -27,7 +27,7 @@
     },
     {
       "name": "effects",
-      "type": "InteractiveEffect[]",
+      "type": "readonly InteractiveEffect[]",
       "default": "[\"spotlight\"]",
       "required": false,
       "description": "Any of the accents `spotlight`, `edge-light`, `tilt` and `magnetic`, and one showcase of `holographic`, `x-ray` and `deep-space`. Omit for Spotlight or pass [] to disable.",

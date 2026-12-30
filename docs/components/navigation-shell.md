@@ -118,11 +118,29 @@ your element or component. It stays the first Tab stop, gets focus when the
 drawer opens, and closes it with Enter, Space or a press. Its text still comes
 from the `close` slot, `closeLabel` or `messages.close`.
 
+A solid `GhostButton` is the loudest thing in a drawer. To give it a quieter
+look, wrap it in a small component file and pass that to `closeAs`:
+
 ```vue
-<GhostNavigationShellPanel :close-as="GhostButton">
+<!-- QuietCloseButton.vue -->
+<script setup lang="ts">
+import { GhostButton } from '@ghostvue/themes'
+</script>
+
+<template>
+  <GhostButton variant="ghost" tone="neutral"><slot /></GhostButton>
+</template>
+```
+
+```vue
+<GhostNavigationShellPanel :close-as="QuietCloseButton">
   <!-- links -->
 </GhostNavigationShellPanel>
 ```
+
+Make it a file, not an inline function component: a function component without
+declared props passes on only `class`, `style` and the listeners, so the button
+would lose the other attributes the shell sets.
 
 The component needs one root that can take focus, and has to pass attributes and
 listeners on to it. For a class of your own, write a component whose template is

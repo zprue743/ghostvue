@@ -12,6 +12,8 @@ import {
 } from 'vitest'
 
 import GhostButton from './GhostButton.vue'
+import GhostDialog from './GhostDialog.vue'
+import GhostDialogTrigger from './GhostDialogTrigger.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import type { GhostButtonExposed } from './ghost-button'
 
@@ -360,5 +362,61 @@ describe('GhostButton accessible name warning', () => {
     await mountButton({}, icon)
 
     expect(nameWarnings()).toEqual([])
+  })
+})
+
+describe('GhostButton link attributes', () => {
+  let warn: MockInstance<typeof console.warn>
+
+  beforeEach(() => {
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    warn.mockRestore()
+  })
+
+  const linkWarnings = () =>
+    warn.mock.calls
+      .map((args) => String(args[0]))
+      .filter((message) => message.includes('GHOST295'))
+
+  it.each(['as', 'href', 'to'])('warns once for %s', async (attribute) => {
+    const label = ref('Press')
+    mount(() =>
+      h(GhostButton, { [attribute]: '/press' }, { default: () => label.value }),
+    )
+    label.value = 'Press kit'
+    await nextTick()
+
+    expect(linkWarnings()).toHaveLength(1)
+    expect(linkWarnings()[0]).toContain(`received ${attribute},`)
+  })
+
+  it('warns when an href arrives later', async () => {
+    const href = ref<string>()
+    mount(() =>
+      h(GhostButton, { href: href.value }, { default: () => 'Press' }),
+    )
+    expect(linkWarnings()).toHaveLength(0)
+
+    href.value = '/press'
+    await nextTick()
+    href.value = '/other'
+    await nextTick()
+
+    expect(linkWarnings()).toHaveLength(1)
+  })
+
+  it('stays quiet for an ordinary button and as a trigger target', () => {
+    mount(() => h(GhostButton, null, { default: () => 'Save' }))
+    mount(() =>
+      h(GhostDialog, null, {
+        default: () =>
+          h(GhostDialogTrigger, { as: GhostButton }, () => 'Open dialog'),
+      }),
+    )
+
+    expect(linkWarnings()).toHaveLength(0)
   })
 })

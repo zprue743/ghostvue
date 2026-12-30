@@ -242,7 +242,7 @@ exposed members, styling hooks, CSS variables, and executable examples.
 | Prop      | Type                                                                     | Default             | Description                                                                                                                                                                 |
 | --------- | ------------------------------------------------------------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `as`      | `InteractiveSurfaceElement` `'article' \| 'aside' \| 'div' \| 'section'` | `"div"`             | Rendered root element. Choose the tag that is valid in the parent context.                                                                                                  |
-| `effects` | `InteractiveEffect[]`                                                    | `"[\"spotlight\"]"` | Any of the accents `spotlight`, `edge-light`, `tilt` and `magnetic`, and one showcase of `holographic`, `x-ray` and `deep-space`. Omit for Spotlight or pass [] to disable. |
+| `effects` | `readonly InteractiveEffect[]`                                           | `"[\"spotlight\"]"` | Any of the accents `spotlight`, `edge-light`, `tilt` and `magnetic`, and one showcase of `holographic`, `x-ray` and `deep-space`. Omit for Spotlight or pass [] to disable. |
 
 | Slot         | Slot props | Description                                                                  |
 | ------------ | ---------- | ---------------------------------------------------------------------------- |

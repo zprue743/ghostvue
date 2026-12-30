@@ -19,7 +19,7 @@ const props = withDefaults(
        * one showcase of `holographic`, `x-ray` and `deep-space`. Omit for
        * Spotlight or pass [] to disable.
        */
-      effects?: InteractiveEffect[]
+      effects?: readonly InteractiveEffect[]
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
