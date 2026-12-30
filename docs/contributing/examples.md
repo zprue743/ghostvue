@@ -188,8 +188,8 @@ button that has focus, and must keep the draft, the selection and the focus.
 
 A button that turns itself off when it is pressed, such as Reset, uses
 `aria-disabled` and a handler that does nothing then. With `disabled` it would
-drop keyboard focus. On a `GhostButton`, `data-state="disabled"` keeps the
-disabled look. When the button goes away, the example moves focus to
+drop keyboard focus. A themed `GhostButton` looks disabled with `aria-disabled`
+alone. When the button goes away, the example moves focus to
 something that stays. `tests/e2e/examples-keep-focus.spec.ts` presses them.
 
 Keep API tables, CSS snippets, and non-runnable illustrations as fenced

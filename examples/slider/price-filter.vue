@@ -94,7 +94,6 @@ function showAnyPrice(): void {
             tone="neutral"
             size="sm"
             :aria-disabled="isFullRange ? 'true' : undefined"
-            :data-state="isFullRange ? 'disabled' : undefined"
             @click="showAnyPrice"
           >
             Any price

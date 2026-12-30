@@ -102,7 +102,6 @@ function back(): void {
         variant="ghost"
         tone="neutral"
         :aria-disabled="previousStep ? undefined : 'true'"
-        :data-state="previousStep ? undefined : 'disabled'"
         @click="back"
       >
         Back

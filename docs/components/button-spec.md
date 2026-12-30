@@ -52,6 +52,10 @@ wrapper in `@ghostvue/themes`.
 > everything but its loading mark. See
 > [Loading content and extra slots](#button-0-9-0-amendment).
 
+> **Amendment (decided 2026-12-29 for `0.11.0`, implemented):** a themed button with
+> only `aria-disabled="true"` looks disabled. See
+> [Disabled look for `aria-disabled`](#button-0-11-0-amendment).
+
 ## Purpose and user problems
 
 `GhostButton` provides the foundational action primitive for toolbar, retry,
@@ -354,3 +358,34 @@ hidden content still names it. Nothing changes in `@ghostvue/vue`.
 
 The documentation gains one runnable example with icons on both sides and a
 custom loading mark.
+
+## Disabled look for `aria-disabled` {#button-0-11-0-amendment}
+
+> [!IMPORTANT]
+> **Decided on 2026-12-29 for `0.11.0`**, with the scope of that release that
+> @zprue743 chose, and implemented. Where the text above differs, this section
+> replaces it.
+
+An app that keeps an unavailable button focusable sets `aria-disabled="true"`
+instead of `disabled`. The theme already dropped the hover and press styles for it,
+but kept the colors of an available button, so apps needed a second attribute or
+CSS of their own.
+
+The theme now draws `aria-disabled="true"` like `disabled`: colors, border, shadow
+and cursor, also in forced colors. This covers `GhostButton` and `GhostLink` with
+`appearance="button"`. Other components keep their own rules. Nothing changes in
+`@ghostvue/vue`.
+
+The move buttons of `GhostTransfer` are such buttons. Its recipe drops the opacity it
+put on them, so they look like every other disabled button.
+
+**The attribute alone does not stop activation.** Clicks, `Enter`, `Space` and form
+submission still work, as in plain HTML, and the app has to ignore them. Only
+`disabled` and `loading` block activation.
+
+| Must hold                                                            | Would break it                                  | Evidence                                                                                                     |
+| -------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| It has the colors of a disabled button in every variant and tone     | A pressed or hovered one keeps a tint           | Browser test against `disabled` in light, dark and forced colors, also with `aria-pressed` and while hovered |
+| It keeps its focus ring                                              | The ring takes a disabled color or disappears   | Browser test against the ring of an available button                                                         |
+| A loading button looks as before, although it has the same attribute | It turns gray, or gets the `not-allowed` cursor | Browser test against a loading button without the attribute, and with the `data-state` of a menu trigger     |
+| `aria-disabled="false"` changes nothing                              | A selector for the bare attribute               | The same browser test                                                                                        |

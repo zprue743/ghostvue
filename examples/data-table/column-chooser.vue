@@ -478,11 +478,6 @@ function reset(): void {
   }
 }
 
-/* `aria-disabled` keeps the button focusable; mute its arrow to match. */
-.columns__item [aria-disabled='true'] svg {
-  opacity: var(--ghost-action-disabled-opacity);
-}
-
 /* Tabular figures keep the decimal places aligned down the column. */
 .invoice-amount {
   font-variant-numeric: tabular-nums;

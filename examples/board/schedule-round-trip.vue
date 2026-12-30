@@ -427,7 +427,6 @@ function teammateReordersSchedule(): void {
           tone="neutral"
           size="sm"
           :aria-disabled="linkedTitleChanged ? 'true' : undefined"
-          :data-state="linkedTitleChanged ? 'disabled' : undefined"
           @click="teammateRenamesCard"
           >Teammate renames Maya's Fix login card</GhostButton
         >
@@ -488,7 +487,6 @@ function teammateReordersSchedule(): void {
           tone="neutral"
           size="sm"
           :aria-disabled="scheduleReordered ? 'true' : undefined"
-          :data-state="scheduleReordered ? 'disabled' : undefined"
           @click="teammateReordersSchedule"
           >Teammate reorders the schedule</GhostButton
         >

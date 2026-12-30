@@ -422,16 +422,23 @@
     outline-offset: var(--ghost-focus-ring-offset);
   }
 
+  /*
+   * `aria-disabled` alone counts too: apps set it on an unavailable button that
+   * must keep focus. A loading button also has it and keeps its own look. A
+   * menu or tooltip trigger replaces `data-state`, so `aria-busy` counts too.
+   */
   :where(
     .ghost-theme
       :is(.ghost-button, .ghost-link[data-appearance='button']):is(
         :disabled,
-        [data-state='disabled']
+        [data-state='disabled'],
+        [aria-disabled='true']:not([data-state='loading'], [aria-busy='true'])
       ),
     .ghost-themed-scope
       :is(.ghost-button, .ghost-link[data-appearance='button']):is(
         :disabled,
-        [data-state='disabled']
+        [data-state='disabled'],
+        [aria-disabled='true']:not([data-state='loading'], [aria-busy='true'])
       )
   ) {
     --_ghost-button-background: var(--ghost-action-disabled-bg);
@@ -686,12 +693,14 @@
       .ghost-theme
         :is(.ghost-button, .ghost-link[data-appearance='button']):is(
           :disabled,
-          [data-state='disabled']
+          [data-state='disabled'],
+          [aria-disabled='true']:not([data-state='loading'], [aria-busy='true'])
         ),
       .ghost-themed-scope
         :is(.ghost-button, .ghost-link[data-appearance='button']):is(
           :disabled,
-          [data-state='disabled']
+          [data-state='disabled'],
+          [aria-disabled='true']:not([data-state='loading'], [aria-busy='true'])
         )
     ) {
       --_ghost-button-color: GrayText;

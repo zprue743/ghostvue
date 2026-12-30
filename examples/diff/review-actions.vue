@@ -251,7 +251,6 @@ function startAgain(): void {
       -->
       <GhostButton
         :aria-disabled="!isSubmitted && !isComplete ? 'true' : undefined"
-        :data-state="!isSubmitted && !isComplete ? 'disabled' : undefined"
         @click="isSubmitted ? startAgain() : submit()"
       >
         {{ isSubmitted ? 'Start again' : 'Submit review' }}
