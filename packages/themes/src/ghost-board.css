@@ -8,7 +8,7 @@
  *
  * It styles only the documented hooks: the `[data-ghost-board]` root marker,
  * the board's `data-part` values and state attributes, and the
- * `data-board-part` hooks on the reused dialog parts. Every rule starts at a
+ * `data-board-part` hooks on the reused dialog parts. Every rule needs a
  * theme scope, so outside `.ghost-theme` or `.ghost-themed-scope` the recipe
  * does nothing. Card slot content is the app's and is never styled.
  *

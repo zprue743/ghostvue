@@ -714,10 +714,10 @@
       }
 
       &
-        :where(
-          [data-pending] [data-part='time'],
-          [data-reschedule-error] [data-part='time']
-        )
+        :where([data-pending], [data-reschedule-error])
+        > :where([data-part='event'])
+        > :where([data-part='event-details'])
+        > :where([data-part='time'])
         > :where(span:first-child) {
         grid-row: 2;
       }
