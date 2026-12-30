@@ -129,7 +129,7 @@
       "prop": "size",
       "event": "update:size",
       "type": "number",
-      "description": "Two-way binding for the primary panel's size in percent of the splitter (`v-model:size`)."
+      "description": "Two-way binding for the primary panel's size in percent of the splitter (`v-model:size`). While collapsed, it is the size the panel comes back to."
     }
   ],
   "events": [

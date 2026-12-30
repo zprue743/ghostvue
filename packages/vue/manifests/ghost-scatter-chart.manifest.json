@@ -256,7 +256,7 @@
         {
           "name": "series",
           "type": "TSeries",
-          "description": "The inspected point's record from `series`."
+          "description": "The record from `series` that holds the inspected point."
         },
         {
           "name": "seriesIndex",
