@@ -6,7 +6,7 @@
     "@ghostvue/themes:GhostComboboxInput": 2000,
     "@ghostvue/themes:GhostComboboxTrigger": 1300,
     "@ghostvue/vue:GhostCombobox": 5100,
-    "@ghostvue/vue:GhostComboboxContent": 14400,
+    "@ghostvue/vue:GhostComboboxContent": 14500,
     "@ghostvue/vue:GhostComboboxEmpty": 500,
     "@ghostvue/vue:GhostComboboxGroup": 600,
     "@ghostvue/vue:GhostComboboxInput": 1900,

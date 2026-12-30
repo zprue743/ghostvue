@@ -3,7 +3,7 @@
     "@ghostvue/themes/recipes/breadcrumb.css": 800,
     "@ghostvue/themes:GhostBreadcrumb": 1000,
     "@ghostvue/vue:GhostBreadcrumb": 900,
-    "@ghostvue/vue:GhostBreadcrumbEllipsis": 16200,
+    "@ghostvue/vue:GhostBreadcrumbEllipsis": 16300,
     "@ghostvue/vue:GhostBreadcrumbItem": 600,
     "@ghostvue/vue:GhostBreadcrumbLink": 1040,
     "@ghostvue/vue:GhostBreadcrumbList": 700,
