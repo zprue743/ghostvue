@@ -8,7 +8,12 @@ defineProps<{
 </script>
 
 <template>
-  <section class="specimen" :class="{ 'specimen--wide': wide }">
+  <!-- Theme Studio finds a card by `data-specimen` to point it out. -->
+  <section
+    class="specimen"
+    :class="{ 'specimen--wide': wide }"
+    :data-specimen="title"
+  >
     <h3 class="specimen__title">{{ title }}</h3>
     <div class="specimen__content">
       <slot />

@@ -34,7 +34,9 @@ import {
   contrastPairs,
   evaluateContrast,
   evaluateGlassContrast,
+  FOCUS_CONTRAST_PAIR,
   isHexColor,
+  RECESSED_TEXT_PAIRS,
   WCAG_AA_GRAPHICS,
   WCAG_AA_NORMAL_TEXT,
 } from './contrast.js'
@@ -106,30 +108,6 @@ const COLOR_TOKENS = [
   'material.glass.bg',
 ]
 const TRACK_SIZES = ['sm', 'md', 'lg']
-/**
- * Pairs checked only when a theme has overrides. Generated palettes keep these
- * readable by construction, but an override can move either side on its own.
- */
-const OVERRIDE_CONTRAST_PAIRS = [
-  // surface.fg on surface.muted.bg is a standard pair already.
-  ['surface.fg', 'surface.subtle.bg'],
-  ['text.default', 'surface.subtle.bg'],
-  ['text.default', 'surface.muted.bg'],
-  ['text.muted', 'surface.subtle.bg'],
-  ['text.muted', 'surface.muted.bg'],
-].map(([fg, bg]) => ({
-  fg,
-  bg,
-  reason: 'text on recessed surface',
-  minimum: WCAG_AA_NORMAL_TEXT,
-}))
-/** Nothing adjusts the focus color, so a new page color can hide it too. */
-const FOCUS_CONTRAST_PAIR = {
-  fg: 'border.focus',
-  bg: 'surface.bg',
-  reason: 'focus indicator',
-  minimum: WCAG_AA_GRAPHICS,
-}
 /** Rounding slack for colors converted from OKLCH that sit on the sRGB edge. */
 const SRGB_TOLERANCE = 0.002
 const RELATIVE_COLOR = /\bfrom\b/i
@@ -1089,7 +1067,7 @@ function overrideContrastPairs(tokens, names) {
   const setsTextOrSurface = [...names].some(
     (name) => !/^(?:chart|material)\./.test(name),
   )
-  return setsTextOrSurface ? [...pairs, ...OVERRIDE_CONTRAST_PAIRS] : pairs
+  return setsTextOrSurface ? [...pairs, ...RECESSED_TEXT_PAIRS] : pairs
 }
 
 /**

@@ -1,5 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 
+import { showPartInPreview, type PreviewPart } from './preview-part'
 import {
   isThemePreviewReady,
   sendThemeToPreview,
@@ -32,6 +33,17 @@ export function usePreviewFrame(
     if (current) view.value = current.id
   }
 
+  /** The app listens. What it had to point out before that waits for it. */
+  let listening = false
+  let waiting: PreviewPart | undefined
+
+  /** Points out a part of the Components view. */
+  function showPart(part: PreviewPart): void {
+    show('components')
+    if (listening && frame.value) showPartInPreview(frame.value, part)
+    else waiting = part
+  }
+
   let loaded = false
 
   /**
@@ -56,6 +68,9 @@ export function usePreviewFrame(
   function onMessage({ data, source }: MessageEvent): void {
     if (source === frame.value?.contentWindow && isThemePreviewReady(data)) {
       send()
+      listening = true
+      if (waiting) showPart(waiting)
+      waiting = undefined
     }
   }
 
@@ -67,5 +82,5 @@ export function usePreviewFrame(
     window.removeEventListener('message', onMessage)
   })
 
-  return { view, onLoad, show }
+  return { view, onLoad, show, showPart }
 }
