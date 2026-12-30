@@ -1,5 +1,14 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 
+import { receivePreviewPart } from '../../apps/docs/.vitepress/theme/theme-studio/preview-part'
 import {
   isThemePreviewReady,
   receivePreviewTheme,
@@ -113,5 +122,62 @@ describe('Theme Studio preview messages', () => {
     expect(isThemePreviewReady({ type: 'ghostvue-theme-preview:ready' })).toBe(
       true,
     )
+  })
+})
+
+describe('A part that Theme Studio points out in the preview', () => {
+  const part = { specimen: 'Button', text: 'solid accent', state: 'active' }
+  const marked = () =>
+    [...document.querySelectorAll('[data-shown-part]')].map((element) => [
+      element.textContent.trim(),
+      element.getAttribute('data-visual-state'),
+    ])
+  let ready = true
+  let stop = (): void => undefined
+
+  beforeEach(() => {
+    ready = true
+    document.body.innerHTML = `
+      <section data-specimen="Badge"><button>solid accent</button></section>
+      <section data-specimen="Button">
+        <button>solid accent</button><button>soft accent</button>
+      </section>`
+    window.scrollBy = vi.fn()
+    stop = receivePreviewPart(() => ready)
+  })
+  afterEach(() => {
+    stop()
+    document.body.innerHTML = ''
+  })
+
+  function show(shown: object, from?: Partial<MessageEventInit>): void {
+    receive({ type: 'ghostvue-theme-preview:show', part: shown }, from)
+  }
+
+  it('is marked in its state, until the next one or a press', () => {
+    show(part)
+    expect(marked()).toEqual([['solid accent', 'active']])
+    show({ specimen: 'Button', text: 'soft accent' })
+    expect(marked()).toEqual([['soft accent', null]])
+    document.dispatchEvent(new Event('pointerdown'))
+    expect(marked()).toEqual([])
+    expect(document.querySelector('[data-visual-state]')).toBeNull()
+  })
+
+  it('waits for the view that has it', async () => {
+    ready = false
+    show(part)
+    expect(marked()).toEqual([])
+    ready = true
+    await vi.waitFor(() => {
+      expect(marked()).toEqual([['solid accent', 'active']])
+    })
+  })
+
+  it('is not taken from another site or window', () => {
+    show(part, { origin: 'https://example.com' })
+    show(part, { source: null })
+    receive({ type: 'ghostvue-theme-preview:show' })
+    expect(marked()).toEqual([])
   })
 })

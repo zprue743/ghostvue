@@ -21,3 +21,9 @@
     margin: 0;
   }
 }
+
+/* What the page around the frame points out. */
+[data-shown-part] {
+  outline: 3px dashed var(--ghost-surface-fg);
+  outline-offset: 4px;
+}

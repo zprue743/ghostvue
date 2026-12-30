@@ -79,6 +79,14 @@ To find inputs that suit your brand, open [Theme Studio](./studio.md). It shows
 each change at once in an app with many components, and keeps your work in your
 browser.
 
+Its contrast report also covers what `defineTheme` does not refuse:
+
+- Buttons in every state. A label that passes at rest can fall below 4.5:1 while the
+  button is hovered, selected or pressed: white on a `#767676` button goes to about 4:1.
+- The built-in chart colors on a `surface.bg` or `surface.muted.bg` that you set, and a
+  `control.border` of your own.
+- Your brand and status colors that were changed so that text on them can be read.
+
 Put the call in a script, and run it with `node theme.mjs` whenever the inputs
 change:
 
@@ -349,7 +357,8 @@ properties in your own CSS and check their contrast yourself.
   each series a marker, dash or pattern as well.
 - **Chart colors that you leave out** stay the built-in ones, and `defineTheme`
   does not check them on a `surface.bg` or `surface.muted.bg` that you set. On this
-  example's light page, series 1 and 3 reach 4.1:1.
+  example's light page, series 1 and 3 reach 4.1:1. [Theme Studio](./studio.md) reports
+  one below 3:1.
 - **Glass.** Body text needs 4.5:1 on `material.glass.bg` painted over
   `surface.bg`. What your app puts behind the glass can lower that, so check it on
   your busiest background.

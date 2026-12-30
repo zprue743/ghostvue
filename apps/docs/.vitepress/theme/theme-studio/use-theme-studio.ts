@@ -3,6 +3,7 @@ import { computed, nextTick, ref, shallowRef } from 'vue'
 import { findControl, isColorPair, settingIds } from './controls'
 import type { ThemeAnswer, ThemeColors } from './generate-theme'
 import { latestOnly } from './latest-only'
+import type { MeasuredPair } from './measure-contrast'
 import { describeProblems, type SettingProblem } from './problems'
 import { loadWork, saveWork } from './saved-work'
 import {
@@ -25,6 +26,7 @@ export interface ShownTheme {
   settings: ThemeSettings
   css: string
   colors: ThemeColors
+  contrast: readonly MeasuredPair[]
 }
 
 /** Changes of one setting that follow each other this fast are one step. */

@@ -2,6 +2,7 @@
 import CommandPaletteThemed from '../../../../examples/command-palette/themed.vue'
 import ContextMenuThemed from '../../../../examples/context-menu/themed.vue'
 import CopyButtonInviteLink from '../../../../examples/copy-button/invite-link.vue'
+import DropdownMenuRecordActions from '../../../../examples/dropdown-menu/record-actions.vue'
 import DropdownMenuThemed from '../../../../examples/dropdown-menu/themed.vue'
 import FloatingActionBarFileGrid from '../../../../examples/floating-action-bar/file-grid.vue'
 import KbdThemed from '../../../../examples/kbd/themed.vue'
@@ -42,6 +43,7 @@ import ButtonStates from './states/ButtonStates.vue'
   </GallerySpecimen>
   <GallerySpecimen title="Dropdown menu">
     <DropdownMenuThemed />
+    <DropdownMenuRecordActions />
   </GallerySpecimen>
   <GallerySpecimen title="Context menu">
     <ContextMenuThemed />
