@@ -76,7 +76,7 @@ test.describe('Contrast report of Theme Studio', () => {
         // The report measures buttons on the page color, and this card is raised.
         content: `${css}
           *, ::before, ::after { transition: none !important; }
-          [data-specimen='Button'] { background: var(--ghost-surface-bg); }`,
+          html [data-specimen='Button'][data-specimen] { background: var(--ghost-surface-bg); }`,
       })
       const card = page.locator('[data-specimen="Button"]')
       for (const mode of ['light', 'dark'] as const) {
@@ -202,7 +202,7 @@ test.describe('Contrast report of Theme Studio', () => {
       .getByRole('listitem')
     await expect(changed).toContainText('Primary color was changed')
     await expect(changed).toContainText(
-      'You chose #f97316, and text on it is hard to read. Buttons use #b85000',
+      'You chose #f97316, and white text on it is hard to read. Buttons use #b85000',
     )
 
     await page.getByRole('button', { name: 'Everything checked' }).click()
@@ -245,7 +245,8 @@ test.describe('Contrast report of Theme Studio', () => {
         mode,
         include: '.theme-studio',
         // They show the colors that are too low, which the text beside them says.
-        exclude: '.theme-contrast__sample',
+        // So does the preview.
+        exclude: ['.theme-contrast__sample', '.theme-studio__frame'],
       })
 
       if (mode === 'light') return

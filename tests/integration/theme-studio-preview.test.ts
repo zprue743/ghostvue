@@ -1,3 +1,4 @@
+import { mount } from '@vue/test-utils'
 import {
   afterEach,
   beforeAll,
@@ -7,6 +8,7 @@ import {
   it,
   vi,
 } from 'vitest'
+import { defineComponent, ref } from 'vue'
 
 import { receivePreviewPart } from '../../apps/docs/.vitepress/theme/theme-studio/preview-part'
 import {
@@ -14,6 +16,7 @@ import {
   receivePreviewTheme,
   sendThemeToPreview,
 } from '../../apps/docs/.vitepress/theme/theme-studio/preview-theme'
+import { usePreviewFrame } from '../../apps/docs/.vitepress/theme/theme-studio/use-preview-frame'
 
 /*
  * The messages between Theme Studio and its preview app. That a theme reaches
@@ -132,18 +135,16 @@ describe('A part that Theme Studio points out in the preview', () => {
       element.textContent.trim(),
       element.getAttribute('data-visual-state'),
     ])
-  let ready = true
   let stop = (): void => undefined
 
   beforeEach(() => {
-    ready = true
     document.body.innerHTML = `
       <section data-specimen="Badge"><button>solid accent</button></section>
       <section data-specimen="Button">
         <button>solid accent</button><button>soft accent</button>
       </section>`
     window.scrollBy = vi.fn()
-    stop = receivePreviewPart(() => ready)
+    stop = receivePreviewPart()
   })
   afterEach(() => {
     stop()
@@ -154,7 +155,7 @@ describe('A part that Theme Studio points out in the preview', () => {
     receive({ type: 'ghostvue-theme-preview:show', part: shown }, from)
   }
 
-  it('is marked in its state, until the next one or a press', () => {
+  it('is marked in its state, until the next one or a press or key', () => {
     show(part)
     expect(marked()).toEqual([['solid accent', 'active']])
     show({ specimen: 'Button', text: 'soft accent' })
@@ -162,16 +163,49 @@ describe('A part that Theme Studio points out in the preview', () => {
     document.dispatchEvent(new Event('pointerdown'))
     expect(marked()).toEqual([])
     expect(document.querySelector('[data-visual-state]')).toBeNull()
+    show(part)
+    document.dispatchEvent(new Event('keydown'))
+    expect(marked()).toEqual([])
   })
 
   it('waits for the view that has it', async () => {
-    ready = false
+    const view = document.body.innerHTML
+    document.body.innerHTML = ''
     show(part)
     expect(marked()).toEqual([])
-    ready = true
+    document.body.innerHTML = view
     await vi.waitFor(() => {
       expect(marked()).toEqual([['solid accent', 'active']])
     })
+  })
+
+  it('is sent once the app listens', () => {
+    const frame = document.createElement('iframe')
+    document.body.append(frame)
+    const app = frame.contentWindow
+    if (!app) throw new Error('The frame has no window')
+    const post = vi.spyOn(app, 'postMessage')
+    let page = {} as ReturnType<typeof usePreviewFrame>
+    const wrapper = mount(
+      defineComponent(() => {
+        page = usePreviewFrame(ref(frame), () => undefined)
+        return () => null
+      }),
+    )
+    page.showPart({ specimen: 'Button' })
+    expect(page.view.value).toBe('components')
+    expect(post).not.toHaveBeenCalled()
+    const message = [
+      { type: 'ghostvue-theme-preview:show', part: { specimen: 'Button' } },
+      window.location.origin,
+    ]
+    const appIsReady = { type: 'ghostvue-theme-preview:ready' }
+    receive(appIsReady, { source: app })
+    expect(post.mock.calls).toEqual([message])
+    // Not again after a reload.
+    receive(appIsReady, { source: app })
+    expect(post).toHaveBeenCalledOnce()
+    wrapper.unmount()
   })
 
   it('is not taken from another site or window', () => {

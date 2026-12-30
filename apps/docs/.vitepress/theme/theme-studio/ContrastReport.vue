@@ -33,7 +33,8 @@ defineProps<{
 const emit = defineEmits<{
   /** Point out a problem in the preview. */
   show: [problem: ContrastProblem]
-  goTo: [id: SettingId]
+  /** `mode` is the one with the problem, for a setting with two colors. */
+  goTo: [id: SettingId, mode?: ContrastProblem['mode']]
 }>()
 
 const apca = ref(false)
@@ -125,7 +126,7 @@ function cellOf(pair: MeasuredPair): string {
               variant="outline"
               tone="neutral"
               size="sm"
-              @click="emit('goTo', setting.id)"
+              @click="emit('goTo', setting.id, problem.mode)"
               >Go to {{ setting.label }}</GhostButton
             >
           </div>
@@ -148,9 +149,10 @@ function cellOf(pair: MeasuredPair): string {
             {{ color.label }} was changed
           </h3>
           <p>
-            You chose <code>{{ color.chosen }}</code>, and text on it is hard to
-            read. {{ color.usedOn }} use <code>{{ color.light }}</code> in light
-            mode and <code>{{ color.dark }}</code> in dark mode.
+            You chose <code>{{ color.chosen }}</code>, and white text on it is
+            hard to read. {{ color.usedOn }} use
+            <code>{{ color.light }}</code> in light mode and
+            <code>{{ color.dark }}</code> in dark mode.
           </p>
           <div class="theme-contrast__actions">
             <GhostButton

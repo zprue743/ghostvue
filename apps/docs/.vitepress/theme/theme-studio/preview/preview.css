@@ -22,7 +22,14 @@
   }
 }
 
-/* What the page around the frame points out. */
+/*
+ * What the page around the frame points out. Its card gets the page color, which
+ * outline buttons and charts are checked on, in place of its raised one.
+ */
+html [data-specimen]:is([data-shown-part], :has([data-shown-part])) {
+  background: var(--ghost-surface-bg);
+}
+
 [data-shown-part] {
   outline: 3px dashed var(--ghost-surface-fg);
   outline-offset: 4px;

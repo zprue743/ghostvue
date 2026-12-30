@@ -5,11 +5,17 @@ import { GhostBadge, GhostButton } from '@ghostvue/themes'
 
 import { problemCount } from './use-contrast-report'
 
-/* Opens the contrast report. Its count is of both modes. */
-const props = defineProps<{ count: number }>()
+const props = defineProps<{
+  /** Problems in both modes. `undefined` until a theme has been checked. */
+  count: number | undefined
+}>()
 const open = defineModel<boolean>('open', { required: true })
 
-const label = computed(() => `Contrast, ${problemCount(props.count)}`)
+const label = computed(() =>
+  props.count === undefined
+    ? 'Contrast'
+    : `Contrast, ${problemCount(props.count)}`,
+)
 </script>
 
 <template>
@@ -22,7 +28,7 @@ const label = computed(() => `Contrast, ${problemCount(props.count)}`)
     @click="open = !open"
   >
     Contrast
-    <GhostBadge v-if="count > 0" size="sm" tone="danger" variant="solid">{{
+    <GhostBadge v-if="count" size="sm" tone="danger" variant="solid">{{
       count
     }}</GhostBadge>
   </GhostButton>

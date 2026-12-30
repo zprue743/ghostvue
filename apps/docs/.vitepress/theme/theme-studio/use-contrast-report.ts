@@ -20,7 +20,7 @@ export function useContrastReport({ state, shown }: ThemeStudio) {
         )
       : undefined,
   )
-  const count = computed(() => report.value?.problems.length ?? 0)
+  const count = computed(() => report.value?.problems.length)
 
   /** For a live region. A drag says nothing until its last value has settled. */
   const message = ref('')
@@ -28,11 +28,11 @@ export function useContrastReport({ state, shown }: ThemeStudio) {
   let settling: ReturnType<typeof setTimeout> | undefined
   watch([state, shown], () => {
     clearTimeout(settling)
-    if (!report.value) return
+    if (count.value === undefined) return
     // How the saved work was left is no news.
     said ??= count.value
     settling = setTimeout(() => {
-      if (count.value === said) return
+      if (count.value === undefined || count.value === said) return
       said = count.value
       message.value = `Contrast: ${problemCount(count.value)}.`
     }, SETTLED_MS)

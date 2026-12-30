@@ -28,7 +28,7 @@ export interface ContrastProblem {
   advice: string
   /** The settings that its colors come from. */
   settings: readonly StudioControl[]
-  /** Where the preview has it, in the hardest case. */
+  /** Where the preview has it, in the hardest state. */
   preview: PreviewPart | undefined
 }
 
@@ -118,6 +118,7 @@ function describeProblem(
   failing: readonly MeasuredPair[],
   settings: ThemeSettings,
 ): ContrastProblem {
+  const causes = causesOf(subject, failing, settings)
   return {
     id: `${subject} ${hardest.mode}`,
     title: subjectName(subject),
@@ -130,13 +131,17 @@ function describeProblem(
       ratio,
       apca,
     })),
-    advice: adviceFor(subject, hardest),
-    settings: settingsBehind(subject, failing, settings),
+    advice: adviceFor(subject, hardest, causes),
+    settings: settingsOf(causes),
     preview: previewPart(subject, hardest.part),
   }
 }
 
-function adviceFor(subject: string, { color, background }: MeasuredPair) {
+function adviceFor(
+  subject: string,
+  { color, background }: MeasuredPair,
+  { colors, backgrounds }: Causes,
+): string {
   const lighter = lightness(color) > lightness(background)
   // The label is only light or dark. What a person chooses is the fill.
   if (subject.startsWith('solid.')) {
@@ -144,9 +149,10 @@ function adviceFor(subject: string, { color, background }: MeasuredPair) {
       ? 'The label is light, so a slightly darker color passes.'
       : 'The label is dark, so a slightly lighter color passes.'
   }
-  return lighter
-    ? 'A lighter color or a darker background passes.'
-    : 'A darker color or a lighter background passes.'
+  const [up, down] = lighter ? ['lighter', 'darker'] : ['darker', 'lighter']
+  if (colors.length === 0) return `A ${down} background passes.`
+  if (backgrounds.length === 0) return `A ${up} color passes.`
+  return `A ${up} color or a ${down} background passes.`
 }
 
 /** Only good for telling which of two colors is lighter. */
@@ -241,29 +247,57 @@ const toneSettings: Readonly<Record<string, SettingId>> = {
   info: 'status.info',
 }
 
-/** Exact colors that the person has set come first, and then the seed. */
-function settingsBehind(
+/** The settings whose change makes the difference, by what they color. */
+interface Causes {
+  colors: readonly SettingId[]
+  backgrounds: readonly SettingId[]
+}
+
+function causesOf(
   subject: string,
   failing: readonly MeasuredPair[],
   settings: ThemeSettings,
-): StudioControl[] {
-  const [kind, tone = ''] = subject.split('.')
-  const tokens =
+): Causes {
+  const [kind = '', tone = ''] = subject.split('.')
+  const mode = failing[0]?.mode
+  const isSet = (token: string) => token in (settings.overrides ?? {})
+  const exact = (tokens: readonly string[]) =>
+    [...new Set(tokens)]
+      .filter(isSet)
+      .flatMap((token) => findControl(`overrides.${token}`)?.id ?? [])
+
+  const composed = ['solid', 'soft', 'plain', 'menu'].includes(kind)
+  const behind = composed
+    ? [kind === 'menu' ? 'elevation.3.bg' : 'surface.bg']
+    : failing.map(({ part }) => part)
+  const backgrounds =
     kind === 'solid'
       ? []
-      : kind === 'soft' || kind === 'plain'
-        ? ['surface.bg', 'surface.fg']
-        : kind === 'menu'
-          ? ['elevation.3.bg', 'surface.fg']
-          : [subject, ...failing.map(({ part }) => part)]
-  const exact = tokens.filter((token) => token in (settings.overrides ?? {}))
-  const seed = toneSettings[tone]
-  return [
-    ...new Set([
-      ...exact.map((token) => `overrides.${token}`),
-      ...(seed ? [seed] : []),
-    ]),
-  ].flatMap((id) => findControl(id) ?? [])
+      : exact(
+          // In light mode, raised surfaces have the page color.
+          behind.flatMap((token) =>
+            mode === 'light' && token.startsWith('elevation.') && !isSet(token)
+              ? [token, 'surface.bg']
+              : [token],
+          ),
+        )
+  const colors = composed ? [] : exact([subject])
+
+  // In dark mode the generator takes only the hue of a seed, and chooses how
+  // light the color is. So a seed is no way out where an exact color is.
+  if (mode === 'dark' && colors.length + backgrounds.length > 0) {
+    return { colors, backgrounds }
+  }
+  const seed =
+    toneSettings[tone] ??
+    (colors.length + backgrounds.length === 0 ? 'neutralTint' : undefined)
+  return { colors: seed ? [...colors, seed] : colors, backgrounds }
+}
+
+/** Exact colors that the person has set come first, and then the seed. */
+function settingsOf({ colors, backgrounds }: Causes): StudioControl[] {
+  const ids = [...backgrounds, ...colors]
+  return ids.flatMap((id) => findControl(id) ?? [])
 }
 
 const visualStates: Readonly<Record<string, PreviewPart['state']>> = {

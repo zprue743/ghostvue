@@ -23,12 +23,11 @@ const PATIENCE_MS = 10_000
 
 /**
  * For the app: scrolls to each part it is asked for, marks it and keeps it in
- * its state, until the next one or a press anywhere.
+ * its state, until the next one or until someone uses the app.
  *
- * @param ready - Whether the Components view is the current one.
  * @returns Stops listening.
  */
-export function receivePreviewPart(ready: () => boolean): () => void {
+export function receivePreviewPart(): () => void {
   let marked: HTMLElement | undefined
   let search = 0
 
@@ -40,7 +39,7 @@ export function receivePreviewPart(ready: () => boolean): () => void {
   }
 
   function show(part: PreviewPart, until: number): void {
-    const element = ready() ? findPart(part) : undefined
+    const element = findPart(part)
     if (!element) {
       if (performance.now() < until) {
         search = requestAnimationFrame(() => {
@@ -69,9 +68,11 @@ export function receivePreviewPart(ready: () => boolean): () => void {
 
   window.addEventListener('message', onMessage)
   document.addEventListener('pointerdown', clear)
+  document.addEventListener('keydown', clear)
   return () => {
     window.removeEventListener('message', onMessage)
     document.removeEventListener('pointerdown', clear)
+    document.removeEventListener('keydown', clear)
     clear()
   }
 }

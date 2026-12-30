@@ -19,7 +19,6 @@ import {
   GhostNavigationShellTrigger,
 } from '@ghostvue/themes'
 
-import { receivePreviewPart } from '../preview-part'
 import {
   themePreviewHash,
   themePreviewViews,
@@ -94,17 +93,13 @@ function onHashChange(): void {
   void followAddress()
 }
 
-let stopReceivingParts = (): void => undefined
-
 onMounted(() => {
-  stopReceivingParts = receivePreviewPart(() => current.value === 'components')
   window.addEventListener('hashchange', onHashChange)
   // On the document, for the links in menus and cards that open in `<body>`.
   document.addEventListener('click', stayInApp)
 })
 
 onBeforeUnmount(() => {
-  stopReceivingParts()
   window.removeEventListener('hashchange', onHashChange)
   document.removeEventListener('click', stayInApp)
 })

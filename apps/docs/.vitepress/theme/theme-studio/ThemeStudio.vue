@@ -25,7 +25,6 @@ import type { ContrastProblem } from './contrast-report'
 import ContrastButton from './ContrastButton.vue'
 import ContrastReport from './ContrastReport.vue'
 import { findControl, sectionOf } from './controls'
-import { showPartInPreview } from './preview-part'
 import {
   THEME_PREVIEW_PATH,
   themePreviewHash,
@@ -78,7 +77,7 @@ const contrast = useContrastReport(studio)
 const mode = ref<'light' | 'dark'>('light')
 
 const frame = useTemplateRef<HTMLIFrameElement>('frame')
-const { view, onLoad, show } = usePreviewFrame(frame, () =>
+const { view, onLoad, show, showPart } = usePreviewFrame(frame, () =>
   shown.value
     ? {
         name: shown.value.settings.name,
@@ -157,29 +156,32 @@ const query = ref('')
 const problemIds = computed(() => [
   ...new Set(problems.value.flatMap(({ ids }) => ids)),
 ])
+function modeOfProblem(id: SettingId) {
+  return problems.value.find(({ ids }) => ids.includes(id))?.mode
+}
 /** Problems that no setting can solve have only their text. */
 const otherProblems = computed(() =>
   problems.value.filter(({ ids }) => ids.length === 0),
 )
 
 /** The setting that gets focus when the drawer opens. */
-let target: SettingId | undefined
+let target: { id: SettingId; mode?: 'light' | 'dark' | undefined } | undefined
 
 function firstFocus(): HTMLElement | null {
-  if (!target) return null
-  const mode = problems.value.find(({ ids }) =>
-    ids.some((id) => id === target),
-  )?.mode
-  return settingInput(root.value, target, mode)
+  return target ? settingInput(root.value, target.id, target.mode) : null
 }
 
-async function goToSetting(id: SettingId): Promise<void> {
+/** @param inMode - The color to go to, where a setting has two. */
+async function goToSetting(
+  id: SettingId,
+  inMode?: 'light' | 'dark',
+): Promise<void> {
   const section = sectionOf(id)
   query.value = ''
   if (section && !openSections.value.includes(section)) {
     openSections.value = [...openSections.value, section]
   }
-  target = id
+  target = { id, mode: inMode }
   settingsOpen.value = true
   // The settings appear first, and then the content of the section.
   await nextTick()
@@ -219,10 +221,9 @@ watch([state, problems, shown], async () => {
 })
 
 function showProblem({ mode: shownMode, preview }: ContrastProblem): void {
-  if (!frame.value || !preview) return
+  if (!preview) return
   mode.value = shownMode
-  show('components')
-  showPartInPreview(frame.value, preview)
+  showPart(preview)
 }
 
 async function skipPreview(): Promise<void> {
@@ -342,7 +343,7 @@ useGhostHotkeys([
             variant="outline"
             tone="neutral"
             size="sm"
-            @click="goToSetting(id)"
+            @click="goToSetting(id, modeOfProblem(id))"
             >Fix {{ findControl(id)?.label }}</GhostButton
           >
         </template>

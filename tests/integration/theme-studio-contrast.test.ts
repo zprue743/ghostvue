@@ -110,6 +110,40 @@ describe('The contrast report', () => {
     }
   })
 
+  it('names only settings that solve the problem', () => {
+    const named = (settings: Partial<ThemeSettings>, title: string) => {
+      const { problems } = report({ primary: '#1d4ed8', ...settings })
+      const problem = problems.find(
+        (one) => `${one.title}, ${one.mode}` === title,
+      )
+      return [problem?.advice, problem?.settings.map(({ id }) => id)]
+    }
+    // In dark mode, the generator chooses how light the brand color is.
+    expect(
+      named(
+        { overrides: { 'surface.bg': { light: '#ffffff', dark: '#334155' } } },
+        'Primary soft button and badge, dark',
+      ),
+    ).toEqual(['A darker background passes.', ['overrides.surface.bg']])
+    // Menus have the page color in light mode.
+    expect(
+      named(
+        { overrides: { 'surface.bg': { light: '#b0bccd', dark: '#0f172a' } } },
+        'Danger menu item, light',
+      ),
+    ).toEqual([
+      'A darker color or a lighter background passes.',
+      ['overrides.surface.bg', 'status.danger'],
+    ])
+    expect(named({ neutralTint: '#767676' }, 'Secondary text, light')).toEqual([
+      'A darker color passes.',
+      ['neutralTint'],
+    ])
+    expect(
+      titles(report({ primary: '#1d4ed8', neutralTint: '#6c6c6c' })),
+    ).not.toContain('Secondary text, light')
+  })
+
   it('finds a quiet field edge, also a translucent one', () => {
     const edge = (light: string) =>
       report({
