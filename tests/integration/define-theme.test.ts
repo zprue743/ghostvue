@@ -1,6 +1,7 @@
 /** @vitest-environment node */
 
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -18,7 +19,11 @@ import {
   DefineThemeError,
   FLAGSHIP_THEME_INPUTS,
   sharedSheetHash,
+  type DefineThemeFailure,
   type DefineThemeInput,
+  type ThemeOverrides,
+  type ThemeOverrideToken,
+  type ThemeValueOverrides,
 } from '../../packages/themes/scripts/lib/define-theme.js'
 import {
   chartScaleOrderFailures,
@@ -844,6 +849,831 @@ describe('defineTheme overrides', () => {
   })
 })
 
+const hash = (text: string) =>
+  createHash('sha256').update(text).digest('hex').slice(0, 16)
+
+describe('defineTheme output without the tokens of 0.11.0', () => {
+  // Hashes of what 0.10.0 generated. Update them only for a change that is
+  // meant to reach every theme.
+  it('is byte-identical to 0.10.0', () => {
+    const base = { name: 'acme', primary: '#0f766e' }
+    const inputs: Record<string, DefineThemeInput> = {
+      ...Object.fromEntries(
+        FLAGSHIP_THEME_INPUTS.map((input) => [input.name, input]),
+      ),
+      primary: base,
+      neutralTint: { ...base, neutralTint: 'none' },
+      status: {
+        ...base,
+        status: {
+          success: 150,
+          warning: '#a16207',
+          danger: 12,
+          info: '#5b6b3a',
+        },
+      },
+      roundness: { ...base, roundness: 0.25 },
+      density: { ...base, density: 'spacious' },
+      motionIntensity: { ...base, motionIntensity: 0.5 },
+      elevation: { ...base, elevation: 'dramatic' },
+      gradient: { ...base, gradient: 'aurora' },
+      interactivity: { ...base, interactivity: 'none' },
+      ink: { ...base, ink: 'tinted' },
+      print: { ...base, print: 'light' },
+      chartScaleHue: { ...base, chartScaleHue: 75 },
+      overrides: {
+        ...base,
+        overrides: {
+          'surface.bg': { light: '#f7f1e6', dark: '#17120b' },
+          'border.focus': { light: '#0f7a70', dark: '#e0a84a' },
+        },
+      },
+      fontFamily: { ...base, fontFamily: '"Inter", system-ui, sans-serif' },
+      monoFamily: { ...base, monoFamily: '"JetBrains Mono", monospace' },
+    }
+    const hashes = Object.entries(inputs).map(([label, input]) => {
+      const { css, paletteCss } = defineTheme(input)
+      // The first line of paletteCss is a stamp with the package version.
+      return `${label}: ${hash(css)} ${hash(paletteCss.replace(/^.*\n/, ''))}`
+    })
+    expect(hashes).toEqual([
+      'calm: 6c6ddd0cf7e3d828 ef4b10e1e83cefa1',
+      'vibrant: 76bab88bb021fff9 584edd800dd257fc',
+      'mono: a1ba296441ac6e9c 14f0057a42c27ec4',
+      'primary: af74da778d4de173 f71134ba7b3474c0',
+      'neutralTint: 7eaf2bce86be693c 84b139b2cbc0bb34',
+      'status: d6242c451eb2b4d5 a9de4ebf3c209c1c',
+      'roundness: fde0573606c2d12d b447ce6c78eeb22b',
+      'density: de63cf9fc9f1238e ab784c8b3a2ec493',
+      'motionIntensity: 718b9ade81dc50fd 3e3efb2709ca3b69',
+      'elevation: 21aa2c44cb321e10 2d36e180b30e14b8',
+      'gradient: e1cb964a6d963a7c cc54dd683de4c07e',
+      'interactivity: 4fca6c98b7f86ffa 72bf54f8212c520c',
+      'ink: decdb4b3fe8d101d c0b01f4c8555fd68',
+      'print: 1fd7a88aeef546cf 94908e180cd8087e',
+      'chartScaleHue: 73f917cbaea579fb e426bd43fa07aa25',
+      'overrides: 3ec9e9506c6ea6c8 ec3bf0a71f86fc95',
+      'fontFamily: a240364fb5a82b3b 8a52f401c898b082',
+      'monoFamily: a7f72ef21f1129be 9ca91cc7b2a60768',
+    ])
+  })
+})
+
+/** A valid value at each limit, and values just outside or of a wrong kind. */
+interface ValueCase {
+  low: unknown
+  high: unknown
+  refused: unknown[]
+}
+
+function lengthCase(
+  unit: string,
+  low: number,
+  high: number,
+  step = 0.001,
+): ValueCase {
+  const at = (value: number) => `${String(Number(value.toFixed(4)))}${unit}`
+  return {
+    low: at(low),
+    high: at(high),
+    refused: [
+      at(low - step),
+      at(high + step),
+      high,
+      String(high),
+      `${String(high)}pt`,
+      `${at(low)} ${at(low)}`,
+      [at(low)],
+    ],
+  }
+}
+
+function numberCase(low: number, high: number): ValueCase {
+  return {
+    low,
+    high,
+    refused: [low - 0.001, high + 0.001, String(high), Number.NaN, null],
+  }
+}
+
+const easingCase: ValueCase = {
+  low: [0, -1, 0, -1],
+  high: [1, 2, 1, 2],
+  refused: [
+    [-0.001, 0, 0, 1],
+    [0, 0, 1.001, 1],
+    [0, -1.001, 0, 1],
+    [0, 0, 0, 2.001],
+    [0, 0, 1],
+    [0, 0, 1, 1, 1],
+    ['0', 0, 1, 1],
+    'ease-in',
+  ],
+}
+
+const springCase: ValueCase = {
+  low: { stiffness: 20, damping: 8 },
+  high: { stiffness: 2000, damping: 60, mass: 1 },
+  refused: [
+    { stiffness: 2001, damping: 60 },
+    { stiffness: 0, damping: 10 },
+    // Swings for longer than 2 seconds, and creeps for longer than that.
+    { stiffness: 300, damping: 2 },
+    { stiffness: 100, damping: 1000 },
+    // Passes its rest position at 2 seconds, then swings on.
+    { stiffness: 8, damping: 4.85 },
+    { stiffness: 300, damping: 0 },
+    { stiffness: 300 },
+    { stiffness: '300', damping: 20 },
+    { stiffness: 300, damping: 20, mass: 0 },
+    { stiffness: 300, damping: 20, mass: null },
+    { stiffness: 300, damping: 20, velocity: 1 },
+    [300, 20],
+    'spring',
+  ],
+}
+
+const thumbCase = lengthCase('rem', 0.5, 1.5)
+const thicknessCase = lengthCase('rem', 0.125, 1.5)
+
+// Typed by the public interface, so an entry that only one of the two has fails
+// the type check.
+const valueCases: Record<keyof ThemeValueOverrides, ValueCase> = {
+  'type.size.xs': lengthCase('rem', 0.625, 2),
+  'type.size.sm': lengthCase('rem', 0.625, 2),
+  'type.size.md': lengthCase('rem', 0.625, 2),
+  'type.size.lg': lengthCase('rem', 0.625, 2),
+  'type.size.xl': lengthCase('rem', 0.625, 6),
+  'type.size.2xl': lengthCase('rem', 0.625, 6),
+  'type.size.3xl': lengthCase('rem', 0.625, 6),
+  'type.weight.regular': numberCase(100, 900),
+  'type.weight.medium': numberCase(100, 900),
+  'type.weight.semibold': numberCase(100, 900),
+  'type.weight.bold': numberCase(100, 900),
+  'action.label.weight': numberCase(100, 900),
+  'type.letter.tight': lengthCase('em', -0.1, 0.25),
+  'type.letter.normal': lengthCase('em', -0.1, 0.25),
+  'type.letter.wide': lengthCase('em', -0.1, 0.25),
+  'action.label.letter': lengthCase('em', -0.1, 0.25),
+  'type.line.tight': numberCase(1, 2),
+  'type.line.snug': numberCase(1, 2),
+  'type.line.normal': numberCase(1, 2),
+  'action.label.line': numberCase(1, 2),
+  'type.feature.default': {
+    low: { kern: 0 },
+    high: { kern: 1, ss01: 99 },
+    refused: [
+      { kern: -1 },
+      { kern: 100 },
+      { kern: 0.5 },
+      { kern: true },
+      { kerning: 1 },
+      { 'k"rn': 1 },
+      ['kern'],
+      new Map([['kern', 1]]),
+      'normal',
+    ],
+  },
+  'motion.easing.standard': easingCase,
+  'motion.easing.decelerate': easingCase,
+  'motion.easing.accelerate': easingCase,
+  'motion.enter.easing': easingCase,
+  'motion.exit.easing': easingCase,
+  'motion.spring.gentle': springCase,
+  'motion.spring.snappy': springCase,
+  'motion.spring.bouncy': springCase,
+  'interactive.leave.spring': springCase,
+  'motion.translate': lengthCase('rem', 0, 2),
+  'motion.scale': numberCase(0.9, 1),
+  'motion.press.scale': numberCase(0.9, 1),
+  'state.layer.hover': numberCase(0, 0.16),
+  'state.layer.press': numberCase(0, 0.16),
+  'state.layer.selected': numberCase(0, 0.16),
+  'state.layer.dragged': numberCase(0, 0.16),
+  'state.mix.soft': numberCase(0, 0.12),
+  'state.mix.border': numberCase(0, 1),
+  'track.thickness.sm': thicknessCase,
+  'track.thickness.md': thicknessCase,
+  'track.thickness.lg': thicknessCase,
+  'track.thumb.sm': thumbCase,
+  'track.thumb.md': thumbCase,
+  'track.thumb.lg': thumbCase,
+  'material.glass.blur': lengthCase('rem', 0, 4),
+  'material.glass.saturate': numberCase(0, 3),
+  'material.glass.noise.opacity': numberCase(0, 0.2),
+  'material.grain.noise.opacity': numberCase(0, 0.2),
+  'action.disabled.opacity': numberCase(0.3, 1),
+  'action.spinner.opacity': numberCase(0, 1),
+  'action.icon.size': lengthCase('em', 0.75, 2),
+  'action.spinner.size': lengthCase('em', 0.75, 2),
+  'action.spinner.width': lengthCase('px', 1, 4),
+  'border.hairline.width': lengthCase('px', 0.5, 4),
+  'focus.ring.width': lengthCase('px', 2, 6),
+  'focus.ring.offset': lengthCase('px', 0, 6),
+  'interactive.tilt.max': numberCase(0, 15),
+  'interactive.magnetic.distance': lengthCase('px', 0, 16),
+  'interactive.lens.size': lengthCase('rem', 1, 20),
+  'space.inset.2xs': lengthCase('rem', 0, 1),
+}
+const valueTokens = Object.keys(valueCases)
+
+const colorTokens = [
+  'surface.bg',
+  'surface.fg',
+  'surface.subtle.bg',
+  'surface.muted.bg',
+  'surface.inverse.bg',
+  'surface.inverse.fg',
+  'elevation.1.bg',
+  'elevation.2.bg',
+  'elevation.3.bg',
+  'elevation.4.bg',
+  'elevation.5.bg',
+  'text.default',
+  'text.muted',
+  'text.subtle',
+  'text.inverse',
+  'text.primary',
+  'border.default',
+  'border.muted',
+  'border.strong',
+  'border.hairline',
+  'border.primary',
+  'border.focus',
+  'control.border',
+] satisfies ThemeOverrideToken[]
+const newColorTokens = [
+  'chart.series.0',
+  'chart.series.1',
+  'chart.series.2',
+  'chart.series.3',
+  'material.glass.bg',
+] satisfies ThemeOverrideToken[]
+
+describe('defineTheme overrides for every variable', () => {
+  const base = { name: 'acme', primary: '#0f766e' }
+  const themeWith = (overrides: unknown) =>
+    defineTheme({ ...base, overrides } as DefineThemeInput)
+  const failuresOf = (input: unknown): readonly DefineThemeFailure[] => {
+    try {
+      defineTheme(input as DefineThemeInput)
+    } catch (error) {
+      if (error instanceof DefineThemeError) return error.failures
+      throw error
+    }
+    throw new Error('defineTheme accepted the input')
+  }
+  const overrideFailures = (overrides: unknown) =>
+    failuresOf({ ...base, overrides })
+  const both = (color: string) => ({ light: color, dark: color })
+  /** A track and its thumb limit each other, so a limit of one needs the other. */
+  const partner = (token: string, value: unknown) => {
+    const other = token.startsWith('track.thumb.')
+      ? token.replace('thumb', 'thickness')
+      : token.startsWith('track.thickness.')
+        ? token.replace('thickness', 'thumb')
+        : null
+    if (!other) return {}
+    return { [other]: value === '0.5rem' ? '0.125rem' : '1.5rem' }
+  }
+
+  it('places every public variable in one row of the list in ADR 0008', () => {
+    // A new token fails here until the ADR and this list say how it is set.
+    const rows: Record<string, (string | RegExp)[]> = {
+      today: [
+        ...colorTokens,
+        'focus.ring.color',
+        'type.family.sans',
+        'type.family.mono',
+        'action.label.family',
+        'roundness.amount',
+        'motion.intensity',
+      ],
+      exact: [
+        ...valueTokens,
+        ...newColorTokens,
+        /^action\.(primary|neutral|danger)\.(bg|fg)$/,
+      ],
+      together: [
+        // Seeds.
+        /^action\.(primary|neutral|danger)\.(bg\.(hover|active)|border|gradient\.(from|to))$/,
+        /^action\.(success|warning|info)\./,
+        /^action\.disabled\.(bg|fg|border)$/,
+        /^status\./,
+        /^(text|border)\.(success|warning|danger|info)$/,
+        /^elevation\.[1-5]\.border$/,
+        /^material\.(solid\.bg|grain\.bg|glass\.border|glass\.fallback\.bg)$/,
+        'elevation.0.bg',
+        'focus.ring.contrast',
+        'scrim',
+        // Density.
+        /^control\.size\./,
+        /^space\.(gap|stack)\./,
+        /^space\.inset\.(xs|sm|md|lg)$/,
+        'action.gap',
+        // Roundness and motionIntensity.
+        /^radius\.(?!none$)/,
+        'action.radius',
+        /^motion\.duration\./,
+        /\.duration$/,
+        'motion.stagger',
+        // Elevation, gradient, interactivity and chartScaleHue.
+        /^elevation\.[1-5]\.(shadow|highlight)$/,
+        'action.shadow',
+        'action.highlight',
+        /^gradient\./,
+        /^interactive\.spotlight\./,
+        /^action\.(primary|neutral|danger)\.spotlight$/,
+        /^chart\.scale\.\d$/,
+      ],
+      protected: [
+        'control.touch.min',
+        'track.target',
+        /^chart\.scale\.\d\.text$/,
+        'action.label.size',
+        'material.glass.noise',
+        'material.grain.noise',
+        'type.numeric.tabular',
+        'type.numeric.proportional',
+        'type.feature.tabular',
+        'space.inset.scrollbar',
+        'radius.none',
+        'elevation.0.shadow',
+        'elevation.0.border',
+        'elevation.0.highlight',
+        'action.shadow.press',
+      ],
+    }
+    const names = defineTheme(base)
+      .tokens.filter(
+        (token) => token.tier === 'semantic' && token.cssDeclared !== false,
+      )
+      .map(({ name }) => name)
+    const counts: Record<string, number> = {}
+    const refused = both('#ffffff')
+    for (const name of names) {
+      const matches = Object.keys(rows).filter((row) =>
+        rows[row]?.some((entry) =>
+          typeof entry === 'string' ? entry === name : entry.test(name),
+        ),
+      )
+      expect(matches, name).toHaveLength(1)
+      const [row = ''] = matches
+      counts[row] = (counts[row] ?? 0) + 1
+      if (row === 'together' || row === 'protected') {
+        expect(() => themeWith({ [name]: refused }), name).toThrow(
+          `overrides cannot set "${name}"`,
+        )
+      }
+    }
+    expect(counts).toEqual({
+      today: 29,
+      exact: 72,
+      together: 139,
+      protected: 19,
+    })
+  })
+
+  /** Tokens that move with another one. */
+  const followers: Record<string, string[]> = {
+    'motion.easing.decelerate': ['motion.enter.easing'],
+    'motion.easing.accelerate': ['motion.exit.easing'],
+    'motion.spring.gentle': ['motion.spring.gentle.duration'],
+    'motion.spring.snappy': ['motion.spring.snappy.duration'],
+    'motion.spring.bouncy': ['motion.spring.bouncy.duration'],
+    'interactive.leave.spring': ['interactive.leave.spring.duration'],
+  }
+
+  it.each(valueTokens)(
+    'takes %s at both limits, changing nothing else',
+    (token) => {
+      const plain = defineTheme(base)
+      const { low, high } = valueCases[token as keyof ThemeValueOverrides]
+      const changed = new Set<string>()
+      for (const value of [low, high]) {
+        const { tokens } = themeWith({
+          [token]: value,
+          ...partner(token, value),
+        })
+        tokens.forEach(({ name, value: { light, dark } }, index) => {
+          const before = plain.tokens[index]?.value
+          if (light !== before?.light || dark !== before.dark) changed.add(name)
+        })
+      }
+      expect([...changed].sort()).toEqual(
+        [
+          token,
+          ...Object.keys(partner(token, low)),
+          ...(followers[token] ?? []),
+        ].sort(),
+      )
+    },
+  )
+
+  it.each(valueTokens)('refuses %s outside its limits', (token) => {
+    for (const value of valueCases[token as keyof ThemeValueOverrides]
+      .refused) {
+      expect(
+        overrideFailures({ [token]: value }),
+        JSON.stringify(value),
+      ).toEqual([
+        {
+          kind: 'value',
+          input: 'overrides',
+          key: token,
+          message: expect.stringMatching(
+            /^overrides\[".*"\] must be /,
+          ) as string,
+        },
+      ])
+    }
+  })
+
+  it.each(valueTokens)('refuses CSS text in %s', (token) => {
+    for (const text of [
+      'url(https://example.com/a.png)',
+      'var(--brand)',
+      'calc(1rem + 1px)',
+      '1rem;',
+      '1rem; } body { color: red',
+      '1rem */ body {}',
+      '</style><script>',
+      '"kern" 1',
+      "'",
+      '1rem\n',
+      '1em\n',
+      '1px\n',
+      '',
+    ]) {
+      expect(
+        overrideFailures({ [token]: text }).map((failure) =>
+          failure.kind === 'value' ? failure.key : failure.token,
+        ),
+        JSON.stringify(text),
+      ).toEqual([token])
+    }
+  })
+
+  it('names the range that would pass', () => {
+    expect(overrideFailures({ 'type.size.xl': '7rem' })[0]?.message).toBe(
+      'overrides["type.size.xl"] must be a length from 0.625rem to 6rem',
+    )
+  })
+
+  it('writes the parsed value into both sheets, for both modes', () => {
+    const theme = themeWith({
+      'type.size.xl': '01.50rem',
+      'type.letter.tight': '-0em',
+      'type.weight.bold': 650,
+      'type.feature.default': { kern: 1, ss01: 2 },
+      'motion.easing.decelerate': [0.1, 0, 0.2, 1.5],
+      'motion.scale': 0.97,
+      'state.layer.hover': 0.065,
+      'border.hairline.width': '1.5px',
+    })
+    const expected: Record<string, string[]> = {
+      '--ghost-type-size-xl': ['1.5rem'],
+      '--ghost-type-letter-tight': ['0em'],
+      '--ghost-type-weight-bold': ['650'],
+      '--ghost-type-feature-default': ['"kern" 1, "ss01" 2'],
+      '--ghost-motion-easing-decelerate': ['cubic-bezier(0.1, 0, 0.2, 1.5)'],
+      // Entrances follow the easing they alias.
+      '--ghost-motion-enter-easing': ['cubic-bezier(0.1, 0, 0.2, 1.5)'],
+      '--ghost-motion-exit-easing': ['cubic-bezier(0.3, 0, 1, 1)'],
+      // Reduced motion still wins, on the host and on nested modes.
+      '--ghost-motion-scale': ['0.97', '1', '1'],
+      '--ghost-state-layer-hover': ['0.065'],
+      // At the default pixel density and at a high one.
+      '--ghost-border-hairline-width': ['1.5px', '1.5px'],
+    }
+    for (const [cssVar, values] of Object.entries(expected)) {
+      expect(declarations(theme.css, cssVar), cssVar).toEqual(values)
+      if (cssVar === '--ghost-motion-exit-easing') continue
+      expect(declarations(theme.paletteCss, cssVar), cssVar).toEqual(values)
+    }
+    expect(() => {
+      checkPaletteSheet(theme.paletteCss)
+    }).not.toThrow()
+  })
+
+  it('writes no features as normal', () => {
+    const { css } = themeWith({ 'type.feature.default': {} })
+    expect(declarations(css, '--ghost-type-feature-default')).toEqual([
+      'normal',
+    ])
+  })
+
+  it('gives a spring its own duration', () => {
+    const theme = themeWith({
+      'motion.spring.snappy': { stiffness: 420, damping: 30 },
+    })
+    const value = (name: string) =>
+      theme.tokens.find((token) => token.name === name)?.value.light
+    expect(value('motion.spring.snappy')).toMatch(/^linear\(0, .*, 1\)$/)
+    expect(value('motion.spring.snappy.duration')).toMatch(/^\d+ms$/)
+    expect(value('motion.spring.snappy.duration')).not.toBe(
+      value('interactive.leave.spring.duration'),
+    )
+    // `mass` is 1 unless set.
+    expect(
+      themeWith({
+        'motion.spring.snappy': { stiffness: 420, damping: 30, mass: 1 },
+      }).css,
+    ).toBe(theme.css)
+  })
+
+  it('keeps each thumb at least as large as its track', () => {
+    expect(() =>
+      themeWith({ 'track.thumb.md': '1.5rem', 'track.thickness.md': '1.5rem' }),
+    ).not.toThrow()
+    const keys = (overrides: unknown) =>
+      overrideFailures(overrides).map((failure) =>
+        failure.kind === 'value' ? [failure.key, failure.message] : [],
+      )
+    // Against the default size of the other one.
+    expect(keys({ 'track.thickness.md': '1.25rem' })).toEqual([
+      [
+        'track.thickness.md',
+        'overrides["track.thickness.md"] must be at most track.thumb.md, which is 1rem',
+      ],
+    ])
+    expect(
+      keys({ 'track.thumb.lg': '0.5rem', 'track.thickness.lg': '1rem' }),
+    ).toEqual([
+      [
+        'track.thumb.lg',
+        'overrides["track.thumb.lg"] must be at least track.thickness.lg, which is 1rem',
+      ],
+      [
+        'track.thickness.lg',
+        'overrides["track.thickness.lg"] must be at most track.thumb.lg, which is 0.5rem',
+      ],
+    ])
+    // A refused size is reported once, not compared as well.
+    expect(
+      keys({ 'track.thumb.lg': '9rem', 'track.thickness.lg': '1.5rem' }),
+    ).toHaveLength(1)
+    expect(keys({ 'track.thickness.sm': '1.5rem' })).toHaveLength(1)
+  })
+
+  it('uses exact chart series colors that reach 3:1 on the page', () => {
+    // 3.59:1 on white, and close to the built-in color of the next series.
+    const orange = { light: '#e4572e', dark: '#c96f00' }
+    const theme = themeWith({ 'chart.series.0': orange })
+    expect(
+      theme.tokens.find(({ name }) => name === 'chart.series.0')?.value,
+    ).toEqual(orange)
+    for (const css of [theme.css, theme.paletteCss]) {
+      expect(declarations(css, '--ghost-chart-series-0')).toEqual(
+        expect.arrayContaining(['#e4572e', '#c96f00']),
+      )
+    }
+    expect(
+      overrideFailures({
+        'chart.series.1': { light: '#ffd166', dark: '#ffd166' },
+      }),
+    ).toMatchObject([
+      { token: 'chart.series.1', against: 'surface.bg', needed: 3 },
+      { token: 'chart.series.1', against: 'surface.muted.bg', needed: 3 },
+    ])
+    // Also on a page color that the theme sets.
+    expect(
+      overrideFailures({
+        'surface.bg': { light: '#e8d9c0', dark: '#17120b' },
+        'chart.series.0': orange,
+      }),
+    ).toMatchObject([{ token: 'chart.series.0', against: 'surface.bg' }])
+  })
+
+  it('checks body text on glass over the page', () => {
+    const clear = { light: '#ffffff66', dark: 'rgb(0 0 0 / 0.4)' }
+    const theme = themeWith({ 'material.glass.bg': clear })
+    expect(
+      theme.tokens.find(({ name }) => name === 'material.glass.bg')?.value,
+    ).toEqual({ light: '#ffffff66', dark: '#00000066' })
+    expect(
+      overrideFailures({
+        'material.glass.bg': { light: 'rgb(0 0 0 / 0.8)', dark: '#000000' },
+      }),
+    ).toEqual([
+      {
+        kind: 'contrast',
+        token: 'surface.fg',
+        against: 'material.glass.bg',
+        mode: 'light',
+        color: '#0f172a',
+        // Black at 80% over a white page.
+        background: '#333333',
+        measured: expect.closeTo(1.41, 1) as number,
+        needed: 4.5,
+        message: expect.stringContaining('material.glass.bg #333333') as string,
+      },
+    ])
+  })
+
+  it('checks each text color on glass, in both modes', () => {
+    const pairs = (overrides: unknown) =>
+      overrideFailures(overrides).map((failure) =>
+        failure.kind === 'contrast'
+          ? [failure.token, failure.against, failure.mode]
+          : failure.message,
+      )
+    expect(
+      pairs({ 'material.glass.bg': { light: '#ffffff', dark: '#e8e8e8' } }),
+    ).toEqual([['surface.fg', 'material.glass.bg', 'dark']])
+    // `text.default` reads on the page, and only `surface.fg` reads on the glass.
+    expect(
+      pairs({
+        'text.default': { light: '#666666', dark: '#eeeeee' },
+        'material.glass.bg': { light: '#c0c0c0', dark: '#101010' },
+      }),
+    ).toEqual([['text.default', 'material.glass.bg', 'light']])
+  })
+
+  it('reads an alpha of none as transparent', () => {
+    const none = both('rgb(255 255 255 / none)')
+    expect(
+      themeWith({ 'material.glass.bg': none }).tokens.find(
+        ({ name }) => name === 'material.glass.bg',
+      )?.value,
+    ).toEqual(both('#ffffff00'))
+    expect(overrideFailures({ 'surface.bg': none })).toHaveLength(2)
+  })
+
+  it('leaves text alone when only a series or the glass is set', () => {
+    const input: DefineThemeInput = {
+      name: 'acme',
+      primary: 102,
+      neutralTint: '#2f850d',
+      ink: 'tinted',
+    }
+    const plain = defineTheme(input).tokens
+    for (const overrides of [
+      { 'chart.series.0': { light: '#8a5a00', dark: '#e0a84a' } },
+      { 'material.glass.bg': { light: '#ffffffcc', dark: '#000000cc' } },
+    ]) {
+      const changed = defineTheme({ ...input, overrides })
+        .tokens.filter(
+          ({ value }, index) =>
+            JSON.stringify(value) !== JSON.stringify(plain[index]?.value),
+        )
+        .map(({ name }) => name)
+      expect(changed).toEqual(Object.keys(overrides))
+    }
+  })
+
+  it('blames only pairs with a color that the theme sets', () => {
+    // No text color reads on both this green and the generated white surfaces.
+    const failures = failuresOf({
+      name: 'acme',
+      primary: '#a70b1d',
+      neutralTint: '#61b171',
+      overrides: { 'elevation.1.bg': { light: '#0b6c1b', dark: '#101010' } },
+    })
+    expect(
+      failures.map((failure) =>
+        failure.kind === 'contrast'
+          ? [failure.token, failure.color, failure.against]
+          : failure.message,
+      ),
+    ).toEqual([
+      ['surface.fg', '#0f172a', 'elevation.1.bg'],
+      // The color that the theme has without the override.
+      ['text.muted', '#001003', 'elevation.1.bg'],
+    ])
+  })
+
+  it('reports every wrong part of one color entry', () => {
+    expect(
+      overrideFailures({
+        'text.muted': { light: 'nope', dark: '#fffg', print: 'x', foo: 1 },
+      }),
+    ).toMatchObject([
+      {
+        key: 'text.muted',
+        message: expect.stringContaining('"print"') as string,
+      },
+      {
+        key: 'text.muted',
+        message: expect.stringContaining('"foo"') as string,
+      },
+      { key: 'text.muted', mode: 'light' },
+      { key: 'text.muted', mode: 'dark' },
+    ])
+  })
+
+  it('reports every wrong value at once', () => {
+    expect(
+      failuresOf({
+        name: 'Not Kebab',
+        primary: 400,
+        neutralTint: 'nope',
+        status: { info: 'nope', danger: 900, success: 150 },
+        density: 'cozy',
+        roundness: 2,
+        monoFamily: 'a; b',
+        overrides: {
+          'surface.bg': { light: 'nope' },
+          'text.muted': { light: '#333333', dark: '#cccccc', print: '#000000' },
+          'color.ink': both('#000000'),
+          'type.size.md': '1px',
+          'type.size.lg': '1rem',
+        },
+      }).map((failure) =>
+        failure.kind === 'value'
+          ? [failure.input, failure.key, failure.mode]
+          : failure,
+      ),
+    ).toEqual([
+      ['name', undefined, undefined],
+      ['primary', undefined, undefined],
+      ['neutralTint', undefined, undefined],
+      ['status', 'danger', undefined],
+      ['status', 'info', undefined],
+      ['roundness', undefined, undefined],
+      ['density', undefined, undefined],
+      ['overrides', 'surface.bg', 'light'],
+      ['overrides', 'surface.bg', 'dark'],
+      ['overrides', 'text.muted', undefined],
+      ['overrides', 'color.ink', undefined],
+      ['overrides', 'type.size.md', undefined],
+      ['monoFamily', undefined, undefined],
+    ])
+    expect(failuresOf(null)).toMatchObject([{ kind: 'value', input: '' }])
+  })
+
+  it('joins the messages of the failures', () => {
+    const input = { ...base, primary: 400, roundness: 2 } as DefineThemeInput
+    expect(() => defineTheme(input)).toThrow(
+      failuresOf(input)
+        .map(({ message }) => message)
+        .join('; '),
+    )
+  })
+
+  it('reports unreadable colors with both colors and ratios', () => {
+    expect(
+      overrideFailures({
+        'text.muted': { light: '#b0a89a', dark: '#bfae92' },
+      })[0],
+    ).toEqual({
+      kind: 'contrast',
+      token: 'text.muted',
+      against: 'surface.bg',
+      mode: 'light',
+      color: '#b0a89a',
+      background: '#ffffff',
+      measured: expect.closeTo(2.3559, 3) as number,
+      needed: 4.5,
+      message:
+        'text.muted #b0a89a on surface.bg #ffffff (light) is 2.36:1, needs 4.5:1',
+    })
+  })
+
+  it('names the token that the theme sets when several share a color', () => {
+    const names = (overrides: unknown) =>
+      overrideFailures(overrides).map((failure) =>
+        failure.kind === 'contrast'
+          ? `${failure.token} on ${failure.against} (${failure.mode})`
+          : failure.message,
+      )
+    // Light raised surfaces share the white of the page, which is unset here.
+    expect(
+      names({ 'text.subtle': { light: '#999999', dark: '#cccccc' } }),
+    ).toEqual(['text.subtle on surface.bg (light)'])
+    // Here the menu has the color of the page, and only the menu is set.
+    expect(
+      names({
+        'text.subtle': { light: '#999999', dark: '#cccccc' },
+        'elevation.3.bg': { light: '#ffffff', dark: '#222222' },
+      }),
+    ).toEqual(['text.subtle on elevation.3.bg (light)'])
+    // Two colors that are set are both reported, also when they are equal.
+    expect(
+      names({
+        'text.muted': { light: '#999999', dark: '#cccccc' },
+        'text.subtle': { light: '#999999', dark: '#cccccc' },
+      }).filter((name) => name.includes('on surface.bg')),
+    ).toEqual([
+      'text.muted on surface.bg (light)',
+      'text.subtle on surface.bg (light)',
+    ])
+    // The cause can be the surface. The colors on it are not set.
+    expect(names({ 'surface.bg': both('#17120b') })).toContain(
+      'border.focus on surface.bg (light)',
+    )
+  })
+
+  it('has no failures for a sheet that fails checkPaletteSheet', () => {
+    expect.assertions(1)
+    try {
+      checkPaletteSheet('/* no stamp */')
+    } catch (error) {
+      expect(error instanceof DefineThemeError && error.failures).toEqual([])
+    }
+  })
+})
+
 describe('defineTheme paletteCss', () => {
   const generated = resolve(process.cwd(), 'packages/themes/src/generated')
 
@@ -1052,8 +1882,12 @@ describe('define-theme CLI', () => {
   it('passes --ink and an --overrides file through', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'ghost-define-overrides-'))
     try {
-      const overrides = {
+      const overrides: ThemeOverrides = {
         'surface.bg': { light: '#f7f1e6', dark: '#17120b' },
+        'chart.series.0': { light: '#8a5a00', dark: '#e0a84a' },
+        'type.size.md': '1rem',
+        'motion.easing.standard': [0.3, 0, 0.1, 1],
+        'motion.spring.snappy': { stiffness: 420, damping: 30 },
       }
       const file = join(dir, 'colors.json')
       await writeFile(file, JSON.stringify(overrides))

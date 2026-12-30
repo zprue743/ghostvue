@@ -39,6 +39,17 @@ export const defineThemeInputs: DefineThemeInput[] = [
         light: 'rgb(43 32 19 / 0.16)',
         dark: 'rgb(243 233 216 / 0.16)',
       },
+      'chart.series.0': { light: '#8a5a00', dark: '#e0a84a' },
+      'material.glass.bg': {
+        light: 'rgb(247 241 230 / 0.7)',
+        dark: 'rgb(23 18 11 / 0.6)',
+      },
+      'type.size.md': '1rem',
+      'type.feature.default': { kern: 1, ss01: 1 },
+      'motion.easing.standard': [0.3, 0, 0.1, 1.2],
+      'motion.spring.snappy': { stiffness: 420, damping: 30 },
+      'border.hairline.width': '1.5px',
+      'state.layer.hover': 0.06,
     },
   },
   ...[
@@ -75,12 +86,26 @@ export const defineThemeInputs: DefineThemeInput[] = [
     primary: 200,
     overrides: { 'text.default': { light: '#eeeeee', dark: '#ffffff' } },
   },
+  {
+    name: 'acme',
+    primary: 400,
+    status: { info: 'not-a-color' },
+    overrides: {
+      'type.size.md': '9rem',
+      'motion.spring.gentle': { stiffness: 1, damping: 0 },
+      'track.thumb.md': '0.5rem',
+      'track.thickness.md': '1rem',
+    },
+  },
 ]
 
 /** How many of `defineThemeInputs` must throw. */
-export const rejectedInputCount = 10
+export const rejectedInputCount = 11
 
-/** The sheets and catalogs `defineTheme` returned, or the error it threw. */
+/**
+ * The sheets and catalogs `defineTheme` returned, or the error it threw with its
+ * failures. Engines may differ in the last digits of a measured ratio.
+ */
 export function defineThemeOutcome<Input>(
   defineTheme: (input: Input) => object,
   input: Input,
@@ -88,8 +113,13 @@ export function defineThemeOutcome<Input>(
   try {
     return JSON.stringify(defineTheme(input))
   } catch (error) {
-    return error instanceof Error
-      ? `${error.name}: ${error.message}`
-      : `threw ${String(error)}`
+    if (!(error instanceof Error) || !('failures' in error)) {
+      return `threw ${String(error)}`
+    }
+    return `${error.name}: ${error.message} ${JSON.stringify(
+      error.failures,
+      (_key, value: unknown) =>
+        typeof value === 'number' ? Number(value.toFixed(6)) : value,
+    )}`
   }
 }

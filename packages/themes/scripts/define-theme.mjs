@@ -8,8 +8,9 @@
  *   [--print light]    print the light palette whatever mode is set
  *   [--chart-scale-hue 75]
  *                      hue of the heatmap shades, as a number or a color
- *   [--overrides colors.json]
- *                      exact colors: { "surface.bg": { "light": …, "dark": … } }
+ *   [--overrides values.json]
+ *                      exact values: { "surface.bg": { "light": …, "dark": … },
+ *                      "type.size.md": "1rem" }
  *   [--palette-only]   write paletteCss (a difference sheet for
  *                      @ghostvue/themes/palettes/shared.css) instead of css
  *

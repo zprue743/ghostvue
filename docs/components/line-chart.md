@@ -807,7 +807,7 @@ the redundant cue:
 ```
 
 The themes define four series colors, `chart.series.0` to `chart.series.3`.
-They are the same in every palette and change only with the color mode. Each
+They are the same in every built-in palette and change only with the color mode. Each
 has at least 4.5:1 contrast against `surface.bg`, so a label colored like its
 line stays readable, and at least 3:1 against the next series, counting from
 the fourth back to the first. A fifth series reuses the first color. Its
@@ -815,7 +815,8 @@ marker differs, so keep the marker shape and dash pattern.
 
 To use your app's own colors, set `--ghost-chart-series-0` to
 `--ghost-chart-series-3` on the chart or any element around it, and keep the
-same minimums. See [chart colors](../architecture/tokens.md#chart-colors) for
+same minimums. A theme made with `defineTheme` can
+[set them for every chart](../themes/define-theme.md#override-tokens). See [chart colors](../architecture/tokens.md#chart-colors) for
 the tokens to use for grid lines, labels and status.
 
 In forced colors (such as a Windows contrast theme), the browser does not
