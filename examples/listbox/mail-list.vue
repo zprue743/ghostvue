@@ -89,7 +89,6 @@ function removeMessage(id: string | undefined, verb: string): void {
         size="sm"
         variant="outline"
         :aria-disabled="current ? undefined : 'true'"
-        :data-state="current ? undefined : 'disabled'"
         @click="removeMessage(selected, 'Archived')"
       >
         Archive
@@ -98,7 +97,6 @@ function removeMessage(id: string | undefined, verb: string): void {
         size="sm"
         variant="outline"
         :aria-disabled="current ? undefined : 'true'"
-        :data-state="current ? undefined : 'disabled'"
         @click="removeMessage(selected, 'Deleted')"
       >
         Delete

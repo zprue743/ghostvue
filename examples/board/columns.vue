@@ -174,11 +174,6 @@ function requestMove(request: BoardMoveRequest): BoardMoveOutcome {
   justify-content: space-between;
 }
 
-.columns__order [aria-disabled='true'] {
-  cursor: default;
-  opacity: 0.45;
-}
-
 [dir='rtl'] .columns__arrow {
   display: inline-block;
   scale: -1 1;

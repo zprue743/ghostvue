@@ -326,21 +326,9 @@ function removeFirstShown(): void {
   gap: var(--ghost-space-gap-sm);
 }
 
-.chart-zoom__buttons [aria-disabled='true'] {
-  background-color: var(--ghost-action-disabled-bg);
-  border-color: var(--ghost-action-disabled-border);
-  color: var(--ghost-action-disabled-fg);
-  cursor: not-allowed;
-}
-
 @media (forced-colors: active) {
   .chart-zoom__frame {
     border-color: Highlight;
-  }
-
-  .chart-zoom__buttons [aria-disabled='true'] {
-    border-color: GrayText;
-    color: GrayText;
   }
 }
 </style>

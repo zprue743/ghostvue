@@ -311,9 +311,4 @@ onBeforeUnmount(() => {
   display: flex;
   gap: var(--ghost-space-gap-sm);
 }
-
-.chat-markdown__actions [aria-disabled='true'] {
-  cursor: default;
-  opacity: 0.45;
-}
 </style>

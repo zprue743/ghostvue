@@ -281,11 +281,6 @@ const hasFilters = computed(() =>
   justify-self: start;
 }
 
-/* Only the text, so that the focus ring stays clear. */
-.choices__clear[aria-disabled='true'] span {
-  opacity: var(--ghost-action-disabled-opacity);
-}
-
 .choice {
   align-items: center;
   color: var(--ghost-text-default);
