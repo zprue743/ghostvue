@@ -5,6 +5,7 @@ import type { GhostFieldControlSlotProps } from '@ghostvue/themes'
 
 import type { SeedControl } from '../controls'
 import type { ThemeColors } from '../generate-theme'
+import { movedColor } from '../moved-color'
 import type { SettingValue } from '../settings'
 import ChoiceField from './ChoiceField.vue'
 import ColorField from './ColorField.vue'
@@ -56,17 +57,12 @@ function choose(next: string): void {
   if (picked) emit('change', picked.seed)
 }
 
-/** What the theme uses where the chosen color would be hard to read. */
-const moved = computed(() => {
-  const used = props.colors[props.control.token]
-  return props.control.exactOn &&
-    chosen.value &&
-    chosen.value === props.shownValue &&
-    used &&
-    used.light !== chosen.value.toLowerCase()
-    ? used
-    : undefined
-})
+/** Known only while the theme in the preview is made from the chosen color. */
+const moved = computed(() =>
+  props.value === props.shownValue
+    ? movedColor(props.control, props.value, props.colors)
+    : undefined,
+)
 </script>
 
 <template>

@@ -1,6 +1,8 @@
 import type { SchedulerInterval } from '@ghostvue/core/scheduler'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createSSRApp, defineComponent, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 
 import {
   at,
@@ -19,6 +21,7 @@ import {
   later,
   mountColumns,
   mountLaidOut as mountPointer,
+  move,
   part,
   parts,
   place,
@@ -313,6 +316,196 @@ describe('GhostScheduler day columns', () => {
     })
   })
 
+  describe('times under a heading', () => {
+    /* What the Time cell shows, and the time in the name of its row. */
+    const texts = (id: string) => {
+      const target = row(id)
+      const box = target.querySelector('[data-part="time"] > span')
+      const [, timeId = ''] = (
+        target.getAttribute('aria-labelledby') ?? ''
+      ).split(' ')
+      const read = document.getElementById(timeId)
+      const seen = box?.querySelector('[aria-hidden="true"]')
+      return {
+        seen: (seen ?? box)?.textContent.trim(),
+        read: read?.textContent.trim(),
+        // Two texts: one of them is for the eye, the other one is not seen.
+        both: Boolean(seen),
+        hidden: read?.style.position === 'absolute',
+      }
+    }
+    const two = (seen: string, read: string) => ({
+      seen,
+      read,
+      both: true,
+      hidden: true,
+    })
+    const one = (text: string) => ({
+      seen: text,
+      read: text,
+      both: false,
+      hidden: false,
+    })
+
+    const FEBRUARY = {
+      locale: 'en-GB',
+      range: range('2027-02-08', '2027-02-13'),
+      events: [
+        event('day', '2027-02-08T08:00', '2027-02-08T17:00'),
+        event('night', '2027-02-08T22:00', '2027-02-09T06:00'),
+        event('evening', '2027-02-08T22:00', '2027-02-09T00:00'),
+        event('before', '2027-02-07T22:00', '2027-02-08T06:00'),
+      ],
+    }
+    const DAY =
+      'Monday 8 February at 08:00 to Monday 8 February at 17:00, 9 hours'
+    const NIGHT =
+      'Monday 8 February at 22:00 to Tuesday 9 February at 06:00, 8 hours'
+    const EVENING =
+      'Monday 8 February at 22:00 to Tuesday 9 February at 00:00, 2 hours'
+    const BEFORE =
+      'Sunday 7 February at 22:00 to Monday 8 February at 06:00, 8 hours'
+
+    it('leaves out the date of the column, and keeps every date in the name', () => {
+      mountDays(FEBRUARY)
+      expect(texts('day')).toEqual(two('08:00 to 17:00, 9 hours', DAY))
+      expect(texts('night')).toEqual(
+        two('22:00 to Tuesday 9 February at 06:00, 8 hours', NIGHT),
+      )
+      expect(texts('evening')).toEqual(
+        two('22:00 to Tuesday 9 February at 00:00, 2 hours', EVENING),
+      )
+      // Its column is Monday's, and it starts on Sunday.
+      expect(texts('before')).toEqual(one(BEFORE))
+    })
+
+    it('has one text in the timeline and for a range of one date', async () => {
+      const { props } = mountDays({ ...FEBRUARY, view: 'timeline' })
+      expect(texts('day')).toEqual(one(DAY))
+      expect(texts('night')).toEqual(one(NIGHT))
+      props.view = 'days'
+      props.range = range('2027-02-08', '2027-02-09')
+      await settle()
+      expect(texts('day')).toEqual(one('08:00 to 17:00, 9 hours'))
+      expect(texts('night')).toEqual(
+        one('22:00 to Tuesday 9 February at 06:00, 8 hours'),
+      )
+    })
+
+    it('keeps the offsets and the marks of repeated times', () => {
+      mountDays({
+        range: SPRING,
+        events: [event('release', '2027-03-14T01:00', '2027-03-14T05:00')],
+      })
+      expect(texts('release')).toEqual(
+        two(
+          '1:00 AM (UTC-6) to 5:00 AM (UTC-5), 3 hours',
+          'Sunday, March 14 at 1:00 AM (UTC-6) to Sunday, March 14 at 5:00 AM (UTC-5), 3 hours',
+        ),
+      )
+      cleanUp()
+      mountDays({
+        range: FALL,
+        events: [
+          event('backup', '2027-11-07T01:30-05:00', '2027-11-07T01:30-06:00'),
+        ],
+      })
+      expect(texts('backup')).toEqual(
+        two(
+          '1:30 AM (UTC-5, first) to 1:30 AM (UTC-6, second), 1 hour',
+          'Sunday, November 7 at 1:30 AM (UTC-5, first) to Sunday, November 7 at 1:30 AM (UTC-6, second), 1 hour',
+        ),
+      )
+    })
+
+    it('passes both texts through `messages.eventTime`', () => {
+      mountDays({
+        ...FEBRUARY,
+        messages: { eventTime: (interval) => `(${interval})` },
+      })
+      expect(texts('day')).toEqual(
+        two(
+          '(08:00 to 17:00)',
+          '(Monday 8 February at 08:00 to Monday 8 February at 17:00)',
+        ),
+      )
+    })
+
+    it('renders both texts on the server, and hydrates them', async () => {
+      const Page = defineComponent({
+        setup: () => () =>
+          h(GhostScheduler, {
+            'aria-label': 'Schedule',
+            timeZone: CHICAGO,
+            view: 'days',
+            requestReschedule: () => ({ status: 'accepted' as const }),
+            ...FEBRUARY,
+          }),
+      })
+      const host = document.createElement('div')
+      document.body.append(host)
+      host.innerHTML = await renderToString(createSSRApp(Page))
+      const serverHtml = host.innerHTML
+      expect(texts('day')).toEqual(two('08:00 to 17:00, 9 hours', DAY))
+      expect(texts('before')).toEqual(one(BEFORE))
+      const client = createSSRApp(Page)
+      const warned = vi.fn<(message: string) => void>()
+      client.config.warnHandler = warned
+      const warn = vi.spyOn(console, 'warn').mockReturnValue()
+      const error = vi.spyOn(console, 'error').mockReturnValue()
+      client.mount(host)
+      track(client)
+      await settle()
+      expect(warned).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalled()
+      expect(error).not.toHaveBeenCalled()
+      expect(host.innerHTML).toBe(serverHtml)
+    })
+
+    it('follows a drag into another column', async () => {
+      mountLaidOut()
+      await drag(row('workshop'), point(0, 9.5), point(3, 10.5))
+      expect(texts('workshop')).toEqual(
+        two(
+          '10:00 AM to 11:00 AM, 1 hour',
+          'Thursday, June 10 at 10:00 AM to Thursday, June 10 at 11:00 AM, 1 hour',
+        ),
+      )
+      await drop(point(3, 10.5))
+    })
+
+    it('formats the times of the dragged event only', async () => {
+      const eventTime = vi.fn(
+        (interval: string, duration: string) => `${interval}, ${duration}`,
+      )
+      mountLaidOut({ messages: { eventTime } })
+      press(row('workshop'), point(0, 9.5))
+      eventTime.mockClear()
+      await move(point(3, 10.5))
+      expect(eventTime.mock.calls.map(([interval]) => interval)).toEqual([
+        'Thursday, June 10 at 10:00 AM to Thursday, June 10 at 11:00 AM',
+        '10:00 AM to 11:00 AM',
+      ])
+      await drop(point(3, 10.5))
+    })
+
+    it('follows an end that is dragged over midnight', async () => {
+      mountLaidOut({
+        resizable: true,
+        events: [event('call', '2027-06-08T22:00', '2027-06-08T23:00')],
+      })
+      expect(texts('call').seen).toBe('10:00 PM to 11:00 PM, 1 hour')
+      await drag(part('end-edge'), point(1, 23), point(2, 1))
+      expect(texts('call')).toEqual(
+        two(
+          '10:00 PM to Wednesday, June 9 at 1:00 AM, 3 hours',
+          'Tuesday, June 8 at 10:00 PM to Wednesday, June 9 at 1:00 AM, 3 hours',
+        ),
+      )
+      await drop(point(2, 1))
+    })
+  })
+
   describe('keyboard', () => {
     it('goes through all rows in display order', () => {
       mountDays()
@@ -585,11 +778,15 @@ describe('GhostScheduler day columns', () => {
       expect(parts('draft-interval').map(place)).toEqual([
         { column: 1, offset: 1320, length: 75 },
       ])
+      expect(part('draft-interval').textContent).toBe('10:00 PM to 11:15 PM')
       fire('pointermove', window, point(4, 30))
       await frame()
       expect(parts('draft-interval').map(place)).toEqual([
         { column: 1, offset: 1320, length: 120 },
       ])
+      expect(part('draft-interval').textContent).toBe(
+        '10:00 PM to Wednesday, June 9 at 12:00 AM',
+      )
       await drop(point(4, 30))
       const [drawn] = startCreate.mock.calls[0] ?? []
       expect([drawn?.start.toString(), drawn?.end.toString()]).toEqual([

@@ -34,6 +34,12 @@ export const packageAliases = [
     find: '@ghostvue/themes/mono.css',
     replacement: packageSrc('themes/src/generated/mono.css'),
   },
+  // Theme Studio measures contrast with the generator's own functions. This is
+  // the part of culori that they use; the whole of it is 5 kB larger.
+  {
+    find: /^culori$/,
+    replacement: packageSrc('themes/scripts/lib/culori.browser.js'),
+  },
   // The source of the browser build. `defineThemeBrowserPlugin` bundles it.
   {
     find: '@ghostvue/themes/define/browser',

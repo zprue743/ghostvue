@@ -12,6 +12,11 @@ export interface ContrastPair {
   minimum: number
 }
 
+/** Text on recessed fills, which `defineTheme` checks when it has overrides. */
+export const RECESSED_TEXT_PAIRS: readonly ContrastPair[]
+/** The focus color on the page, which `defineTheme` checks with overrides. */
+export const FOCUS_CONTRAST_PAIR: ContrastPair
+
 export interface ContrastResult extends ContrastPair {
   mode: 'light' | 'dark'
   fgValue: string
@@ -62,6 +67,14 @@ export function evaluatePlainContrast(
   toneShare?: number,
 ): ContrastResult[]
 
+/** Where the label of a solid Button starts and ends in the height of its fill. */
+export const SOLID_LABEL_SPAN: readonly [start: number, end: number]
+
+/** Contrast of the label of a solid Button in every state. */
+export function evaluateSolidContrast(
+  tokens: { name: string; value: { light: unknown; dark: unknown } }[],
+): ContrastResult[]
+
 /** Contrast of a danger menu item at rest, focused and hovered. */
 export function evaluateMenuDangerContrast(
   tokens: { name: string; value: { light: unknown; dark: unknown } }[],
@@ -77,3 +90,6 @@ export function formatContrastReport(results: ContrastResult[]): string
 
 /** `color-mix(in oklab, first share, second)` as a hex color. */
 export function mixOklab(first: string, share: number, second: string): string
+
+/** An opaque or translucent color as it is painted over `backdrop`, as hex. */
+export function flattenColor(color: string, backdrop: string): string

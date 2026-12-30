@@ -54,6 +54,9 @@ const continuation = (scope: Page | Locator, id: string) =>
   scope.locator(`[data-part="continuation"][data-event-id="${id}"]`)
 const heading = (scope: Page | Locator, date: string) =>
   scope.locator(`[data-part="column-heading"][data-day="${date}"]`)
+/** The time that a day column shows, without the date of the column. */
+const seenTime = (scope: Page | Locator, id: string) =>
+  row(scope, id).locator('[data-part="time"] [aria-hidden="true"]')
 const requests = (page: Page) => page.getByTestId('requests').locator('li')
 
 async function box(target: Locator) {
@@ -97,9 +100,15 @@ test.describe('GhostScheduler day columns @component:GhostScheduler', () => {
     )
     // Three hours that cross a skipped one are four hours high.
     expect((await box(row(page, 'Release'))).height).toBeCloseTo(4 * HOUR, 0)
+    await expect(seenTime(page, 'Release')).toHaveText(
+      '1:00 AM (UTC-6) to 5:00 AM (UTC-5), 3 hours',
+    )
     await page.mouse.up()
     await expect(requests(page)).toHaveText([expected])
     await expect(row(page, 'Release')).toBeFocused()
+    await expect(seenTime(page, 'Release')).toHaveText(
+      '1:00 AM (UTC-6) to 5:00 AM (UTC-5), 3 hours',
+    )
 
     await open(page, playgroundUrl, fixture)
     await row(page, 'Release').focus()
@@ -232,9 +241,16 @@ test.describe('GhostScheduler day columns @component:GhostScheduler', () => {
       await page.mouse.move(x, y)
       await page.mouse.down()
       await page.mouse.move(x + days * width, y + hours * HOUR, { steps: 8 })
-      await page.mouse.up()
     }
+    await expect(seenTime(root, 'Release')).toHaveText(
+      '4:00 PM to 10:00 PM, 6 hours',
+    )
     await drag(row(root, 'Release').locator('[data-part="end-edge"]'), 1, -17)
+    // Still held: the end is on a date that the column does not name.
+    await expect(seenTime(root, 'Release')).toHaveText(
+      '4:00 PM to Wednesday, June 9 at 5:00 AM, 13 hours',
+    )
+    await page.mouse.up()
     await expect(requests(page)).toHaveCount(1)
     await expect(requests(page).last()).toContainText(
       'becomes 2027-06-08T16:00:00-05:00 to 2027-06-09T05:00:00-05:00',
@@ -248,12 +264,158 @@ test.describe('GhostScheduler day columns @component:GhostScheduler', () => {
       -1,
       16,
     )
+    await page.mouse.up()
     await expect(requests(page)).toHaveCount(2)
     await expect(requests(page).last()).toContainText(
       'becomes 2027-06-08T16:00:00-05:00 to 2027-06-08T21:00:00-05:00',
     )
     await expect(continuation(root, 'Release')).toHaveCount(0)
   })
+
+  test('@cross-browser a date that the column names is not shown, and assistive technology still gets it', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await open(page, playgroundUrl, {
+      ...JUNE,
+      hour: HOUR,
+      events: [
+        ['Early', '2027-06-06T22:00', '2027-06-07T06:00'],
+        ['Raku', '2027-06-08T09:00', '2027-06-08T12:00'],
+        ['Firing', '2027-06-09T16:00', '2027-06-10T06:00'],
+      ],
+    })
+    await expect(seenTime(root, 'Raku')).toHaveText(
+      '9:00 AM to 12:00 PM, 3 hours',
+    )
+    await expect(seenTime(root, 'Firing')).toHaveText(
+      '4:00 PM to Thursday, June 10 at 6:00 AM, 14 hours',
+    )
+    // It starts on a date that has no column, so there is one text.
+    await expect(seenTime(root, 'Early')).toHaveCount(0)
+
+    // The same tree as before the shorter text.
+    for (const [title, time] of [
+      [
+        'Early',
+        'Sunday, June 6 at 10:00 PM to Monday, June 7 at 6:00 AM, 8 hours',
+      ],
+      [
+        'Raku',
+        'Tuesday, June 8 at 9:00 AM to Tuesday, June 8 at 12:00 PM, 3 hours',
+      ],
+      [
+        'Firing',
+        'Wednesday, June 9 at 4:00 PM to Thursday, June 10 at 6:00 AM, 14 hours',
+      ],
+    ] as const) {
+      const target = row(root, title)
+      await expect(target).toHaveAccessibleName(`${title} ${time}`)
+      await expect(target).toMatchAriaSnapshot(`
+        - row "${title} ${time}":
+          - rowheader "${title}"
+          - gridcell "${time} Reschedule ${title}":
+            - text: ${time}
+            - button "Reschedule ${title}"
+          - gridcell
+      `)
+    }
+
+    // The new date is in both texts as soon as the row is over its column.
+    await holdDrag(page, row(root, 'Raku'), { days: 2, hours: 1 })
+    await expect(seenTime(root, 'Raku')).toHaveText(
+      '10:00 AM to 1:00 PM, 3 hours',
+    )
+    await expect(row(root, 'Raku')).toHaveAccessibleName(
+      'Raku Thursday, June 10 at 10:00 AM to Thursday, June 10 at 1:00 PM, 3 hours',
+    )
+    await page.mouse.up()
+    await expect(seenTime(root, 'Raku')).toHaveText(
+      '10:00 AM to 1:00 PM, 3 hours',
+    )
+  })
+
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`@cross-browser narrow lanes break long words, and no word is cut at the side of its block, ${dir}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 1060, height: 900 })
+      const root = await open(page, playgroundUrl, {
+        from: '2027-02-08',
+        to: '2027-02-13',
+        ...(dir === 'rtl' && { dir }),
+        events: [
+          ['Stoneware', '2027-02-08T08:00', '2027-02-08T17:00'],
+          ['Raku', '2027-02-08T09:00', '2027-02-08T12:00'],
+          ['Earthenware', '2027-02-08T10:00', '2027-02-08T15:00'],
+        ],
+      })
+      const stoneware = row(root, 'Stoneware')
+      for (const density of ['compact', 'comfortable'] as const) {
+        await page.locator('body').evaluate((body, value) => {
+          body.dataset['ghostDensity'] = value
+        }, density)
+        // Narrower than "Overlaps" and "Earthenware".
+        expect((await box(stoneware)).width).toBeLessThan(70)
+        const { cut, lines } = await root.evaluate((scheduler) => {
+          const cut: string[] = []
+          let lines = 0
+          for (const block of scheduler.querySelectorAll(
+            '[data-part="row"] > [data-part="event"]',
+          )) {
+            const details = block.querySelector('[data-part="event-details"]')
+            if (!details) continue
+            const edge = block.getBoundingClientRect()
+            const column = details.getBoundingClientRect()
+            const texts = document.createTreeWalker(
+              details,
+              NodeFilter.SHOW_TEXT,
+            )
+            while (texts.nextNode()) {
+              const text = texts.currentNode
+              // Not what is only for a screen reader, and not the buttons.
+              const parent = text.parentElement
+              if (!parent || parent.closest('button')) continue
+              if (getComputedStyle(parent).clipPath !== 'none') continue
+              const range = document.createRange()
+              range.selectNodeContents(text)
+              for (const line of range.getClientRects()) {
+                // What does not fit the height is in a next column, and clipped.
+                if (line.left >= column.right || line.right <= column.left)
+                  continue
+                lines += 1
+                if (
+                  line.left < edge.left - 0.5 ||
+                  line.right > edge.right + 0.5
+                )
+                  cut.push(text.textContent ?? '')
+              }
+            }
+          }
+          return { cut, lines }
+        })
+        expect(cut, density).toEqual([])
+        expect(lines, density).toBeGreaterThan(9)
+
+        // With focus the buttons show, and their words stay whole.
+        await stoneware.focus()
+        const button = stoneware.getByRole('button', { name: /^Reschedule/ })
+        await expect(button).toBeVisible()
+        expect(
+          await button.evaluate((element) => {
+            const label = element.firstChild
+            if (!label) return 0
+            const range = document.createRange()
+            range.selectNodeContents(label)
+            return range.getClientRects().length
+          }),
+          density,
+        ).toBe(1)
+        await stoneware.blur()
+      }
+    })
+  }
 
   test('@cross-browser drawing stays in the column of the press', async ({
     page,
@@ -271,7 +433,9 @@ test.describe('GhostScheduler day columns @component:GhostScheduler', () => {
     await page.mouse.move(column.x + 2 * column.width, top + 23 * HOUR, {
       steps: 6,
     })
-    await expect(root.locator('[data-part="draft-interval"]')).toHaveCount(1)
+    await expect(root.locator('[data-part="draft-interval"]')).toHaveText(
+      /^10:00 PM to 11:\d\d PM$/,
+    )
     await page.mouse.move(column.x + 2 * column.width, top + 24 * HOUR + 10, {
       steps: 6,
     })

@@ -1352,6 +1352,15 @@
       justify-content: flex-end;
     }
 
+    /* The outline look of Edit dates (above), so Save stands out. */
+    & > :where([data-part='editor-form']) > :where([data-part='cancel']) {
+      --ghost-button-background: transparent;
+      --ghost-button-border-color: var(--ghost-action-neutral-border);
+      --ghost-button-foreground: var(--ghost-action-neutral-bg);
+      --ghost-button-fill: none;
+      --ghost-button-shadow: none;
+    }
+
     /* Label above; the date input and its calendar button side by side. */
     & > :where([data-part='editor-form']) > :where([data-part='field']) {
       align-items: center;

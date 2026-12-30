@@ -32,6 +32,14 @@ export function docsHeadTags(assets: readonly string[]): HeadConfig[] {
   // Vercel's script tracks first loads and VitePress history navigation.
   // Use the deployment target because previews also use optimized builds.
   if (process.env.VERCEL_ENV === 'production') {
+    // It reports whole addresses. Theme Studio promises that the settings after
+    // `#` in a shared link never reach a server, so that part is cut off.
+    head.push([
+      'script',
+      {},
+      `window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments) }
+window.va('beforeSend', (event) => ({ ...event, url: event.url.split('#')[0] }))`,
+    ])
     head.push(['script', { defer: '', src: '/_vercel/insights/script.js' }])
   }
   return head

@@ -129,6 +129,33 @@ export function contrastPairs(tokens) {
   )
 }
 
+/**
+ * Text on recessed fills. Generated palettes keep these readable by
+ * construction, but an override can move either side on its own, so the
+ * generator checks them for a theme with overrides. `surface.fg` on
+ * `surface.muted.bg` is in `contrastPairs` already.
+ */
+export const RECESSED_TEXT_PAIRS = [
+  ['surface.fg', 'surface.subtle.bg'],
+  ['text.default', 'surface.subtle.bg'],
+  ['text.default', 'surface.muted.bg'],
+  ['text.muted', 'surface.subtle.bg'],
+  ['text.muted', 'surface.muted.bg'],
+].map(([fg, bg]) => ({
+  fg,
+  bg,
+  reason: 'text on recessed surface',
+  minimum: WCAG_AA_NORMAL_TEXT,
+}))
+
+/** Nothing adjusts the focus color, so a new page color can hide it too. */
+export const FOCUS_CONTRAST_PAIR = {
+  fg: 'border.focus',
+  bg: 'surface.bg',
+  reason: 'focus indicator',
+  minimum: WCAG_AA_GRAPHICS,
+}
+
 function toOpaqueHex(color) {
   if (isHexColor(color)) return color
   if (typeof color !== 'string') return null
@@ -322,6 +349,11 @@ function layerOver(color, opacity, backdrop) {
   })
 }
 
+/** An opaque or translucent color as it is painted over `backdrop`. */
+export function flattenColor(color, backdrop) {
+  return layerOver(color, parse(color).alpha ?? 1, backdrop)
+}
+
 /**
  * Share of the action tone in soft Button and Badge text. The rest is
  * `surface.fg`. The two recipes repeat it, and token-contrast.test.ts keeps
@@ -436,6 +468,54 @@ export function evaluatePlainContrast(
 }
 
 /**
+ * How far into the fill of a solid Button its label starts and ends. The fill is
+ * a gradient from top to bottom, and a label of one line is in the middle half
+ * of it at every size. A label that wraps comes closer to the ends.
+ */
+export const SOLID_LABEL_SPAN = [0.25, 0.75]
+
+/**
+ * Contrast of the label of a solid Button on its fill, under a state layer in
+ * the label's color. Each row has the end of the label that is harder to read.
+ * `defineTheme` checks the label only at rest, so a theme that it accepts can
+ * fail here. Leaves out the dragged state: no component drags a solid Button.
+ *
+ * @param {{ name: string, value: { light: unknown, dark: unknown } }[]} tokens
+ */
+export function evaluateSolidContrast(tokens) {
+  const read = tokenReader(tokens)
+  return BUTTON_TONES.flatMap((tone) =>
+    TOKEN_MODES.flatMap((mode) => {
+      const label = read(`action.${tone}.fg`, mode)
+      const stops = extractGradientStopColors(
+        read(`gradient.action.${tone}`, mode),
+      )
+      if (stops.length === 0) throw new Error(`No fill for action "${tone}"`)
+      return BUTTON_STATES.filter(({ state }) => state !== 'dragged').map(
+        ({ state, layer }) => {
+          const opacity = layer ? Number(read(layer, mode)) : 0
+          const [start, end] = SOLID_LABEL_SPAN.map((share) =>
+            textResult({
+              fg: `solid ${tone} label`,
+              bg: `solid ${tone} fill (${state})`,
+              reason: 'composed solid Button',
+              mode,
+              fgValue: label,
+              bgValue: layerOver(
+                label,
+                opacity,
+                mixOklab(stops[0], 1 - share, stops.at(-1)),
+              ),
+            }),
+          )
+          return start.wcag < end.wcag ? start : end
+        },
+      )
+    }),
+  )
+}
+
+/**
  * Contrast of a danger menu item on the menu surface, at rest and under the
  * hover tint, which is painted in the surface text color. Focus only adds a
  * ring, so its pair is the one at rest. `defineTheme` does not run this check.
@@ -477,9 +557,10 @@ export function evaluateMenuDangerContrast(
 export function evaluateGlassContrast(tokens) {
   const read = tokenReader(tokens)
   return TOKEN_MODES.flatMap((mode) => {
-    const glass = read('material.glass.bg', mode)
-    const alpha = parse(glass).alpha ?? 1
-    const bgValue = layerOver(glass, alpha, read('surface.bg', mode))
+    const bgValue = flattenColor(
+      read('material.glass.bg', mode),
+      read('surface.bg', mode),
+    )
     return ['surface.fg', 'text.default'].map((fg) =>
       textResult({
         fg,

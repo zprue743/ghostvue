@@ -21,7 +21,12 @@ import {
 } from '@ghostvue/themes'
 import { useGhostHotkeys } from '@ghostvue/vue'
 
+import type { ContrastProblem } from './contrast-report'
+import ContrastButton from './ContrastButton.vue'
+import ContrastReport from './ContrastReport.vue'
 import { findControl, sectionOf } from './controls'
+import OpenedNotice from './files/OpenedNotice.vue'
+import { useThemeLink } from './files/use-theme-link'
 import {
   THEME_PREVIEW_PATH,
   themePreviewHash,
@@ -34,6 +39,7 @@ import SettingsPanel from './settings-panel/SettingsPanel.vue'
 import StudioSelect from './settings-panel/StudioSelect.vue'
 import StudioToolbar from './StudioToolbar.vue'
 import { startThemeWorker, type ThemeWorker } from './theme-worker'
+import { useContrastReport } from './use-contrast-report'
 import { usePreviewFrame } from './use-preview-frame'
 import { useThemeStudio } from './use-theme-studio'
 
@@ -67,12 +73,14 @@ const studio = useThemeStudio(
   (settings) => (worker ??= startThemeWorker()).generate(settings),
   drawn,
 )
-const { state, shown, problems, problemTitle, message } = studio
+const { state, shown, problems, problemTitle, opened, linkProblem, message } =
+  studio
+const contrast = useContrastReport(studio)
 
 const mode = ref<'light' | 'dark'>('light')
 
 const frame = useTemplateRef<HTMLIFrameElement>('frame')
-const { view, onLoad, show } = usePreviewFrame(frame, () =>
+const { view, onLoad, show, showPart } = usePreviewFrame(frame, () =>
   shown.value
     ? {
         name: shown.value.settings.name,
@@ -95,7 +103,28 @@ const size = ref<'desktop' | 'phone'>('desktop')
 /** The server does not know the width, so the rest waits for the browser. */
 const ready = ref(false)
 const wide = ref(true)
-const settingsOpen = ref(true)
+/** What is beside the preview, or in the drawer below it. */
+const panel = ref<'settings' | 'contrast' | undefined>('settings')
+const panelTitle = computed(() =>
+  panel.value === 'contrast' ? 'Contrast' : 'Theme settings',
+)
+const panelOpen = computed({
+  get: () => panel.value !== undefined,
+  set: (open) => {
+    panel.value = open ? 'settings' : undefined
+  },
+})
+const settingsOpen = isPanelOpen('settings')
+const contrastOpen = isPanelOpen('contrast')
+
+function isPanelOpen(name: 'settings' | 'contrast') {
+  return computed({
+    get: () => panel.value === name,
+    set: (open) => {
+      panel.value = open ? name : undefined
+    },
+  })
+}
 let wideQuery: MediaQueryList | undefined
 
 function followWidth(): void {
@@ -111,6 +140,8 @@ onMounted(() => {
   studio.open()
   ready.value = true
 })
+// After the saved work, so that an undo brings it back.
+useThemeLink(studio.openLink)
 watch(
   () => props.dark,
   (dark) => {
@@ -130,29 +161,32 @@ const query = ref('')
 const problemIds = computed(() => [
   ...new Set(problems.value.flatMap(({ ids }) => ids)),
 ])
+function modeOfProblem(id: SettingId) {
+  return problems.value.find(({ ids }) => ids.includes(id))?.mode
+}
 /** Problems that no setting can solve have only their text. */
 const otherProblems = computed(() =>
   problems.value.filter(({ ids }) => ids.length === 0),
 )
 
 /** The setting that gets focus when the drawer opens. */
-let target: SettingId | undefined
+let target: { id: SettingId; mode?: 'light' | 'dark' | undefined } | undefined
 
 function firstFocus(): HTMLElement | null {
-  if (!target) return null
-  const mode = problems.value.find(({ ids }) =>
-    ids.some((id) => id === target),
-  )?.mode
-  return settingInput(root.value, target, mode)
+  return target ? settingInput(root.value, target.id, target.mode) : null
 }
 
-async function goToSetting(id: SettingId): Promise<void> {
+/** @param inMode - The color to go to, where a setting has two. */
+async function goToSetting(
+  id: SettingId,
+  inMode?: 'light' | 'dark',
+): Promise<void> {
   const section = sectionOf(id)
   query.value = ''
   if (section && !openSections.value.includes(section)) {
     openSections.value = [...openSections.value, section]
   }
-  target = id
+  target = { id, mode: inMode }
   settingsOpen.value = true
   // The settings appear first, and then the content of the section.
   await nextTick()
@@ -179,9 +213,9 @@ function onFocusIn({ target: element }: FocusEvent): void {
     ?.dataset['setting'] as SettingId | undefined
 }
 
-// A button to reset, one to fix or an own color can go while it has focus. The
-// page would start again at its top for someone who uses the keyboard.
-watch([state, problems], async () => {
+// A button to reset, to fix or to dismiss, or an own color, can go while it has
+// focus. The page would start again at its top for someone who uses the keyboard.
+watch([state, problems, shown, opened, linkProblem], async () => {
   const focused = document.activeElement
   await nextTick()
   if (!focused || focused.isConnected) return
@@ -190,6 +224,12 @@ watch([state, problems], async () => {
     root.value?.querySelector<HTMLElement>('h1')
   next?.focus()
 })
+
+function showProblem({ mode: shownMode, preview }: ContrastProblem): void {
+  if (!preview) return
+  mode.value = shownMode
+  showPart(preview)
+}
 
 async function skipPreview(): Promise<void> {
   settingsOpen.value = true
@@ -211,7 +251,7 @@ useGhostHotkeys([
     ref="root"
     class="theme-studio ghost-themed-scope"
     aria-labelledby="theme-studio-title"
-    :data-settings="ready && settingsOpen ? (wide ? 'side' : 'below') : 'none'"
+    :data-settings="ready && panelOpen ? (wide ? 'side' : 'below') : 'none'"
     @focusin="onFocusIn"
   >
     <header class="theme-studio__toolbar">
@@ -230,6 +270,12 @@ useGhostHotkeys([
           :model-value="view"
           @update:model-value="show"
         />
+        <template #panels>
+          <ContrastButton
+            v-model:open="contrastOpen"
+            :count="contrast.count.value"
+          />
+        </template>
       </StudioToolbar>
     </header>
 
@@ -283,34 +329,32 @@ useGhostHotkeys([
         @load="onLoad"
       ></iframe>
 
-      <GhostInlineAlert
-        v-if="problemTitle"
-        class="theme-studio__problem"
-        tone="danger"
-        :heading-level="2"
-      >
-        <template #title>{{ problemTitle }}</template>
-        <template v-if="otherProblems.length > 0" #message>
-          <p v-for="(problem, index) in otherProblems" :key="index">
-            {{ problem.message }}
-          </p>
-        </template>
-        <template v-if="problemIds.length > 0" #actions>
-          <GhostButton
-            v-for="id in problemIds"
-            :key="id"
-            variant="outline"
-            tone="neutral"
-            size="sm"
-            @click="goToSetting(id)"
-            >Fix {{ findControl(id)?.label }}</GhostButton
-          >
-        </template>
-      </GhostInlineAlert>
+      <div class="theme-studio__notices">
+        <OpenedNotice :studio="studio" />
+        <GhostInlineAlert v-if="problemTitle" tone="danger" :heading-level="2">
+          <template #title>{{ problemTitle }}</template>
+          <template v-if="otherProblems.length > 0" #message>
+            <p v-for="(problem, index) in otherProblems" :key="index">
+              {{ problem.message }}
+            </p>
+          </template>
+          <template v-if="problemIds.length > 0" #actions>
+            <GhostButton
+              v-for="id in problemIds"
+              :key="id"
+              variant="outline"
+              tone="neutral"
+              size="sm"
+              @click="goToSetting(id, modeOfProblem(id))"
+              >Fix {{ findControl(id)?.label }}</GhostButton
+            >
+          </template>
+        </GhostInlineAlert>
+      </div>
     </section>
 
     <section
-      v-if="ready && wide && settingsOpen"
+      v-if="ready && wide && panelOpen"
       id="theme-settings"
       class="theme-studio__settings"
       aria-labelledby="theme-settings-title"
@@ -320,9 +364,17 @@ useGhostHotkeys([
         class="theme-studio__settings-title"
         tabindex="-1"
       >
-        Theme settings
+        {{ panelTitle }}
       </h2>
+      <ContrastReport
+        v-if="contrastOpen"
+        :report="contrast.report.value"
+        :outdated="problems.length > 0"
+        @show="showProblem"
+        @go-to="goToSetting"
+      />
       <SettingsPanel
+        v-else
         v-model:open="openSections"
         v-model:query="query"
         :studio="studio"
@@ -331,7 +383,7 @@ useGhostHotkeys([
     </section>
     <GhostDrawer
       v-if="ready && !wide"
-      v-model:open="settingsOpen"
+      v-model:open="panelOpen"
       side="bottom"
       :modal="false"
     >
@@ -348,7 +400,7 @@ useGhostHotkeys([
             as="h2"
             class="theme-studio__settings-title"
             tabindex="-1"
-            >Theme settings</GhostDrawerTitle
+            >{{ panelTitle }}</GhostDrawerTitle
           >
           <GhostDrawerClose
             :as="GhostButton"
@@ -358,7 +410,15 @@ useGhostHotkeys([
             >Close</GhostDrawerClose
           >
         </div>
+        <ContrastReport
+          v-if="contrastOpen"
+          :report="contrast.report.value"
+          :outdated="problems.length > 0"
+          @show="showProblem"
+          @go-to="goToSetting"
+        />
         <SettingsPanel
+          v-else
           v-model:open="openSections"
           v-model:query="query"
           :studio="studio"
@@ -367,6 +427,9 @@ useGhostHotkeys([
       </GhostDrawerContent>
     </GhostDrawer>
 
+    <p class="theme-studio__message" role="status">
+      {{ contrast.message.value }}
+    </p>
     <p class="theme-studio__message" role="status">{{ message }}</p>
   </main>
 </template>

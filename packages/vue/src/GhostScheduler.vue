@@ -3,6 +3,7 @@ import type {
   SchedulerEntry,
   SchedulerEvent,
   SchedulerEventId,
+  SchedulerInterval,
 } from '@ghostvue/core/scheduler'
 import { toCalendarDate, toTimeZone } from '@internationalized/date'
 import {
@@ -482,13 +483,30 @@ function scrollTogether(from: HTMLElement | null, to: HTMLElement | null) {
 }
 
 /*
+ * The texts of an event's times. Assistive technology always gets the full
+ * one, because the headings are hidden from it. What is seen leaves out the
+ * date that the column names (spec "Shorter times in day columns").
+ */
+function timesOf(interval: SchedulerInterval) {
+  const time = scheduler.timeText(interval)
+  const day = scheduler.columnDate(scheduler.placesOf(interval)[0]?.column)
+  return { time, seenTime: day ? scheduler.timeText(interval, day) : time }
+}
+
+/* Apart from `blocks`, so a drag formats only the times of its own event. */
+const restingTimes = computed(() =>
+  layout.value.entries.map(({ event }) => timesOf(event)),
+)
+
+/*
  * A dragged event is drawn at its preview interval; lanes do not change
  * during a drag (spec "Preview"). Events with a drag target also carry the
  * behavioral touch and selection styles, which are not theming hooks. The
  * first block of an event is its row, and later day columns go on with it.
  */
 const blocks = computed(() =>
-  layout.value.entries.map((entry) => {
+  layout.value.entries.map((entry, index) => {
+    const preview = scheduler.previewOf(entry.id)
     const pieces = scheduler.piecesOf(entry).map((piece) => ({
       column: piece.column,
       style: {
@@ -498,7 +516,14 @@ const blocks = computed(() =>
         ...scheduler.dragStyle(entry),
       },
     }))
-    return { entry, place: pieces[0]?.style, later: pieces.slice(1) }
+    return {
+      entry,
+      place: pieces[0]?.style,
+      later: pieces.slice(1),
+      ...(preview
+        ? timesOf(preview.interval)
+        : (restingTimes.value[index] ?? timesOf(entry.event))),
+    }
   }),
 )
 
@@ -585,7 +610,9 @@ const draftBand = computed(() => {
   const [style] = bandsOf(
     interval && { ...interval, ...scheduler.drawnContext.value },
   )
-  return interval && style && { style, text: format.value.interval(interval) }
+  if (!interval || !style) return undefined
+  const day = scheduler.columnDate(scheduler.placesOf(interval)[0]?.column)
+  return { style, text: scheduler.intervalText(interval, day) }
 })
 
 function rowDescribedBy(entry: SchedulerEntry<TEvent>): string {
@@ -1201,7 +1228,10 @@ defineExpose<SchedulerExposed>({
         >
         <span v-if="nowPlace" data-part="now" :style="position(nowPlace)" />
       </div>
-      <template v-for="{ entry, place, later } in blocks" :key="entry.id">
+      <template
+        v-for="{ entry, place, later, time, seenTime } in blocks"
+        :key="entry.id"
+      >
         <div
           v-bind="{ ...consumerAttrs(entry), ...stateAttrs(entry) }"
           role="row"
@@ -1233,9 +1263,20 @@ defineExpose<SchedulerExposed>({
                   scheduler.isEditable(entry.event) ? undefined : 'true'
                 "
               >
-                <span :id="idFor(entry, 'time')">{{
-                  scheduler.timeText(entry)
+                <span v-if="seenTime === time" :id="idFor(entry, 'time')">{{
+                  time
                 }}</span>
+                <!-- One box for both texts, so a stylesheet finds the time in
+                     the same place. -->
+                <span v-else
+                  ><span aria-hidden="true">{{ seenTime }}</span
+                  >{{ ' '
+                  }}<span
+                    :id="idFor(entry, 'time')"
+                    :style="visuallyHiddenStyle"
+                    >{{ time }}</span
+                  ></span
+                >
                 <template v-if="scheduler.statusText(entry.id) !== undefined"
                   >{{ ' '
                   }}<span
@@ -1401,7 +1442,7 @@ defineExpose<SchedulerExposed>({
                 >
               </div>
               <div data-part="time">
-                {{ scheduler.timeText(entry, day.date) }}
+                {{ scheduler.timeText(entry.event, day.date) }}
               </div>
               <div v-if="scheduler.resources.value" data-part="resource">
                 {{ scheduler.shownResource(entry)?.title }}

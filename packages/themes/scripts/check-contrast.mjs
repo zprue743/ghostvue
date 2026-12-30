@@ -8,6 +8,7 @@ import {
   evaluateMenuDangerContrast,
   evaluatePlainContrast,
   evaluateSoftContrast,
+  evaluateSolidContrast,
   formatContrastReport,
 } from './lib/contrast.js'
 import { defineTheme, FLAGSHIP_THEME_INPUTS } from './lib/define-theme.js'
@@ -25,6 +26,9 @@ const catalogs = [
   ...brandSeeds.map((primary) => ({
     name: `brand ${primary}`,
     tokens: defineTheme({ name: 'brand', primary }).tokens,
+    // A solid button in these colors can fall below 4.5:1 on press. That is the
+    // choice of the brand, and Theme Studio reports it.
+    solid: false,
   })),
 ]
 
@@ -35,6 +39,7 @@ for (const catalog of catalogs) {
     ...evaluateSoftContrast(catalog.tokens),
     ...evaluatePlainContrast(catalog.tokens),
     ...evaluateMenuDangerContrast(catalog.tokens),
+    ...(catalog.solid === false ? [] : evaluateSolidContrast(catalog.tokens)),
   ]
   const failures = results.filter((result) => !result.passesWcagAa)
   console.log(`\n# ${catalog.name}`)

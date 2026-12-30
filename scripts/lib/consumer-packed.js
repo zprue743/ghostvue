@@ -406,6 +406,51 @@ export function paletteGenerationProblems(observation, names) {
 }
 
 /**
+ * Problems with the app that Theme Studio's export dialog describes, and with
+ * the settings that each export format gives back.
+ *
+ * @param {string} css Every emitted stylesheet, concatenated.
+ * @param {{ name: string, script: boolean, reopened: Record<string, boolean> }} observation
+ *   The theme, whether the exported script wrote its stylesheet with the
+ *   packed `defineTheme`, and whether each format came back with all settings.
+ * @returns {string[]}
+ */
+export function studioThemeProblems(css, { name, script, reopened }) {
+  const problems = themedBuildCssProblems(css, { flagship: name })
+  if (!script) problems.push('the exported script writes other CSS')
+  for (const [format, same] of Object.entries(reopened)) {
+    if (!same) problems.push(`the ${format} gives back other settings`)
+  }
+  return problems
+}
+
+/**
+ * Problems with the Nuxt app that the same dialog describes.
+ *
+ * @param {{ html: string, css: string }} observation The page as the server
+ *   renders it, and every emitted stylesheet.
+ * @param {string} name Name of the theme.
+ * @returns {string[]}
+ */
+export function studioNuxtProblems({ html, css }, name) {
+  const problems = []
+  const host = /<html[^>]*>/.exec(html)?.[0] ?? ''
+  if (!host.includes(`data-ghost-theme="${name}"`)) {
+    problems.push(`the page does not turn \`${name}\` on`)
+  }
+  if (!/ class="[^"]*\bghost-button\b/.test(html)) {
+    problems.push('the page has no themed button')
+  }
+  if (!hasThemeHost(css, name)) {
+    problems.push(`no \`[data-ghost-theme=${name}]\` token host`)
+  }
+  if (!hasClassRule(css, 'ghost-button')) {
+    problems.push('no `.ghost-button` recipe')
+  }
+  return problems
+}
+
+/**
  * Transfer cost of the stylesheets one consumer page loads: minified bytes as
  * emitted, and gzip bytes per file (browsers fetch each stylesheet as its own
  * response), matching how `pnpm size` measures.

@@ -4,6 +4,7 @@ import type {
   DefineThemeInput,
   ThemeColorOverride,
 } from '../../../../../packages/themes/scripts/lib/define-theme'
+import { measureContrast, type MeasuredPair } from './measure-contrast'
 
 /** Hex colors of the generated theme by token, such as `action.primary.bg`. */
 export type ThemeColors = Readonly<
@@ -14,7 +15,13 @@ export type ThemeFailure = DefineThemeError['failures'][number]
 
 /** What the settings make: a theme, or the reasons why they make none. */
 export type ThemeAnswer =
-  { css: string; colors: ThemeColors } | { failures: readonly ThemeFailure[] }
+  | {
+      css: string
+      paletteCss: string
+      colors: ThemeColors
+      contrast: readonly MeasuredPair[]
+    }
+  | { failures: readonly ThemeFailure[] }
 
 /**
  * Generates a theme and keeps what the Studio shows. The worker passes the
@@ -25,9 +32,10 @@ export function generateTheme(
   settings: DefineThemeInput,
 ): ThemeAnswer {
   try {
-    const { css, tokens } = defineTheme(settings)
+    const { css, paletteCss, tokens } = defineTheme(settings)
     return {
       css,
+      paletteCss,
       colors: Object.fromEntries(
         tokens
           .filter(({ type, tier }) => type === 'color' && tier === 'semantic')
@@ -37,6 +45,7 @@ export function generateTheme(
             return light && dark ? [[name, { light, dark }]] : []
           }),
       ),
+      contrast: measureContrast(tokens),
     }
   } catch (error) {
     if (isDefineThemeError(error) && error.failures.length > 0) {
