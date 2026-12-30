@@ -427,6 +427,38 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     await page.keyboard.press('Escape')
   })
 
+  for (const dir of [undefined, 'rtl'] as const) {
+    test(
+      `narrow compact lane: an event shows its whole time without focus (${dir ?? 'ltr'})`,
+      { tag: '@cross-browser' },
+      async ({ page, playgroundUrl }) => {
+        await page.setViewportSize({ width: 390, height: 900 })
+        const root = await openRecipe(page, playgroundUrl, {
+          density: 'compact',
+          ...(dir ? { dir } : {}),
+        })
+        const workshop = row(root, 'workshop')
+        // Three lines, which end in the block's padding.
+        const time = workshop.locator('[data-part="time"] > span').first()
+        await expect(time).toHaveText('8:30 AM to 10:30 AM, 2 hours')
+        const { lastLine, ends } = await time.evaluate((element) => {
+          const text = document.createRange()
+          text.selectNodeContents(element)
+          const boxes = [
+            element,
+            element.closest('[data-part="event-details"]'),
+            element.closest('[data-part="event"]'),
+          ]
+          return {
+            lastLine: text.getBoundingClientRect().bottom,
+            ends: boxes.map((box) => box?.getBoundingClientRect().bottom ?? 0),
+          }
+        })
+        for (const end of ends) expect(lastLine).toBeLessThanOrEqual(end)
+      },
+    )
+  }
+
   for (const { id, event, inline, shown } of [
     { id: 'all-day-events', event: 'workshop', inline: 1100, shown: true },
     { id: 'work-week', event: 'workshop', inline: 1100, shown: true },

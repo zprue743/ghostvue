@@ -726,18 +726,18 @@
     /*
      * In a narrow lane they go below the text. No query can ask for the
      * height of text, so the details become a column of the height left under
-     * a title of one line. What does not fit goes to a second column, which
-     * is clipped: a button shows whole or not at all. Focus on the row opens
-     * the block (above).
+     * a title of one line, with the end padding: a last line may use it. What
+     * does not fit goes to a second column, which is clipped: a button shows
+     * whole or not at all. Focus on the row opens the block (above).
      */
     @container ghost-scheduler-event (height >= 4.5rem) and (inline-size < 20rem) {
       &
         :where([data-part='row']:not(:focus-within) > [data-part='event'])
         > :where([data-part='event-details']) {
-        block-size: calc(100% - 1lh);
+        block-size: calc(100% - 1lh + var(--ghost-space-inset-2xs));
         column-fill: auto;
         columns: 1;
-        /* A coarse-pointer button, which may end in the block's padding. */
+        /* A coarse-pointer button. */
         min-block-size: 44px;
         overflow: clip;
       }
@@ -814,15 +814,13 @@
           )
           > :where(span:first-child) {
           --_ghost-scheduler-button: calc(
-            var(--ghost-control-size-sm-min) + var(--ghost-space-gap-xs)
+            var(--ghost-control-size-sm-min) + var(--ghost-space-gap-xs) +
+              var(--ghost-space-inset-2xs)
           );
-          /* Under the title, inside the padding and the border. */
+          /* Under the title. Text may end in the padding, a button above it. */
           --_ghost-scheduler-room: calc(
-            100cqb - 1lh - 2 *
-              (
-                var(--ghost-space-inset-2xs) +
-                  var(--_ghost-scheduler-border, 1px)
-              )
+            100cqb - 1lh - var(--ghost-space-inset-2xs) - 2 *
+              var(--_ghost-scheduler-border, 1px)
           );
           --_ghost-scheduler-text: calc(
             var(--_ghost-scheduler-room) - var(--_ghost-scheduler-button)
@@ -846,7 +844,8 @@
 
           @media (pointer: coarse) {
             --_ghost-scheduler-button: calc(
-              var(--ghost-control-touch-min) + var(--ghost-space-gap-xs)
+              var(--ghost-control-touch-min) + var(--ghost-space-gap-xs) +
+                var(--ghost-space-inset-2xs)
             );
           }
 

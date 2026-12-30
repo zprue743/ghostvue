@@ -48,7 +48,7 @@ const expandedRowIds = ref<DataTableRowId[]>(['inv-2'])
 </script>
 
 <template>
-  <div>
+  <div class="invoices">
     <GhostDataTable
       v-model:global-filter="globalFilter"
       v-model:selected-row-ids="selectedRowIds"
@@ -80,7 +80,12 @@ const expandedRowIds = ref<DataTableRowId[]>(['inv-2'])
           Search
           <input v-model="globalFilter" type="search" />
         </label>
-        <GhostTable v-bind="tableRootProps">
+        <!-- On a phone the table scrolls in its own region, not the page. -->
+        <GhostTable
+          v-bind="tableRootProps"
+          contain-horizontal
+          scroll-label="All invoices"
+        >
           <GhostTableHead>
             <GhostTableRow>
               <GhostTableHeaderCell scope="col" aria-label="Selection">
@@ -176,3 +181,10 @@ const expandedRowIds = ref<DataTableRowId[]>(['inv-2'])
     </GhostDataTable>
   </div>
 </template>
+
+<style scoped>
+/* `:deep()` because GhostTable renders this element around the table. */
+.invoices :deep([data-part='scroll-container']) {
+  overflow-x: auto;
+}
+</style>
