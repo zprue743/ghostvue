@@ -202,3 +202,18 @@ export function changeStart(
     ),
   }
 }
+
+/**
+ * The starting point that settings differ least from. A file does not say which
+ * one it was made from, because `defineTheme` does not know them.
+ */
+export function nearestStart(
+  ids: readonly SettingId[],
+  settings: ThemeSettings,
+): StartId {
+  const distance = (start: StartId): number =>
+    differingSettings(ids, settings, startingPoints[start].settings).length
+  return (Object.keys(startingPoints) as StartId[]).reduce((nearest, start) =>
+    distance(start) < distance(nearest) ? start : nearest,
+  )
+}

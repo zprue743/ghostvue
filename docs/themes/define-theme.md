@@ -76,8 +76,8 @@ people try colors in a running app, see
 [preview a theme in the browser](#browser-preview).
 
 To find inputs that suit your brand, open [Theme Studio](./studio.md). It shows
-each change at once in an app with many components, and keeps your work in your
-browser.
+each change at once in an app with many components, and exports the finished
+theme [as CSS, a script, JSON or a link](#from-theme-studio).
 
 Put the call in a script, and run it with `node theme.mjs` whenever the inputs
 change:
@@ -133,6 +133,37 @@ Invalid names, hues, colors, enums, ranges, overrides, or font family lists **th
 `DefineThemeError`, which [lists every one of them](#failures). After the generator
 walks `*.fg` / on-color steps (and action fills so white or ink labels can
 meet AA), it throws if any `evaluateContrast` pair still fails WCAG 2 AA.
+
+## Take a theme from Theme Studio {#from-theme-studio}
+
+**Export** in [Theme Studio](./studio.md) shows the steps for a Vite and a Nuxt
+app next to the download. All formats hold the same settings:
+
+| Format      | Use it when                                                                                                                         |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| CSS         | You want one file that is ready to import. It is the `css` that `defineTheme` returns, below a comment                              |
+| Script      | Your build should make the CSS, so that a new version of `@ghostvue/themes` can improve it                                          |
+| JSON        | Another program needs the settings. They are the input of `defineTheme`                                                             |
+| Link        | You want to show someone your theme, or go on in another browser                                                                    |
+| Smaller CSS | Your app loads `@ghostvue/themes/palettes/shared.css` for [several palettes](./default.md#several-palettes). It is the `paletteCss` |
+
+To change the theme later, choose **Open** in Theme Studio and give it the CSS
+file, the JSON or the link. It does not read scripts, so keep the JSON as well if
+you use one.
+
+- **The settings are in the CSS file.** They are JSON after
+  `ghostvue-theme-settings:` in the comment at the top. The comment does nothing
+  in a browser. If you delete it, the theme still works, but Theme Studio cannot
+  open the file again.
+- **Only settings come back.** Theme Studio does not read the CSS itself, so it
+  leaves out changes that you made there by hand.
+- **The file names its version.** It is the version of `@ghostvue/themes` that made
+  the CSS. When the page has changes that are not released yet, the file and
+  the export dialog say so. Run the script to make the CSS with the version
+  that your app has.
+- **Your settings stay with you.** Files are read in your browser. The settings in
+  a link are in the part of the address that browsers do not send to a server.
+  Anyone who has the link can open them.
 
 ## Preview a theme in the browser {#browser-preview}
 

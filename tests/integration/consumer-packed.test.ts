@@ -24,6 +24,8 @@ import {
   paletteGenerationProblems,
   registryExportNames,
   sharedPaletteBuildCssProblems,
+  studioNuxtProblems,
+  studioThemeProblems,
   themedBuildCssProblems,
   viteAppMountProblems,
   viteOptInMountProblems,
@@ -1597,5 +1599,45 @@ describe('registryExportNames', () => {
     expect(() => registryExportNames(["export * from './all'"])).toThrow(
       /Cannot read the export names/,
     )
+  })
+})
+
+describe('studioThemeProblems', () => {
+  const css =
+    '@layer ghostvue-theme{.ghost-button{}.ghost-field{}.ghost-input{}.ghost-toast{}[data-ghost-theme=acme]{--x:1}}'
+  const passing = { name: 'acme', script: true, reopened: { CSS: true } }
+
+  it('accepts a built theme whose script and formats agree', () => {
+    expect(studioThemeProblems(css, passing)).toEqual([])
+  })
+
+  it('reports a missing theme, another script result and lost settings', () => {
+    expect(
+      studioThemeProblems(css, {
+        name: 'ocean',
+        script: false,
+        reopened: { CSS: true, link: false },
+      }),
+    ).toEqual([
+      'no `[data-ghost-theme=ocean]` token host',
+      'the exported script writes other CSS',
+      'the link gives back other settings',
+    ])
+  })
+})
+
+describe('studioNuxtProblems', () => {
+  it('accepts a themed page and reports one without the theme', () => {
+    const page = {
+      html: '<html lang="en" data-ghost-theme="acme"><button class="ghost-button">',
+      css: '[data-ghost-theme=acme]{--x:1}.ghost-button{}',
+    }
+    expect(studioNuxtProblems(page, 'acme')).toEqual([])
+    expect(studioNuxtProblems({ html: '<html>', css: '' }, 'acme')).toEqual([
+      'the page does not turn `acme` on',
+      'the page has no themed button',
+      'no `[data-ghost-theme=acme]` token host',
+      'no `.ghost-button` recipe',
+    ])
   })
 })

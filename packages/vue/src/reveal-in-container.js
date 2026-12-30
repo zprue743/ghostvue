@@ -1,0 +1,58 @@
+function scrollOffset(item, scroller, align) {
+    const { offsetHeight } = scroller;
+    // No height, so nothing to show and no scale: a box without a layout, and
+    // every box in an app's jsdom tests.
+    if (!offsetHeight)
+        return 0;
+    const outer = scroller.getBoundingClientRect();
+    const rect = item.getBoundingClientRect();
+    const style = getComputedStyle(scroller);
+    // Rects are painted sizes and `scrollTop` is a layout length. They differ
+    // while an enter transition scales the surface, by enough to miss the item
+    // in a long list. The style height of a border box is the exact layout
+    // height, which even shows the last steps of a transition: under a pixel for
+    // the surface, but up to two for an item at its far end. For a content box,
+    // or where it leaves out a scrollbar, `offsetHeight` stands in. That one is
+    // rounded, so less than a pixel between it and the painted height is no scale.
+    const height = style.boxSizing === 'border-box' ? parseFloat(style.height) : outer.height;
+    const scale = outer.height / (Math.abs(height - offsetHeight) < 1 ? height : offsetHeight);
+    // `scroll-padding` keeps an outline drawn outside the item clear of the edge.
+    const inset = parseFloat(style.scrollPaddingBlockStart) || 0;
+    const top = (rect.top - outer.top) / scale - scroller.clientTop - inset;
+    const room = scroller.clientHeight - 2 * inset - rect.height / scale;
+    // Engines snap `scrollTop` to whole or device pixels, so an item can stay
+    // clipped by a fraction of one after a reveal. That counts as shown.
+    if (top > -1 && top < room + 1) {
+        return 0;
+    }
+    if (align === 'center') {
+        return top - Math.max(0, room / 2);
+    }
+    // An item taller than the scroller shows its start. Rounded away from the
+    // item, so snapping does not leave its edge clipped.
+    return top < 0 || room < 0 ? Math.floor(top) : Math.ceil(top - room);
+}
+/**
+ * Scrolls `item` into view inside `container`, whichever element between them
+ * scrolls. Unlike `scrollIntoView`, it never moves an ancestor of `container`,
+ * so an overlay can reveal an item without scrolling the page under it.
+ */
+export function revealInContainer(item, container, align) {
+    let box = item.parentElement;
+    while (box && container.contains(box)) {
+        // A box that does not scroll ignores the write.
+        box.scrollTop += scrollOffset(item, box, align);
+        box = box.parentElement;
+    }
+}
+/** Whether no scroll container up to `container` clips `item`. */
+export function isRevealedInContainer(item, container) {
+    let box = item.parentElement;
+    while (box && container.contains(box)) {
+        const scrolls = box.scrollHeight > box.clientHeight;
+        if (scrolls && scrollOffset(item, box, 'nearest') !== 0)
+            return false;
+        box = box.parentElement;
+    }
+    return true;
+}

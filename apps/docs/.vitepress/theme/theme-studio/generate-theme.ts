@@ -14,7 +14,8 @@ export type ThemeFailure = DefineThemeError['failures'][number]
 
 /** What the settings make: a theme, or the reasons why they make none. */
 export type ThemeAnswer =
-  { css: string; colors: ThemeColors } | { failures: readonly ThemeFailure[] }
+  | { css: string; paletteCss: string; colors: ThemeColors }
+  | { failures: readonly ThemeFailure[] }
 
 /**
  * Generates a theme and keeps what the Studio shows. The worker passes the
@@ -25,9 +26,10 @@ export function generateTheme(
   settings: DefineThemeInput,
 ): ThemeAnswer {
   try {
-    const { css, tokens } = defineTheme(settings)
+    const { css, paletteCss, tokens } = defineTheme(settings)
     return {
       css,
+      paletteCss,
       colors: Object.fromEntries(
         tokens
           .filter(({ type, tier }) => type === 'color' && tier === 'semantic')

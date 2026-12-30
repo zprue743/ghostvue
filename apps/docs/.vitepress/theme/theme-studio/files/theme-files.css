@@ -1,0 +1,131 @@
+/*
+ * The dialogs that export and open a theme. They are outside of `.theme-studio`,
+ * in the body of the page.
+ */
+.theme-export.theme-export,
+.theme-open.theme-open {
+  --theme-files-inset: min(var(--ghost-space-inset-lg), 4vw);
+
+  inline-size: min(calc(100vw - 2 * var(--ghost-space-inset-md)), 42rem);
+  padding: var(--theme-files-inset);
+}
+
+/* The theme lets this reach the edges of the dialog. */
+.theme-export .theme-export__body {
+  margin-inline: calc(-1 * var(--theme-files-inset));
+  padding-inline: var(--theme-files-inset);
+}
+
+.theme-export :is(h3, p, ol, ul),
+.theme-open p {
+  margin: 0;
+}
+
+.theme-export h3 {
+  font-size: var(--ghost-type-size-md);
+  font-weight: var(--ghost-type-weight-semibold);
+  line-height: var(--ghost-type-line-snug);
+}
+
+.theme-export a {
+  color: var(--ghost-text-primary);
+  text-decoration: underline;
+}
+
+.theme-export__body,
+.theme-export__body section {
+  display: grid;
+  font-size: var(--ghost-type-size-sm);
+  gap: var(--ghost-space-stack-lg);
+  grid-template-columns: minmax(0, 1fr);
+  line-height: var(--ghost-type-line-normal);
+}
+
+.theme-export__body section {
+  gap: var(--ghost-space-stack-md);
+}
+
+.theme-export__main {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-md);
+}
+
+.theme-export__main p {
+  flex: 1 1 14rem;
+}
+
+.theme-export__heading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-sm);
+  justify-content: space-between;
+}
+
+.theme-export__steps,
+.theme-export__formats {
+  display: grid;
+  gap: var(--ghost-space-stack-md);
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+}
+
+.theme-export__steps {
+  list-style: decimal;
+  padding-inline-start: 1.5em;
+}
+
+.theme-export__steps p:not(:last-child) {
+  margin-block-end: var(--ghost-space-stack-sm);
+}
+
+.theme-export__formats {
+  list-style: none;
+}
+
+.theme-export__formats li {
+  align-items: center;
+  border-block-start: 1px solid var(--ghost-border-default);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-sm) var(--ghost-space-gap-md);
+  padding-block-start: var(--ghost-space-stack-md);
+}
+
+.theme-export__formats p {
+  flex: 1 1 14rem;
+}
+
+.theme-export__formats strong {
+  display: block;
+  font-weight: var(--ghost-type-weight-semibold);
+}
+
+.theme-export__actions,
+.theme-open__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-sm);
+}
+
+.theme-export__footer.theme-export__footer {
+  align-items: center;
+}
+
+.theme-export__footer p {
+  flex: 1 1 10rem;
+  font-size: var(--ghost-type-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.theme-open__paste {
+  display: grid;
+  gap: var(--ghost-space-stack-md);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.theme-open__actions {
+  justify-content: flex-end;
+}

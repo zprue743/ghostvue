@@ -1,0 +1,389 @@
+import { at, computeScale, isValidDomain, pathData, px, } from './chart-model.js';
+/*
+ * How GhostLineChart turns data into positions and paths
+ * (docs/components/line-chart-spec.md). Everything here is O(series × points)
+ * per data or size change.
+ */
+// ---- Constants -----------------------------------------------------------------------
+/** Side of the square target box centered on each measured marker (WCAG 2.5.8). */
+export const MARKER_BOX = 24;
+const HALF_BOX = MARKER_BOX / 2;
+/**
+ * Inset of the data area inside the plotting region, so a marker on the
+ * first or last point, or on the top tick or the baseline, keeps its whole
+ * target box inside the grid layer.
+ */
+export const DATA_INSET = HALF_BOX;
+/** Vertical distance between direct labels. One line of the default text size. */
+export const DIRECT_LABEL_LINE_HEIGHT = 16;
+/** The spec's "about one y tick per 40 pixels of height". */
+export const Y_TICK_PIXELS = 40;
+export const MARKER_ORDER = [
+    'circle',
+    'square',
+    'triangle',
+    'diamond',
+    'cross',
+    'ring',
+];
+export const DASH_ORDER = [
+    'solid',
+    'dashed',
+    'dotted',
+    'dash-dot',
+];
+/** `stroke-dasharray` for each dash pattern; `undefined` draws a solid line. */
+export const DASH_ARRAY = {
+    solid: undefined,
+    dashed: '6 4',
+    dotted: '1.5 3',
+    'dash-dot': '6 3 1.5 3',
+};
+export function defaultLineChartGeometry(textScale) {
+    return {
+        yAxisWidth: 40 * textScale,
+        xAxisHeight: 28 * textScale,
+        directLabelWidth: 96 * textScale,
+        tickSpacing: 56 * textScale,
+        readoutBandHeight: 40 * textScale,
+        textScale,
+    };
+}
+export const LINE_CHART_GEOMETRY = /* @__PURE__ */ defaultLineChartGeometry(1);
+// ---- Series cues -----------------------------------------------------------------------
+/** Series marker and dash: the series' own, or by index, cycling independently. */
+export function seriesCues(series, seriesIndex) {
+    return {
+        marker: series.marker ?? at(MARKER_ORDER, seriesIndex % MARKER_ORDER.length),
+        dash: series.dash ?? at(DASH_ORDER, seriesIndex % DASH_ORDER.length),
+    };
+}
+// ---- Y scale ---------------------------------------------------------------------------
+/**
+ * Y domain and ticks over every measured value (spec L11); see
+ * `computeScale`. An automatic domain also covers the reference values, but
+ * they do not make ticks fractional: the line falls between ticks instead.
+ * Only when nothing but 0 is measured do they decide that too, because then
+ * they alone set the size of the scale.
+ */
+export function computeYScale(values, fixedDomain, height, references, textScale) {
+    let min = Infinity;
+    let max = -Infinity;
+    let integers = true;
+    const cover = (value, decidesTicks) => {
+        min = Math.min(min, value);
+        max = Math.max(max, value);
+        if (decidesTicks && !Number.isInteger(value))
+            integers = false;
+    };
+    for (const row of values) {
+        for (const value of row)
+            if (value !== undefined)
+                cover(value, true);
+    }
+    if (!isValidDomain(fixedDomain)) {
+        // No values leave the infinities, which count as nothing but 0 as well.
+        const onlyZeros = min >= 0 && max <= 0;
+        for (const { value } of references)
+            cover(value, onlyZeros);
+    }
+    return computeScale({ min, max, integers }, fixedDomain, height, Y_TICK_PIXELS * textScale);
+}
+/**
+ * Places points along the x axis by the app's own numbers, as fractions of
+ * the way from the first point to the last. The numbers have to be finite and
+ * grow from point to point; `invalid` is the first point where they do not,
+ * and then there are no ratios and the chart is spaced evenly.
+ */
+export function pointRatios(points, position) {
+    let first = 0;
+    let last = -1;
+    const distances = [];
+    for (const point of points) {
+        const value = position(point);
+        if (last < 0)
+            first = value;
+        const distance = value - first;
+        // Also false for NaN, and for values too far apart to subtract.
+        if (!(distance > last && distance < Infinity))
+            return { invalid: point };
+        distances.push((last = distance));
+    }
+    return { ratios: distances.map((distance) => distance / last) };
+}
+/**
+ * Lays out the plotting region inside the plot frame: the readout band on
+ * top (reserved whether or not the readout shows, spec L17), the x axis
+ * below, the y axis at the start side and direct labels at the end side.
+ * RTL mirrors every x.
+ */
+export function createLineChartFrame(options) {
+    const { geometry, dir, pointCount, ratios, domain } = options;
+    const width = Math.max(0, options.width);
+    const height = Math.max(0, options.height);
+    const endReserve = options.directLabels ? geometry.directLabelWidth : 0;
+    const logicalLeft = Math.min(width, geometry.yAxisWidth);
+    const regionWidth = Math.max(0, width - logicalLeft - endReserve);
+    const top = Math.min(height, geometry.readoutBandHeight);
+    const regionHeight = Math.max(0, height - top - geometry.xAxisHeight);
+    const physicalLeft = dir === 'rtl' ? width - logicalLeft - regionWidth : logicalLeft;
+    const region = {
+        left: physicalLeft,
+        top,
+        width: regionWidth,
+        height: regionHeight,
+    };
+    const span = Math.max(0, regionWidth - 2 * DATA_INSET);
+    const logicalX = (index) => logicalLeft +
+        DATA_INSET +
+        span *
+            (pointCount > 1
+                ? ratios
+                    ? at(ratios, index)
+                    : index / (pointCount - 1)
+                : 1 / 2);
+    /* Half the way from a point to the next one. Past the ends there is no way. */
+    const halfGap = (index) => index < 0 || index > pointCount - 2
+        ? 0
+        : (logicalX(index + 1) - logicalX(index)) / 2;
+    const toPhysical = (x) => (dir === 'rtl' ? width - x : x);
+    const dataTop = top + DATA_INSET;
+    const dataBottom = Math.max(dataTop, top + regionHeight - DATA_INSET);
+    const [low, high] = domain;
+    return {
+        width,
+        height,
+        dir,
+        region,
+        x: (index) => toPhysical(logicalX(index)),
+        column: (index) => {
+            const before = Math.max(HALF_BOX, halfGap(index - 1));
+            const after = Math.max(HALF_BOX, halfGap(index));
+            return {
+                left: toPhysical(logicalX(index)) - (dir === 'rtl' ? after : before),
+                width: before + after,
+            };
+        },
+        y: (value) => {
+            const ratio = high === low ? 0 : (value - low) / (high - low);
+            const raw = dataBottom - ratio * (dataBottom - dataTop);
+            if (raw < dataTop)
+                return { y: dataTop, clipped: true };
+            if (raw > dataBottom)
+                return { y: dataBottom, clipped: true };
+            return { y: raw, clipped: false };
+        },
+        nearestPoint: (x) => {
+            if (span === 0)
+                return 0;
+            const logical = toPhysical(x);
+            let low = 0;
+            let high = pointCount - 1;
+            // Halving keeps a pointer move cheap with many points.
+            while (low < high) {
+                const middle = (low + high) >> 1;
+                if (logical < logicalX(middle) + halfGap(middle))
+                    high = middle;
+                else
+                    low = middle + 1;
+            }
+            return low;
+        },
+    };
+}
+/**
+ * Points whose labels are drawn as x ticks: the first, then each one at least
+ * `minSpacing` from the last drawn. With even spacing that is every k-th point.
+ */
+export function xTickIndices({ x }, pointCount, minSpacing) {
+    const indices = [];
+    let last = Infinity;
+    for (let index = 0; index < pointCount; index++) {
+        // Tolerates floating-point noise in evenly spaced positions.
+        if (Math.abs(x(index) - last) < minSpacing - 1e-6)
+            continue;
+        indices.push(index);
+        last = x(index);
+    }
+    return indices;
+}
+// ---- Lines and markers -----------------------------------------------------------------
+/** Runs of consecutive measured points. A run of one draws no segment. */
+export function seriesRuns(row) {
+    const runs = [];
+    let current;
+    row.forEach((value, index) => {
+        if (value === undefined)
+            current = undefined;
+        else if (current)
+            current.push(index);
+        else
+            runs.push((current = [index]));
+    });
+    return runs;
+}
+/**
+ * SVG path of one run of marker centers. A step keeps the height of a value
+ * until the next one, and ends at the last: nothing is measured after it.
+ */
+export function linePath(run, step) {
+    return pathData(...run.flatMap(({ x, y }, i) => i === 0 ? ['M', x, y] : step ? ['H', x, 'V', y] : ['L', x, y]));
+}
+/**
+ * SVG path of a marker centered on (x, y), `r` from its center to its side.
+ * Filled shapes and open shapes alike use `d`.
+ */
+export function markerPath(marker, x, y, r = 4) {
+    switch (marker) {
+        case 'circle':
+        case 'ring':
+            // Two arcs: a full circle as one closed path.
+            return pathData('M', x - r, y, 'a', r, r, 0, 1, 0, 2 * r, 0, 'a', r, r, 0, 1, 0, -2 * r, 0, 'Z');
+        case 'square':
+            return pathData('M', x - r, y - r, 'h', 2 * r, 'v', 2 * r, 'h', -2 * r, 'Z');
+        case 'triangle':
+            return pathData('M', x, y - r - 1, 'L', x + r + 1, y + r, 'L', x - r - 1, y + r, 'Z');
+        case 'diamond':
+            return pathData('M', x, y - r - 1, 'L', x + r + 1, y, 'L', x, y + r + 1, 'L', x - r - 1, y, 'Z');
+        case 'cross':
+            return pathData('M', x - r, y - r, 'L', x + r, y + r, 'M', x + r, y - r, 'L', x - r, y + r);
+    }
+}
+/** Whether a marker is drawn as an outline rather than filled. */
+export function isOpenMarker(marker) {
+    return marker === 'cross' || marker === 'ring';
+}
+/**
+ * Pushes direct labels apart so no two are closer than `lineHeight`. Labels
+ * keep the vertical order of their values; labels at the same height keep
+ * series order. Labels stay within `[minY, maxY]` when there is room. Sets `y`
+ * of each label.
+ */
+export function placeDirectLabels(labels, lineHeight, minY, maxY) {
+    const sorted = [...labels].sort((a, b) => a.y - b.y || a.seriesIndex - b.seriesIndex);
+    const ys = sorted.map((label) => label.y);
+    // Each label at least one line below the one above it.
+    const pushDown = (top) => {
+        ys.forEach((y, i) => {
+            ys[i] = Math.max(y, top);
+            top = at(ys, i) + lineHeight;
+        });
+    };
+    pushDown(-Infinity);
+    // Up from the bottom edge. Changes nothing when every label is above it.
+    ys.reduceRight((bottom, y, i) => {
+        ys[i] = Math.min(y, bottom);
+        return at(ys, i) - lineHeight;
+    }, maxY);
+    // Not enough room: keep the spacing and let the bottom overflow.
+    pushDown(minY);
+    sorted.forEach((label, i) => {
+        label.y = px(at(ys, i));
+    });
+}
+// ---- Reference lines -------------------------------------------------------------------
+/** Entries that can be used: a finite value and a label with text in it. */
+export function keepReferenceLines(lines) {
+    return lines.filter((line) => Number.isFinite(line.value) && line.label.trim());
+}
+/** Bands that can be used: finite ends in order and a label with text in it. */
+export function keepReferenceBands(bands) {
+    return bands.filter(({ from, to, label }) => isValidDomain([from, to]) && label.trim());
+}
+/** Space between a reference line and its label, and the region edge and the label. */
+export const REFERENCE_LABEL_GAP = 4;
+/**
+ * Lays out the kept reference lines, in array order. A line outside a fixed
+ * domain is left out: at the edge it would show a limit it does not have.
+ * An automatic domain covers every line, so it is not compared; rounding can
+ * put its top tick a hair under the value the tick was made from.
+ *
+ * From the top line down (lines at one position keep array order), a label
+ * sits above its line. When it would leave the region top or not clear the
+ * label before it, it sits below its line, as far down as needed. When that
+ * would leave the region bottom, it sits above after all and pushes the
+ * labels before it up. Every label ends up below the one before it, so labels
+ * keep the order of their lines, which `placeDirectLabels` does not promise.
+ *
+ * The label of a band is placed as the label of a line at its upper end, so
+ * the labels of both stay clear of each other. A fixed domain cuts a band to
+ * the part inside it. Lines come first in the result, then bands.
+ */
+export function layoutReferenceLines(lines, { fixed, domain: [low, high] }, { region, y }, bands, lineHeight) {
+    const halfLabel = lineHeight / 2;
+    // From a line to the center of the label beside it.
+    const offset = REFERENCE_LABEL_GAP + halfLabel;
+    const drawn = lines.flatMap(({ value, label }, index) => fixed && (value < low || value > high)
+        ? []
+        : [{ index, label, y: px(y(value).y), labelY: 0 }]);
+    bands.forEach(({ from, to, label }, index) => {
+        if (fixed && (to <= low || from >= high))
+            return;
+        // `y` clamps to the data area, which is where a fixed domain cuts.
+        const top = px(y(to).y);
+        const bottom = px(y(from).y);
+        const ends = [];
+        if (!fixed || to <= high)
+            ends.push(top);
+        if (!fixed || from >= low)
+            ends.push(bottom);
+        drawn.push({
+            index,
+            label,
+            y: top,
+            labelY: 0,
+            band: { height: px(bottom - top), ends },
+        });
+    });
+    const sorted = [...drawn].sort((a, b) => a.y - b.y);
+    // The highest center that clears the region top and the label before it.
+    let highest = region.top + halfLabel;
+    sorted.forEach((line, rank) => {
+        const above = line.y - offset;
+        line.labelY = above >= highest ? above : Math.max(line.y + offset, highest);
+        if (line.labelY > region.top + region.height - halfLabel) {
+            let limit = (line.labelY = above);
+            for (const placed of sorted.slice(0, rank).reverse()) {
+                limit -= lineHeight;
+                limit = placed.labelY = Math.min(placed.labelY, limit);
+            }
+        }
+        highest = line.labelY + lineHeight;
+    });
+    return drawn;
+}
+/**
+ * Lays out the marked points, in array order. A label starts at the top of the
+ * region on the side of its line toward the end, and changes side when it
+ * would leave the region there. When the other side has no room either, it moves
+ * over its line until it is inside. When it would touch the label of an earlier
+ * mark it moves down, one line at a time. Labels without a width yet stay on the
+ * end side in the first line.
+ */
+export function layoutReferencePoints(marks, widths, { region, dir, x }, lineHeight) {
+    const placed = [];
+    return marks.map(({ label, pointIndex }, index) => {
+        const center = px(x(pointIndex));
+        const width = widths[index] ?? 0;
+        const last = region.left + region.width - width;
+        const before = center - REFERENCE_LABEL_GAP - width;
+        const after = center + REFERENCE_LABEL_GAP;
+        const onRight = dir === 'rtl' ? before < region.left : after <= last;
+        const left = Math.max(region.left, Math.min(onRight ? after : before, last));
+        const right = left + width;
+        let line = 0;
+        const touches = (other) => other.line === line && left <= other.right && right >= other.left;
+        if (width > 0) {
+            while (placed.some(touches))
+                line++;
+            placed.push({ left, right, line });
+        }
+        return {
+            label,
+            x: center,
+            labelX: onRight ? left : right,
+            labelY: px(region.top + (line + 0.5) * lineHeight),
+            anchor: onRight ? 'start' : 'end',
+        };
+    });
+}

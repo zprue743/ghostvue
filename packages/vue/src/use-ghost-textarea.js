@@ -1,0 +1,250 @@
+import { computed, onMounted, toValue, watch, } from 'vue';
+import { logGhostCode } from './dev-codes';
+import { isImeComposing } from './is-ime-composing';
+import { useComposedText } from './use-composed-text';
+import { useControllableState } from './use-controllable-state';
+const DEFAULT_ROWS = 2;
+const NORMAL_LINE_HEIGHT = 1.5;
+function numeric(value, fallback = 0) {
+    const parsed = Number.parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : fallback;
+}
+function resolveLineHeight(computed) {
+    const lineHeight = computed.lineHeight;
+    if (lineHeight && lineHeight !== 'normal') {
+        const parsed = Number.parseFloat(lineHeight);
+        if (Number.isFinite(parsed))
+            return parsed;
+    }
+    // UA `normal` is font-relative; 1.5 matches `--ghost-type-line-normal`.
+    return numeric(computed.fontSize) * NORMAL_LINE_HEIGHT;
+}
+function rowBoxHeight(computed, rows) {
+    const lineHeight = resolveLineHeight(computed);
+    const paddingY = numeric(computed.paddingTop) + numeric(computed.paddingBottom);
+    const borderY = numeric(computed.borderTopWidth) + numeric(computed.borderBottomWidth);
+    const content = lineHeight * rows;
+    return computed.boxSizing === 'border-box'
+        ? content + paddingY + borderY
+        : content;
+}
+function dataState(options) {
+    // Single hook like GhostButton. Native attrs remain the a11y source of truth.
+    if (options.disabled)
+        return 'disabled';
+    if (options.readonly)
+        return 'readonly';
+    if (options.invalid)
+        return 'invalid';
+    return undefined;
+}
+/**
+ * Native textarea model, state hooks, and SSR-safe auto-resize.
+ *
+ * Measurement runs after mount only. Writing `height` during render would
+ * hydrate-mismatch because `scrollHeight` is not available on the server.
+ */
+export function useGhostTextarea(options = {}) {
+    const isDisabled = computed(() => Boolean(toValue(options.disabled)));
+    const isReadonly = computed(() => Boolean(toValue(options.readonly)));
+    const isInvalid = computed(() => Boolean(toValue(options.invalid)));
+    const isRequired = computed(() => Boolean(toValue(options.required)));
+    const autoResize = computed(() => Boolean(toValue(options.autoResize)));
+    const rows = computed(() => toValue(options.rows) ?? DEFAULT_ROWS);
+    const maxRows = computed(() => toValue(options.maxRows));
+    const submitOnEnter = computed(() => Boolean(toValue(options.submitOnEnter)));
+    let warnedMissingForm = false;
+    // Captured once so later defaultValue writes cannot retarget form reset.
+    const seed = toValue(options.defaultValue) ?? '';
+    const value = useControllableState({
+        prop: () => toValue(options.modelValue),
+        defaultValue: seed,
+        onChange: (next) => {
+            options.onValueChange?.(next);
+        },
+    });
+    const composition = useComposedText({
+        isField: (target) => target instanceof HTMLTextAreaElement,
+        model: () => value.value,
+        onText(field) {
+            value.value = field.value;
+            resize(field);
+            return true;
+        },
+        // The model may not change when a composition ends, so nothing else would
+        // measure the text that comes back.
+        onRestore: resize,
+    });
+    function applyFormReset() {
+        composition.cancel();
+        value.value = seed;
+        const el = toValue(options.element) ?? null;
+        if (!el)
+            return;
+        const controlled = toValue(options.modelValue) !== undefined;
+        if (!controlled) {
+            if (el.value !== value.value) {
+                el.value = value.value;
+            }
+            resize(el);
+            return;
+        }
+        composition.reconcileAfterFlush(el);
+    }
+    function currentElement(override) {
+        if (override)
+            return override;
+        return toValue(options.element) ?? null;
+    }
+    function resize(element) {
+        const el = currentElement(element);
+        if (!el || typeof document === 'undefined')
+            return;
+        if (!autoResize.value) {
+            el.style.height = '';
+            el.style.overflowY = '';
+            return;
+        }
+        const computed = getComputedStyle(el);
+        const minHeight = rowBoxHeight(computed, rows.value);
+        const maxRowCount = maxRows.value;
+        const maxHeight = maxRowCount == null
+            ? Number.POSITIVE_INFINITY
+            : rowBoxHeight(computed, Math.max(rows.value, maxRowCount));
+        el.style.height = 'auto';
+        const borderY = numeric(computed.borderTopWidth) + numeric(computed.borderBottomWidth);
+        const contentHeight = el.scrollHeight + (computed.boxSizing === 'border-box' ? borderY : 0);
+        // Integer px so auto-resize height does not drift 1px across Chromium fontconfigs.
+        const next = Math.round(Math.min(Math.max(contentHeight, minHeight), maxHeight));
+        el.style.height = `${String(next)}px`;
+        el.style.overflowY = contentHeight > maxHeight ? 'auto' : 'hidden';
+    }
+    /**
+     * `submitOnEnter` keydown handler. Checks run in the specified order and
+     * stop at the first match; only a keydown that passes all of them submits.
+     */
+    function onSubmitKeydown(event) {
+        // SE5: a consumer handler that ran first and prevented the default wins,
+        // for example a mention popup that owns Enter while it is open.
+        if (event.defaultPrevented)
+            return;
+        // SE3: Enter that confirms an IME candidate belongs to the input method.
+        if (isImeComposing(event))
+            return;
+        // SE2: Shift/Alt/Control/Meta+Enter keep the browser's default.
+        if (event.key !== 'Enter' ||
+            event.shiftKey ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey) {
+            return;
+        }
+        // SE6: read-only while a send is in flight; a second Enter must not
+        // resend or insert a newline.
+        if (isReadonly.value) {
+            event.preventDefault();
+            return;
+        }
+        // SE4: holding Enter sends once.
+        if (event.repeat) {
+            event.preventDefault();
+            return;
+        }
+        const target = event.currentTarget;
+        const el = target instanceof HTMLTextAreaElement
+            ? target
+            : (toValue(options.element) ?? null);
+        const form = el?.form ?? null;
+        // SE7: no form owner keeps the native newline.
+        if (!form) {
+            if (process.env.NODE_ENV !== 'production' && !warnedMissingForm) {
+                warnedMissingForm = true;
+                logGhostCode('GHOST029');
+            }
+            return;
+        }
+        // SE1: requestSubmit runs constraint validation and fires `submit`, like
+        // a submit button. Focus stays in the textarea.
+        event.preventDefault();
+        form.requestSubmit();
+    }
+    const rootProps = computed(() => ({
+        class: 'ghost-textarea',
+        rows: rows.value,
+        disabled: isDisabled.value || undefined,
+        readonly: isReadonly.value || undefined,
+        required: isRequired.value || undefined,
+        'aria-invalid': isInvalid.value ? 'true' : undefined,
+        'data-part': 'root',
+        'data-state': dataState({
+            disabled: isDisabled.value,
+            readonly: isReadonly.value,
+            invalid: isInvalid.value,
+        }),
+        'data-auto-resize': autoResize.value ? '' : undefined,
+        value: composition.composedText.value ?? value.value,
+        defaultValue: seed,
+        onInput: composition.onInput,
+        onCompositionstart: composition.onCompositionstart,
+        onCompositionend: composition.onCompositionend,
+        onBlur: composition.onCompositionend,
+        // No key listener at all unless submitOnEnter is set.
+        ...(submitOnEnter.value ? { onKeydown: onSubmitKeydown } : {}),
+        style: {
+            '--_ghost-textarea-rows': String(rows.value),
+        },
+    }));
+    onMounted(() => {
+        watch(() => [
+            toValue(options.element) ?? null,
+            autoResize.value,
+            rows.value,
+            maxRows.value,
+            value.value,
+        ], ([element, enabled]) => {
+            if (!element)
+                return;
+            if (!enabled) {
+                element.style.height = '';
+                element.style.overflowY = '';
+                return;
+            }
+            resize(element);
+        }, 
+        // After the render, so it measures the text the app just set.
+        { immediate: true, flush: 'post' });
+        watch(() => [toValue(options.element) ?? null, autoResize.value], ([element, enabled], _previous, onCleanup) => {
+            if (!element || !enabled || typeof ResizeObserver !== 'function') {
+                return;
+            }
+            // Height writes would loop the observer; only remeasure when width changes.
+            let lastWidth = element.getBoundingClientRect().width;
+            const observer = new ResizeObserver((entries) => {
+                const width = entries[0]?.contentRect.width;
+                if (width == null || width === lastWidth)
+                    return;
+                lastWidth = width;
+                resize(element);
+            });
+            observer.observe(element);
+            onCleanup(() => {
+                observer.disconnect();
+            });
+        }, { immediate: true });
+    });
+    return {
+        value,
+        isDisabled,
+        isReadonly,
+        isInvalid,
+        isRequired,
+        autoResize,
+        rows,
+        maxRows,
+        rootProps,
+        onInput: composition.onInput,
+        onSubmitKeydown,
+        resize,
+        applyFormReset,
+    };
+}

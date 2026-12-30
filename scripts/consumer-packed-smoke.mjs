@@ -43,9 +43,14 @@
  *    way, and share its functions with `@ghostvue/core`. A last page is the app
  *    that the packed `@ghostvue/mcp` skill tells an agent to write: its files
  *    are taken from the text, type-checked, built, and its form is used.
+ *    Another page is an app with a theme from the docs' Theme Studio: it is
+ *    set up with the steps that the export dialog shows, and each export
+ *    format is made and read back with the packed `defineTheme`.
  * 3. `@ghostvue/nuxt`: a Nuxt app that uses only module auto-imports. The
  *    headless default is built and server-rendered; the themed opt-in is
- *    prepared and must resolve tags to `@ghostvue/themes`.
+ *    prepared and must resolve tags to `@ghostvue/themes`. Then the app is
+ *    built and server-rendered with a theme from Theme Studio, as its export
+ *    dialog says.
  * 4. `@ghostvue/eslint-plugin`: ESLint flags an invalid `Ghost*` usage with
  *    every rule and passes a valid one.
  *
@@ -71,6 +76,9 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
+
+import { runnerImport } from 'vite'
 
 import {
   componentRecipeCssProblems,
@@ -86,6 +94,8 @@ import {
   paletteGenerationProblems,
   registryExportNames,
   sharedPaletteBuildCssProblems,
+  studioNuxtProblems,
+  studioThemeProblems,
   themedBuildCssProblems,
   viteAppMountProblems,
   viteOptInMountProblems,
@@ -275,6 +285,7 @@ const viteOutDirs = {
   'opt-in': 'dist-opt-in',
   palettes: 'dist-palettes',
   skill: 'dist-skill',
+  studio: 'dist-studio',
 }
 
 /**
@@ -282,7 +293,7 @@ const viteOutDirs = {
  * emitted.
  *
  * @param {string} app
- * @param {'all-in' | 'opt-in' | 'palettes' | 'skill'} variant
+ * @param {'all-in' | 'opt-in' | 'palettes' | 'skill' | 'studio'} variant
  * @returns {Promise<{ outDir: string, stylesheets: string[] }>}
  */
 async function buildViteVariant(app, variant) {
@@ -696,6 +707,120 @@ async function checkSkillApp(app, mcpTarball) {
   )
 }
 
+const studioDirectory = join(root, 'apps/docs/.vitepress/theme/theme-studio')
+
+/**
+ * Export a theme as Theme Studio does, but with the packed `defineTheme`.
+ *
+ * @param {string} app Installed consumer with `@ghostvue/themes`.
+ */
+async function exportStudioTheme(app) {
+  /** @param {string} file */
+  const load = async (file) =>
+    (await runnerImport(join(studioDirectory, file), { configFile: false }))
+      .module
+  const formats = await load('files/theme-file.ts')
+  const { readTheme } = await load('files/read-theme.ts')
+  const { setupSteps } = await load('files/app-setup.ts')
+  const { generateTheme } = await load('generate-theme.ts')
+  const packedThemes = join(app, 'node_modules/@ghostvue/themes')
+  const { version } = JSON.parse(
+    await readFile(join(packedThemes, 'package.json'), 'utf8'),
+  )
+  const { defineTheme } = await import(
+    pathToFileURL(join(packedThemes, 'dist/define.js')).href
+  )
+  const settings = {
+    name: 'studio-theme',
+    primary: '#0f766e',
+    neutralTint: 'none',
+    status: { danger: '#be123c' },
+    roundness: 0.35,
+    density: 'compact',
+    fontFamily: '"End */ of Comment", system-ui, sans-serif',
+    overrides: { 'surface.bg': { light: '#fffdf8', dark: '#12100c' } },
+  }
+  const { css, paletteCss } = defineTheme(settings)
+  return {
+    formats,
+    theme: { settings, css, paletteCss, version },
+    /** @param {string} text */
+    reopen: (text) =>
+      readTheme(text, async (/** @type {typeof settings} */ input) =>
+        generateTheme(defineTheme, input),
+      ),
+    /** @param {'vite' | 'nuxt'} kind */
+    steps: (kind) => setupSteps(kind, settings),
+  }
+}
+
+/**
+ * Use a theme from Theme Studio as its export dialog says: the stylesheet in an
+ * app that has only the packed packages, the script in Node, and every format
+ * read back.
+ *
+ * @param {string} app Installed Vite consumer.
+ */
+async function checkStudioTheme(app) {
+  const { formats, theme, reopen, steps } = await exportStudioTheme(app)
+  const { toCssFile, toJsonFile, toLink, toPaletteFile, toScript } = formats
+  const { settings, css } = theme
+
+  const project = join(app, 'studio')
+  await mkdir(join(project, 'src'), { recursive: true })
+  const [main, html] = steps('vite')
+  await writeFile(
+    join(project, 'src', `${settings.name}.css`),
+    toCssFile(theme),
+  )
+  await writeFile(join(project, main.file), `${main.code}\n`)
+  await writeFile(
+    join(app, 'studio.html'),
+    `<!doctype html>
+${html.code}
+  <head>
+    <meta charset="UTF-8" />
+    <title>GhostVue packed consumer (Theme Studio)</title>
+    <script type="module" src="/studio/${main.file}"></script>
+  </head>
+</html>
+`,
+  )
+  const { stylesheets } = await buildViteVariant(app, 'studio')
+
+  // The script finds its package from where it is, and writes to `src`.
+  await writeFile(join(project, 'theme.mjs'), toScript(settings))
+  execFileSync(process.execPath, ['theme.mjs'], { cwd: project })
+  const written = await readFile(
+    join(project, 'src', `${settings.name}.css`),
+    'utf8',
+  )
+
+  /** @type {Record<string, boolean>} */
+  const reopened = {}
+  for (const [format, text] of Object.entries({
+    CSS: toCssFile(theme),
+    'smaller CSS': toPaletteFile(theme),
+    JSON: toJsonFile(settings),
+    link: toLink(settings, 'https://ghostvue.dev/themes/studio'),
+  })) {
+    const read = await reopen(text)
+    reopened[format] =
+      isDeepStrictEqual(read.settings, settings) && read.leftOut.length === 0
+  }
+  assertNoProblems(
+    'The app with a theme from Theme Studio is wrong',
+    studioThemeProblems(stylesheets.join('\n'), {
+      name: settings.name,
+      script: written === css,
+      reopened,
+    }),
+  )
+  console.log(
+    `Theme Studio: the exported stylesheet built into an app with the packed packages as the export dialog says; the exported script wrote the same CSS; ${Object.keys(reopened).join(', ')} came back with the same settings.`,
+  )
+}
+
 /**
  * @param {string} temporary
  * @param {Record<string, string>} tarballs
@@ -781,6 +906,7 @@ async function checkViteApp(temporary, tarballs, pins, serverAnswers) {
     `CSS size, opt-in calm.css + base.css + 4 recipes: ${formatCssSize(optInSize)}`,
   )
   await checkSkillApp(app, tarballs['@ghostvue/mcp'] ?? '')
+  await checkStudioTheme(app)
   await checkSharedPalettePages(app)
   await checkVueExports(app, serverAnswers)
 }
@@ -909,6 +1035,39 @@ async function checkNuxtApp(temporary, tarballs, pins) {
   )
   console.log(
     'Nuxt consumer: headless auto-imports built and server-rendered; themed opt-in resolves to @ghostvue/themes.',
+  )
+
+  // Last, because the shown configuration takes the place of the fixture's.
+  const { formats, theme, steps } = await exportStudioTheme(app)
+  const [config] = steps('nuxt')
+  await rm(join(app, 'nuxt.config.js'))
+  await writeFile(join(app, config.file), `${config.code}\n`)
+  await mkdir(join(app, 'app/assets'))
+  await writeFile(
+    join(app, 'app/assets', `${theme.settings.name}.css`),
+    formats.toCssFile(theme),
+  )
+  runConsumerBin(app, nuxtBin, ['build'], env)
+  const assets = join(app, '.output/public/_nuxt')
+  const stylesheets = (await readdir(assets)).filter((file) =>
+    file.endsWith('.css'),
+  )
+  assertNoProblems(
+    'The Nuxt app with a theme from Theme Studio is wrong',
+    studioNuxtProblems(
+      {
+        html: await fetchNuxtPage(app),
+        css: (
+          await Promise.all(
+            stylesheets.map((file) => readFile(join(assets, file), 'utf8')),
+          )
+        ).join('\n'),
+      },
+      theme.settings.name,
+    ),
+  )
+  console.log(
+    'Theme Studio: the exported stylesheet and the configuration that the export dialog shows built and server-rendered a themed Nuxt app.',
   )
 }
 

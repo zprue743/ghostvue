@@ -1,0 +1,127 @@
+import { computed, onMounted, onUnmounted, ref, toValue, watch, } from 'vue';
+/**
+ * One initial: a flag, letter, number or emoji with the marks, emoji
+ * modifiers, joined emoji and subdivision flag tags that belong to it. A
+ * fixed pattern and not `Intl.Segmenter`, because a server and a browser of
+ * which only one has it would render different initials.
+ */
+const INITIAL_PATTERN = /(?:\p{RI}{2}|[\p{L}\p{N}\p{Extended_Pictographic}])(?:[\p{M}\p{Emoji_Modifier}\u{E0020}-\u{E007F}]|\u200D\p{Extended_Pictographic})*/gu;
+/**
+ * Derive up to two uppercase initials from a display name, from its first two
+ * words that have a letter, number, or emoji. Other characters are skipped.
+ * Returns `''` when no word has one, so the host's fallback content decides
+ * what shows.
+ */
+export function deriveGhostAvatarInitials(name) {
+    const [first = [], second] = name
+        .split(/\s+/)
+        .map((word) => word.match(INITIAL_PATTERN) ?? [])
+        .filter((initials) => initials.length > 0);
+    return [first[0], second ? second[0] : first[1]].join('').toUpperCase();
+}
+// Trim like the probe does: a whitespace-only `src` is no image, so it must
+// not start (and stay) in `loading` when no probe will ever run.
+function initialStatus(src) {
+    return src?.trim() ? 'loading' : 'idle';
+}
+function detachProbeHandlers(image) {
+    image.onload = null;
+    image.onerror = null;
+}
+/**
+ * Avatar bindings, image probe, and initials. Image load is deferred until
+ * after mount so SSR and hydration both render the fallback with
+ * `data-state="loading"` and no `<img>`.
+ */
+export function useGhostAvatar(options = {}) {
+    const imageStatus = ref(initialStatus(toValue(options.src)));
+    let activeProbeGeneration = 0;
+    let detachActiveProbe = null;
+    function cancelActiveProbe() {
+        detachActiveProbe?.();
+        detachActiveProbe = null;
+        activeProbeGeneration += 1;
+    }
+    function probeImage(src) {
+        cancelActiveProbe();
+        imageStatus.value = 'loading';
+        const generation = activeProbeGeneration;
+        const image = new Image();
+        const commit = (next) => {
+            if (generation !== activeProbeGeneration)
+                return;
+            imageStatus.value = next;
+        };
+        image.onload = () => {
+            commit('loaded');
+        };
+        image.onerror = () => {
+            commit('error');
+        };
+        detachActiveProbe = () => {
+            detachProbeHandlers(image);
+        };
+        image.src = src;
+        if (image.complete && image.naturalWidth > 0) {
+            commit('loaded');
+        }
+    }
+    const resolvedAlt = computed(() => {
+        const alt = toValue(options.alt);
+        if (alt !== undefined)
+            return alt;
+        const name = toValue(options.name);
+        return name?.trim() ?? '';
+    });
+    const initials = computed(() => deriveGhostAvatarInitials(toValue(options.name) ?? ''));
+    const showImage = computed(() => imageStatus.value === 'loaded' && Boolean(toValue(options.src)?.trim()));
+    const showFallback = computed(() => !showImage.value);
+    const rootProps = computed(() => {
+        const state = imageStatus.value === 'idle' ? undefined : imageStatus.value;
+        return {
+            class: 'ghost-avatar',
+            'data-part': 'root',
+            'data-state': state,
+        };
+    });
+    const imageProps = computed(() => {
+        const src = toValue(options.src)?.trim();
+        if (!showImage.value || !src)
+            return null;
+        return {
+            'data-part': 'image',
+            src,
+            alt: resolvedAlt.value,
+            onError: () => {
+                if (toValue(options.src)?.trim() === src) {
+                    imageStatus.value = 'error';
+                }
+            },
+        };
+    });
+    onMounted(() => {
+        const src = toValue(options.src)?.trim();
+        if (src)
+            probeImage(src);
+    });
+    watch(() => toValue(options.src), (src) => {
+        const trimmed = src?.trim();
+        if (!trimmed) {
+            cancelActiveProbe();
+            imageStatus.value = 'idle';
+            return;
+        }
+        probeImage(trimmed);
+    });
+    onUnmounted(() => {
+        cancelActiveProbe();
+    });
+    return {
+        imageStatus,
+        showImage,
+        showFallback,
+        initials,
+        rootProps,
+        imageProps,
+    };
+}
