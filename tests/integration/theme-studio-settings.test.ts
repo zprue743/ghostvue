@@ -36,6 +36,8 @@ import {
  * that belongs in neither place fails the test, so add a control for it.
  */
 const withoutControl = `
+  action.primary.bg action.primary.fg action.neutral.bg action.neutral.fg
+  action.danger.bg action.danger.fg
   chart.series.0 chart.series.1 chart.series.2 chart.series.3 material.glass.bg
   type.size.xs type.size.sm type.size.md type.size.lg type.size.xl type.size.2xl
   type.size.3xl type.weight.regular type.weight.medium type.weight.semibold
