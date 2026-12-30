@@ -52,7 +52,7 @@ export type ComponentSummary = z.output<typeof componentSummarySchema>
 
 /** What a consumer has to know before putting a class on a renderless root. */
 const rendersNothing =
-  'No element: class and attributes are dropped. Put them on a part or a wrapper.'
+  'No element of its own: class and attributes on it are dropped. Put them on a part.'
 
 type Prop = ManifestFields['props'][number]
 type SlotText = Pick<

@@ -285,7 +285,8 @@ function reverse(): void {
 
 /* Wide: the headers sort. The controls stay only while they hold focus. */
 @container phone-list (min-width: 34rem) {
-  .phone-list__sort:not(:focus-within) {
+  /* An open list is portaled, so the focus in it is not within the bar. */
+  .phone-list__sort:not(:focus-within, :has([aria-expanded='true'])) {
     display: none;
   }
 }
@@ -316,8 +317,12 @@ function reverse(): void {
   /*
    * The headings leave the screen but stay for screen readers. A keyboard
    * user who tabs to one sees the whole row of them, so focus never hides.
+   * Tapping "Select all" must not show them and move the rows.
    */
-  .phone-list :deep(thead:not(:focus-within) .phone-list__heading) {
+  .phone-list
+    :deep(
+      thead:not(:has(.phone-list__heading :focus-visible)) .phone-list__heading
+    ) {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;

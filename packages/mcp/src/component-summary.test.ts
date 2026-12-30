@@ -330,8 +330,8 @@ describe('a renderless component', () => {
     expect(saying('vue')).toEqual(renderless)
   })
 
-  // A themed wrapper can add the element that the headless root lacks.
-  it('says nothing for a themed wrapper that renders an element', () => {
+  // These two themed wrappers put `class` on an element of their own.
+  it('says nothing for a themed wrapper that takes the class', () => {
     expect(saying('themes')).toEqual(
       renderless.filter(
         (name) => !['GhostCalendar', 'GhostDataTable'].includes(name),

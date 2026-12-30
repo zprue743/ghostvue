@@ -864,9 +864,13 @@ buttons. Other pagination stays the app's.
 Every themed overlay uses `z-index: 50`: dialog, drawer, popover, hover card,
 tooltip, dropdown, context, menubar and navigation menus, select, combobox,
 mention, tree select, color picker, command palette, date picker and time
-picker. Between them, **the one that opened last is on top**, because it comes
-later in the page. A confirmation opened from a drawer, or a list opened in a
-dialog, needs nothing from you. The toast viewport is above them all, at 60.
+picker. At one level, the overlay that comes later in the page is on top. A
+dialog, a drawer or the command palette moves to the end of the page each time it
+opens, so **the one of these that opened last is on top**, and what you open from
+inside one is above it. A confirmation opened from a drawer, or a list opened in a
+dialog, needs nothing from you. The other overlays keep the place where they were
+mounted: a non-modal drawer that opens later can cover a menu of the page behind
+it. The toast viewport is above them all, at 60.
 
 A surface of your own that opens one of these overlays, such as a drawer or a
 full-screen panel, needs a `z-index` of 50 or lower. At 51, the dialog that it

@@ -168,6 +168,35 @@ test.describe('data-table/phone-list @component:GhostDataTable', () => {
     await expect(direction).toBeFocused()
   })
 
+  test('keeps the rows in place when Select all is tapped', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize(phone)
+    const table = await openList(page, playgroundUrl)
+    const first = table.getByRole('row').nth(1)
+    const before = await first.boundingBox()
+    await page.getByRole('checkbox', { name: 'Select all invoices' }).click()
+    expect(await first.boundingBox()).toEqual(before)
+  })
+
+  test('keeps an open sort list and its focus when the box widens @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize(phone)
+    await openList(page, playgroundUrl)
+    const column = page.getByRole('combobox', { name: 'Sort by' })
+    await column.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('option', { name: 'Due' })).toBeFocused()
+
+    await page.setViewportSize(desktop)
+    await expect(column).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(column).toBeFocused()
+  })
+
   test('looks like a list on a phone @visual', async ({
     page,
     playgroundUrl,
