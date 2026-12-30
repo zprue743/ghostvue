@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostToolCall",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless record of one tool call: its name and status, the input and result in a disclosure, and Approve and Reject while the app asks for approval. Each request for approval opens the details and emits exactly one decision with the call's id and input. Payloads are rendered as text, never as HTML, with invisible characters written out. The app runs the tool, owns the status, announces requests, and must check approvals on its server.",
   "summary": "One tool call with its status, input, result and approval.",
   "relations": {

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTimePicker",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Renderless root of a time of day. People type the time the way they write it or pick it from a list. Text that is not an allowed time is kept and reported, and never replaces the value.",
   "summary": "Time field to type in or pick from a list.",
   "relations": {

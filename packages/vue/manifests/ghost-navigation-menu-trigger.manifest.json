@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostNavigationMenuTrigger",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Opens and closes the panel of its GhostNavigationMenuItem, with aria-expanded. It is never a link: a section's own page is a link in the panel.",
   "summary": "The button that opens the panel of an item.",
   "relations": {

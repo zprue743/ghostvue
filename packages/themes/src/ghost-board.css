@@ -8,7 +8,7 @@
  *
  * It styles only the documented hooks: the `[data-ghost-board]` root marker,
  * the board's `data-part` values and state attributes, and the
- * `data-board-part` hooks on the reused dialog parts. Every rule starts at a
+ * `data-board-part` hooks on the reused dialog parts. Every rule needs a
  * theme scope, so outside `.ghost-theme` or `.ghost-themed-scope` the recipe
  * does nothing. Card slot content is the app's and is never styled.
  *
@@ -108,13 +108,15 @@
 
   /*
    * What holds the columns: the region, or each lane with `lanes`. Both are
-   * matched from the board root, so a board without lanes keeps its rules.
+   * matched from the board root, so a board without lanes keeps its rules. The
+   * root also stands in front, where a browser can read it. Otherwise it tries
+   * each rule below on every element of the page.
    */
-  :where(.ghost-theme, .ghost-themed-scope)
+  :where([data-ghost-board])
     :where(
       [data-ghost-board] > [data-part='region'],
       [data-ghost-board] > [data-part='region'] > [data-part='lane']
-    ) {
+    ):where(.ghost-theme *, .ghost-themed-scope *) {
     /*
      * Columns, card lists and cards are containing blocks for the drop
      * indicators. `--_ghost-board-drop-color` is the indicator color, which

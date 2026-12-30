@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostColorPicker",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed parts of the @ghostvue/vue GhostColorPicker. The trigger looks like GhostSelectTrigger and takes its size and block props, the content looks like GhostPopoverContent, and the panel uses the recipes of GhostSlider, GhostInput and GhostColorSwatch. GhostColorPicker is the headless root.",
   "summary": "Styled form field for one hex color.",
   "relations": {

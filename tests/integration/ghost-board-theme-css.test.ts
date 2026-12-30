@@ -109,13 +109,14 @@ describe('@ghostvue/themes recipes/board.css', () => {
     }
   })
 
-  it('starts every rule at a theme scope with zero specificity', () => {
+  it('limits every rule to a theme scope with zero specificity', () => {
     const compact = (selector: string) => selector.replace(/\s+/g, '')
     const scopes = new Set(
       [
         ':where(.ghost-theme [data-ghost-board], .ghost-themed-scope [data-ghost-board])',
-        // What holds the columns: the region, or each lane.
-        ":where(.ghost-theme, .ghost-themed-scope) :where([data-ghost-board] > [data-part='region'], [data-ghost-board] > [data-part='region'] > [data-part='lane'])",
+        // What holds the columns: the region, or each lane. The root stands in
+        // front, so that a browser can skip the nested rules on other pages.
+        ":where([data-ghost-board]) :where([data-ghost-board] > [data-part='region'], [data-ghost-board] > [data-part='region'] > [data-part='lane']):where(.ghost-theme *, .ghost-themed-scope *)",
         ":where(.ghost-theme [data-board-part='dialog'], .ghost-themed-scope [data-board-part='dialog'])",
       ].map(compact),
     )

@@ -5,7 +5,7 @@ be made of parts, so it is also a stacked meter. It draws one horizontal bar wit
 for the target, and a small table below says every number.
 
 Import it from `@ghostvue/vue`. The full contract is the
-[GhostBulletChart specification](/specs/bullet-chart). The component is `experimental`.
+[GhostBulletChart specification](/specs/bullet-chart). The component is `beta`.
 
 <GhostExample id="bullet-chart/goal" />
 

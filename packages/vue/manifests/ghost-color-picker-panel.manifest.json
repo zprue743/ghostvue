@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostColorPickerPanel",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "The controls: prepared swatches, an area for the pointer, one slider for each channel and a hex field. Place it in the content, or directly in the root for a picker that is always visible, and name it there with aria-label or aria-labelledby.",
   "summary": "Swatches, sliders and hex field of a color picker.",
   "relations": {

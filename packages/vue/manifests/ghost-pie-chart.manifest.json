@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostPieChart",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless donut or pie chart for a few parts of one whole. A native table that is always visible names every part with its value and share, so it is the legend, the exact values and the accessible version in one, and the drawing is hidden from assistive technology. Missing values are \"No data\" and mark the total incomplete, small shares read \"<1%\", and a negative value removes all shares. Not interactive.",
   "summary": "Parts of one whole, as a donut or pie with its table.",
   "relations": {

@@ -1362,8 +1362,8 @@ that copy.
   `data-board-part` hooks on reused components, so internal wrapper nesting
   stays private.
 - **Scope.** As in the other recipes, every selector on the board itself
-  starts at a theme scope (`.ghost-theme` or `.ghost-themed-scope`) followed
-  by the root marker `[data-ghost-board]` that the root already renders; this
+  needs a theme scope (`.ghost-theme` or `.ghost-themed-scope`) and, below it,
+  the root marker `[data-ghost-board]` that the root already renders; this
   amendment makes it a documented, stable hook. Outside a theme scope the
   recipe does nothing. The Move to… dialog portals out of the root, so its
   rules start at the theme scope followed by `[data-board-part='dialog']`,

@@ -68,6 +68,11 @@ export function evaluateMenuDangerContrast(
   textToken?: string,
 ): ContrastResult[]
 
+/** Contrast of body text on `material.glass.bg` painted over the page. */
+export function evaluateGlassContrast(
+  tokens: { name: string; value: { light: unknown; dark: unknown } }[],
+): ContrastResult[]
+
 export function formatContrastReport(results: ContrastResult[]): string
 
 /** `color-mix(in oklab, first share, second)` as a hex color. */

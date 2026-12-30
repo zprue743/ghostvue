@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostPromptComposerSubmit",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Native submit control of a GhostPromptComposer. While the draft cannot be sent it has aria-disabled and stays focusable, so sending with it does not drop focus. It is natively disabled only with the composer.",
   "summary": "Sends the draft.",
   "relations": {

@@ -335,12 +335,6 @@
         100% - var(--_ghost-scheduler-gutter) - var(--_ghost-scheduler-lane-end)
       );
 
-      /* Lanes of the earlier columns, and of this one before the event. */
-      --_ghost-scheduler-lanes-before: calc(
-        var(--ghost-scheduler-lanes) * var(--ghost-scheduler-column, 0) +
-          var(--ghost-scheduler-lane)
-      );
-
       block-size: calc(
         var(--ghost-scheduler-length) * var(--ghost-scheduler-hour-size) / 60
       );
@@ -542,8 +536,14 @@
       order: -1;
     }
 
-    /* A status starts below the title. */
-    & :where([data-part='event-details']:has([data-part='event-status'])) {
+    /*
+     * A status starts below the title. The states of the row say that there is
+     * one: `:has()` on a part of every event makes a week of many events slow.
+     */
+    &
+      :where([data-pending], [data-reschedule-error])
+      > :where([data-part='event'])
+      > :where([data-part='event-details']) {
       flex-basis: 100%;
     }
 
@@ -618,6 +618,12 @@
         )
         > :where([data-part='event'])
         > :where([data-part='event-details']) {
+        /* Lanes of the earlier columns, and of this one before the event. */
+        --_ghost-scheduler-lanes-before: calc(
+          var(--ghost-scheduler-lanes) * var(--ghost-scheduler-column, 0) +
+            var(--ghost-scheduler-lane)
+        );
+
         background-color: var(--ghost-elevation-2-bg);
         block-size: auto;
         border: var(--ghost-border-hairline-width) solid
@@ -705,10 +711,15 @@
         & > :where([data-part='event-status']) {
           grid-row: 1;
         }
+      }
 
-        & > :where(:has(+ [data-part='event-status'])) {
-          grid-row: 2;
-        }
+      &
+        :where([data-pending], [data-reschedule-error])
+        > :where([data-part='event'])
+        > :where([data-part='event-details'])
+        > :where([data-part='time'])
+        > :where(span:first-child) {
+        grid-row: 2;
       }
     }
 
@@ -770,7 +781,10 @@
        * columns itself. Never both kinds of columns: Firefox can hang on a
        * wrapping flex column inside them.
        */
-      & :where([data-part='event-details']:has([data-part='event-status'])) {
+      &
+        :where([data-pending], [data-reschedule-error])
+        > :where([data-part='event'])
+        > :where([data-part='event-details']) {
         columns: auto;
 
         & > :where([data-part='time']) {
@@ -794,7 +808,10 @@
          * it when two lines or more are left. Focus brings the rest.
          */
         &
-          :where([data-part='time']:not(:has([data-part='event-status'])))
+          :where(
+            [data-event-id]:not([data-pending], [data-reschedule-error])
+              [data-part='time']
+          )
           > :where(span:first-child) {
           --_ghost-scheduler-button: calc(
             var(--ghost-control-size-sm-min) + var(--ghost-space-gap-xs)
@@ -839,7 +856,8 @@
           }
         }
 
-        & :where([data-part='time']:not(:has(> button)) > span) {
+        /* Nothing follows the time, so there is no button. */
+        & :where([data-part='time'] > span:only-child) {
           --_ghost-scheduler-button: 0px;
         }
 
@@ -855,7 +873,7 @@
         &
           :where(
             [data-part='row']:not(:focus-visible, :has(:focus-visible))
-              [data-part='time']:has(> button:hover)
+              [data-part='time']:hover:has(> button:hover)
               > span
           ) {
           transition: max-block-size 0s 99s;
@@ -863,9 +881,12 @@
 
         &
           :where(
-            [data-part='row']:not(:focus-within) [data-part='event-details']
+            [data-pending]:not(:focus-within),
+            [data-reschedule-error]:not(:focus-within)
           )
-          > :where([data-part='time']:has(> [data-part='event-status'])) {
+          > :where([data-part='event'])
+          > :where([data-part='event-details'])
+          > :where([data-part='time']) {
           /* All of it, as no browser can say how much the lines need. */
           block-size: 100%;
 
@@ -957,12 +978,17 @@
      * in RTL. `cqi` is resolved where the size is used, never inside an event,
      * which is a container itself.
      */
-    & > :where([data-part='head'] + *) {
+    & > :where([data-part='head'] + [data-part='timeline']) {
       --_ghost-scheduler-column-size: max(
         var(--ghost-scheduler-column-min-size, 8rem),
         (100cqi - var(--_ghost-scheduler-gutter)) /
           var(--ghost-scheduler-columns)
       );
+
+      border-start-end-radius: 0;
+      border-start-start-radius: 0;
+      overflow: auto scroll;
+      scroll-padding-inline-start: var(--_ghost-scheduler-gutter);
     }
 
     /* One box with the timeline below it. */
@@ -983,13 +1009,6 @@
       /* What gets focus stops beside the hour labels, not below them. */
       scroll-padding-inline-start: var(--_ghost-scheduler-gutter);
       scrollbar-color: transparent transparent;
-    }
-
-    & > :where([data-part='head'] + *) {
-      border-start-end-radius: 0;
-      border-start-start-radius: 0;
-      overflow: auto scroll;
-      scroll-padding-inline-start: var(--_ghost-scheduler-gutter);
     }
 
     /* The hour labels stay in view, and columns scroll away below them. */
@@ -1056,18 +1075,11 @@
      * of those on a page makes the browser match every rule again for each
      * element whose inline style changes, also outside the Scheduler.
      */
-    & > :where([data-part='head'] + *) > :where([data-event-id]),
-    &
-      > :where([data-part='head'] + *)
-      > :where([data-part='axis'])
-      > :where(:not([data-part='hour'], [data-part='day-start'])) {
+    & > :where([data-part='head'] + *) > :where([data-event-id]) {
       --_ghost-scheduler-column-start: calc(
         var(--_ghost-scheduler-gutter) + var(--_ghost-scheduler-column-size) *
           var(--ghost-scheduler-column)
       );
-    }
-
-    & > :where([data-part='head'] + *) > :where([data-event-id]) {
       --_ghost-scheduler-lanes-size: calc(
         var(--_ghost-scheduler-column-size) - var(--_ghost-scheduler-lane-end)
       );
@@ -1077,6 +1089,10 @@
       > :where([data-part='head'] + *)
       > :where([data-part='axis'])
       > :where(:not([data-part='hour'], [data-part='day-start'])) {
+      --_ghost-scheduler-column-start: calc(
+        var(--_ghost-scheduler-gutter) + var(--_ghost-scheduler-column-size) *
+          var(--ghost-scheduler-column)
+      );
       --_ghost-scheduler-column-end: calc(
         100% - var(--_ghost-scheduler-column-start) -
           var(--_ghost-scheduler-column-size)

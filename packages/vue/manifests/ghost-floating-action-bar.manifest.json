@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostFloatingActionBar",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless bar of actions for a selection, around a toolbar. It announces itself once when it opens and never moves focus then. When it closes with focus inside, or in a dialog or menu opened from it, focus goes to returnFocus, to the element that had it before, or to the nearest one before the bar. While open it reserves its height as bottom scroll padding, so it never covers the element that has focus. The app positions it; the themed one is sticky.",
   "summary": "Actions for a selection, in view while the collection scrolls.",
   "relations": {

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostNavigationMenu",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless disclosure navigation. One panel at most is open. It opens by click, keyboard and, for a mouse, hover, and the pointer can cross other triggers on its way to it. Links keep their role.",
   "summary": "Site links in a row, some of which open a panel.",
   "relations": {

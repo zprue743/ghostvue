@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostBulletChart",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless bullet chart and stacked meter: one horizontal bar for an amount made of parts, with a mark for a target and up to three shaded ranges behind it. The bar is hidden from assistive technology; a native table below has every part, the total, the target, the difference in words and the range that holds the total. Missing values are \"No data\", never 0. No interaction and no observers.",
   "summary": "One amount, in parts, against a target, with every number below.",
   "relations": {

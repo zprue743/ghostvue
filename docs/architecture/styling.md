@@ -152,9 +152,12 @@ A recipe names each of these places in one `:where()` list. The published
 stylesheets have the same rules with other selectors: the package build puts
 the shared class first, as in `:where(.ghost-button):where(.ghost-theme *, …)`,
 because a browser can't sort a rule by a class inside a list and would try it
-on every element of the page
+on every element of the page. For the same reason it takes the ancestors of a
+part out of its list, as in `:where(.ghost-meter) > :where([data-part='indicator'])`:
+a browser skips a rule at once when the page has no such ancestor
 (`packages/themes/scripts/lib/sorted-selectors.js`). Write the readable form in
-the source.
+the source. In a recipe with nested rules, put the root's class or attribute in
+front of the parent selector, because a browser can't read it in a list there.
 
 ## Color modes, motion, and forced colors
 

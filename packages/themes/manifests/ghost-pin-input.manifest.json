@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostPinInput",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostPinInput. Draws a box for each character at the control size, with the focus ring and a caret on the active one. Adds size.",
   "summary": "One input for a short code, shown as cells.",
   "relations": {

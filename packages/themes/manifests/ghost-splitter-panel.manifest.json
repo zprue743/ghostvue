@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostSplitterPanel",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed splitter panel: the headless GhostSplitterPanel with overflow auto.",
   "summary": "Styled panel of a splitter, which scrolls its own content.",
   "relations": {

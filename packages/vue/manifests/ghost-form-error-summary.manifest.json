@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostFormErrorSummary",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Lists every error of a GhostForm after a failed submit and takes focus. Each entry links to its field. Renders nothing while there is no error. Native attributes fall through to the root.",
   "summary": "Lists the errors of a form with links to its fields.",
   "relations": {

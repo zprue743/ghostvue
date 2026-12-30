@@ -30,8 +30,8 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue
 > **Approved amendment (2026-12-28):** one hue for the heatmap shades. See
 > [Amendment (approved): `chartScaleHue` input](#chart-scale-hue-amendment).
 >
-> **Approved amendment (2026-12-30), not implemented yet:** exact values for the variables that no
-> input sets, exact button colors, and a list of failures on the error. See
+> **Approved amendment (2026-12-30), partly implemented:** exact values for the variables that no
+> input sets, and a list of failures on the error, are implemented. Exact button colors are not yet. See
 > [Amendment (approved): every theme variable through `overrides`](#every-variable-amendment).
 
 ## Context
@@ -451,11 +451,12 @@ Details settled with the build:
   two are one indicator, so the override writes the ring color. It must reach
   3:1 on `surface.bg` (WCAG 2 1.4.11). That is also checked when only
   `surface.bg` is overridden, because nothing adjusts the focus color.
-- **Chart series colors are not checked on an overridden surface.** They are one
-  fixed set that no input changes, so a failure on `surface.bg` or
-  `surface.muted.bg` would reject a brand's page color with no way to fix it. The
+- **Built-in chart series colors are not checked on an overridden surface.** They
+  are one fixed set, so a failure on `surface.bg` or `surface.muted.bg` would
+  reject a brand's page color for a color that the brand did not choose. The
   guide asks authors to check them. Surfaces that are not overridden keep the
-  check.
+  check. Series colors that a theme [sets itself](#every-variable-amendment) are
+  checked everywhere.
 - **Both modes are required**, and an unknown token throws. Colors that hex would
   change throw instead of being altered: anything outside sRGB, and
   translucent surfaces, text or focus colors. Other borders may be translucent, as
@@ -1258,7 +1259,10 @@ page get the option.
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-30 for `0.11.0`**, with both [questions](#every-variable-decision) answered as
-> recommended, in [PR #1414](https://github.com/zprue743/ghostvue/pull/1414). Design approval only. Not implemented yet.
+> recommended, in [PR #1414](https://github.com/zprue743/ghostvue/pull/1414). Design approval only.
+> **Implemented:** the values, chart series, glass and `failures`, in
+> [PR #1421](https://github.com/zprue743/ghostvue/pull/1421). **Not implemented yet:** [button fills](#every-variable-fills),
+> so `defineTheme` still refuses the six `action.<tone>.bg` and `.fg` tokens.
 
 ### Evidence {#every-variable-evidence}
 

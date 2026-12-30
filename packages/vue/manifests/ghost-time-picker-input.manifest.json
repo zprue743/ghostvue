@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTimePickerInput",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "The text field. Keeps typed text as it is until Enter or leaving the picker commits it. A combobox while a GhostTimePickerContent is mounted, and a plain text input otherwise.",
   "summary": "Text field for typing a time.",
   "relations": {

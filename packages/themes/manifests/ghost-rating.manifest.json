@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostRating",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around the @ghostvue/vue GhostRating. Draws outlined and solid stars in three sizes, fills them from the inline start, and gives each step a larger target on touch screens.",
   "summary": "Star rating in three sizes.",
   "relations": {

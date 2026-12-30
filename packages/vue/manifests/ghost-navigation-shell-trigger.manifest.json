@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostNavigationShellTrigger",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless menu button of GhostNavigationShell. Opens the drawer, and is rendered only in the narrow layout and before the shell mounts.",
   "summary": "Menu button that opens the navigation drawer.",
   "relations": {

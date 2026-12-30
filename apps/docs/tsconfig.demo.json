@@ -23,6 +23,8 @@
     ".vitepress/theme/DemoPreview*.vue",
     ".vitepress/theme/DemoPlayground*.vue",
     ".vitepress/theme/GhostExample.vue",
+    ".vitepress/theme/theme-studio/**/*.ts",
+    ".vitepress/theme/theme-studio/**/*.vue",
     "showcases/**/*.ts",
     "showcases/**/*.vue",
     "../../examples/**/*.ts",

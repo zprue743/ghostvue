@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostColorPickerContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Floating dialog around the panel, rendered only while open. It takes the positioning and portal props of GhostPopoverContent, stays open while focus leaves it with Tab, and closes on Escape and on a press outside.",
   "summary": "Popup of a color picker.",
   "relations": {

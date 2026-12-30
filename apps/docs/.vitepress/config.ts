@@ -26,13 +26,9 @@ import {
 import { renderLocalSearchDocument } from './search-local'
 import { DEMO_CSS_LAYER_PRELUDE, demoCssLayersPlugin } from './demo-css-layers'
 import { directPackageImportsPlugin } from './direct-package-imports'
+import { packageAliases, packageSrc } from './package-aliases'
 import { sidebarItemA11yPlugin } from './sidebar-item-a11y'
-
-function packageSrc(relative: string): string {
-  return fileURLToPath(
-    new URL(`../../../packages/${relative}`, import.meta.url),
-  )
-}
+import { themeStudioPreviewDevPlugin } from './theme-studio-preview-dev'
 
 export default {
   // Canonical markdown lives in /docs; this app is only the VitePress wrapper.
@@ -93,6 +89,7 @@ export default {
     plugins: [
       demoCssLayersPlugin(),
       sidebarItemA11yPlugin(),
+      themeStudioPreviewDevPlugin(),
       directPackageImportsPlugin({
         '@ghostvue/themes': packageSrc(
           'themes/src/.registries/public-api.generated.ts',
@@ -124,42 +121,7 @@ export default {
       },
     },
     resolve: {
-      // Browser CI builds docs without `pnpm build`, so resolve workspace
-      // packages to source. CSS aliases must stay above `@ghostvue/themes`
-      // because Vite prefix-matches the package name.
-      alias: [
-        // Opt-in recipes (`@ghostvue/themes/recipes/gantt.css`) resolve to
-        // their `src/ghost-<slug>.css` source, as copy-css.mjs publishes them.
-        {
-          find: /^@ghostvue\/themes\/recipes\/([\w-]+)\.css$/,
-          replacement: packageSrc('themes/src/ghost-$1.css'),
-        },
-        {
-          find: '@ghostvue/themes/default.css',
-          replacement: packageSrc('themes/src/default.css'),
-        },
-        {
-          find: '@ghostvue/themes/calm.css',
-          replacement: packageSrc('themes/src/generated/calm.css'),
-        },
-        {
-          find: '@ghostvue/themes/vibrant.css',
-          replacement: packageSrc('themes/src/generated/vibrant.css'),
-        },
-        {
-          find: '@ghostvue/themes/mono.css',
-          replacement: packageSrc('themes/src/generated/mono.css'),
-        },
-        {
-          find: '@ghostvue/themes',
-          replacement: packageSrc('themes/src/index.ts'),
-        },
-        { find: '@ghostvue/vue', replacement: packageSrc('vue/src/index.ts') },
-        {
-          find: /^@ghostvue\/core\/([\w-]+)$/,
-          replacement: packageSrc('core/src/$1.ts'),
-        },
-      ],
+      alias: packageAliases,
     },
   },
   themeConfig: {

@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostFieldset",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostFieldset. Removes the browser's border, padding and minimum width, and stacks the group like a GhostField. Adds no props.",
   "summary": "Groups related fields under a legend, hint and error.",
   "relations": {

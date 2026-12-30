@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Range extends boolean = false">
-import { computed, normalizeStyle, useAttrs, useTemplateRef } from 'vue'
+import { computed, useAttrs, useTemplateRef, type StyleValue } from 'vue'
 
 import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
@@ -223,12 +223,12 @@ const rootBindings = computed(() => {
     // sizing float and clear below inside the slider, so an outside float
     // neither stretches the root nor moves its contents; a `block` root sits
     // beside such a float, as the inline-block root used to. Layout
-    // containment changes no size and clips nothing. The array form also
-    // parses a string consumer style, so it merges too.
-    style: normalizeStyle([
+    // containment changes no size and clips nothing. Vue merges the array and
+    // also parses a string consumer style in it.
+    style: [
       { position: 'relative', contain: 'layout' },
       attrs.style,
-    ]),
+    ] as StyleValue[],
   }
 })
 

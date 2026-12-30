@@ -25,6 +25,28 @@ const consumerPinSources = /** @type {const} */ ({
 })
 
 /**
+ * A release or a prerelease such as `3.6.0-rc.21`, which the Vue candidate
+ * workflow pins.
+ *
+ * @param {string} version
+ */
+function isExactVersion(version) {
+  return /^\d+\.\d+\.\d+(?:-[\w.]+)?$/.test(version)
+}
+
+/**
+ * npm `overrides` that let a consumer install a Vue prerelease. No peer range,
+ * such as `^3.5.30`, accepts one, so npm would refuse the install or add a
+ * second Vue. A released Vue needs no override: there the ranges are tested.
+ *
+ * @param {Record<string, string>} pins
+ * @returns {Record<string, string>}
+ */
+export function vuePrereleaseOverrides(pins) {
+  return pins.vue?.includes('-') ? { vue: pins.vue } : {}
+}
+
+/**
  * Exact versions for the consumers' third-party dependencies.
  *
  * @param {string} root Repository root.
@@ -39,7 +61,7 @@ export async function consumerDependencyPins(root) {
     )
     const version =
       manifest.devDependencies?.[name] ?? manifest.dependencies?.[name]
-    if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) {
+    if (typeof version !== 'string' || !isExactVersion(version)) {
       throw new Error(
         `${manifestPath} must pin ${name} to an exact version for the packed consumer smoke test`,
       )

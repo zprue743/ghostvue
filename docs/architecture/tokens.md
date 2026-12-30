@@ -164,8 +164,9 @@ Series colors carry no meaning beyond "this series". Use a status token only
 when the value itself is good, bad or needs attention, such as a failed scan,
 and pair it with text or a shape.
 
-The four series colors are fixed per color mode and shared by every palette.
-They alternate between two lightness bands, so neighboring series keep 3:1
+The four series colors are fixed per color mode and shared by every built-in
+palette. A generated theme can [set its own](../themes/define-theme.md#override-tokens).
+The built-in ones alternate between two lightness bands, so neighboring series keep 3:1
 contrast, and their hues sit on the blue and orange axis, which stays distinct
 for people with red-green color blindness. A fifth series reuses the first
 color, so give series another cue such as a marker, dash or fill pattern. In

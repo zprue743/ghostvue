@@ -90,6 +90,7 @@ import {
   viteAppMountProblems,
   viteOptInMountProblems,
   viteSkillMountProblems,
+  vuePrereleaseOverrides,
 } from './lib/consumer-packed.js'
 import { PUBLISHED_SKILL_PATH, skillFiles } from './lib/consumer-skill.js'
 import { execPackageManagerSync } from './lib/package-manager.js'
@@ -702,16 +703,21 @@ async function checkSkillApp(app, mcpTarball) {
  * @param {string} serverAnswers
  */
 async function checkViteApp(temporary, tarballs, pins, serverAnswers) {
-  const app = await installConsumer(temporary, viteAppFixture, {
-    // On npm this arrives with `@ghostvue/vue`.
-    '@ghostvue/core': `file:${tarballs['@ghostvue/core']}`,
-    '@ghostvue/vue': `file:${tarballs['@ghostvue/vue']}`,
-    '@ghostvue/themes': `file:${tarballs['@ghostvue/themes']}`,
-    vue: pins.vue,
-    vite: pins.vite,
-    '@vitejs/plugin-vue': pins['@vitejs/plugin-vue'],
-    jsdom: pins.jsdom,
-  })
+  const app = await installConsumer(
+    temporary,
+    viteAppFixture,
+    {
+      // On npm this arrives with `@ghostvue/vue`.
+      '@ghostvue/core': `file:${tarballs['@ghostvue/core']}`,
+      '@ghostvue/vue': `file:${tarballs['@ghostvue/vue']}`,
+      '@ghostvue/themes': `file:${tarballs['@ghostvue/themes']}`,
+      vue: pins.vue,
+      vite: pins.vite,
+      '@vitejs/plugin-vue': pins['@vitejs/plugin-vue'],
+      jsdom: pins.jsdom,
+    },
+    vuePrereleaseOverrides(pins),
+  )
 
   const allIn = await buildViteVariant(app, 'all-in')
   assertNoProblems(
@@ -868,6 +874,7 @@ async function checkNuxtApp(temporary, tarballs, pins) {
       // range Vite accepts keeps the install on the npm that ships with
       // Node 22. Drop this once Vite accepts 0.9 or CI runs npm 11.
       '@vitejs/devtools': '0.8.3',
+      ...vuePrereleaseOverrides(pins),
     },
   )
   const nuxtBin = 'node_modules/nuxt/bin/nuxt.mjs'
