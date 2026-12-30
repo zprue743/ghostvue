@@ -1998,8 +1998,8 @@ export const tokens = {
     tier: "primitive",
     description: "Dark-mode elevation 4 fill for dialogs and sheets.",
     value: {
-      light: "#323840",
-      dark: "#323840",
+      light: "#2d333b",
+      dark: "#2d333b",
     },
   },
   "color.raised.5": {
@@ -3121,7 +3121,7 @@ export const tokens = {
     description: "Level 4 surface. Dialogs and sheets.",
     value: {
       light: "#ffffff",
-      dark: "#323840",
+      dark: "#2d333b",
     },
   },
   "elevation.4.border": {
