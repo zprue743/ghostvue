@@ -57,6 +57,33 @@ Importing from `@ghostvue/themes` loads `default.css`, styling
 tokens. Optional height transitions respect `prefers-reduced-motion`; set
 `disableAnimation` on content to skip them entirely.
 
+## Lay out the trigger and panel together {#shared-layout}
+
+`GhostCollapsible` renders no element, so a `class` or `style` on it is dropped.
+To space or align the trigger and the panel as one block, put an element of your
+own inside it and style that:
+
+```vue
+<template>
+  <GhostCollapsible>
+    <div class="details">
+      <GhostCollapsibleTrigger>Show details</GhostCollapsibleTrigger>
+      <GhostCollapsibleContent
+        >Ships from the north depot.</GhostCollapsibleContent
+      >
+    </div>
+  </GhostCollapsible>
+</template>
+
+<style scoped>
+.details {
+  display: grid;
+  justify-items: start;
+  gap: var(--ghost-space-gap-sm);
+}
+</style>
+```
+
 ## Accessibility
 
 - Disclosure semantics: no `aria-haspopup`, no focus move on toggle.

@@ -1,0 +1,256 @@
+/*
+ * Theme Studio. Its own controls keep the theme of the docs, so everything here
+ * uses `--ghost-*` tokens from the page, never those of the theme being made.
+ */
+.theme-studio {
+  --_settings-size: 24rem;
+
+  background: var(--ghost-surface-bg);
+  color: var(--ghost-surface-fg);
+  display: grid;
+  font-size: var(--ghost-type-size-sm);
+  /* On a very low window, or with very large text, the page scrolls. */
+  grid-template: auto minmax(16rem, 1fr) / minmax(0, 1fr);
+  min-block-size: calc(100dvh - var(--vp-nav-height));
+}
+
+.theme-studio[data-settings='side'] {
+  grid-template-columns: minmax(0, 1fr) var(--_settings-size);
+}
+
+/* The drawer covers this part, so the preview ends above it. */
+.theme-studio[data-settings='below'] {
+  padding-block-end: 50dvh;
+}
+
+.theme-studio__toolbar {
+  align-items: center;
+  border-block-end: 1px solid var(--ghost-border-default);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-sm) var(--ghost-space-gap-md);
+  grid-column: 1 / -1;
+  padding: var(--ghost-space-inset-sm) var(--ghost-space-inset-md);
+}
+
+.theme-studio__toolbar h1 {
+  font-family: var(--docs-font-display);
+  font-size: var(--ghost-type-size-lg);
+  font-weight: var(--ghost-type-weight-semibold);
+  line-height: var(--ghost-type-line-snug);
+  margin: 0;
+  margin-inline-end: auto;
+}
+
+.theme-studio__history {
+  align-items: center;
+  display: flex;
+  gap: var(--ghost-space-gap-xs);
+}
+
+.theme-studio__preview {
+  background: var(--ghost-surface-muted-bg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-block-size: 0;
+  position: relative;
+}
+
+.theme-studio__views {
+  align-items: center;
+  background: var(--ghost-surface-bg);
+  border-block-end: 1px solid var(--ghost-border-default);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-sm);
+  justify-content: space-between;
+  padding: var(--ghost-space-inset-xs) var(--ghost-space-inset-md);
+}
+
+.theme-studio__preview[data-size] {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+/* On phones, the toolbar has the list of screens as well. */
+.theme-studio__toolbar .theme-studio__view {
+  flex: 1 1 8rem;
+  inline-size: auto;
+}
+
+.theme-studio__frame {
+  block-size: 100%;
+  border: 0;
+  display: block;
+  inline-size: 100%;
+}
+
+.theme-studio__preview[data-size='phone'] .theme-studio__frame {
+  inline-size: min(100%, 390px);
+  justify-self: center;
+}
+
+.theme-studio__skip {
+  background: var(--ghost-surface-bg);
+  inset-block-start: var(--ghost-space-inset-sm);
+  inset-inline-start: var(--ghost-space-inset-sm);
+  position: absolute;
+  z-index: 1;
+}
+
+.theme-studio__skip:not(:focus),
+.theme-studio__message {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+}
+
+/* Over the preview, so that nothing moves while someone types. */
+.theme-studio__problem {
+  inset-block-end: var(--ghost-space-inset-md);
+  inset-inline: var(--ghost-space-inset-md);
+  margin-inline: auto;
+  max-inline-size: 32rem;
+  position: absolute;
+}
+
+.theme-studio__settings {
+  /* As high as the preview, and not as all the settings. */
+  block-size: 0;
+  border-inline-start: 1px solid var(--ghost-border-default);
+  box-sizing: border-box;
+  min-block-size: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--ghost-space-inset-md);
+}
+
+.theme-studio__settings-title {
+  font-size: var(--ghost-type-size-md);
+  font-weight: var(--ghost-type-weight-semibold);
+  line-height: var(--ghost-type-line-snug);
+  margin: 0;
+}
+
+.theme-studio__settings-title:focus-visible {
+  border-radius: var(--ghost-radius-sm);
+  outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+}
+
+.theme-studio__drawer {
+  block-size: 50dvh;
+  /* Large text needs the width more than this space does. */
+  padding-inline: min(var(--ghost-space-inset-lg), 4vw);
+}
+
+.theme-studio__drawer-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.theme-studio-panel {
+  display: grid;
+  gap: var(--ghost-space-stack-md);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.theme-studio__settings .theme-studio-panel {
+  margin-block-start: var(--ghost-space-stack-md);
+}
+
+.theme-studio-panel__found,
+.theme-studio-panel__help {
+  color: var(--ghost-text-muted);
+  line-height: var(--ghost-type-line-snug);
+  margin: 0;
+}
+
+.theme-studio-panel__section,
+.theme-studio-panel__group {
+  display: grid;
+  gap: var(--ghost-space-stack-lg);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.theme-studio-panel__group h4 {
+  border-block-end: 1px solid var(--ghost-border-default);
+  font-size: var(--ghost-type-size-md);
+  font-weight: var(--ghost-type-weight-semibold);
+  margin: 0;
+  padding-block-end: var(--ghost-space-inset-xs);
+}
+
+/* The label and the reset share a line. Everything else is below. */
+.theme-setting.theme-setting {
+  align-items: center;
+  column-gap: var(--ghost-space-gap-sm);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.theme-setting > * {
+  grid-column: 1 / -1;
+}
+
+.theme-setting > .theme-setting__label {
+  grid-column: 1;
+}
+
+.theme-setting > .theme-setting__reset {
+  grid-column: 2;
+  grid-row: 1;
+  /* The row stays as high as it is without this button. */
+  margin-block: -0.5rem;
+}
+
+.theme-setting[data-changed] > .theme-setting__label::before {
+  background: var(--ghost-action-primary-bg);
+  block-size: 0.5em;
+  border-radius: 50%;
+  content: '';
+  display: inline-block;
+  forced-color-adjust: none;
+  inline-size: 0.5em;
+  margin-inline-end: 0.5em;
+  vertical-align: 0.1em;
+}
+
+.theme-setting__control {
+  display: grid;
+  gap: var(--ghost-space-gap-sm);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.theme-setting__choice {
+  display: grid;
+}
+
+.theme-setting__ends {
+  color: var(--ghost-text-muted);
+  display: flex;
+  justify-content: space-between;
+}
+
+.theme-setting__pair {
+  display: grid;
+  gap: var(--ghost-space-gap-sm);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+}
+
+.theme-setting__mode {
+  color: var(--ghost-text-muted);
+}
+
+.theme-setting__moved {
+  background: var(--ghost-surface-muted-bg);
+  border-radius: var(--ghost-radius-md);
+  line-height: var(--ghost-type-line-snug);
+  margin: 0;
+  padding: var(--ghost-space-inset-sm);
+}

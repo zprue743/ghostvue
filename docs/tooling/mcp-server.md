@@ -370,6 +370,8 @@ family, in the order asked:
   forward, so there is no second manifest to read.
 - **`models`** has the props that work with `v-model`. `accessibility.aria` has
   the ARIA attributes the component needs or sets.
+- **`renders`** is there when the component has no element of its own, and says
+  that `class` and attributes on it are dropped.
 - **`setup`** is there when a component needs another one around it
   (`providers`, where `A | B` means either) or renders in a portal.
 - **`notExported`** names parts that the package does not export, with the

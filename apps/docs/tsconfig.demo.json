@@ -14,6 +14,10 @@
     "paths": {
       "@ghostvue/core/*": ["../../packages/core/src/*.ts"],
       "@ghostvue/themes": ["../../packages/themes/src/index.ts"],
+      // The types of the source, which is there without a build.
+      "@ghostvue/themes/define/browser": [
+        "../../packages/themes/scripts/lib/define-theme.d.ts"
+      ],
       "@ghostvue/vue": ["../../packages/vue/src/index.ts"]
     }
   },
