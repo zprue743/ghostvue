@@ -591,7 +591,7 @@
       },
       {
         "name": "--ghost-bar-chart-value-axis-size",
-        "description": "Read by the chart: room for value ticks. Default 40px in vertical, 28px in horizontal."
+        "description": "Read by the chart: room for value ticks. Without it, 28px in horizontal, and in vertical as wide as the longest label needs: at least 40px, at most half of the width."
       },
       {
         "name": "--ghost-bar-chart-tick-spacing",

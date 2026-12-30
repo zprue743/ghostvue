@@ -60,6 +60,8 @@ import type { GhostHostAttributes } from './ghost-host-attributes'
 import ChartTableAction from './ChartTableAction.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import {
+  axisTexts,
+  TITLE_SIZE,
   useChartInteraction,
   useChartMeasurement,
   useChartValues,
@@ -236,6 +238,24 @@ const { size, geometry, dir, measure } = useChartMeasurement({
   initialSize: props.initialSize,
   defaultGeometry: BAR_CHART_GEOMETRY,
   readGeometry: readBarChartGeometry,
+  labelAxes: [
+    [
+      '--ghost-bar-chart-value-axis-size',
+      '[data-orientation="vertical"] > * > * > [data-part="axis-value"]',
+    ],
+  ],
+  labels: (): string => axisTexts(drawing.value.axes),
+  taken: (): number =>
+    props.valueLabel ? TITLE_SIZE * geometry.value.textScale : 0,
+  scaleInputs: (): readonly unknown[] =>
+    valueLabels.value.length > 0
+      ? [
+          valueLabels.value,
+          referenceLines.value,
+          referenceBands.value,
+          props.valueDomain,
+        ]
+      : [],
 })
 
 // A stylesheet can set the sizes per `data-orientation` and `data-bar-layout`, and

@@ -60,6 +60,7 @@ import {
   resolvePress,
 } from './line-chart-model'
 import {
+  TITLE_SIZE,
   useChartInteraction,
   useChartMeasurement,
   useChartValues,
@@ -195,6 +196,11 @@ const { size, geometry, dir, measure } = useChartMeasurement({
   initialSize: props.initialSize,
   defaultGeometry: LINE_CHART_GEOMETRY,
   readGeometry,
+  labelAxes: [['--ghost-line-chart-y-axis-width', '[data-part="axis-y"]']],
+  labels: (): string => drawing.value.yTicks.map(({ text }) => text).join(),
+  taken: (): number =>
+    (props.yLabel ? TITLE_SIZE * geometry.value.textScale : 0) +
+    (showDirectLabels.value ? geometry.value.directLabelWidth : 0),
 })
 
 const layoutMode = computed(() =>

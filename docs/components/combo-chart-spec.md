@@ -59,6 +59,9 @@ unresolvedQuestions: []
 > [Recipes for the other six charts](/specs/line-chart#chart-recipes-amendment) in the
 > line chart.
 
+> **Amendment (approved 2026-12-30 and implemented for 0.11.0):** each value axis makes room for its longest label. See
+> [Room for long value labels](/specs/line-chart#value-label-room) in the line chart.
+
 ## Purpose and user problems
 
 "We shipped more this month. Did the error rate go up with it?" compares an amount
@@ -283,7 +286,8 @@ As the bar chart. The unit is in the value text, so "Error rate, Week 4: 2.1 per
   `series`, `legend-item` and `readout-row`, and `axis-line-value` for the second
   axis.
 - Geometry variables are the bar chart's under `--ghost-combo-chart-*`, and
-  `--ghost-combo-chart-line-axis-size` (40 pixels). They follow the
+  `--ghost-combo-chart-line-axis-size` (40 pixels, or what [long
+  labels](/specs/line-chart#value-label-room) need, as for the other value axis). They follow the
   [text size](/specs/bar-chart#bar-chart-text-size) in the same way.
 
 **Pointer.** The point is the nearest column. Within it, a marker whose 24-pixel box

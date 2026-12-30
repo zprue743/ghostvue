@@ -71,6 +71,8 @@ import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { LineChartSeries } from './ghost-line-chart'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import {
+  axisTexts,
+  TITLE_SIZE,
   useChartInteraction,
   useChartMeasurement,
   useChartValuesTable,
@@ -254,10 +256,16 @@ const { size, geometry, dir } = useChartMeasurement({
   initialSize: props.initialSize,
   defaultGeometry: DEFAULT_COMBO_GEOMETRY,
   readGeometry: readComboChartGeometry,
+  labelAxes: [
+    ['--ghost-combo-chart-value-axis-size', '[data-part="axis-value"]'],
+    ['--ghost-combo-chart-line-axis-size', '[data-part="axis-line-value"]'],
+  ],
+  labels: (): string => axisTexts(drawing.value.axes),
+  taken: (): number =>
+    titleSize(props.valueAxis.label) + titleSize(props.lineAxis?.label),
 })
 
 /* Room for an axis title, added to its axis area when one is set. */
-const TITLE_SIZE = 16
 const titleSize = (label: string | undefined) =>
   label ? TITLE_SIZE * geometry.value.textScale : 0
 

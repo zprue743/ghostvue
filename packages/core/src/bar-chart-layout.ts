@@ -520,7 +520,11 @@ export interface BarChartLayoutOptions extends LineChartSize {
   readonly valueLabels?: boolean | undefined
   /** Text of a total that leaves out a missing value. Adds ", incomplete" by default. */
   readonly incompleteTotal?: ((valueText: string) => string) | undefined
-  /** Sizes that a stylesheet sets on a page, such as `barMaxSize`. */
+  /**
+   * Sizes that a stylesheet sets on a page, such as `valueAxisSize`. In columns
+   * that one stays 40 pixels without it, because a server cannot measure long
+   * labels.
+   */
   readonly geometry?: Partial<BarChartGeometry> | undefined
   /**
    * Size of a text, for value labels and for the labels of references beside
