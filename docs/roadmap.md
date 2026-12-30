@@ -69,32 +69,36 @@ components as plain functions, [auto-import](./auto-imports.md), and an
 [inspector](./tooling/x-ray.md). [Upgrade to 0.9.0](./upgrade-to-0-9.md) lists
 what an app has to change.
 
+0.10.0 improved the components that hold a lot of data. It added long lists to
+the [combobox](./components/combobox.md#very-long-lists), the
+[tree](./components/tree.md#very-long-trees), the
+[data grid](./components/data-grid.md#long-grids), and the
+[Gantt chart](./components/gantt.md#long-charts), header controls, column
+widths, pins, and a total row to the [DataTable](./components/data-table.md)
+and the data grid, and copying and pasting ranges of cells to the second. The
+[Scheduler](./components/scheduler.md) got day columns, rooms, and all-day
+events, the [board](./components/board.md) got lanes, and the
+[diff](./components/diff.md#side-by-side) a side-by-side view. It also added
+recipes for six more [charts](./components/pie-chart.md), new
+[surface effects](./components/interactive-surface.md), and clearer states in
+Windows contrast themes. [Upgrade to 0.10.0](./upgrade-to-0-10.md) lists what an
+app has to change.
+
 ## In development
 
-0.10.0 improves the components that hold a lot of data, and fixes what turned up
-after 0.9.0. [Upgrade to 0.10.0](./upgrade-to-0-10.md) lists what an app has to
-change.
+0.11.0 adds a way to design a theme in the browser, and makes what 0.9.0 and
+0.10.0 added dependable. It adds no new components. This list can still change.
 
-- **Very long lists**: thousands of rows in the
-  [combobox](./components/combobox.md#very-long-lists), the
-  [tree](./components/tree.md#very-long-trees), the
-  [data grid](./components/data-grid.md#long-grids), and the
-  [Gantt chart](./components/gantt.md#long-charts).
-- **Tables and grids**: controls in column headers, column widths and pins, and
-  a total row in the [DataTable](./components/data-table.md) and the
-  [data grid](./components/data-grid.md), nested rows in the first, and ranges
-  of cells to copy and paste in the second.
-- **Planning**: day columns, rooms, and all-day events in the
-  [Scheduler](./components/scheduler.md), lanes in the
-  [board](./components/board.md), and links drawn by dragging in the
-  [Gantt chart](./components/gantt.md).
-- **Diff**: [side by side](./components/diff.md#side-by-side), and changes that a
-  server computed.
-- **Themes**: recipes for six more [charts](./components/pie-chart.md), new
-  [surface effects](./components/interactive-surface.md), printing in light
-  colors, and clearer states in Windows contrast themes.
-- **Fixes**: popovers taller than the window, text over Spotlight, and focus in
-  menus and long lists.
+- **Theme Studio**: a page on this site that shows a realistic app, changes its
+  theme live, and exports one CSS file for your app. It builds on
+  [`defineTheme`](./themes/define-theme.md). More theme settings are under
+  review.
+- **Beta**: a review of the components that are still experimental, to move
+  those with a settled API to [beta](./standards/component-stability.md).
+- **Vue 3.6**: type checks and tests on the coming Vue release.
+- **Fixes**: speed of long tables, the [data grid](./components/data-grid.md),
+  and the [Scheduler](./components/scheduler.md), small screens, and what turns
+  up after 0.10.0.
 
 ## Component implementation history
 
