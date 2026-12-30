@@ -903,6 +903,15 @@ restore ([traces](#route-and-dialog-destinations)).
 
 ## Environment behavior
 
+### Print
+
+A page is laid out for the sheet without a resize. From `beforeprint` to `afterprint`,
+the plot is at most as large as its layout, so a chart from a narrow window is printed at
+its size on the screen, and text and markers do not stretch ([L10](#line-chart-decisions)).
+On a sheet that is narrower than the plot, the drawing is fitted to the width. A chart
+that is hidden on the screen is printed at its `initialSize`. The bar, combo and scatter
+charts do the same.
+
 ### SSR and hydration
 
 - Server rendering lays out at `initialSize` with default geometry variables,
@@ -2941,3 +2950,83 @@ Rendering](#line-chart-reference-lines-rendering), the order in the [evidence fo
 lines](#line-chart-reference-lines-evidence), the stylesheet rules under [Forced colors and
 print](#line-chart-reference-lines-cues), and the first bullet of [Bands and marked
 points](#line-chart-additions-marks).
+
+## Room for long value labels (proposed) {#value-label-room}
+
+> [!IMPORTANT]
+> **Proposed for `0.11.0`**, not approved. It applies to `GhostLineChart`, `GhostBarChart`, `GhostComboChart` and
+> `GhostScatterChart`. Nothing here is built yet.
+
+### Problem {#value-label-room-problem}
+
+The room for the labels of a value axis beside the plot is 40 pixels. That fits about five
+characters, and `3,000,000` is 59 pixels wide. In a bar chart on a phone the label runs through the axis
+title, and without a title it starts 24 pixels outside the chart. The page does not scroll sideways, so a test for
+overflow does not find it. An app can set a variable, but it has to guess the width of its longest label.
+
+### Contract {#value-label-room-contract}
+
+**When the app sets no size, a value axis beside the plot is as wide as its longest label needs. It is never narrower
+than today.**
+
+- **Room.** The width of the longest label, rounded up, plus the 6 pixels between a label and the plot. At least the
+  default of 40 pixels times the [text size](#line-chart-text-size) factor. Room for an axis title is added as before.
+- **Limit.** At most half the width of the plot area. The combo chart can have an axis on both sides, so there each
+  takes at most 40%. A label that is still too long sticks out, as today: format such values shorter, for example with
+  `notation: 'compact'`.
+- **Which axes.** Those that stand beside the plot: `--ghost-line-chart-y-axis-width`,
+  `--ghost-bar-chart-value-axis-size` in `vertical`, `--ghost-combo-chart-value-axis-size`,
+  `--ghost-combo-chart-line-axis-size` and `--ghost-scatter-chart-y-axis-width`. The value axis of a `horizontal` bar
+  chart lies below the plot and does not change, and neither does the room for row labels.
+- **A size that is set** is used as written, also when it is smaller. An app that raised a variable for its own labels
+  keeps its look, and can remove the line.
+- **When it is measured.** With every other measurement, and when the text of the labels changes, for example with new
+  data or another locale. The room for the labels changes the width of the plot, never the value labels themselves, so
+  one measurement is enough. A web font that arrives later applies at the next measurement, as another text size does.
+- **On a server** nothing is measured. The markup keeps 40 pixels, and `layoutLineChart` and `layoutBarChart` keep their
+  `geometry` option.
+
+No prop, part, attribute or text is added.
+
+### Not included {#value-label-room-not-included}
+
+- **Shorter labels by default.** `3M` instead of `3,000,000` changes what the chart says. It stays the app's choice.
+- **Room for long row labels** in a `horizontal` bar chart. Names have no typical length, so a measured size could
+  take half of every chart. `--ghost-bar-chart-point-axis-size` stays the way to set it.
+- **Hiding labels that do not fit.** A scale without numbers is worse than one that is narrow.
+
+### Size {#value-label-room-size}
+
+Measured on a trial build, in bytes with gzip. "Today" has the print fix of
+[PR #1426](https://github.com/zprue743/ghostvue/pull/1426).
+
+| Entry               | Today  | Trial build | Limit today | Proposed limit |
+| ------------------- | ------ | ----------- | ----------- | -------------- |
+| `GhostLineChart`    | 16,190 | 16,357      | 16,200      | 16,450         |
+| `GhostBarChart`     | 18,966 | 19,168      | 19,000      | 19,250         |
+| `GhostComboChart`   | 18,024 | 18,243      | 18,050      | 18,350         |
+| `GhostScatterChart` | 14,760 | 14,938      | 14,800      | 15,050         |
+
+A build that needs more than this stops and asks.
+
+### Evidence {#value-label-room-evidence}
+
+| Must hold                                                                   | Would break it                     | Evidence                                                                                                   |
+| --------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| No label starts outside the chart with values up to 3,000,000               | The fixed 40 pixels                | Browser test of the label boxes in all four charts at 390 and 1280 pixels, left to right and right to left |
+| The same at 200% text size, and marks keep some room                        | A limit that is too low, or none   | The same test with a root font size of 32 pixels                                                           |
+| A chart whose labels fit in 40 pixels does not move                         | Room that follows every label      | Existing tests and screenshots pass unedited                                                               |
+| New data with longer labels gets more room, and shorter labels give it back | Measuring only on a resize         | Browser test that changes the data in both directions                                                      |
+| A variable that is set wins, also when it is smaller                        | The larger of the two              | Browser test with 20 and 120 pixels                                                                        |
+| The plot settles                                                            | A measurement that causes the next | Browser test that counts layouts after one change of data                                                  |
+| Server markup does not change, and hydration has no mismatch                | Measuring during setup             | Existing server and hydration tests                                                                        |
+
+### Compatibility {#value-label-room-compatibility}
+
+Patch for `@ghostvue/vue`. The upgrade note says that a chart with long value labels gets a narrower plot, and that a
+variable set only to make room for them can go. Its screenshots change.
+
+With this amendment, the following also change: the default of `--ghost-line-chart-y-axis-width` under [Rendering and
+customization](#rendering-and-customization), the row for `--ghost-bar-chart-value-axis-size` in the [bar chart's geometry
+variables](/specs/bar-chart), and the same defaults in the specifications of the [combo](/specs/combo-chart) and
+[scatter](/specs/scatter-chart) charts and in the four guides.
