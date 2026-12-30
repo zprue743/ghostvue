@@ -19,7 +19,7 @@ const GhostInteractiveSurfaceComponent = defineComponent({
       default: 'div',
     },
     effects: {
-      type: Array as PropType<InteractiveEffect[]>,
+      type: Array as PropType<readonly InteractiveEffect[]>,
       default: () => ['spotlight'],
     },
   },

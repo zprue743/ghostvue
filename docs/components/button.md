@@ -94,6 +94,16 @@ It replaces the default ring and can sit inside another element. The theme does
 not hide an element that contains the mark, so give that element no color of its
 own.
 
+## Links that look like buttons {#links}
+
+`GhostButton` is always a native `<button>`. It takes no `as`, `href` or `to`,
+and in development it logs [`GHOST295`](../warnings.md#ghost295) when it gets
+one. For navigation, use [`GhostLink`](./link.md) with `appearance="button"`:
+
+```vue
+<GhostLink :as="RouterLink" appearance="button" to="/press">Press</GhostLink>
+```
+
 ## Variants, tones, and sizes {#themed-use}
 
 <GhostExample id="button/themed" />

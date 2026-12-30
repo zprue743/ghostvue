@@ -10,6 +10,8 @@ const effects: InteractiveEffect[] = [
   'deep-space',
   'holographic',
 ]
+// Effects kept in a constant are readonly.
+const constant = ['edge-light', 'tilt'] as const
 </script>
 
 <template>
@@ -19,4 +21,7 @@ const effects: InteractiveEffect[] = [
     <template #foreground><span /></template>
     <button type="button">Action</button>
   </GhostInteractiveSurface>
+  <GhostInteractiveSurface :effects="constant" />
+  <!-- @vue-expect-error an unknown effect name -->
+  <GhostInteractiveSurface :effects="['sparkle']" />
 </template>

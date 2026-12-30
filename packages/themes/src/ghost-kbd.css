@@ -78,7 +78,14 @@
   ) {
     --_ghost-kbd-font-size: var(--ghost-type-size-xs);
     --_ghost-kbd-padding-block: var(--ghost-space-gap-xs);
-    --_ghost-kbd-padding-inline: var(--ghost-space-gap-xs);
+    /* The extra-small gap is zero in compact density, which would put Shift on
+       its border. Three quarters of the step between the two gaps (3px) stands
+       in there, which letters and digits still fit inside a square cap. It is
+       smaller than the gap itself in the other densities. */
+    --_ghost-kbd-padding-inline: max(
+      var(--ghost-space-gap-xs),
+      (var(--ghost-space-gap-sm) - var(--ghost-space-gap-xs)) * 0.75
+    );
   }
 
   :where(

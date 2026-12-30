@@ -1812,6 +1812,16 @@ GhostInlineAlert has neither a #title nor a #message slot, so it says nothing. P
 
 Related: [./components/inline-alert.md#named-slots](./components/inline-alert.md#named-slots)
 
+<!-- Reserved range GHOST295–GHOST299: GhostButton as a link -->
+
+## GHOST295
+
+**Warning:** Link attributes on GhostButton
+
+GhostButton received {attributes}, but it always renders a native button, so it is not a link and nothing navigates. For a link that looks like a button, use GhostLink with appearance="button" and pass as, href or to there.
+
+Related: [./components/button.md#links](./components/button.md#links)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.

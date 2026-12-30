@@ -136,6 +136,8 @@ test.describe('GhostKbd', () => {
               ] as const) {
                 cap.textContent = '/'
                 const narrow = measure(cap)
+                cap.textContent = 'K'
+                const letter = measure(cap)
                 cap.textContent = 'Enter'
                 const long = measure(cap)
                 const range = document.createRange()
@@ -143,6 +145,7 @@ test.describe('GhostKbd', () => {
                 result.push({
                   name: `${size} ${name}, ${density} ${fontSize}`,
                   narrow,
+                  letter,
                   long,
                   text: range.getBoundingClientRect().width,
                 })
@@ -157,10 +160,15 @@ test.describe('GhostKbd', () => {
       })
 
       expect(caps.result).toHaveLength(36)
-      for (const { name, narrow, long, text } of caps.result) {
+      for (const { name, narrow, letter, long, text } of caps.result) {
         expect(narrow.height, name).toBeGreaterThan(0)
         expect(narrow.width, name).toBeGreaterThanOrEqual(narrow.height - 0.1)
         expect(long.height, name).toBeCloseTo(narrow.height, 1)
+        // Compact density has no extra-small gap, so a small cap needs a floor.
+        expect(long.padding, name).toBeGreaterThanOrEqual(3)
+        if (name.startsWith('sm ') && name.includes('compact')) {
+          expect(letter.width, name).toBeCloseTo(letter.height, 1)
+        }
         // A long name is wider than the minimum, so its padding decides.
         expect(long.width, name).toBeGreaterThanOrEqual(text + 2 * long.padding)
       }
