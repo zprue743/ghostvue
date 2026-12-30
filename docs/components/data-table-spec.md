@@ -111,6 +111,9 @@ approved in chat on 2026-11-23; recorded in
 > All are opt-in and implemented. See the
 > [Report and layout amendment](#report-layout-amendment).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** a column that names its row. See
+> [Row header column](#row-header-amendment).
+
 ## Purpose and user problems
 
 `GhostDataTable` is the interactive data grid for application admin surfaces:
@@ -4806,3 +4809,62 @@ interface DataTableFooterCellContext<TData> {
    choices and no built-in filter menu.
 6. **TR6: Excel export and rendering only the visible columns are left out.** Moving
    rows, browser history and CSV stay examples.
+
+## Row header column amendment (proposed) {#row-header-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+
+**User task.** A screen reader user moves down the Status column and wants to hear whose status it is.
+
+**Problem.** In a data table every body cell is a plain cell, so moving down a column reads only the
+status. [`GhostDataGrid`](/specs/data-grid) has `rowHeader` on a column, and the plain table can write
+`scope="row"`. The data table has no way to do it.
+
+### Contract {#row-header-contract}
+
+```ts
+interface DataTableColumnDef<TData> {
+  /** Renders this column's body cells as row headers. At most one column. @default false */
+  rowHeader?: boolean
+}
+```
+
+- **Markup.** `GhostDataTableTable` and `GhostDataTablePreset`, headless and themed, render that column's body cells
+  with `GhostTableHeaderCell` and `scope="row"`, so the element is `<th>`. Content, slots, widths, pins and
+  the column's place stay the same.
+- **One column.** As in the grid, the first column with `rowHeader` in `columns` is used, and development
+  warns about a second. When that column is hidden, the table has no row header. It does not choose
+  another one.
+- **Total row.** If the column has a `footerCell`, its cell in the total row is a row header too, so "Total"
+  names that row.
+- **Not affected:** the cells for selection and expanding, the detail row, rows for loading, empty and
+  skipped rows, sorting, filters, and the names of the row's checkbox and expand button.
+- **A table that the app builds itself** with `useGhostDataTable` writes the `GhostTableHeaderCell` itself. The composable
+  returns no attributes for cells today, and that does not change.
+- **Look.** The text of a row header is semibold in our themes, as it is in the plain table. Color, size,
+  alignment, and hover and selection backgrounds are those of the other cells.
+
+### Evidence {#row-header-evidence}
+
+| Must hold                                                                                 | Would break it                                    | Evidence                                           |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------- |
+| Each body row has one `rowheader` with the cell's text                                    | A `<th>` without `scope`, or two                  | Vue test of both renderers, and Playwright by role |
+| It holds with a window of rows, reordered and pinned columns, and nested rows             | The first cell is the header, whatever its column | Vue test, and Playwright on the pinned example     |
+| Hiding the column leaves a table without row headers                                      | Another column takes over                         | Vue test                                           |
+| The total row's label is a row header                                                     | "Total" is a plain cell                           | Vue test                                           |
+| A row header lines up with its column heading and takes the selected and hover background | Centered text, or a gap in a selected row         | Pictures in light, dark and forced colors          |
+| Without `rowHeader` the markup is the same                                                | A changed snapshot                                | Existing tests                                     |
+
+Not tried yet. Planned with NVDA and VoiceOver, before `stable`: moving down a column reads the row's
+name with each value.
+
+### Compatibility {#row-header-compatibility}
+
+Minor for `@ghostvue/vue` and `@ghostvue/themes`: one optional member of `DataTableColumnDef`. CSS or tests of an app that look for `td` do not
+find the cells of a column that opts in. `DataGridColumnDef` keeps its own `rowHeader` with the same meaning.
+
+### Decision for review {#row-header-decision}
+
+**The app names the column.** Alternative: take the first column by itself. In many tables that is a date or a number, and
+then every cell in the row is announced with it.

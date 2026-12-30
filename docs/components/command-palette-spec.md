@@ -85,6 +85,9 @@ command registry and no built-in fuzzy search.
 > long lists, with no new API. See
 > [Pages, shortcuts and long lists](#pages-and-shortcuts-amendment).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** an opt-in prop that lets Enter run the best match. See
+> [Enter runs the best match](#highlight-first-amendment).
+
 ## Purpose and user problems
 
 `GhostCommandPalette` is a **modal command surface** for power-user workflows:
@@ -831,3 +834,72 @@ None. No product code changes. Roles, names, keys and focus stay as specified ab
 sentence under [Performance](#performance) that recommends a virtualizer in the app is
 replaced by [Long lists](#palette-long-lists), and so is the example that
 [C9](#resolved-decisions) mentions.
+
+## Enter runs the best match (proposed) {#highlight-first-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+
+**User task.** Someone types `sett`, sees Settings as the only result, and presses Enter.
+
+**Problem.** Nothing happens. Typing highlights nothing, and Enter runs only a highlighted
+item, so an arrow key is needed first. An app that highlights the match itself has to
+handle input methods, loading and items that the pointer has already highlighted.
+
+### Contract {#highlight-first-contract}
+
+| Part                  | Prop             | Type      | Default | Contract                                                                 |
+| --------------------- | ---------------- | --------- | ------- | ------------------------------------------------------------------------ |
+| `GhostCommandPalette` | `highlightFirst` | `boolean` | `false` | Highlights the first enabled item for a query, so that Enter can run it. |
+
+`useGhostCommandPalette` takes the same option, and the themed palette passes the prop on.
+With `highlightFirst`:
+
+- **When.** After the query or the items change, the first enabled item in DOM order is
+  highlighted, once the new items are rendered. Only for a query with a character other than a
+  space. An empty query highlights nothing, so Enter runs nothing right after opening or after
+  moving to a [nested page](#palette-pages).
+- **The person's own choice stays.** Arrow keys, `Home`, `End` and a moving pointer take
+  the highlight. When only the items change, it stays on that item, if the item is
+  still there and enabled, and goes to the first one if not. Typing starts again at the first item.
+  A pointer that rests on the list while items change under it is not a choice.
+- **While `loading` is true** nothing is highlighted by the palette, and typing removes the
+  highlight. The first item is highlighted when loading ends. Arrow keys still work on items that
+  stay on screen, as today.
+- **Results of an older query.** The palette cannot know which query the items belong to.
+  An app that searches on a server sets `loading` in its `search` handler, before any
+  delay of its own, and not when the request starts. The guide says so.
+- **Input methods.** Enter that ends a composition runs nothing, as today.
+- **After a command** with `closeOnSelect` off, the highlight stays where it is.
+
+Nothing else changes: `command`, its payload, the keys, and the default without the prop.
+
+**Accessibility.** The input keeps focus and points to the item with `aria-activedescendant`.
+The item has `aria-selected="true"`, as with an arrow key. The number of results is
+announced as today, so a screen reader can read the item and the count after each pause in typing.
+
+### Evidence {#highlight-first-evidence}
+
+| Must hold                                                                     | Would break it                                  | Evidence                                        |
+| ----------------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
+| A query with one result and Enter emits `command` once, with its `id`         | Enter does nothing, or runs twice               | Vue test, and Playwright on an example          |
+| Enter pressed before the items of the new query are rendered runs nothing old | The first item of the last query runs           | Vue test: input and Enter in one task           |
+| Nothing is highlighted while `loading` is true, or with an empty query        | A stale result runs                             | Vue test, with answers that arrive out of order |
+| A highlight moved by key or pointer survives new items for the same query     | The highlight jumps back to the first item      | Vue test for both                               |
+| A disabled first item is skipped, and a list of disabled items has none       | Enter stops at an item it cannot run            | Vue test                                        |
+| Enter that ends a composition runs nothing                                    | A command runs while someone writes Japanese    | Vue test with `isComposing` and `keyCode` 229   |
+| Without the prop nothing changes                                              | A highlight after typing in an app that updated | The existing tests, unchanged                   |
+
+Not tried yet. Planned with NVDA and VoiceOver, before `stable`: the item and the count are both heard
+after typing.
+
+### Compatibility {#highlight-first-compatibility}
+
+Minor for `@ghostvue/vue` and `@ghostvue/themes`: one optional prop.
+
+### Decisions for review {#highlight-first-decisions}
+
+1. **C11: Off by default.** Alternative: on for everyone. It is what people expect of a palette,
+   but Enter would then run a command in apps where it did nothing.
+2. **C12: Nothing is highlighted without a query.** Alternative: highlight the first item on
+   opening too. Then Enter pressed twice by accident opens the palette from its button and runs a command.

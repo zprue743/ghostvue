@@ -437,7 +437,7 @@ by status, grid, Critical, Scan 1, Dec 1: 2, total 14". The line chart's
 [manual checks](/specs/line-chart#assistive-technology-expectations) apply to
 both orientations, with one more: reaching the `horizontal` readout with a
 screen magnifier at 400% ([readout](#bar-chart-readout)). All are required
-before the component leaves `experimental`. None is claimed here.
+before the component becomes `stable`. None is claimed here.
 
 ## Pointer and touch {#bar-chart-pointer}
 
@@ -490,8 +490,8 @@ keep one point's readout:
 Escape hides the readout. This is a narrower guarantee than the line chart's.
 Hoverability in `horizontal` under [WCAG
 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)
-is a manual check with a screen magnifier at 400% before the component leaves
-`experimental`, and is not claimed here ([B7](#bar-chart-decisions)).
+is a manual check with a screen magnifier at 400% before the component becomes
+`stable`, and is not claimed here ([B7](#bar-chart-decisions)).
 
 ## Rendering and customization
 

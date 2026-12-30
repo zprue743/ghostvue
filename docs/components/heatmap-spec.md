@@ -349,7 +349,7 @@ readout while the pointer is in the band, and so does a press on a cell that is 
 activatable. This is a narrower guarantee under [WCAG
 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html) than
 the line chart's. As for [horizontal bars](/specs/bar-chart#bar-chart-readout), a check
-with a screen magnifier at 400% is due before the component leaves `experimental`. With
+with a screen magnifier at 400% is due before the component becomes `stable`. With
 values shown there is no readout and no such limit.
 
 ## Environment behavior

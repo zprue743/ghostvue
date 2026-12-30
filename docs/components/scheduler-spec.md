@@ -82,6 +82,9 @@ unresolvedQuestions: []
 > time without the date that its column names. Assistive technology still gets the
 > date. The manual screen reader checks are not done yet. See [Shorter times in day columns](#scheduler-days-time).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** the agenda lists shaded times under their day. See
+> [Shaded times under their day in the agenda](#scheduler-agenda-shaded).
+
 ## Purpose and user problems
 
 A planner needs to see when appointments happen, which ones overlap, and what
@@ -1916,7 +1919,7 @@ tests. Browser tests press every documented key and assert real focus with
 **Accessibility and AT.** Screen-reader checks (NVDA with Firefox, VoiceOver
 with Safari, VoiceOver on iOS for the agenda) of row and item reading, the
 zone description, repeated-time text, the editor, and announcements before
-the manifest leaves `experimental`.
+the manifest becomes `stable`.
 
 **Type tests.** `GhostScheduler` infers `TEvent` from `events` into the
 `event` slot; `SchedulerOutcome` narrows by `status`; `requestReschedule`
@@ -2761,7 +2764,7 @@ The implementation PR adds:
   the fields are not announced as invalid; fixing the date is silent; and
   choosing an out-of-range date in the calendar speaks the note after focus
   returns to the calendar button. Recorded with the existing manual review
-  before the manifest leaves `experimental`; no new manual gate.
+  before the manifest becomes `stable`; no new manual gate.
 - **SSR:** no new test; the editor is never server-rendered.
 - **Docs:** a new executable example `examples/scheduler/overnight-shift.vue`
   (the overnight fixture, accepting every move after a short delay, as the
@@ -3324,7 +3327,7 @@ The implementation PR adds:
   reads its resource through its title, rows are read in time order across
   resources, Overlaps names only same-resource events, and the `moved`
   announcement names only South comet watch. Recorded with the existing
-  manual review before the manifest leaves `experimental`; no new manual
+  manual review before the manifest becomes `stable`; no new manual
   gate.
 - **Visual reference test** of the two-resource example with the recipe, in
   light and dark, at 1280 and 390 CSS pixels and in `dir="rtl"`, so the
@@ -4135,3 +4138,65 @@ touch, because the hidden text has no visible place under the finger.
    each language.
 3. **S32: A span being drawn follows the same rule.** Alternative: leave it. Then its text gets
    shorter only when the application has saved the new event.
+
+## Shaded times under their day in the agenda (proposed) {#scheduler-agenda-shaded}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented. Where this section
+> differs from [Shaded intervals](#scheduler-additions-shaded), this section applies.
+
+**User task.** A planner opens the agenda of a work week on a phone and wants to see the first appointment.
+
+**Problem.** The agenda shows all shaded times in one list above the days. With 11 of them at 390 pixels the list
+is 403 pixels high, and the first event starts 475 pixels from the top. Each line also has its full date
+twice. An app that avoids this leaves the shaded times out of the agenda, and then nobody can read them there.
+
+### Contract {#scheduler-agenda-shaded-contract}
+
+This applies to `view="agenda"`. The timeline and the days view keep the hidden list above the view.
+
+- **Place.** Each day that a shaded interval meets has its own list (part `shaded-list`), between the day's heading and
+  its events. The list above the agenda is gone. The list is named `messages.shadedIntervals`, as today.
+- **Which days.** Every local date in `range` that the interval meets. One that ends at midnight does not
+  meet the next day. An interval over several days is in the list of each of them.
+- **Order** in a day is by time, as in the list of today.
+- **Text** follows the agenda's [rule for events](#consumer-data). The start has a date only when it is on
+  another date than the heading. The end has one only when its date differs from the start's. Label, resource, offsets and marks of
+  repeated times stay.
+- **`messages.shadedInterval`** keeps its type. The agenda passes a `format` whose `interval` follows that rule, so an override
+  that uses `format.interval` gets the short text as well.
+- **A day without events** still says so, below its shaded times.
+
+There is no new prop, message, slot or part.
+
+| Interval, in a range from Monday 8 to Friday 12 February 2027 | Under Monday                                 | Under Tuesday                                                     |
+| ------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------- |
+| Monday 12:00 to 13:00                                         | Lunch, 12:00 to 13:00                        | Not there                                                         |
+| Monday 18:00 to midnight                                      | Closed, 18:00 to Tuesday 9 February at 00:00 | Not there                                                         |
+| Monday 18:00 to Tuesday 08:00                                 | Closed, 18:00 to Tuesday 9 February at 08:00 | Closed, Monday 8 February at 18:00 to Tuesday 9 February at 08:00 |
+
+**Accessibility.** The list is ordinary text in reading order after the day's heading, so a screen reader user who moves by heading hears
+the day's closed times before its events. It is not part of the agenda's description and is not a Tab stop, as today.
+
+### Evidence {#scheduler-agenda-shaded-evidence}
+
+| Must hold                                                                              | Would break it                              | Evidence                                                           |
+| -------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------ |
+| With 11 intervals at 390 pixels, the first day heading is directly below the zone text | The list is still above the days            | Browser: position of the heading, and a picture                    |
+| Every interval that meets `range` is text in each view, with its resource              | One that starts before `range` is in no day | Unit: an interval before, over and after the range, with resources |
+| The three rows of the table, in two locales and over both clock changes                | "Closed, 18:00 to 08:00" without a date     | Unit                                                               |
+| An override of `messages.shadedInterval` still works                                   | It prints the long text                     | Unit                                                               |
+| The timeline and the days view do not change                                           | The hidden list is gone there               | Existing tests and pictures                                        |
+| Server and client render the same                                                      | A hydration warning                         | SSR: the agenda with the intervals of the table                    |
+
+Not tried yet. Planned with VoiceOver on iOS, before `stable`: reading one day from its heading to its last event.
+
+### Compatibility {#scheduler-agenda-shaded-compatibility}
+
+Minor for `@ghostvue/vue` and `@ghostvue/themes`, without a change in the app. The part `shaded-list` can now be there more
+than once in the agenda, and it is inside `day`. The Changeset and the upgrade page say so, for apps that style or test it.
+
+### Decision for review {#scheduler-agenda-shaded-decision}
+
+**S33: Under each day, without an option.** Alternative: one closed "Shaded times (11)" above the agenda. It saves the same room, but
+a planner then has to open it and match each line with its day.
