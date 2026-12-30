@@ -30,9 +30,9 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue
 > **Approved amendment (2026-12-28):** one hue for the heatmap shades. See
 > [Amendment (approved): `chartScaleHue` input](#chart-scale-hue-amendment).
 >
-> **Proposed amendment (2026-12-30), not approved:** exact values for the variables that no
+> **Approved amendment (2026-12-30), not implemented yet:** exact values for the variables that no
 > input sets, exact button colors, and a list of failures on the error. See
-> [Amendment (proposed): every theme variable through `overrides`](#every-variable-amendment).
+> [Amendment (approved): every theme variable through `overrides`](#every-variable-amendment).
 
 ## Context
 
@@ -1254,11 +1254,11 @@ same CSS as the input.
 **Compatibility.** Minor Changeset for `@ghostvue/themes`. The `defineTheme` guide, the heatmap guide and the token
 page get the option.
 
-## Amendment (proposed): every theme variable through `overrides` (2026-12-30) {#every-variable-amendment}
+## Amendment (approved): every theme variable through `overrides` (2026-12-30) {#every-variable-amendment}
 
-> [!IMPORTANT]
-> **Proposed for `0.11.0`. Not approved and not implemented.** @zprue743 decides the
-> [two questions](#every-variable-decision) before any code is written.
+> [!NOTE]
+> **Approved by @zprue743 on 2026-12-30 for `0.11.0`**, with both [questions](#every-variable-decision) answered as
+> recommended, in [PR #1414](https://github.com/zprue743/ghostvue/pull/1414). Design approval only. Not implemented yet.
 
 ### Evidence {#every-variable-evidence}
 
@@ -1580,6 +1580,8 @@ visual baselines must not change. Of what a keyboard or screen reader meets, not
 `tokens.md` and the notes in this file that call button fills and chart series fixed are updated with the build.
 
 ### Decision requested {#every-variable-decision}
+
+**Resolved 2026-12-30.** @zprue743 approved both as recommended.
 
 1. **Q1: the tokens and `failures`.** Recommended: yes, as written: 72 more exact variables through `overrides`, 19 protected,
    and a list of failures on the error.
