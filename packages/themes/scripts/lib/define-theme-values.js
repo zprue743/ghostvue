@@ -11,8 +11,14 @@
  */
 import { springComesToRest } from './spring.js'
 
+/**
+ * An object literal, also one from another frame. A `Map` has no keys to read,
+ * so it would pass for an empty object.
+ */
 function isPlainObject(value) {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+  if (typeof value !== 'object' || value === null) return false
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === null || Object.getPrototypeOf(prototype) === null
 }
 
 function isWithin(value, min, max) {

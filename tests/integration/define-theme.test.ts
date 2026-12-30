@@ -980,6 +980,8 @@ const springCase: ValueCase = {
     // Swings for longer than 2 seconds, and creeps for longer than that.
     { stiffness: 300, damping: 2 },
     { stiffness: 100, damping: 1000 },
+    // Passes its rest position at 2 seconds, then swings on.
+    { stiffness: 8, damping: 4.85 },
     { stiffness: 300, damping: 0 },
     { stiffness: 300 },
     { stiffness: '300', damping: 20 },
@@ -1028,6 +1030,7 @@ const valueCases: Record<keyof ThemeValueOverrides, ValueCase> = {
       { kerning: 1 },
       { 'k"rn': 1 },
       ['kern'],
+      new Map([['kern', 1]]),
       'normal',
     ],
   },
@@ -1325,6 +1328,7 @@ describe('defineTheme overrides for every variable', () => {
       'type.feature.default': { kern: 1, ss01: 2 },
       'motion.easing.decelerate': [0.1, 0, 0.2, 1.5],
       'motion.scale': 0.97,
+      'state.layer.hover': 0.065,
       'border.hairline.width': '1.5px',
     })
     const expected: Record<string, string[]> = {
@@ -1338,6 +1342,7 @@ describe('defineTheme overrides for every variable', () => {
       '--ghost-motion-exit-easing': ['cubic-bezier(0.3, 0, 1, 1)'],
       // Reduced motion still wins, on the host and on nested modes.
       '--ghost-motion-scale': ['0.97', '1', '1'],
+      '--ghost-state-layer-hover': ['0.065'],
       // At the default pixel density and at a high one.
       '--ghost-border-hairline-width': ['1.5px', '1.5px'],
     }
@@ -1408,6 +1413,7 @@ describe('defineTheme overrides for every variable', () => {
     expect(
       keys({ 'track.thumb.lg': '9rem', 'track.thickness.lg': '1.5rem' }),
     ).toHaveLength(1)
+    expect(keys({ 'track.thickness.sm': '1.5rem' })).toHaveLength(1)
   })
 
   it('uses exact chart series colors that reach 3:1 on the page', () => {
@@ -1462,6 +1468,97 @@ describe('defineTheme overrides for every variable', () => {
         needed: 4.5,
         message: expect.stringContaining('material.glass.bg #333333') as string,
       },
+    ])
+  })
+
+  it('checks each text color on glass, in both modes', () => {
+    const pairs = (overrides: unknown) =>
+      overrideFailures(overrides).map((failure) =>
+        failure.kind === 'contrast'
+          ? [failure.token, failure.against, failure.mode]
+          : failure.message,
+      )
+    expect(
+      pairs({ 'material.glass.bg': { light: '#ffffff', dark: '#e8e8e8' } }),
+    ).toEqual([['surface.fg', 'material.glass.bg', 'dark']])
+    // `text.default` reads on the page, and only `surface.fg` reads on the glass.
+    expect(
+      pairs({
+        'text.default': { light: '#666666', dark: '#eeeeee' },
+        'material.glass.bg': { light: '#c0c0c0', dark: '#101010' },
+      }),
+    ).toEqual([['text.default', 'material.glass.bg', 'light']])
+  })
+
+  it('reads an alpha of none as transparent', () => {
+    const none = both('rgb(255 255 255 / none)')
+    expect(
+      themeWith({ 'material.glass.bg': none }).tokens.find(
+        ({ name }) => name === 'material.glass.bg',
+      )?.value,
+    ).toEqual(both('#ffffff00'))
+    expect(overrideFailures({ 'surface.bg': none })).toHaveLength(2)
+  })
+
+  it('leaves text alone when only a series or the glass is set', () => {
+    const input: DefineThemeInput = {
+      name: 'acme',
+      primary: 102,
+      neutralTint: '#2f850d',
+      ink: 'tinted',
+    }
+    const plain = defineTheme(input).tokens
+    for (const overrides of [
+      { 'chart.series.0': { light: '#8a5a00', dark: '#e0a84a' } },
+      { 'material.glass.bg': { light: '#ffffffcc', dark: '#000000cc' } },
+    ]) {
+      const changed = defineTheme({ ...input, overrides })
+        .tokens.filter(
+          ({ value }, index) =>
+            JSON.stringify(value) !== JSON.stringify(plain[index]?.value),
+        )
+        .map(({ name }) => name)
+      expect(changed).toEqual(Object.keys(overrides))
+    }
+  })
+
+  it('blames only pairs with a color that the theme sets', () => {
+    // No text color reads on both this green and the generated white surfaces.
+    const failures = failuresOf({
+      name: 'acme',
+      primary: '#a70b1d',
+      neutralTint: '#61b171',
+      overrides: { 'elevation.1.bg': { light: '#0b6c1b', dark: '#101010' } },
+    })
+    expect(
+      failures.map((failure) =>
+        failure.kind === 'contrast'
+          ? [failure.token, failure.color, failure.against]
+          : failure.message,
+      ),
+    ).toEqual([
+      ['surface.fg', '#0f172a', 'elevation.1.bg'],
+      // The color that the theme has without the override.
+      ['text.muted', '#001003', 'elevation.1.bg'],
+    ])
+  })
+
+  it('reports every wrong part of one color entry', () => {
+    expect(
+      overrideFailures({
+        'text.muted': { light: 'nope', dark: '#fffg', print: 'x', foo: 1 },
+      }),
+    ).toMatchObject([
+      {
+        key: 'text.muted',
+        message: expect.stringContaining('"print"') as string,
+      },
+      {
+        key: 'text.muted',
+        message: expect.stringContaining('"foo"') as string,
+      },
+      { key: 'text.muted', mode: 'light' },
+      { key: 'text.muted', mode: 'dark' },
     ])
   })
 

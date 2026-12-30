@@ -133,6 +133,7 @@ const FOCUS_CONTRAST_PAIR = {
 /** Rounding slack for colors converted from OKLCH that sit on the sRGB edge. */
 const SRGB_TOLERANCE = 0.002
 const RELATIVE_COLOR = /\bfrom\b/i
+const MISSING_ALPHA = /\/\s*none\s*\)/i
 const MAX_FONT_FAMILY_LENGTH = 512
 /**
  * One `font-family` entry: a quoted family name, or unquoted identifiers
@@ -319,7 +320,9 @@ function resolveOverrideColor(token, mode, raw) {
   ) {
     throw new DefineThemeError(`${label} is outside the sRGB gamut: "${raw}"`)
   }
-  if (parsed.alpha === undefined || parsed.alpha >= 1) return hex
+  // The parser drops an alpha of `none`, which CSS paints as 0.
+  const alpha = MISSING_ALPHA.test(raw) ? 0 : parsed.alpha
+  if (alpha === undefined || alpha >= 1) return hex
   if (
     !/^(?:border|control|material)\./.test(token) ||
     token === 'border.focus'
@@ -328,7 +331,7 @@ function resolveOverrideColor(token, mode, raw) {
       `${label} must be opaque so its contrast can be checked: "${raw}"`,
     )
   }
-  return formatHex8(parsed)
+  return formatHex8({ ...parsed, alpha })
 }
 
 /**
@@ -341,13 +344,13 @@ function resolveColorOverride(token, value, check) {
       `overrides["${token}"] must be an object with light and dark colors`,
     )
   }
-  const unknown = Object.keys(value).find(
-    (key) => key !== 'light' && key !== 'dark',
-  )
-  if (unknown !== undefined) {
-    throw new DefineThemeError(
-      `overrides["${token}"] has an unknown key "${unknown}"; it takes light and dark`,
-    )
+  for (const key of Object.keys(value)) {
+    if (key === 'light' || key === 'dark') continue
+    check({ input: 'overrides', key: token }, () => {
+      throw new DefineThemeError(
+        `overrides["${token}"] has an unknown key "${key}"; it takes light and dark`,
+      )
+    })
   }
   const color = (mode) =>
     check({ input: 'overrides', key: token, mode }, () => {
@@ -1082,7 +1085,11 @@ function overrideContrastPairs(tokens, names) {
   if (names.has('border.focus') || names.has('surface.bg')) {
     pairs.push(FOCUS_CONTRAST_PAIR)
   }
-  return [...pairs, ...OVERRIDE_CONTRAST_PAIRS]
+  // Setting only a series or the glass must not make other text darker.
+  const setsTextOrSurface = [...names].some(
+    (name) => !/^(?:chart|material)\./.test(name),
+  )
+  return setsTextOrSurface ? [...pairs, ...OVERRIDE_CONTRAST_PAIRS] : pairs
 }
 
 /**
@@ -1292,6 +1299,29 @@ export function ensureReadableActionFills(tokens) {
   }
 }
 
+function lowestContrast(color, backgrounds) {
+  return Math.min(...backgrounds.map(({ value }) => wcagContrast(color, value)))
+}
+
+function isReadableOn(color, backgrounds) {
+  return lowestContrast(color, backgrounds) >= WCAG_AA_NORMAL_TEXT
+}
+
+/** The candidate with the most contrast, if one is readable on every background. */
+function mostReadable(candidates, backgrounds) {
+  let best
+  for (const candidate of candidates) {
+    if (!isReadableOn(candidate, backgrounds)) continue
+    if (
+      best === undefined ||
+      lowestContrast(candidate, backgrounds) > lowestContrast(best, backgrounds)
+    ) {
+      best = candidate
+    }
+  }
+  return best
+}
+
 /**
  * Walks white/ink and related ramps to pick an on-color that meets WCAG AA
  * against every paired background in that mode. Does not mutate the caller's
@@ -1326,7 +1356,7 @@ export function applyContrastAdjustments(tokens, pairs, names = new Set()) {
       mode: row.mode,
       backgrounds: [],
     }
-    group.backgrounds.push(row.bgValue)
+    group.backgrounds.push({ name: row.bg, value: row.bgValue })
     groups.set(key, group)
   }
 
@@ -1335,19 +1365,16 @@ export function applyContrastAdjustments(tokens, pairs, names = new Set()) {
     if (!fgToken) {
       throw new DefineThemeError(`Cannot adjust missing foreground ${group.fg}`)
     }
-    const backgrounds = group.backgrounds.filter(isHexColor)
     const candidates = candidateForegrounds(tokensByName, group.fg, group.mode)
-    let best = null
-    let bestScore = -1
-    for (const candidate of candidates) {
-      const score = Math.min(
-        ...backgrounds.map((bg) => wcagContrast(candidate, bg)),
-      )
-      if (score >= WCAG_AA_NORMAL_TEXT && score > bestScore) {
-        best = candidate
-        bestScore = score
-      }
-    }
+    const all = group.backgrounds.filter(({ value }) => isHexColor(value))
+    // When nothing is readable on every background, fit the ones the caller did
+    // not set. Only the pairs that the caller's colors break are then reported.
+    const generated = all.filter(({ name }) => !names.has(name))
+    const best =
+      mostReadable(candidates, all) ??
+      (isReadableOn(fgToken.value[group.mode], generated)
+        ? undefined
+        : mostReadable(candidates, generated))
     // Without a candidate the color stays, and its failing pairs are reported.
     if (best) fgToken.value[group.mode] = best
   }
