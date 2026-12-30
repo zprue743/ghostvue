@@ -2,11 +2,13 @@
 
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { runInNewContext } from 'node:vm'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import vitepressConfig from '../../apps/docs/.vitepress/config'
 import { docsHeadTags } from '../../apps/docs/.vitepress/head-tags'
+import studioVersion from '../../apps/docs/.vitepress/theme/theme-studio/files/studio-version.data'
 
 describe('docs hosting', () => {
   afterEach(() => {
@@ -32,6 +34,41 @@ describe('docs hosting', () => {
       expect(analytics).toHaveLength(expectedScripts)
     },
   )
+
+  it('keeps what is after # in an address out of Web Analytics', () => {
+    vi.stubEnv('VERCEL_ENV', 'production')
+    const scripts = docsHeadTags([]).filter(([tag]) => tag === 'script')
+    const [setup = '', ...later] = scripts.map((script) => script[2])
+    // Before the script that reads the queue.
+    expect(later).toEqual([undefined])
+
+    interface Page {
+      vaq?: ArrayLike<unknown>[]
+    }
+    const page: Page = {}
+    runInNewContext(setup, { window: page })
+    const [[command, redact] = []] = (page.vaq ?? []).map((call) =>
+      Array.from(call),
+    )
+    expect(command).toBe('beforeSend')
+    expect(
+      (redact as (event: object) => object)({
+        type: 'pageview',
+        url: 'https://ghostvue.dev/themes/studio?a=1#theme=eyJ',
+      }),
+    ).toEqual({
+      type: 'pageview',
+      url: 'https://ghostvue.dev/themes/studio?a=1',
+    })
+  })
+
+  it('knows whether npm has the generator of Theme Studio', () => {
+    const { label, released, unreleased } = studioVersion.load()
+    expect(released).toMatch(/^\d+\.\d+\.\d+/)
+    expect(label).toBe(
+      unreleased ? `${released} with unreleased changes` : released,
+    )
+  })
 
   it('preloads only the Latin heading face from the build assets', () => {
     const font = '/assets/schibsted-grotesk-latin-wght-normal.Bb8VGrTG.woff2'

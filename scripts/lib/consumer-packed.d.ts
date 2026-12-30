@@ -27,6 +27,20 @@ export function sharedPaletteBuildCssProblems(
   options: { palettes: string[] },
 ): string[]
 
+export function studioThemeProblems(
+  css: string,
+  observation: {
+    name: string
+    script: boolean
+    reopened: Record<string, boolean>
+  },
+): string[]
+
+export function studioNuxtProblems(
+  observation: { html: string; css: string },
+  name: string,
+): string[]
+
 export function paletteGenerationProblems(
   observation: {
     sharedSheetHash: unknown

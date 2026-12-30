@@ -102,7 +102,14 @@ workspace build, lint, or typecheck; the consumer's own tools check them.
   A fourth page, `skill.html`, is not committed: the smoke test writes it and
   `skill/src/` from the code blocks of the packed `@ghostvue/mcp` skill
   (`GHOSTVUE_SMOKE_VARIANT=skill`, built into `dist-skill/`).
-- `nuxt-app/`: Nuxt app that relies only on `@ghostvue/nuxt` auto-imports.
+  A fifth page, `studio.html`, is not committed either: the smoke test exports a
+  theme with the code of the docs' Theme Studio, sets the page and `studio/src/`
+  up with the steps that its export dialog shows
+  (`GHOSTVUE_SMOKE_VARIANT=studio`, built into `dist-studio/`), runs the exported
+  script, and reads the settings back from every format.
+- `nuxt-app/`: Nuxt app that relies only on `@ghostvue/nuxt` auto-imports. The
+  smoke test then builds it again with an exported theme and the configuration
+  that Theme Studio's export dialog shows.
 - `eslint/`: flat config with `@ghostvue/eslint-plugin` and one valid and one
   invalid SFC.
 

@@ -326,7 +326,7 @@ describe('latestOnly', () => {
       (settings: ThemeSettings) =>
         new Promise<ThemeAnswer>((resolve) => {
           answers.push(() => {
-            resolve({ css: settings.name, colors: {} })
+            resolve({ css: settings.name, paletteCss: '', colors: {} })
           })
         }),
     )

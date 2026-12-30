@@ -524,6 +524,8 @@ export function isColorPair(
   return (
     typeof value === 'object' &&
     value !== null &&
+    // Nothing else: a value from outside goes to the worker as it is.
+    Object.keys(value).length === 2 &&
     'light' in value &&
     'dark' in value &&
     typeof value.light === 'string' &&
