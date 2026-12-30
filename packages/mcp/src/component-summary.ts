@@ -163,16 +163,19 @@ export function summarizeComponent(
     ),
   }
 
+  // The themed calendar puts `class` and `style` on a container of its own. Its
+  // manifest still says renderless, because other attributes are dropped.
+  const takesClass = themed?.name === 'GhostCalendar'
+  const rendersElement =
+    takesClass || (own.host ?? inherited.host)?.kind !== 'renderless'
+
   return withContent({
     name: own.name,
     summary: own.summary ?? firstSentence(own.description),
     status: own.status,
     // "styling" already answers with the host itself.
     renders:
-      detail === 'compact' &&
-      (own.host ?? inherited.host)?.kind === 'renderless'
-        ? rendersNothing
-        : undefined,
+      detail === 'compact' && !rendersElement ? rendersNothing : undefined,
     props: listed(merged(({ props }) => props).map(propLine)),
     models: listed(
       mergeValues(

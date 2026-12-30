@@ -49,10 +49,6 @@
       "description": "The themed `.ghost-themed-scope` container after mount; null before mount. The headless root renders no element, so the themed root exposes its own container."
     }
   ],
-  "host": {
-    "kind": "native",
-    "element": "div"
-  },
   "styling": {
     "parts": [
       {

@@ -142,9 +142,9 @@ function reverse(): void {
       >
         <div class="phone-list__sort">
           <span id="phone-list-sort-label">Sort by</span>
-          <GhostSelect v-model="sortColumn">
+          <GhostSelect v-model="sortColumn" placeholder="Not sorted">
             <GhostSelectTrigger aria-labelledby="phone-list-sort-label">
-              <GhostSelectValue placeholder="Not sorted" />
+              <GhostSelectValue />
             </GhostSelectTrigger>
             <GhostSelectContent>
               <GhostSelectOption
