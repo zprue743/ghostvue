@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostColorPickerTrigger",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "The closed field, with a swatch and the text of the current color. Put its accessible name, or the bindings of GhostFieldControl, on this part; the open content takes the same name.",
   "summary": "Closed field of a color picker.",
   "relations": {

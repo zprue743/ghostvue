@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostReasoning",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless disclosure for the progress summaries an app shows while an assistant works. Open while status is streaming and closed once it is complete, until the reader toggles it, which ends the automatic behavior for that instance. It does not close while focus is inside the content, renders the label as plain text until the default slot has content, and adds no live region. It shows only what the app passes in and never reads a model's output. useGhostReasoning gives custom markup the same open state.",
   "summary": "Progress summaries that open while work runs and close when done.",
   "relations": {

@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostSplitter",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed splitter: the headless GhostSplitter with a one pixel line between the panels. Importing it loads the default stylesheet.",
   "summary": "Styled splitter for two panels with a line to drag.",
   "relations": {
@@ -107,6 +107,14 @@
       "default": 5,
       "required": false,
       "description": "Percent per arrow key.",
+      "deprecated": false
+    },
+    {
+      "name": "unsplit",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Turns the splitter into ordinary blocks, one below the other, for a screen\nwithout room for two panels. Both panels are shown at the height of their\ncontent, the handle is hidden, and `size` and `collapsed` are kept for later.",
       "deprecated": false
     }
   ],

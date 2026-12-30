@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostNavigationMenuContent",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed panel. It is placed under its trigger, or across the whole menu with data-width=\"full\", stays inside the window and scrolls when it is taller than the space below. When vertical it opens in place.",
   "summary": "Styled panel under its trigger.",
   "relations": {

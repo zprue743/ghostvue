@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTimePickerContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "The list of times, from the earliest to the latest. Focus stays in the field while it is open.",
   "summary": "List of times below the field.",
   "relations": {

@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTour",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed tour: the headless GhostTour on the dialog surface, with a dimmed page and a ring around the target. Importing it loads the default stylesheet.",
   "summary": "Styled tour that dims the page around what it describes.",
   "relations": {

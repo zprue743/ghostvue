@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostColorPickerTrigger",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostColorPickerTrigger with the surface of a GhostSelectTrigger, a swatch and the color as text. Takes its content width unless a GhostField stretches it, or block is set.",
   "summary": "Styled field that opens the color panel.",
   "relations": {

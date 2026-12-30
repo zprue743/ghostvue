@@ -5,7 +5,7 @@ plan, or deployments next to the error rate. The lines can have an axis of their
 their unit is another one.
 
 Import it from `@ghostvue/vue`. The full contract is the
-[GhostComboChart specification](/specs/combo-chart). The component is `experimental`.
+[GhostComboChart specification](/specs/combo-chart). The component is `beta`.
 
 ## Two units? Try two charts first {#two-charts}
 

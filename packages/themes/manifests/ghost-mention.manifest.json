@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostMention",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed parts of the @ghostvue/vue GhostMention. The field is the themed GhostTextarea, or the component in `as`, and the list uses the tokens of the GhostCombobox list. GhostMention, GhostMentionOption and GhostMentionEmpty are the headless parts.",
   "summary": "Styled suggestions inside a text field.",
   "relations": {

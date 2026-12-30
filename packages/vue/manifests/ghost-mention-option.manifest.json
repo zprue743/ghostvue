@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostMentionOption",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "One suggestion. A press chooses it and leaves focus in the field.",
   "summary": "One suggestion in a mention list.",
   "relations": {

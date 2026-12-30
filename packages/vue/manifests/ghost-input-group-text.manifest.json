@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostInputGroupText",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "A prefix, unit or icon beside the control of a GhostInputGroup. The control lists its ID in aria-describedby, so it is read after the value.",
   "summary": "A prefix, unit or icon inside an input group.",
   "relations": {

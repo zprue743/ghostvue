@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostAvatarGroup",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed avatar group: the headless GhostAvatarGroup with overlapping themed avatars and a round count. Importing it loads the default stylesheet and scopes styles to this instance.",
   "summary": "Styled row of overlapping avatars with a count.",
   "relations": {

@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostFloatingActionBar",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed floating action bar: the headless GhostFloatingActionBar on a raised surface, centered and sticky at the bottom of its scroll container. Importing it loads the default stylesheet.",
   "summary": "Styled bar of actions for a selection, sticky at the bottom.",
   "relations": {

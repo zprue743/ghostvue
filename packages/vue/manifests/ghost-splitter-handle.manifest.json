@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostSplitterHandle",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Focusable separator of GhostSplitter. It resizes with the arrow keys, Home and End, collapses with Enter, and drags with a mouse, pen or finger. Its value is the drawn size of the primary panel in percent.",
   "summary": "The handle between the panels of a splitter.",
   "relations": {

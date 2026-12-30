@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostColorPicker",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Form field for one color. A person picks a prepared swatch, moves sliders or an area, or types a hex value. The root owns the color, the open state and the form field, and renders no visible element.",
   "summary": "Form field for one hex color, with swatches and sliders.",
   "relations": {

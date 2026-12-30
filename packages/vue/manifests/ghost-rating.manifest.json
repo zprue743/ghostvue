@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostRating",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Collects a score on a scale of up to ten steps with native radios, or shows one as a single named image, including fractions such as 3.5. Works in native forms. Name it with aria-label or aria-labelledby.",
   "summary": "Star rating that collects or shows a score.",
   "relations": {

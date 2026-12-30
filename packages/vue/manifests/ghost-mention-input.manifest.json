@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostMentionInput",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "The text field of GhostMention: GhostTextarea, or the component in `as`. Every other attribute and prop goes to that component. The text belongs to the root, so a model on this part is ignored.",
   "summary": "Text field that opens suggestions at the caret.",
   "relations": {

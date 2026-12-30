@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostCarousel",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed carousel: the headless GhostCarousel with round controls above the slides. Importing it loads the default stylesheet.",
   "summary": "Styled carousel with round buttons above the slides.",
   "relations": {

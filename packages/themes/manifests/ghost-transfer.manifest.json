@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTransfer",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around the @ghostvue/vue GhostTransfer. Puts the lists side by side when the component is wide enough and stacks them otherwise. The nested controls use their own recipes.",
   "summary": "Styled pair of lists that assigns items by moving them.",
   "relations": {

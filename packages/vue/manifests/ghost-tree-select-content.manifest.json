@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTreeSelectContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Floating dialog with the search field and the tree, rendered only while open. It takes the positioning and portal props of GhostPopoverContent and closes when focus leaves it.",
   "summary": "Popup of a tree select, with a search field and a tree.",
   "relations": {

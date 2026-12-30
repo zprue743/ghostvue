@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostNavigationMenuContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Panel of GhostNavigationMenuItem, rendered right after its trigger and only while it is open. The headless panel sets no position.",
   "summary": "The panel of an item, with any markup.",
   "relations": {

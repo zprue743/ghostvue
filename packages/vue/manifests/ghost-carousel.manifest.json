@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCarousel",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless carousel that shows one slide at a time in a native snapping scroll container. The current slide is kept by value, every other slide is inert, and a status names the new slide after the user changed it. Autoplay is off by default, can be paused and yields to any use of the carousel.",
   "summary": "One slide of a set at a time, with buttons and swiping.",
   "relations": {

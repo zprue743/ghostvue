@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostMentionEmpty",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Text shown when a suggestion is active and there are no options. Without it, the list stays closed. Hidden while loading.",
   "summary": "Text for a mention list without results.",
   "relations": {

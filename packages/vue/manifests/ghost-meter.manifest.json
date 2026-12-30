@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostMeter",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless meter for one measurement in a known range. It renders role=meter with a clamped value, a value text that gets the real number, and an indicator whose inline size is the share of the range. low, high and optimum follow the native <meter> and set data-level. Numbers that cannot be measured give an empty track without a role. useGhostMeter returns the same attributes and the resolved measurement for custom markup. For tasks that finish, use GhostProgress.",
   "summary": "Measurement in a known range, such as storage used.",
   "relations": {
