@@ -33,11 +33,14 @@ const otherVersion = computed(() => {
   const made = opened.value?.version
   return made === version.label ? undefined : made
 })
+const replacedByLink = computed(
+  () => opened.value?.fromLink === true && opened.value.replaced,
+)
 const visible = computed(
   () =>
     linkProblem.value !== '' ||
     (opened.value !== undefined &&
-      (opened.value.fromLink ||
+      (replacedByLink.value ||
         leftOut.value !== '' ||
         otherVersion.value !== undefined)),
 )
@@ -54,10 +57,11 @@ const visible = computed(
     }}</template>
     <template #message>
       <p v-if="linkProblem">
-        {{ linkProblem }} Your own settings are unchanged.
+        {{ linkProblem }} Your own settings are unchanged. To try again, open
+        the link again.
       </p>
       <template v-else>
-        <p v-if="opened?.fromLink">Undo brings back your own settings.</p>
+        <p v-if="replacedByLink">Undo brings back your own settings.</p>
         <p v-if="leftOut">
           Left out, because Theme Studio does not know them or their value is
           wrong: {{ leftOut }}.

@@ -107,10 +107,11 @@ describe('A theme exported from Theme Studio', () => {
       `\uFEFF${toCssFile(theme).replaceAll('\n', '\r\n')}`,
       toCssFile(theme).replace('}\n */', '} */'),
       `  ${toJsonFile(settings)}\n`,
+      toCssFile(theme).split('\n').join(' '),
     ]) {
       expect((await open(text)).settings).toEqual(settings)
     }
-    const { calls, files } = runScript(toScript(settings))
+    const { calls, files } = runScript(toScript(settings, 'src'))
     expect(calls).toEqual([settings])
     expect(files).toEqual({ [`src/${settings.name}.css`]: theme.css })
   })
@@ -260,20 +261,36 @@ describe('A theme opened in Theme Studio', () => {
     ['', /nothing to open/],
     [defineTheme(brand).css, /no theme settings/],
     ['body { color: red }', /no theme settings/],
-    [toScript(brand), /no theme settings/],
-    [css.slice(0, 260), /file are damaged or cut off/],
-    [toJsonFile(brand).slice(0, -10), /text are damaged or cut off/],
-    [link.slice(0, -7), /link are damaged or cut off/],
-    [`${link}%20%22`, /link are damaged or cut off/],
-    [`${PAGE}#theme=`, /link are damaged or cut off/],
+    [toScript(brand, 'src'), /no theme settings/],
+    [css.slice(0, 260), /settings are damaged or cut off/],
+    [toJsonFile(brand).slice(0, -10), /settings are damaged or cut off/],
+    [link.slice(0, -7), /settings are damaged or cut off/],
+    [`${link}%20%22`, /settings are damaged or cut off/],
+    [`${PAGE}#theme=`, /settings are damaged or cut off/],
     [PAGE, /no theme in it/],
     ['https://example.com/#theme', /no theme in it/],
     ['{"name":"some-package","version":"1.0.0"}', /not a theme/],
     ['{"compilerOptions":{}}', /not a theme/],
-    [`${PAGE}#theme=${btoa('[1]')}`, /link is not a theme/],
+    [`${PAGE}#theme=${btoa('[1]')}`, /not a theme/],
     [`{"primary":1,"name":"${'a'.repeat(1_000_000)}"}`, /too large/],
   ])('says why nothing opens (%#)', async (text, problem) => {
     expect(await problemOf(text)).toMatch(problem)
+  })
+
+  it('takes no more than two colors for an exact color', async () => {
+    // A worker cannot take a value this deep, and would never answer again.
+    const deep = '['.repeat(5_000) + ']'.repeat(5_000)
+    const { settings, leftOut } = await open(
+      `{"name":"acme","primary":1,"overrides":{"surface.bg":{"light":"#fff","dark":"#000","x":${deep}}}}`,
+    )
+    expect(settings).toEqual({ name: 'acme', primary: 1 })
+    expect(leftOut).toEqual(['Page'])
+  })
+
+  it('reads a large file at once, whatever is in it', async () => {
+    const start = performance.now()
+    await problemOf(`ghostvue-theme-settings: ${'*/\u2028x'.repeat(200_000)}`)
+    expect(performance.now() - start).toBeLessThan(1_000)
   })
 
   it('opens nothing without a generator', async () => {
@@ -314,7 +331,7 @@ describe('Opening in the Studio', () => {
   it('replaces the work in one step that can be undone', async () => {
     const studio = await startStudio()
     const before = studio.state.value
-    expect(await studio.openTheme(toCssFile(exported(brand)))).toBeUndefined()
+    expect(await studio.openTheme(toCssFile(exported(brand)))).toBe('opened')
     await vi.advanceTimersByTimeAsync(0)
     expect(studio.state.value.settings).toEqual(brand)
     expect(studio.shown.value?.css).toBe(defineTheme(brand).css)
@@ -329,7 +346,9 @@ describe('Opening in the Studio', () => {
   it('changes nothing when a file or a link is damaged', async () => {
     const studio = await startStudio()
     const before = studio.state.value
-    expect(await studio.openTheme('{')).toMatch(/damaged/)
+    expect(await studio.openTheme('{')).toEqual({
+      problem: expect.stringMatching(/damaged/) as string,
+    })
     expect(studio.linkProblem.value).toBe('')
     await studio.openLink('#theme=%%%')
     expect(studio.linkProblem.value).toMatch(/damaged/)
@@ -343,5 +362,50 @@ describe('Opening in the Studio', () => {
     studio.dismissOpened()
     expect(studio.opened.value).toBeUndefined()
     expect(studio.state.value.settings).toEqual(brand)
+  })
+
+  it('brings the own work back after a link and a reload', async () => {
+    const before = (await startStudio()).state.value
+    const visit = () => {
+      const studio = useThemeStudio(generate, () => Promise.resolve(20))
+      studio.open()
+      return studio
+    }
+    const other = { name: 'other', primary: 200 }
+    await visit().openLink(toLink(brand, PAGE))
+    await visit().openLink(toLink(other, PAGE))
+    const studio = visit()
+    studio.set('roundness', 0.5)
+    expect(studio.state.value.settings).toEqual({ ...other, roundness: 0.5 })
+    for (const settings of [other, brand, before.settings]) {
+      studio.undo()
+      expect(studio.state.value.settings).toEqual(settings)
+    }
+    expect(studio.canUndo.value).toBe(false)
+  })
+
+  it('promises an undo only where there is one', async () => {
+    const studio = await startStudio()
+    const link = toLink(studio.state.value.settings, PAGE)
+    studio.undo()
+    studio.redo()
+    await studio.openLink(link)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(studio.message.value).toBe('my-theme is open.')
+    expect(studio.opened.value?.replaced).toBe(false)
+  })
+
+  it('opens only the last of several, and none after a cancel', async () => {
+    const studio = await startStudio()
+    // It has to be made twice, because of the wrong value.
+    const slow = studio.openTheme('{"name":"slow","primary":1,"roundness":9}')
+    const fast = studio.openTheme('{"name":"fast","primary":1}')
+    expect(await Promise.all([slow, fast])).toEqual(['outdated', 'opened'])
+    expect(studio.state.value.settings.name).toBe('fast')
+
+    const canceled = studio.openTheme('{"name":"late","primary":1}')
+    studio.stopOpening()
+    expect(await canceled).toBe('outdated')
+    expect(studio.state.value.settings.name).toBe('fast')
   })
 })

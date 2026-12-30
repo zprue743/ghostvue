@@ -1,7 +1,11 @@
 import { computed, nextTick, ref, shallowRef } from 'vue'
 
 import { findControl, isColorPair, settingIds } from './controls'
-import { readTheme, type ReadTheme } from './files/read-theme'
+import {
+  readTheme,
+  type ReadTheme,
+  type UnreadableTheme,
+} from './files/read-theme'
 import type { ThemeAnswer, ThemeColors } from './generate-theme'
 import { latestOnly } from './latest-only'
 import { describeProblems, type SettingProblem } from './problems'
@@ -33,11 +37,15 @@ export interface ShownTheme {
 /** A theme that someone opened. */
 export interface OpenedTheme extends ReadTheme {
   fromLink: boolean
+  /** Whether there were other settings before, which an undo brings back. */
+  replaced: boolean
 }
 
 /** Changes of one setting that follow each other this fast are one step. */
 const SAME_STEP_MS = 1_000
 const STEP_LIMIT = 200
+/** How many of the steps that opened a theme are saved. */
+const SAVED_STEPS = 5
 
 /**
  * The preview shares its thread with the page, and a new theme styles all of it
@@ -112,10 +120,17 @@ export function useThemeStudio(
     },
   )
 
+  /** The states that an opened theme took the place of. */
+  const replaced = new WeakSet<StudioState>()
+
   function save(): void {
     const good = shown.value?.settings
     saveWork({
       state: state.value,
+      // A link must not cost anyone their own work, not even after a reload.
+      replaced: past.value
+        .filter((step) => replaced.has(step))
+        .slice(-SAVED_STEPS),
       ...(good && good !== state.value.settings && { shown: good }),
     })
   }
@@ -242,32 +257,51 @@ export function useThemeStudio(
   /** Why the last link did not open. A dialog shows its own problems. */
   const linkProblem = ref('')
 
+  let openings = 0
+
   /**
    * Opens an exported stylesheet, settings as JSON or a link in the place of the
-   * current settings. Returns what is wrong when there is nothing to open.
+   * current settings. An opening is outdated when another one has started since,
+   * or when `stopOpening` was called.
    */
   async function openTheme(
     text: string,
     fromLink = false,
-  ): Promise<string | undefined> {
+  ): Promise<'opened' | 'outdated' | UnreadableTheme> {
+    openings += 1
+    const opening = openings
     const theme = await readTheme(text, generate)
-    if ('problem' in theme) return theme.problem
+    if (opening !== openings) return 'outdated'
+    if ('problem' in theme) return theme
     const { settings, leftOut } = theme
     const next = { start: nearestStart(settingIds, settings), settings }
-    if (!sameState(state.value, next)) step(next)
+    const isNew = !sameState(state.value, next)
+    if (isNew) {
+      replaced.add(state.value)
+      step(next)
+    }
     linkProblem.value = ''
-    opened.value = { ...theme, fromLink }
-    const rest = leftOut.length > 0 ? ' Some settings were left out.' : ''
-    void say(`${settings.name} is open. You can undo this.${rest}`)
-    return undefined
+    opened.value = { ...theme, fromLink, replaced: isNew }
+    void say(
+      [
+        `${settings.name} is open.`,
+        ...(isNew ? ['You can undo this.'] : []),
+        ...(leftOut.length > 0 ? ['Some settings were left out.'] : []),
+      ].join(' '),
+    )
+    return 'opened'
+  }
+
+  function stopOpening(): void {
+    openings += 1
   }
 
   async function openLink(link: string): Promise<void> {
-    const problem = await openTheme(link, true)
-    if (problem === undefined) return
+    const result = await openTheme(link, true)
+    if (typeof result === 'string') return
     opened.value = undefined
-    linkProblem.value = problem
-    void say(`The link did not open. ${problem}`)
+    linkProblem.value = result.problem
+    void say(`The link did not open. ${result.problem}`)
   }
 
   function dismissOpened(): void {
@@ -280,6 +314,8 @@ export function useThemeStudio(
     const work = loadWork()
     if (work) {
       state.value = work.state
+      past.value = work.replaced ?? []
+      for (const step of past.value) replaced.add(step)
       // The current settings had a problem. The theme from before it is shown
       // first, and stays when the problem is still there.
       if (work.shown) request(work.shown)
@@ -303,6 +339,7 @@ export function useThemeStudio(
     open,
     openTheme,
     openLink,
+    stopOpening,
     dismissOpened,
     set,
     setExactColor,

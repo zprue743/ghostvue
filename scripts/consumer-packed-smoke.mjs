@@ -789,7 +789,7 @@ ${html.code}
   const { stylesheets } = await buildViteVariant(app, 'studio')
 
   // The script finds its package from where it is, and writes to `src`.
-  await writeFile(join(project, 'theme.mjs'), toScript(settings))
+  await writeFile(join(project, 'theme.mjs'), toScript(settings, 'src'))
   execFileSync(process.execPath, ['theme.mjs'], { cwd: project })
   const written = await readFile(
     join(project, 'src', `${settings.name}.css`),

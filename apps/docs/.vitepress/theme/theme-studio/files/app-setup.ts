@@ -11,6 +11,12 @@ export interface SetupStep {
   code?: string
 }
 
+/** Where the steps put the stylesheet. */
+export const styleFolders: Record<AppKind, string> = {
+  vite: 'src',
+  nuxt: 'app/assets',
+}
+
 /** The steps for a new app with GhostVue's packages installed. */
 export function setupSteps(app: AppKind, settings: ThemeSettings): SetupStep[] {
   const { name } = settings
@@ -18,7 +24,7 @@ export function setupSteps(app: AppKind, settings: ThemeSettings): SetupStep[] {
     app === 'vite'
       ? [
           {
-            text: `Put ${name}.css into the src folder. Import it where the app starts, after GhostVue's own styles.`,
+            text: `Put ${name}.css into the ${styleFolders.vite} folder. Import it where the app starts, after GhostVue's own styles.`,
             file: 'src/main.ts',
             code: `import '@ghostvue/themes/default.css'\nimport './${name}.css'`,
           },
@@ -30,7 +36,7 @@ export function setupSteps(app: AppKind, settings: ThemeSettings): SetupStep[] {
         ]
       : [
           {
-            text: `Put ${name}.css into the app/assets folder. Load it next to GhostVue's module, and turn the theme on for the whole page.`,
+            text: `Put ${name}.css into the ${styleFolders.nuxt} folder. Load it next to GhostVue's module, and turn the theme on for the whole page.`,
             file: 'nuxt.config.ts',
             code: `export default defineNuxtConfig({
   modules: ['@ghostvue/nuxt'],

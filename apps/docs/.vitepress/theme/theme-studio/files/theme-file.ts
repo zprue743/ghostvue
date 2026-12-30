@@ -82,14 +82,14 @@ export function toJsonFile(settings: ThemeSettings): string {
   return `${JSON.stringify(sortSettings(settings), null, 2)}\n`
 }
 
-/** A script that makes the same stylesheet in a build. */
-export function toScript(settings: ThemeSettings): string {
+/** A script that makes the same stylesheet in a build, in `folder` of the app. */
+export function toScript(settings: ThemeSettings, folder: string): string {
   return `// Run this with: node theme.mjs
 import { writeFileSync } from 'node:fs'
 import { defineTheme } from '@ghostvue/themes/define'
 
 const theme = defineTheme(${toLiteral(sortSettings(settings))})
-writeFileSync('src/${settings.name}.css', theme.css)
+writeFileSync('${folder}/${settings.name}.css', theme.css)
 `
 }
 

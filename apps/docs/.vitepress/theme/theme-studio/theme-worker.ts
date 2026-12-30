@@ -30,8 +30,10 @@ export function startThemeWorker(): ThemeWorker {
           resolve(broken)
           return
         }
-        waiting.push(resolve)
+        // First, because it throws for what it cannot copy, and then no answer
+        // comes.
         worker.postMessage(settings)
+        waiting.push(resolve)
       }),
     stop: () => {
       worker.terminate()

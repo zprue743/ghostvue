@@ -41,15 +41,11 @@ export async function readTheme(
   try {
     value = JSON.parse(source.json())
   } catch {
-    return {
-      problem: `The settings in this ${source.kind} are damaged or cut off.`,
-    }
+    return { problem: 'The theme settings are damaged or cut off.' }
   }
   const taken = takeSettings(value)
   if (!taken) {
-    return {
-      problem: `This ${source.kind} is not a theme. It has no primary color.`,
-    }
+    return { problem: 'This is not a theme. It has no primary color.' }
   }
   const checked = await dropWrongValues(taken, generate)
   if ('problem' in checked) return checked
@@ -57,7 +53,6 @@ export async function readTheme(
 }
 
 interface Source {
-  kind: 'file' | 'link' | 'text'
   json: () => string
   version?: string | undefined
 }
@@ -71,9 +66,9 @@ function findSettings(text: string): Source | UnreadableTheme {
   if (/^(?:https?:\/\/|#)\S*$/.test(text)) {
     if (link === -1) return { problem: 'This link has no theme in it.' }
     const code = text.slice(link + LINK_MARK.length)
-    return { kind: 'link', json: () => decodeLink(code) }
+    return { json: () => decodeLink(code) }
   }
-  if (text.startsWith('{')) return { kind: 'text', json: () => text }
+  if (text.startsWith('{')) return { json: () => text }
   const mark = text.indexOf(SETTINGS_MARK)
   if (mark === -1) {
     return {
@@ -83,10 +78,9 @@ function findSettings(text: string): Source | UnreadableTheme {
   }
   const [line = ''] = text.slice(mark + SETTINGS_MARK.length).split(/\r?\n/, 1)
   // Some tools put a comment on one line, and then its end is in this one.
-  const json = line.replace(/\*\/.*$/, '')
+  const end = line.indexOf('*/')
   return {
-    kind: 'file',
-    json: () => json,
+    json: () => (end === -1 ? line : line.slice(0, end)),
     version:
       /\(@ghostvue\/themes (\d+\.\d+\.\d+(?:-[\w.]+)?(?: with unreleased changes)?)\)/.exec(
         text.slice(0, mark),

@@ -10,7 +10,7 @@
   display: grid;
   font-size: var(--ghost-type-size-sm);
   /* On a very low window, or with very large text, the page scrolls. */
-  grid-template: auto minmax(13rem, 1fr) / minmax(0, 1fr);
+  grid-template: auto minmax(16rem, 1fr) / minmax(0, 1fr);
   min-block-size: calc(100dvh - var(--vp-nav-height));
 }
 
@@ -18,8 +18,12 @@
   grid-template-columns: minmax(0, 1fr) var(--_settings-size);
 }
 
-/* The drawer covers this part, so the preview ends above it. */
+/*
+ * The drawer covers this part, so the preview ends above it. It can be lower
+ * then, as the toolbar has three rows on a phone.
+ */
 .theme-studio[data-settings='below'] {
+  grid-template-rows: auto minmax(12rem, 1fr);
   padding-block-end: 50dvh;
 }
 

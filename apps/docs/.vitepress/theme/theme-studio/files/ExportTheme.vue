@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 
 import {
   GhostButton,
@@ -18,7 +18,7 @@ import {
 } from '@ghostvue/themes'
 
 import type { ThemeStudio } from '../use-theme-studio'
-import { setupSteps, type AppKind } from './app-setup'
+import { setupSteps, styleFolders, type AppKind } from './app-setup'
 import { saveFile } from './save-file'
 import { data as version } from './studio-version.data'
 import {
@@ -51,27 +51,32 @@ const steps = computed(() =>
 /** What was saved last. It is on screen as well as announced. */
 const saved = ref('')
 
-function save(file: string, type: string, text: string): void {
+async function save(file: string, type: string, text: string): Promise<void> {
   saveFile(file, type, text)
+  // Emptied first, so that a second download is said as well.
+  saved.value = ''
+  await nextTick()
   saved.value = `${file} is saved to your downloads.`
 }
 
 function saveCss(): void {
-  if (theme.value) save(`${name.value}.css`, 'text/css', toCssFile(theme.value))
+  if (!theme.value) return
+  void save(`${name.value}.css`, 'text/css', toCssFile(theme.value))
 }
 
 function savePalette(): void {
   if (!theme.value) return
-  save(`${name.value}.palette.css`, 'text/css', toPaletteFile(theme.value))
+  void save(`${name.value}.palette.css`, 'text/css', toPaletteFile(theme.value))
 }
 
 function saveJson(): void {
   if (!shown.value) return
   const text = toJsonFile(shown.value.settings)
-  save(`${name.value}.theme.json`, 'application/json', text)
+  void save(`${name.value}.theme.json`, 'application/json', text)
 }
 
-const script = () => (shown.value ? toScript(shown.value.settings) : '')
+const script = () =>
+  shown.value ? toScript(shown.value.settings, styleFolders[app.value]) : ''
 const json = () => (shown.value ? toJsonFile(shown.value.settings) : '')
 const link = () =>
   shown.value ? toLink(shown.value.settings, window.location.href) : ''
@@ -169,6 +174,7 @@ const link = () =>
                 <strong>Script</strong>
                 Makes the same CSS in your build, with
                 <a href="/themes/define-theme#generate-a-theme">defineTheme</a>.
+                Save it as theme.mjs in the folder of your app.
               </p>
               <GhostCopyButton
                 :text="script"

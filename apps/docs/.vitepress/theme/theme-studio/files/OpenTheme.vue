@@ -31,7 +31,10 @@ const problem = ref<{ from: 'file' | 'text'; message: string }>()
 const field = useTemplateRef<HTMLElement>('field')
 
 function start(next: boolean): void {
-  if (!next) return
+  if (!next) {
+    props.studio.stopOpening()
+    return
+  }
   text.value = ''
   problem.value = undefined
 }
@@ -39,35 +42,36 @@ function start(next: boolean): void {
 async function read(from: 'file' | 'text', source: string): Promise<void> {
   // Emptied first, so that the same problem twice is said twice.
   problem.value = undefined
-  const message = await props.studio.openTheme(source)
-  // Someone who closed this meanwhile sees the theme, or nothing new.
-  if (!open.value) return
-  if (message === undefined) {
+  const result = await props.studio.openTheme(source)
+  if (result === 'outdated') return
+  if (result === 'opened') {
     open.value = false
     return
   }
-  problem.value = { from, message }
+  problem.value = { from, message: result.problem }
   if (from === 'text') {
     await nextTick()
     field.value?.querySelector('textarea')?.focus()
   }
 }
 
-function refuseFile(message: string): void {
+async function refuseFile(message: string): Promise<void> {
+  problem.value = undefined
+  await nextTick()
   problem.value = { from: 'file', message }
 }
 
 async function readFile([file]: readonly File[]): Promise<void> {
   if (!file) return
   if (file.size > LARGEST_THEME) {
-    refuseFile('This is too large for a theme.')
+    await refuseFile('This is too large for a theme.')
     return
   }
   let source: string
   try {
     source = await file.text()
   } catch {
-    refuseFile('Your browser could not read this file. Choose it again.')
+    await refuseFile('Your browser could not read this file. Choose it again.')
     return
   }
   await read('file', source)
