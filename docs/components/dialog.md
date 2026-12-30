@@ -108,6 +108,8 @@ isolation back to the outer dialog.
 
 The dialog that opened last is on top, wherever it is declared. A confirmation
 can sit next to the dialog that opens it, before or after it.
+A surface of your own that opens a dialog needs a `z-index` of 50 or lower. See
+[stacking order of overlays](../themes/default.md#overlay-order).
 
 Revoking the link disables the **Revoke link** button that opened the
 confirmation, so focus cannot return to it. The confirmation passes

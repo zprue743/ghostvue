@@ -24,6 +24,8 @@ export const componentSummarySchema = z.strictObject({
   name: z.string(),
   summary: z.string(),
   status: z.enum(componentStatuses),
+  // Only with detail "compact", for a component with a renderless host.
+  renders: z.string().optional(),
   props: lines,
   models: lines,
   events: lines,
@@ -47,6 +49,10 @@ export const componentSummarySchema = z.strictObject({
 })
 
 export type ComponentSummary = z.output<typeof componentSummarySchema>
+
+/** What a consumer has to know before putting a class on a renderless root. */
+const rendersNothing =
+  'No element of its own: class and attributes on it are dropped. Put them on a part.'
 
 type Prop = ManifestFields['props'][number]
 type SlotText = Pick<
@@ -157,10 +163,19 @@ export function summarizeComponent(
     ),
   }
 
+  // The themed calendar puts `class` and `style` on a container of its own. Its
+  // manifest still says renderless, because other attributes are dropped.
+  const takesClass = themed?.name === 'GhostCalendar'
+  const rendersElement =
+    takesClass || (own.host ?? inherited.host)?.kind !== 'renderless'
+
   return withContent({
     name: own.name,
     summary: own.summary ?? firstSentence(own.description),
     status: own.status,
+    // "styling" already answers with the host itself.
+    renders:
+      detail === 'compact' && !rendersElement ? rendersNothing : undefined,
     props: listed(merged(({ props }) => props).map(propLine)),
     models: listed(
       mergeValues(

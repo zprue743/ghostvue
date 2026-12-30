@@ -859,6 +859,82 @@ page. The [scheduler recipe](/components/scheduler#theme-recipe) lets the
 timeline and agenda grow to their full height and hides the per-event
 buttons. Other pagination stays the app's.
 
+## Stacking order of overlays {#overlay-order}
+
+Every themed overlay uses `z-index: 50`: dialog, drawer, popover, hover card,
+tooltip, dropdown, context, menubar and navigation menus, select, combobox,
+mention, tree select, color picker, command palette, date picker and time
+picker. At one level, the overlay that comes later in the page is on top. A
+dialog, a drawer or the command palette moves to the end of the page each time it
+opens, so **the one of these that opened last is on top**, and what you open from
+inside one is above it. A confirmation opened from a drawer, or a list opened in a
+dialog, needs nothing from you. The other overlays keep the place where they were
+mounted: a non-modal drawer that opens later can cover a menu of the page behind
+it. The toast viewport is above them all, at 60.
+
+A surface of your own that opens one of these overlays, such as a drawer or a
+full-screen panel, needs a `z-index` of 50 or lower. At 51, the dialog that it
+opens is painted behind it:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import {
+  GhostButton,
+  GhostDialog,
+  GhostDialogContent,
+  GhostDialogOverlay,
+  GhostDialogTitle,
+  GhostDialogTrigger,
+} from '@ghostvue/themes'
+
+const open = ref(true)
+</script>
+
+<template>
+  <aside v-if="open" class="app-drawer" aria-label="Filters">
+    <GhostDialog>
+      <GhostDialogTrigger :as="GhostButton">Reset filters</GhostDialogTrigger>
+      <GhostDialogOverlay />
+      <GhostDialogContent>
+        <GhostDialogTitle>Reset all filters?</GhostDialogTitle>
+      </GhostDialogContent>
+    </GhostDialog>
+  </aside>
+</template>
+
+<style scoped>
+.app-drawer {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: min(20rem, 100%);
+  padding: var(--ghost-space-inset-md);
+  background: var(--ghost-surface-bg);
+  /* 50 or lower, so that the dialog is painted above the drawer. */
+  z-index: 50;
+}
+</style>
+```
+
+A browser test that only clicks does not prove this. A modal dialog makes the
+rest of the page inert, so focus and clicks reach it even while your surface is
+painted over it. Look at a screenshot, or ask for the element at a point of the
+dialog:
+
+```ts
+const title = page.getByRole('heading', { name: 'Reset all filters?' })
+await expect(title).toBeVisible()
+expect(
+  await title.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    return element.contains(document.elementFromPoint(x, y))
+  }),
+).toBe(true)
+```
+
 ## Override classes directly
 
 The stylesheet is published in the low-priority `ghostvue-theme` cascade layer,
