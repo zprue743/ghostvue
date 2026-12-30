@@ -280,91 +280,98 @@ function reverse(): void {
 }
 
 .phone-list__label {
-  display: none;
+  display: inline;
 }
 
-/* Wide: the headers sort. The controls stay only while they hold focus. */
+/*
+ * The narrow list is the base, and a wide box gets the table back. Every
+ * selector inside :deep() sits in :where(), so all of them weigh the same and
+ * the wide rules at the end win.
+ */
+.phone-list :deep(:where(table, thead, tbody)) {
+  display: block;
+}
+
+.phone-list :deep(:where(thead tr)) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.phone-list :deep(:where(.phone-list__select-all)) {
+  display: flex;
+  align-items: center;
+  gap: var(--ghost-space-gap-sm);
+  border: 0;
+}
+
+/*
+ * The headings leave the screen but stay for screen readers. A keyboard user
+ * who tabs to one sees the whole row of them, so focus never hides. Tapping
+ * "Select all" must not show them and move the rows.
+ */
+.phone-list
+  :deep(
+    :where(
+      thead:not(:has(.phone-list__heading :focus-visible)) .phone-list__heading
+    )
+  ) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.phone-list :deep(:where(.phone-list__heading)) {
+  border: 0;
+}
+
+.phone-list :deep(:where(tbody tr)) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  border-block-end: var(--ghost-border-hairline-width) solid
+    var(--ghost-border-default);
+}
+
+.phone-list :deep(:where(tbody td)) {
+  border: 0;
+  padding-inline: var(--ghost-space-inset-xs);
+}
+
+.phone-list :deep(:where(.phone-list__check)) {
+  grid-row: span 4;
+}
+
+.phone-list :deep(:where(.phone-list__value)) {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  justify-items: start;
+  align-items: baseline;
+  gap: var(--ghost-space-gap-sm);
+  padding-block: var(--ghost-space-inset-2xs);
+  overflow-wrap: anywhere;
+}
+
+.phone-list :deep(:where(.phone-list__value .phone-list__label)) {
+  color: var(--ghost-text-muted);
+}
+
 @container phone-list (min-width: 34rem) {
   /* An open list is portaled, so the focus in it is not within the bar. */
   .phone-list__sort:not(:focus-within, :has([aria-expanded='true'])) {
     display: none;
   }
-}
 
-/* Narrow: each row is a block, and each value carries its column's name. */
-@container phone-list (max-width: 33.999rem) {
-  .phone-list :deep(:is(table, thead, tbody)) {
-    display: block;
+  /* Back to what the theme and the browser give a table. */
+  .phone-list :deep(:where(table, thead, tbody, tr, th, td)) {
+    all: revert-layer;
   }
 
-  .phone-list :deep(thead tr) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  .phone-list :deep(.phone-list__select-all) {
-    display: flex;
-    align-items: center;
-    gap: var(--ghost-space-gap-sm);
-    border: 0;
-  }
-
-  .phone-list :deep(.phone-list__select-all .phone-list__label) {
-    display: inline;
-  }
-
-  /*
-   * The headings leave the screen but stay for screen readers. A keyboard
-   * user who tabs to one sees the whole row of them, so focus never hides.
-   * Tapping "Select all" must not show them and move the rows.
-   */
-  .phone-list
-    :deep(
-      thead:not(:has(.phone-list__heading :focus-visible)) .phone-list__heading
-    ) {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .phone-list :deep(.phone-list__heading) {
-    border: 0;
-  }
-
-  .phone-list :deep(tbody tr) {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    border-block-end: var(--ghost-border-hairline-width) solid
-      var(--ghost-border-default);
-  }
-
-  .phone-list :deep(tbody td) {
-    border: 0;
-    padding-inline: var(--ghost-space-inset-xs);
-  }
-
-  .phone-list :deep(.phone-list__check) {
-    grid-row: span 4;
-  }
-
-  .phone-list :deep(.phone-list__value) {
-    display: grid;
-    grid-column: 2;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
-    justify-items: start;
-    align-items: baseline;
-    gap: var(--ghost-space-gap-sm);
-    padding-block: var(--ghost-space-inset-2xs);
-    overflow-wrap: anywhere;
-  }
-
-  .phone-list :deep(.phone-list__value .phone-list__label) {
-    display: inline;
-    color: var(--ghost-text-muted);
+  .phone-list :deep(:where(.phone-list__label)) {
+    display: none;
   }
 }
 </style>
