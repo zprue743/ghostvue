@@ -389,7 +389,7 @@ test.describe('GhostScheduler day columns @component:GhostScheduler', () => {
                   line.left < edge.left - 0.5 ||
                   line.right > edge.right + 0.5
                 )
-                  cut.push(text.textContent)
+                  cut.push(text.textContent ?? '')
               }
             }
           }
