@@ -150,6 +150,123 @@ describe('Theme Studio', () => {
     ])
   })
 
+  it('ends with the theme of the last settings on a slow computer', async () => {
+    const studio = openStudio(400)
+    await settle()
+    const cssOf = () => studio.shown.value?.css
+
+    // An undo while the value rests. The change must not come after it.
+    studio.set('roundness', 0.5)
+    studio.undo()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(cssOf()).toBe(defineTheme(studio.state.value.settings).css)
+
+    // Work is saved at once, also when the page goes before the value rests.
+    studio.set('roundness', 0.25)
+    const next = openStudio()
+    await settle()
+    expect(next.state.value.settings.roundness).toBe(0.25)
+  })
+
+  it('makes one theme per rest and leaves out one that comes too late', async () => {
+    const answers: (() => void)[] = []
+    const studio = useThemeStudio(
+      (settings) =>
+        new Promise((resolve) => {
+          answers.push(() => {
+            resolve(generateTheme(defineTheme, settings))
+          })
+        }),
+      () => Promise.resolve(400),
+    )
+    studio.open()
+    answers.shift()?.()
+    await settle()
+
+    studio.set('roundness', 0.75)
+    await vi.advanceTimersByTimeAsync(200)
+    studio.set('roundness', 0.5)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(answers).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(answers).toHaveLength(1)
+    studio.set('roundness', 0.25)
+    answers.shift()?.()
+    await settle()
+    expect(studio.shown.value?.settings.roundness).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(300)
+    answers.shift()?.()
+    await settle()
+    expect(studio.shown.value?.settings.roundness).toBe(0.25)
+  })
+
+  it('has no step that does nothing', () => {
+    const studio = openStudio()
+    // Out and back in one drag, and then on to another place.
+    studio.set('roundness', 0.5)
+    studio.set('roundness', 1)
+    expect(studio.canUndo.value).toBe(false)
+    studio.set('roundness', 0.25)
+    studio.undo()
+    expect(studio.state.value.settings.roundness).toBeUndefined()
+
+    // A change right after an undo is a step of its own.
+    studio.set('roundness', 0.75)
+    expect(studio.canUndo.value).toBe(true)
+    studio.undo()
+    expect(studio.canUndo.value).toBe(false)
+  })
+
+  it('takes the other mode of an exact color from the theme of these settings', async () => {
+    const studio = openStudio()
+    await settle()
+    const dark = studio.shown.value?.colors['text.primary']?.dark
+    studio.set('name', 'Not a name')
+    await settle()
+    // The name changes no color, so the theme before it still tells them.
+    studio.setExactColor('overrides.text.primary', 'light', '#9f1239')
+    expect(studio.state.value.settings.overrides).toEqual({
+      'text.primary': { light: '#9f1239', dark },
+    })
+    studio.setExactColor('overrides.text.primary', 'dark', '#ffe4e6')
+    expect(studio.state.value.settings.overrides).toEqual({
+      'text.primary': { light: '#9f1239', dark: '#ffe4e6' },
+    })
+
+    // Another primary color does. No color of the old one may stay unnoticed.
+    studio.reset('overrides.text.primary')
+    studio.set('primary', '#be123c')
+    await settle()
+    studio.setExactColor('overrides.text.primary', 'light', '#9f1239')
+    expect(studio.state.value.settings.overrides).toEqual({
+      'text.primary': { light: '#9f1239', dark: '#9f1239' },
+    })
+  })
+
+  it('says so when defineTheme names no input', async () => {
+    const studio = useThemeStudio(
+      (settings) =>
+        Promise.resolve(
+          generateTheme(() => {
+            throw Object.assign(new Error('A bug'), {
+              name: 'DefineThemeError',
+              failures: [],
+            })
+          }, settings),
+        ),
+      () => Promise.resolve(20),
+    )
+    studio.open()
+    await settle()
+    expect(studio.problems.value).toEqual([
+      {
+        ids: [],
+        message: 'Undo your last change to go on. The reason: A bug',
+      },
+    ])
+    expect(studio.message.value).toBe('The preview cannot show your theme.')
+  })
+
   it('keeps the last good theme and names the settings to change', async () => {
     const studio = openStudio()
     studio.set('primary', '#0f766e')
@@ -161,6 +278,9 @@ describe('Theme Studio', () => {
     expect(studio.shown.value).toBe(good)
     expect(studio.problems.value.map(({ ids }) => ids)).toEqual([['name']])
     expect(studio.problems.value[0]?.message).toContain('lowercase letters')
+    expect(studio.message.value).toBe(
+      'The preview shows your last working theme.',
+    )
 
     studio.set('name', 'acme')
     studio.set('overrides.text.muted', { light: '#e2e8f0', dark: '#e2e8f0' })

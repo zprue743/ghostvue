@@ -30,26 +30,34 @@ const font = computed(() =>
   typeof props.value === 'string' ? props.value : undefined,
 )
 
-/** Keeps the text field while its text is that of a prepared font. */
-const own = ref(false)
+/**
+ * The last text of the field, which keeps it while its text is that of a
+ * prepared font. An undo or a reset brings another font.
+ */
+const typed = ref<string>()
 
 const option = computed({
   get() {
     const index = props.control.options.findIndex(
       ({ value }) => value === font.value,
     )
-    return own.value || index === -1 ? OWN : String(index)
+    const own = font.value !== undefined && font.value === typed.value
+    return own || index === -1 ? OWN : String(index)
   },
   set(next: string) {
-    own.value = next === OWN
-    emit(
-      'change',
-      own.value
-        ? (font.value ?? 'system-ui, sans-serif')
-        : props.control.options[Number(next)]?.value,
-    )
+    if (next === OWN) {
+      type(font.value ?? 'system-ui, sans-serif')
+      return
+    }
+    typed.value = undefined
+    emit('change', props.control.options[Number(next)]?.value)
   },
 })
+
+function type(names: string): void {
+  typed.value = names
+  emit('change', names)
+}
 </script>
 
 <template>
@@ -70,6 +78,6 @@ const option = computed({
     :aria-describedby="field['aria-describedby']"
     :aria-invalid="field['aria-invalid']"
     :model-value="font ?? ''"
-    @update:model-value="(names) => emit('change', String(names))"
+    @update:model-value="(names) => type(String(names))"
   />
 </template>

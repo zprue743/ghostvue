@@ -32,18 +32,25 @@ export function usePreviewFrame(
     if (current) view.value = current.id
   }
 
-  /** The frame has a new window, with no listeners, each time it loads. */
+  let loaded = false
+
+  /**
+   * The frame has a new window, with no listeners, each time it loads. The view
+   * can have been chosen before that.
+   */
   function onLoad(): void {
+    loaded = true
     frame.value?.contentWindow?.addEventListener('hashchange', readView)
-    readView()
+    show(view.value)
   }
 
   function show(next: ThemePreviewView): void {
     view.value = next
     const location = frame.value?.contentWindow?.location
+    if (!loaded || !location) return
     // The whole address, because the browser would add only a hash to that of
     // this page. `replace`, so that the Back button leaves the Studio.
-    location?.replace(new URL(themePreviewHash(next), location.href))
+    location.replace(new URL(themePreviewHash(next), location.href))
   }
 
   function onMessage({ data, source }: MessageEvent): void {

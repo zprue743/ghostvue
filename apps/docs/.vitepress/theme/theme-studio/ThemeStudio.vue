@@ -67,7 +67,7 @@ const studio = useThemeStudio(
   (settings) => (worker ??= startThemeWorker()).generate(settings),
   drawn,
 )
-const { shown, problems, message } = studio
+const { state, shown, problems, problemTitle, message } = studio
 
 const mode = ref<'light' | 'dark'>('light')
 
@@ -139,7 +139,11 @@ const otherProblems = computed(() =>
 let target: SettingId | undefined
 
 function firstFocus(): HTMLElement | null {
-  return target ? settingInput(root.value, target) : null
+  if (!target) return null
+  const mode = problems.value.find(({ ids }) =>
+    ids.some((id) => id === target),
+  )?.mode
+  return settingInput(root.value, target, mode)
 }
 
 async function goToSetting(id: SettingId): Promise<void> {
@@ -153,9 +157,39 @@ async function goToSetting(id: SettingId): Promise<void> {
   // The settings appear first, and then the content of the section.
   await nextTick()
   await nextTick()
-  firstFocus()?.focus()
+  const input = firstFocus()
+  input?.focus()
   target = undefined
+
+  // A section that is still opening has no room to scroll to the setting.
+  await nextFrame()
+  const opening = input
+    ?.closest('.ghost-accordion-item')
+    ?.getAnimations({ subtree: true })
+    .map(({ finished }) => finished)
+  await Promise.allSettled(opening ?? [])
+  input?.scrollIntoView({ block: 'center' })
 }
+
+/** Where focus was last. A color picker is not inside its setting. */
+let lastSetting: SettingId | undefined
+
+function onFocusIn({ target: element }: FocusEvent): void {
+  lastSetting = (element as Element).closest<HTMLElement>('[data-setting]')
+    ?.dataset['setting'] as SettingId | undefined
+}
+
+// A button to reset, one to fix or an own color can go while it has focus. The
+// page would start again at its top for someone who uses the keyboard.
+watch([state, problems], async () => {
+  const focused = document.activeElement
+  await nextTick()
+  if (!focused || focused.isConnected) return
+  const next =
+    (lastSetting && settingInput(root.value, lastSetting)) ??
+    root.value?.querySelector<HTMLElement>('h1')
+  next?.focus()
+})
 
 async function skipPreview(): Promise<void> {
   settingsOpen.value = true
@@ -178,9 +212,10 @@ useGhostHotkeys([
     class="theme-studio ghost-themed-scope"
     aria-labelledby="theme-studio-title"
     :data-settings="ready && settingsOpen ? (wide ? 'side' : 'below') : 'none'"
+    @focusin="onFocusIn"
   >
     <header class="theme-studio__toolbar">
-      <h1 id="theme-studio-title">Theme Studio</h1>
+      <h1 id="theme-studio-title" tabindex="-1">Theme Studio</h1>
       <StudioToolbar
         v-if="ready"
         v-model:mode="mode"
@@ -232,11 +267,13 @@ useGhostHotkeys([
         </GhostSegmentedControl>
       </div>
 
-      <a
+      <GhostButton
         class="theme-studio__skip"
-        href="#theme-settings"
-        @click.prevent="skipPreview"
-        >Skip the preview and go to the settings</a
+        variant="outline"
+        tone="neutral"
+        size="sm"
+        @click="skipPreview"
+        >Skip the preview and go to the settings</GhostButton
       >
       <iframe
         ref="frame"
@@ -247,17 +284,12 @@ useGhostHotkeys([
       ></iframe>
 
       <GhostInlineAlert
-        v-if="problems.length > 0"
+        v-if="problemTitle"
         class="theme-studio__problem"
         tone="danger"
-        announce="status"
         :heading-level="2"
       >
-        <template #title>{{
-          problemIds.length > 0
-            ? 'The preview shows your last working theme'
-            : 'The preview cannot show your theme'
-        }}</template>
+        <template #title>{{ problemTitle }}</template>
         <template v-if="otherProblems.length > 0" #message>
           <p v-for="(problem, index) in otherProblems" :key="index">
             {{ problem.message }}

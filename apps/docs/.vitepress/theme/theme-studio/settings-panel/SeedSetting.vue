@@ -16,6 +16,8 @@ const props = defineProps<{
   field: GhostFieldControlSlotProps
   labelId: string
   colors: ThemeColors
+  /** The value that `colors` are made from. */
+  shownValue: SettingValue
   narrow: boolean
 }>()
 const emit = defineEmits<{ change: [seed: string | undefined] }>()
@@ -59,6 +61,7 @@ const moved = computed(() => {
   const used = props.colors[props.control.token]
   return props.control.exactOn &&
     chosen.value &&
+    chosen.value === props.shownValue &&
     used &&
     used.light !== chosen.value.toLowerCase()
     ? used
@@ -76,10 +79,18 @@ const moved = computed(() => {
     :model-value="option"
     @update:model-value="choose"
   />
+  <!-- Beside the alternatives it is a second control, with its own name. -->
   <ColorField
     v-if="option === OWN"
-    v-bind="field"
-    :aria-labelledby="labelId"
+    v-bind="
+      control.alternatives
+        ? {
+            'aria-label': `${control.label}, own color`,
+            'aria-describedby': field['aria-describedby'],
+            'aria-invalid': field['aria-invalid'],
+          }
+        : { ...field, 'aria-labelledby': labelId }
+    "
     :color="color"
     @change="(next) => emit('change', next)"
   />

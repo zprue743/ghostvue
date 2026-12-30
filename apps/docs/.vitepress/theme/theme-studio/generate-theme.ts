@@ -39,10 +39,13 @@ export function generateTheme(
       ),
     }
   } catch (error) {
-    if (isDefineThemeError(error)) return { failures: error.failures }
+    if (isDefineThemeError(error) && error.failures.length > 0) {
+      return { failures: error.failures }
+    }
     // Settings are saved, so an error that stopped the Studio would come back
     // with each reload. As a message, it can be undone.
-    const message = error instanceof Error ? error.message : String(error)
+    const reason = error instanceof Error ? error.message : String(error)
+    const message = `Undo your last change to go on. The reason: ${reason}`
     return { failures: [{ kind: 'value', input: '', message }] }
   }
 }

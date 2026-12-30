@@ -201,8 +201,33 @@ test.describe('Theme Studio', () => {
     await expect(
       page.getByText('You chose #f97316. Buttons use #b85000 in light mode'),
     ).toBeVisible()
+    // Nothing is known about a color that the theme in the preview is not from.
+    const name = page.getByRole('textbox', { name: 'Theme name' })
+    await name.fill('My Theme')
+    await expect(page.getByRole('button', { name: 'Fix' })).toBeVisible()
     await setColor(page, 'Primary color', '#0f766e')
     await expect(page.getByText('You chose')).toHaveCount(0)
+  })
+
+  test('shows the choice that applies after a reset and an undo', async ({
+    page,
+    docsUrl,
+  }) => {
+    await openStudio(page, docsUrl)
+    await openSection(page, 'Fonts')
+    const font = page.getByRole('combobox', { name: 'Text font' })
+    const names = page.getByRole('textbox', {
+      name: 'Font names for Text font',
+    })
+    const before = await font.innerText()
+    for (const back of ['Reset Text font', 'Undo']) {
+      await font.click()
+      await page.getByRole('option', { name: 'Own font' }).click()
+      await names.fill('Inter, sans-serif')
+      await page.getByRole('button', { name: back }).click()
+      await expect(names).toHaveCount(0)
+      await expect(font).toHaveText(before)
+    }
   })
 
   test('keeps the last good preview and leads to the setting to fix', async ({
@@ -212,7 +237,9 @@ test.describe('Theme Studio', () => {
     await openStudio(page, docsUrl)
     await openSection(page, 'Exact colors')
     await setColor(page, 'Secondary text Light', '#e2e8f0')
-    const problem = page.getByText('The preview shows your last working theme')
+    const problem = page.getByRole('heading', {
+      name: 'The preview shows your last working theme',
+    })
     await expect(problem).toBeVisible()
     await expectTheme(page, start)
     await expect(
@@ -226,12 +253,29 @@ test.describe('Theme Studio', () => {
     await page.getByRole('button', { name: 'Fix Secondary text' }).click()
     const color = page.getByRole('combobox', { name: 'Secondary text Light' })
     await expect(color).toBeFocused()
+    await expect(color).toBeInViewport({ ratio: 1 })
     await expect(color).toHaveAccessibleDescription(/needs 4\.5:1/)
 
-    await page.getByRole('button', { name: 'Reset Secondary text' }).click()
+    // The dark color alone leads to the field for dark mode.
+    await setColor(page, 'Secondary text Light', '#475569')
     await expect(problem).toBeHidden()
+    const name = page.getByRole('textbox', { name: 'Theme name' })
+    await name.fill('acme')
+    await setColor(page, 'Secondary text Dark', '#334155')
+    await expect(page.getByText(/contrast of .* in dark mode/)).toBeVisible()
+    await page.getByRole('button', { name: 'Fix Secondary text' }).click()
+    await expect(
+      page.getByRole('combobox', { name: 'Secondary text Dark' }),
+    ).toBeFocused()
 
-    await page.getByRole('textbox', { name: 'Theme name' }).fill('My Theme')
+    // An undo solves it while the button has focus, and that button goes.
+    await page.getByRole('button', { name: 'Fix Secondary text' }).focus()
+    await page.keyboard.press('Control+z')
+    await expect(problem).toBeHidden()
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+    await page.getByRole('button', { name: 'Reset all' }).click()
+
+    await name.fill('My Theme')
     await expect(
       page.getByRole('button', { name: 'Fix Theme name' }),
     ).toBeVisible()
@@ -251,12 +295,13 @@ test.describe('Theme Studio', () => {
     ).toBeFocused()
     await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
-    const skip = page.getByRole('link', { name: 'Skip the preview' })
+    const skip = page.getByRole('button', { name: 'Skip the preview' })
     await expect(skip).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(
       page.getByRole('heading', { level: 2, name: 'Theme settings' }),
     ).toBeFocused()
+    await expect(page).toHaveURL(/\/themes\/studio$/)
 
     await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
@@ -279,6 +324,38 @@ test.describe('Theme Studio', () => {
     await page.keyboard.press('Enter')
     await expect(corners).toBeFocused()
     await expectTheme(page, start)
+
+    // An undo takes the button away while it has focus.
+    await page.keyboard.press('End')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Shift+Tab')
+    await expect(
+      page.getByRole('button', { name: 'Reset Corners' }),
+    ).toBeFocused()
+    await page.keyboard.press('Control+z')
+    await expect(corners).toBeFocused()
+  })
+
+  test('goes to the screen that is chosen before the preview has loaded', async ({
+    page,
+    docsUrl,
+  }) => {
+    let load = (): void => undefined
+    const chosen = new Promise<void>((resolve) => {
+      load = resolve
+    })
+    await page.route('**/theme-studio-preview/', async (route) => {
+      await chosen
+      await route.continue()
+    })
+    await page.goto(`${docsUrl}/themes/studio`, { waitUntil: 'commit' })
+    const billing = page.getByRole('button', { name: 'Billing', exact: true })
+    await billing.click()
+    load()
+    await expect(
+      preview(page).getByRole('heading', { level: 1, name: 'Billing' }),
+    ).toBeVisible()
+    await expect(billing).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('follows the links inside the preview', async ({ page, docsUrl }) => {
@@ -329,6 +406,13 @@ test.describe('Theme Studio', () => {
     await expect(drawer.getByRole('combobox', { name: 'Density' })).toHaveText(
       'Spacious',
     )
+    // Beside a list, the own color of a setting has a name of its own.
+    await expect(
+      drawer.getByRole('combobox', { name: 'Neutrals', exact: true }),
+    ).toHaveCount(1)
+    await expect(
+      drawer.getByRole('combobox', { name: 'Neutrals, own color' }),
+    ).toHaveCount(1)
     await openAllSections(page)
     await expectNoPageOverflow(page)
     expect(

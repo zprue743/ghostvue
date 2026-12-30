@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  useTemplateRef,
-} from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 
 import {
   GhostAccordion,
@@ -21,7 +14,6 @@ import {
 } from '@ghostvue/themes'
 
 import { searchControls, type ControlSection } from '../controls'
-import { settingInput } from '../setting-input'
 import {
   readSetting,
   startingPoints,
@@ -34,7 +26,7 @@ import StudioSelect from './StudioSelect.vue'
 
 /* The settings, in sections that can be searched. */
 const props = defineProps<{ studio: ThemeStudio }>()
-defineEmits<{
+const emit = defineEmits<{
   /** An exact color for this mode is being changed. */
   mode: [mode: 'light' | 'dark']
 }>()
@@ -77,6 +69,15 @@ function changesIn(section: ControlSection): number {
   return idsOf(section).filter((id) => changed.value.has(id)).length
 }
 
+function changeExactColor(
+  id: SettingId,
+  mode: 'light' | 'dark',
+  color: string,
+): void {
+  emit('mode', mode)
+  props.studio.setExactColor(id, mode, color)
+}
+
 function problemOf(id: SettingId): string | undefined {
   return problems.value.find(({ ids }) => ids.includes(id))?.message
 }
@@ -100,13 +101,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   sizes?.disconnect()
 })
-
-async function reset(id: SettingId): Promise<void> {
-  props.studio.reset(id)
-  await nextTick()
-  // The button that had focus is gone.
-  settingInput(panel.value, id)?.focus()
-}
 </script>
 
 <template>
@@ -120,7 +114,7 @@ async function reset(id: SettingId): Promise<void> {
         :options="startOptions"
       />
       <GhostFieldDescription>
-        Settings that you have changed stay as they are.
+        Settings that differ from the current starting point stay as they are.
       </GhostFieldDescription>
     </GhostField>
 
@@ -175,10 +169,13 @@ async function reset(id: SettingId): Promise<void> {
                 :changed="changed.has(control.id)"
                 :problem="problemOf(control.id)"
                 :colors="shown?.colors ?? {}"
+                :shown-value="shown && readSetting(shown.settings, control.id)"
                 :narrow="narrow"
                 @change="(value) => studio.set(control.id, value)"
-                @reset="reset(control.id)"
-                @mode="(mode) => $emit('mode', mode)"
+                @reset="studio.reset(control.id)"
+                @exact-color="
+                  (mode, color) => changeExactColor(control.id, mode, color)
+                "
               />
             </div>
           </div>

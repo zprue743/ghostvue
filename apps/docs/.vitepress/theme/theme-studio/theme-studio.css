@@ -92,11 +92,8 @@
 
 .theme-studio__skip {
   background: var(--ghost-surface-bg);
-  border-radius: var(--ghost-radius-md);
-  color: var(--ghost-text-primary);
   inset-block-start: var(--ghost-space-inset-sm);
   inset-inline-start: var(--ghost-space-inset-sm);
-  padding: var(--ghost-space-inset-sm) var(--ghost-space-inset-md);
   position: absolute;
   z-index: 1;
 }

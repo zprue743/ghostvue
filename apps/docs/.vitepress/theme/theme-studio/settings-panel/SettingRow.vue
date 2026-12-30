@@ -27,14 +27,16 @@ defineProps<{
   problem: string | undefined
   /** The colors of the theme in the preview. */
   colors: ThemeColors
+  /** The value that this theme is made from. */
+  shownValue: SettingValue
   /** Whether there is no room for options side by side. */
   narrow: boolean
 }>()
 const emit = defineEmits<{
   change: [value: SettingValue]
   reset: []
-  /** An exact color for this mode is being changed. */
-  mode: [mode: 'light' | 'dark']
+  /** An exact color changes for one mode. */
+  exactColor: [mode: 'light' | 'dark', color: string]
 }>()
 
 function percent(amount: number): string {
@@ -94,6 +96,7 @@ function percent(amount: number): string {
         :field="field"
         :label-id="labelId"
         :colors="colors"
+        :shown-value="shownValue"
         :narrow="narrow"
         @change="(seed) => emit('change', seed)"
       />
@@ -104,8 +107,7 @@ function percent(amount: number): string {
         :field="field"
         :label-id="labelId"
         :colors="colors"
-        @change="(pair) => emit('change', pair)"
-        @mode="(mode) => emit('mode', mode)"
+        @change="(mode, color) => emit('exactColor', mode, color)"
       />
       <template v-else-if="control.kind === 'amount'">
         <GhostSlider

@@ -17,8 +17,7 @@ const props = defineProps<{
   colors: ThemeColors
 }>()
 const emit = defineEmits<{
-  change: [pair: { light: string; dark: string }]
-  mode: [mode: 'light' | 'dark']
+  change: [mode: 'light' | 'dark', color: string]
 }>()
 
 const modes = [
@@ -30,22 +29,11 @@ const modes = [
 const pair = computed(() =>
   isColorPair(props.value) ? props.value : props.colors[props.control.token],
 )
-
-function change(mode: 'light' | 'dark', color: string): void {
-  emit('mode', mode)
-  // `defineTheme` takes both, so the other one stays as it is in the theme.
-  emit('change', {
-    light: color,
-    dark: color,
-    ...pair.value,
-    [mode]: color,
-  })
-}
 </script>
 
 <template>
   <div class="theme-setting__pair">
-    <div v-for="{ id, label } in modes" :key="id">
+    <div v-for="{ id, label } in modes" :key="id" :data-mode="id">
       <span :id="`${labelId}-${id}`" class="theme-setting__mode">{{
         label
       }}</span>
@@ -55,7 +43,7 @@ function change(mode: 'light' | 'dark', color: string): void {
         :aria-invalid="field['aria-invalid']"
         :alpha="control.alpha"
         :color="pair?.[id]"
-        @change="(color) => change(id, color)"
+        @change="(color) => emit('change', id, color)"
       />
     </div>
   </div>

@@ -1,6 +1,6 @@
 import { computed, nextTick, ref, shallowRef } from 'vue'
 
-import { findControl, settingIds } from './controls'
+import { findControl, isColorPair, settingIds } from './controls'
 import type { ThemeAnswer, ThemeColors } from './generate-theme'
 import { latestOnly } from './latest-only'
 import { describeProblems, type SettingProblem } from './problems'
@@ -64,7 +64,13 @@ export function useThemeStudio(
   const future = shallowRef<readonly StudioState[]>([])
   const shown = shallowRef<ShownTheme>()
   const problems = shallowRef<readonly SettingProblem[]>([])
-  /** What undo, redo and the resets did, for a live region. */
+  const problemTitle = computed(() => {
+    if (problems.value.length === 0) return ''
+    return problems.value.some(({ ids }) => ids.length > 0)
+      ? 'The preview shows your last working theme'
+      : 'The preview cannot show your theme'
+  })
+  /** What happened without a visible change at the control, for a live region. */
   const message = ref('')
 
   const changed = computed(
@@ -85,8 +91,10 @@ export function useThemeStudio(
       // The value is moving again, and will rest again.
       if (slow && settings !== state.value.settings) return
       if ('failures' in answer) {
+        const before = problemTitle.value
         problems.value = describeProblems(answer.failures, settings)
         save()
+        if (problemTitle.value !== before) void say(`${problemTitle.value}.`)
         return
       }
       problems.value = []
@@ -125,7 +133,16 @@ export function useThemeStudio(
     if (!sameStep) past.value = [...past.value, state.value].slice(-STEP_LIMIT)
     lastEdit = edited === undefined ? undefined : { id: edited, time }
     future.value = []
-    apply(next, slow && edited !== undefined ? REST_MS : 0)
+    const rest = slow && edited !== undefined ? REST_MS : 0
+    const before = past.value.at(-1)
+    if (sameStep && before && sameState(before, next)) {
+      // A slider that is back where it was. There is nothing left to undo.
+      past.value = past.value.slice(0, -1)
+      lastEdit = undefined
+      apply(before, rest)
+      return
+    }
+    apply(next, rest)
   }
 
   /** Emptied first, so that the same message twice is said twice. */
@@ -139,6 +156,36 @@ export function useThemeStudio(
     const { settings } = state.value
     if (sameValue(readSetting(settings, id), value)) return
     step({ ...state.value, settings: writeSetting(settings, id, value) }, id)
+  }
+
+  /**
+   * Sets an exact color for one mode. `defineTheme` takes both, so the other one
+   * stays as it is in the theme. While the preview still shows another palette,
+   * both get the new color: one from the old palette would go unnoticed.
+   */
+  function setExactColor(
+    id: SettingId,
+    mode: 'light' | 'dark',
+    color: string,
+  ): void {
+    const control = findControl(id)
+    if (control?.kind !== 'exact') return
+    const { settings } = state.value
+    const own = readSetting(settings, id)
+    const good = shown.value
+    const palette =
+      good &&
+      differingSettings(settingIds, good.settings, settings).every(
+        (other) => other === 'name' || other.startsWith('overrides.'),
+      )
+        ? good.colors[control.token]
+        : undefined
+    set(id, {
+      light: color,
+      dark: color,
+      ...(isColorPair(own) ? own : palette),
+      [mode]: color,
+    })
   }
 
   function reset(id: SettingId): void {
@@ -197,6 +244,8 @@ export function useThemeStudio(
     state,
     shown,
     problems,
+    /** What the problems mean for the preview. Empty when there are none. */
+    problemTitle,
     message,
     /** The settings that differ from the starting point. */
     changed,
@@ -204,12 +253,20 @@ export function useThemeStudio(
     canRedo: computed(() => future.value.length > 0),
     open,
     set,
+    setExactColor,
     reset,
     resetAll,
     startFrom,
     undo,
     redo,
   }
+}
+
+function sameState(left: StudioState, right: StudioState): boolean {
+  return (
+    left.start === right.start &&
+    differingSettings(settingIds, left.settings, right.settings).length === 0
+  )
 }
 
 function labelOf(id: SettingId): string {
