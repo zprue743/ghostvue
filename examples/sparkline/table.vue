@@ -21,45 +21,40 @@ const highest = Math.max(
 
 <template>
   <div class="ghost-themed-scope">
-    <div class="trend">
-      <table class="trend-table">
-        <caption>
-          Tickets closed, last 8 weeks
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Team</th>
-            <th scope="col">Trend</th>
-            <th scope="col" class="trend-table__number">This week</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="team in teams" :key="team.name">
-            <th scope="row">{{ team.name }}</th>
-            <td>
-              <GhostSparkline
-                :label="`${team.name}, tickets closed`"
-                :values="team.values"
-                :value-domain="[0, highest]"
-              />
-            </td>
-            <td class="trend-table__number">
-              {{ team.values.at(-1) ?? 'No data' }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <table class="trend-table">
+      <caption>
+        Tickets closed, last 8 weeks
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Team</th>
+          <th scope="col">Trend</th>
+          <th scope="col" class="trend-table__number">This week</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="team in teams" :key="team.name">
+          <th scope="row">{{ team.name }}</th>
+          <td>
+            <GhostSparkline
+              :label="`${team.name}, tickets closed`"
+              :values="team.values"
+              :value-domain="[0, highest]"
+            />
+          </td>
+          <td class="trend-table__number">
+            {{ team.values.at(-1) ?? 'No data' }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 </template>
 
 <style scoped>
-/* On a phone the space and the lines get smaller, so the page never pans. */
-.trend {
-  container-type: inline-size;
-}
+/* On a phone the lines and the space between the columns get smaller. */
 .trend-table {
-  --ghost-sparkline-width: min(6rem, 30cqi);
+  --ghost-sparkline-width: min(6rem, 20vw);
 
   border-collapse: collapse;
   color: var(--ghost-surface-fg, CanvasText);
@@ -72,7 +67,7 @@ const highest = Math.max(
 }
 .trend-table :is(th, td) {
   border-block-end: 1px solid var(--ghost-border-default, GrayText);
-  padding: 0.5rem min(1rem, 3.5cqi);
+  padding: 0.5rem min(1rem, 2.4vw);
   text-align: start;
   vertical-align: middle;
 }

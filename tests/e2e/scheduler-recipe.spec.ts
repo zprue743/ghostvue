@@ -603,6 +603,56 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     })
   }
 
+  test(
+    'a button that shows in a narrow lane has the padding of its block below it',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      const root = await openRecipe(page, playgroundUrl, {
+        density: 'compact',
+        fixture: 'lanes',
+      })
+      // Every length, because a button that is only just too long shows in the
+      // padding at a few of them.
+      const { gaps, padding } = await root.evaluate((element: HTMLElement) => {
+        const block = element.querySelector('[data-part="event"]')
+        const details = block?.querySelector('[data-part="event-details"]')
+        if (!block || !details) throw new Error('No event block')
+        const gaps: number[] = []
+        for (const inline of [380, 420, 680]) {
+          element.style.inlineSize = `${String(inline)}px`
+          for (let hour = 70; hour < 145; hour += 1) {
+            element.style.setProperty(
+              '--ghost-scheduler-hour-size',
+              `${String(hour)}px`,
+            )
+            const clip = details.getBoundingClientRect()
+            const end = block.getBoundingClientRect().bottom
+            for (const button of details.querySelectorAll('button')) {
+              const at = button.getBoundingClientRect()
+              const shown =
+                getComputedStyle(button).clipPath === 'none' &&
+                at.left < clip.right &&
+                at.right > clip.left &&
+                at.top < clip.bottom
+              if (shown) gaps.push(end - at.bottom)
+            }
+          }
+        }
+        const style = getComputedStyle(block)
+        return {
+          gaps,
+          padding:
+            Number.parseFloat(style.paddingBlockEnd) +
+            Number.parseFloat(style.borderBlockEndWidth),
+        }
+      })
+      expect(gaps.length).toBeGreaterThan(10)
+      expect(padding).toBeGreaterThan(2)
+      // Half a pixel for the rounding of Firefox.
+      expect(Math.min(...gaps)).toBeGreaterThanOrEqual(padding - 0.5)
+    },
+  )
+
   for (const { hasTouch, name } of [
     { hasTouch: false, name: 'fine' },
     { hasTouch: true, name: 'coarse' },

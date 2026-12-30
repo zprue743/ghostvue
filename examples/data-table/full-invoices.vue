@@ -186,5 +186,6 @@ const expandedRowIds = ref<DataTableRowId[]>(['inv-2'])
 /* `:deep()` because GhostTable renders this element around the table. */
 .invoices :deep([data-part='scroll-container']) {
   overflow-x: auto;
+  position: relative;
 }
 </style>
