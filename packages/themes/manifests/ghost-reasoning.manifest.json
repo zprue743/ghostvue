@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostReasoning",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed progress summaries: muted text one step below the reply, a rule beside the content, a drawn chevron, the collapsible height transition, and a label that pulses while streaming. Pulse and transitions are off under prefers-reduced-motion. Adds data-themed on the root and no wrapper element. Behavior matches @ghostvue/vue GhostReasoning.",
   "summary": "Styled progress summaries that close when the work is done.",
   "relations": {

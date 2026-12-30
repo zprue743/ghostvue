@@ -362,7 +362,6 @@ function onTyped(slot: PersonSlot, query: string): void {
                 variant="ghost"
                 tone="neutral"
                 :aria-disabled="dirty ? undefined : 'true'"
-                :data-state="dirty ? undefined : 'disabled'"
                 @click="dirty && reset()"
               >
                 Reset

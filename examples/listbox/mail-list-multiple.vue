@@ -93,7 +93,6 @@ function act(verb: string): void {
         size="sm"
         variant="outline"
         :aria-disabled="selected.length === 0 ? 'true' : undefined"
-        :data-state="selected.length === 0 ? 'disabled' : undefined"
         @click="act('Archived')"
       >
         Archive
@@ -102,7 +101,6 @@ function act(verb: string): void {
         size="sm"
         variant="outline"
         :aria-disabled="selected.length === 0 ? 'true' : undefined"
-        :data-state="selected.length === 0 ? 'disabled' : undefined"
         @click="act('Deleted')"
       >
         Delete

@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostDateTimePicker",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostDateTimePicker root and Occurrence part. The fields use the GhostDatePicker and GhostTimePicker recipes, and the choice between two occurrences the GhostRadioGroup recipe.",
   "summary": "Styled date and time fields for one value.",
   "relations": {

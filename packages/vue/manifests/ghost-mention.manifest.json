@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostMention",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Suggestions while someone writes: people after @, topics after #, commands after /. Choosing one replaces only the trigger text at the caret. The application filters and renders the options. The root owns the text and renders no element except a live region.",
   "summary": "Suggestions for people, topics or commands inside a text field.",
   "relations": {

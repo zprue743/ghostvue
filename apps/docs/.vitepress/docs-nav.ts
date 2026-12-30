@@ -16,6 +16,7 @@ const docsMainSidebar: LlmsSidebarGroup['items'] = [
     text: 'Getting started',
     items: [
       { text: 'Getting started', link: '/getting-started' },
+      { text: 'Upgrade to 0.11.0', link: '/upgrade-to-0-11' },
       { text: 'Upgrade to 0.10.0', link: '/upgrade-to-0-10' },
       { text: 'Upgrade to 0.9.0', link: '/upgrade-to-0-9' },
       { text: 'Introduction', link: '/philosophy' },

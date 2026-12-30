@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTag",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "A short label with an optional remove button, for applied filters, selected recipients and assigned topics. The button is named after the tag's text, and the tag asks for removal without hiding itself: the app owns the list. Inside GhostTagGroup it renders a list item.",
   "summary": "Short label with an optional button to remove it.",
   "relations": {

@@ -210,24 +210,9 @@ function cancel(): void {
   gap: var(--ghost-space-gap-sm);
 }
 
-.cascade__toolbar [aria-disabled='true'] {
-  background-color: var(--ghost-action-disabled-bg);
-  background-image: none;
-  border-color: var(--ghost-action-disabled-border);
-  color: var(--ghost-action-disabled-fg);
-  cursor: not-allowed;
-}
-
 .cascade__status {
   color: var(--ghost-text-muted);
   font-size: var(--ghost-type-size-sm);
   margin: 0;
-}
-
-@media (forced-colors: active) {
-  .cascade__toolbar [aria-disabled='true'] {
-    border-color: GrayText;
-    color: GrayText;
-  }
 }
 </style>

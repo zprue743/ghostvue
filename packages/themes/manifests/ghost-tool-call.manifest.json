@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostToolCall",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed tool call: one bordered surface with the status as a soft badge, a solid Approve and an outline Reject. The input wraps, so the end of a long command stays visible, and the badge pulses while the tool runs, except under reduced motion. Adds a block div with ghost-themed-scope around the root. Behavior matches @ghostvue/vue GhostToolCall.",
   "summary": "Styled tool call with its status, input, result and approval.",
   "relations": {

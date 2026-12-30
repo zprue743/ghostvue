@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTimePickerTrigger",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Opens the list and focuses the field. Not a Tab stop, because the arrow keys of the field open the same list.",
   "summary": "Button that opens the list of times.",
   "relations": {

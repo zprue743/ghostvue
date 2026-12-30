@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTreeSelect",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed parts of the @ghostvue/vue GhostTreeSelect. The trigger looks like GhostSelectTrigger and takes its size and block props, and the content uses the recipes of GhostInput and GhostTree. GhostTreeSelect and GhostTreeSelectValue are the headless parts.",
   "summary": "Styled form field for one choice from a tree.",
   "relations": {

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostMentionContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Floating list at the trigger character. It exists only while a suggestion is active, and it is hidden until there are options, a loading state or a text for no results.",
   "summary": "Popup list of suggestions at the caret.",
   "relations": {

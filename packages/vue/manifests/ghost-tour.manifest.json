@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTour",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless tour in one modal dialog. Each step can point at an element, which is scrolled into view and highlighted. A step whose target is missing is shown in the middle of the screen, and moves to the target when it appears. Steps are announced, and focus ends on an element that can be used.",
   "summary": "Introduces an interface in a few steps, next to its parts.",
   "relations": {

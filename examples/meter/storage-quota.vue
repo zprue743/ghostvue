@@ -67,7 +67,6 @@ const amount = computed(() => `${String(used.value)} of 50 GB used`)
         variant="ghost"
         tone="neutral"
         :aria-disabled="used < 5 ? 'true' : undefined"
-        :data-state="used < 5 ? 'disabled' : undefined"
         @click="remove"
       >
         Delete 5 GB

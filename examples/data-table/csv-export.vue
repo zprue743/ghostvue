@@ -624,7 +624,6 @@ async function deleteIssue58(): Promise<void> {
       tone="neutral"
       variant="outline"
       :aria-disabled="deleted ? 'true' : undefined"
-      :data-state="deleted ? 'disabled' : undefined"
       @click="deleteIssue58"
     >
       Delete issue 58 on the server

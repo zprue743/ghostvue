@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostEditable",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around the @ghostvue/vue GhostEditable. The text inherits the font around it and shows a pencil, also on touch screens. The field looks like GhostInput in three sizes.",
   "summary": "Styled text that turns into a text field in place.",
   "relations": {

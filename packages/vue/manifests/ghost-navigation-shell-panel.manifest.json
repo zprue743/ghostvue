@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostNavigationShellPanel",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless navigation landmark of GhostNavigationShell. Renders its slot once: as a rail in the wide layout, or inside a modal drawer with a close button while the drawer is open in the narrow one. Attributes and listeners reach the nav element in both forms.",
   "summary": "The navigation: a side rail or the open drawer.",
   "relations": {

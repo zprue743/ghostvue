@@ -115,9 +115,7 @@ function go(delta: -1 | 1): void {
 
 /** Looks disabled, and keeps focus, which a disabled button would drop. */
 const disabledIf = (isDisabled: boolean) =>
-  isDisabled
-    ? { 'aria-disabled': 'true' as const, 'data-state': 'disabled' }
-    : {}
+  isDisabled ? { 'aria-disabled': 'true' as const } : {}
 
 /* ---- Server ----------------------------------------------------------- */
 

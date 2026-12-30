@@ -5,7 +5,7 @@ table next to it names every part with its value and share. The table is always 
 is the legend, the exact values and the accessible version in one.
 
 Import it from `@ghostvue/vue`. The full contract is the
-[GhostPieChart specification](/specs/pie-chart). The component is `experimental`.
+[GhostPieChart specification](/specs/pie-chart). The component is `beta`.
 
 <GhostExample id="pie-chart/spending" />
 

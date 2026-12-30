@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCitation",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless inline citation: a real link to a source, named after its number and title, with a non-modal preview of title, description and host on hover and keyboard focus. Only http, https, relative and fragment addresses are linked; any other address renders as text. Without a title, description or preview slot it is a plain link. The timing and keyboard rules of the preview are those of GhostHoverCard with its default delays.",
   "summary": "Numbered link to a source with a small preview.",
   "relations": {

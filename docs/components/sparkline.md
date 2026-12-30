@@ -5,7 +5,7 @@ stop. Put it next to the number it explains, in a tile, a table cell or a senten
 A text summary says the same to people who cannot see the line.
 
 Import it from `@ghostvue/vue`. The full contract is the
-[GhostSparkline specification](/specs/sparkline). The component is `experimental`.
+[GhostSparkline specification](/specs/sparkline). The component is `beta`.
 
 <GhostExample id="sparkline/tiles" />
 

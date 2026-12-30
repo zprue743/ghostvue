@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostPinInput",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Short code of a known length, shown as a row of cells over one native input. Paste, autofill and the field name come from the browser. Native attributes fall through to the input; class and style go to the root.",
   "summary": "One input for a short code, shown as cells.",
   "relations": {

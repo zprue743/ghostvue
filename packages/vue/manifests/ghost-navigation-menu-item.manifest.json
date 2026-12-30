@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostNavigationMenuItem",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Item of GhostNavigationMenu. With a trigger it needs a unique value.",
   "summary": "A link, or a trigger with its panel, in the menu.",
   "relations": {

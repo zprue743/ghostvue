@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostNavigationShell",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrappers around headless GhostNavigationShell, GhostNavigationShellTrigger, GhostNavigationShellPanel, and GhostNavigationShellContent. The default stylesheet lays out a sticky rail beside the page, picks the first layout with media queries before the shell mounts, and styles the drawer as a themed GhostDrawer.",
   "summary": "Styled app frame with a side rail that becomes a drawer.",
   "relations": {

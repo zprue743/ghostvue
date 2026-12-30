@@ -64,7 +64,7 @@ const address = computed(
 
 /** Looks disabled at either end of the history, and keeps focus there. */
 const disabledIf = (isAtEnd: boolean) =>
-  isAtEnd ? { 'aria-disabled': 'true' as const, 'data-state': 'disabled' } : {}
+  isAtEnd ? { 'aria-disabled': 'true' as const } : {}
 </script>
 
 <template>

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCopyButton",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless button that copies one text and reports the result. It writes inside the user's press through useGhostClipboard, shows idle, copied or failed on data-state, and announces the result in a visually hidden status element beside the button, without moving focus or changing the button's name. Pressing again after a failure retries, an older write cannot change newer feedback, and a changed text clears it.",
   "summary": "Button that copies a text and announces whether it worked.",
   "relations": {

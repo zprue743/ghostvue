@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostCopyButton",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed copy button: the headless GhostCopyButton with the look and visual props of the themed GhostButton. A copy, check or cross mark before the label shows the state by shape; an element with data-part=icon in the slot turns it off. Importing it loads the default stylesheet and scopes styles to this instance.",
   "summary": "Styled copy button with a mark that shows the result.",
   "relations": {

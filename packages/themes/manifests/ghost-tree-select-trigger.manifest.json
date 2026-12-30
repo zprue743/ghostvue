@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTreeSelectTrigger",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostTreeSelectTrigger with the surface of a GhostSelectTrigger. Takes its content width unless a GhostField stretches it, or block is set.",
   "summary": "Styled field that opens the tree.",
   "relations": {

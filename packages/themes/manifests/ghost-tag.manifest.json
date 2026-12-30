@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTag",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed tag around the @ghostvue/vue GhostTag, with the variants, tones and sizes of GhostBadge. It draws a small cross in the remove button and gives it a larger hit area on touch screens. Behavior and accessibility come from the headless component.",
   "summary": "Styled removable label in the badge tones and variants.",
   "relations": {

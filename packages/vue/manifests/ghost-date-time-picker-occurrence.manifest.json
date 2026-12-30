@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDateTimePickerOccurrence",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Radio group that asks which occurrence of a repeated time is meant, such as 1:30 AM when clocks go back. Renders nothing at any other time.",
   "summary": "Choice between two occurrences of a repeated time.",
   "relations": {

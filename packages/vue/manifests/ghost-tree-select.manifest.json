@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTreeSelect",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Form field for one choice from a hierarchy, such as a category, a folder or an organizational unit. The closed field shows the choice, and the open one a search field and a tree. The root owns the value, the open branches, the search and the form field, and renders no visible element.",
   "summary": "Form field for one choice from a tree, with search.",
   "relations": {

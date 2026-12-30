@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDateTimePicker",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Renderless root of a date and a time as one value, with or without a time zone. The parts of GhostDatePicker and GhostTimePicker work inside it. It never guesses when clocks change: a time that occurs twice needs a choice, and a time that does not occur is reported.",
   "summary": "Date field and time field that hold one value.",
   "relations": {
