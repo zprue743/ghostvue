@@ -94,6 +94,14 @@ Each screen has a page under `docs/examples/` and an entry in
 one-line purpose and its "Built with" list. The page and its card on the
 examples index both read it.
 
+The Theme Studio preview at `/theme-studio-preview/` shows these screens as one
+app, with two views of its own: `apps/docs/showcases/overview/` and
+`apps/docs/showcases/components/`. The second one has every themed component,
+mostly as the examples from the component pages, and
+`tests/integration/theme-studio-components.test.ts` fails when a new component
+is missing from it. The app has its own Vite build, so it has no page under
+`docs/`, no catalog entry and no place in the search.
+
 The billing showcase keeps its invoices and formatters in
 `apps/docs/showcases/billing-ops/invoices.ts`, and what a person can do to one
 in `invoice-actions.ts` beside it. Its headless build in
