@@ -28,6 +28,7 @@ import {
   viteAppMountProblems,
   viteOptInMountProblems,
   viteSkillMountProblems,
+  vuePrereleaseOverrides,
   type MountObservation,
 } from '../../scripts/lib/consumer-packed.js'
 
@@ -452,8 +453,16 @@ describe('consumerDependencyPins', () => {
       'vue-eslint-parser',
     ])
     for (const version of Object.values(pins)) {
-      expect(version).toMatch(/^\d+\.\d+\.\d+$/)
+      // The Vue candidate workflow pins a prerelease.
+      expect(version).toMatch(/^\d+\.\d+\.\d+(?:-[\w.]+)?$/)
     }
+  })
+
+  it('overrides peer ranges only for a Vue prerelease', () => {
+    expect(vuePrereleaseOverrides({ vue: '3.6.0-rc.21' })).toEqual({
+      vue: '3.6.0-rc.21',
+    })
+    expect(vuePrereleaseOverrides({ vue: '3.6.0' })).toEqual({})
   })
 })
 

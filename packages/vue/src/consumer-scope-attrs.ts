@@ -45,18 +45,29 @@ function collectScopeAttrs(
   instance: ComponentInternalInstance,
 ): Record<string, ''> {
   const scopeAttrs: Record<string, ''> = {}
-  let current = instance
+  let vnode = instance.vnode
+  let parent: ParentInstance | null = instance.parent
   for (;;) {
-    const scopeId = current.vnode.scopeId
+    const scopeId = vnode.scopeId
     if (scopeId) {
       scopeAttrs[scopeId] = ''
     }
-    const parent = current.parent
-    if (!parent || !isEffectiveRoot(parent.subTree, current.vnode)) {
+    if (!parent?.vnode || !isEffectiveRoot(parent.subTree, vnode)) {
       return scopeAttrs
     }
-    current = parent
+    vnode = parent.vnode
+    parent = parent.parent
   }
+}
+
+/**
+ * What the walk reads from a parent. Vue 3.5 types it as a full instance. Vue
+ * 3.6 doesn't, because it can be a Vapor component, which has no vnodes.
+ */
+interface ParentInstance {
+  readonly vnode?: VNode | undefined
+  readonly subTree?: VNode | undefined
+  readonly parent: ParentInstance | null
 }
 
 /**
@@ -67,10 +78,10 @@ function collectScopeAttrs(
  * branch of a `Suspense` root. A plain identity check would end the walk at
  * those wrappers in development or under `Suspense`, where Vue does not.
  */
-function isEffectiveRoot(subTree: VNode | null, vnode: VNode): boolean {
-  // Typed as always set, but null during SSR when the parent renders through
-  // a compiled `ssrRender`, which builds no vnode tree. Vue applies no root
-  // inheritance there either.
+function isEffectiveRoot(subTree: VNode | undefined, vnode: VNode): boolean {
+  // Also null during SSR, whatever the type says, when the parent renders
+  // through a compiled `ssrRender`, which builds no vnode tree. Vue applies no
+  // root inheritance there either.
   if (!subTree) {
     return false
   }

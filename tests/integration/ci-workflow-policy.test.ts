@@ -357,6 +357,10 @@ describe('CI workflow', () => {
     for (const jobId of ['browser-shard', 'browser-cross', 'nuxt-fixture']) {
       expect(jobBlock(workflow, jobId), jobId).toContain(`image: ${image}`)
     }
+    const candidate = readRepoFile('.github/workflows/vue-candidate.yml')
+    for (const jobId of ['apps', 'browser']) {
+      expect(jobBlock(candidate, jobId), jobId).toContain(`image: ${image}`)
+    }
     expect(readRepoFile('scripts/lib/test-visual-docker.js')).toContain(image)
     expect(readRepoFile('.cursor/environment.json')).toContain(image)
     const firefoxInstall = 'run: pnpm exec playwright install firefox'

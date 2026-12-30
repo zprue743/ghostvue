@@ -50,6 +50,11 @@ import { useFloating } from './use-floating'
 import { useInertOthers } from './use-inert-others'
 import { useScrollLock } from './use-scroll-lock'
 
+/** Vue 3.6 writes `<!--[!-->` where a slot shows its fallback content. */
+function withoutFragmentMarkers(html: string): string {
+  return html.replace(/<!--(?:\[!?|\])-->/g, '')
+}
+
 describe('overlay primitives in Node SSR (no window or document)', () => {
   it('renders all overlay and modal primitives without window or document globals', async () => {
     expect(typeof window).toBe('undefined')
@@ -272,9 +277,7 @@ describe('overlay primitives in Node SSR (no window or document)', () => {
     expect(openHtml).toContain('aria-expanded="true"')
     expect(openHtml).toContain('role="listbox"')
     expect(openHtml).toContain('visibility:hidden')
-    expect(
-      closedHtml.replaceAll('<!--[-->', '').replaceAll('<!--]-->', ''),
-    ).toMatch(
+    expect(withoutFragmentMarkers(closedHtml)).toMatch(
       /role="combobox"[^>]*>[^<]*<span[^>]*data-part="value"[^>]*>a<\/span>/,
     )
   })
@@ -312,9 +315,7 @@ describe('overlay primitives in Node SSR (no window or document)', () => {
     expect(closedHtml).toContain('aria-multiselectable="true"')
     expect(closedHtml).toContain('aria-hidden="true"')
     expect(closedHtml).toContain('hidden')
-    expect(
-      closedHtml.replaceAll('<!--[-->', '').replaceAll('<!--]-->', ''),
-    ).toMatch(
+    expect(withoutFragmentMarkers(closedHtml)).toMatch(
       /role="combobox"[^>]*>[^<]*<span[^>]*data-part="value"[^>]*>bug, docs<\/span>/,
     )
     expect(closedHtml).toContain('name="labels"')
