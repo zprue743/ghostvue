@@ -87,6 +87,7 @@
     "data-table/nested-invoices",
     "data-table/move-rows",
     "data-table/multi-sort-invoices",
+    "data-table/phone-list",
     "data-table/column-chooser",
     "data-table/themed-virtual-invoices",
     "data-table/empty-clear-filters",

@@ -6,6 +6,8 @@ import {
   GhostSegmentedControlItem,
 } from '@ghostvue/themes'
 
+import ExportTheme from './files/ExportTheme.vue'
+import OpenTheme from './files/OpenTheme.vue'
 import type { ThemeStudio } from './use-theme-studio'
 
 /* What works on the whole theme. The slot is for more controls. */
@@ -70,6 +72,10 @@ const modes = [
       >{{ option.label }}</GhostSegmentedControlItem
     >
   </GhostSegmentedControl>
+  <div class="theme-studio__files" role="group" aria-label="Theme file">
+    <OpenTheme :studio="studio" />
+    <ExportTheme :studio="studio" />
+  </div>
   <GhostButton
     class="theme-studio__toggle"
     variant="outline"

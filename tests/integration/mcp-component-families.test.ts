@@ -296,7 +296,18 @@ describe.each<Package>(['@ghostvue/vue', '@ghostvue/themes'])(
           [host, parts, states, attributes, cssProperties].some(Boolean),
         ).toBe(true)
         const compact = await get(request)
-        expect(compact.families[0]?.components).toEqual([rest])
+        // Only the compact answer says in words that nothing is rendered; the
+        // styling answer has the host itself.
+        // The themed calendar is the exception: its container takes `class`.
+        const silent = pkg === '@ghostvue/themes' && name === 'GhostCalendar'
+        const renders =
+          (host as { kind?: string } | undefined)?.kind === 'renderless' &&
+          !silent
+            ? { renders: expect.any(String) as string }
+            : {}
+        expect(compact.families[0]?.components).toEqual([
+          { ...rest, ...renders },
+        ])
       }
     })
 

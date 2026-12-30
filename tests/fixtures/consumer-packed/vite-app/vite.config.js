@@ -8,6 +8,8 @@ import { defineConfig } from 'vite'
 // same way, into `dist-palettes`.
 // `GHOSTVUE_SMOKE_VARIANT=skill` builds the app from the packed skill, whose
 // files the smoke test writes, into `dist-skill`.
+// `GHOSTVUE_SMOKE_VARIANT=studio` builds the app with a theme from Theme Studio,
+// whose files the smoke test writes too, into `dist-studio`.
 const variant = process.env.GHOSTVUE_SMOKE_VARIANT
 const pages = {
   'opt-in': { outDir: 'dist-opt-in', rollupOptions: { input: 'opt-in.html' } },
@@ -16,6 +18,7 @@ const pages = {
     rollupOptions: { input: 'palettes.html' },
   },
   skill: { outDir: 'dist-skill', rollupOptions: { input: 'skill.html' } },
+  studio: { outDir: 'dist-studio', rollupOptions: { input: 'studio.html' } },
 }
 
 export default defineConfig({

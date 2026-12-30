@@ -1,6 +1,6 @@
 /** @vitest-environment node */
 
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -52,7 +52,14 @@ describe('@ghostvue/vue external runtime dependencies', () => {
       })
 
       const builtEntryPath = join(outDir, 'ghostvue.js')
-      const builtSource = await readFile(builtEntryPath, 'utf8')
+      // One file per module, so the imports are spread over the files.
+      const builtSource = (
+        await Promise.all(
+          (await readdir(outDir, { recursive: true }))
+            .filter((file) => file.endsWith('.js'))
+            .map((file) => readFile(join(outDir, file), 'utf8')),
+        )
+      ).join('\n')
 
       expect(builtSource).toMatch(/from\s+["']vue["']/)
       expect(builtSource).toMatch(/from\s+["']@floating-ui\/dom["']/)
