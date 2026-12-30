@@ -127,3 +127,69 @@ test('published recipes match the same elements as their sources', async ({
   // Nearly every rule must have met an element that it matches.
   expect(matched / rules).toBeGreaterThan(0.95)
 })
+
+/*
+ * A browser skips a rule at once when it can read an ancestor in the selector that
+ * the page doesn't have. Otherwise it tries the rule on every element with a
+ * `data-part`, whatever component it belongs to: 0.10.0 tried 181, and long lists
+ * took up to a tenth longer to appear.
+ */
+test('few recipe rules are tried on the elements of other components', async ({
+  page,
+}) => {
+  const css = recipes
+    .map((file) =>
+      sortStylesheet(readFileSync(resolve(themesSrc, file), 'utf8')),
+    )
+    .join('\n')
+  await page.setContent(`<div class="ghost-theme" id="root"></div>`)
+  await page.addStyleTag({ content: css.replace(/@import[^;]*;/g, '') })
+
+  const session = await page.context().newCDPSession(page)
+  interface TraceEvent {
+    args?: {
+      selector_stats?: {
+        selector_timings?: {
+          match_attempts: number
+          fast_reject_count: number
+        }[]
+      }
+    }
+  }
+  const events: TraceEvent[] = []
+  session.on('Tracing.dataCollected', ({ value }) => {
+    events.push(...(value as TraceEvent[]))
+  })
+  await session.send('Tracing.start', {
+    transferMode: 'ReportEvents',
+    traceConfig: {
+      includedCategories: [
+        'disabled-by-default-blink.debug',
+        'devtools.timeline',
+      ],
+    },
+  })
+  const elements = 100
+  await page.evaluate((count) => {
+    const root = document.getElementById('root')
+    if (!root) return
+    root.innerHTML = '<div data-part="other"></div>'.repeat(count)
+    // Calculates the styles now.
+    root.getBoundingClientRect()
+  }, elements)
+  const complete = new Promise((done) => {
+    session.once('Tracing.tracingComplete', done)
+  })
+  await session.send('Tracing.end')
+  await complete
+
+  const tried = events
+    .flatMap((event) => event.args?.selector_stats?.selector_timings ?? [])
+    .reduce(
+      (sum, rule) => sum + rule.match_attempts - rule.fast_reject_count,
+      0,
+    )
+  // No attempts at all would mean that the browser reported nothing.
+  expect(tried / elements).toBeGreaterThan(1)
+  expect(tried / elements).toBeLessThan(120)
+})

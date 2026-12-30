@@ -11,6 +11,7 @@
  *   :where(.t .a, .s .a, .a[data-themed])  →  :where(.a):where(.t *, .s *, [data-themed])
  *   :where(.t .a > [x], .s .a > [x])       →  :where(.a):where(.t *, .s *) > :where([x])
  *   :where(.t .a, .s .a, .t .b, .s .b)     →  the first form, once for `.a` and once for `.b`
+ *   :where(.a > [x])                       →  :where(.a) > :where([x])
  */
 
 /** At-rules in which a selector means something else. */
@@ -89,6 +90,21 @@ function print(compounds) {
 
 /** @param {string} part A class or an attribute: what a browser sorts by. */
 const isKey = (part) => /^[.[]/u.test(part)
+
+/**
+ * Whether a browser can read a class or an attribute in the part.
+ *
+ * @param {string} part
+ * @returns {boolean}
+ */
+function hasKey(part) {
+  const [, content] = /^:where\((.*)\)$/su.exec(part) ?? []
+  if (content === undefined) return isKey(part)
+  return (
+    splitList(content).length === 1 &&
+    parse(content).some(({ parts }) => parts.some(hasKey))
+  )
+}
 
 /** @param {readonly Compound[]} compounds */
 const lastParts = (compounds) => compounds.at(-1)?.parts ?? []
@@ -241,11 +257,74 @@ function separate(selector) {
   )
 }
 
-/** @param {string} list The selectors of one rule. */
-export function sortedSelectors(list) {
-  return splitList(list)
-    .flatMap(separate)
-    .map((selector) => rewrite(selector))
+/**
+ * `:where(.a > [x])` as `:where(.a) > :where([x])`: a browser reads the ancestors
+ * in front of an element, but not those inside its own `:where()`.
+ *
+ * @param {string} selector
+ */
+function showAncestors(selector) {
+  const [compound, ...others] = parse(selector)
+  const [, content] = /^:where\((.*)\)$/su.exec(compound?.parts[0] ?? '') ?? []
+  if (!compound || !content || splitList(content).length > 1) return selector
+  const inner = parse(content)
+  const ending = inner.at(-1)
+  if (
+    !ending ||
+    // Few elements have the class, so the rule is seldom tried.
+    ending.parts.some((part) => part.startsWith('.')) ||
+    !inner.slice(0, -1).some(({ parts }) => parts.some(hasKey))
+  ) {
+    return selector
+  }
+  return print([
+    { combinator: '', parts: [`:where(${print(inner.slice(0, -1))})`] },
+    {
+      combinator: ending.combinator,
+      parts: [`:where(${ending.parts.join('')})`, ...compound.parts.slice(1)],
+    },
+    ...others,
+  ])
+}
+
+/**
+ * @param {string} list The selectors of one rule.
+ * @param {boolean} hasNested Whether the rule has others inside.
+ */
+export function sortedSelectors(list, hasNested = false) {
+  return (
+    splitList(list)
+      // Nested rules start with all selectors of the rule at once. A browser reads
+      // the ancestors of one, but not those of several.
+      .flatMap((selector) =>
+        hasNested &&
+        parse(selector)
+          .slice(0, -1)
+          .some(({ parts }) => parts.some(hasKey))
+          ? selector
+          : separate(selector),
+      )
+      .map((selector) => showAncestors(rewrite(selector)))
+  )
+}
+
+/** Comments, strings and what starts or ends a declaration or a block. */
+const TOKENS = /\/\*.*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[{};]/gsu
+
+/**
+ * Whether the block that starts here has another one inside.
+ *
+ * @param {string} css
+ * @param {number} start
+ */
+function hasNested(css, start) {
+  const tokens = new RegExp(TOKENS)
+  tokens.lastIndex = start
+  for (let match = tokens.exec(css); match; match = tokens.exec(css)) {
+    if (match[0] === '{') return true
+    if (match[0] === '}') return false
+  }
+  return false
 }
 
 /**
@@ -259,9 +338,7 @@ export function sortStylesheet(css) {
   const blocks = []
   let start = 0
   let out = ''
-  for (const match of css.matchAll(
-    /\/\*.*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[{};]/gsu,
-  )) {
+  for (const match of css.matchAll(TOKENS)) {
     const [token] = match
     if (token.length > 1) continue
     const text = css.slice(start, match.index)
@@ -274,7 +351,10 @@ export function sortStylesheet(css) {
       const isRule = !prelude.startsWith('@')
       out +=
         isRule && !skipped
-          ? `${before}${sortedSelectors(prelude.replace(/\/\*.*?\*\//gsu, '')).join(',\n  ')} `
+          ? `${before}${sortedSelectors(
+              prelude.replace(/\/\*.*?\*\//gsu, ''),
+              hasNested(css, start),
+            ).join(',\n  ')} `
           : text
       blocks.push(
         skipped ||
@@ -303,7 +383,10 @@ export const sortedSelectorsPlugin = {
       for (let parent = node.parent; parent; parent = parent.parent) {
         if (parent.type === 'rule' || SKIPPED.test(parent.name ?? '')) return
       }
-      node.selector = sortedSelectors(node.selector).join(',\n')
+      node.selector = sortedSelectors(
+        node.selector,
+        node.nodes?.some(({ type }) => type === 'rule' || type === 'atrule'),
+      ).join(',\n')
     })
   },
 }
