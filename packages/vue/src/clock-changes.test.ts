@@ -1,5 +1,7 @@
 import {
+  BuddhistCalendar,
   fromAbsolute,
+  toCalendar,
   toCalendarDateTime,
   toZoned,
   type ZonedDateTime,
@@ -55,10 +57,22 @@ describe('repeatedOccurrence', () => {
     expect(found).toEqual({ first: minutes / 10, second: minutes / 10 })
   })
 
+  it('does not depend on the calendar of the value', () => {
+    const inBuddhist = (at: string) =>
+      toCalendar(
+        fromAbsolute(Date.parse(at), 'America/Chicago'),
+        new BuddhistCalendar(),
+      )
+    expect(repeatedOccurrence(inBuddhist('2027-11-07T06:30Z'))).toBe('first')
+    expect(repeatedOccurrence(inBuddhist('2027-11-07T07:30Z'))).toBe('second')
+    expect(repeatedOccurrence(inBuddhist('2027-11-07T17:00Z'))).toBeUndefined()
+  })
+
   it('reads the zone twice for a time on any other day', () => {
+    // Not the zone of any machine: `toZoned` reads that one without `Intl`.
     const value = fromAbsolute(
       Date.parse('2027-06-08T14:00Z'),
-      'America/Chicago',
+      'Antarctica/Troll',
     )
     const reads = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts')
     expect(repeatedOccurrence(value)).toBeUndefined()
