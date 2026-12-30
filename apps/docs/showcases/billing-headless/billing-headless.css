@@ -159,11 +159,6 @@
   background: var(--mark);
 }
 
-/* Metrics: three ledger columns, or one for very large text on a phone. */
-.ledger-metrics__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
-}
 .ledger .ledger-metrics__item {
   display: grid;
   justify-items: start;
@@ -171,8 +166,15 @@
   border: 0;
   text-align: start;
 }
-.ledger-metrics__item + .ledger-metrics__item {
-  border-inline-start: 1px dashed var(--rule);
+/* Three ledger columns, or a line each where the amounts would touch. */
+@container ledger (min-width: 19rem) {
+  .ledger-metrics__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ledger-metrics__item + .ledger-metrics__item {
+    border-inline-start: 1px dashed var(--rule);
+  }
 }
 .ledger-metrics__amount {
   font-size: clamp(0.8rem, 3.4cqi, 1.5rem);

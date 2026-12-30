@@ -367,12 +367,50 @@ test.describe('Theme Studio preview', () => {
           ),
         )
         .toBe(0)
-      const texts = page.locator(
-        '.billing-metrics__amount, .overview-event strong, .overview-event .ghost-badge',
-      )
-      expect(await countOverlaps(texts)).toBe(0)
     })
   }
+
+  test('keeps names and badges apart in Overview with twice the text size', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openView(page, docsUrl, 'overview')
+    await page.addStyleTag({ content: 'html { font-size: 200% }' })
+    const events = page.locator('.overview-event')
+    const texts = events.locator('strong, .ghost-badge')
+    await expect(texts).toHaveCount(2 * (await events.count()))
+    expect(await countOverlaps(texts)).toBe(0)
+  })
+
+  test('keeps the metrics apart in Billing with large text', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openView(page, docsUrl, 'billing')
+    const amounts = page.locator('.billing-metrics__amount')
+    await expect(amounts).toHaveCount(3)
+    for (const size of ['100%', '140%', '200%']) {
+      await page.addStyleTag({ content: `html { font-size: ${size} }` })
+      expect(await countOverlaps(amounts), size).toBe(0)
+    }
+  })
+
+  test('gives the date of a selected invoice the color of its row in forced colors', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ forcedColors: 'active' })
+    await openView(page, docsUrl, 'billing')
+    const row = page.getByRole('row').filter({ hasText: 'INV-1050' })
+    await row.getByRole('checkbox').check()
+    const color = await row
+      .getByRole('cell', { name: 'Northstar Studio', exact: true })
+      .evaluate((cell) => getComputedStyle(cell).color)
+    await expect(row.getByText('Nov 18, 2026')).toHaveCSS('color', color)
+  })
 
   test('keeps names in one piece in Billing with twice the text size', async ({
     page,

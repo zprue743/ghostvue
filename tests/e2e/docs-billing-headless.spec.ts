@@ -162,7 +162,7 @@ test.describe('Billing & Invoices, headless build', () => {
     })
   }
 
-  test('keeps the metrics apart on a phone with twice the text size', async ({
+  test('keeps the metrics apart on a phone with large text', async ({
     page,
     docsUrl,
   }) => {
@@ -170,9 +170,12 @@ test.describe('Billing & Invoices, headless build', () => {
     await page.goto(`${docsUrl}/examples/billing-headless`)
     const amounts = page.locator('.ledger-metrics__amount')
     await expect(amounts).toHaveCount(3)
-    expect(await countOverlaps(amounts)).toBe(0)
-    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
-    expect(await countOverlaps(amounts)).toBe(0)
+    for (const size of ['100%', '140%', '200%']) {
+      await page.addStyleTag({
+        content: `html { font-size: ${size} !important }`,
+      })
+      expect(await countOverlaps(amounts), size).toBe(0)
+    }
   })
 
   for (const mode of ['light', 'dark'] as const) {

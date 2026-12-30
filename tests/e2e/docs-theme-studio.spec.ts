@@ -57,6 +57,16 @@ async function expectTheme(
   )
 }
 
+/** Nothing lies over the upper or the lower edge of the element. */
+function isUncovered(focused: Locator): Promise<boolean> {
+  return focused.evaluate((element) => {
+    const { left, top, bottom, width } = element.getBoundingClientRect()
+    return [top + 4, bottom - 4].every((y) =>
+      element.contains(document.elementFromPoint(left + width / 2, y)),
+    )
+  })
+}
+
 async function openSection(page: Page, name: string): Promise<void> {
   const trigger = page.getByRole('button', { name, exact: true })
   await trigger.click()
@@ -446,22 +456,34 @@ test.describe('Theme Studio', () => {
         await page.keyboard.press('Tab')
         const focused = page.locator(':focus')
         await expect(focused).toHaveAccessibleName(new RegExp(`^${name}`))
-        // Its lower edge is the first part that the drawer covers.
-        await expect
-          .poll(() =>
-            focused.evaluate((element) => {
-              const { x, y, width, height } = element.getBoundingClientRect()
-              const top = document.elementFromPoint(
-                x + width / 2,
-                y + height - 4,
-              )
-              return element.contains(top)
-            }),
-          )
-          .toBe(true)
+        await expect.poll(() => isUncovered(focused)).toBe(true)
       }
     })
   }
+
+  test('shows what has focus below the navigation in a low window', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 200 })
+    await openStudio(page, docsUrl)
+    // The browser scrolls to what is outside the window, not to what is covered.
+    await page.getByRole('button', { name: 'Desktop' }).evaluate((button) => {
+      window.scrollBy(0, button.getBoundingClientRect().top - 8)
+    })
+    await page
+      .getByRole('button', { name: /^Skip the preview/ })
+      .evaluate((button) => {
+        button.focus({ preventScroll: true })
+      })
+    const names = ['Desktop', 'Overview']
+    for (const name of names) {
+      await page.keyboard.press('Shift+Tab')
+      const focused = page.locator(':focus')
+      await expect(focused).toHaveAccessibleName(new RegExp(`^${name}`))
+      await expect.poll(() => isUncovered(focused)).toBe(true)
+    }
+  })
 
   for (const mode of ['light', 'dark'] as const) {
     test(`passes axe with every section open in ${mode} mode`, async ({
