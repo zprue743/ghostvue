@@ -82,13 +82,13 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "string",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the `value` of the current step (`v-model`)."
     },
     {
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for whether the tour is open (`v-model:open`)."
     }
   ],
   "events": [
@@ -117,7 +117,7 @@
         {
           "name": "step",
           "type": "T",
-          "description": "Slot prop `step`."
+          "description": "The current step's record from `steps`."
         }
       ],
       "description": "Optional content between the description and the buttons, such as a picture."

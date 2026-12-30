@@ -123,13 +123,13 @@
       "prop": "collapsed",
       "event": "update:collapsed",
       "type": "boolean",
-      "description": "v-model binding for `collapsed`."
+      "description": "Two-way binding for whether the primary panel is collapsed (`v-model:collapsed`)."
     },
     {
       "prop": "size",
       "event": "update:size",
       "type": "number",
-      "description": "v-model binding for `size`."
+      "description": "Two-way binding for the primary panel's size in percent of the splitter (`v-model:size`)."
     }
   ],
   "events": [

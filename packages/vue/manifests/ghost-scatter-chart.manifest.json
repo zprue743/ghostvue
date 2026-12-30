@@ -231,7 +231,7 @@
         {
           "name": "marker",
           "type": "LineChartMarker",
-          "description": "Slot prop `marker`."
+          "description": "The marker shape drawn for this point's series."
         },
         {
           "name": "measures",
@@ -246,17 +246,17 @@
         {
           "name": "point",
           "type": "TSeries['points'][number]",
-          "description": "Slot prop `point`."
+          "description": "The inspected point's record from its series."
         },
         {
           "name": "pointKey",
           "type": "string",
-          "description": "Slot prop `pointKey`."
+          "description": "The `key` of the inspected point."
         },
         {
           "name": "series",
           "type": "TSeries",
-          "description": "Slot prop `series`."
+          "description": "The inspected point's record from `series`."
         },
         {
           "name": "seriesIndex",
@@ -266,7 +266,7 @@
         {
           "name": "seriesKey",
           "type": "string",
-          "description": "Slot prop `seriesKey`."
+          "description": "The `key` of that series."
         }
       ],
       "description": "Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`."

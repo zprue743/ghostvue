@@ -110,6 +110,7 @@ export interface GhostComboChartReadoutSlotProps<
   TLine extends LineChartSeries = LineChartSeries,
   TPoint extends BarChartPoint = BarChartPoint,
 > {
+  /** The inspected point's record from `points`. */
   readonly point: TPoint
   /** The bars and then the lines, in the order of their lists. */
   readonly rows: readonly GhostComboChartReadoutRow<TBar, TLine>[]

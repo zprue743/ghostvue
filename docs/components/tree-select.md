@@ -257,9 +257,9 @@ for its row.
 | `search`          | `string`                                                           | —        | Controlled search text.                                                                                                                  |
 | `searchable`      | `boolean`                                                          | `true`   | Shows the search field.                                                                                                                  |
 
-| Event    | Payload                                 | Description          |
-| -------- | --------------------------------------- | -------------------- |
-| `toggle` | `{ value: string; expanded: boolean; }` | Emitted as `toggle`. |
+| Event    | Payload                                 | Description                                                   |
+| -------- | --------------------------------------- | ------------------------------------------------------------- |
+| `toggle` | `{ value: string; expanded: boolean; }` | The user opened or closed a branch, with or without a search. |
 
 | Slot      | Slot props                                                                                                          | Description                                                             |
 | --------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |

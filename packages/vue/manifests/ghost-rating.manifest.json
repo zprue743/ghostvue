@@ -101,7 +101,7 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "null | number",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the score (`v-model`). `null` is not rated."
     }
   ],
   "events": [],
@@ -135,7 +135,7 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the focused radio, if one has it."
     },
     {
       "name": "element",

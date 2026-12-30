@@ -111,7 +111,7 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "readonly string[]",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the values in the target list (`v-model`)."
     }
   ],
   "events": [],

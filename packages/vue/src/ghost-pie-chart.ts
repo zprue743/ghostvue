@@ -77,7 +77,10 @@ export interface GhostPieChartSlots {
    * Text inside the ring, by default the total. Hidden from assistive
    * technology, so it must not hold controls. Not used by the `pie` shape.
    */
-  center?: (props: { total: GhostPieChartTotal }) => unknown
+  center?: (props: {
+    /** The sum of the slices: `value`, `incomplete` and the ready `text`. */
+    total: GhostPieChartTotal
+  }) => unknown
   /** Replaces the text shown when there are no slices. */
   empty?: () => unknown
 }

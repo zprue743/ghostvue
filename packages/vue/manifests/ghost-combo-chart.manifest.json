@@ -257,7 +257,7 @@
         {
           "name": "point",
           "type": "TPoint",
-          "description": "Slot prop `point`."
+          "description": "The inspected point's record from `points`."
         },
         {
           "name": "rows",

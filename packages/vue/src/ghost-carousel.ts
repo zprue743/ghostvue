@@ -57,9 +57,11 @@ export interface GhostCarouselEmits {
 export interface GhostCarouselSlideSlotProps<
   T extends GhostCarouselSlide = GhostCarouselSlide,
 > {
+  /** The slide's record from `slides`. */
   readonly slide: T
   /** Starts at 0. */
   readonly index: number
+  /** Whether this is the current slide. */
   readonly current: boolean
 }
 

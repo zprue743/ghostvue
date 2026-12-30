@@ -183,32 +183,32 @@
       "prop": "expanded",
       "event": "update:expanded",
       "type": "readonly string[]",
-      "description": "v-model binding for `expanded`."
+      "description": "Two-way binding for the values of the expanded branches; a search opens its own branches and leaves these unchanged (`v-model:expanded`)."
     },
     {
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "string",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the value of the chosen item (`v-model`)."
     },
     {
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for whether the tree popup is open (`v-model:open`)."
     },
     {
       "prop": "search",
       "event": "update:search",
       "type": "string",
-      "description": "v-model binding for `search`."
+      "description": "Two-way binding for the search text (`v-model:search`)."
     }
   ],
   "events": [
     {
       "name": "toggle",
       "payloadType": "{ value: string; expanded: boolean; }",
-      "description": "Emitted as `toggle`."
+      "description": "The user opened or closed a branch, with or without a search."
     }
   ],
   "slots": [

@@ -113,13 +113,13 @@
       "prop": "modelValue",
       "event": "update:modelValue",
       "type": "null | string",
-      "description": "v-model binding for `modelValue`."
+      "description": "Two-way binding for the chosen hex color (`v-model`). `null` is no color."
     },
     {
       "prop": "open",
       "event": "update:open",
       "type": "boolean",
-      "description": "v-model binding for `open`."
+      "description": "Two-way binding for whether the picker is open (`v-model:open`)."
     }
   ],
   "events": [],
