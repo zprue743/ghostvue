@@ -490,6 +490,18 @@ const info = [
   justify-content: end;
 }
 
+/* A phone with twice the text size: the badge goes below the text. */
+@container overview (max-width: 15rem) {
+  .overview-event {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .overview-event :deep(.ghost-badge) {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
 @container overview (min-width: 32rem) {
   .overview__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -548,11 +548,13 @@ async function undo(token: string): Promise<void> {
 .billing-recovery {
   display: grid;
   gap: var(--ghost-space-gap-md);
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   margin-block-start: calc(2 * var(--ghost-space-inset-lg));
 }
 
 .billing-recovery > .ghost-data-table,
+.billing-recovery__conditions,
 .billing-recovery__log {
   justify-self: stretch;
   min-inline-size: 0;
@@ -589,7 +591,7 @@ async function undo(token: string): Promise<void> {
 .billing-recovery__select {
   display: grid;
   gap: var(--ghost-space-gap-xs);
-  min-inline-size: 16rem;
+  min-inline-size: min(100%, 16rem);
 }
 
 .billing-recovery__switch {

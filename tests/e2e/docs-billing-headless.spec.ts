@@ -1,5 +1,6 @@
 import { expectNoAxeViolations } from '../support/axe'
 import { docsTest as test, expect } from '../support/docs'
+import { countOverlaps } from '../support/overlaps'
 
 /*
  * The headless build of the billing screen: the same app from `@ghostvue/vue`
@@ -160,6 +161,19 @@ test.describe('Billing & Invoices, headless build', () => {
       await expectNoAxeViolations(page, { include: '.ledger-gallery' })
     })
   }
+
+  test('keeps the metrics apart on a phone with twice the text size', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`${docsUrl}/examples/billing-headless`)
+    const amounts = page.locator('.ledger-metrics__amount')
+    await expect(amounts).toHaveCount(3)
+    expect(await countOverlaps(amounts)).toBe(0)
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    expect(await countOverlaps(amounts)).toBe(0)
+  })
 
   for (const mode of ['light', 'dark'] as const) {
     test(`renders the ${mode} headless showcase @visual`, async ({

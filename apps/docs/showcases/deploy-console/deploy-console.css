@@ -26,6 +26,7 @@
   container: deploy-console / inline-size;
   display: grid;
   gap: var(--ghost-space-gap-md);
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
   padding: clamp(0.75rem, 3vw, 1.5rem);
   background: var(--ghost-elevation-1-bg);
@@ -48,6 +49,12 @@
 .deploy-console__heading h2 {
   font-size: 1.25rem;
   font-weight: 650;
+}
+
+/* With large text on a phone, the keys go below the label. */
+.deploy-console__heading .ghost-command-palette-trigger {
+  flex-wrap: wrap;
+  max-inline-size: 100%;
 }
 
 .deploy-console__bar {
@@ -140,6 +147,7 @@
 .deploy-detail {
   display: grid;
   gap: var(--ghost-space-gap-md);
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
 }
 
@@ -193,6 +201,7 @@
 /* GhostTabs renders no element; this keeps the strip above its panel. */
 .deploy-detail__tabs {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
 }
 
@@ -205,7 +214,7 @@
 
 .deploy-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
   gap: var(--ghost-space-gap-md);
   margin: 0;
 }

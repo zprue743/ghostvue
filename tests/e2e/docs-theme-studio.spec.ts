@@ -420,6 +420,49 @@ test.describe('Theme Studio', () => {
     ).toBeLessThanOrEqual(0)
   })
 
+  // A phone on its side, and a laptop at 400% zoom.
+  for (const { width, height } of [
+    { width: 844, height: 390 },
+    { width: 320, height: 200 },
+  ]) {
+    test(`shows what has focus above the drawer at ${String(width)} by ${String(height)}`, async ({
+      page,
+      docsUrl,
+    }) => {
+      await page.setViewportSize({ width, height })
+      await openStudio(page, docsUrl)
+      await page.getByRole('button', { name: 'Theme settings' }).click()
+      const drawer = page.getByRole('dialog', { name: 'Theme settings' })
+      await expect(drawer).toBeVisible()
+
+      const names = ['Undo', 'Redo', 'Reset all', 'Screen in the preview']
+      names.push('Light', 'Open', 'Export', 'Contrast', 'Theme settings')
+      names.push('Skip the preview')
+      await page.evaluate(() => {
+        window.scrollTo(0, 0)
+      })
+      await page.locator('#theme-studio-title').focus()
+      for (const name of names) {
+        await page.keyboard.press('Tab')
+        const focused = page.locator(':focus')
+        await expect(focused).toHaveAccessibleName(new RegExp(`^${name}`))
+        // Its lower edge is the first part that the drawer covers.
+        await expect
+          .poll(() =>
+            focused.evaluate((element) => {
+              const { x, y, width, height } = element.getBoundingClientRect()
+              const top = document.elementFromPoint(
+                x + width / 2,
+                y + height - 4,
+              )
+              return element.contains(top)
+            }),
+          )
+          .toBe(true)
+      }
+    })
+  }
+
   for (const mode of ['light', 'dark'] as const) {
     test(`passes axe with every section open in ${mode} mode`, async ({
       page,
