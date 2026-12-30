@@ -1,24 +1,31 @@
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   plugins: [vue()],
   build: {
     // Vite empties dist first, so vue-tsc must run after this build.
-    emptyOutDir: mode !== 'xray',
+    emptyOutDir: true,
     lib: {
-      // `resolver` is Node-side build tooling (`@ghostvue/vue/resolver`); it
-      // shares no modules with the component entry, so no shared chunk forms.
-      // `xray` and `devtools` do share some, so they are a build of their own
-      // (`--mode xray`): no other import may load a part of the inspector.
-      entry:
-        mode === 'xray'
-          ? { xray: 'src/xray.ts', devtools: 'src/devtools.ts' }
-          : { ghostvue: 'src/index.ts', resolver: 'src/resolver.ts' },
+      // All entries are one build, so that they share the files of the modules
+      // they have in common. `resolver` is Node-side build tooling, `xray` and
+      // `devtools` are the inspector: none of them may import a component.
+      entry: {
+        ghostvue: 'src/index.ts',
+        resolver: 'src/resolver.ts',
+        xray: 'src/xray.ts',
+        devtools: 'src/devtools.ts',
+      },
       formats: ['es'],
-      fileName: (_format, entryName) => `${entryName}.js`,
     },
     rolldownOptions: {
+      output: {
+        // One file per module. A bundler never splits a file, so with a single
+        // file every route of an app gets the components of all routes.
+        preserveModules: true,
+        preserveModulesRoot: 'src',
+        entryFileNames: '[name].js',
+      },
       // Vue remains a peer dependency and runtime dependencies (@floating-ui/dom,
       // @ghostvue/core, @internationalized/date) stay external so consumer bundlers share a single
       // copy, preserve class identity, and tree-shake unused code.
@@ -32,4 +39,4 @@ export default defineConfig(({ mode }) => ({
       ],
     },
   },
-}))
+})
