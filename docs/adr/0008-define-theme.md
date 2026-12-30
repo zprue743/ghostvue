@@ -462,8 +462,8 @@ Details settled with the build:
   translucent surfaces, text or focus colors. Other borders may be translucent, as
   the default hairline is.
 - **`paletteCss`.** An override or a status color can give both modes one color.
-  Tokens that vary by mode in the default theme stay in the mode rules, so the
-  difference sheet still replaces every shared declaration.
+  Colors that vary by mode without overrides, or in the shared sheet, stay in the
+  mode rules, so the difference sheet still replaces every shared declaration.
 - The CLI accepts `--ink` and `--overrides <file.json>`.
 
 Component tokens, the `default` theme, the flagship palettes and browser
@@ -1427,6 +1427,8 @@ fallback. Other themes don't declare it, so their sheets stay as they are, and a
 property on every theme host, so a nested theme never gets the color of the one around it. Forced colors
 reset it as well. In a theme that declares it, an app's own `--ghost-action-primary-bg` moves only the areas with a
 label. The guide says so, and shows the way to move everything in one region: a second generated theme on it.
+Links have no separate hover color in such a theme, because the private property has one value for each mode. The underline still
+shows the hover. The guide says that too.
 
 ### Contrast {#every-variable-contrast}
 

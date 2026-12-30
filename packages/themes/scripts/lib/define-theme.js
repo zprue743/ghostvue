@@ -17,6 +17,7 @@ import {
 
 import {
   applyButtonSpotlights,
+  BUTTON_SPOTLIGHT_TOKENS,
   BUTTON_SPOTLIGHT_TONES,
 } from './button-spotlight.js'
 import {
@@ -1613,13 +1614,24 @@ function compileTheme(input) {
     printLight: input.print === 'light',
     progressIntensityBaseline: motionIntensity || 1,
     // Both modes can end up with one color: a status color or an override may
-    // lead to it, and a button glow may be picked. Keep the tokens that vary in
-    // the built-in palettes in the mode rules, where the shared palette sheet
-    // declares them too; moved to the once-per-host rule, they would leave
-    // `paletteCss` inheriting the shared value.
-    perModeTokens: PER_MODE_TOKENS,
+    // lead to it, and a button glow may be picked. Keep these tokens in the
+    // mode rules, where the shared palette sheet declares them too; moved to
+    // the once-per-host rule, they would leave `paletteCss` inheriting the
+    // shared value.
+    perModeTokens: new Set(sharedModeTokens),
   }
   if (colors.size > 0) {
+    // The same for every color that varies without overrides.
+    for (const token of compileTokenDocuments(documents, compileOptions)
+      .tokens) {
+      if (token.type === 'color' && token.value.light !== token.value.dark) {
+        compileOptions.perModeTokens.add(token.name)
+      }
+    }
+    // An exact fill makes the gradient flat, which can be one color as well.
+    for (const tone of BUTTON_SPOTLIGHT_TONES) {
+      compileOptions.perModeTokens.add(`gradient.action.${tone}`)
+    }
     applyColorOverrides(semantic, semanticDark, colors)
   }
   let compiled = compileTokenDocuments(documents, compileOptions)
@@ -1720,12 +1732,8 @@ function compileDefaultTheme() {
 
 const defaultTheme = compileDefaultTheme()
 
-/** Names of the tokens whose value depends on the mode in the default theme. */
-const PER_MODE_TOKENS = new Set(
-  defaultTheme.tokens
-    .filter((token) => !isModeInvariant(token))
-    .map(({ name }) => name),
-)
+/** Tokens that the shared palette sheet declares for each mode. */
+const sharedModeTokens = new Set(BUTTON_SPOTLIGHT_TOKENS)
 
 /*
  * The shared sheet is computed here, from the built-in palettes, rather than
@@ -1759,6 +1767,15 @@ function computeBuiltInPalettes() {
 }
 
 const builtInPalettes = computeBuiltInPalettes()
+
+for (const token of defaultTheme.tokens) {
+  if (
+    !isModeInvariant(token) &&
+    builtInPalettes.sharedCss.includes(`${cssVariableName(token.name)}:`)
+  ) {
+    sharedModeTokens.add(token.name)
+  }
+}
 
 /**
  * Build-time view of the built-in palettes: their full sheets, the shared

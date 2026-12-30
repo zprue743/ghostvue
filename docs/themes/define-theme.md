@@ -376,6 +376,7 @@ const harbor = defineTheme({
 - **Links, outlines and bars** use the fill only where it reaches 4.5:1 on both `surface.bg` and
   `elevation.3.bg`, the surface of menus. Otherwise they keep the generated shade, `#b85000` in this example. Each mode
   decides for itself, so in dark mode the links are `#f97316` as well.
+  In such a theme a link keeps its color under the pointer, in both modes. Its underline still changes.
 - **The hover, active, edge and glow colors** follow the fill. They are not settings.
 - **Your own CSS in such a theme.** `--ghost-action-primary-bg` on a wrapper then changes only the parts with a
   label, not the links. To change a whole region, put a second generated theme on it. In

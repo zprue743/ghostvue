@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { readRecipeFiles } from '../support/recipe-styles'
@@ -8,74 +11,172 @@ import { readRecipeFiles } from '../support/recipe-styles'
  * Everywhere else it reads `--_ghost-accent-<tone>`, with the token as fallback.
  */
 
-const recipes = await readRecipeFiles(process.cwd())
-
-/** The declarations of each rule, without nested rules and comments. */
-function readRules(css: string): string[] {
-  const text = css.replaceAll(/\/\*[\s\S]*?\*\//gu, '')
-  const rules: string[] = []
-  const open: string[] = ['']
-  let start = 0
-  for (const match of text.matchAll(/[{};]/gu)) {
-    const chunk = text.slice(start, match.index)
-    start = match.index + 1
-    if (match[0] === '{') open.push('')
-    else if (match[0] === ';') open.push(`${open.pop() ?? ''}${chunk};`)
-    else rules.push(`${open.pop() ?? ''}${chunk}`)
-  }
-  return rules
-    .map((rule) => rule.replaceAll(/\s+/gu, ' '))
-    .filter((rule) => rule.includes('--ghost-action-'))
+const sheets: Record<string, string> = {
+  ...(await readRecipeFiles(process.cwd())),
+  recipes: await readFile(
+    resolve(process.cwd(), 'packages/themes/src/recipes.css'),
+    'utf8',
+  ),
 }
 
-const TONES = ['primary', 'neutral', 'danger'] as const
+const FILL = /^--ghost-action-(?:primary|neutral|danger)-(?:bg|border)/u
 
-/** Rules that read a tone as it is, by recipe. */
-function exactRules(css: string, tone: (typeof TONES)[number]) {
-  const accent = new RegExp(
-    `var\\( ?--_ghost-accent-${tone}, var\\(--ghost-action-${tone}-(?:bg|bg-hover|bg-active|border)\\) ?\\)`,
-    'gu',
+/** Every read of a tone's fill or edge that has no accent in front of it. */
+function exactReads(source: string): string[] {
+  const css = source
+    .replaceAll(/\/\*[\s\S]*?\*\//gu, '')
+    .replaceAll(/\s+/gu, ' ')
+    .replaceAll(
+      /var\( ?--_ghost-(?:[\w-]+-)?accent(?:-\w+)?, var\(--[\w-]+\) ?\)/gu,
+      'accent',
+    )
+  // A recipe passes the tone on through private properties of its own.
+  const wired = new Set(
+    [...css.matchAll(/(--_ghost-[\w-]+): var\((--[\w-]+)\)/gu)]
+      .filter(([, , source = '']) => FILL.test(source))
+      .map(([, name = '']) => name),
   )
-  return readRules(css).filter((rule) =>
-    new RegExp(`--ghost-action-${tone}-(?:bg|border)`, 'u').test(
-      rule.replaceAll(accent, ''),
-    ),
-  )
+  const counts = new Map<string, number>()
+  for (const [, property = '', value = ''] of css.matchAll(
+    /([\w-]+): ([^;{}]+);/gu,
+  )) {
+    for (const [, name = ''] of value.matchAll(/var\( ?(--[\w-]+)/gu)) {
+      if (!FILL.test(name) && !wired.has(name)) continue
+      const read = `${property} < ${name}`
+      counts.set(read, (counts.get(read) ?? 0) + 1)
+    }
+  }
+  return [...counts].map(([read, count]) => `${read} (${String(count)})`)
 }
 
 describe('recipes and exact button fills', () => {
-  it('read the exact fill only where a label of the same tone is on it', () => {
-    // Filled areas whose label color is set in another rule.
-    const filled: Record<string, RegExp> = {
-      'file-upload': /^ --_ghost-file-upload-trigger-bg: \S+;/u,
-      'tags-input': /^ background: var\(--ghost-action-neutral-bg-hover\)/u,
-      tag: /^ --_ghost-tag-background: \S+; --_ghost-tag-border: \S+; (?:--_ghost-tag-color: var\(--_ghost-tag-contrast\); )?$/u,
-      tree: /^ background-color: \S+; border-color: \S+; $/u,
-    }
-    const wrong = Object.entries(recipes).flatMap(([name, css]) =>
-      TONES.flatMap((tone) =>
-        exactRules(css, tone)
-          .filter(
-            (rule) =>
-              !rule.includes(`--ghost-action-${tone}-fg`) &&
-              !rule.includes(`--ghost-gradient-action-${tone}`) &&
-              !filled[name]?.test(rule),
-          )
-          .map((rule) => `${name}: ${rule}`),
-      ),
-    )
-    expect(wrong).toEqual([])
-  })
-
-  it('draw every label of a tone on its exact fill', () => {
-    const labelled = Object.entries(recipes).flatMap(([name, css]) =>
-      TONES.filter((tone) => css.includes(`--ghost-action-${tone}-fg`)).map(
-        (tone) => ({ name, tone, css }),
-      ),
-    )
-    expect(labelled.length).toBeGreaterThan(20)
-    for (const { name, tone, css } of labelled) {
-      expect(exactRules(css, tone), `${name} ${tone}`).not.toEqual([])
-    }
+  // Each line is a place that shows a bright exact fill as it is. Add one only
+  // for the fill or edge of an area with a label or mark in `action.<tone>.fg`.
+  // For text, lines, bars and tints read the accent instead.
+  it('read the exact color only for filled areas', () => {
+    const reads = Object.entries(sheets)
+      .map(([name, css]) => [name, exactReads(css)] as const)
+      .filter(([, list]) => list.length > 0)
+    expect(Object.fromEntries(reads)).toMatchInlineSnapshot(`
+      {
+        "alert-dialog": [
+          "--ghost-button-background < --ghost-action-danger-bg (1)",
+          "--ghost-button-border-color < --ghost-action-danger-border (1)",
+          "--ghost-button-background < --ghost-action-neutral-bg (1)",
+          "--ghost-button-border-color < --ghost-action-neutral-border (1)",
+        ],
+        "badge": [
+          "--_ghost-badge-tone-color < --ghost-action-neutral-bg (1)",
+          "--_ghost-badge-tone-border < --ghost-action-neutral-border (1)",
+          "--_ghost-badge-tone-color < --ghost-action-primary-bg (1)",
+          "--_ghost-badge-tone-border < --ghost-action-primary-border (1)",
+          "--_ghost-badge-tone-color < --ghost-action-danger-bg (1)",
+          "--_ghost-badge-tone-border < --ghost-action-danger-border (1)",
+          "--_ghost-badge-color < --_ghost-badge-tone-color (2)",
+          "--_ghost-badge-background < --_ghost-badge-tone-color (1)",
+          "--_ghost-badge-border-color < --_ghost-badge-tone-border (1)",
+        ],
+        "button": [
+          "--_ghost-button-tone-color < --ghost-action-primary-bg (1)",
+          "--_ghost-button-tone-border < --ghost-action-primary-border (1)",
+          "--_ghost-button-background < --_ghost-button-tone-color (1)",
+          "--_ghost-button-border-color < --_ghost-button-tone-border (1)",
+          "--_ghost-button-tone-color < --ghost-action-neutral-bg (1)",
+          "--_ghost-button-tone-border < --ghost-action-neutral-border (1)",
+          "--_ghost-button-tone-color < --ghost-action-danger-bg (1)",
+          "--_ghost-button-tone-border < --ghost-action-danger-border (1)",
+        ],
+        "calendar": [
+          "background-color < --ghost-action-primary-bg (1)",
+          "border-color < --ghost-action-primary-border (1)",
+        ],
+        "chat-message": [
+          "--_ghost-chat-message-bubble-bg < --ghost-action-primary-bg (1)",
+          "background-color < --_ghost-chat-message-bubble-bg (1)",
+        ],
+        "checkbox": [
+          "--_ghost-checkbox-tone-color < --ghost-action-primary-bg (1)",
+          "--_ghost-checkbox-tone-border < --ghost-action-primary-border (1)",
+          "--_ghost-checkbox-tone-color < --ghost-action-neutral-bg (1)",
+          "--_ghost-checkbox-tone-border < --ghost-action-neutral-border (1)",
+          "--_ghost-checkbox-tone-color < --ghost-action-danger-bg (1)",
+          "--_ghost-checkbox-tone-border < --ghost-action-danger-border (1)",
+          "--_ghost-checkbox-fill < --_ghost-checkbox-tone-color (2)",
+        ],
+        "editable": [
+          "background < --ghost-action-primary-bg (1)",
+          "border-color < --ghost-action-primary-border (1)",
+        ],
+        "file-upload": [
+          "--_ghost-file-upload-trigger-bg < --ghost-action-neutral-bg (1)",
+          "--_ghost-file-upload-trigger-border < --ghost-action-neutral-border (1)",
+          "background-color < --_ghost-file-upload-trigger-bg (1)",
+          "border < --_ghost-file-upload-trigger-border (1)",
+          "--_ghost-file-upload-trigger-bg < --ghost-action-neutral-bg-hover (1)",
+          "--_ghost-file-upload-trigger-bg < --ghost-action-neutral-bg-active (1)",
+        ],
+        "gantt": [
+          "background-color < --ghost-action-primary-bg (1)",
+          "background-color < --ghost-action-neutral-bg (1)",
+        ],
+        "inline-alert": [
+          "--_ghost-inline-alert-tone-color < --ghost-action-neutral-bg (1)",
+          "--_ghost-inline-alert-tone-border < --ghost-action-neutral-border (1)",
+          "--_ghost-inline-alert-tone-color < --ghost-action-primary-bg (1)",
+          "--_ghost-inline-alert-tone-border < --ghost-action-primary-border (1)",
+          "--_ghost-inline-alert-tone-color < --ghost-action-danger-bg (1)",
+          "--_ghost-inline-alert-tone-border < --ghost-action-danger-border (1)",
+          "--_ghost-inline-alert-background < --_ghost-inline-alert-tone-color (1)",
+          "--_ghost-inline-alert-border-color < --_ghost-inline-alert-tone-border (1)",
+        ],
+        "pagination": [
+          "background-color < --ghost-action-primary-bg (1)",
+          "border-color < --ghost-action-primary-border (1)",
+        ],
+        "recipes": [
+          "background < --ghost-action-primary-bg (1)",
+        ],
+        "stepper": [
+          "background-color < --ghost-action-primary-bg (1)",
+          "border-color < --ghost-action-primary-border (1)",
+          "background-color < --ghost-action-danger-bg (1)",
+          "border-color < --ghost-action-danger-border (1)",
+        ],
+        "switch": [
+          "background-color < --_ghost-switch-track (1)",
+          "--_ghost-switch-track < --ghost-action-primary-bg (1)",
+          "--_ghost-switch-track < --ghost-action-neutral-bg (1)",
+          "--_ghost-switch-track < --ghost-action-danger-bg (1)",
+        ],
+        "tag": [
+          "--_ghost-tag-tone < --ghost-action-neutral-bg (1)",
+          "--_ghost-tag-line < --ghost-action-neutral-border (1)",
+          "--_ghost-tag-tone < --ghost-action-primary-bg (1)",
+          "--_ghost-tag-line < --ghost-action-primary-border (1)",
+          "--_ghost-tag-tone < --ghost-action-danger-bg (1)",
+          "--_ghost-tag-line < --ghost-action-danger-border (1)",
+          "--_ghost-tag-background < --_ghost-tag-tone (1)",
+          "--_ghost-tag-border < --_ghost-tag-line (1)",
+        ],
+        "tags-input": [
+          "background < --ghost-action-neutral-bg (1)",
+          "background < --ghost-action-neutral-bg-hover (1)",
+        ],
+        "toast": [
+          "--_ghost-toast-tone-color < --ghost-action-neutral-bg (1)",
+          "--_ghost-toast-tone-border < --ghost-action-neutral-border (1)",
+          "--_ghost-toast-tone-color < --ghost-action-primary-bg (1)",
+          "--_ghost-toast-tone-border < --ghost-action-primary-border (1)",
+          "--_ghost-toast-tone-color < --ghost-action-danger-bg (1)",
+          "--_ghost-toast-tone-border < --ghost-action-danger-border (1)",
+          "--_ghost-toast-background < --_ghost-toast-tone-color (1)",
+          "--_ghost-toast-border-color < --_ghost-toast-tone-border (1)",
+        ],
+        "tree": [
+          "background-color < --ghost-action-primary-bg (1)",
+          "border-color < --ghost-action-primary-border (1)",
+        ],
+      }
+    `)
   })
 })
