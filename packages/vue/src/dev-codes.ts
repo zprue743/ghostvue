@@ -1576,6 +1576,14 @@ export const ghostCodes = {
       'GhostInlineAlert has neither a #title nor a #message slot, so it says nothing. Put the text in <template #message>. A title attribute is not shown as a heading: use <template #title>.',
     relatedDocs: './components/inline-alert.md#named-slots',
   },
+  // Reserved range GHOST295–GHOST299: GhostButton as a link
+  GHOST295: {
+    level: 'warn',
+    title: 'Link attributes on GhostButton',
+    message:
+      'GhostButton received {attributes}, but it always renders a native button, so it is not a link and nothing navigates. For a link that looks like a button, use GhostLink with appearance="button" and pass as, href or to there.',
+    relatedDocs: './components/button.md#links',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1705,6 +1713,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   { component: 'GhostScheduler', first: 'GHOST285', last: 'GHOST289' },
   // Lost content (docs/components/inline-alert.md#named-slots).
   { component: 'GhostInlineAlert', first: 'GHOST290', last: 'GHOST294' },
+  // Link attributes on a button (docs/components/button.md#links).
+  { component: 'GhostButton', first: 'GHOST295', last: 'GHOST299' },
 ]
 
 /**

@@ -32,7 +32,7 @@ export interface GhostInteractiveSurfaceProps {
    * Combine accents with at most one showcase. An empty list disables tracking.
    * @default ['spotlight']
    */
-  effects?: InteractiveEffect[]
+  effects?: readonly InteractiveEffect[]
 }
 
 /** Options for {@link useGhostInteractiveSurface}. `as` is a render concern. */

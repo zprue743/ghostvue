@@ -442,6 +442,45 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     await page.keyboard.press('Escape')
   })
 
+  for (const dir of [undefined, 'rtl'] as const) {
+    test(
+      `narrow compact lane: an event shows its whole time without focus (${dir ?? 'ltr'})`,
+      { tag: '@cross-browser' },
+      async ({ page, playgroundUrl }) => {
+        await page.setViewportSize({ width: 390, height: 900 })
+        const root = await openRecipe(page, playgroundUrl, {
+          density: 'compact',
+          ...(dir ? { dir } : {}),
+        })
+        const workshop = row(root, 'workshop')
+        // Three lines, which end in the block's padding.
+        const time = workshop.locator('[data-part="time"] > span').first()
+        await expect(time).toHaveText('8:30 AM to 10:30 AM, 2 hours')
+        const { lastLine, own, details, block } = await time.evaluate(
+          (element) => {
+            const text = document.createRange()
+            text.selectNodeContents(element)
+            const end = (box: Element | null) =>
+              box?.getBoundingClientRect().bottom ?? 0
+            const line = [...text.getClientRects()].at(-1)
+            return {
+              lastLine: { end: line?.bottom ?? 0, size: line?.height ?? 0 },
+              own: end(element),
+              details: end(element.closest('[data-part="event-details"]')),
+              block: end(element.closest('[data-part="event"]')),
+            }
+          },
+        )
+        expect(lastLine.size).toBeGreaterThan(0)
+        expect(lastLine.end).toBeLessThanOrEqual(details)
+        expect(lastLine.end).toBeLessThanOrEqual(block)
+        // WebKit ends the box with the column, above the padding: past the
+        // letters, but not past the tail of a "g".
+        expect(own).toBeGreaterThan(lastLine.end - lastLine.size * 0.2)
+      },
+    )
+  }
+
   const example = (id: string) => `/examples.html?id=scheduler/${id}`
   for (const { name, path, event, inline, shown } of [
     {
@@ -613,6 +652,56 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
       }
     })
   }
+
+  test(
+    'a button that shows in a narrow lane has the padding of its block below it',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      const root = await openRecipe(page, playgroundUrl, {
+        density: 'compact',
+        fixture: 'lanes',
+      })
+      // Every length, because a button that is only just too long shows in the
+      // padding at a few of them.
+      const { gaps, padding } = await root.evaluate((element: HTMLElement) => {
+        const block = element.querySelector('[data-part="event"]')
+        const details = block?.querySelector('[data-part="event-details"]')
+        if (!block || !details) throw new Error('No event block')
+        const gaps: number[] = []
+        for (const inline of [380, 420, 680]) {
+          element.style.inlineSize = `${String(inline)}px`
+          for (let hour = 70; hour < 145; hour += 1) {
+            element.style.setProperty(
+              '--ghost-scheduler-hour-size',
+              `${String(hour)}px`,
+            )
+            const clip = details.getBoundingClientRect()
+            const end = block.getBoundingClientRect().bottom
+            for (const button of details.querySelectorAll('button')) {
+              const at = button.getBoundingClientRect()
+              const shown =
+                getComputedStyle(button).clipPath === 'none' &&
+                at.left < clip.right &&
+                at.right > clip.left &&
+                at.top < clip.bottom
+              if (shown) gaps.push(end - at.bottom)
+            }
+          }
+        }
+        const style = getComputedStyle(block)
+        return {
+          gaps,
+          padding:
+            Number.parseFloat(style.paddingBlockEnd) +
+            Number.parseFloat(style.borderBlockEndWidth),
+        }
+      })
+      expect(gaps.length).toBeGreaterThan(10)
+      expect(padding).toBeGreaterThan(2)
+      // Half a pixel for the rounding of Firefox.
+      expect(Math.min(...gaps)).toBeGreaterThanOrEqual(padding - 0.5)
+    },
+  )
 
   for (const { hasTouch, name } of [
     { hasTouch: false, name: 'fine' },

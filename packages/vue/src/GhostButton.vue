@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onMounted, useTemplateRef } from 'vue'
+import { nextTick, onMounted, onUpdated, useAttrs, useTemplateRef } from 'vue'
 
+import { warnLinkAttributes } from './button-link-diagnostic'
 import { warnUnnamedButton } from './button-name-diagnostic'
 import type { GhostButtonExposed, GhostButtonType } from './ghost-button'
 import type { GhostHostAttributes } from './ghost-host-attributes'
@@ -31,6 +32,15 @@ const { rootProps } = useGhostButton({
 const element = useTemplateRef<HTMLButtonElement>('element')
 
 if (process.env.NODE_ENV !== 'production') {
+  const attrs = useAttrs()
+  let warnedAsLink = false
+  // Also on update, because an href can arrive after the first render.
+  const checkLinkAttributes = () => {
+    warnedAsLink ||= warnLinkAttributes(attrs)
+  }
+  onMounted(checkLinkAttributes)
+  onUpdated(checkLinkAttributes)
+
   onMounted(async () => {
     // A parent can add the name from its own mounted hook, for example a label
     // that depends on client-only state. The first tick lets those hooks run

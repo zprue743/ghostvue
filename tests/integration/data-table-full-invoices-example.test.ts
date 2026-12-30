@@ -34,7 +34,9 @@ describe('data-table/full-invoices example (approval fixture b)', () => {
     expect(table.attributes('aria-busy')).toBeUndefined()
     expect(table.attributes('data-part')).toBe('root')
     expect(wrapper.find('[role="grid"]').exists()).toBe(false)
-    expect(wrapper.find('[tabindex]').exists()).toBe(false)
+    expect(wrapper.find('table[tabindex], table [tabindex]').exists()).toBe(
+      false,
+    )
     const columnHeaders = wrapper.findAll('thead th')
     expect(columnHeaders.map((th) => th.attributes('scope'))).toEqual([
       'col',

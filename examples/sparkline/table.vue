@@ -52,7 +52,10 @@ const highest = Math.max(
 </template>
 
 <style scoped>
+/* On a phone the lines and the space between the columns get smaller. */
 .trend-table {
+  --ghost-sparkline-width: min(6rem, 20vw);
+
   border-collapse: collapse;
   color: var(--ghost-surface-fg, CanvasText);
   font-size: 0.875rem;
@@ -64,7 +67,7 @@ const highest = Math.max(
 }
 .trend-table :is(th, td) {
   border-block-end: 1px solid var(--ghost-border-default, GrayText);
-  padding: 0.5rem 1rem;
+  padding: 0.5rem min(1rem, 2.4vw);
   text-align: start;
   vertical-align: middle;
 }
