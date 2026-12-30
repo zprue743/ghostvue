@@ -335,6 +335,88 @@ test.describe('GhostScheduler day columns @component:GhostScheduler', () => {
     )
   })
 
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`@cross-browser narrow lanes break long words, and no word is cut at the side of its block, ${dir}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 1060, height: 900 })
+      const root = await open(page, playgroundUrl, {
+        from: '2027-02-08',
+        to: '2027-02-13',
+        ...(dir === 'rtl' && { dir }),
+        events: [
+          ['Stoneware', '2027-02-08T08:00', '2027-02-08T17:00'],
+          ['Raku', '2027-02-08T09:00', '2027-02-08T12:00'],
+          ['Earthenware', '2027-02-08T10:00', '2027-02-08T15:00'],
+        ],
+      })
+      const stoneware = row(root, 'Stoneware')
+      for (const density of ['compact', 'comfortable'] as const) {
+        await page.locator('body').evaluate((body, value) => {
+          body.dataset['ghostDensity'] = value
+        }, density)
+        // Narrower than "Overlaps" and "Earthenware".
+        expect((await box(stoneware)).width).toBeLessThan(70)
+        const { cut, lines } = await root.evaluate((scheduler) => {
+          const cut: string[] = []
+          let lines = 0
+          for (const block of scheduler.querySelectorAll(
+            '[data-part="row"] > [data-part="event"]',
+          )) {
+            const details = block.querySelector('[data-part="event-details"]')
+            if (!details) continue
+            const edge = block.getBoundingClientRect()
+            const column = details.getBoundingClientRect()
+            const texts = document.createTreeWalker(
+              details,
+              NodeFilter.SHOW_TEXT,
+            )
+            while (texts.nextNode()) {
+              const text = texts.currentNode
+              // Not what is only for a screen reader, and not the buttons.
+              const parent = text.parentElement
+              if (!parent || parent.closest('button')) continue
+              if (getComputedStyle(parent).clipPath !== 'none') continue
+              const range = document.createRange()
+              range.selectNodeContents(text)
+              for (const line of range.getClientRects()) {
+                // What does not fit the height is in a next column, and clipped.
+                if (line.left >= column.right || line.right <= column.left)
+                  continue
+                lines += 1
+                if (
+                  line.left < edge.left - 0.5 ||
+                  line.right > edge.right + 0.5
+                )
+                  cut.push(text.textContent)
+              }
+            }
+          }
+          return { cut, lines }
+        })
+        expect(cut, density).toEqual([])
+        expect(lines, density).toBeGreaterThan(9)
+
+        // With focus the buttons show, and their words stay whole.
+        await stoneware.focus()
+        const button = stoneware.getByRole('button', { name: /^Reschedule/ })
+        await expect(button).toBeVisible()
+        expect(
+          await button.evaluate((element) => {
+            const label = element.firstChild
+            if (!label) return 0
+            const range = document.createRange()
+            range.selectNodeContents(label)
+            return range.getClientRects().length
+          }),
+          density,
+        ).toBe(1)
+        await stoneware.blur()
+      }
+    })
+  }
+
   test('@cross-browser drawing stays in the column of the press', async ({
     page,
     playgroundUrl,

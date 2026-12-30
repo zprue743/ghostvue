@@ -2279,6 +2279,8 @@ blocked on `@ghostvue/vue`.)
   through the button recipe's zero-specificity `--ghost-button-*` inputs, so
   per-event controls never outweigh the page's primary action while the
   editor's Save stays solid and a consumer rule still wins.)
+  (Updated 2026-12-30, additive: the editor's Cancel, and Close in its place,
+  has the same outline look.)
 - **Targets.** Reschedule and Select buttons keep at least a 24×24 CSS pixel
   target and grow to 44×44 under `pointer: coarse`. In a block too short
   for them, the buttons are reached in the details panel, so the small

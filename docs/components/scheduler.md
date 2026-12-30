@@ -791,8 +791,8 @@ The scheduler recipe styles only the scheduler and lays out its editor's
 fields. The Reschedule and Select buttons, the editor dialog and its date
 picker, field, input, radio group and alerts are themed by their own recipes,
 which `default.css` already includes. The scheduler recipe only turns each
-event's Reschedule and Select into neutral outline buttons, through the
-button recipe's `--ghost-button-*` input properties, so your own value for
+event's Reschedule and Select, and the editor's Cancel and Close, into neutral outline
+buttons, through the button recipe's `--ghost-button-*` input properties, so your own value for
 them wins and the editor's Save stays solid. With a palette plus `base.css`
 instead, import those recipes too:
 

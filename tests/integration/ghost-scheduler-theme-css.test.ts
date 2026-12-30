@@ -211,28 +211,29 @@ describe('@ghostvue/themes recipes/scheduler.css', () => {
     expect(forced).toContain('outline-color: Highlight')
   })
 
-  it('quiets Reschedule and Select through the button inputs and restyles no other control', () => {
+  it('quiets Reschedule, Select and Cancel through the button inputs and restyles no other control', () => {
     expect(css).not.toMatch(
       /(?<!--)ghost-button|ghost-dialog|ghost-input|ghost-field/,
     )
     expect(css).not.toMatch(/--_ghost-button-/)
-    // One rule sets the button recipe's input properties, on the per-event
-    // buttons only (the neutral outline look); Save keeps the solid primary.
+    // Two rules set the button recipe's input properties: on the per-event
+    // buttons and on the editor's Cancel (the neutral outline look). Save
+    // keeps the solid primary.
     const quiet = rules.filter((rule) =>
       rule.declarations.some((line) => line.startsWith('--ghost-button-')),
     )
-    expect(quiet.map((rule) => rule.declarations)).toEqual([
-      [
-        '--ghost-button-background: transparent',
-        '--ghost-button-border-color: var(--ghost-action-neutral-border)',
-        '--ghost-button-foreground: var(--ghost-action-neutral-bg)',
-        '--ghost-button-fill: none',
-        '--ghost-button-shadow: none',
-      ],
-    ])
-    expect(quiet[0]?.prelude.replace(/\s+/g, ' ')).toBe(
+    const outline = [
+      '--ghost-button-background: transparent',
+      '--ghost-button-border-color: var(--ghost-action-neutral-border)',
+      '--ghost-button-foreground: var(--ghost-action-neutral-bg)',
+      '--ghost-button-fill: none',
+      '--ghost-button-shadow: none',
+    ]
+    expect(quiet.map((rule) => rule.declarations)).toEqual([outline, outline])
+    expect(quiet.map((rule) => rule.prelude.replace(/\s+/g, ' '))).toEqual([
       "& :where([data-part='time'], [data-part='item']) > :where([data-part='reschedule-button'], [data-part='select-button'])",
-    )
+      "& > :where(form) > :where([data-scheduler-part='cancel'])",
+    ])
     // Other rules aimed at the per-event buttons only place them in the
     // agenda grid (screen) or hide them (print).
     const placement =

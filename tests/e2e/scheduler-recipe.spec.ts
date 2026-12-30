@@ -1620,6 +1620,45 @@ test.describe('Scheduler recipe per-event buttons @component:GhostScheduler', ()
     }
   })
 
+  test('Cancel and Close in the editor are quiet beside Save in every flagship palette', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const cancel = editor(page).locator('[data-scheduler-part="cancel"]')
+    const save = editor(page).locator('[data-scheduler-part="save"]')
+    const expectQuiet = async (label: string) => {
+      await expectQuietButton(cancel, label)
+      expect(
+        await contrastOf(
+          page,
+          await css(cancel, 'border-top-color'),
+          await css(editor(page), 'background-color'),
+        ),
+        `${label} border`,
+      ).toBeGreaterThanOrEqual(3)
+    }
+    for (const theme of ['default', 'calm', 'vibrant', 'mono'] as const) {
+      for (const mode of ['light', 'dark'] as const) {
+        const root = await openRecipe(page, playgroundUrl, { theme, mode })
+        // Lunch never answers, so its editor stays open and offers Close.
+        await row(root, 'lunch').focus()
+        await page.keyboard.press('Enter')
+        await expect(cancel).toHaveText('Cancel')
+        await expectQuiet(`${theme} ${mode} Cancel`)
+        await expect(save).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+        await editor(page).getByLabel('Start time').fill('12:30 PM')
+        await save.click()
+        await expect(cancel).toHaveText('Close')
+        await expectQuiet(`${theme} ${mode} Close`)
+      }
+    }
+    await expectQuietButtonDefers(
+      cancel,
+      "[data-scheduler-part='cancel']",
+      'Close',
+    )
+  })
+
   test('a consumer rule wins over the quiet look and forced colors repaint it', async ({
     page,
     playgroundUrl,
