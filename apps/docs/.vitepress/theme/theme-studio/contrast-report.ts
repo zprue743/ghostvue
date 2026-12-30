@@ -191,7 +191,9 @@ function tokenName(token: string): string {
   const [first, second, third] = token.split('.')
   if (first === 'chart') {
     const shade = `shade ${String(Number(third) + 1)}`
-    return token.endsWith('.text') ? `Text on heatmap ${shade}` : `Heatmap ${shade}`
+    return token.endsWith('.text')
+      ? `Text on heatmap ${shade}`
+      : `Heatmap ${shade}`
   }
   const tone = capitalize(second ?? '')
   if (first === 'text') return `${tone} text`
