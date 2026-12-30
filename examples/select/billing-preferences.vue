@@ -386,9 +386,9 @@ function markEdited(): void {
   font-weight: var(--ghost-type-weight-regular);
 }
 
-/* Muted text is not gray in forced colors: a disabled option's price must be. */
+/* Selected and disabled options have their own text color in forced colors. */
 @media (forced-colors: active) {
-  [aria-disabled='true'] .billing__option-meta {
+  .billing__option-meta {
     color: inherit;
   }
 }

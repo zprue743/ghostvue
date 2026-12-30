@@ -29,6 +29,7 @@
 .billing-workspace {
   --billing-frame-inline: var(--ghost-space-inset-md);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
   background: var(--ghost-elevation-1-bg);
   border: var(--ghost-border-hairline-width) solid
@@ -815,12 +816,15 @@
     font-size: inherit;
   }
 
-  .billing-workspace
-    .ghost-data-table-preset
-    .ghost-table-body
-    > .ghost-table-row:has(> :nth-child(7))
-    > .ghost-table-cell:nth-child(4) {
-    color: var(--ghost-text-muted);
+  /* In forced colors it keeps the text color of a selected row. */
+  @media (forced-colors: none) {
+    .billing-workspace
+      .ghost-data-table-preset
+      .ghost-table-body
+      > .ghost-table-row:has(> :nth-child(7))
+      > .ghost-table-cell:nth-child(4) {
+      color: var(--ghost-text-muted);
+    }
   }
 
   /* Status takes the rest of the second line, so no row background gaps. */
@@ -833,7 +837,42 @@
   }
 }
 
+/* Too narrow for three amounts beside each other, so each takes a line. */
+@container billing-workspace (max-width: 19rem) {
+  .billing-metrics__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .billing-metrics__item + .billing-metrics__item {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+}
+
+/*
+ * A phone with twice the text size: the customer takes a line, and the others
+ * grow, so there are still no row background gaps.
+ */
+@container billing-workspace (max-width: 15rem) {
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))
+    > .ghost-table-cell:nth-child(3) {
+    flex-basis: 100%;
+  }
+
+  .billing-workspace
+    .ghost-data-table-preset
+    .ghost-table-body
+    > .ghost-table-row:has(> :nth-child(7))
+    > .ghost-table-cell:is(:nth-child(2), :nth-child(4), :nth-child(6)) {
+    flex-grow: 1;
+  }
+}
+
 .billing-email form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ghost-space-gap-sm);
 }

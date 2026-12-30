@@ -12,6 +12,7 @@ import {
 import { defineTheme } from '../../packages/themes/scripts/lib/define-theme.js'
 import { expectNoAxeViolations } from '../support/axe'
 import { docsTest as test, expect } from '../support/docs'
+import { countOverlaps } from '../support/overlaps'
 
 /*
  * The app that Theme Studio shows in a frame: it takes its theme from the page
@@ -346,6 +347,89 @@ test.describe('Theme Studio preview', () => {
       })
     }
   }
+
+  // Components has tables that are wider than a phone with text of this size.
+  for (const { id, title } of themePreviewViews) {
+    if (id === 'components') continue
+    test(`${title} fits a phone with twice the text size`, async ({
+      page,
+      docsUrl,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await openView(page, docsUrl, id)
+      await page.addStyleTag({ content: 'html { font-size: 200% }' })
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document.documentElement.scrollWidth -
+              document.documentElement.clientWidth,
+          ),
+        )
+        .toBe(0)
+    })
+  }
+
+  test('keeps names and badges apart in Overview with twice the text size', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openView(page, docsUrl, 'overview')
+    await page.addStyleTag({ content: 'html { font-size: 200% }' })
+    const events = page.locator('.overview-event')
+    const texts = events.locator('strong, .ghost-badge')
+    await expect(texts).toHaveCount(2 * (await events.count()))
+    expect(await countOverlaps(texts)).toBe(0)
+  })
+
+  test('keeps the metrics apart in Billing with large text', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openView(page, docsUrl, 'billing')
+    const amounts = page.locator('.billing-metrics__amount')
+    await expect(amounts).toHaveCount(3)
+    for (const size of ['100%', '140%', '200%']) {
+      await page.addStyleTag({ content: `html { font-size: ${size} }` })
+      expect(await countOverlaps(amounts), size).toBe(0)
+    }
+  })
+
+  test('gives the date of a selected invoice the color of its row in forced colors', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ forcedColors: 'active' })
+    await openView(page, docsUrl, 'billing')
+    const row = page.getByRole('row').filter({ hasText: 'INV-1050' })
+    await row.getByRole('checkbox').check()
+    const color = await row
+      .getByRole('cell', { name: 'Northstar Studio', exact: true })
+      .evaluate((cell) => getComputedStyle(cell).color)
+    await expect(row.getByText('Nov 18, 2026')).toHaveCSS('color', color)
+  })
+
+  test('keeps names in one piece in Billing with twice the text size', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openView(page, docsUrl, 'billing')
+    await page.addStyleTag({ content: 'html { font-size: 200% }' })
+    const name = page.getByRole('cell', { name: 'Lumen Works', exact: true })
+    // Two words need two lines at most. They took a line for each letter.
+    expect(
+      await name.evaluate((cell) => {
+        const text = document.createRange()
+        text.selectNodeContents(cell)
+        const line = Number.parseFloat(getComputedStyle(cell).lineHeight)
+        return Math.round(text.getBoundingClientRect().height / line)
+      }),
+    ).toBeLessThanOrEqual(2)
+  })
 
   for (const { width, mode } of [
     { width: 1280, mode: 'light' },
