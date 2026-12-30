@@ -95,10 +95,11 @@ test.describe('Contrast report of Theme Studio', () => {
             )
             const where = `${variant}, ${state}, ${mode}`
             const rendered = await renderedContrast(button)
-            // A channel of a pixel is a whole number.
+            // Channels are whole numbers, and computers round a gradient under
+            // a state layer differently. Two steps change a ratio by up to 3%.
             expect
-              .soft(Math.abs(rendered - (pair?.ratio ?? 0)), where)
-              .toBeLessThan(0.1)
+              .soft(Math.abs(rendered / (pair?.ratio ?? 0) - 1), where)
+              .toBeLessThan(0.03)
           }
           await page.mouse.move(0, 0)
           await compare('rest')
