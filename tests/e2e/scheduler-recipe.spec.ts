@@ -441,20 +441,27 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
         // Three lines, which end in the block's padding.
         const time = workshop.locator('[data-part="time"] > span').first()
         await expect(time).toHaveText('8:30 AM to 10:30 AM, 2 hours')
-        const { lastLine, ends } = await time.evaluate((element) => {
-          const text = document.createRange()
-          text.selectNodeContents(element)
-          const boxes = [
-            element,
-            element.closest('[data-part="event-details"]'),
-            element.closest('[data-part="event"]'),
-          ]
-          return {
-            lastLine: text.getBoundingClientRect().bottom,
-            ends: boxes.map((box) => box?.getBoundingClientRect().bottom ?? 0),
-          }
-        })
-        for (const end of ends) expect(lastLine).toBeLessThanOrEqual(end)
+        const { lastLine, own, details, block } = await time.evaluate(
+          (element) => {
+            const text = document.createRange()
+            text.selectNodeContents(element)
+            const end = (box: Element | null) =>
+              box?.getBoundingClientRect().bottom ?? 0
+            const line = [...text.getClientRects()].at(-1)
+            return {
+              lastLine: { end: line?.bottom ?? 0, size: line?.height ?? 0 },
+              own: end(element),
+              details: end(element.closest('[data-part="event-details"]')),
+              block: end(element.closest('[data-part="event"]')),
+            }
+          },
+        )
+        expect(lastLine.size).toBeGreaterThan(0)
+        expect(lastLine.end).toBeLessThanOrEqual(details)
+        expect(lastLine.end).toBeLessThanOrEqual(block)
+        // WebKit ends the box with the column, above the padding: past the
+        // letters, but not past the tail of a "g".
+        expect(own).toBeGreaterThan(lastLine.end - lastLine.size * 0.2)
       },
     )
   }
