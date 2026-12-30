@@ -4044,7 +4044,7 @@ Not tried: the columns themselves.
 > [!IMPORTANT]
 > **Approved 2026-12-30** by @zprue743 in
 > [PR #1417](https://github.com/zprue743/ghostvue/pull/1417), with decisions S30 to S32.
-> Implemented in [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM); the manual
+> Implemented in [PR #1423](https://github.com/zprue743/ghostvue/pull/1423); the manual
 > screen reader checks are not done yet. Where this section differs from
 > [Day columns](#scheduler-additions-0-10-days), their
 > [first trace](#scheduler-additions-0-10-traces) or the preview in
