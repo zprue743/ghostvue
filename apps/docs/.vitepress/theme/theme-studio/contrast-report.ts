@@ -279,13 +279,14 @@ function causesOf(
           ),
         )
   const fill = `action.${tone}.bg`
-  const colors = exact(
-    kind === 'solid'
-      ? [fill, `action.${tone}.fg`]
-      : composed
-        ? [fill]
-        : [subject],
-  )
+  const colored: Readonly<Record<string, readonly string[]>> = {
+    solid: [fill, `action.${tone}.fg`],
+    soft: [fill],
+    plain: [fill],
+    // Only the seed colors these: `status.danger.fg` has no setting of its own.
+    menu: [],
+  }
+  const colors = exact(colored[kind] ?? [subject])
   // An exact fill takes the place of the one that is made from the seed.
   if (kind === 'solid' && isSet(fill)) return { colors, backgrounds }
 

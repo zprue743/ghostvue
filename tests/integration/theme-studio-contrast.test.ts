@@ -181,6 +181,21 @@ describe('The contrast report', () => {
       'A darker color or a lighter background passes.',
       ['overrides.surface.bg', 'status.danger'],
     ])
+    // They have the status color, so the fill of a danger button is no cause.
+    expect(
+      named(
+        {
+          overrides: {
+            'surface.bg': { light: '#b0bccd', dark: '#0f172a' },
+            'action.danger.bg': { light: '#b91c1c', dark: '#b91c1c' },
+          },
+        },
+        'Danger menu item, light',
+      ),
+    ).toEqual([
+      'A darker color or a lighter background passes.',
+      ['overrides.surface.bg', 'status.danger'],
+    ])
     expect(named({ neutralTint: '#767676' }, 'Secondary text, light')).toEqual([
       'A darker color passes.',
       ['neutralTint'],
