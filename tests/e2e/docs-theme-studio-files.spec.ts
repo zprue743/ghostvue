@@ -92,7 +92,8 @@ function variablesOf(element: Locator, names: string[]) {
 }
 
 function status(page: Page): Locator {
-  return page.locator('.theme-studio__message')
+  // The first one is for the contrast report.
+  return page.locator('.theme-studio__message').last()
 }
 
 test.describe('Theme Studio files', () => {
