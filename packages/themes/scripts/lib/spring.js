@@ -73,6 +73,27 @@ function velocityAt(time, stiffness, damping, mass) {
   )
 }
 
+function isAtRest(time, { stiffness, damping, mass }) {
+  return (
+    Math.abs(displacementAt(time, stiffness, damping, mass)) <
+      SETTLE_DISPLACEMENT &&
+    Math.abs(velocityAt(time, stiffness, damping, mass)) < SETTLE_VELOCITY
+  )
+}
+
+/**
+ * Whether a spring is at rest at the longest time `compileSpring` samples, so
+ * that its curve is not cut off. Looks past that time as well, because a slow
+ * spring can cross its rest position there and swing on.
+ */
+export function springComesToRest(value) {
+  if (!isSpringValue(value)) return false
+  for (let time = MAX_TIME_S; time <= 2 * MAX_TIME_S; time += 1 / SAMPLE_HZ) {
+    if (!isAtRest(time, value)) return false
+  }
+  return true
+}
+
 function perpendicularDistance(point, start, end) {
   const dx = end.x - start.x
   const dy = end.y - start.y
@@ -138,14 +159,8 @@ export function compileSpring(value) {
 
   for (let time = 0; time <= MAX_TIME_S + dt / 2; time += dt) {
     const displacement = displacementAt(time, stiffness, damping, mass)
-    const velocity = velocityAt(time, stiffness, damping, mass)
     samples.push({ t: time, value: 1 - displacement })
-    if (
-      Math.abs(displacement) >= SETTLE_DISPLACEMENT ||
-      Math.abs(velocity) >= SETTLE_VELOCITY
-    ) {
-      lastUnsettled = time
-    }
+    if (!isAtRest(time, value)) lastUnsettled = time
   }
 
   const durationS = Math.min(MAX_TIME_S, Math.max(dt, lastUnsettled + dt))

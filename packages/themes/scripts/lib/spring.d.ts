@@ -12,6 +12,8 @@ export interface CompiledSpring {
 }
 
 export function isSpringValue(value: unknown): value is SpringParams
+/** Whether the spring is at rest within the 2 seconds its curve can take. */
+export function springComesToRest(value: unknown): boolean
 export function compileSpring(value: unknown): CompiledSpring
 export function serializeSpringEasing(value: unknown): string
 export function serializeSpringDuration(value: unknown): string

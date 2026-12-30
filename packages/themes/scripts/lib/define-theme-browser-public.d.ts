@@ -8,6 +8,7 @@ export type {
   ColorSeed,
   DefinedTheme,
   DefinedThemeToken,
+  DefineThemeFailure,
   DefineThemeInput,
   ElevationFlavor,
   GradientFlavor,
@@ -16,5 +17,9 @@ export type {
   PrintMode,
   ThemeColorOverride,
   ThemeDensity,
+  ThemeEasing,
+  ThemeOverrides,
   ThemeOverrideToken,
+  ThemeSpring,
+  ThemeValueOverrides,
 } from './define.js'

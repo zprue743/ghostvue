@@ -268,7 +268,7 @@ describe('semantic contrast gate', () => {
     it('are reported and not replaced when their text cannot be read', async () => {
       const tokens = await change('chart.scale.4.text', { dark: '#ffffff' })
       expect(() => applyContrastAdjustments(tokens)).toThrow(
-        /chart\.scale\.4\.text on chart\.scale\.4 \(dark\)/,
+        /chart\.scale\.4\.text #ffffff on chart\.scale\.4 #\w+ \(dark\)/,
       )
     })
 
@@ -289,7 +289,7 @@ describe('semantic contrast gate', () => {
     )
 
     expect(() => applyContrastAdjustments(failing)).toThrow(
-      /chart\.series\.1 on surface\.bg \(light\)/,
+      /chart\.series\.1 #\w+ on surface\.bg #\w+ \(light\)/,
     )
   })
 

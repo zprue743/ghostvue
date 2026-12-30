@@ -123,7 +123,8 @@ neutral chroma; status seeds from `default`; `roundness = 1`;
 `print = 'mode'`; `chartScaleHue` unset (blue); `overrides` unset; `fontFamily` unset (the
 system UI sans stack); `monoFamily` unset (the system monospace stack).
 
-Invalid names, hues, colors, enums, ranges, overrides, or font family lists **throw**. After the generator
+Invalid names, hues, colors, enums, ranges, overrides, or font family lists **throw** a
+`DefineThemeError`, which [lists every one of them](#failures). After the generator
 walks `*.fg` / on-color steps (and action fills so white or ink labels can
 meet AA), it throws if any `evaluateContrast` pair still fails WCAG 2 AA.
 
@@ -154,7 +155,7 @@ export async function previewTheme(primary: string) {
 Name the generated theme on the element that shows it:
 `data-ghost-theme="preview"`.
 
-- **Load it on demand.** The entry adds about 38 kB (gzip) to an app that imports
+- **Load it on demand.** The entry adds about 40 kB (gzip) to an app that imports
   it and nothing to one that does not. With `import()`, as above, people download
   it when they open the editor.
 - **Wait for a pause.** Loading the entry takes about 150 ms of setup and each call
@@ -164,8 +165,50 @@ Name the generated theme on the element that shows it:
   after the first paint. Once a theme is chosen, save its `css`, for example as a
   file or on your server, and load it as a stylesheet like any other theme.
 
+To mark the control that caused an error, read [its failures](#failures) in place of
+the message.
+
 `checkPaletteSheet`, `sharedSheetHash` and the flagship inputs are for build
 scripts, so only `@ghostvue/themes/define` exports them.
+
+### What is wrong with an input {#failures}
+
+`DefineThemeError` has `failures`, a list with every wrong value. Once all values are
+valid, it lists every pair of colors that is too close instead, so one error never
+mixes the two. Each failure has a `message` for people.
+
+```ts
+import {
+  DefineThemeError,
+  type DefineThemeInput,
+} from '@ghostvue/themes/define'
+
+/** What to show next to each control, keyed by input or token. */
+export function problems(error: unknown, input: DefineThemeInput) {
+  if (!(error instanceof DefineThemeError)) throw error
+  const found: Record<string, string> = {}
+  for (const failure of error.failures) {
+    if (failure.kind === 'value') {
+      found[failure.key ?? failure.input] = failure.message
+      continue
+    }
+    // The person may have set the text, what is behind it, or both.
+    const set = [failure.token, failure.against].filter(
+      (token) => token in (input.overrides ?? {}),
+    )
+    for (const token of set) found[token] = failure.message
+  }
+  return found
+}
+```
+
+| `kind`       | Says what is wrong with                                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `'value'`    | One value: `input` names the input, `key` the entry in it (`info`, or a token such as `type.size.md`), and `mode` the `light` or `dark` color. `message` says what would pass                                                                                      |
+| `'contrast'` | Two colors: `token` and the one behind or next to it, `against`, in one `mode`. `color` and `background` are the two as hex, `measured` is their contrast ratio, not rounded, and `needed` the ratio that passes. Colors that several tokens share are listed once |
+
+The wording of messages can change in any release. The other fields are what code should
+read. `checkPaletteSheet` throws the same error with an empty list.
 
 ## Use exact brand colors
 
@@ -254,10 +297,10 @@ keep the contrast of the blue ones: the text in a cell stays readable and neighb
 levels can be told apart in every hue. A nearly gray color has no hue to take and
 throws. The script takes `--chart-scale-hue 75` or `--chart-scale-hue '#8a5a00'`.
 
-Series colors stay as they are. To use five exact shades, set the `--ghost-chart-scale-*`
+Series colors stay as they are, unless [you set them](#override-tokens). To use five exact shades, set the `--ghost-chart-scale-*`
 properties in your own CSS and check their contrast yourself.
 
-### Tokens you can override {#override-tokens}
+### Colors you can set {#override-tokens}
 
 | Token                                      | Colors                                                                                             |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------- |
@@ -274,12 +317,15 @@ properties in your own CSS and check their contrast yourself.
 | `border.primary`                           | Lines in the brand color                                                                           |
 | `border.focus`                             | The focus color. It also sets the focus ring, `focus.ring.color`                                   |
 | `control.border`                           | The resting border of text fields and select triggers. It does not follow `border.default`         |
+| `chart.series.0` to `chart.series.3`       | The four [chart series](../architecture/tokens.md#chart-colors)                                    |
+| `material.glass.bg`                        | The [glass](./elevation.md#materials) fill, usually translucent                                    |
 
-- **Both modes.** Every entry needs `light` and `dark`. An unknown token, or an
+- **Both modes.** Every color needs `light` and `dark`. An unknown token, or an
   entry with one mode, throws a `DefineThemeError` that names the token.
 - **Exact colors.** Values are absolute CSS colors, written to the sheet as hex.
   A color outside sRGB throws, because hex would change it. Colors must be opaque,
-  except on `control.border` and on borders other than `border.focus`.
+  except on `control.border`, `material.glass.bg` and borders other than
+  `border.focus`.
 - **Contrast.** Overrides are applied before the contrast check. A generated text
   color that no longer reads on an overridden surface is replaced with one that
   does, which can be the darkest or lightest candidate, so set `text.muted` and
@@ -290,20 +336,93 @@ properties in your own CSS and check their contrast yourself.
 - **Form control borders.** The generated `control.border` is at least 3:1 on
   `surface.bg`, also on one that you set. If you set `control.border` yourself,
   it is used as written, so a theme can choose a quieter edge on purpose.
-- **Chart colors.** The four [chart series colors](../architecture/tokens.md#chart-colors)
-  are the same in every theme, so `defineTheme` does not check them on a
-  `surface.bg` or `surface.muted.bg` that you set. Check them yourself: 3:1 is
-  enough for lines and bars, and a label in a series' color needs 4.5:1. On this
-  example's light page, series 1 and 3 reach 4.1:1. To use your own, set
-  `--ghost-chart-series-0` to `--ghost-chart-series-3` in both modes. The five
-  [heatmap shades](../architecture/tokens.md#heatmap-shades) and their text colors are
-  the same in every theme too.
+- **Chart colors that you set** need 3:1 on `surface.bg` and `surface.muted.bg`,
+  enough for lines and bars. A label in a series' color needs 4.5:1, which you
+  check yourself. Neighboring series are not compared. Aim for 3:1 between them,
+  counting from the fourth back to the first, as the built-in ones have, and give
+  each series a marker, dash or pattern as well.
+- **Chart colors that you leave out** stay the built-in ones, and `defineTheme`
+  does not check them on a `surface.bg` or `surface.muted.bg` that you set. On this
+  example's light page, series 1 and 3 reach 4.1:1.
+- **Glass.** Body text needs 4.5:1 on `material.glass.bg` painted over
+  `surface.bg`. What your app puts behind the glass can lower that, so check it on
+  your busiest background.
 - **Status colors.** They take seeds, not overrides. `info` stays sky blue until you
   set `status.info`, as the example does; `success`, `warning` and `danger`
   work the same way.
 
-Component tokens, such as control sizes and button fills, cannot be overridden
-here.
+### Sizes, type and motion {#override-values}
+
+`overrides` also takes tokens that are the same in light and dark. They have one value:
+
+```ts
+const harbor = defineTheme({
+  name: 'harbor',
+  primary: '#8a5a00',
+  overrides: {
+    'type.size.md': '1rem',
+    'type.weight.bold': 650,
+    'type.feature.default': { kern: 1, ss01: 1 },
+    'motion.easing.standard': [0.2, 0, 0, 1],
+    'motion.spring.snappy': { stiffness: 420, damping: 30 },
+  },
+})
+```
+
+| Tokens                                                                                              | Accepts                                                                                 |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `type.size.xs`, `.sm`, `.md`, `.lg`                                                                 | `0.625rem` to `2rem`                                                                    |
+| `type.size.xl`, `.2xl`, `.3xl`                                                                      | `0.625rem` to `6rem`                                                                    |
+| `type.weight.regular`, `.medium`, `.semibold`, `.bold`, `action.label.weight`                       | 100 to 900                                                                              |
+| `type.letter.tight`, `.normal`, `.wide`, `action.label.letter`                                      | `-0.1em` to `0.25em`                                                                    |
+| `type.line.tight`, `.snug`, `.normal`, `action.label.line`                                          | 1 to 2                                                                                  |
+| `type.feature.default`                                                                              | OpenType tags with whole numbers from 0 to 99                                           |
+| `motion.easing.standard`, `.decelerate`, `.accelerate`, `motion.enter.easing`, `motion.exit.easing` | `[x1, y1, x2, y2]`, x from 0 to 1 and y from -1 to 2                                    |
+| `motion.spring.gentle`, `.snappy`, `.bouncy`, `interactive.leave.spring`                            | `{ stiffness, damping, mass }` that rests within 2 seconds, with a stiffness up to 2000 |
+| `motion.translate`                                                                                  | `0rem` to `2rem`                                                                        |
+| `motion.scale`, `motion.press.scale`                                                                | 0.9 to 1                                                                                |
+| `state.layer.hover`, `.press`, `.selected`, `.dragged`                                              | 0 to 0.16                                                                               |
+| `state.mix.soft`                                                                                    | 0 to 0.12                                                                               |
+| `state.mix.border`                                                                                  | 0 to 1                                                                                  |
+| `track.thickness.sm`, `.md`, `.lg`                                                                  | `0.125rem` to `1.5rem`                                                                  |
+| `track.thumb.sm`, `.md`, `.lg`                                                                      | `0.5rem` to `1.5rem`                                                                    |
+| `material.glass.blur`                                                                               | `0rem` to `4rem`                                                                        |
+| `material.glass.saturate`                                                                           | 0 to 3                                                                                  |
+| `material.glass.noise.opacity`, `material.grain.noise.opacity`                                      | 0 to 0.2                                                                                |
+| `action.disabled.opacity`                                                                           | 0.3 to 1                                                                                |
+| `action.spinner.opacity`                                                                            | 0 to 1                                                                                  |
+| `action.icon.size`, `action.spinner.size`                                                           | `0.75em` to `2em`                                                                       |
+| `action.spinner.width`                                                                              | `1px` to `4px`                                                                          |
+| `border.hairline.width`                                                                             | `0.5px` to `4px`                                                                        |
+| `focus.ring.width`                                                                                  | `2px` to `6px`                                                                          |
+| `focus.ring.offset`                                                                                 | `0px` to `6px`                                                                          |
+| `interactive.tilt.max`                                                                              | 0 to 15                                                                                 |
+| `interactive.magnetic.distance`                                                                     | `0px` to `16px`                                                                         |
+| `interactive.lens.size`                                                                             | `1rem` to `20rem`                                                                       |
+| `space.inset.2xs`                                                                                   | `0rem` to `1rem`                                                                        |
+
+- **One number and its unit.** `var()`, `calc()`, `url()` and any other CSS text throw,
+  and so does a value outside its range. Settings that arrive in a shared link can
+  therefore not add CSS of their own.
+- **Font sizes** are in `rem`, so they follow the text size a person sets in the browser.
+  `type.size.xl` to `.3xl` grow with the window by default. An exact size does not.
+- **What follows what.** `motion.enter.easing` follows `motion.easing.decelerate`, and
+  `motion.exit.easing` follows `motion.easing.accelerate`, unless you set them. A spring
+  sets its own duration too, which `motionIntensity` still scales. No other token here
+  moves another one: button labels keep their weight when you change `type.weight.medium`.
+- **Slider thumbs** are at least as large as the track of their size. If you set only one of
+  the two, it is compared with the default of the other.
+- **Hairlines** are 1px, and 0.5px on high-density screens. An exact width applies on both.
+- **People's own settings win.** Reduced motion still replaces the scales, the distance and
+  the durations.
+
+### What stays out {#not-overridable}
+
+Some variables belong to a set that has to fit together, so the set has one setting: `density`
+for control sizes and spacing, `roundness` for corners, `motionIntensity` for durations,
+`elevation` for shadows. The seeds set button and status colors. A few are fixed, such as the
+44px touch minimum and the text on heatmap shades. `defineTheme` refuses all of these by name.
+Your own CSS can still set any of them, without a contrast check.
 
 ## Check generated palette sheets
 
