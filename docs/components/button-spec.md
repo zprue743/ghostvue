@@ -376,6 +376,9 @@ and cursor, also in forced colors. This covers `GhostButton` and `GhostLink` wit
 `appearance="button"`. Other components keep their own rules. Nothing changes in
 `@ghostvue/vue`.
 
+The move buttons of `GhostTransfer` are such buttons. Its recipe drops the opacity it
+put on them, so they look like every other disabled button.
+
 **The attribute alone does not stop activation.** Clicks, `Enter`, `Space` and form
 submission still work, as in plain HTML, and the app has to ignore them. Only
 `disabled` and `loading` block activation.
@@ -384,5 +387,5 @@ submission still work, as in plain HTML, and the app has to ignore them. Only
 | -------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | It has the colors of a disabled button in every variant and tone     | A pressed or hovered one keeps a tint           | Browser test against `disabled` in light, dark and forced colors, also with `aria-pressed` and while hovered |
 | It keeps its focus ring                                              | The ring takes a disabled color or disappears   | Browser test against the ring of an available button                                                         |
-| A loading button looks as before, although it has the same attribute | It turns gray, or gets the `not-allowed` cursor | Browser test against a loading button without the attribute                                                  |
+| A loading button looks as before, although it has the same attribute | It turns gray, or gets the `not-allowed` cursor | Browser test against a loading button without the attribute, and with the `data-state` of a menu trigger     |
 | `aria-disabled="false"` changes nothing                              | A selector for the bare attribute               | The same browser test                                                                                        |

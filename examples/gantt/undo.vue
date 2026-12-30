@@ -257,13 +257,6 @@ function teammateMovesBuild(): void {
   gap: var(--ghost-space-gap-sm);
 }
 
-.undo__toolbar [aria-disabled='true'] {
-  background-color: var(--ghost-action-disabled-bg);
-  border-color: var(--ghost-action-disabled-border);
-  color: var(--ghost-action-disabled-fg);
-  cursor: not-allowed;
-}
-
 .undo__teammate {
   margin-inline-start: auto;
 }
@@ -272,12 +265,5 @@ function teammateMovesBuild(): void {
   color: var(--ghost-text-muted);
   font-size: var(--ghost-type-size-sm);
   margin: 0;
-}
-
-@media (forced-colors: active) {
-  .undo__toolbar [aria-disabled='true'] {
-    border-color: GrayText;
-    color: GrayText;
-  }
 }
 </style>

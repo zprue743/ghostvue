@@ -79,6 +79,7 @@ for (const { mode, forcedColors } of schemes) {
         ${row('available', 'button', 'aria-disabled="false"')}
         ${row('rest', 'button', '')}
         ${row('loading', 'button', 'data-state="loading" aria-disabled="true"')}
+        ${row('loading-trigger', 'button', 'data-state="closed" aria-busy="true" aria-disabled="true"')}
         ${row('loading-only', 'button', 'data-state="loading"')}
       </div></body></html>`,
     )
@@ -92,6 +93,10 @@ for (const { mode, forcedColors } of schemes) {
       expect(await looks(controls(id)), id).toEqual(disabled)
     }
     expect(await looks(controls('available'))).toEqual(rest)
+
+    // A menu or tooltip trigger puts its own data-state on a loading button.
+    const trigger = await looks(controls('loading-trigger'))
+    expect(trigger).toEqual(rest)
 
     // The attribute adds nothing to a loading button.
     const loading = await looks(controls('loading'))
