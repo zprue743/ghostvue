@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'On 2026-11-29, @zprue743 explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet. On 2026-12-24 zprue743 approved the default open mark amendment with the recommended option for each of Q1–Q3, recorded in PR #989: https://github.com/zprue743/ghostvue/pull/989#discussion_r5047281740. On 2026-12-25 zprue743 approved the list size and position amendment as merged in PR #1017: https://github.com/zprue743/ghostvue/pull/1017. On 2026-12-25 zprue743 approved the clearing, searching and long lists amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation.'
+  evidence: 'On 2026-11-29, @zprue743 explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet. On 2026-12-24 zprue743 approved the default open mark amendment with the recommended option for each of Q1–Q3, recorded in PR #989: https://github.com/zprue743/ghostvue/pull/989#discussion_r5047281740. On 2026-12-25 zprue743 approved the list size and position amendment as merged in PR #1017: https://github.com/zprue743/ghostvue/pull/1017. On 2026-12-25 zprue743 approved the clearing, searching and long lists amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the amendment for labels and options before the first opening, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-select.manifest.json
   - packages/vue/manifests/ghost-select-trigger.manifest.json
@@ -98,7 +98,7 @@ behavior and the multiple-selection contract approved for implementation in
 > lists, with no new API. See
 > [Clearing, searching and long lists](#clearing-and-searching-amendment).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** a label and a shorter list in the server's HTML. See
+> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** a label and a shorter list in the server's HTML. See
 > [Labels and options before the first opening](#lazy-options-amendment).
 
 ## Purpose and user problems
@@ -1970,10 +1970,12 @@ the app already has.
 
 None. No product code changes. Accessibility, keys and forms stay as specified above.
 
-## Labels and options before the first opening (proposed) {#lazy-options-amendment}
+## Labels and options before the first opening (approved) {#lazy-options-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-30 for 0.12.0** by @zprue743 in
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
+> It is not implemented yet.
 
 **User task.** Someone opens a page with a repository select and reads the chosen name from the first moment.
 

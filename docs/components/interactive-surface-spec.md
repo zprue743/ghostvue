@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'ADR 0009 and PR #1210 cover Spotlight through 0.9.0. The maintainer approved the GhostInteractiveSurface variants implementation plan for 0.10.0 on 2026-12-27, including six built-ins, one showcase at a time and optional artwork slots. The amendment for text over the glow was accepted on 2026-12-29 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #1392: https://github.com/zprue743/ghostvue/pull/1392. Design approval only.'
+  evidence: 'ADR 0009 and PR #1210 cover Spotlight through 0.9.0. The maintainer approved the GhostInteractiveSurface variants implementation plan for 0.10.0 on 2026-12-27, including six built-ins, one showcase at a time and optional artwork slots. The amendment for text over the glow was accepted on 2026-12-29 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #1392: https://github.com/zprue743/ghostvue/pull/1392. Design approval only. On 2026-12-30 zprue743 approved the artwork without a pointer amendment, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-interactive-surface.manifest.json
   - packages/themes/manifests/ghost-interactive-surface.manifest.json
@@ -55,7 +55,7 @@ remains the basis for keeping action targets stationary.
 > Spotlight surface takes the muted color, so it stays readable over the glow. See
 > [Text over the glow](#text-over-glow-amendment).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** an opt-in prop that shows artwork without a pointer. See
+> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** an opt-in prop that shows artwork without a pointer. See
 > [Artwork without a pointer](#artwork-at-rest-amendment).
 
 ## Purpose and user problems
@@ -359,10 +359,12 @@ mode, hardly in dark mode. To keep the old color, an app sets `--ghost-text-subt
 contrast. The unsorted mark of a themed data table inside such a surface no longer gets stronger on hover, because it starts
 with the muted color; the background and the focus ring of its button stay. `base.css` grows by about 30 bytes with gzip, within its limit.
 
-## Artwork without a pointer (proposed) {#artwork-at-rest-amendment}
+## Artwork without a pointer (approved) {#artwork-at-rest-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-30 for 0.12.0** by @zprue743 in
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
+> It is not implemented yet.
 
 **User task.** Someone opens a card with a drawn scene on a phone and sees the scene.
 

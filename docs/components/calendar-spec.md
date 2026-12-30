@@ -16,7 +16,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defects were fixed, which PR #893 (https://github.com/zprue743/ghostvue/pull/893) did for the grid Tab stop and the PageUp/PageDown bounds. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only. zprue743 approved the amendment for the text in the name of a day on 2026-12-28, as written in PR #1346: https://github.com/zprue743/ghostvue/pull/1346. Design approval only."
+  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defects were fixed, which PR #893 (https://github.com/zprue743/ghostvue/pull/893) did for the grid Tab stop and the PageUp/PageDown bounds. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only. zprue743 approved the amendment for the text in the name of a day on 2026-12-28, as written in PR #1346: https://github.com/zprue743/ghostvue/pull/1346. Design approval only. On 2026-12-30 zprue743 approved the amendment for reporting `null`, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation."
 manifests:
   - packages/vue/manifests/ghost-calendar.manifest.json
   - packages/vue/manifests/ghost-calendar-header.manifest.json
@@ -81,7 +81,7 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > shows in a day becomes part of that day's name. See
 > [Text in the name of a day](#calendar-cell-text).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** an empty calendar reports `null` from code. See
+> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** an empty calendar reports `null` from code. See
 > [An empty calendar reports `null`](#calendar-null-amendment).
 
 ## Purpose and user problems
@@ -908,10 +908,12 @@ dark mode.
 **Give a day's visible text to its name, with the date first.** Without it, the month example
 of the scheduler can show marks but no titles, or is left out of 0.10.0.
 
-## An empty calendar reports `null` (proposed) {#calendar-null-amendment}
+## An empty calendar reports `null` (approved) {#calendar-null-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented. It changes a
+> **Approved 2026-12-30 for 0.12.0** by @zprue743 in
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
+> It is not implemented yet. It changes a
 > type, so it is a breaking change for some strict apps.
 
 **User task.** An app has a "Clear" button beside a calendar that it built with `useGhostCalendar`.

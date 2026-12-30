@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only. zprue743 approved the side by side and server changes amendments on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only. The amendment for texts without a change was accepted on 2026-12-28 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #1364: https://github.com/zprue743/ghostvue/pull/1364. Design approval only.'
+  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only. zprue743 approved the side by side and server changes amendments on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only. The amendment for texts without a change was accepted on 2026-12-28 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #1364: https://github.com/zprue743/ghostvue/pull/1364. Design approval only. On 2026-12-30 zprue743 approved the amendment for the line numbers of an excerpt, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-diff.manifest.json
   - packages/vue/manifests/ghost-diff-side-by-side.manifest.json
@@ -67,7 +67,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-28, implemented):** texts without a change, when all lines are asked
 > for. See [Texts without a change](#diff-unchanged-amendment).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** the line numbers of an excerpt. See
+> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** the line numbers of an excerpt. See
 > [Line numbers of an excerpt](#diff-start-amendment).
 
 ## Purpose and user problems
@@ -1198,10 +1198,12 @@ With this amendment, the following also changed: "Both texts empty, or equal" un
 the sentence "A diff without changed lines has no table, so it shows no threads" under [Rows below a line](#diff-below-line), which then applies only when no line is shown, and the [non-goal](#non-goals) that says
 "every line of a file that has changes".
 
-## Line numbers of an excerpt amendment (proposed) {#diff-start-amendment}
+## Line numbers of an excerpt amendment (approved) {#diff-start-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-30 for 0.12.0** by @zprue743 in
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
+> It is not implemented yet.
 
 ### Problem {#diff-start-problem}
 

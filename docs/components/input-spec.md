@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the composition amendment (one fix, no new props) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the composition amendment (one fix, no new props) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the date field amendment, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-input.manifest.json
   - packages/themes/manifests/ghost-input.manifest.json
@@ -51,7 +51,7 @@ unresolvedQuestions: []
 > counter, spinner or mask. See [Composition and extras](#input-composition-amendment).
 > The typing fix and the two new guide examples are implemented.
 
-> **Amendment (proposed for 0.12.0, not approved yet):** `type="date"`, the device's own date field. See
+> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** `type="date"`, the device's own date field. See
 > [The device's own date field](#input-date-amendment).
 
 ## Purpose and user problems
@@ -533,10 +533,12 @@ to the Input guide: the counter, and formatting on `change`.
 1. Fix composition.
 2. Add no props to `GhostInput`. A mask is declined for now.
 
-## The device's own date field (proposed) {#input-date-amendment}
+## The device's own date field (approved) {#input-date-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-30 for 0.12.0** by @zprue743 in
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
+> It is not implemented yet.
 
 **User task.** Someone filters a list on a phone by "from" and "to" dates. Either one alone is useful, and
 the phone's own date wheel is the fastest way to set it.

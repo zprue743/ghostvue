@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with S23–S29 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with S23–S29 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the amendment for shaded times in the agenda, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-scheduler.manifest.json
 sections:
@@ -82,7 +82,7 @@ unresolvedQuestions: []
 > time without the date that its column names. Assistive technology still gets the
 > date. The manual screen reader checks are not done yet. See [Shorter times in day columns](#scheduler-days-time).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** the agenda lists shaded times under their day. See
+> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** the agenda lists shaded times under their day. See
 > [Shaded times under their day in the agenda](#scheduler-agenda-shaded).
 
 ## Purpose and user problems
@@ -4139,10 +4139,12 @@ touch, because the hidden text has no visible place under the finger.
 3. **S32: A span being drawn follows the same rule.** Alternative: leave it. Then its text gets
    shorter only when the application has saved the new event.
 
-## Shaded times under their day in the agenda (proposed) {#scheduler-agenda-shaded}
+## Shaded times under their day in the agenda (approved) {#scheduler-agenda-shaded}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented. Where this section
+> **Approved 2026-12-30 for 0.12.0** by @zprue743 in
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437), with decision S33.
+> It is not implemented yet. Where this section
 > differs from [Shaded intervals](#scheduler-additions-shaded), this section applies.
 
 **User task.** A planner opens the agenda of a work week on a phone and wants to see the first appointment.

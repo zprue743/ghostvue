@@ -19,7 +19,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: '@zprue743 approved resolved decisions in chat on 2026-11-22; recorded in PR #270. On 2026-12-25 zprue743 approved the pages, shortcuts and long lists amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation.'
+  evidence: '@zprue743 approved resolved decisions in chat on 2026-11-22; recorded in PR #270. On 2026-12-25 zprue743 approved the pages, shortcuts and long lists amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the best match amendment, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-command-palette.manifest.json
   - packages/vue/manifests/ghost-command-palette-trigger.manifest.json
@@ -85,7 +85,7 @@ command registry and no built-in fuzzy search.
 > long lists, with no new API. See
 > [Pages, shortcuts and long lists](#pages-and-shortcuts-amendment).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** an opt-in prop that lets Enter run the best match. See
+> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** an opt-in prop that lets Enter run the best match. See
 > [Enter runs the best match](#highlight-first-amendment).
 
 ## Purpose and user problems
@@ -835,10 +835,12 @@ sentence under [Performance](#performance) that recommends a virtualizer in the 
 replaced by [Long lists](#palette-long-lists), and so is the example that
 [C9](#resolved-decisions) mentions.
 
-## Enter runs the best match (proposed) {#highlight-first-amendment}
+## Enter runs the best match (approved) {#highlight-first-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-30 for 0.12.0** by @zprue743 in
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437), with decisions C11 and C12.
+> It is not implemented yet.
 
 **User task.** Someone types `sett`, sees Settings as the only result, and presses Enter.
 
