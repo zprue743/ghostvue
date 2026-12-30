@@ -15,6 +15,7 @@ import {
   evaluateContrast,
   evaluateMenuDangerContrast,
   evaluatePlainContrast,
+  evaluateRaisedPlainContrast,
   evaluateSoftContrast,
   evaluateSolidContrast,
   extractGradientStopColors,
@@ -620,6 +621,10 @@ describe('composed Button and Badge contrast', () => {
         expect(results).toHaveLength(30)
         expect(results.filter((result) => !result.passesWcagAa)).toEqual([])
       }
+      const raised = evaluateRaisedPlainContrast(tokens)
+      // Four surfaces, three tones, four states, two modes.
+      expect(raised).toHaveLength(96)
+      expect(raised.filter((result) => !result.passesWcagAa)).toEqual([])
     }
   })
 
@@ -677,6 +682,30 @@ describe('composed Button and Badge contrast', () => {
     ])
     expect(failures[0]?.fgValue).toBe('#0f766e')
     expect(failures[0]?.wcag).toBeCloseTo(4.17, 1)
+  })
+
+  it('finds outline and ghost text that only a dialog makes hard to read', async () => {
+    const { tokens } = await compileThemeTokens(tokensDir)
+    // The dark dialog surface before it was made darker for this text.
+    const lighter = tokens.map((token) =>
+      token.name === 'elevation.4.bg'
+        ? { ...token, value: { ...token.value, dark: '#323840' } }
+        : token,
+    )
+    expect(
+      evaluatePlainContrast(lighter).every((row) => row.passesWcagAa),
+    ).toBe(true)
+    const failures = evaluateRaisedPlainContrast(lighter).filter(
+      (result) => !result.passesWcagAa,
+    )
+    expect(failures.map(({ mode, fg, bg }) => [mode, fg, bg])).toEqual([
+      [
+        'dark',
+        'outline and ghost danger text',
+        'outline and ghost danger fill (rest) over elevation.4.bg',
+      ],
+    ])
+    expect(failures[0]?.wcag).toBeCloseTo(4.28, 1)
   })
 
   it('reports outline and ghost text that keeps the plain tone on hover', () => {
