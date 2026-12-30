@@ -78,6 +78,10 @@ unresolvedQuestions: []
 > are implemented; the manual screen reader checks are not done yet. See
 > [0.10.0 additions](#scheduler-additions-0-10).
 
+> **Amendment (approved 2026-12-30 for 0.11.0, not implemented yet):** in day columns an event shows its
+> time without the date that its column names. Assistive technology still gets the
+> date. See [Shorter times in day columns](#scheduler-days-time).
+
 ## Purpose and user problems
 
 A planner needs to see when appointments happen, which ones overlap, and what
@@ -4034,3 +4038,97 @@ Not tried: the columns themselves.
 6. **S28: All-day events are a separate, read-only list.** Alternative: a second kind of event in `events`, which
    every callback, slot and request of existing code would have to tell apart.
 7. **S29: Month and recurrence are examples.** Alternative: both in the library, at the cost named above.
+
+## Shorter times in day columns (approved) {#scheduler-days-time}
+
+> [!IMPORTANT]
+> **Approved 2026-12-30** by @zprue743 in
+> [PR #1417](https://github.com/zprue743/ghostvue/pull/1417), with decisions S30 to S32.
+> Design approval only; it is not implemented yet. Where this section differs from
+> [Day columns](#scheduler-additions-0-10-days), their
+> [first trace](#scheduler-additions-0-10-traces) or the preview in
+> [Drawing a new event](#scheduler-additions-create), this section applies.
+
+**User task.** A planner reads a week in which three events share a morning.
+
+**Problem.** Under the heading "Mon 8 Feb" an event reads "Monday 8 February at 08:00 to
+Monday 8 February at 17:00, 9 hours". In a lane 60 pixels wide that is about ten lines, and
+in shorter events it pushes out the resource and the overlaps. An application cannot
+shorten it, because `messages.eventTime` receives finished text and the `event` slot
+replaces only the title. The [agenda](#consumer-data) already leaves out a date that its
+heading names.
+
+### Contract {#scheduler-days-time-contract}
+
+This applies to `view="days"` when `range` covers more than one date. Everything else
+stays as it is: a range of one date, the timeline, the agenda and the announcements.
+
+- **The text that is seen follows the agenda's rule,** with the date of the column that
+  holds the event's row. The start has a date only when it is on another date. The end has
+  one only when its date differs from the start's. Offsets, the marks of repeated times and
+  the duration stay.
+- **The text for assistive technology does not change.** The Time cell also holds the
+  full text of today, visually hidden, and the row's name uses it. The short text is
+  `aria-hidden`, so no time is read twice. When both texts are equal, the cell holds the
+  text once and shows it.
+- **During a drag** both texts follow the preview, and the short one uses the column that the
+  row is in at that moment. The heading of that column gives the date.
+- **A span that is being drawn** (`draft-interval`) shows the short text of its column.
+  It is `aria-hidden` already, so it needs no second text.
+- **`messages.eventTime`** keeps its type. The scheduler calls it once for each text, so
+  an override shapes both.
+
+There is no new prop, message, slot prop or part.
+
+| Event, in a range from Monday 8 to Friday 12 February 2027        | Shown                                                             | Read by assistive technology                                       |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Monday 08:00 to 17:00                                             | 08:00 to 17:00, 9 hours                                           | Monday 8 February at 08:00 to Monday 8 February at 17:00, 9 hours  |
+| Monday 22:00 to Tuesday 06:00, in Monday's column                 | 22:00 to Tuesday 9 February at 06:00, 8 hours                     | Monday 8 February at 22:00 to Tuesday 9 February at 06:00, 8 hours |
+| Monday 22:00 to midnight. The end is on Tuesday, as in the agenda | 22:00 to Tuesday 9 February at 00:00, 2 hours                     | Monday 8 February at 22:00 to Tuesday 9 February at 00:00, 2 hours |
+| Sunday 22:00 to Monday 06:00, which starts before `range`         | Sunday 7 February at 22:00 to Monday 8 February at 06:00, 8 hours | The same text, once in the cell                                    |
+
+On the day of a clock change, Release from the
+[first trace](#scheduler-additions-0-10-traces) shows "1:00 AM (UTC-6) to 5:00 AM (UTC-5),
+3 hours" in the column of Sunday, March 14, during the drag and after it.
+
+### Guardrails {#scheduler-days-time-guardrails}
+
+Each line is a test the build must bring.
+
+| Invariant                                                  | A violation                                        | Evidence                                                                                        |
+| ---------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| A date that the column names is not shown                  | "Monday 8 February at 08:00" under "Mon 8 Feb"     | Unit: the four rows of the table                                                                |
+| A date that the column does not name is shown              | An event over midnight reads "22:00 to 06:00"      | Unit: the same rows                                                                             |
+| The row's name and the text of the Time cell do not change | The row reads "Raku 09:00 to 12:00", without a day | Browser: the accessibility tree before and after, and axe                                       |
+| The short text follows the drag                            | The date of the old column during a move           | Browser: a move to another day, a resize over midnight, and the first trace                     |
+| Offsets and marks of repeated times stay                   | "1:30 AM" twice on November 7 without the offsets  | Unit: both clock changes                                                                        |
+| Nothing else changes                                       | The timeline or a range of one date has two texts  | Unit: the existing fixtures of `timeline`, `agenda`, and `days` with one date, before and after |
+| Server and client render the same                          | A hydration warning                                | SSR: `days` with an event of each row of the table                                              |
+
+**Tried so far,** in throwaway code in Chromium: the texts above, the row names, which stay
+the same, and a drag to the next day with its announcement. In a lane 60 pixels wide the
+time of a nine-hour event takes four lines.
+
+**Not tried:** the span being drawn, and any screen reader. The manual check that is planned includes exploring by
+touch, because the hidden text has no visible place under the finger.
+
+### Compatibility and size {#scheduler-days-time-compatibility}
+
+- **Visible change.** Every multi-day `days` view gets shorter texts without a change in the
+  application. The Changeset and the upgrade page say so.
+- **Tests of an application** that compare the whole `textContent` of the Time cell now find
+  both texts. The row's accessible name stays the same and is the better thing to test.
+- **Size.** About 0.1 kB for `GhostScheduler`, measured in the throwaway code: 63,261 bytes
+  of its limit of 63,500. The recipe does not change for this.
+
+### Decisions for review {#scheduler-days-time-decisions}
+
+1. **S30: The shorter text is the default, without an option.** Alternative: pass the start
+   and the end to `messages.eventTime`. Then every application keeps the long text until it
+   writes its own, and has to repeat the rules for offsets and midnight.
+2. **S31: Assistive technology keeps the exact text of today.** Alternative: hide only the
+   date and read "Monday 8 February, 08:00 to 17:00, 9 hours". It is shorter to hear, but it
+   changes the name of every row and needs a new message to join the date and the time in
+   each language.
+3. **S32: A span being drawn follows the same rule.** Alternative: leave it. Then its text gets
+   shorter only when the application has saved the new event.
