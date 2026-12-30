@@ -1812,7 +1812,7 @@ GhostInlineAlert has neither a #title nor a #message slot, so it says nothing. P
 
 Related: [./components/inline-alert.md#named-slots](./components/inline-alert.md#named-slots)
 
-<!-- Reserved range GHOST295–GHOST299: GhostButton as a link -->
+<!-- Reserved range GHOST295–GHOST299: GhostButton -->
 
 ## GHOST295
 
