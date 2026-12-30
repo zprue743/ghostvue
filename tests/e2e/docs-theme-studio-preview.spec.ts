@@ -347,6 +347,26 @@ test.describe('Theme Studio preview', () => {
     }
   }
 
+  for (const { width, mode } of [
+    { width: 1280, mode: 'light' },
+    { width: 390, mode: 'dark' },
+  ] as const) {
+    test(
+      `Overview at ${String(width)}px in ${mode} mode`,
+      { tag: '@visual' },
+      async ({ page, docsUrl }) => {
+        await page.setViewportSize({ width, height: 900 })
+        await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
+        await openView(page, docsUrl, 'overview')
+        await page.evaluate(() => document.fonts.ready)
+        await expect(page).toHaveScreenshot(
+          `overview-${String(width)}-${mode}.png`,
+          { fullPage: true },
+        )
+      },
+    )
+  }
+
   test('changes view from the keyboard on a phone', async ({
     page,
     docsUrl,

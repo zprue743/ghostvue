@@ -34,6 +34,13 @@ export const packageAliases = [
     find: '@ghostvue/themes/mono.css',
     replacement: packageSrc('themes/src/generated/mono.css'),
   },
+  // The source of the browser build. `defineThemeBrowserPlugin` bundles it.
+  {
+    find: '@ghostvue/themes/define/browser',
+    replacement: packageSrc(
+      'themes/scripts/lib/define-browser-bundle-entry.js',
+    ),
+  },
   {
     find: '@ghostvue/themes',
     replacement: packageSrc('themes/src/index.ts'),

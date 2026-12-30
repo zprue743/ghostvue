@@ -73,8 +73,14 @@ wrote, when the user selects them. See
 `defineTheme` turns a small brand input into a complete token sheet scoped to
 `data-ghost-theme`. Run it in Node at build time for a theme you ship; to let
 people try colors in a running app, see
-[preview a theme in the browser](#browser-preview). Put the call in a script,
-and run it with `node theme.mjs` whenever the inputs change:
+[preview a theme in the browser](#browser-preview).
+
+To find inputs that suit your brand, open [Theme Studio](./studio.md). It shows
+each change at once in an app with many components, and keeps your work in your
+browser.
+
+Put the call in a script, and run it with `node theme.mjs` whenever the inputs
+change:
 
 ```ts
 // theme.mjs
