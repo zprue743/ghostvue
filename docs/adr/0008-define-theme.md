@@ -1262,7 +1262,7 @@ page get the option.
 > recommended, in [PR #1414](https://github.com/zprue743/ghostvue/pull/1414). Design approval only.
 > **Implemented:** the values, chart series, glass and `failures`, in
 > [PR #1421](https://github.com/zprue743/ghostvue/pull/1421), and [button fills](#every-variable-fills) in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
+> [PR #1425](https://github.com/zprue743/ghostvue/pull/1425).
 
 ### Evidence {#every-variable-evidence}
 
