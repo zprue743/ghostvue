@@ -56,6 +56,27 @@ A failed build of a named import, such as a missing export, also fails the check
 library config. It then checks that importing one component ships no other
 component's definition, no positioning or date code, and no Vue runtime.
 
+### One file per module
+
+`@ghostvue/vue` publishes one file for each source module behind its few public
+entries (`preserveModules` in `packages/vue/vite.config.ts`). A bundler removes
+the exports that nobody uses, but it never splits a file over two chunks. Shipped
+as a single file, the package would give every route of an app the components
+that any route uses.
+
+All entries come from one build, so a module exists once and shared state, such
+as the open layers behind an outside press, stays shared between routes. Don't
+add a second build or an entry that bundles its own copy: a combobox would then
+close the dialog around it. The files are not public. Apps import only what the
+`exports` map lists.
+
+`tests/integration/route-splitting.test.ts` builds an app with lazy routes. It
+fails when a route downloads a component that only another route uses, or when a
+dialog and a combobox from different routes stop working together.
+
+The price is a longer import where no bundler runs, such as on a server: about
+0.25 s instead of 0.1 s, once per process.
+
 ### Updating budgets
 
 Build with `NODE_ENV` unset or set to `production`. Under any other value,

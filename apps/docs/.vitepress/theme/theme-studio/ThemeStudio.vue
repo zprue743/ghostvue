@@ -25,6 +25,8 @@ import type { ContrastProblem } from './contrast-report'
 import ContrastButton from './ContrastButton.vue'
 import ContrastReport from './ContrastReport.vue'
 import { findControl, sectionOf } from './controls'
+import OpenedNotice from './files/OpenedNotice.vue'
+import { useThemeLink } from './files/use-theme-link'
 import {
   THEME_PREVIEW_PATH,
   themePreviewHash,
@@ -71,7 +73,8 @@ const studio = useThemeStudio(
   (settings) => (worker ??= startThemeWorker()).generate(settings),
   drawn,
 )
-const { state, shown, problems, problemTitle, message } = studio
+const { state, shown, problems, problemTitle, opened, linkProblem, message } =
+  studio
 const contrast = useContrastReport(studio)
 
 const mode = ref<'light' | 'dark'>('light')
@@ -137,6 +140,8 @@ onMounted(() => {
   studio.open()
   ready.value = true
 })
+// After the saved work, so that an undo brings it back.
+useThemeLink(studio.openLink)
 watch(
   () => props.dark,
   (dark) => {
@@ -208,9 +213,9 @@ function onFocusIn({ target: element }: FocusEvent): void {
     ?.dataset['setting'] as SettingId | undefined
 }
 
-// A button to reset, one to fix or an own color can go while it has focus. The
-// page would start again at its top for someone who uses the keyboard.
-watch([state, problems, shown], async () => {
+// A button to reset, to fix or to dismiss, or an own color, can go while it has
+// focus. The page would start again at its top for someone who uses the keyboard.
+watch([state, problems, shown, opened, linkProblem], async () => {
   const focused = document.activeElement
   await nextTick()
   if (!focused || focused.isConnected) return
@@ -324,30 +329,28 @@ useGhostHotkeys([
         @load="onLoad"
       ></iframe>
 
-      <GhostInlineAlert
-        v-if="problemTitle"
-        class="theme-studio__problem"
-        tone="danger"
-        :heading-level="2"
-      >
-        <template #title>{{ problemTitle }}</template>
-        <template v-if="otherProblems.length > 0" #message>
-          <p v-for="(problem, index) in otherProblems" :key="index">
-            {{ problem.message }}
-          </p>
-        </template>
-        <template v-if="problemIds.length > 0" #actions>
-          <GhostButton
-            v-for="id in problemIds"
-            :key="id"
-            variant="outline"
-            tone="neutral"
-            size="sm"
-            @click="goToSetting(id, modeOfProblem(id))"
-            >Fix {{ findControl(id)?.label }}</GhostButton
-          >
-        </template>
-      </GhostInlineAlert>
+      <div class="theme-studio__notices">
+        <OpenedNotice :studio="studio" />
+        <GhostInlineAlert v-if="problemTitle" tone="danger" :heading-level="2">
+          <template #title>{{ problemTitle }}</template>
+          <template v-if="otherProblems.length > 0" #message>
+            <p v-for="(problem, index) in otherProblems" :key="index">
+              {{ problem.message }}
+            </p>
+          </template>
+          <template v-if="problemIds.length > 0" #actions>
+            <GhostButton
+              v-for="id in problemIds"
+              :key="id"
+              variant="outline"
+              tone="neutral"
+              size="sm"
+              @click="goToSetting(id, modeOfProblem(id))"
+              >Fix {{ findControl(id)?.label }}</GhostButton
+            >
+          </template>
+        </GhostInlineAlert>
+      </div>
     </section>
 
     <section

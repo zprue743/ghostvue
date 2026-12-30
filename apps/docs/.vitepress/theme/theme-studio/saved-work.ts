@@ -15,6 +15,8 @@ export interface SavedWork {
   state: StudioState
   /** The settings of the last good theme, when the current ones make none. */
   shown?: ThemeSettings
+  /** What opened themes took the place of. A reload keeps no other steps. */
+  replaced?: readonly StudioState[]
 }
 
 export function loadWork(): SavedWork | undefined {
@@ -47,18 +49,28 @@ export function parseWork(text: string | null): SavedWork | undefined {
   } catch {
     return undefined
   }
-  if (!isRecord(work) || !isRecord(work['state'])) return undefined
-  const { start } = work['state']
+  if (!isRecord(work)) return undefined
+  const state = readState(work['state'])
+  if (!state) return undefined
+  const shown = readSettings(work['shown'])
+  const replaced = Array.isArray(work['replaced'])
+    ? work['replaced'].flatMap((entry) => readState(entry) ?? [])
+    : []
+  return {
+    state,
+    ...(shown && { shown }),
+    ...(replaced.length > 0 && { replaced }),
+  }
+}
+
+function readState(value: unknown): StudioState | undefined {
+  if (!isRecord(value)) return undefined
+  const { start } = value
   if (typeof start !== 'string' || !Object.hasOwn(startingPoints, start)) {
     return undefined
   }
-  const settings = readSettings(work['state']['settings'])
-  if (!settings) return undefined
-  const shown = readSettings(work['shown'])
-  return {
-    state: { start: start as StartId, settings },
-    ...(shown && { shown }),
-  }
+  const settings = readSettings(value['settings'])
+  return settings && { start: start as StartId, settings }
 }
 
 function readSettings(value: unknown): ThemeSettings | undefined {

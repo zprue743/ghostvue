@@ -1006,6 +1006,30 @@ and live region outside the `<table>`.
 Without `enable-multi-sort`, sorting behaves exactly as before: one column,
 and `Shift` makes no difference.
 
+## Show a list on a phone {#phone-list}
+
+<GhostExample id="data-table/phone-list" />
+
+A table with several columns scrolls sideways on a phone. In a box narrower than
+34rem, this example shows each row as a block with a label beside every value.
+It changes no data and no API: CSS does the layout, so sorting, selection and
+focus stay as they are when the width crosses the breakpoint.
+
+- **Compose the parts yourself**, as in [full composition](#full-composition-b),
+  so that every part can carry its role. Changing `display` on a table makes
+  some browsers drop its roles, and `role="table"`, `rowgroup`, `row`,
+  `columnheader` and `cell` keep them.
+- **Label the values.** The visible label is `aria-hidden`, because the column
+  header already names the value to a screen reader.
+- **Sort without the headers.** A select and a direction button bind to the same
+  `v-model:sorting`. In a wide box they are hidden, unless one of them has focus.
+- **Keep the header row.** It leaves the screen, not the page, so readers still
+  get the column names and can sort from them. A keyboard user who tabs into it
+  sees the headings. **Select all** stays visible.
+
+A table that only needs a few pixels more can keep scrolling in its own region
+instead, with [`contain-horizontal`](./table.md).
+
 ## Let users choose columns {#choose-columns}
 
 <GhostExample id="data-table/column-chooser" />

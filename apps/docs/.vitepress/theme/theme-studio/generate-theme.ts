@@ -15,7 +15,12 @@ export type ThemeFailure = DefineThemeError['failures'][number]
 
 /** What the settings make: a theme, or the reasons why they make none. */
 export type ThemeAnswer =
-  | { css: string; colors: ThemeColors; contrast: readonly MeasuredPair[] }
+  | {
+      css: string
+      paletteCss: string
+      colors: ThemeColors
+      contrast: readonly MeasuredPair[]
+    }
   | { failures: readonly ThemeFailure[] }
 
 /**
@@ -27,9 +32,10 @@ export function generateTheme(
   settings: DefineThemeInput,
 ): ThemeAnswer {
   try {
-    const { css, tokens } = defineTheme(settings)
+    const { css, paletteCss, tokens } = defineTheme(settings)
     return {
       css,
+      paletteCss,
       colors: Object.fromEntries(
         tokens
           .filter(({ type, tier }) => type === 'color' && tier === 'semantic')

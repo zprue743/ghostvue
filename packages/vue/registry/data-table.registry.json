@@ -134,6 +134,12 @@
       "layer": "themed"
     },
     {
+      "id": "data-table/phone-list",
+      "title": "A compact list on a phone",
+      "description": "A themed manual composition that turns into a list in a narrow box: every value has a visible label, a select and a direction button share v-model:sorting with the column headers, and the table roles stay.",
+      "layer": "themed"
+    },
+    {
       "id": "data-table/column-chooser",
       "title": "Choose and reorder columns",
       "description": "A themed preset with a Columns popover in the toolbarEnd slot: checkboxes hide columns, and buttons move, resize and pin them, all by keyboard. The Customer header also has a handle to drag. useGhostDataTableColumnLayout holds the layout, the browser stores it, and a sorted column stays visible.",

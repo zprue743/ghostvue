@@ -46,6 +46,7 @@
   margin-inline-end: auto;
 }
 
+.theme-studio__files,
 .theme-studio__history {
   align-items: center;
   display: flex;
@@ -115,12 +116,21 @@
 }
 
 /* Over the preview, so that nothing moves while someone types. */
-.theme-studio__problem {
+.theme-studio__notices {
+  display: grid;
+  gap: var(--ghost-space-gap-sm);
   inset-block-end: var(--ghost-space-inset-md);
   inset-inline: var(--ghost-space-inset-md);
   margin-inline: auto;
+  max-block-size: calc(100% - 2 * var(--ghost-space-inset-md));
   max-inline-size: 32rem;
+  overflow: auto;
   position: absolute;
+}
+
+.theme-studio__notices p {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .theme-studio__settings {
