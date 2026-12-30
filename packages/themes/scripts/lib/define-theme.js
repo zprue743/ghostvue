@@ -17,7 +17,6 @@ import {
 
 import {
   applyButtonSpotlights,
-  BUTTON_SPOTLIGHT_TOKENS,
   BUTTON_SPOTLIGHT_TONES,
 } from './button-spotlight.js'
 import {
@@ -26,6 +25,7 @@ import {
   cssVariableName,
   DEFAULT_DENSITY,
   DEFAULT_THEME_NAME,
+  isModeInvariant,
   readPaletteSheetStamp,
   renderPaletteDifferenceSheet,
   sharedPaletteSheetHash,
@@ -1612,24 +1612,14 @@ function compileTheme(input) {
     defaultDensity: density,
     printLight: input.print === 'light',
     progressIntensityBaseline: motionIntensity || 1,
-    // Both modes can end up with one color: an override may set it, and a
-    // button glow may be picked. Keep these tokens in the mode rules, where
-    // the shared palette sheet declares them too; moved to the once-per-host
-    // rule, they would leave `paletteCss` inheriting the shared value.
-    perModeTokens: new Set(BUTTON_SPOTLIGHT_TOKENS),
+    // Both modes can end up with one color: a status color or an override may
+    // lead to it, and a button glow may be picked. Keep the tokens that vary in
+    // the built-in palettes in the mode rules, where the shared palette sheet
+    // declares them too; moved to the once-per-host rule, they would leave
+    // `paletteCss` inheriting the shared value.
+    perModeTokens: PER_MODE_TOKENS,
   }
   if (colors.size > 0) {
-    // The same for every color that varies without overrides.
-    for (const token of compileTokenDocuments(documents, compileOptions)
-      .tokens) {
-      if (token.type === 'color' && token.value.light !== token.value.dark) {
-        compileOptions.perModeTokens.add(token.name)
-      }
-    }
-    // An exact fill makes the gradient flat, which can be one color as well.
-    for (const tone of BUTTON_SPOTLIGHT_TONES) {
-      compileOptions.perModeTokens.add(`gradient.action.${tone}`)
-    }
     applyColorOverrides(semantic, semanticDark, colors)
   }
   let compiled = compileTokenDocuments(documents, compileOptions)
@@ -1698,7 +1688,7 @@ export function defineTheme(input) {
  * The `default` palette's full sheet, compiled from the same DTCG templates
  * as `tokens.css` (the package build writes that file from these sources).
  */
-function compileDefaultThemeCss() {
+function compileDefaultTheme() {
   return compileTokenDocuments([
     {
       file: 'generated/ramps.json',
@@ -1725,8 +1715,17 @@ function compileDefaultThemeCss() {
       overlayDensity: 'spacious',
       tree: semanticSpaciousTemplate,
     },
-  ]).css
+  ])
 }
+
+const defaultTheme = compileDefaultTheme()
+
+/** Names of the tokens whose value depends on the mode in the default theme. */
+const PER_MODE_TOKENS = new Set(
+  defaultTheme.tokens
+    .filter((token) => !isModeInvariant(token))
+    .map(({ name }) => name),
+)
 
 /*
  * The shared sheet is computed here, from the built-in palettes, rather than
@@ -1737,7 +1736,7 @@ function compileDefaultThemeCss() {
  */
 function computeBuiltInPalettes() {
   const full = [
-    { name: DEFAULT_THEME_NAME, css: compileDefaultThemeCss() },
+    { name: DEFAULT_THEME_NAME, css: defaultTheme.css },
     ...FLAGSHIP_THEME_INPUTS.map((input) => {
       const theme = compileTheme(input)
       return { name: theme.name, css: theme.css }

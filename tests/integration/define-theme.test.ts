@@ -1912,6 +1912,29 @@ describe('defineTheme paletteCss', () => {
       checkPaletteSheet(theme.css)
     }).toThrow(DefineThemeError)
   })
+
+  it.each([
+    ['success', '#f0b217'],
+    ['warning', '#f0c16f'],
+    ['danger', '#ce9554'],
+    ['info', '#83c540'],
+  ])(
+    'makes a theme when a %s color gives both modes one border',
+    (tone, color) => {
+      const theme = defineTheme({
+        name: 'acme',
+        primary: '#1d4ed8',
+        status: { [tone]: color },
+      })
+      const border = theme.tokens.find(({ name }) => name === `border.${tone}`)
+      expect(border?.value.light).toBe(border?.value.dark)
+      const cssVar = `--ghost-border-${tone}`
+      expect(declarations(theme.css, cssVar).length).toBeGreaterThan(0)
+      expect(declarations(theme.paletteCss, cssVar)).toEqual(
+        declarations(theme.css, cssVar),
+      )
+    },
+  )
 })
 
 describe('define-theme CLI', () => {

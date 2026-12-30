@@ -721,7 +721,8 @@ function renderModeSwitchCss(systemHost) {
   ].join('\n\n')
 }
 
-function isModeInvariant(token) {
+/** Whether a token has the same CSS value in light and dark mode. */
+export function isModeInvariant(token) {
   return (
     cssRuntimeValue(token, token.value.light) ===
     cssRuntimeValue(token, token.value.dark)

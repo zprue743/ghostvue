@@ -461,9 +461,9 @@ Details settled with the build:
   change throw instead of being altered: anything outside sRGB, and
   translucent surfaces, text or focus colors. Other borders may be translucent, as
   the default hairline is.
-- **`paletteCss`.** An override can give both modes one color. Colors that vary by
-  mode without overrides stay in the mode rules, so the difference sheet still
-  replaces every shared declaration.
+- **`paletteCss`.** An override or a status color can give both modes one color.
+  Tokens that vary by mode in the default theme stay in the mode rules, so the
+  difference sheet still replaces every shared declaration.
 - The CLI accepts `--ink` and `--overrides <file.json>`.
 
 Component tokens, the `default` theme, the flagship palettes and browser
