@@ -553,11 +553,11 @@
       },
       {
         "name": "--ghost-combo-chart-value-axis-size",
-        "description": "Read by the chart: room for the ticks of valueAxis. Default 40px."
+        "description": "Read by the chart: room for the ticks of valueAxis. Without it, as wide as the longest label needs: at least 40px, at most 40% of the width."
       },
       {
         "name": "--ghost-combo-chart-line-axis-size",
-        "description": "Read by the chart: room for the ticks of lineAxis. Default 40px, taken only with lineAxis."
+        "description": "Read by the chart: room for the ticks of lineAxis, taken only with lineAxis. Without it, as wide as the longest label needs: at least 40px, at most 40% of the width."
       },
       {
         "name": "--ghost-combo-chart-tick-spacing",

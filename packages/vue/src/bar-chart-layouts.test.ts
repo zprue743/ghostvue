@@ -324,6 +324,42 @@ describe('GhostBarChart layouts', () => {
     style.remove()
   })
 
+  it('gives back the room for long value labels that a prop took', async () => {
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(640)
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(320)
+    // Text has no length in this DOM. Ten pixels for each character.
+    Object.defineProperty(SVGElement.prototype, 'getComputedTextLength', {
+      configurable: true,
+      value(this: SVGElement) {
+        return this.textContent.trim().length * 10
+      },
+    })
+    const wrapper = setup({ valueLabels: true })
+    const left = async () => {
+      await nextTick()
+      await nextTick()
+      await nextTick()
+      return (
+        parseFloat(
+          wrapper.get<HTMLElement>('[data-part="grid"]').element.style.left,
+        ) * 6.4
+      )
+    }
+    // The first measurement.
+    await new Promise(requestAnimationFrame)
+    const short = await left()
+    const long = [{ value: 3_000_000, label: 'Limit' }]
+    await wrapper.setProps({ referenceLines: long })
+    expect(await left()).toBeCloseTo(96, 0)
+    await wrapper.setProps({ referenceLines: [] })
+    expect(await left()).toBe(short)
+    await wrapper.setProps({ valueDomain: [0, 3_000_000] })
+    expect(await left()).toBeCloseTo(96, 0)
+    await wrapper.setProps({ valueDomain: undefined, valueLabels: false })
+    expect(await left()).toBe(short)
+    Reflect.deleteProperty(SVGElement.prototype, 'getComputedTextLength')
+  })
+
   it.each([
     ['stacked', 'High, P0: 2, total 3', 'High, P0: 2, total 6'],
     ['grouped', 'High, P0: 2', 'High, P0: 2'],

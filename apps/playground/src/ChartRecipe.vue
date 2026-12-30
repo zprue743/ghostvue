@@ -32,12 +32,21 @@ import {
  * `crossed` is a line chart whose series run through all three kinds of
  * reference labels, `slices` a pie chart with the most slices it is meant for,
  * `all` one chart for each recipe, and `slotted` charts in the empty text of
- * others.
+ * others. `crowded` is a line chart that also has labels beside its lines,
+ * `values` a bar chart with the value above each bar, and `axes` a combo chart
+ * with an axis on both sides.
  *
  * The `my-chart` class only gives the cascade test a single-class consumer
  * selector to aim at.
  */
-const props = defineProps<{ chart: string }>()
+const props = withDefaults(
+  defineProps<{
+    chart: string
+    /** Multiplies every value, for long labels on the value axes. */
+    factor?: number
+  }>(),
+  { factor: 1 },
+)
 
 const points: LineChartPoint[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map(
   (label) => ({ key: label.toLowerCase(), label }),
@@ -49,16 +58,31 @@ const rows: [label: string, values: (number | undefined)[]][] = [
   ['Forum', [2, 5, 3, 1, 4]],
   ['Visit', [1, 2, 1, 3, 1]],
 ]
-const series: (LineChartSeries & BarChartSeries)[] = rows.map(
-  ([label, values]) => ({
+const series = computed<(LineChartSeries & BarChartSeries)[]>(() =>
+  rows.map(([label, values]) => ({
     key: label.toLowerCase(),
     label,
     values: points.flatMap((point, i) => {
       const value = values[i]
-      return value === undefined ? [] : [{ pointKey: point.key, value }]
+      return value === undefined
+        ? []
+        : [{ pointKey: point.key, value: value * props.factor }]
     }),
-  }),
+  })),
 )
+
+/* From 7.8 down. Whether a label fits above the first bar depends on the width
+ * of the bars, and decides whether the axis ends at 8 or at 10. */
+const falling = computed<BarChartSeries[]>(() => [
+  {
+    key: 'all',
+    label: 'All',
+    values: points.map(({ key }, i) => ({
+      pointKey: key,
+      value: ((78 - 3 * i) * props.factor) / 10,
+    })),
+  },
+])
 
 const lines: LineChartReferenceLine[] = [{ value: 13, label: 'Limit' }]
 const barLines: LineChartReferenceLine[] = [{ value: 24, label: 'Limit' }]
@@ -77,16 +101,16 @@ const kinds = [
 ]
 const shown = computed(() => (props.chart === 'all' ? kinds : [props.chart]))
 
-const shared = {
+const shared = computed(() => ({
   label: 'Requests by day',
   points,
-  series,
+  series: series.value,
   'reference-bands': bands,
   'interactive-legend': true,
   'values-table-open': true,
   activatable: true,
   'opened-point': { seriesKey: 'mail', pointKey: 'wed' },
-}
+}))
 
 /* On a fixed scale of 0 to 12, just above the line at 8, just above the band
  * that ends at 5, and at the top, through the foot of the marked point's label. */
@@ -102,17 +126,19 @@ const crossing: LineChartSeries[] = [
   })),
 }))
 
-const bubbles: GhostScatterChartSeries[] = rows.map(([label], seriesIndex) => ({
-  key: label.toLowerCase(),
-  label,
-  points: [1, 2, 3, 4].map((n) => ({
-    key: String(n),
-    label: `Shop ${String(n)}`,
-    x: n * 10 + seriesIndex * 2,
-    y: ((n * 7) % 5) + seriesIndex,
-    size: n * 20,
+const bubbles = computed<GhostScatterChartSeries[]>(() =>
+  rows.map(([label], seriesIndex) => ({
+    key: label.toLowerCase(),
+    label,
+    points: [1, 2, 3, 4].map((n) => ({
+      key: String(n),
+      label: `Shop ${String(n)}`,
+      x: n * 10 + seriesIndex * 2,
+      y: (((n * 7) % 5) + seriesIndex) * props.factor,
+      size: n * 20,
+    })),
   })),
-}))
+)
 
 const segments: GhostBulletChartSegment[] = [
   ...rows.map(([label], i) => ({ key: label, label, value: 9 - i })),
@@ -147,6 +173,33 @@ const slices: GhostPieChartSlice[] = Array.from({ length: 12 }, (_, i) => ({
       :reference-lines="[{ value: 8, label: 'Limit' }]"
       :reference-bands="bands"
       :reference-points="marks"
+    />
+    <GhostLineChart
+      v-else-if="kind === 'crowded'"
+      class="my-chart"
+      label="Requests by day"
+      :points="points"
+      :series="series"
+      direct-labels="always"
+      y-label="Requests"
+    />
+    <GhostBarChart
+      v-else-if="kind === 'values'"
+      class="my-chart"
+      label="Requests by day"
+      :points="points"
+      :series="falling"
+      value-labels
+    />
+    <GhostComboChart
+      v-else-if="kind === 'axes'"
+      class="my-chart"
+      label="Requests by day"
+      :points="points"
+      :bars="series.slice(0, 2)"
+      :lines="series.slice(2)"
+      :value-axis="{ label: 'Requests' }"
+      :line-axis="{ label: 'Calls' }"
     />
     <GhostComboChart
       v-else-if="kind === 'combo'"

@@ -68,6 +68,9 @@ unresolvedQuestions: []
 > [Values table, links and legend](/specs/line-chart#values-table-amendment) in the line
 > chart, which covers this chart too.
 
+> **Amendment (approved 2026-12-30 and implemented for 0.11.0):** the value axis of `vertical` makes room for its
+> longest label. See [Room for long value labels](/specs/line-chart#value-label-room) in the line chart.
+
 ## Purpose and user problems
 
 A reporting page answers two questions that a line chart answers badly: what a
@@ -541,13 +544,13 @@ is a manual check with a screen magnifier at 400% before the component leaves
 **Geometry variables,** read once per measurement, in `px` (or a plain number)
 or `rem`. The defaults are in pixels, for 12-pixel labels:
 
-| Variable                                | Default                                                      |
-| --------------------------------------- | ------------------------------------------------------------ |
-| `--ghost-bar-chart-point-axis-size`     | 28 `vertical`, 96 `horizontal`, there at most half the width |
-| `--ghost-bar-chart-value-axis-size`     | 40 `vertical`, 28 `horizontal`                               |
-| `--ghost-bar-chart-tick-spacing`        | 56                                                           |
-| `--ghost-bar-chart-bar-max-size`        | 48                                                           |
-| `--ghost-bar-chart-readout-band-height` | 40                                                           |
+| Variable                                | Default                                                                                        |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `--ghost-bar-chart-point-axis-size`     | 28 `vertical`, 96 `horizontal`, there at most half the width                                   |
+| `--ghost-bar-chart-value-axis-size`     | 40 `vertical`, or what [long labels](/specs/line-chart#value-label-room) need; 28 `horizontal` |
+| `--ghost-bar-chart-tick-spacing`        | 56                                                                                             |
+| `--ghost-bar-chart-bar-max-size`        | 48                                                                                             |
+| `--ghost-bar-chart-readout-band-height` | 40                                                                                             |
 
 The readout sets `--ghost-bar-chart-readout-x`, the position of the inspected
 column (`vertical`) or the end of the inspected bar (`horizontal`), as a
