@@ -152,33 +152,38 @@ test.describe('Theme Studio preview', () => {
 
   for (const { id, title } of themePreviewViews) {
     for (const width of [390, 1280]) {
-      test(`${title} fits and passes axe in both modes at ${String(width)}px`, async ({
-        page,
-        docsUrl,
-      }) => {
-        await page.setViewportSize({ width, height: 900 })
-        await page.emulateMedia({
-          colorScheme: 'light',
-          reducedMotion: 'reduce',
+      for (const mode of ['light', 'dark'] as const) {
+        test(`${title} fits and passes axe at ${String(width)}px in ${mode} mode`, async ({
+          page,
+          docsUrl,
+        }) => {
+          // About 5,000 elements for axe to look at, against 500 in the others.
+          test.slow(id === 'components')
+          await page.setViewportSize({ width, height: 900 })
+          await page.emulateMedia({
+            colorScheme: mode,
+            reducedMotion: 'reduce',
+          })
+          await openView(page, docsUrl, id)
+          await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+            title,
+          )
+          expect(
+            await page.evaluate(
+              () =>
+                document.documentElement.scrollWidth -
+                document.documentElement.clientWidth,
+            ),
+          ).toBe(0)
+          await expectNoAxeViolations(page, { mode })
         })
-        await openView(page, docsUrl, id)
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
-        expect(
-          await page.evaluate(
-            () =>
-              document.documentElement.scrollWidth -
-              document.documentElement.clientWidth,
-          ),
-        ).toBe(0)
-        await expectNoAxeViolations(page, { mode: 'light' })
-        await page.emulateMedia({ colorScheme: 'dark' })
-        await expectNoAxeViolations(page, { mode: 'dark' })
-      })
+      }
 
       test(`Tab goes through ${title} and out again at ${String(width)}px`, async ({
         page,
         docsUrl,
       }) => {
+        test.slow(id === 'components')
         await page.setViewportSize({ width, height: 900 })
         await openView(page, docsUrl, id)
         const last = page.locator('body > [data-end]')

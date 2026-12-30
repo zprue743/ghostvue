@@ -90,6 +90,7 @@
   "[chromium-e2e] › docs-table-showcase.spec.ts": 1691,
   "[chromium-e2e] › docs-tabs-showcase.spec.ts": 2982,
   "[chromium-e2e] › docs-tailwind-layers.spec.ts": 348,
+  "[chromium-e2e] › docs-theme-studio-preview.spec.ts": 110000,
   "[chromium-e2e] › docs-theme-switcher.spec.ts": 5196,
   "[chromium-e2e] › docs-theming.spec.ts": 1121,
   "[chromium-e2e] › docs-toast-examples.spec.ts": 2109,
