@@ -19,7 +19,11 @@ import {
   GhostNavigationShellTrigger,
 } from '@ghostvue/themes'
 
-import { themePreviewViews, type ThemePreviewView } from '../preview-theme'
+import {
+  themePreviewHash,
+  themePreviewViews,
+  type ThemePreviewView,
+} from '../preview-theme'
 
 /*
  * Tideline as one app: the screens from the Examples section, an overview and
@@ -45,8 +49,8 @@ const screens: Record<ThemePreviewView, Component> = {
 }
 
 function viewFromAddress(): ThemePreviewView | undefined {
-  const id = window.location.hash.slice(1)
-  return themePreviewViews.find((view) => view.id === id)?.id
+  const { hash } = window.location
+  return themePreviewViews.find(({ id }) => themePreviewHash(id) === hash)?.id
 }
 
 const current = ref<ThemePreviewView>(viewFromAddress() ?? 'overview')
@@ -57,13 +61,32 @@ const heading = useTemplateRef<HTMLHeadingElement>('heading')
 
 /** A new view starts at the top, with focus on its heading as on a new page. */
 async function followAddress(): Promise<void> {
-  // Any other hash belongs to a link inside the view.
   const next = viewFromAddress()
-  if (!next || next === current.value) return
+  if (!next) {
+    // The browser has followed a link to a place inside the view. The address
+    // goes back to the view, so that a reload opens it again.
+    window.history.replaceState(null, '', themePreviewHash(current.value))
+    return
+  }
+  if (next === current.value) return
   current.value = next
   await nextTick()
   window.scrollTo(0, 0)
-  heading.value?.focus({ preventScroll: true })
+  // Not when the page around the frame changed the view: focus stays there.
+  if (document.hasFocus()) heading.value?.focus({ preventScroll: true })
+}
+
+/** The examples link to other pages, which would open in place of the app. */
+function stayInApp(event: MouseEvent): void {
+  const link =
+    event.target instanceof Element
+      ? event.target.closest<HTMLAnchorElement>('a[href]')
+      : null
+  if (!link || link.target === '_blank' || link.hasAttribute('download')) return
+  const { origin, pathname } = window.location
+  if (link.origin !== origin || link.pathname !== pathname) {
+    event.preventDefault()
+  }
 }
 
 function onHashChange(): void {
@@ -72,10 +95,13 @@ function onHashChange(): void {
 
 onMounted(() => {
   window.addEventListener('hashchange', onHashChange)
+  // On the document, for the links in menus and cards that open in `<body>`.
+  document.addEventListener('click', stayInApp)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('hashchange', onHashChange)
+  document.removeEventListener('click', stayInApp)
 })
 </script>
 
@@ -87,7 +113,7 @@ onBeforeUnmount(() => {
         <li v-for="view in themePreviewViews" :key="view.id">
           <a
             class="tideline__link"
-            :href="`#${view.id}`"
+            :href="themePreviewHash(view.id)"
             :aria-current="view.id === current ? 'page' : undefined"
             >{{ view.title }}</a
           >

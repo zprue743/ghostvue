@@ -3,7 +3,7 @@ import '@ghostvue/themes/recipes/line-chart.css'
 import '@ghostvue/themes/recipes/pie-chart.css'
 import '@ghostvue/themes/recipes/sparkline.css'
 
-import { computed, nextTick, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 
 import {
   CalendarDate,
@@ -50,6 +50,7 @@ import { GhostLineChart, GhostPieChart, GhostSparkline } from '@ghostvue/vue'
 
 import {
   activity,
+  formatDollars,
   projects,
   releases,
   rollouts,
@@ -94,7 +95,7 @@ const messages = ref([
 ])
 const reply = ref('')
 
-async function send(): Promise<void> {
+function send(): void {
   const text = reply.value.trim()
   if (!text) return
   messages.value.push({
@@ -103,11 +104,9 @@ async function send(): Promise<void> {
     mine: true,
     text,
   })
-  await nextTick()
   reply.value = ''
 }
 
-const formatDollars = (value: number) => `$${value.toLocaleString('en-US')}`
 const more = 'M5 12h.01M12 12h.01M19 12h.01'
 const info = [
   'M12 11v6',
@@ -119,7 +118,7 @@ const info = [
 <template>
   <div class="overview">
     <div class="overview__bar">
-      <p>checkout-api is rolling out. Two other projects need no action.</p>
+      <p>checkout-api is rolling out. media-worker failed and needs a look.</p>
       <GhostDialog v-model:open="deployOpen">
         <GhostDialogTrigger :as="GhostButton"
           >New deployment</GhostDialogTrigger
@@ -174,6 +173,7 @@ const info = [
             class="overview-stat__trend"
             :label="`${stat.label}, last 12 months`"
             :values="stat.history"
+            :format-value="stat.format"
           />
           <GhostBadge :tone="stat.tone" variant="soft" size="sm">{{
             stat.trend
@@ -207,7 +207,7 @@ const info = [
           :series="chart.series"
           :reference-lines="trafficLimits"
           interactive-legend
-          y-label="Millions of requests"
+          y-label="Thousands of requests"
         />
       </GhostCard>
 
@@ -325,11 +325,7 @@ const info = [
         <template #header>
           <h2>Release days</h2>
         </template>
-        <GhostCalendar
-          v-model="selectedDay"
-          :today="today"
-          aria-label="Release days"
-        >
+        <GhostCalendar v-model="selectedDay" :today="today">
           <GhostCalendarHeader>
             <GhostCalendarPrevButton />
             <GhostCalendarHeading />

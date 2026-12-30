@@ -51,10 +51,21 @@ function shownTheme() {
 }
 
 describe('Theme Studio preview messages', () => {
-  beforeAll(receivePreviewTheme)
+  let starts = 0
+
+  beforeAll(() => {
+    receivePreviewTheme(() => {
+      starts += 1
+    })
+  })
 
   beforeEach(() => {
     receive({ ...(themeMessage() as object), name: 'default', css: '' })
+  })
+
+  it('starts once, and at once when it is not in a frame', () => {
+    receive(themeMessage())
+    expect(starts).toBe(1)
   })
 
   it('shows the theme that the page around it sends', () => {

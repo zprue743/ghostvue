@@ -12,34 +12,46 @@ import type {
 
 export type Period = '7d' | '14d'
 
+export function formatDollars(value: number): string {
+  return `$${value.toLocaleString('en-US')}`
+}
+
 export const stats = [
   {
     label: 'Requests',
-    value: '48.2M',
-    trend: 'Up 12% this month',
+    value: '6.2M',
+    trend: 'Up 13% this month',
     tone: 'success',
-    history: [31, 33, 32, 36, 35, 38, 37, 41, 43, 42, 46, 48],
+    history: [4, 4.2, 4.1, 4.6, 4.5, 4.9, 4.8, 5.2, 5.1, 5.4, 5.5, 6.2],
+    format: (value: number) => `${String(value)}M`,
   },
   {
     label: 'Response time',
     value: '84 ms',
     trend: 'Same as October',
     tone: 'neutral',
-    history: [86, 84, 88, 85, 83, 84, 87, 86, 84, 83, 85, 84],
+    history: [86, 84, 88, 85, 83, 84, 87, 86, 84, 83, 84, 84],
+    format: (value: number) => `${String(value)} ms`,
   },
   {
     label: 'Error rate',
     value: '0.31%',
     trend: 'Above the 0.25% goal',
     tone: 'warning',
-    history: [18, 17, 19, 18, 20, 22, 21, 24, 23, 27, 29, 31],
+    history: [
+      0.18, 0.17, 0.19, 0.18, 0.2, 0.22, 0.21, 0.24, 0.23, 0.27, 0.29, 0.31,
+    ],
+    format: (value: number) => `${String(value)}%`,
   },
   {
-    label: 'Month so far',
+    label: 'Spending',
     value: '$1,840',
     trend: '61% of the budget',
     tone: 'accent',
-    history: [2, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 18],
+    history: [
+      1210, 1260, 1240, 1330, 1390, 1420, 1480, 1510, 1620, 1690, 1770, 1840,
+    ],
+    format: formatDollars,
   },
 ] as const
 
@@ -63,7 +75,7 @@ const regions = [
   ['ap-south', [64, 61, 66, 48, 45, 70, 74, 71, 78, 77, 55, 51, 82, 88]],
 ] as const
 
-/** Millions of requests per day in each region. */
+/** Thousands of requests per day in each region. */
 export function traffic(period: Period): {
   points: LineChartPoint[]
   series: LineChartSeries[]
@@ -98,7 +110,7 @@ export const spending: GhostPieChartSlice[] = [
 export const releases: Readonly<Record<string, string>> = {
   '2026-11-11': 'edge-gateway v1.9.2',
   '2026-11-18': 'checkout-api v2.15.0',
-  '2026-11-24': 'media-worker v3.4.0',
+  '2026-11-24': 'media-worker v3.5.0',
 }
 
 export const rollouts = [
@@ -114,8 +126,8 @@ export const activity = [
     text: 'promoted checkout-api v2.15.0',
     at: '2026-11-18T09:42:00Z',
     time: '09:42',
-    tag: 'Live',
-    tone: 'success',
+    tag: 'Building',
+    tone: 'accent',
   },
   {
     id: 'evt-2',

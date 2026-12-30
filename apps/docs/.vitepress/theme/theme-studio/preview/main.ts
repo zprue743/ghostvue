@@ -4,10 +4,14 @@ import '@ghostvue/themes/default.css'
 
 import { createApp } from 'vue'
 
+import { reloadOnStaleChunk } from '../../reload-on-stale-chunk'
 import { receivePreviewTheme } from '../preview-theme'
 import PreviewApp from './PreviewApp.vue'
 
-// Before the app starts, so that its first paint has the right theme.
-receivePreviewTheme()
+reloadOnStaleChunk()
 
-createApp(PreviewApp).mount('#app')
+// The page is hidden until then, so that the default theme never flashes.
+receivePreviewTheme(() => {
+  document.body.hidden = false
+  createApp(PreviewApp).mount('#app')
+})

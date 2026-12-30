@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 
 import type { FrameLocator, Page } from '@playwright/test'
 
 import {
   THEME_PREVIEW_PATH,
+  themePreviewHash,
   themePreviewViews,
   type ThemePreviewTheme,
   type ThemePreviewView,
@@ -81,7 +82,7 @@ async function openView(
   docsUrl: string,
   view: ThemePreviewView,
 ): Promise<void> {
-  await page.goto(`${docsUrl}${THEME_PREVIEW_PATH}#${view}`)
+  await page.goto(`${docsUrl}${THEME_PREVIEW_PATH}${themePreviewHash(view)}`)
   await expect(page.locator(readySign[view]).first()).toBeVisible()
 }
 
@@ -103,6 +104,19 @@ test.describe('Theme Studio preview', () => {
     await page.addInitScript(() => {
       window.localStorage.setItem('ghost-docs-theme', 'mono')
     })
+    // The theme on the app's document at the moment it shows itself.
+    await page.addInitScript(() => {
+      new MutationObserver((_, observer) => {
+        if (document.body.hidden !== false) return
+        document.body.dataset['firstTheme'] =
+          document.documentElement.dataset['ghostTheme'] ?? ''
+        observer.disconnect()
+      }).observe(document, {
+        attributes: true,
+        attributeFilter: ['hidden'],
+        subtree: true,
+      })
+    })
     const app = await framePreview(page, docsUrl)
     const docsTheme = await themeOf(page)
     expect(docsTheme).toMatchObject({ name: 'mono', mode: 'light' })
@@ -111,6 +125,10 @@ test.describe('Theme Studio preview', () => {
     const host = app.locator('html')
     await expect(host).toHaveAttribute('data-ghost-theme', 'studio')
     await expect(host).toHaveAttribute('data-ghost-mode', 'dark')
+    await expect(app.locator('body')).toHaveAttribute(
+      'data-first-theme',
+      'studio',
+    )
 
     const info = app.getByRole('button', { name: 'About spending' })
     await info.focus()
@@ -148,6 +166,111 @@ test.describe('Theme Studio preview', () => {
       name: 'default',
       mode: undefined,
     })
+  })
+
+  test('shows the default theme in a frame that gets no answer', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.goto(`${docsUrl}/warnings`)
+    await page.evaluate((src) => {
+      const frame = document.createElement('iframe')
+      frame.src = src
+      document.body.prepend(frame)
+    }, THEME_PREVIEW_PATH)
+    const app = page.frameLocator('iframe')
+    await expect(app.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(app.locator('html')).toHaveAttribute(
+      'data-ghost-theme',
+      'default',
+    )
+  })
+
+  test('leaves focus on the page that changes the view', async ({
+    page,
+    docsUrl,
+  }) => {
+    const app = await framePreview(page, docsUrl)
+    await expect(app.locator(readySign.overview)).toBeVisible()
+    await page.evaluate((hash) => {
+      const button = document.createElement('button')
+      button.textContent = 'Show billing'
+      button.addEventListener('click', () => {
+        const frame = document.querySelector('iframe')
+        if (frame?.contentWindow) frame.contentWindow.location.hash = hash
+      })
+      document.body.append(button)
+    }, themePreviewHash('billing'))
+    const button = page.getByRole('button', { name: 'Show billing' })
+    await button.press('Enter')
+    await expect(
+      app.getByRole('heading', { level: 1, name: 'Billing' }),
+    ).toBeVisible()
+    await expect(app.locator(readySign.billing).first()).toBeVisible()
+    await expect(button).toBeFocused()
+  })
+
+  test('keeps the Components view when a link in an example is pressed', async ({
+    page,
+    docsUrl,
+  }) => {
+    await openView(page, docsUrl, 'components')
+    const address = `${docsUrl}${THEME_PREVIEW_PATH}${themePreviewHash('components')}`
+    const gallery = page.locator(readySign.components)
+    await gallery.evaluate((element) => {
+      element.dataset['same'] = ''
+    })
+    const same = page.locator('.gallery[data-same]')
+
+    // A link to another page of the site.
+    await page
+      .getByRole('link', { name: 'Read the philosophy (inline)' })
+      .click()
+    // A link to a place on the page, `#billing`, that is also a view's name.
+    await page.getByRole('button', { name: 'Products' }).click()
+    await page
+      .getByRole('link', { name: /^Billing/ })
+      .last()
+      .click()
+
+    await expect(page).toHaveURL(address)
+    await expect(same).toBeVisible()
+    await page.reload()
+    await expect(gallery).toBeVisible()
+  })
+
+  test('deploys and sends a message on Overview with the keyboard', async ({
+    page,
+    docsUrl,
+  }) => {
+    await openView(page, docsUrl, 'overview')
+    const open = page.getByRole('button', { name: 'New deployment' })
+    await open.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'New deployment' })
+    const project = dialog.getByRole('combobox', { name: 'Project' })
+    await project.press('Enter')
+    await expect(page.getByRole('listbox')).toBeVisible()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(project).toContainText('edge-gateway')
+    await expect(project).toBeFocused()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(dialog.getByRole('button', { name: 'Deploy' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(dialog).toBeHidden()
+    await expect(open).toBeFocused()
+    await expect(
+      page.getByText('edge-gateway goes to staging first.').first(),
+    ).toBeVisible()
+
+    const message = page.getByRole('textbox', { name: 'Message' })
+    await message.focus()
+    await page.keyboard.type('Done')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('log')).toContainText('Done')
+    await expect(message).toHaveValue('')
+    await expect(message).toBeFocused()
   })
 
   for (const { id, title } of themePreviewViews) {
@@ -201,11 +324,17 @@ test.describe('Theme Studio preview', () => {
           await page.keyboard.press('Tab')
           const stop = await page.evaluate(() => {
             const element = document.activeElement ?? document.body
-            const { width: inline, height: block } =
-              element.getBoundingClientRect()
+            const box = element.getBoundingClientRect()
             return {
               name: element.outerHTML.slice(0, 160),
-              visible: inline > 0 && block > 0,
+              visible:
+                element.checkVisibility({ visibilityProperty: true }) &&
+                box.width > 0 &&
+                box.height > 0 &&
+                box.bottom > 0 &&
+                box.right > 0 &&
+                box.top < window.innerHeight &&
+                box.left < window.innerWidth,
             }
           })
           stops.push(stop.name)
@@ -244,23 +373,33 @@ test.describe('Theme Studio preview', () => {
     const requests: string[] = []
     page.on('request', (request) => requests.push(request.url()))
     await page.goto(`${docsUrl}/getting-started`, { waitUntil: 'networkidle' })
-    await page.keyboard.press('ControlOrMeta+k')
-    await page.locator('.VPLocalSearchBox input').fill('Tideline preview')
-    await expect(page.locator('.VPLocalSearchBox')).toBeVisible()
     expect(requests.length).toBeGreaterThan(5)
     expect(requests.filter((url) => url.includes(THEME_PREVIEW_PATH))).toEqual(
       [],
     )
+    await page.keyboard.press('ControlOrMeta+k')
+    const search = page.locator('.VPLocalSearchBox')
+    await search.locator('input').fill('Tideline preview')
+    await expect(search.locator('.result').first()).toBeVisible()
     await expect(page.locator(`a[href*="${THEME_PREVIEW_PATH}"]`)).toHaveCount(
       0,
     )
 
+    // Words that only the Overview screen has, so no docs file bundles it.
+    const words = 'media-worker failed and needs a look'
     const dist = 'apps/docs/.vitepress/dist'
-    for (const file of ['llms.txt', 'llms-full.txt']) {
-      expect(readFileSync(`${dist}/${file}`, 'utf8')).not.toContain(
-        THEME_PREVIEW_PATH,
-      )
-    }
+    const files = [
+      ...readdirSync(dist)
+        .filter((name) => name.startsWith('llms'))
+        .map((name) => `${dist}/${name}`),
+      ...readdirSync(`${dist}/assets`, { recursive: true, encoding: 'utf8' })
+        .filter((name) => name.endsWith('.js'))
+        .map((name) => `${dist}/assets/${name}`),
+    ]
+    expect(files.length).toBeGreaterThan(100)
+    expect(
+      files.filter((file) => readFileSync(file, 'utf8').includes(words)),
+    ).toEqual([])
     expect(
       readFileSync(`${dist}${THEME_PREVIEW_PATH}index.html`, 'utf8'),
     ).toContain('<meta name="robots" content="noindex" />')
