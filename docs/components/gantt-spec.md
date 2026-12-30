@@ -1360,6 +1360,8 @@ scale default>)` and `var(--ghost-gantt-row-height, <density default>)` and neve
   through the button recipe's zero-specificity `--ghost-button-*` inputs, so
   per-row controls never outweigh the page's primary action while Save stays
   solid and a consumer rule still wins.)
+  (Updated 2026-12-30, additive: the editor's Cancel has the same outline
+  look.)
 - **Motion.** Preview and drop transitions read the motion tokens and stop
   under `prefers-reduced-motion: reduce`.
 

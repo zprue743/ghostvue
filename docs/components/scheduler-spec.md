@@ -78,9 +78,9 @@ unresolvedQuestions: []
 > are implemented; the manual screen reader checks are not done yet. See
 > [0.10.0 additions](#scheduler-additions-0-10).
 
-> **Amendment (approved 2026-12-30 for 0.11.0, not implemented yet):** in day columns an event shows its
+> **Amendment (approved 2026-12-30 for 0.11.0, implemented):** in day columns an event shows its
 > time without the date that its column names. Assistive technology still gets the
-> date. See [Shorter times in day columns](#scheduler-days-time).
+> date. The manual screen reader checks are not done yet. See [Shorter times in day columns](#scheduler-days-time).
 
 ## Purpose and user problems
 
@@ -2279,6 +2279,8 @@ blocked on `@ghostvue/vue`.)
   through the button recipe's zero-specificity `--ghost-button-*` inputs, so
   per-event controls never outweigh the page's primary action while the
   editor's Save stays solid and a consumer rule still wins.)
+  (Updated 2026-12-30, additive: the editor's Cancel, and Close in its place,
+  has the same outline look.)
 - **Targets.** Reschedule and Select buttons keep at least a 24×24 CSS pixel
   target and grow to 44×44 under `pointer: coarse`. In a block too short
   for them, the buttons are reached in the details panel, so the small
@@ -4044,7 +4046,8 @@ Not tried: the columns themselves.
 > [!IMPORTANT]
 > **Approved 2026-12-30** by @zprue743 in
 > [PR #1417](https://github.com/zprue743/ghostvue/pull/1417), with decisions S30 to S32.
-> Design approval only; it is not implemented yet. Where this section differs from
+> Implemented in [PR #1423](https://github.com/zprue743/ghostvue/pull/1423); the manual
+> screen reader checks are not done yet. Where this section differs from
 > [Day columns](#scheduler-additions-0-10-days), their
 > [first trace](#scheduler-additions-0-10-traces) or the preview in
 > [Drawing a new event](#scheduler-additions-create), this section applies.
