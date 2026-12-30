@@ -46,6 +46,7 @@ const docsMainSidebar: LlmsSidebarGroup['items'] = [
 const themingSidebar: LlmsSidebarGroup['items'] = [
   { text: 'Default theme', link: '/themes/default' },
   { text: 'Flagships & defineTheme', link: '/themes/define-theme' },
+  { text: 'Theme Studio', link: '/themes/studio' },
   { text: 'Switching themes', link: '/themes/switching' },
   { text: 'Tokens', link: '/themes/tokens' },
   { text: 'Density, type, roundness', link: '/themes/density' },

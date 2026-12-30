@@ -12,7 +12,10 @@
     "paths": {
       "@ghostvue/core/*": ["./packages/core/src/*.ts"],
       "@ghostvue/vue": ["./packages/vue/src/index.ts"],
-      "@ghostvue/themes": ["./packages/themes/src/index.ts"]
+      "@ghostvue/themes": ["./packages/themes/src/index.ts"],
+      "@ghostvue/themes/define/browser": [
+        "./packages/themes/scripts/lib/define-theme.d.ts"
+      ]
     }
   },
   "include": [
