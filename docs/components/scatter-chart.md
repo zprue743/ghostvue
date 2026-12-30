@@ -149,7 +149,8 @@ Your own CSS always wins over it.
 - **Width.** The chart adapts to its own width, so give it a parent that has one: a flex
   item may need `flex: 1`.
 - **Print.** The button that shows the table is left out. Open the table with
-  `values-table="visible"` when a printed page needs the numbers.
+  `values-table="visible"` when a printed page needs the numbers. The plot is
+  [at most as large as on the screen](./line-chart.md#height-and-printing).
 
 ```css
 .my-chart {
