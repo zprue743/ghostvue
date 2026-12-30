@@ -412,8 +412,7 @@ use a height per row.
 
 On paper the plot is at most as large as on the screen, so a page printed from a phone
 has a small chart with clear labels. For a larger one, add a chart that only paper shows.
-The page never measures it, so it is printed at its `initial-size`. Choose a width
-that fits the sheet, and the height that your CSS gives the plot:
+The page never measures it, so it is printed at its `initial-size`. Choose a width that fits the sheet, and the height that your CSS gives the plot. It keeps the default sizes: `--ghost-bar-chart-*` lengths for the axes and larger text do not apply, so give long values a short format:
 
 ```vue
 <template>
