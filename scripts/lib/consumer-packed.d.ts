@@ -2,6 +2,10 @@ export function consumerDependencyPins(
   root: string,
 ): Promise<Record<string, string>>
 
+export function vuePrereleaseOverrides(
+  pins: Record<string, string>,
+): Record<string, string>
+
 export function declaresThemeLayer(css: string): boolean
 
 export const baseRecipeClasses: string[]

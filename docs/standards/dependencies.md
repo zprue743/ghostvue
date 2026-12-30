@@ -71,6 +71,27 @@ package imports them.
 in the version that `@vue/devtools-api` depends on. The test asks it what the
 DevTools window asks. No package imports it.
 
+### Vue release candidates
+
+The peer range `^3.5.30` accepts Vue 3.6 as soon as it is released. The
+repository stays on the newest 3.5 release until then, and the
+[Vue candidate workflow](../contributing/ci.md#vue-release-candidates) runs the
+checks on the release candidate.
+
+Checked with Vue 3.6.0-rc.21 on December 30, 2026. The same source passes on
+3.5.45:
+
+- Vue 3.6 types `instance.parent` more loosely, because it can be a Vapor
+  component. `consumer-scope-attrs.ts` and `xray-measure.ts` allow for that.
+- `normalizeStyle()` returns a record of `unknown` in 3.6, which no longer fits a
+  `style` binding. Bind the style array itself, which Vue normalizes.
+- In server HTML, a slot that shows its fallback content starts with `<!--[!-->`
+  instead of `<!--[-->`. Tests must accept both.
+- No peer range accepts a prerelease, so an app that tries one needs an npm
+  `overrides` entry for `vue`. A released 3.6 needs none.
+
+Vapor mode is not supported or tested.
+
 ### `@ghostvue/eslint-plugin` (GHO-22)
 
 The ESLint plugin adds no runtime dependency and no new package to the

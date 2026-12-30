@@ -1,0 +1,183 @@
+# Runs the checks on a Vue release candidate, so a break shows before the
+# release. The lockfile stays on the released Vue: each job moves its own
+# checkout. No required check depends on this workflow.
+#
+# When Vue 3.6 is released, move the pins in the repository to it. Then disable
+# or delete this workflow until the next minor version has a candidate.
+name: Vue candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      vue_version:
+        description: npm tag or exact version of Vue.
+        default: rc
+        type: string
+  schedule:
+    - cron: '41 5 * * 3'
+  # Only a change to this workflow or its helper, to test the change itself.
+  pull_request:
+    paths:
+      - .github/workflows/vue-candidate.yml
+      - scripts/use-vue-version.mjs
+      - scripts/lib/vue-version.js
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Resolves a tag once, so every job tests the same version.
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.vue.outputs.version }}
+    steps:
+      - id: vue
+        env:
+          REQUESTED: ${{ inputs.vue_version || 'rc' }}
+        run: |
+          version="$(npm view "vue@$REQUESTED" version)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Vue $version" >> "$GITHUB_STEP_SUMMARY"
+
+  types:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VUE_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: node scripts/use-vue-version.mjs "$VUE_VERSION"
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm build:packages
+      - run: pnpm typecheck
+      - run: pnpm typecheck:root
+
+  unit:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VUE_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: node scripts/use-vue-version.mjs "$VUE_VERSION"
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm exec vitest run --reporter=default $(node scripts/vitest-ci-args.mjs unit-exclude)
+
+  # Vite and Nuxt apps that install the packed packages, then the Nuxt fixture
+  # with server rendering and hydration in Chromium.
+  apps:
+    needs: version
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+    timeout-minutes: 30
+    env:
+      HOME: /root
+      VUE_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: node scripts/use-vue-version.mjs "$VUE_VERSION"
+      - run: pnpm install --no-frozen-lockfile
+      # See `verify-build` in ci.yml for why npm 10 can't install the Nuxt app.
+      - name: Use npm 11 for packed consumer installs
+        run: npm install --global --no-audit --no-fund npm@11.21.3
+      - run: pnpm build:packages
+      - run: pnpm consumer:packed
+      - run: pnpm test:nuxt
+
+  browser-hosts:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VUE_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: node scripts/use-vue-version.mjs "$VUE_VERSION"
+      - run: pnpm install --no-frozen-lockfile
+      - run: node packages/themes/scripts/compile-tokens.mjs
+      - run: pnpm --filter @ghostvue/playground --filter @ghostvue/docs --parallel run build
+      - name: Stage the built sites
+        run: |
+          mkdir -p .artifacts/e2e-prebuilt/playground .artifacts/e2e-prebuilt/docs
+          cp -a apps/playground/dist/. .artifacts/e2e-prebuilt/playground/
+          cp -a apps/docs/.vitepress/dist/. .artifacts/e2e-prebuilt/docs/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vue-candidate-sites
+          path: .artifacts/e2e-prebuilt
+          retention-days: 1
+
+  # The full Chromium suite, in the same four parts as ci.yml.
+  browser:
+    needs: [version, browser-hosts]
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+    timeout-minutes: 25
+    env:
+      HOME: /root
+      VUE_VERSION: ${{ needs.version.outputs.version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: node scripts/use-vue-version.mjs "$VUE_VERSION"
+      - run: pnpm install --no-frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vue-candidate-sites
+          path: .artifacts/e2e-prebuilt
+      - name: Install the built sites into the app paths
+        run: |
+          mkdir -p apps/playground/dist apps/docs/.vitepress/dist
+          cp -a .artifacts/e2e-prebuilt/playground/. apps/playground/dist/
+          cp -a .artifacts/e2e-prebuilt/docs/. apps/docs/.vitepress/dist/
+      - run: node scripts/e2e-shard-plan.mjs --shard=${{ matrix.shard }}/4 --out=.artifacts/e2e-shard-tests.txt -- --project=chromium --project=chromium-e2e
+      - run: pnpm test:e2e:prebuilt --project=chromium --project=chromium-e2e --update-snapshots=none --test-list .artifacts/e2e-shard-tests.txt

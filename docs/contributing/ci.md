@@ -318,6 +318,28 @@ test title, and successful retry number. When the summary lists a retry pass,
 download the `playwright-report` artifact, open its HTML report, and select
 the retry to view its trace when available.
 
+## Vue release candidates
+
+The `Vue candidate` workflow (`vue-candidate.yml`) runs the type checks, the unit
+tests, the packed Vite and Nuxt apps, the Nuxt fixture and the Chromium suite
+against the npm tag `rc` of Vue. It runs every Wednesday, by hand with any tag or
+version, and on pull requests that change the workflow or its helper. No required
+check depends on it.
+
+The lockfile stays on the released Vue. Each job moves its own checkout with
+`scripts/use-vue-version.mjs`. To repeat a failure, do the same in a second
+clone, and don't commit the result:
+
+```bash
+node scripts/use-vue-version.mjs rc
+pnpm install --no-frozen-lockfile
+```
+
+When Vue 3.6 is released, move the repository's pins to it. After that, `rc` is
+older than the release until the next candidate, so disable or delete the
+workflow. What the candidate changes is recorded in the
+[dependency policy](../standards/dependencies.md#vue-release-candidates).
+
 ## Nuxt SSR fixture
 
 The `nuxt-fixture` job builds `apps/nuxt-fixture` (the `@ghostvue/nuxt`

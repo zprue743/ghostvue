@@ -118,6 +118,17 @@ interface VueElement extends Element {
 }
 
 /**
+ * Whether a component has a vnode tree. Vue 3.5 types every `instance.parent`
+ * as one that does. Vue 3.6 doesn't, because the parent can be a Vapor
+ * component, which renders without vnodes.
+ */
+function hasVNodeTree(
+  instance: Pick<ComponentInternalInstance, 'uid'>,
+): instance is ComponentInternalInstance {
+  return 'subTree' in instance && Boolean(instance.subTree)
+}
+
+/**
  * The components that own `element`: the one whose template contains it, and
  * each one around whose only element it is, apart from a themed scope. The
  * component that rendered it is not always one of them, because an element in a
@@ -146,7 +157,8 @@ export function partComponents(
     }
     owners.add(around)
     inner = around
-    around = around.parent
+    const parent = around.parent
+    around = parent && hasVNodeTree(parent) ? parent : null
   }
   return owners
 }
