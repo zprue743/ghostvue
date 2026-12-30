@@ -157,7 +157,7 @@ tokens that alias them.
 | `border.default` | `--ghost-border-default` | color | `#bcc4d1` | `#60666e` | Default structural border. |
 | `border.focus` | `--ghost-border-focus` | color | `#0f172a` | `#ffffff` | Focus-indicator border. |
 | `border.hairline` | `--ghost-border-hairline` | color | `oklch(0.254 0.028 257.5 / 0.18)` | `oklch(0.96 0.005 250 / 0.16)` | Alpha hairline border color. |
-| `border.hairline.width` | `--ghost-border-hairline-width` | dimension | `1px` | `1px` | Hairline width. 1px at 1x, 0.5px on high-DPR screens. |
+| `border.hairline.width` | `--ghost-border-hairline-width` | dimension | `1px` | `1px` | Hairline width. By default 1px at 1x, 0.5px on high-DPR screens. |
 | `border.info` | `--ghost-border-info` | color | `#0369a1` | `#38bdf8` | Info-accent border. |
 | `border.muted` | `--ghost-border-muted` | color | `#d9dee6` | `#464b50` | Low-emphasis border. |
 | `border.primary` | `--ghost-border-primary` | color | `#1d4ed8` | `#60a5fa` | Primary-accent border. |
@@ -183,10 +183,10 @@ tokens that alias them.
 | `chart.scale.3.text` | `--ghost-chart-scale-3-text` | color | `#f8fafc` | `#0f172a` | Text on chart.scale.3, at least 4.5:1. |
 | `chart.scale.4` | `--ghost-chart-scale-4` | color | `#003967` | `#aad1f9` | Shade of the highest of five heatmap levels. The same in every built-in palette; at least 1.7:1 against the level next to it, and stronger with every level. |
 | `chart.scale.4.text` | `--ghost-chart-scale-4-text` | color | `#f8fafc` | `#0f172a` | Text on chart.scale.4, at least 4.5:1. |
-| `chart.series.0` | `--ghost-chart-series-0` | color | `#002c3c` | `#c2ebff` | Color of the first chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it. |
-| `chart.series.1` | `--ghost-chart-series-1` | color | `#b06100` | `#bc6900` | Color of the second chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it. |
-| `chart.series.2` | `--ghost-chart-series-2` | color | `#4e1500` | `#ffded2` | Color of the third chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it. |
-| `chart.series.3` | `--ghost-chart-series-3` | color | `#2370ea` | `#2e79f5` | Color of the fourth chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it. |
+| `chart.series.0` | `--ghost-chart-series-0` | color | `#002c3c` | `#c2ebff` | Color of the first chart series. The same in every built-in palette, where it is text-safe on the canvas and at least 3:1 against the series next to it. |
+| `chart.series.1` | `--ghost-chart-series-1` | color | `#b06100` | `#bc6900` | Color of the second chart series. The same in every built-in palette, where it is text-safe on the canvas and at least 3:1 against the series next to it. |
+| `chart.series.2` | `--ghost-chart-series-2` | color | `#4e1500` | `#ffded2` | Color of the third chart series. The same in every built-in palette, where it is text-safe on the canvas and at least 3:1 against the series next to it. |
+| `chart.series.3` | `--ghost-chart-series-3` | color | `#2370ea` | `#2e79f5` | Color of the fourth chart series. The same in every built-in palette, where it is text-safe on the canvas and at least 3:1 against the series next to it. |
 
 :::
 

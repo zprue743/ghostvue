@@ -726,7 +726,7 @@ export const tokens = {
     highDpr: "0.5px",
     type: "dimension",
     tier: "semantic",
-    description: "Hairline width. 1px at 1x, 0.5px on high-DPR screens.",
+    description: "Hairline width. By default 1px at 1x, 0.5px on high-DPR screens.",
     value: {
       light: "1px",
       dark: "1px",
@@ -913,7 +913,7 @@ export const tokens = {
     cssVar: "--ghost-chart-series-0",
     type: "color",
     tier: "semantic",
-    description: "Color of the first chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it.",
+    description: "Color of the first chart series. The same in every built-in palette, where it is text-safe on the canvas and at least 3:1 against the series next to it.",
     value: {
       light: "#002c3c",
       dark: "#c2ebff",
@@ -924,7 +924,7 @@ export const tokens = {
     cssVar: "--ghost-chart-series-1",
     type: "color",
     tier: "semantic",
-    description: "Color of the second chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it.",
+    description: "Color of the second chart series. The same in every built-in palette, where it is text-safe on the canvas and at least 3:1 against the series next to it.",
     value: {
       light: "#b06100",
       dark: "#bc6900",
@@ -935,7 +935,7 @@ export const tokens = {
     cssVar: "--ghost-chart-series-2",
     type: "color",
     tier: "semantic",
-    description: "Color of the third chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it.",
+    description: "Color of the third chart series. The same in every built-in palette, where it is text-safe on the canvas and at least 3:1 against the series next to it.",
     value: {
       light: "#4e1500",
       dark: "#ffded2",
@@ -946,7 +946,7 @@ export const tokens = {
     cssVar: "--ghost-chart-series-3",
     type: "color",
     tier: "semantic",
-    description: "Color of the fourth chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it.",
+    description: "Color of the fourth chart series. The same in every built-in palette, where it is text-safe on the canvas and at least 3:1 against the series next to it.",
     value: {
       light: "#2370ea",
       dark: "#2e79f5",

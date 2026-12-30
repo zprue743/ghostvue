@@ -466,6 +466,33 @@ export function evaluateMenuDangerContrast(
   })
 }
 
+/**
+ * Contrast of body text on `material.glass.bg` painted over the page. What an
+ * app puts behind the glass is not known. `defineTheme` runs this when a theme
+ * sets the glass color; the built-in themes hold their opaque fallback to the
+ * same minimum instead.
+ *
+ * @param {{ name: string, value: { light: unknown, dark: unknown } }[]} tokens
+ */
+export function evaluateGlassContrast(tokens) {
+  const read = tokenReader(tokens)
+  return TOKEN_MODES.flatMap((mode) => {
+    const glass = read('material.glass.bg', mode)
+    const alpha = parse(glass).alpha ?? 1
+    const bgValue = layerOver(glass, alpha, read('surface.bg', mode))
+    return ['surface.fg', 'text.default'].map((fg) =>
+      textResult({
+        fg,
+        bg: 'material.glass.bg',
+        reason: 'text on glass',
+        mode,
+        fgValue: read(fg, mode),
+        bgValue,
+      }),
+    )
+  })
+}
+
 export function formatContrastReport(results) {
   const header =
     `Checked ${String(results.length)} contrast pairs ` +

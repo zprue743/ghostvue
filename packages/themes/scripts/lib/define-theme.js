@@ -33,10 +33,12 @@ import {
 import {
   contrastPairs,
   evaluateContrast,
+  evaluateGlassContrast,
   isHexColor,
   WCAG_AA_GRAPHICS,
   WCAG_AA_NORMAL_TEXT,
 } from './contrast.js'
+import { valueRule } from './define-theme-values.js'
 import {
   generateRampDocument,
   RAMP_HUES,
@@ -67,11 +69,13 @@ const CHART_SCALE_LEVELS = [0, 1, 2, 3, 4]
 /** Below this OKLCH chroma a color looks gray, and its hue is only rounding. */
 const MIN_HUE_CHROMA = 0.02
 /**
- * Tokens `overrides` may set (ADR 0008). Raised surfaces are listed because
- * cards, menus and dialogs fill with `elevation.*.bg`, and in dark mode those
- * do not follow `surface.bg`. Status colors are left out: they take seeds.
+ * Tokens `overrides` may give a color for each mode (ADR 0008). The ones with
+ * one value for both modes are in define-theme-values.js. Raised surfaces are
+ * listed because cards, menus and dialogs fill with `elevation.*.bg`, and in
+ * dark mode those do not follow `surface.bg`. Status colors are left out: they
+ * take seeds.
  */
-const OVERRIDE_TOKENS = [
+const COLOR_TOKENS = [
   'surface.bg',
   'surface.fg',
   'surface.subtle.bg',
@@ -95,7 +99,13 @@ const OVERRIDE_TOKENS = [
   'border.primary',
   'border.focus',
   'control.border',
+  'chart.series.0',
+  'chart.series.1',
+  'chart.series.2',
+  'chart.series.3',
+  'material.glass.bg',
 ]
+const TRACK_SIZES = ['sm', 'md', 'lg']
 /**
  * Pairs checked only when a theme has overrides. Generated palettes keep these
  * readable by construction, but an override can move either side on its own.
@@ -113,6 +123,13 @@ const OVERRIDE_CONTRAST_PAIRS = [
   reason: 'text on recessed surface',
   minimum: WCAG_AA_NORMAL_TEXT,
 }))
+/** Nothing adjusts the focus color, so a new page color can hide it too. */
+const FOCUS_CONTRAST_PAIR = {
+  fg: 'border.focus',
+  bg: 'surface.bg',
+  reason: 'focus indicator',
+  minimum: WCAG_AA_GRAPHICS,
+}
 /** Rounding slack for colors converted from OKLCH that sit on the sRGB edge. */
 const SRGB_TOLERANCE = 0.002
 const RELATIVE_COLOR = /\bfrom\b/i
@@ -199,9 +216,37 @@ export const FLAGSHIP_THEME_INPUTS = [
 ]
 
 export class DefineThemeError extends Error {
-  constructor(message) {
+  constructor(message, failures = []) {
     super(message)
     this.name = 'DefineThemeError'
+    this.failures = failures
+  }
+}
+
+/**
+ * Collects everything that is wrong with an input, so that a theme editor can
+ * mark each control at once. `check` records what `run` throws under the input
+ * it belongs to, and `finish` throws them together.
+ */
+function createChecks() {
+  const failures = []
+  return {
+    check(where, run) {
+      try {
+        return run()
+      } catch (error) {
+        if (!(error instanceof DefineThemeError)) throw error
+        failures.push({ kind: 'value', ...where, message: error.message })
+        return undefined
+      }
+    },
+    finish() {
+      if (failures.length === 0) return
+      throw new DefineThemeError(
+        failures.map(({ message }) => message).join('; '),
+        failures,
+      )
+    },
   }
 }
 
@@ -256,7 +301,8 @@ function parseAbsoluteColor(raw, label) {
  * One mode of an `overrides` entry, as sRGB hex. Unlike a seed, the caller
  * asked for this exact color, so a value that hex would change is rejected:
  * colors outside sRGB, and alpha on a surface or text color, whose contrast
- * could not be checked. Borders may be translucent, as the default hairline is.
+ * could not be checked. Borders and glass may be translucent, as they are by
+ * default.
  */
 function resolveOverrideColor(token, mode, raw) {
   const label = `overrides["${token}"].${mode}`
@@ -274,7 +320,10 @@ function resolveOverrideColor(token, mode, raw) {
     throw new DefineThemeError(`${label} is outside the sRGB gamut: "${raw}"`)
   }
   if (parsed.alpha === undefined || parsed.alpha >= 1) return hex
-  if (!/^(?:border|control)\./.test(token) || token === 'border.focus') {
+  if (
+    !/^(?:border|control|material)\./.test(token) ||
+    token === 'border.focus'
+  ) {
     throw new DefineThemeError(
       `${label} must be opaque so its contrast can be checked: "${raw}"`,
     )
@@ -283,51 +332,100 @@ function resolveOverrideColor(token, mode, raw) {
 }
 
 /**
- * Validates `overrides` and returns `[token, { light, dark }]` entries with
- * resolved colors. Both modes are required: one value could not say whether
- * the other mode should be generated or copied.
+ * One color entry of `overrides`, resolved. Both modes are required: one value
+ * could not say whether the other mode should be generated or copied.
  */
-function resolveOverrides(overrides) {
-  if (overrides === undefined) return []
-  if (!isPlainObject(overrides)) {
+function resolveColorOverride(token, value, check) {
+  if (!isPlainObject(value)) {
     throw new DefineThemeError(
-      'overrides must be an object of token names to { light, dark } colors',
+      `overrides["${token}"] must be an object with light and dark colors`,
     )
   }
-  return Object.entries(overrides).map(([token, value]) => {
-    if (!OVERRIDE_TOKENS.includes(token)) {
-      throw new DefineThemeError(
-        `overrides cannot set "${token}"; it must be one of ${OVERRIDE_TOKENS.join(', ')}`,
-      )
-    }
-    if (!isPlainObject(value)) {
-      throw new DefineThemeError(
-        `overrides["${token}"] must be an object with light and dark colors`,
-      )
-    }
-    for (const mode of ['light', 'dark']) {
+  const unknown = Object.keys(value).find(
+    (key) => key !== 'light' && key !== 'dark',
+  )
+  if (unknown !== undefined) {
+    throw new DefineThemeError(
+      `overrides["${token}"] has an unknown key "${unknown}"; it takes light and dark`,
+    )
+  }
+  const color = (mode) =>
+    check({ input: 'overrides', key: token, mode }, () => {
       if (value[mode] === undefined) {
         throw new DefineThemeError(
           `overrides["${token}"] is missing its ${mode} color; set both light and dark`,
         )
       }
-    }
-    const unknown = Object.keys(value).find(
-      (key) => key !== 'light' && key !== 'dark',
+      return resolveOverrideColor(token, mode, value[mode])
+    })
+  return { light: color('light'), dark: color('dark') }
+}
+
+/**
+ * Validates `overrides` and splits it into `colors`, with one color for each
+ * mode, and `values`, with one value for both.
+ */
+function resolveOverrides(overrides, check) {
+  const colors = new Map()
+  const values = new Map()
+  if (overrides === undefined) return { colors, values }
+  if (!isPlainObject(overrides)) {
+    throw new DefineThemeError(
+      'overrides must be an object of token names to their values',
     )
-    if (unknown !== undefined) {
-      throw new DefineThemeError(
-        `overrides["${token}"] has an unknown key "${unknown}"; it takes light and dark`,
-      )
+  }
+  for (const [token, value] of Object.entries(overrides)) {
+    check({ input: 'overrides', key: token }, () => {
+      if (COLOR_TOKENS.includes(token)) {
+        colors.set(token, resolveColorOverride(token, value, check))
+        return
+      }
+      const rule = valueRule(token)
+      if (!rule) {
+        throw new DefineThemeError(
+          `overrides cannot set "${token}"; the defineTheme guide lists the tokens it takes`,
+        )
+      }
+      const resolved = rule.read(value)
+      if (resolved === undefined) {
+        throw new DefineThemeError(
+          `overrides["${token}"] must be ${rule.accepts}`,
+        )
+      }
+      values.set(token, resolved)
+    })
+  }
+  checkThumbs(overrides, values, check)
+  return { colors, values }
+}
+
+/**
+ * A slider thumb must cover its track, whichever of the two the theme sets. The
+ * other one then has its default size.
+ */
+function checkThumbs(overrides, values, check) {
+  for (const size of TRACK_SIZES) {
+    const thumb = `track.thumb.${size}`
+    const thickness = `track.thickness.${size}`
+    const set = [thumb, thickness].filter((token) =>
+      Object.hasOwn(overrides, token),
+    )
+    // A refused value has a failure of its own, and no size to compare.
+    if (!set.every((token) => values.has(token))) continue
+    const defaults = primitivesTemplate.size.track
+    const thumbSize = values.get(thumb) ?? defaults.thumb[size].$value
+    const trackSize = values.get(thickness) ?? defaults.thickness[size].$value
+    if (Number.parseFloat(thumbSize) >= Number.parseFloat(trackSize)) continue
+    for (const token of set) {
+      check({ input: 'overrides', key: token }, () => {
+        throw new DefineThemeError(
+          token === thumb
+            ? `overrides["${thumb}"] must be at least ${thickness}, which is ${trackSize}`
+            : `overrides["${thickness}"] must be at most ${thumb}, which is ${thumbSize}`,
+        )
+      })
     }
-    return [
-      token,
-      {
-        light: resolveOverrideColor(token, 'light', value.light),
-        dark: resolveOverrideColor(token, 'dark', value.dark),
-      },
-    ]
-  })
+  }
 }
 
 /**
@@ -506,93 +604,87 @@ function applyChartScaleHue(tree, hue) {
   }
 }
 
+/** Throws with every wrong value, or returns the resolved `overrides`. */
 function validateInput(input) {
+  const { check, finish } = createChecks()
   if (!isPlainObject(input)) {
-    throw new DefineThemeError('defineTheme input must be an object')
+    check({ input: '' }, () => {
+      throw new DefineThemeError('defineTheme input must be an object')
+    })
+    finish()
   }
-  const { name, primary } = input
-  if (
-    typeof name !== 'string' ||
-    !NAME_PATTERN.test(name) ||
-    name.length > MAX_NAME_LENGTH
-  ) {
-    throw new DefineThemeError(
-      `name must be kebab-case, length 1–${MAX_NAME_LENGTH}`,
-    )
+  /** Checks an optional input when it is set. */
+  const optional = (name, run) => {
+    if (input[name] === undefined) return
+    check({ input: name }, () => run(input[name]))
   }
-  if (name === DEFAULT_THEME_NAME) {
-    throw new DefineThemeError(
-      `name "${DEFAULT_THEME_NAME}" is reserved for authored DTCG`,
-    )
+  const oneOf = (name, allowed) => {
+    optional(name, (value) => {
+      if (!allowed.includes(value)) {
+        throw new DefineThemeError(
+          `${name} must be one of ${allowed.join(', ')}`,
+        )
+      }
+    })
   }
-  if (primary === undefined) {
-    throw new DefineThemeError('primary is required')
-  }
-  resolveColorSeed(primary, 'primary')
-  if (input.neutralTint !== undefined && input.neutralTint !== 'none') {
-    resolveColorSeed(input.neutralTint, 'neutralTint')
-  }
-  if (input.status !== undefined) {
-    if (!isPlainObject(input.status)) {
+
+  check({ input: 'name' }, () => {
+    const { name } = input
+    if (
+      typeof name !== 'string' ||
+      !NAME_PATTERN.test(name) ||
+      name.length > MAX_NAME_LENGTH
+    ) {
+      throw new DefineThemeError(
+        `name must be kebab-case, length 1–${MAX_NAME_LENGTH}`,
+      )
+    }
+    if (name === DEFAULT_THEME_NAME) {
+      throw new DefineThemeError(
+        `name "${DEFAULT_THEME_NAME}" is reserved for authored DTCG`,
+      )
+    }
+  })
+  check({ input: 'primary' }, () => {
+    if (input.primary === undefined) {
+      throw new DefineThemeError('primary is required')
+    }
+    resolveColorSeed(input.primary, 'primary')
+  })
+  optional('neutralTint', (tint) => {
+    if (tint !== 'none') resolveColorSeed(tint, 'neutralTint')
+  })
+  optional('status', (status) => {
+    if (!isPlainObject(status)) {
       throw new DefineThemeError('status must be an object')
     }
-    for (const hue of ['success', 'warning', 'danger', 'info']) {
-      if (input.status[hue] !== undefined) {
-        resolveColorSeed(input.status[hue], `status.${hue}`)
-      }
+    for (const key of ['success', 'warning', 'danger', 'info']) {
+      if (status[key] === undefined) continue
+      check({ input: 'status', key }, () =>
+        resolveColorSeed(status[key], `status.${key}`),
+      )
     }
+  })
+  for (const name of ['roundness', 'motionIntensity']) {
+    optional(name, (value) => {
+      assertFiniteRange(name, value, 0, 1)
+    })
   }
-  if (input.roundness !== undefined) {
-    assertFiniteRange('roundness', input.roundness, 0, 1)
+  oneOf('density', TOKEN_DENSITIES)
+  oneOf('elevation', ELEVATION_FLAVORS)
+  oneOf('gradient', GRADIENT_FLAVORS)
+  oneOf('interactivity', INTERACTIVITY_FLAVORS)
+  oneOf('ink', INK_FLAVORS)
+  oneOf('print', PRINT_MODES)
+  optional('chartScaleHue', resolveChartScaleHue)
+  const overrides = check({ input: 'overrides' }, () =>
+    resolveOverrides(input.overrides, check),
+  )
+  for (const name of ['fontFamily', 'monoFamily']) {
+    optional(name, (value) => normalizeFontFamily(value, name))
   }
-  if (input.motionIntensity !== undefined) {
-    assertFiniteRange('motionIntensity', input.motionIntensity, 0, 1)
-  }
-  if (input.density !== undefined && !TOKEN_DENSITIES.includes(input.density)) {
-    throw new DefineThemeError(
-      `density must be one of ${TOKEN_DENSITIES.join(', ')}`,
-    )
-  }
-  if (
-    input.elevation !== undefined &&
-    !ELEVATION_FLAVORS.includes(input.elevation)
-  ) {
-    throw new DefineThemeError(
-      `elevation must be one of ${ELEVATION_FLAVORS.join(', ')}`,
-    )
-  }
-  if (
-    input.gradient !== undefined &&
-    !GRADIENT_FLAVORS.includes(input.gradient)
-  ) {
-    throw new DefineThemeError(
-      `gradient must be one of ${GRADIENT_FLAVORS.join(', ')}`,
-    )
-  }
-  if (
-    input.interactivity !== undefined &&
-    !INTERACTIVITY_FLAVORS.includes(input.interactivity)
-  ) {
-    throw new DefineThemeError(
-      `interactivity must be one of ${INTERACTIVITY_FLAVORS.join(', ')}`,
-    )
-  }
-  if (input.ink !== undefined && !INK_FLAVORS.includes(input.ink)) {
-    throw new DefineThemeError(`ink must be one of ${INK_FLAVORS.join(', ')}`)
-  }
-  if (input.print !== undefined && !PRINT_MODES.includes(input.print)) {
-    throw new DefineThemeError(`print must be one of ${PRINT_MODES.join(', ')}`)
-  }
-  if (input.chartScaleHue !== undefined) {
-    resolveChartScaleHue(input.chartScaleHue)
-  }
-  resolveOverrides(input.overrides)
-  if (input.fontFamily !== undefined) {
-    normalizeFontFamily(input.fontFamily)
-  }
-  if (input.monoFamily !== undefined) {
-    normalizeFontFamily(input.monoFamily, 'monoFamily')
-  }
+  finish()
+  return overrides
 }
 
 function seedValue(resolved, hueName, mode) {
@@ -912,15 +1004,31 @@ function applyPrimitiveTint(primitives, seeds, ink) {
 }
 
 /**
- * Writes each override into both modes. The focus ring and `border.focus` are
- * one indicator drawn two ways, so `border.focus` sets the ring color that it
- * aliases and the two cannot disagree.
+ * Writes each color override into both modes. The focus ring and `border.focus`
+ * are one indicator drawn two ways, so `border.focus` sets the ring color that
+ * it aliases and the two cannot disagree.
  */
-function applyOverrides(semantic, semanticDark, overrides) {
-  for (const [token, value] of overrides) {
+function applyColorOverrides(semantic, semanticDark, colors) {
+  for (const [token, value] of colors) {
     const path = token === 'border.focus' ? 'focus.ring.color' : token
     setTokenValue(semantic, path, value.light)
     setOverlayTokenValue(semanticDark, path, 'color', value.dark)
+  }
+}
+
+/** Writes the overrides that have one value for both modes. */
+function applyValueOverrides(semantic, values) {
+  for (const [token, value] of values) {
+    setTokenValue(semantic, token, value)
+    // A spring takes the time it needs. Its duration is a token of its own, and
+    // only a spring has one below it.
+    setTokenValue(semantic, `${token}.duration`, value)
+  }
+  const hairline = values.get('border.hairline.width')
+  if (hairline !== undefined) {
+    // By default the line is thinner on high-density screens. An exact width
+    // applies there too.
+    semantic.border.hairline.width.$extensions.ghostvue.highDpr = hairline
   }
 }
 
@@ -929,8 +1037,7 @@ function applyOverrides(semantic, semanticDark, overrides) {
  * the generated border is under 3:1 there, takes the quietest neutral that
  * reaches it. A `control.border` override is left alone.
  */
-function fitControlBorder(tokens, semantic, semanticDark, overrides) {
-  const names = new Set(overrides.map(([token]) => token))
+function fitControlBorder(tokens, semantic, semanticDark, names) {
   if (!names.has('surface.bg') || names.has('control.border')) return false
   const tokensByName = new Map(tokens.map((token) => [token.name, token]))
   const surface = tokensByName.get('surface.bg')
@@ -954,70 +1061,73 @@ function fitControlBorder(tokens, semantic, semanticDark, overrides) {
 }
 
 /**
- * The pairs a theme with `overrides` must meet. Chart series colors are one
- * fixed set that no input changes, so on a surface the caller set they are the
- * caller's to check: a failure here would reject a brand's page color with no
- * way to fix it.
+ * The pairs a theme with color overrides must meet. The built-in chart series
+ * colors are one fixed set, so on a surface the caller set, or next to a series
+ * the caller set, they are the caller's to check: a failure here would reject a
+ * brand's color for one that it did not choose. A series that is set is held to
+ * the minimum for graphics, because the recipes write chart text in the text
+ * color.
  */
-function overrideContrastPairs(tokens, overrides) {
-  const names = new Set(overrides.map(([token]) => token))
-  return [
-    ...contrastPairs(tokens).filter(
-      ({ fg, bg }) =>
-        !(fg.startsWith('chart.series.') && names.has(bg)) &&
-        // A theme may choose a quieter edge on purpose.
-        !(fg === 'control.border' && names.has(fg)),
-    ),
-    ...OVERRIDE_CONTRAST_PAIRS,
-  ]
+function overrideContrastPairs(tokens, names) {
+  const pairs = contrastPairs(tokens).flatMap((pair) => {
+    const { fg, bg } = pair
+    // A theme may choose a quieter edge on purpose.
+    if (fg === 'control.border' && names.has(fg)) return []
+    if (!fg.startsWith('chart.series.')) return [pair]
+    if (!names.has(fg)) return names.has(bg) ? [] : [pair]
+    return bg.startsWith('surface.')
+      ? [{ ...pair, minimum: WCAG_AA_GRAPHICS }]
+      : []
+  })
+  if (names.has('border.focus') || names.has('surface.bg')) {
+    pairs.push(FOCUS_CONTRAST_PAIR)
+  }
+  return [...pairs, ...OVERRIDE_CONTRAST_PAIRS]
 }
 
 /**
- * Throws when a color the caller set is unreadable. Runs before the automatic
- * foreground adjustment, which would otherwise replace the exact color.
+ * Throws when colors of a theme are unreadable, with a failure for each pair of
+ * colors. Tokens often share a color: a failure then names the token that the
+ * caller set, or else the `surface.*` one.
  */
-function assertOverrideContrast(tokens, overrides, pairs) {
-  const names = new Set(overrides.map(([token]) => token))
-  const failures = evaluateContrast(tokens, pairs)
-    .filter((row) => !row.passesWcagAa && names.has(row.fg))
-    // Raised surfaces often share the page's color. Report each color pair
-    // once, under its `surface.*` name when it has one.
-    .sort(
-      (left, right) =>
-        Number(right.bg.startsWith('surface.')) -
-        Number(left.bg.startsWith('surface.')),
-    )
+function assertContrast(tokens, pairs, names) {
+  const rows = evaluateContrast(tokens, pairs)
+  if (names.has('material.glass.bg'))
+    rows.push(...evaluateGlassContrast(tokens))
+  const rank = ({ fg, bg }) =>
+    (names.has(fg) ? 0 : 3) +
+    (names.has(bg) ? 0 : bg.startsWith('surface.') ? 1 : 2)
+  const failures = rows
+    .filter((row) => !row.passesWcagAa)
+    .sort((left, right) => rank(left) - rank(right))
     .filter(
-      (row, index, rows) =>
-        rows.findIndex(
+      (row, index, sorted) =>
+        !sorted.slice(0, index).some(
           (other) =>
-            other.fg === row.fg &&
             other.mode === row.mode &&
-            other.bgValue === row.bgValue,
-        ) === index,
+            other.fgValue === row.fgValue &&
+            other.bgValue === row.bgValue &&
+            other.minimum === row.minimum &&
+            // Two unreadable colors that the caller set are both reported.
+            (other.fg === row.fg || !names.has(row.fg)),
+        ),
     )
-    .map(
-      (row) =>
-        `${row.fg} ${row.fgValue} on ${row.bg} ${row.bgValue} (${row.mode}) is ${row.wcag.toFixed(2)}:1, needs ${WCAG_AA_NORMAL_TEXT}:1`,
-    )
-  // Nothing adjusts the focus color, so a new page color can hide it too.
-  if (names.has('border.focus') || names.has('surface.bg')) {
-    const surface = tokens.find((token) => token.name === 'surface.bg')
-    const focus = tokens.find((token) => token.name === 'border.focus')
-    for (const mode of ['light', 'dark']) {
-      const ratio = wcagContrast(focus.value[mode], surface.value[mode])
-      if (ratio < WCAG_AA_GRAPHICS) {
-        failures.push(
-          `border.focus ${focus.value[mode]} on surface.bg ${surface.value[mode]} (${mode}) is ${ratio.toFixed(2)}:1, needs ${WCAG_AA_GRAPHICS}:1`,
-        )
-      }
-    }
-  }
-  if (failures.length > 0) {
-    throw new DefineThemeError(
-      `overrides fail WCAG AA contrast: ${failures.join('; ')}`,
-    )
-  }
+    .map((row) => ({
+      kind: 'contrast',
+      token: row.fg,
+      against: row.bg.replace(/ \(stop \d+\)$/, ''),
+      mode: row.mode,
+      color: row.fgValue,
+      background: row.bgValue,
+      measured: row.wcag,
+      needed: row.minimum,
+      message: `${row.fg} ${row.fgValue} on ${row.bg} ${row.bgValue} (${row.mode}) is ${row.wcag.toFixed(2)}:1, needs ${row.minimum}:1`,
+    }))
+  if (failures.length === 0) return
+  throw new DefineThemeError(
+    `${names.size > 0 ? 'overrides fail' : 'Theme fails'} WCAG AA contrast: ${failures.map(({ message }) => message).join('; ')}`,
+    failures,
+  )
 }
 
 function relatedHue(tokenName) {
@@ -1185,10 +1295,11 @@ export function ensureReadableActionFills(tokens) {
 /**
  * Walks white/ink and related ramps to pick an on-color that meets WCAG AA
  * against every paired background in that mode. Does not mutate the caller's
- * primary seed. Throws when no candidate works. Checks the standard semantic
- * pairs unless given others.
+ * primary seed, nor the colors named in `names`, which the caller set exactly.
+ * Throws when a pair still fails. Checks the standard semantic pairs unless
+ * given others.
  */
-export function applyContrastAdjustments(tokens, pairs) {
+export function applyContrastAdjustments(tokens, pairs, names = new Set()) {
   const tokensByName = new Map(tokens.map((token) => [token.name, token]))
   const results = evaluateContrast(tokens, pairs)
   const failingKeys = new Set(
@@ -1200,9 +1311,16 @@ export function applyContrastAdjustments(tokens, pairs) {
   for (const row of results) {
     const key = `${row.fg}:${row.mode}`
     if (!failingKeys.has(key)) continue
-    // Series colors and heatmap shades are fixed sets, so replacing one would
-    // break its separation from its neighbors. Report the failure below instead.
-    if (row.fg.startsWith('chart.')) continue
+    // An exact color is the caller's. Series colors and heatmap shades are fixed
+    // sets, so replacing one would break its separation from its neighbors, and
+    // the focus color is one indicator in every theme. Report those instead.
+    if (
+      names.has(row.fg) ||
+      row.fg.startsWith('chart.') ||
+      row.fg === 'border.focus'
+    ) {
+      continue
+    }
     const group = groups.get(key) ?? {
       fg: row.fg,
       mode: row.mode,
@@ -1230,25 +1348,11 @@ export function applyContrastAdjustments(tokens, pairs) {
         bestScore = score
       }
     }
-    if (!best) {
-      throw new DefineThemeError(
-        `Cannot satisfy WCAG AA for ${group.fg} in ${group.mode} against ${backgrounds.join(', ')}`,
-      )
-    }
-    fgToken.value[group.mode] = best
+    // Without a candidate the color stays, and its failing pairs are reported.
+    if (best) fgToken.value[group.mode] = best
   }
 
-  const remaining = evaluateContrast(tokens, pairs).filter(
-    (row) => !row.passesWcagAa,
-  )
-  if (remaining.length > 0) {
-    const summary = remaining
-      .map((row) => `${row.fg} on ${row.bg} (${row.mode})`)
-      .join('; ')
-    throw new DefineThemeError(
-      `Theme contrast still fails WCAG AA after fg auto-adjust: ${summary}`,
-    )
-  }
+  assertContrast(tokens, pairs, names)
   return tokens
 }
 
@@ -1306,7 +1410,8 @@ function syncChangedTokens(before, tokens, semantic, semanticDark) {
 
 /** The full sheet and catalogs for one input, without the difference sheet. */
 function compileTheme(input) {
-  validateInput(input)
+  const { colors, values } = validateInput(input)
+  const names = new Set(colors.keys())
   const roundness = input.roundness ?? 1
   const density = input.density ?? DEFAULT_DENSITY
   const motionIntensity = input.motionIntensity ?? 1
@@ -1314,7 +1419,6 @@ function compileTheme(input) {
   const gradient = input.gradient ?? 'subtle'
   const interactivity = input.interactivity ?? 'subtle'
   const ink = input.ink ?? 'fixed'
-  const overrides = resolveOverrides(input.overrides)
 
   const seeds = buildSeeds(input)
   const primitives = clone(primitivesTemplate)
@@ -1373,6 +1477,8 @@ function compileTheme(input) {
     )
   }
 
+  applyValueOverrides(semantic, values)
+
   const documents = [
     {
       file: 'generated/ramps.json',
@@ -1416,7 +1522,7 @@ function compileTheme(input) {
     // rule, they would leave `paletteCss` inheriting the shared value.
     perModeTokens: new Set(BUTTON_SPOTLIGHT_TOKENS),
   }
-  if (overrides.length > 0) {
+  if (colors.size > 0) {
     // The same for every color that varies without overrides.
     for (const token of compileTokenDocuments(documents, compileOptions)
       .tokens) {
@@ -1424,10 +1530,10 @@ function compileTheme(input) {
         compileOptions.perModeTokens.add(token.name)
       }
     }
-    applyOverrides(semantic, semanticDark, overrides)
+    applyColorOverrides(semantic, semanticDark, colors)
   }
   let compiled = compileTokenDocuments(documents, compileOptions)
-  if (fitControlBorder(compiled.tokens, semantic, semanticDark, overrides)) {
+  if (fitControlBorder(compiled.tokens, semantic, semanticDark, names)) {
     compiled = compileTokenDocuments(documents, compileOptions)
   }
 
@@ -1438,28 +1544,16 @@ function compileTheme(input) {
   }
 
   const pairs =
-    overrides.length > 0
-      ? overrideContrastPairs(compiled.tokens, overrides)
-      : undefined
-  assertOverrideContrast(compiled.tokens, overrides, pairs)
+    colors.size > 0 ? overrideContrastPairs(compiled.tokens, names) : undefined
   const beforeContrast = snapshotTokenValues(compiled.tokens)
-  applyContrastAdjustments(compiled.tokens, pairs)
+  applyContrastAdjustments(compiled.tokens, pairs, names)
   applyButtonSpotlights(compiled.tokens)
   if (
     syncChangedTokens(beforeContrast, compiled.tokens, semantic, semanticDark)
   ) {
     compiled = compileTokenDocuments(documents, compileOptions)
-    const remaining = evaluateContrast(compiled.tokens, pairs).filter(
-      (row) => !row.passesWcagAa,
-    )
-    if (remaining.length > 0) {
-      const summary = remaining
-        .map((row) => `${row.fg} on ${row.bg} (${row.mode})`)
-        .join('; ')
-      throw new DefineThemeError(
-        `Theme contrast still fails WCAG AA after composite rebuild: ${summary}`,
-      )
-    }
+    // Tokens that alias an adjusted one have changed with it.
+    assertContrast(compiled.tokens, pairs, names)
   }
 
   return {

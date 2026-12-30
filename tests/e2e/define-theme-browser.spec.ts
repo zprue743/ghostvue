@@ -46,9 +46,15 @@ test('returns what the Node generator returns @cross-browser', async ({
         try {
           return JSON.stringify(defineTheme(input))
         } catch (error) {
-          return error instanceof Error
-            ? `${error.name}: ${error.message}`
-            : `threw ${String(error)}`
+          // As in defineThemeOutcome, which the page cannot import.
+          if (!(error instanceof Error) || !('failures' in error)) {
+            return `threw ${String(error)}`
+          }
+          return `${error.name}: ${error.message} ${JSON.stringify(
+            error.failures,
+            (_key, value: unknown) =>
+              typeof value === 'number' ? Number(value.toFixed(6)) : value,
+          )}`
         }
       })
     },
