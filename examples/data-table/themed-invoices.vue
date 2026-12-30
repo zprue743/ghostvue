@@ -221,9 +221,7 @@ async function clearSearch(): Promise<void> {
           size="sm"
           :loading="saving"
           v-bind="
-            saving || payableIds.length
-              ? {}
-              : { 'aria-disabled': 'true', 'data-state': 'disabled' }
+            saving || payableIds.length ? {} : { 'aria-disabled': 'true' }
           "
           @click="markPaid"
         >

@@ -503,7 +503,6 @@ function describeTicket({ workspace, labels }: Ticket): string {
                 variant="ghost"
                 tone="neutral"
                 :aria-disabled="dirty ? undefined : 'true'"
-                :data-state="dirty ? undefined : 'disabled'"
                 @click="dirty && resetDraft(reset)"
               >
                 Reset

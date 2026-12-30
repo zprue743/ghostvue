@@ -497,8 +497,9 @@ do not change. The default spinner is replaced when slot content provides a
 decorative `data-part="loading-indicator"` element. Loading keeps the rest
 fill and a wait cursor; disabled uses dedicated desaturated
 `--ghost-action-disabled-*` colors (not a faded rest tone) and
-`cursor: not-allowed`. Hover and press overlays are suppressed in both
-cases. Loading remains focusable, so `:focus-visible` still draws the
+`cursor: not-allowed`. `aria-disabled="true"` without loading looks the same as
+disabled and keeps focus. Hover and press overlays are suppressed in all
+three cases. Loading remains focusable, so `:focus-visible` still draws the
 two-tone ring.
 
 ## Variants, sizes, and layout

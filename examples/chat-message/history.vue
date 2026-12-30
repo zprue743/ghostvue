@@ -348,11 +348,6 @@ function retract(): void {
   gap: var(--ghost-space-gap-xs);
 }
 
-.chat-history__versions [aria-disabled='true'] {
-  cursor: default;
-  opacity: 0.45;
-}
-
 [dir='rtl'] .chat-history__arrow {
   display: inline-block;
   scale: -1 1;

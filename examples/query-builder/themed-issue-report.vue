@@ -624,7 +624,6 @@ const today = new CalendarDate(2026, 12, 6)
                 variant="ghost"
                 tone="neutral"
                 :aria-disabled="dirty ? undefined : 'true'"
-                :data-state="dirty ? undefined : 'disabled'"
                 @click="dirty && reset()"
               >
                 Reset

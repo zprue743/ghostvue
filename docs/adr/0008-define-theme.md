@@ -29,6 +29,10 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue
 >
 > **Approved amendment (2026-12-28):** one hue for the heatmap shades. See
 > [Amendment (approved): `chartScaleHue` input](#chart-scale-hue-amendment).
+>
+> **Approved amendment (2026-12-30), not implemented yet:** exact values for the variables that no
+> input sets, exact button colors, and a list of failures on the error. See
+> [Amendment (approved): every theme variable through `overrides`](#every-variable-amendment).
 
 ## Context
 
@@ -1249,3 +1253,339 @@ same CSS as the input.
 
 **Compatibility.** Minor Changeset for `@ghostvue/themes`. The `defineTheme` guide, the heatmap guide and the token
 page get the option.
+
+## Amendment (approved): every theme variable through `overrides` (2026-12-30) {#every-variable-amendment}
+
+> [!NOTE]
+> **Approved by @zprue743 on 2026-12-30 for `0.11.0`**, with both [questions](#every-variable-decision) answered as
+> recommended, in [PR #1414](https://github.com/zprue743/ghostvue/pull/1414). Design approval only. Not implemented yet.
+
+### Evidence {#every-variable-evidence}
+
+Counted at commit `32c72f14` by running `defineTheme` with every input. A theme declares 259 public variables.
+
+- **83 of them no input changes**: type sizes, weights and line heights, easings and springs, hover and press
+  strength, slider tracks, glass and grain, chart series colors. Two more, `radius.none` and
+  `elevation.0.highlight`, draw nothing with every input.
+- **No input sets a button color.** `primary` is a seed. In light mode `#f97316` becomes a `#b85000` button, because
+  the generator looks for a shade that carries a white label.
+- **An error is one text.** A theme editor can't tell which control caused it, or what would pass.
+
+An app can set the variables in its own CSS. Those colors skip the contrast check, a color that differs by mode needs a rule
+for every way a region can be light or dark, and the settings no longer describe the theme.
+
+### Decision {#every-variable-proposal}
+
+**`overrides` takes more tokens. There is no new input.** It already means "this exact value for this token", so
+nobody has to learn which of two inputs a token belongs to. Colors take `{ light, dark }` as they do today. Everything
+else takes one value for both modes.
+
+```ts
+const harbor = defineTheme({
+  name: 'harbor',
+  primary: '#f97316',
+  overrides: {
+    'action.primary.bg': { light: '#f97316', dark: '#f97316' },
+    'type.size.md': '1rem',
+    'motion.easing.standard': [0.2, 0, 0, 1],
+    'motion.spring.snappy': { stiffness: 420, damping: 30 },
+  },
+})
+```
+
+```ts
+/** Tokens that take an exact color for each mode. The 23 of today, and these. */
+export type ThemeOverrideToken =
+  // … as before
+  | `action.${'primary' | 'neutral' | 'danger'}.${'bg' | 'fg'}`
+  | `chart.series.${0 | 1 | 2 | 3}`
+  | 'material.glass.bg'
+
+export type ThemeEasing = readonly [
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+]
+
+export interface ThemeSpring {
+  stiffness: number
+  damping: number
+  /** Default `1`. */
+  mass?: number
+}
+
+/** Tokens with one value for both modes. The table below lists all of them. */
+export interface ThemeValueOverrides {
+  'type.size.md'?: string
+  'type.weight.bold'?: number
+  'type.feature.default'?: Readonly<Record<string, number>>
+  'motion.easing.standard'?: ThemeEasing
+  'motion.spring.snappy'?: ThemeSpring
+  // … one entry for each token
+}
+
+export type ThemeOverrides = Partial<
+  Record<ThemeOverrideToken, ThemeColorOverride>
+> &
+  ThemeValueOverrides
+
+export interface DefineThemeInput {
+  // … as before
+  overrides?: ThemeOverrides
+}
+```
+
+**Without the new tokens the output stays byte-identical**, `css` and `paletteCss`, for the built-in themes and for every
+generated one. The test "leaves output byte-identical when omitted or empty" in
+`tests/integration/define-theme.test.ts` covers `overrides`. The build adds a comparison with stored hashes of 0.10.0's
+output for the flagships and for themes that use each input.
+
+### Values {#every-variable-values}
+
+| Tokens                                                                                              | Count | Accepts                                                               |
+| --------------------------------------------------------------------------------------------------- | ----: | --------------------------------------------------------------------- |
+| `type.size.xs` to `.lg`, `type.size.xl` to `.3xl`                                                   |     7 | `0.625rem` to `2rem`, and `0.625rem` to `6rem`                        |
+| `type.weight.*` (four), `action.label.weight`                                                       |     5 | 100 to 900                                                            |
+| `type.letter.*` (three), `action.label.letter`                                                      |     4 | `-0.1em` to `0.25em`                                                  |
+| `type.line.*` (three), `action.label.line`                                                          |     4 | 1 to 2                                                                |
+| `type.feature.default`                                                                              |     1 | OpenType tags with whole numbers from 0 to 99: `{ kern: 1, ss01: 1 }` |
+| `motion.easing.standard`, `.decelerate`, `.accelerate`, `motion.enter.easing`, `motion.exit.easing` |     5 | `[x1, y1, x2, y2]`, x from 0 to 1 and y from -1 to 2                  |
+| `motion.spring.gentle`, `.snappy`, `.bouncy`, `interactive.leave.spring`                            |     4 | A spring that comes to rest within 2 seconds, stiffness up to 2000    |
+| `motion.translate`                                                                                  |     1 | `0rem` to `2rem`                                                      |
+| `motion.scale`, `motion.press.scale`                                                                |     2 | 0.9 to 1                                                              |
+| `state.layer.hover`, `.press`, `.selected`, `.dragged`                                              |     4 | 0 to 0.16                                                             |
+| `state.mix.soft`, `state.mix.border`                                                                |     2 | 0 to 0.12, and 0 to 1                                                 |
+| `track.thickness.*`, `track.thumb.*` (three each)                                                   |     6 | `0.125rem` to `1.5rem`, and `0.5rem` to `1.5rem`                      |
+| `material.glass.blur`, `material.glass.saturate`                                                    |     2 | `0rem` to `4rem`, and 0 to 3                                          |
+| `material.glass.noise.opacity`, `material.grain.noise.opacity`                                      |     2 | 0 to 0.2                                                              |
+| `action.disabled.opacity`, `action.spinner.opacity`                                                 |     2 | 0.3 to 1, and 0 to 1                                                  |
+| `action.icon.size`, `action.spinner.size`                                                           |     2 | `0.75em` to `2em`                                                     |
+| `action.spinner.width`, `border.hairline.width`                                                     |     2 | `1px` to `4px`, and `0.5px` to `4px`                                  |
+| `focus.ring.width`, `focus.ring.offset`                                                             |     2 | `2px` to `6px`, and `0px` to `6px`                                    |
+| `interactive.tilt.max`, `interactive.magnetic.distance`, `interactive.lens.size`                    |     3 | 0 to 15, `0px` to `16px`, and `1rem` to `20rem`                       |
+| `space.inset.2xs`                                                                                   |     1 | `0rem` to `1rem`                                                      |
+
+That is 61 values. With `chart.series.0` to `.3` and `material.glass.bg` they cover 66 of the 83. The six button tokens
+come on top: today only seeds move them.
+
+- **Checked by type, then rebuilt.** A length is one number and the unit shown. The sheet gets what was parsed, never the
+  text that came in. `url()`, `var()`, `calc()`, `;`, braces, quotes and comments are refused, because settings can arrive in a
+  shared link.
+- **Font sizes are in `rem`,** so that they follow the text size a person sets in the browser. `type.size.xl` to `.3xl` grow with
+  the window by default. An exact size does not.
+- **What follows what.** `motion.enter.easing` follows `motion.easing.decelerate`, and `motion.exit.easing` follows
+  `motion.easing.accelerate`, unless set. A spring sets its own duration too. No other token in the table moves another one.
+- **Thumbs.** Each `track.thumb` is at least as large as the `track.thickness` of its size, counting defaults.
+- **Limits come from the recipes.** A checked box shrinks five times as much as `motion.scale` says, so 0.8 would make it
+  vanish. The box of a checkbox grows with `type.size.md` and would outgrow its press area at 2.1rem. No recipe
+  reads `type.letter.wide`. It is there for an app's own CSS.
+- **Hairlines.** `border.hairline.width` is 1px, and 0.5px on high-density screens. An exact width applies on both.
+- **People's own settings win, as today.** Reduced motion still replaces `motion.translate`, both scales and the
+  durations. Forced colors still replace colors, and touch still raises controls to 44px.
+- **Hover and press strength.** 0.16 is the strongest layer the themes have today and 0.12 is their soft tint. At those limits the
+  text of soft, outline and ghost buttons stays at 4.54:1 or more in the three flagships and 18 other generated themes. A tint
+  of 0.14 already falls to 4.44:1. That is why the limits are there.
+
+### Button fills {#every-variable-fills}
+
+`action.<tone>.bg` sets the solid fill and `action.<tone>.fg` its label, for `primary`, `neutral` and `danger`. Each can
+be set alone.
+
+- **The fill is that color, flat.** Without the token a solid button blends between two shades.
+- **The rest follows the fill.** Unless `fg` is set, the label is white or the theme's ink, and black where neither reaches
+  4.5:1. One of the three always does. `bg.hover` and `bg.active` move away from the label, darker under a light one and lighter
+  under a dark one. The edge of a filled area and the glow follow too. None of these is a setting of its own.
+- **A label that is set is never changed.** Below 4.5:1 on the fill, or on its hover or active color, it throws.
+
+**The tone is more than a fill.** The recipes also draw with `action.<tone>.bg` and `action.<tone>.border` where there is no fill
+with a label: links, the text and edge of outline buttons, soft badges, sliders, progress, the ring of a radio, the box of an
+unchecked checkbox and the bar beside a selected option. `#f97316` is 2.80:1 on white, so an exact fill alone would make
+all of those hard to see. Therefore:
+
+- **Behind a label:** wherever a recipe draws `action.<tone>.fg`, the color behind it is the exact fill, and so is the edge of that
+  area. Solid buttons, badges and tags, checked boxes, switches, the selected day.
+- **Everywhere else:** text, lines, rings, bars and the edges of unfilled controls use the exact fill only where it reaches 4.5:1 on
+  both `surface.bg` and `elevation.3.bg`, the surface of menus and popovers. Otherwise they keep the generated color,
+  `#b85000` in this example.
+- **Each mode decides for itself.** On the dark page `#f97316` is readable and used everywhere. `#3b82f6` reaches 5.11:1 on a
+  dark page but 3.62:1 in a dark menu, so links stay `#69a2ff` there.
+
+| `primary: '#f97316'`, light mode | Today                  | With the exact fill |
+| -------------------------------- | ---------------------- | ------------------- |
+| Solid button                     | `#b85000` to `#783200` | `#f97316`           |
+| Its label                        | `#ffffff`, 5.02:1      | `#0f172a`, 6.37:1   |
+| Links and outline button text    | `#b85000`, 5.02:1      | `#b85000`, 5.02:1   |
+
+**How.** Such a theme declares a private property for each tone that differs, and the recipes read it with the public token as
+fallback. Other themes don't declare it, so their sheets stay as they are, and an app that sets
+`--ghost-action-primary-bg` in its own CSS still moves links and buttons together. The base styles reset the
+property on every theme host, so a nested theme never gets the color of the one around it. Forced colors
+reset it as well. In a theme that declares it, an app's own `--ghost-action-primary-bg` moves only the areas with a
+label. The guide says so, and shows the way to move everything in one region: a second generated theme on it.
+
+### Contrast {#every-variable-contrast}
+
+`defineTheme` checks each new color that it can judge, and throws as for today's overrides:
+
+- **Labels**: 4.5:1 on the fill and on its hover and active colors.
+- **Chart series**: 3:1 on `surface.bg` and `surface.muted.bg`, for the ones that are set. The recipes write chart text in the text
+  color, so 3:1 is enough. An app that writes text in a series color needs 4.5:1 and checks that itself. The built-in four also keep 3:1
+  between neighbors. That is not asked of a brand's colors, because few palettes have it and every series has a marker,
+  dash or pattern as well. The guide recommends it.
+- **Glass**: body text at 4.5:1 on `material.glass.bg` painted over `surface.bg`. What an app puts behind the glass can't be checked.
+  The color may be translucent.
+
+Still not checked, as today: solid buttons while hovered or pressed, where a layer of the label's color lies on the fill.
+
+### Failures as data {#every-variable-failures}
+
+`DefineThemeError` gets `failures`, next to its text:
+
+```ts
+export type DefineThemeFailure =
+  | {
+      kind: 'value'
+      /** The input that is wrong, such as `roundness`, `status` or `overrides`. */
+      input: string
+      /** The entry in it: `info`, or a token such as `type.size.md`. */
+      key?: string
+      /** For a color with `light` and `dark`. Each wrong one is a failure. */
+      mode?: 'light' | 'dark'
+      message: string
+    }
+  | {
+      kind: 'contrast'
+      token: string
+      /** The token behind it, or next to it. */
+      against: string
+      mode: 'light' | 'dark'
+      /** The two colors that were compared, as hex. */
+      color: string
+      background: string
+      /** Contrast ratios. `measured` is not rounded. */
+      measured: number
+      needed: number
+      message: string
+    }
+
+export class DefineThemeError extends Error {
+  name: 'DefineThemeError'
+  readonly failures: readonly DefineThemeFailure[]
+}
+```
+
+- **All at once.** Every wrong value is reported, not only the first. Contrast is measured once all values are valid, so one error has
+  failures of one kind.
+- **Rules between two tokens** name the one that the input sets. When it sets both, each gets a failure.
+- **Each pair of colors once.** Several surfaces often share one color. The failure then names the token that the input sets, when
+  one of them is, and a `surface.*` token otherwise.
+- **What would pass** is in `needed`, or in the message of a value: "must be a length from 0.625rem to 6rem".
+- **The cause can be on either side.** With a dark `surface.bg` the failure names `border.focus` against `surface.bg`. An
+  editor marks the one of the two that the person has set, or both.
+- **`message` stays text for people.** With one failure it reads as today or adds the measured ratio. With several it joins them. Its wording is
+  not part of the contract.
+- `checkPaletteSheet` throws the same class with an empty list.
+
+### Every public variable {#every-variable-list}
+
+| How it is set                   | Variables | Which                                                                                                      |
+| ------------------------------- | --------: | ---------------------------------------------------------------------------------------------------------- |
+| Exactly, today                  |        29 | The 23 override tokens and the focus ring, the three font families, `roundness.amount`, `motion.intensity` |
+| Exactly, with this amendment    |        72 | The 61 values, six button colors, four chart series, `material.glass.bg`                                   |
+| Together, through another input |       139 | See below                                                                                                  |
+| Protected                       |        19 | See below                                                                                                  |
+| **All**                         |   **259** |                                                                                                            |
+
+**Together, through another input.** These belong to a set that has to fit, so the set has one setting:
+
+- Seeds (`primary`, `neutralTint`, `status`, `ink`): the other `action.*` colors, `status.*`, the text and border colors of the status tones,
+  the borders of raised surfaces, the other `material.*` colors, `elevation.0.bg`, `focus.ring.contrast`, `scrim`.
+- `density`: `control.size.*`, `space.gap.*`, `space.stack.*`, `space.inset.xs` to `.lg`, `action.gap`. Each has three values, one for each density.
+- `roundness`: `radius.sm` to `.pill` and `action.radius`. `motionIntensity`: every duration and `motion.stagger`.
+- `elevation`: shadows and highlights of levels 1 to 5, `action.shadow`, `action.highlight`. `gradient`: `gradient.*`. `interactivity`:
+  size and strength of the glow, whose color on each button tone (`action.*.spotlight`) is picked to stay visible on the fill.
+  `chartScaleHue`: `chart.scale.0` to `.4`.
+
+**Protected.** `defineTheme` refuses these tokens by name:
+
+| Variables                                                                                                 | Count | Why                                                                       |
+| --------------------------------------------------------------------------------------------------------- | ----: | ------------------------------------------------------------------------- |
+| `control.touch.min`                                                                                       |     1 | The 44px touch minimum                                                    |
+| `track.target`                                                                                            |     1 | 24px, the smallest target WCAG 2.2 allows (2.5.8)                         |
+| `chart.scale.0.text` to `.4.text`                                                                         |     5 | The shades keep their contrast in every hue, so these always read on them |
+| `action.label.size`                                                                                       |     1 | No recipe reads it. The text of buttons and fields follows `density`      |
+| `material.glass.noise`, `material.grain.noise`                                                            |     2 | Images. Setting one needs `url()`                                         |
+| `type.numeric.tabular`, `type.numeric.proportional`, `type.feature.tabular`                               |     3 | The name is the value                                                     |
+| `space.inset.scrollbar`                                                                                   |     1 | Room for the platform's scrollbar, which no theme changes                 |
+| `radius.none`, `elevation.0.shadow`, `elevation.0.border`, `elevation.0.highlight`, `action.shadow.press` |     5 | They mean "none"                                                          |
+
+An app can still set any of them in its own CSS.
+
+### Cost {#every-variable-cost}
+
+Measured on a prototype, with gzip as `pnpm size` measures it. It has everything above except the edges of unfilled controls,
+which add a few lines to the recipes:
+
+| File                              |    Today | Prototype | Limit today | Proposed limit |
+| --------------------------------- | -------: | --------: | ----------: | -------------: |
+| `@ghostvue/themes/define`         | 33,006 B |  35,262 B |    33,200 B |       35,900 B |
+| `@ghostvue/themes/define/browser` | 38,161 B |  40,396 B |    39,700 B |       41,100 B |
+| All recipes in one sheet          | 53,852 B |  54,106 B |             |                |
+
+Only the last row reaches people who don't generate themes in the browser. It is a comparison of the unsorted source sheets, so
+the limits of `default.css` and the recipes are set from the built files, and may rise by at most 400 B for `default.css`. A
+sheet with an exact orange button grows by about 90 B, and its `paletteCss` by about 100 B. A `defineTheme` call takes as long as before, 22 ms at the median.
+
+### Review {#every-variable-review}
+
+A reviewer who did not write the text traced a brand's build script, a theme editor, an app with its own CSS overrides and
+existing TypeScript code through it, with the prototype. The eight findings are settled above. The largest were the edges of unselected
+radios and checkboxes, links in dark menus, and failures without a mode.
+
+### Alternatives considered {#every-variable-alternatives}
+
+- **A second input for these tokens.** The first sketch. A brand would then set its page color in one input and its button in another, with the
+  same shape and the same checks, for no reason that it can see.
+- **Free CSS text for each token.** Small to build, but any value can close the rule or load a file, and nothing can be checked.
+- **Letting a theme editor write the extra CSS.** See the evidence: no contrast check, many rules, and a build script can't
+  reproduce the theme.
+- **Exact control sizes, spacing, radii, durations and shadows.** They exist per density, level or scale. An exact value would have to say
+  what happens in the other steps. Nobody has asked for it yet.
+- **Exact heatmap shades.** Unchanged from the [`chartScaleHue` amendment](#chart-scale-hue-amendment).
+- **Exact `success`, `warning` and `info` fills.** No recipe draws them. Their status seeds move them.
+- **Exporting the accepted ranges.** A theme editor outside this repository would want them. Wait for one.
+
+### Tests {#every-variable-tests}
+
+| What                                                                                                                                                                                                                                                       | Where                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Output without the new tokens equals the stored hashes, for flagships and each existing input. `paletteCss` is compared without its stamp, which names the version                                                                                         | `define-theme.test.ts`         |
+| Every public variable is in exactly one row of the list above. A new token fails the test until it is placed                                                                                                                                               | `define-theme.test.ts`         |
+| Each value token at both limits, just outside them, and with a wrong type or unit                                                                                                                                                                          | `define-theme.test.ts`         |
+| `url()`, `var()`, `;`, `}`, `*/`, `</style>`, quotes and newlines, in every value token, throw and name the token                                                                                                                                          | `define-theme.test.ts`         |
+| Fills over a grid of sRGB colors: the exact color, a label at 4.5:1 or more on fill, hover and active                                                                                                                                                      | `define-theme.test.ts`         |
+| `failures` for several wrong values, for each contrast rule, and for `checkPaletteSheet`                                                                                                                                                                   | `define-theme.test.ts`         |
+| Node and browser give the same result and the same `failures`                                                                                                                                                                                              | `define-theme-browser.spec.ts` |
+| Every recipe that draws `action.<tone>.fg` draws it on `action.<tone>.bg`, solid tags, badges, alerts and toasts included                                                                                                                                  | a check of the recipe files    |
+| Computed colors with a bright fill in `css` and `paletteCss`: solid button and tag, outline text and edge, link on the page and in a dark menu, slider, unselected radio, unchecked checkbox, nested mode, nested theme in both load orders, forced colors | a browser test, three browsers |
+| With no exact fill, an app's `--ghost-action-primary-bg` on a wrapper still moves links and buttons                                                                                                                                                        | the same browser test          |
+| `--overrides <file.json>` of the script writes the same CSS                                                                                                                                                                                                | `define-theme.test.ts`         |
+
+### Compatibility {#every-variable-compatibility}
+
+Minor Changeset for `@ghostvue/themes`. No export is removed. `ThemeOverrideToken` gets more members, as it did for
+[`control.border`](#control-border), so an exhaustive `Record<ThemeOverrideToken, …>` in an app needs the new ones. The
+visual baselines must not change. Of what a keyboard or screen reader meets, nothing changes. `define-theme.md`,
+`tokens.md` and the notes in this file that call button fills and chart series fixed are updated with the build.
+
+### Decision requested {#every-variable-decision}
+
+**Resolved 2026-12-30.** @zprue743 approved both as recommended.
+
+1. **Q1: the tokens and `failures`.** Recommended: yes, as written: 72 more exact variables through `overrides`, 19 protected,
+   and a list of failures on the error.
+2. **Q2: bright button colors.** Recommended: yes, as in [Button fills](#every-variable-fills). It changes about 35 recipe files
+   without changing how they look today. The alternative is to refuse a fill below 4.5:1 on the page. That needs no
+   recipe change, but in light mode it allows only colors that `primary` keeps already, so an orange or yellow brand gets no
+   button in its color.

@@ -55,7 +55,29 @@ position. Slot content remains rendered so the button keeps the same accessible
 name. The application still owns the asynchronous operation, errors,
 cancellation, and any success or failure announcement.
 
-The headless button sets the same attributes but draws no ring. To draw one
+### Unavailable, but still focusable {#keep-focus}
+
+A disabled button leaves the tab order, and loses focus if it had it. If a press
+can make a button unavailable, such as **Undo** at the last step, set
+`aria-disabled="true"` instead of `disabled`. The theme gives it the same disabled
+look, and it keeps focus and its focus ring.
+
+The attribute alone does not block anything: a click, `Enter` or `Space` still
+runs your handler, and a `type="submit"` button still submits. Return early in the
+handler when there is nothing to do.
+
+```vue
+<GhostButton
+  :aria-disabled="canUndo ? undefined : 'true'"
+  @click="canUndo && undo()"
+>
+  Undo
+</GhostButton>
+```
+
+### Loading without the theme
+
+The headless button sets the same loading attributes but draws no ring. To draw one
 with your own CSS, copy the [headless loading example](#headless-loading).
 
 ## Icon-only actions
@@ -135,19 +157,20 @@ Headless `GhostButton` has no `pressed` model. The theme still styles
 `aria-pressed` and `aria-grabbed` when a consumer sets them, so later
 toggle and drag controls can reuse the same overlay tokens.
 
-| State                 | How it appears        | Overlay                        | Motion                                                                        | Notes                                                                                                |
-| --------------------- | --------------------- | ------------------------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Rest                  | Default               | none                           | —                                                                             | Solid: fill, inner hairline bevel, elevation 1.                                                      |
-| Hover                 | `:hover`              | `--ghost-state-layer-hover`    | color                                                                         | Not applied while disabled or loading.                                                               |
-| Focus-visible         | `:focus-visible`      | two-tone ring                  | ring entrance (`--ghost-focus-ring-duration`)                                 | Inner `--ghost-focus-ring-contrast`, outer `--ghost-focus-ring-color`. Instant under reduced motion. |
-| Hover + focus-visible | both                  | hover overlay + ring           | ring entrance                                                                 | Overlay and ring compose.                                                                            |
-| Pressed               | `:active`             | `--ghost-state-layer-press`    | scale `--ghost-motion-press-scale` (0.98), elevation 0, snappy spring release | No scale under reduced motion; color overlay stays.                                                  |
-| Pressed + focus       | both                  | press overlay + ring           | press + ring                                                                  |                                                                                                      |
-| Loading               | `loading`             | none                           | spinner                                                                       | Fixed width, `aria-busy`, focusable. Focus-visible still draws the ring.                             |
-| Loading + focus       | both                  | ring                           | spinner + ring                                                                | Activation stays cancelled.                                                                          |
-| Disabled              | `disabled`            | none                           | none                                                                          | Desaturated `--ghost-action-disabled-*` colors, `cursor: not-allowed`. Not a low-opacity rest tone.  |
-| Selected              | `aria-pressed="true"` | `--ghost-state-layer-selected` | —                                                                             | CSS hook only; not a headless API.                                                                   |
-| Dragged               | `aria-grabbed="true"` | `--ghost-state-layer-dragged`  | —                                                                             | CSS hook for later drag controls.                                                                    |
+| State                  | How it appears         | Overlay                        | Motion                                                                        | Notes                                                                                                |
+| ---------------------- | ---------------------- | ------------------------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Rest                   | Default                | none                           | —                                                                             | Solid: fill, inner hairline bevel, elevation 1.                                                      |
+| Hover                  | `:hover`               | `--ghost-state-layer-hover`    | color                                                                         | Not applied while disabled or loading.                                                               |
+| Focus-visible          | `:focus-visible`       | two-tone ring                  | ring entrance (`--ghost-focus-ring-duration`)                                 | Inner `--ghost-focus-ring-contrast`, outer `--ghost-focus-ring-color`. Instant under reduced motion. |
+| Hover + focus-visible  | both                   | hover overlay + ring           | ring entrance                                                                 | Overlay and ring compose.                                                                            |
+| Pressed                | `:active`              | `--ghost-state-layer-press`    | scale `--ghost-motion-press-scale` (0.98), elevation 0, snappy spring release | No scale under reduced motion; color overlay stays.                                                  |
+| Pressed + focus        | both                   | press overlay + ring           | press + ring                                                                  |                                                                                                      |
+| Loading                | `loading`              | none                           | spinner                                                                       | Fixed width, `aria-busy`, focusable. Focus-visible still draws the ring.                             |
+| Loading + focus        | both                   | ring                           | spinner + ring                                                                | Activation stays cancelled.                                                                          |
+| Disabled               | `disabled`             | none                           | none                                                                          | Desaturated `--ghost-action-disabled-*` colors, `cursor: not-allowed`. Not a low-opacity rest tone.  |
+| Unavailable, focusable | `aria-disabled="true"` | ring on focus                  | none                                                                          | Same colors and cursor as disabled. Your handler has to ignore the press.                            |
+| Selected               | `aria-pressed="true"`  | `--ghost-state-layer-selected` | —                                                                             | CSS hook only; not a headless API.                                                                   |
+| Dragged                | `aria-grabbed="true"`  | `--ghost-state-layer-dragged`  | —                                                                             | CSS hook for later drag controls.                                                                    |
 
 Docs and visual snapshots freeze hover/press/focus with `data-visual-state`.
 That attribute is not a component prop.

@@ -156,11 +156,6 @@ const columns = [
   display: flex;
 }
 
-/* Only the arrow, so that the focus ring stays clear. */
-.approval__move [aria-disabled='true'] svg {
-  opacity: var(--ghost-action-disabled-opacity);
-}
-
 /* Keeps its height while empty, so that the first move shifts nothing. */
 .approval__status {
   color: var(--ghost-text-muted);

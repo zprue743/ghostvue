@@ -37,7 +37,6 @@ function resetQueue(): void {
               variant="outline"
               tone="neutral"
               :aria-disabled="bundlePercent >= 100 ? 'true' : undefined"
-              :data-state="bundlePercent >= 100 ? 'disabled' : undefined"
               @click="advanceBundle"
             >
               Advance +15%
@@ -47,7 +46,6 @@ function resetQueue(): void {
               variant="ghost"
               tone="neutral"
               :aria-disabled="bundlePercent === 65 ? 'true' : undefined"
-              :data-state="bundlePercent === 65 ? 'disabled' : undefined"
               @click="resetQueue"
             >
               Reset
