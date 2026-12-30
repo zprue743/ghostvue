@@ -1,0 +1,23 @@
+/*
+ * What the app itself sets, as most apps do. It goes in a layer below the
+ * theme, so that a component's own margins and text styles win.
+ */
+@layer tideline-base, ghostvue-theme;
+
+@layer tideline-base {
+  body {
+    background: var(--ghost-surface-bg);
+    color: var(--ghost-surface-fg);
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--ghost-type-size-md);
+    line-height: var(--ghost-type-line-normal);
+    margin: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+}

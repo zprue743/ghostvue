@@ -4,6 +4,7 @@ import {
   XRAY_LABEL_HEIGHT_PX,
   clipToAncestors,
   labelRect,
+  partComponents,
   partLabel,
   partScope,
   placeLabels,
@@ -59,6 +60,21 @@ describe('X-ray part labels', () => {
     expect(partLabel(element('<div data-part="content"></div>'))).toBe(
       'content',
     )
+  })
+})
+
+describe('X-ray part owners', () => {
+  it('stops at a parent that has no vnode tree', () => {
+    // A Vapor component in Vue 3.6 has none, and the instance type of Vue 3.5
+    // doesn't know that. Vue sets the field on elements in development.
+    const part = element('<span data-part="root"></span>')
+    const inner = {
+      uid: 2,
+      parent: { uid: 1, parent: null },
+      subTree: { el: part },
+    }
+    Object.assign(part, { __vueParentComponent: inner })
+    expect([...partComponents(part)]).toEqual([inner])
   })
 })
 
