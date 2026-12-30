@@ -12,6 +12,7 @@ import {
 } from '@internationalized/date'
 
 export const MINUTE = 60_000
+const DAY = 1440 * MINUTE
 
 /** Epoch milliseconds of an instant, independent of the value's zone. */
 export function instantMs(value: ZonedDateTime): number {
@@ -57,15 +58,25 @@ export function offsetAt(ms: number, timeZone: string): number {
   return zonedAt(ms, timeZone).offset
 }
 
-/** Whether the wall reading of the instant occurs twice that date, and which one it is. */
+/**
+ * Whether the wall reading of the instant occurs twice that date, and which one
+ * it is. The Scheduler asks this for every time it writes, and each offset costs
+ * an `Intl` call, so it starts with the two that rule out nearly every instant:
+ * a reading occurs twice only where clocks go back within a day of it.
+ */
 export function repeatedOccurrence(
   value: ZonedDateTime,
 ): 'first' | 'second' | undefined {
-  const wall = toCalendarDateTime(value)
-  const earlier = toZoned(wall, value.timeZone, 'earlier')
-  const later = toZoned(wall, value.timeZone, 'later')
-  if (earlier.compare(later) === 0) return undefined
-  return value.compare(earlier) === 0 ? 'first' : 'second'
+  const { offset, timeZone } = value
+  const ms = instantMs(value)
+  const before = offsetAt(ms - DAY, timeZone)
+  const after = offsetAt(ms + DAY, timeZone)
+  if (before <= after) return undefined
+  // Where the same reading would be with the other offset, if the zone has it.
+  const first = offset === before
+  const other = first ? after : before
+  if (offsetAt(ms + offset - other, timeZone) !== other) return undefined
+  return first ? 'first' : 'second'
 }
 
 /*
