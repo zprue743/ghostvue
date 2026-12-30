@@ -52,7 +52,10 @@ import { useScrollLock } from './use-scroll-lock'
 
 /** Vue 3.6 writes `<!--[!-->` where a slot shows its fallback content. */
 function withoutFragmentMarkers(html: string): string {
-  return html.replace(/<!--(?:\[!?|\])-->/g, '')
+  return ['<!--[-->', '<!--[!-->', '<!--]-->'].reduce(
+    (rest, marker) => rest.replaceAll(marker, ''),
+    html,
+  )
 }
 
 describe('overlay primitives in Node SSR (no window or document)', () => {
