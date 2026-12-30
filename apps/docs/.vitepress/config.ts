@@ -24,6 +24,7 @@ import {
   restoreDocsThemeScript,
 } from './theme/restore-theme'
 import { renderLocalSearchDocument } from './search-local'
+import { defineThemeBrowserPlugin } from './define-theme-browser'
 import { DEMO_CSS_LAYER_PRELUDE, demoCssLayersPlugin } from './demo-css-layers'
 import { directPackageImportsPlugin } from './direct-package-imports'
 import { packageAliases, packageSrc } from './package-aliases'
@@ -87,6 +88,7 @@ export default {
   },
   vite: {
     plugins: [
+      defineThemeBrowserPlugin(),
       demoCssLayersPlugin(),
       sidebarItemA11yPlugin(),
       themeStudioPreviewDevPlugin(),
@@ -105,6 +107,8 @@ export default {
         },
       },
     ],
+    // Theme Studio generates themes in a worker, which is bundled on its own.
+    worker: { format: 'es', plugins: () => [defineThemeBrowserPlugin()] },
     build: {
       rollupOptions: {
         // Components shared by several examples get files of their own, many
