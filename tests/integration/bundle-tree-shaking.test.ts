@@ -1,7 +1,7 @@
 /** @vitest-environment node */
 
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { build, loadConfigFromFile } from 'vite'
@@ -37,6 +37,21 @@ function componentMarkers(code: string): Set<string> {
   )
 }
 
+/** Every built file that loading one file brings in, itself included. */
+async function loadedFiles(
+  file: string,
+  loaded = new Set<string>(),
+): Promise<Set<string>> {
+  if (loaded.has(file)) return loaded
+  loaded.add(file)
+  const code = await readFile(file, 'utf8')
+  for (const [, path] of code.matchAll(
+    /\b(?:from|import)\s*["'](\.[^"']+)["']/g,
+  ))
+    await loadedFiles(resolve(dirname(file), path ?? ''), loaded)
+  return loaded
+}
+
 describe('single-component imports tree-shake against built packages', () => {
   let outDir = ''
   let builtVueEntry = ''
@@ -44,8 +59,8 @@ describe('single-component imports tree-shake against built packages', () => {
   let themesComponents: string[] = []
 
   beforeAll(async () => {
-    // Build @ghostvue/vue with its real library config (single-file ESM with
-    // externals) so the fixtures exercise the shipped artifact, not source.
+    // Build @ghostvue/vue with its real library config (ESM with one file per
+    // module, and externals) so the fixtures exercise the shipped artifact, not source.
     const loaded = await loadConfigFromFile(
       { command: 'build', mode: 'production' },
       resolve(vuePackageDir, 'vite.config.ts'),
@@ -105,6 +120,21 @@ describe('single-component imports tree-shake against built packages', () => {
     },
     60_000,
   )
+
+  it('the resolver and the inspector load no component, without a bundler', async () => {
+    // Guards the scan itself: the main entry does load components.
+    const main = [...(await loadedFiles(builtVueEntry))]
+    expect(main.some((file) => file.endsWith('.vue.js'))).toBe(true)
+
+    for (const entry of ['resolver', 'xray', 'devtools']) {
+      const files = [...(await loadedFiles(join(outDir, `${entry}.js`)))]
+      expect(
+        files.filter((file) => file.endsWith('.vue.js')),
+        entry,
+      ).toEqual([])
+      expect(files, entry).not.toContain(builtVueEntry)
+    }
+  })
 
   it('drops the shared visually hidden style from imports that never use it', async () => {
     const button = await bundleFixture({

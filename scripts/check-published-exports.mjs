@@ -159,10 +159,16 @@ for (const directory of packageDirectories) {
 
   if (packageJson.name === '@ghostvue/vue') {
     try {
-      const bundle = await readFile(
-        resolve(packageDirectory, 'dist/ghostvue.js'),
-        'utf8',
-      )
+      // The build keeps one file per module, so read all of them.
+      const distDirectory = resolve(packageDirectory, 'dist')
+      const files = await readdir(distDirectory, { recursive: true })
+      const bundle = (
+        await Promise.all(
+          files
+            .filter((file) => file.endsWith('.js'))
+            .map((file) => readFile(resolve(distDirectory, file), 'utf8')),
+        )
+      ).join('\n')
       // Vite lib mode must leave this identifier so consumer bundlers can DCE
       // development-only warnings instead of baking true/false at publish time.
       if (!bundle.includes('process.env.NODE_ENV')) {
@@ -184,7 +190,7 @@ for (const directory of packageDirectories) {
         }
       }
     } catch {
-      // Missing bundle is already reported as a published-file violation.
+      // A missing dist is already reported as a published-file violation.
     }
   }
 }
