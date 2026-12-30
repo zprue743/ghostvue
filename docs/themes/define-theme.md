@@ -77,7 +77,9 @@ people try colors in a running app, see
 
 To find inputs that suit your brand, open [Theme Studio](./studio.md). It shows
 each change at once in an app with many components, and exports the finished
-theme [as CSS, a script, JSON or a link](#from-theme-studio).
+theme [as CSS, a script, JSON or a link](#from-theme-studio). It has a control for
+every input on this page. The finer ones are under **All settings**, with a list of
+the variables that no theme changes.
 
 Its contrast report also covers what `defineTheme` does not refuse:
 

@@ -204,7 +204,40 @@ html:has(.theme-studio[data-settings='below']) {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.theme-studio-panel__group h4 {
+.theme-studio-panel__level {
+  display: grid;
+  gap: var(--ghost-space-stack-sm);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.theme-studio-panel__level > h3 {
+  font-size: var(--ghost-type-size-md);
+  font-weight: var(--ghost-type-weight-semibold);
+  margin: 0;
+}
+
+.theme-studio-panel__fixed {
+  display: grid;
+  gap: var(--ghost-space-stack-md);
+  line-height: var(--ghost-type-line-snug);
+  margin: 0;
+}
+
+.theme-studio-panel__fixed dt {
+  font-weight: var(--ghost-type-weight-medium);
+}
+
+.theme-studio-panel__fixed dd {
+  color: var(--ghost-text-muted);
+  margin: 0;
+}
+
+.theme-studio-panel__fixed code {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.theme-studio-panel__group-title {
   border-block-end: 1px solid var(--ghost-border-default);
   font-size: var(--ghost-type-size-md);
   font-weight: var(--ghost-type-weight-semibold);
@@ -267,6 +300,28 @@ html:has(.theme-studio[data-settings='below']) {
   display: grid;
   gap: var(--ghost-space-gap-sm);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+}
+
+.theme-setting__curve {
+  align-items: center;
+  display: grid;
+  gap: var(--ghost-space-gap-sm);
+  grid-template-columns: minmax(0, 1fr) 3rem;
+}
+
+.theme-setting__curve svg {
+  block-size: 3rem;
+  fill: none;
+  inline-size: 3rem;
+  /* An own curve can go far past its end. */
+  overflow: visible;
+  stroke: var(--ghost-border-default);
+  stroke-width: 0.04;
+}
+
+.theme-setting__curve path + path {
+  stroke: var(--ghost-action-primary-bg);
+  stroke-width: 0.08;
 }
 
 .theme-setting__mode {

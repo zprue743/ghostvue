@@ -189,14 +189,11 @@ const names: Readonly<Record<string, string>> = {
 
 function tokenName(token: string): string {
   const [first, second, third] = token.split('.')
-  const number = String(Number(third) + 1)
-  switch (`${first ?? ''}.${second ?? ''}`) {
-    case 'chart.series':
-      return `Chart color ${number}`
-    case 'chart.scale':
-      return token.endsWith('.text')
-        ? `Text on heatmap shade ${number}`
-        : `Heatmap shade ${number}`
+  if (first === 'chart') {
+    const shade = `shade ${String(Number(third) + 1)}`
+    return token.endsWith('.text')
+      ? `Text on heatmap ${shade}`
+      : `Heatmap ${shade}`
   }
   const tone = capitalize(second ?? '')
   if (first === 'text') return `${tone} text`
@@ -281,7 +278,17 @@ function causesOf(
               : [token],
           ),
         )
-  const colors = composed ? [] : exact([subject])
+  const fill = `action.${tone}.bg`
+  const colored: Readonly<Record<string, readonly string[]>> = {
+    solid: [fill, `action.${tone}.fg`],
+    soft: [fill],
+    plain: [fill],
+    // Only the seed colors these: `status.danger.fg` has no setting of its own.
+    menu: [],
+  }
+  const colors = exact(colored[kind] ?? [subject])
+  // An exact fill takes the place of the one that is made from the seed.
+  if (kind === 'solid' && isSet(fill)) return { colors, backgrounds }
 
   // In dark mode the generator takes only the hue of a seed, and chooses how
   // light the color is. So a seed is no way out where an exact color is.
@@ -338,7 +345,7 @@ function changedColors(
   return studioControls.flatMap((control) => {
     if (control.kind !== 'seed') return []
     const chosen = readSetting(settings, control.id)
-    const used = movedColor(control, chosen, colors)
+    const used = movedColor(control, settings, colors)
     return used && typeof chosen === 'string'
       ? [
           {

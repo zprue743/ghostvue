@@ -32,7 +32,8 @@ export function generateTheme(
   settings: DefineThemeInput,
 ): ThemeAnswer {
   try {
-    const { css, paletteCss, tokens } = defineTheme(settings)
+    const theme = defineTheme(settings)
+    const { css, paletteCss, tokens } = theme
     return {
       css,
       paletteCss,
@@ -45,7 +46,7 @@ export function generateTheme(
             return light && dark ? [[name, { light, dark }]] : []
           }),
       ),
-      contrast: measureContrast(tokens),
+      contrast: measureContrast(theme),
     }
   } catch (error) {
     if (isDefineThemeError(error) && error.failures.length > 0) {

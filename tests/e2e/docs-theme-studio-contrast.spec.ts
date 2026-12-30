@@ -5,7 +5,10 @@ import {
   THEME_PREVIEW_PATH,
   themePreviewHash,
 } from '../../apps/docs/.vitepress/theme/theme-studio/preview-theme'
-import { defineTheme } from '../../packages/themes/scripts/lib/define-theme.js'
+import {
+  defineTheme,
+  type DefineThemeInput,
+} from '../../packages/themes/scripts/lib/define-theme.js'
 import { expectNoAxeViolations } from '../support/axe'
 import { docsTest as test, expect } from '../support/docs'
 import { paintedColor } from '../support/painted-color'
@@ -62,13 +65,24 @@ async function renderedContrast(button: Locator): Promise<number> {
 const variants = { solid: 'solid', soft: 'soft', plain: 'outline' } as const
 
 test.describe('Contrast report of Theme Studio', () => {
-  for (const primary of ['#0f766e', '#767676', '#e11d48']) {
-    test(`has the numbers that a browser renders for ${primary}`, async ({
+  const themes: Record<string, Omit<DefineThemeInput, 'name'>> = {
+    '#0f766e': { primary: '#0f766e' },
+    '#767676': { primary: '#767676' },
+    '#e11d48': { primary: '#e11d48' },
+    // In light mode, only the solid button has this color.
+    'an exact yellow fill': {
+      primary: '#f97316',
+      overrides: { 'action.primary.bg': { light: '#facc15', dark: '#fde047' } },
+    },
+  }
+  for (const [title, input] of Object.entries(themes)) {
+    test(`has the numbers that a browser renders for ${title}`, async ({
       page,
       docsUrl,
     }) => {
-      const { css, tokens } = defineTheme({ name: 'brand', primary })
-      const measured = measureContrast(tokens)
+      const theme = defineTheme({ name: 'brand', ...input })
+      const { css } = theme
+      const measured = measureContrast(theme)
       await page.goto(
         `${docsUrl}${THEME_PREVIEW_PATH}${themePreviewHash('components')}`,
       )
@@ -131,7 +145,7 @@ test.describe('Contrast report of Theme Studio', () => {
     })
     await expect(problem).toContainText('Too low. It needs 4.5:1.')
     const pressed = measureContrast(
-      defineTheme({ name: 'my-theme', primary: '#767676' }).tokens,
+      defineTheme({ name: 'my-theme', primary: '#767676' }),
     ).find(
       ({ subject, part, mode }) =>
         subject === 'solid.primary' && part === 'pressed' && mode === 'light',

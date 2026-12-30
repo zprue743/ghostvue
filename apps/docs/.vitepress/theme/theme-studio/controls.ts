@@ -1,3 +1,5 @@
+import type { ThemeColorOverride } from '../../../../../packages/themes/scripts/lib/define-theme'
+import { allSettings, exact, fixedVariables } from './all-settings'
 import type { SettingId, SettingValue, ThemeSettings } from './settings'
 
 interface ControlBase {
@@ -55,6 +57,32 @@ export interface ExactColorControl extends ControlBase {
   alpha: boolean
 }
 
+/** A number, or a length in one unit. Empty leaves it to `defineTheme`. */
+export interface MeasureControl extends ControlBase {
+  kind: 'measure'
+  accepts?: string
+  unit: '' | 'em' | 'px' | 'rem'
+  min: number
+  max: number
+  step: number
+}
+
+/** How a movement speeds up and slows down, as the numbers of `cubic-bezier()`. */
+export interface CurveControl extends ControlBase {
+  kind: 'curve'
+}
+
+export interface SpringControl extends ControlBase {
+  kind: 'spring'
+  accepts: string
+}
+
+/** OpenType features with their numbers. */
+export interface FeaturesControl extends ControlBase {
+  kind: 'features'
+  accepts: string
+}
+
 export type StudioControl =
   | TextControl
   | FontControl
@@ -62,6 +90,17 @@ export type StudioControl =
   | AmountControl
   | ChoiceControl
   | ExactColorControl
+  | MeasureControl
+  | CurveControl
+  | SpringControl
+  | FeaturesControl
+
+/** Public variables that no setting changes, and why. */
+export interface FixedVariables {
+  title: string
+  tokens: readonly string[]
+  reason: string
+}
 
 export interface ControlGroup {
   title?: string
@@ -73,6 +112,7 @@ export interface ControlSection {
   title: string
   help?: string
   groups: readonly ControlGroup[]
+  fixed?: readonly FixedVariables[]
 }
 
 /** Types the options of a choice by the input they are for. */
@@ -108,29 +148,10 @@ function status(
   }
 }
 
-type OverrideId = Extract<SettingId, `overrides.${string}`>
-
-function exact(
-  id: OverrideId,
-  label: string,
-  help: string,
-  alpha = false,
-): ExactColorControl {
-  return {
-    kind: 'exact',
-    id,
-    label,
-    help,
-    token: id.slice('overrides.'.length),
-    alpha,
-  }
-}
-
 const FONT_LIST =
   'Separate fonts with commas and put a name with digits or signs in quotes, such as "Source Sans 3", system-ui, sans-serif.'
 
-/** Everything in the settings drawer, in its order. */
-export const controlSections: readonly ControlSection[] = [
+const mainSections: readonly ControlSection[] = [
   {
     id: 'brand',
     title: 'Brand',
@@ -444,6 +465,36 @@ export const controlSections: readonly ControlSection[] = [
   },
 ]
 
+export interface ControlLevel {
+  id: string
+  /** The first level needs no title: it is what the drawer opens with. */
+  title?: string
+  help?: string
+  sections: readonly ControlSection[]
+}
+
+/** Everything in the settings drawer, in its order. */
+export const controlLevels: readonly ControlLevel[] = [
+  { id: 'main', sections: mainSections },
+  {
+    id: 'all',
+    title: 'All settings',
+    help: 'The finer parts of a theme. Most brands never need them.',
+    sections: [
+      ...allSettings,
+      {
+        id: 'fixed',
+        title: 'What stays fixed',
+        help: 'No theme changes these. Your own CSS still can.',
+        groups: [],
+        fixed: fixedVariables,
+      },
+    ],
+  },
+]
+
+const controlSections = controlLevels.flatMap(({ sections }) => sections)
+
 export const studioControls: readonly StudioControl[] = controlSections.flatMap(
   ({ groups }) => groups.flatMap(({ controls }) => controls),
 )
@@ -470,38 +521,47 @@ export function sectionOf(id: SettingId): string | undefined {
 }
 
 /**
- * The sections with the settings that contain every word of the search. A
- * word of a section's or group's title finds all that is in it.
+ * The levels with the settings that contain every word of the search. A word
+ * of a section's or group's title finds all that is in it.
  */
-export function searchControls(query: string): readonly ControlSection[] {
+export function searchControls(query: string): readonly ControlLevel[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  if (words.length === 0) return controlSections
-  return controlSections
-    .map((section) => ({
-      ...section,
-      groups: section.groups
-        .map((group) => ({
-          ...group,
-          controls: group.controls.filter((control) => {
-            const text = [
-              section.title,
-              group.title,
-              control.label,
-              control.help,
-              control.words,
-              control.id,
-              'options' in control
-                ? control.options.map(({ label }) => label).join(' ')
-                : '',
-            ]
-              .join(' ')
-              .toLowerCase()
-            return words.every((word) => text.includes(word))
-          }),
+  if (words.length === 0) return controlLevels
+  const matches = (...texts: (string | undefined)[]): boolean => {
+    const text = texts.join(' ').toLowerCase()
+    return words.every((word) => text.includes(word))
+  }
+  return controlLevels
+    .map((level) => ({
+      ...level,
+      sections: level.sections
+        .map((section) => ({
+          ...section,
+          groups: section.groups
+            .map((group) => ({
+              ...group,
+              controls: group.controls.filter((control) =>
+                matches(
+                  section.title,
+                  group.title,
+                  control.label,
+                  control.help,
+                  control.words,
+                  control.id,
+                  ...('options' in control
+                    ? control.options.map(({ label }) => label)
+                    : []),
+                ),
+              ),
+            }))
+            .filter(({ controls }) => controls.length > 0),
+          fixed: (section.fixed ?? []).filter(({ title, tokens, reason }) =>
+            matches(section.title, title, reason, ...tokens),
+          ),
         }))
-        .filter(({ controls }) => controls.length > 0),
+        .filter(({ groups, fixed }) => groups.length + fixed.length > 0),
     }))
-    .filter(({ groups }) => groups.length > 0)
+    .filter(({ sections }) => sections.length > 0)
 }
 
 /** Whether a stored value is of the kind that a control can show. */
@@ -513,14 +573,45 @@ export function fitsControl(control: StudioControl, value: unknown): boolean {
       return typeof value === 'number' || typeof value === 'string'
     case 'exact':
       return isColorPair(value)
+    case 'measure':
+      return control.unit === ''
+        ? typeof value === 'number'
+        : typeof value === 'string' && amountOf(value) !== undefined
+    case 'curve':
+      return Array.isArray(value) && value.length === 4 && areNumbers(value)
+    case 'spring':
+      return isSpring(value)
+    case 'features':
+      return !Array.isArray(value) && areNumbers(value)
     default:
       return typeof value === 'string'
   }
 }
 
-export function isColorPair(
-  value: unknown,
-): value is Extract<SettingValue, object> {
+function areNumbers(value: unknown): value is object {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Object.values(value).every((part) => typeof part === 'number')
+  )
+}
+
+function isSpring(value: unknown): boolean {
+  if (!areNumbers(value)) return false
+  const parts = new Set(Object.keys(value))
+  parts.delete('mass')
+  return parts.size === 2 && parts.has('stiffness') && parts.has('damping')
+}
+
+/** The number of a length such as `1.5rem`, or the number itself. */
+export function amountOf(value: SettingValue): number | undefined {
+  if (typeof value === 'number') return value
+  if (typeof value !== 'string') return undefined
+  const amount = Number.parseFloat(value)
+  return Number.isNaN(amount) ? undefined : amount
+}
+
+export function isColorPair(value: unknown): value is ThemeColorOverride {
   return (
     typeof value === 'object' &&
     value !== null &&

@@ -1,7 +1,7 @@
 import { findControl, fitsControl, settingIds } from './controls'
 import {
-  readSetting,
   startingPoints,
+  storedValue,
   writeSetting,
   type SettingId,
   type StartId,
@@ -80,16 +80,14 @@ function readSettings(value: unknown): ThemeSettings | undefined {
   const fits = (id: SettingId): boolean => {
     const control = findControl(id)
     return (
-      control !== undefined && fitsControl(control, readSetting(source, id))
+      control !== undefined && fitsControl(control, storedValue(source, id))
     )
   }
   // `defineTheme` has no theme without these two.
   if (!fits('name') || !fits('primary')) return undefined
   return settingIds.reduce<ThemeSettings>(
     (settings, id) =>
-      fits(id) && Object.hasOwn(value, id.split('.')[0] ?? id)
-        ? writeSetting(settings, id, readSetting(source, id))
-        : settings,
+      fits(id) ? writeSetting(settings, id, storedValue(source, id)) : settings,
     { name, primary },
   )
 }

@@ -115,6 +115,7 @@ describe('Theme Studio', () => {
     const studio = openStudio()
     studio.set('density', 'comfortable')
     studio.set('primary', '#1d4ed8')
+    studio.set('overrides.type.size.md', undefined)
     studio.startFrom('default')
     studio.resetAll()
     expect(studio.canUndo.value).toBe(false)
