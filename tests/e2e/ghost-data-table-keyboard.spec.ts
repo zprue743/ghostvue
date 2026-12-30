@@ -46,9 +46,11 @@ test.describe('GhostDataTable keyboard @component:GhostDataTable', () => {
     const expand = (id: string) =>
       table.getByRole('button', { name: `Show details for ${id}` })
 
-    // Tab order: search, select-all, sort buttons, then per row its checkbox
-    // and expand button. The open inv-2 detail row has no controls.
+    // Tab order: search, the region that scrolls the table, select-all, sort
+    // buttons, then per row its checkbox and expand button. The open inv-2
+    // detail row has no controls.
     const order = [
+      page.getByRole('region', { name: 'All invoices' }),
       selectAll,
       customerSort,
       amountSort,
