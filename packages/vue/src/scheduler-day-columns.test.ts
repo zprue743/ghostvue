@@ -21,6 +21,7 @@ import {
   later,
   mountColumns,
   mountLaidOut as mountPointer,
+  move,
   part,
   parts,
   place,
@@ -470,6 +471,21 @@ describe('GhostScheduler day columns', () => {
           'Thursday, June 10 at 10:00 AM to Thursday, June 10 at 11:00 AM, 1 hour',
         ),
       )
+      await drop(point(3, 10.5))
+    })
+
+    it('formats the times of the dragged event only', async () => {
+      const eventTime = vi.fn(
+        (interval: string, duration: string) => `${interval}, ${duration}`,
+      )
+      mountLaidOut({ messages: { eventTime } })
+      press(row('workshop'), point(0, 9.5))
+      eventTime.mockClear()
+      await move(point(3, 10.5))
+      expect(eventTime.mock.calls.map(([interval]) => interval)).toEqual([
+        'Thursday, June 10 at 10:00 AM to Thursday, June 10 at 11:00 AM',
+        '10:00 AM to 11:00 AM',
+      ])
       await drop(point(3, 10.5))
     })
 

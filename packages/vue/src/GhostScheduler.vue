@@ -3,6 +3,7 @@ import type {
   SchedulerEntry,
   SchedulerEvent,
   SchedulerEventId,
+  SchedulerInterval,
 } from '@ghostvue/core/scheduler'
 import { toCalendarDate, toTimeZone } from '@internationalized/date'
 import {
@@ -482,13 +483,30 @@ function scrollTogether(from: HTMLElement | null, to: HTMLElement | null) {
 }
 
 /*
+ * The texts of an event's times. Assistive technology always gets the full
+ * one, because the headings are hidden from it. What is seen leaves out the
+ * date that the column names (spec "Shorter times in day columns").
+ */
+function timesOf(interval: SchedulerInterval) {
+  const time = scheduler.timeText(interval)
+  const day = scheduler.columnDate(scheduler.placesOf(interval)[0]?.column)
+  return { time, seenTime: day ? scheduler.timeText(interval, day) : time }
+}
+
+/* Apart from `blocks`, so a drag formats only the times of its own event. */
+const restingTimes = computed(() =>
+  layout.value.entries.map(({ event }) => timesOf(event)),
+)
+
+/*
  * A dragged event is drawn at its preview interval; lanes do not change
  * during a drag (spec "Preview"). Events with a drag target also carry the
  * behavioral touch and selection styles, which are not theming hooks. The
  * first block of an event is its row, and later day columns go on with it.
  */
 const blocks = computed(() =>
-  layout.value.entries.map((entry) => {
+  layout.value.entries.map((entry, index) => {
+    const preview = scheduler.previewOf(entry.id)
     const pieces = scheduler.piecesOf(entry).map((piece) => ({
       column: piece.column,
       style: {
@@ -498,19 +516,13 @@ const blocks = computed(() =>
         ...scheduler.dragStyle(entry),
       },
     }))
-    /*
-     * Assistive technology always gets the full text, because the headings
-     * are hidden from it. What is seen leaves out the date that the column
-     * names, also during a drag (spec "Shorter times in day columns").
-     */
-    const time = scheduler.timeText(entry)
-    const day = scheduler.columnDate(pieces[0]?.column)
     return {
       entry,
       place: pieces[0]?.style,
       later: pieces.slice(1),
-      time,
-      seenTime: day ? scheduler.timeText(entry, day) : time,
+      ...(preview
+        ? timesOf(preview.interval)
+        : (restingTimes.value[index] ?? timesOf(entry.event))),
     }
   }),
 )
@@ -1430,7 +1442,7 @@ defineExpose<SchedulerExposed>({
                 >
               </div>
               <div data-part="time">
-                {{ scheduler.timeText(entry, day.date) }}
+                {{ scheduler.timeText(entry.event, day.date) }}
               </div>
               <div v-if="scheduler.resources.value" data-part="resource">
                 {{ scheduler.shownResource(entry)?.title }}

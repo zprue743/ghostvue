@@ -2870,17 +2870,12 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     return columns.length > 1 ? columns[column]?.date : undefined
   }
 
-  /**
-   * The Time cell text: the proposed times while the event is dragged (spec
-   * "Preview"). `day` is as for `intervalText`.
-   */
-  function timeText(entry: SchedulerEntry<TEvent>, day?: CalendarDate): string {
-    const interval = previewOf(entry.id)?.interval ?? entry.event
-    return messages.value.eventTime(
+  /** The text of an event's times. `day` is as for `intervalText`. */
+  const timeText = (interval: SchedulerInterval, day?: CalendarDate) =>
+    messages.value.eventTime(
       intervalText(interval, day),
       format.value.duration(interval),
     )
-  }
 
   /** Pending text while a request is outstanding, otherwise a late rejection. */
   function statusText(id: SchedulerEventId): string | undefined {
@@ -3013,6 +3008,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     days,
     placesOf,
     piecesOf,
+    previewOf,
     overlapsOf,
     isPreviewing,
     previewGesture,
