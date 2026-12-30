@@ -274,7 +274,8 @@ const hasFilters = computed(() =>
 .choices {
   display: grid;
   gap: var(--ghost-space-gap-sm);
-  min-inline-size: 10rem;
+  /* Not wider than a phone when the text is large. */
+  min-inline-size: min(10rem, 60vw);
 }
 
 .choices__clear {

@@ -11,12 +11,14 @@ import { expect, playgroundTest as test } from '../support/playground'
  */
 const narrowExamples = [
   'data-table/expand-indicator',
+  'data-table/full-invoices',
   'data-table/server-invoices-router',
   'input-group/address',
   'input-group/headless',
   'password-input/headless',
   'scheduler/resize-events',
   'scroll-spy/composable',
+  'sparkline/table',
   'stepper/booking-wizard',
   'stepper/custom-indicator',
   'table/team-directory',
@@ -134,6 +136,7 @@ const largeTextExamples = [
   'config-provider/nested-region',
   'config-provider/shared-locale',
   'data-table/column-chooser',
+  'data-table/header-filter-choices',
   'empty-state/search-results',
   'field/billing-address-headless',
   'field/short-form',
@@ -243,6 +246,37 @@ test.describe('Examples at double text size on a phone', () => {
       // It covers its parent item, which has to come back with its focus.
       await page.keyboard.press(dir === 'ltr' ? 'ArrowLeft' : 'ArrowRight')
       await expectFocus(parent)
+    }
+  })
+
+  test('a filter with counted choices fits the screen', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'data-table/header-filter-choices',
+      )
+      await enlargeText(page)
+      await page.evaluate((value) => {
+        document.documentElement.dir = value
+      }, dir)
+      await preview.getByRole('button', { name: 'Filter Status' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Filter Status' })
+      await expect(dialog).toBeVisible()
+      await expect
+        .poll(async () => (await boxOf(dialog)).x, dir)
+        .toBeGreaterThan(-1)
+      await expect
+        .poll(async () => (await boxOf(dialog)).right, dir)
+        .toBeLessThan(376)
+      // Nothing is cut off inside either.
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+        dir,
+      ).toBeLessThanOrEqual(0)
     }
   })
 
