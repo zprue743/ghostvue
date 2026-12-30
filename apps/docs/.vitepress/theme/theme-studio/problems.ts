@@ -22,7 +22,10 @@ export function describeProblems(
       return {
         ids: control ? [control.id] : [],
         ...(mode && { mode }),
-        message: control && 'accepts' in control ? control.accepts : message,
+        message:
+          control && 'accepts' in control
+            ? (control.accepts ?? message)
+            : message,
       }
     }
     const { token, against, mode, measured, needed } = failure

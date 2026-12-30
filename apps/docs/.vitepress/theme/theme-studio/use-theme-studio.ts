@@ -179,8 +179,10 @@ export function useThemeStudio(
 
   function set(id: SettingId, value: SettingValue): void {
     const { settings } = state.value
-    if (sameValue(readSetting(settings, id), value)) return
-    step({ ...state.value, settings: writeSetting(settings, id, value) }, id)
+    const next = writeSetting(settings, id, value)
+    // Emptying a field with the default in it changes nothing either.
+    if (sameValue(readSetting(settings, id), readSetting(next, id))) return
+    step({ ...state.value, settings: next }, id)
   }
 
   /**

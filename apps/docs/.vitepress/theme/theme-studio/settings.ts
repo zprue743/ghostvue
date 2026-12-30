@@ -1,6 +1,8 @@
 import type {
   DefineThemeInput,
   ThemeColorOverride,
+  ThemeEasing,
+  ThemeSpring,
 } from '../../../../../packages/themes/scripts/lib/define-theme'
 
 /**
@@ -24,7 +26,14 @@ export type SettingId =
   | `overrides.${Entries<'overrides'>}`
 
 /** `undefined` leaves the setting to `defineTheme`. */
-export type SettingValue = string | number | ThemeColorOverride | undefined
+export type SettingValue =
+  | string
+  | number
+  | ThemeColorOverride
+  | ThemeEasing
+  | ThemeSpring
+  | Readonly<Record<string, number>>
+  | undefined
 
 export type StartId = 'default' | 'calm' | 'vibrant' | 'mono'
 
@@ -107,6 +116,71 @@ const defaults: Partial<Record<SettingId, SettingValue>> = {
   interactivity: 'subtle',
   ink: 'fixed',
   print: 'mode',
+  'overrides.action.label.weight': 500,
+  'overrides.action.label.letter': '0em',
+  'overrides.action.label.line': 1.2,
+  'overrides.action.icon.size': '1.1em',
+  'overrides.action.disabled.opacity': 0.55,
+  'overrides.action.spinner.size': '1.1em',
+  'overrides.action.spinner.width': '2px',
+  'overrides.action.spinner.opacity': 0.35,
+  'overrides.type.size.xs': '0.75rem',
+  'overrides.type.size.sm': '0.8125rem',
+  'overrides.type.size.md': '0.875rem',
+  'overrides.type.size.lg': '0.9375rem',
+  'overrides.type.weight.regular': 400,
+  'overrides.type.weight.medium': 500,
+  'overrides.type.weight.semibold': 600,
+  'overrides.type.weight.bold': 700,
+  'overrides.type.line.tight': 1.2,
+  'overrides.type.line.snug': 1.375,
+  'overrides.type.line.normal': 1.5,
+  'overrides.type.letter.tight': '-0.02em',
+  'overrides.type.letter.normal': '0em',
+  'overrides.type.letter.wide': '0.04em',
+  'overrides.type.feature.default': { kern: 1, liga: 1, calt: 1 },
+  'overrides.material.glass.blur': '1.25rem',
+  'overrides.material.glass.saturate': 1.45,
+  'overrides.material.glass.noise.opacity': 0.04,
+  'overrides.material.grain.noise.opacity': 0.08,
+  'overrides.motion.easing.standard': [0.2, 0, 0, 1],
+  'overrides.motion.easing.decelerate': [0, 0, 0, 1],
+  'overrides.motion.easing.accelerate': [0.3, 0, 1, 1],
+  'overrides.motion.spring.gentle': { stiffness: 280, damping: 33.47, mass: 1 },
+  'overrides.motion.spring.snappy': { stiffness: 520, damping: 28, mass: 1 },
+  'overrides.motion.spring.bouncy': { stiffness: 260, damping: 12, mass: 1 },
+  'overrides.interactive.leave.spring': {
+    stiffness: 520,
+    damping: 28,
+    mass: 1,
+  },
+  'overrides.motion.translate': '0.5rem',
+  'overrides.motion.scale': 0.96,
+  'overrides.motion.press.scale': 0.98,
+  'overrides.state.layer.hover': 0.08,
+  'overrides.state.layer.press': 0.12,
+  'overrides.state.layer.selected': 0.1,
+  'overrides.state.layer.dragged': 0.16,
+  'overrides.state.mix.soft': 0.12,
+  'overrides.state.mix.border': 0.4,
+  'overrides.interactive.tilt.max': 5,
+  'overrides.interactive.magnetic.distance': '4px',
+  'overrides.interactive.lens.size': '5rem',
+  'overrides.track.thickness.sm': '0.25rem',
+  'overrides.track.thickness.md': '0.375rem',
+  'overrides.track.thickness.lg': '0.5rem',
+  'overrides.track.thumb.sm': '0.75rem',
+  'overrides.track.thumb.md': '1rem',
+  'overrides.track.thumb.lg': '1.25rem',
+  'overrides.focus.ring.width': '2px',
+  'overrides.focus.ring.offset': '2px',
+  'overrides.space.inset.2xs': '0.25rem',
+}
+
+/** Settings that take the value of another one while they are left out. */
+const followed: Partial<Record<SettingId, SettingId>> = {
+  'overrides.motion.enter.easing': 'overrides.motion.easing.decelerate',
+  'overrides.motion.exit.easing': 'overrides.motion.easing.accelerate',
 }
 
 /** `overrides.text.muted` is the entry `text.muted` of `overrides`. */
@@ -115,7 +189,11 @@ function locate(id: SettingId): [input: string, entry?: string] {
   return dot === -1 ? [id] : [id.slice(0, dot), id.slice(dot + 1)]
 }
 
-function storedValue(settings: ThemeSettings, id: SettingId): SettingValue {
+/** The value that is set, if one is. */
+export function storedValue(
+  settings: ThemeSettings,
+  id: SettingId,
+): SettingValue {
   const [input, entry] = locate(id)
   const value: unknown = settings[input as keyof ThemeSettings]
   return (
@@ -130,7 +208,11 @@ export function readSetting(
   settings: ThemeSettings,
   id: SettingId,
 ): SettingValue {
-  return storedValue(settings, id) ?? defaults[id]
+  const other = followed[id]
+  return (
+    storedValue(settings, id) ??
+    (other ? readSetting(settings, other) : defaults[id])
+  )
 }
 
 /** Returns new settings. An input whose last entry is removed goes too. */
@@ -159,7 +241,12 @@ export function sameValue(left: SettingValue, right: SettingValue): boolean {
   if (typeof left !== 'object' || typeof right !== 'object') {
     return left === right
   }
-  return left.light === right.light && left.dark === right.dark
+  const parts = Object.entries(left)
+  const others = new Map<string, unknown>(Object.entries(right))
+  return (
+    parts.length === others.size &&
+    parts.every(([key, part]) => others.has(key) && others.get(key) === part)
+  )
 }
 
 /** The settings, of the ones asked about, that differ between two themes. */
@@ -168,9 +255,10 @@ export function differingSettings(
   left: ThemeSettings,
   right: ThemeSettings,
 ): SettingId[] {
-  return ids.filter(
-    (id) => !sameValue(readSetting(left, id), readSetting(right, id)),
-  )
+  // One that only follows another setting has not been changed itself.
+  const own = (settings: ThemeSettings, id: SettingId) =>
+    storedValue(settings, id) ?? defaults[id]
+  return ids.filter((id) => !sameValue(own(left, id), own(right, id)))
 }
 
 export function resetSetting(state: StudioState, id: SettingId): StudioState {

@@ -3,10 +3,13 @@ import { resolve } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
+import { fixedVariables } from '../../apps/docs/.vitepress/theme/theme-studio/all-settings'
 import {
+  fitsControl,
   searchControls,
   settingIds,
   studioControls,
+  type MeasureControl,
 } from '../../apps/docs/.vitepress/theme/theme-studio/controls'
 import {
   generateTheme,
@@ -15,51 +18,25 @@ import {
 import { parseWork } from '../../apps/docs/.vitepress/theme/theme-studio/saved-work'
 import {
   changeStart,
+  differingSettings,
   readSetting,
   resetSetting,
+  sameValue,
   startingPoints,
   writeSetting,
   type StudioState,
 } from '../../apps/docs/.vitepress/theme/theme-studio/settings'
 import {
   defineTheme,
+  DefineThemeError,
   FLAGSHIP_THEME_INPUTS,
+  type DefineThemeInput,
 } from '../../packages/themes/scripts/lib/define-theme.js'
 
 /*
  * The settings of Theme Studio next to the `defineTheme` they are for: what one
  * has, the other must have too.
  */
-
-/**
- * Tokens of `overrides` that Theme Studio has no control for yet. A new input
- * that belongs in neither place fails the test, so add a control for it.
- */
-const withoutControl = `
-  action.primary.bg action.primary.fg action.neutral.bg action.neutral.fg
-  action.danger.bg action.danger.fg
-  chart.series.0 chart.series.1 chart.series.2 chart.series.3 material.glass.bg
-  type.size.xs type.size.sm type.size.md type.size.lg type.size.xl type.size.2xl
-  type.size.3xl type.weight.regular type.weight.medium type.weight.semibold
-  type.weight.bold action.label.weight type.letter.tight type.letter.normal
-  type.letter.wide action.label.letter type.line.tight type.line.snug
-  type.line.normal action.label.line type.feature.default motion.easing.standard
-  motion.easing.decelerate motion.easing.accelerate motion.enter.easing
-  motion.exit.easing motion.spring.gentle motion.spring.snappy
-  motion.spring.bouncy interactive.leave.spring motion.translate motion.scale
-  motion.press.scale state.layer.hover state.layer.press state.layer.selected
-  state.layer.dragged state.mix.soft state.mix.border track.thickness.sm
-  track.thickness.md track.thickness.lg track.thumb.sm track.thumb.md
-  track.thumb.lg material.glass.blur material.glass.saturate
-  material.glass.noise.opacity material.grain.noise.opacity
-  action.disabled.opacity action.spinner.opacity action.icon.size
-  action.spinner.size action.spinner.width border.hairline.width
-  focus.ring.width focus.ring.offset interactive.tilt.max
-  interactive.magnetic.distance interactive.lens.size space.inset.2xs
-`
-  .trim()
-  .split(/\s+/)
-  .map((token) => `overrides.${token}`)
 
 /** The inputs of `defineTheme` by setting, with the texts that each takes. */
 function readInputs(): Map<string, string[]> {
@@ -100,13 +77,19 @@ function readInputs(): Map<string, string[]> {
   )
 }
 
+/** An empty field stands for what a theme makes of its other inputs. */
+const canBeEmpty = new Set([
+  'overrides.type.size.xl',
+  'overrides.type.size.2xl',
+  'overrides.type.size.3xl',
+  'overrides.border.hairline.width',
+])
+
 describe('Theme Studio settings', () => {
   const inputs = readInputs()
 
   it('have a control for every input of defineTheme', () => {
-    expect([...settingIds, ...withoutControl].sort()).toEqual(
-      [...inputs.keys()].sort(),
-    )
+    expect([...settingIds].sort()).toEqual([...inputs.keys()].sort())
   })
 
   it('offer every option of an input', () => {
@@ -124,14 +107,101 @@ describe('Theme Studio settings', () => {
   it('show the value that defineTheme uses when an input is left out', () => {
     const bare = { name: 'acme', primary: '#0f766e' }
     const { css } = defineTheme(bare)
-    for (const { id, kind } of studioControls) {
-      if (kind !== 'choice' && kind !== 'amount') continue
+    const colorsAndTexts = ['text', 'font', 'seed', 'exact']
+    const shown = studioControls.filter(
+      ({ id, kind }) => !colorsAndTexts.includes(kind) && !canBeEmpty.has(id),
+    )
+    for (const { id } of shown) {
       const value = readSetting(bare, id)
       expect(value, id).toBeDefined()
       expect(defineTheme(writeSetting(bare, id, value)).css === css, id).toBe(
         true,
       )
     }
+  })
+
+  it('take the numbers that defineTheme takes, and no others', () => {
+    const measures = studioControls.filter(
+      (control) => control.kind === 'measure',
+    )
+    const refused = (amountFor: (control: MeasureControl) => number) => {
+      const overrides = Object.fromEntries(
+        measures.map((control) => {
+          const amount = amountFor(control)
+          return [
+            control.id.slice('overrides.'.length),
+            control.unit ? `${String(amount)}${control.unit}` : amount,
+          ]
+        }),
+      )
+      try {
+        defineTheme({ name: 'acme', primary: '#0f766e', overrides })
+        return []
+      } catch (error) {
+        if (!(error instanceof DefineThemeError)) throw error
+        return error.failures.flatMap((failure) =>
+          failure.kind === 'value' ? [failure.key] : [],
+        )
+      }
+    }
+    const all = measures.map(({ id }) => id.slice('overrides.'.length))
+    expect(refused(({ min }) => min)).toEqual([])
+    expect(refused(({ max }) => max)).toEqual([])
+    expect(refused(({ min }) => min - 0.001).sort()).toEqual(all.sort())
+    expect(refused(({ max }) => max + 0.001).sort()).toEqual(all.sort())
+  })
+
+  it('leave out only the variables that no theme changes', () => {
+    const fixed = fixedVariables.flatMap(({ tokens }) => tokens)
+    expect(fixed).toHaveLength(19)
+    const valuesIn = (input: DefineThemeInput) => {
+      const { tokens } = defineTheme(input)
+      const values = new Map(tokens.map(({ name, value }) => [name, value]))
+      return fixed.map((token) => [token, values.get(token)])
+    }
+    const plain = { name: 'acme', primary: '#0f766e' }
+    const values = valuesIn(plain)
+    expect(values.filter(([, value]) => value === undefined)).toEqual([])
+    expect(
+      valuesIn({
+        name: 'acme',
+        primary: '#b91c1c',
+        neutralTint: '#7c2d12',
+        ink: 'tinted',
+        roundness: 0,
+        density: 'compact',
+        gradient: 'none',
+        interactivity: 'expressive',
+        motionIntensity: 0.2,
+        chartScaleHue: 20,
+      }),
+    ).toEqual(values)
+    for (const token of fixed) {
+      expect(() =>
+        defineTheme({ ...plain, overrides: { [token]: 1 } }),
+      ).toThrow(`overrides cannot set "${token}"`)
+    }
+  })
+
+  it('follow another setting without being changed themselves', () => {
+    const bare = { name: 'acme', primary: '#0f766e' }
+    const even = [0, 0, 1, 1] as const
+    const changed = writeSetting(
+      bare,
+      'overrides.motion.easing.decelerate',
+      even,
+    )
+    expect(readSetting(changed, 'overrides.motion.enter.easing')).toEqual(even)
+    expect(differingSettings(settingIds, bare, changed)).toEqual([
+      'overrides.motion.easing.decelerate',
+    ])
+  })
+
+  it('compare curves, springs and features by their numbers', () => {
+    expect(sameValue([0, 0, 1, 1], [0, 0, 1, 1])).toBe(true)
+    expect(sameValue([0, 0, 1, 1], [0, 0, 1, 0])).toBe(false)
+    expect(sameValue({ kern: 1 }, { kern: 1, liga: 1 })).toBe(false)
+    expect(sameValue({ kern: 1 }, undefined)).toBe(false)
   })
 
   it('start from the inputs of the built-in themes', () => {
@@ -191,19 +261,41 @@ describe('Theme Studio settings', () => {
 
   it('are found by their label, purpose and section', () => {
     const find = (query: string) =>
-      searchControls(query).flatMap(({ groups }) =>
-        groups.flatMap(({ controls }) => controls.map(({ id }) => id)),
-      )
+      searchControls(query)
+        .flatMap(({ sections }) => sections)
+        .flatMap(({ groups }) => groups)
+        .flatMap(({ controls }) => controls.map(({ id }) => id))
     expect(find('radius')).toEqual(['roundness'])
     expect(find('  DARK paper ')).toEqual(['print'])
-    expect(find('toast')).toHaveLength(4)
+    expect(find('toast')).toHaveLength(7)
     expect(find('text.muted')).toEqual(['overrides.text.muted'])
     expect(find('')).toEqual(settingIds)
     expect(find('nothing like this')).toEqual([])
   })
+
+  it('say why a variable stays fixed when someone looks for it', () => {
+    const [level] = searchControls('control.touch.min')
+    expect(level?.sections.flatMap(({ fixed }) => fixed ?? [])).toMatchObject([
+      { tokens: ['control.touch.min'] },
+    ])
+  })
 })
 
 describe('Saved work of Theme Studio', () => {
+  it.each([
+    ['overrides.type.size.md', 16],
+    ['overrides.type.size.md', 'large'],
+    ['overrides.type.weight.bold', '800'],
+    ['overrides.type.feature.default', [1]],
+    ['overrides.type.feature.default', { kern: 'on' }],
+    ['overrides.motion.enter.easing', [0, 0, 1]],
+    ['overrides.motion.spring.snappy', { stiffness: 400, damping: 30, url: 1 }],
+    ['overrides.motion.spring.snappy', { stiffness: 400 }],
+  ])('has no %s of %j', (id, value) => {
+    const control = studioControls.find((entry) => entry.id === id)
+    expect(control && fitsControl(control, value)).toBe(false)
+  })
+
   it('is read as it was written', () => {
     const work = {
       state: {
@@ -212,7 +304,14 @@ describe('Saved work of Theme Studio', () => {
           name: 'acme',
           primary: 292,
           status: { info: '#0ea5e9' },
-          overrides: { 'text.muted': { light: '#475569', dark: '#cbd5e1' } },
+          overrides: {
+            'text.muted': { light: '#475569', dark: '#cbd5e1' },
+            'type.size.md': '1rem',
+            'type.weight.bold': 800,
+            'type.feature.default': { ss01: 1 },
+            'motion.enter.easing': [0, 0, 1, 1],
+            'motion.spring.snappy': { stiffness: 400, damping: 30 },
+          },
         },
       },
       shown: { name: 'acme', primary: '#0f766e' },

@@ -9,13 +9,17 @@ import {
   GhostSlider,
 } from '@ghostvue/themes'
 
-import type { StudioControl } from '../controls'
+import { amountOf, type StudioControl } from '../controls'
 import type { ThemeColors } from '../generate-theme'
 import type { SettingValue } from '../settings'
 import ChoiceField from './ChoiceField.vue'
+import CurveSetting from './CurveSetting.vue'
 import ExactColorSetting from './ExactColorSetting.vue'
+import FeaturesSetting from './FeaturesSetting.vue'
 import FontSetting from './FontSetting.vue'
+import NumberField from './NumberField.vue'
 import SeedSetting from './SeedSetting.vue'
+import SpringSetting from './SpringSetting.vue'
 
 /* One setting: its label, control and reset, and what is wrong with it. */
 defineProps<{
@@ -27,8 +31,8 @@ defineProps<{
   problem: string | undefined
   /** The colors of the theme in the preview. */
   colors: ThemeColors
-  /** The value that this theme is made from. */
-  shownValue: SettingValue
+  /** What it uses in the place of a color that is hard to read. */
+  moved: ThemeColors[string]
   /** Whether there is no room for options side by side. */
   narrow: boolean
 }>()
@@ -42,6 +46,26 @@ const emit = defineEmits<{
 function percent(amount: number): string {
   return `${String(Math.round(amount * 100))}%`
 }
+
+function withUnit(
+  control: StudioControl,
+  amount: number | undefined,
+): SettingValue {
+  const unit = 'unit' in control ? control.unit : ''
+  return amount === undefined || unit === ''
+    ? amount
+    : `${String(amount)}${unit}`
+}
+
+function describe(control: StudioControl): string | undefined {
+  if (control.kind !== 'measure') return control.help
+  const { help, min, max, unit } = control
+  const range = `${String(min)} to ${String(max)}${unit && ` ${unit}`}`
+  return help ? `${help} ${range}.` : `${range}.`
+}
+
+/** Kinds with one input, which a label can name. */
+const ONE_INPUT = new Set(['text', 'measure', 'features'])
 </script>
 
 <template>
@@ -54,7 +78,7 @@ function percent(amount: number): string {
   >
     <!-- A label can name one input. The others point to its text. -->
     <GhostFieldLabel
-      :as="control.kind === 'text' ? 'label' : 'span'"
+      :as="ONE_INPUT.has(control.kind) ? 'label' : 'span'"
       class="theme-setting__label"
       >{{ control.label }}</GhostFieldLabel
     >
@@ -96,7 +120,7 @@ function percent(amount: number): string {
         :field="field"
         :label-id="labelId"
         :colors="colors"
-        :shown-value="shownValue"
+        :moved="moved"
         :narrow="narrow"
         @change="(seed) => emit('change', seed)"
       />
@@ -126,6 +150,38 @@ function percent(amount: number): string {
           <span>{{ control.ends[1] }}</span>
         </span>
       </template>
+      <NumberField
+        v-else-if="control.kind === 'measure'"
+        v-bind="field"
+        :label="control.label"
+        :min="control.min"
+        :max="control.max"
+        :step="control.step"
+        :value="amountOf(value)"
+        @change="(amount) => emit('change', withUnit(control, amount))"
+      />
+      <CurveSetting
+        v-else-if="control.kind === 'curve'"
+        :control="control"
+        :value="value"
+        :field="field"
+        :label-id="labelId"
+        @change="(curve) => emit('change', curve)"
+      />
+      <SpringSetting
+        v-else-if="control.kind === 'spring'"
+        :control="control"
+        :value="value"
+        :field="field"
+        :label-id="labelId"
+        @change="(spring) => emit('change', spring)"
+      />
+      <FeaturesSetting
+        v-else-if="control.kind === 'features'"
+        :value="value"
+        :field="field"
+        @change="(features) => emit('change', features)"
+      />
       <ChoiceField
         v-else
         :options="control.options"
@@ -137,8 +193,8 @@ function percent(amount: number): string {
       />
     </div>
 
-    <GhostFieldDescription v-if="control.help">{{
-      control.help
+    <GhostFieldDescription v-if="describe(control)">{{
+      describe(control)
     }}</GhostFieldDescription>
     <GhostFieldError v-if="problem">{{ problem }}</GhostFieldError>
   </GhostField>

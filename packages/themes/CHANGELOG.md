@@ -1,5 +1,41 @@
 # @ghostvue/themes
 
+## 0.11.0
+
+### Minor Changes
+
+- 327743d: A themed `GhostButton`, or a `GhostLink` with `appearance="button"`, that has only `aria-disabled="true"` now looks disabled. Use it for an unavailable button that must keep focus; your click handler still has to ignore the press. Loading buttons look as before. The move buttons of `GhostTransfer` follow. Remove your own workaround, such as `data-state="disabled"` on the button or CSS that dims `[aria-disabled='true']`.
+- ff9fc23: 34 more components move from `experimental` to `beta`: `GhostAlertDialog`, `GhostAvatarGroup`, `GhostBulletChart`, `GhostCarousel`, `GhostCitation`, `GhostColorPicker`, `GhostColorSwatch`, `GhostComboChart`, `GhostCopyButton`, `GhostDateTimePicker`, `GhostEditable`, `GhostFieldset`, `GhostFloatingActionBar`, `GhostFormErrorSummary`, `GhostIcon`, `GhostInputGroup`, `GhostMention`, `GhostMeter`, `GhostNavigationMenu`, `GhostNavigationShell`, `GhostPasswordInput`, `GhostPieChart`, `GhostPinInput`, `GhostPromptComposer`, `GhostRating`, `GhostReasoning`, `GhostSparkline`, `GhostSplitter`, `GhostTag`, `GhostTimePicker`, `GhostToolCall`, `GhostTour`, `GhostTransfer` and `GhostTreeSelect`. Their parts and themed versions move with them. Nothing changes in how they work. From now on, a breaking change to one of them comes with migration notes, preferably after a deprecation (see the [component stability policy](https://github.com/zprue743/ghostvue/blob/master/docs/standards/component-stability.md)). No screen reader review was done for this step.
+
+  `GhostScheduler` stays `experimental` because its contract is still changing. `GhostBarChart`, `GhostBoard`, `GhostDiff`, `GhostHeatmap` and `GhostScatterChart` stay `experimental` because their specifications ask for manual checks first.
+
+  The manifest of the themed `GhostSplitter` now lists `unsplit`, which the component already accepted.
+
+- a034661: `defineTheme` takes exact values for 66 more tokens through `overrides`: type sizes, weights and line heights, easings and springs, hover and press strength, slider tracks, glass, the four chart series colors and more. They are checked like the colors before them. `DefineThemeError` has a new `failures` list with every wrong value, or with every pair of colors that is too close and its contrast ratios, so a theme editor can mark each control. Themes that use neither generate the same CSS as before, apart from the darker dialog surface described below.
+- d8f4f47: `defineTheme` takes exact button colors: `action.primary.bg`, `action.neutral.bg` and `action.danger.bg` for the fill, and `.fg` for the label. A bright brand color such as `#f97316` can now be the color of a solid button, badge or checked box. The label, hover and active colors follow it, and links and outlines keep a readable shade where the fill is too bright for text. Themes that don't set them look the same.
+
+### Patch Changes
+
+- d43367e: Pages with many elements get their styles faster again. In 0.10.0 a week of 600 Scheduler events took about 8% longer to appear than in 0.9.0, and long tables and data grids up to 5%. A browser now skips the rules of components that a page doesn't have. Nothing looks different.
+- 6b413c9: With the Scheduler and Gantt recipes, Cancel in the editor is now a quiet outline button, so Save stands out. It was a solid button, and the brightest thing in the dialog in dark mode. Close, which replaces Cancel in the Scheduler while a request is open, looks the same.
+- ce51328: A small `GhostKbd` keeps room around longer keys such as Shift and Enter in compact density. `GhostButton` logs `GHOST295` in development when it gets `as`, `href` or `to`, and names `GhostLink` with `appearance=\"button\"` instead. `GhostInteractiveSurface` accepts a readonly array in `effects`, so a list declared `as const` can be bound.
+- 8a5fa6d: Danger text now has at least 4.5:1 in dark dialogs, drawers and the command palette. An outline or ghost `GhostButton` with `tone="danger"` had about 4.3:1 there. The dark value of `elevation.4.bg`, which these surfaces use, is slightly darker: `#2d333b` instead of `#323840` in the default theme. Themes from `defineTheme` get the same change when you generate them again, unless they set `elevation.4.bg` themselves.
+- d8f4f47: `defineTheme` makes a theme from every valid status color. A few, such as `warning: '#f0c16f'`, gave light and dark mode the same border color, and the call threw an error that named no input.
+- 018f306: Prepared for Vue 3.6: Ghost X-Ray no longer stops with an error when a component sits inside a Vapor component. Checked with Vue 3.6.0-rc.21.
+- 75851af: A Scheduler event in a narrow lane can use the space down to its end edge for the last line of its time. In compact density on a small screen, a time such as "8:30 AM to 10:30 AM, 2 hours" no longer loses its last word until the event has focus. Reschedule keeps its place.
+- 6b413c9: With the Scheduler recipe, no word of a narrow event is cut off at the side any more. A word that is wider than its lane, such as "Overlaps" beside two other events, now breaks. Titles still end in an ellipsis, and buttons stay whole.
+- dc40e48: The component manifests now describe the models, slot props and exposed members that had generated placeholder text.
+- Updated dependencies [ff9fc23]
+- Updated dependencies [36e66d1]
+- Updated dependencies [8ff0573]
+- Updated dependencies [2a8a8f8]
+- Updated dependencies [ce51328]
+- Updated dependencies [9dcb8cd]
+- Updated dependencies [6b413c9]
+- Updated dependencies [018f306]
+- Updated dependencies [dc40e48]
+  - @ghostvue/vue@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes
