@@ -684,15 +684,28 @@ test.describe('Gantt recipe per-row buttons @component:GhostGantt', () => {
         }
       }
     }
-    const chart = await openRecipe(page, playgroundUrl)
-    await row(chart, 'Build').focus()
-    await page.keyboard.press('Enter')
+  })
+
+  test('Cancel in the editor is quiet beside Save in every flagship palette', async ({
+    page,
+    playgroundUrl,
+  }) => {
     const editor = page.getByRole('dialog', { name: 'Edit dates: Build' })
-    await expect(editor).toBeVisible()
-    await expect(editor.locator('button[type="submit"]')).not.toHaveCSS(
-      'background-color',
-      'rgba(0, 0, 0, 0)',
-    )
+    const cancel = editor.locator('[data-part="cancel"]')
+    for (const theme of ['default', 'calm', 'vibrant', 'mono'] as const) {
+      for (const mode of ['light', 'dark'] as const) {
+        const chart = await openRecipe(page, playgroundUrl, { theme, mode })
+        await row(chart, 'Build').focus()
+        await page.keyboard.press('Enter')
+        await expect(editor).toBeVisible()
+        await expectQuietButton(cancel, `${theme} ${mode} Cancel`)
+        await expect(editor.locator('button[type="submit"]')).not.toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)',
+        )
+      }
+    }
+    await expectQuietButtonDefers(cancel, "[data-part='cancel']", 'Cancel')
   })
 
   test('a consumer rule wins over the quiet look and forced colors repaint it', async ({

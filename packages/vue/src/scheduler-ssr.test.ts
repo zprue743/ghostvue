@@ -227,6 +227,13 @@ describe('GhostScheduler SSR', () => {
     expect(html.match(/data-part="continuation"/g)).toHaveLength(1)
     expect(html.match(/data-part="missing-time"/g)).toHaveLength(1)
     expect(tabindexes(html)).toEqual(['0'])
+    // Without the date of its column for the eye, and with it for the name.
+    expect(html).toContain(
+      '<span aria-hidden="true">4:00 PM (UTC-6) to Sunday, March 14 at 9:00 AM (UTC-5), 16 hours</span>',
+    )
+    expect(html).toMatch(
+      /-time[^>]*position:absolute[^>]*>Saturday, March 13 at 4:00 PM \(UTC-6\) to Sunday/,
+    )
   })
 
   it('renders resources on the server, identical in every runtime time zone', async () => {

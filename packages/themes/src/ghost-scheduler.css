@@ -110,6 +110,8 @@
         [data-part='item'] > [data-part='time'],
         [data-part='item'] > [data-part='event-status']
       ) {
+      /* A lane can be narrower than a word, and its block clips. */
+      overflow-wrap: anywhere;
       unicode-bidi: plaintext;
     }
 
@@ -1519,6 +1521,21 @@
     /* The browser draws the arrow that the input recipe takes away. */
     & > :where(form) :where(select) {
       appearance: auto;
+    }
+
+    /* The outline look of Reschedule (above), so Save stands out. */
+    & > :where(form) > :where([data-scheduler-part='cancel']) {
+      --ghost-button-background: transparent;
+      --ghost-button-border-color: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-border)
+      );
+      --ghost-button-foreground: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-bg)
+      );
+      --ghost-button-fill: none;
+      --ghost-button-shadow: none;
     }
 
     /* Tones through the alert's input properties, so import order is free. */
