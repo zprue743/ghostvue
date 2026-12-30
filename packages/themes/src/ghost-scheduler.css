@@ -789,6 +789,8 @@
         > :where([data-part='event'])
         > :where([data-part='event-details']) {
         columns: auto;
+        /* Its text is cut anywhere, so it stays out of the block's padding. */
+        padding: 0;
 
         & > :where([data-part='time']) {
           align-items: flex-start;
@@ -890,8 +892,6 @@
           > :where([data-part='time']) {
           /* All of it, as no browser can say how much the lines need. */
           block-size: 100%;
-          /* What follows stays out of the padding (above). */
-          margin-block-end: var(--ghost-space-inset-2xs);
 
           /*
            * The two cancel out. The time never needs room to stay in the first
