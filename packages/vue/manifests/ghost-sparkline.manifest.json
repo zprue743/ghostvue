@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostSparkline",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless trend line at the size of a word: one line over a plain list of values, with no axes, no Tab stop and no interaction. Missing values leave a gap and are never drawn as 0. A generated text summary with the first, last, lowest and highest value is its accessible name. CSS sizes it, and it takes the text color around it.",
   "summary": "Word-sized trend line with a text summary as its name.",
   "relations": {

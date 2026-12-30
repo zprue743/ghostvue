@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostNavigationMenuList",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed list: a row that wraps, or a column when vertical.",
   "summary": "Styled row or column of items.",
   "relations": {

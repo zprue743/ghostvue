@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostColorSwatch",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around the @ghostvue/vue GhostColorSwatch. Adds a border, three sizes and a checkerboard that shows through transparent colors, and keeps the color in forced colors mode.",
   "summary": "Bordered color chip in three sizes.",
   "relations": {

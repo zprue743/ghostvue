@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTimePickerTrigger",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostTimePickerTrigger with the height of GhostInput at each size.",
   "summary": "Styled button that opens the list of times.",
   "relations": {

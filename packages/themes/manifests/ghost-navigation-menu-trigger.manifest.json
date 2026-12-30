@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostNavigationMenuTrigger",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed trigger: a quiet control with a chevron that turns while its panel is open.",
   "summary": "Styled button with a chevron that opens a panel.",
   "relations": {

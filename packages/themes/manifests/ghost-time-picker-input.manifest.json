@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTimePickerInput",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostTimePickerInput with the look and the sizes of GhostInput.",
   "summary": "Styled text field for a time of day.",
   "relations": {

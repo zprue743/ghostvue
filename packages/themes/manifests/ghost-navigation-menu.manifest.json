@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostNavigationMenu",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed navigation menu: the headless GhostNavigationMenu in the look of the theme. Importing it loads the default stylesheet.",
   "summary": "Styled site navigation with panels of links.",
   "relations": {

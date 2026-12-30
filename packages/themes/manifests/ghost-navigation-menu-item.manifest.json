@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostNavigationMenuItem",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed item. A link right inside it looks like a trigger.",
   "summary": "Styled item of a navigation menu.",
   "relations": {

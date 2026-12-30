@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostCitation",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed citation marker: small and raised by position, so the line height does not change, with the hover card's surface for its preview. The description is cut after four lines. Coarse pointers get a larger target. Adds data-themed on the link and on the preview, and no wrapper element. Behavior matches @ghostvue/vue GhostCitation.",
   "summary": "Styled numbered link to a source with a small preview.",
   "relations": {

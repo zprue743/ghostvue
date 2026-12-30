@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTagGroup",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Named list of tags that keeps keyboard focus in place when a focused tag is removed: on the tag that takes its position, else the closest previous one, else the list itself. Needs aria-label or aria-labelledby.",
   "summary": "Named list of tags that keeps focus after a removal.",
   "relations": {

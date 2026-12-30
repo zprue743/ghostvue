@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostIcon",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostIcon with the same props and slot. Importing it loads the default stylesheet, which sizes the icon from the text or control around it.",
   "summary": "Your own icon, sized to match the text around it.",
   "relations": {

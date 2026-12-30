@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTreeSelectTrigger",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "The closed field. Put its accessible name, or the bindings of GhostFieldControl, on this part; the open content takes the same name.",
   "summary": "Closed field of a tree select.",
   "relations": {

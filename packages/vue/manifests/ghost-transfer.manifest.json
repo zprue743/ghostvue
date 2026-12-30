@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTransfer",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Assigns items by moving them between two visible lists, such as available and granted permissions. Marks, filters and focus survive a move, a screen reader hears its result, and the target values work with v-model and native forms. Name it with aria-label or aria-labelledby.",
   "summary": "Two lists that assign items by moving them.",
   "relations": {

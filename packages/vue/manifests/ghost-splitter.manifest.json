@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostSplitter",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless splitter for two panels, side by side or stacked. The size of the primary panel is a percent, and its limits are percents or pixels applied by CSS, so a saved size survives a small window. The primary panel can collapse and comes back to its last size.",
   "summary": "Two panels with a handle that changes how they share the space.",
   "relations": {

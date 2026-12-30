@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostPromptComposerInput",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "GhostTextarea bound to the composer's draft. Grows from one to eight rows, sends with Enter, and hands pasted files to the composer unless the clipboard also holds text. Needs an accessible name from aria-label, aria-labelledby or a label element. A consumer keydown or paste listener runs first and can prevent the composer's handling.",
   "summary": "The composer's text field, with paste intake.",
   "relations": {

@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostSplitterHandle",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed splitter handle: a one pixel line with a pointer area of at least 24 CSS pixels, 44 for touch, that lies on top of the panels. It shows hover, focus and dragging.",
   "summary": "Styled line between the panels of a splitter.",
   "relations": {

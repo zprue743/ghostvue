@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostFieldset",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Native fieldset for related fields, with a legend, a hint and a group error that are linked to it. Inside GhostForm, name shows errors that belong to the whole group. Native attributes fall through to the fieldset.",
   "summary": "Groups related fields under a legend, hint and error.",
   "relations": {

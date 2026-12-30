@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostNavigationShell",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless application frame. Shows one navigation panel as a side rail on a wide viewport and in a modal drawer behind a menu button on a narrow one. Owns the switch between them, the drawer state, closing after navigation, and focus when a switch removes the focused element.",
   "summary": "App frame with a side rail that becomes a drawer.",
   "relations": {

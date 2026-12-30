@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostIcon",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Draws an icon that the app supplies, as path data or slot content. Decorative by default, painted in the surrounding text color, and exposed as an image once it has aria-label or aria-labelledby. Ships no artwork and no icon names.",
   "summary": "Draws your own icon, hidden from screen readers unless named.",
   "relations": {

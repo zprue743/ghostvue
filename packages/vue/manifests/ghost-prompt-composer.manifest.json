@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostPromptComposer",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless form that owns one chat draft of text and files and hands it to the app once through send, after emptying itself. While a reply is on its way (busy) nothing is sent, writing goes on, and a separate Stop is shown. Provides file intake to the file upload parts inside it: choose, drop and paste share the same checks, rejections and announcements. The app sends, uploads, streams and stores drafts.",
   "summary": "Chat input with attachments, Send and a separate Stop.",
   "relations": {

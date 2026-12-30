@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostInputGroupText",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostInputGroupText with the same prop and slot.",
   "props": [
     {

@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostInputGroup",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostInputGroup. Draws one frame, like a GhostInput of the same size, and removes the frame of the input inside it. Adds size and block.",
   "summary": "A text input with a prefix, unit or button beside it.",
   "relations": {

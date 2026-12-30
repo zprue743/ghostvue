@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostComboChart",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless SVG chart that draws bars and lines over one row of ordered points, from two lists of series. The lines share the axis of the bars, or get their own axis at the end side when lineAxis is given; both axes include 0 and both zeros are at the same height. A decorative SVG drawing sits under a positioned HTML grid with one roving Tab stop: its rows are the bar series and then the line series, and its columns are the points. Each value's text comes from the formatValue of its axis, so the unit is in cell names, the readout, the table and the legend. Totals add up the bars only. Lines and markers have a casing that sets them off from the bars. A readout lists every series at the inspected point, and an exact-values table sits behind a disclosure. The legend can hide and show series, linkedPoint and inspect show the same point in several charts, and activatable values emit activate. Every observation has a kind, bar or line, that narrows its series. For two units, two linked charts are the first choice.",
   "summary": "Headless SVG chart of bars and lines with one or two axes.",
   "relations": {
