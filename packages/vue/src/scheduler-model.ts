@@ -438,8 +438,8 @@ export function createSchedulerFormat(
 export interface SchedulerFormatters {
   readonly format: SchedulerFormat
   /**
-   * Agenda time text under the heading of local date `day` (spec "Agenda
-   * days"). The heading already names that date, so the start carries a date
+   * Time text under the heading of local date `day`, in the agenda and in day
+   * columns (spec "Agenda days"). The heading already names that date, so the start carries a date
    * only when it is on another one (an event that starts before `range`), and
    * the end only when its date differs from the start's. Kept off
    * `SchedulerFormat`, which message functions receive, so that public type

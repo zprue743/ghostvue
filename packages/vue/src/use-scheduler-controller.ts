@@ -2858,18 +2858,26 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
 
   // ---- Slot props and text ---------------------------------------------------------------
 
+  /** With `day`, the text under that date's heading: it leaves out this date. */
+  const intervalText = (interval: SchedulerInterval, day?: CalendarDate) =>
+    day === undefined
+      ? format.value.interval(interval)
+      : formatters.value.dayInterval(interval, day)
+
+  /** The date that a day column's heading names, when there are several. */
+  function columnDate(column = -1): CalendarDate | undefined {
+    const columns = days.value?.columns ?? []
+    return columns.length > 1 ? columns[column]?.date : undefined
+  }
+
   /**
    * The Time cell text: the proposed times while the event is dragged (spec
-   * "Preview"). With `day`, the agenda text under that date's heading, which
-   * leaves out a date the heading already names.
+   * "Preview"). `day` is as for `intervalText`.
    */
   function timeText(entry: SchedulerEntry<TEvent>, day?: CalendarDate): string {
-    const text = messages.value
     const interval = previewOf(entry.id)?.interval ?? entry.event
-    return text.eventTime(
-      day === undefined
-        ? format.value.interval(interval)
-        : formatters.value.dayInterval(interval, day),
+    return messages.value.eventTime(
+      intervalText(interval, day),
       format.value.duration(interval),
     )
   }
@@ -3022,6 +3030,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     focusEvent,
     scrollToTime,
     announce,
+    intervalText,
+    columnDate,
     timeText,
     statusText,
     slotProps,

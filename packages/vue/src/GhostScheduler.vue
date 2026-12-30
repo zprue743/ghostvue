@@ -498,7 +498,20 @@ const blocks = computed(() =>
         ...scheduler.dragStyle(entry),
       },
     }))
-    return { entry, place: pieces[0]?.style, later: pieces.slice(1) }
+    /*
+     * Assistive technology always gets the full text, because the headings
+     * are hidden from it. What is seen leaves out the date that the column
+     * names, also during a drag (spec "Shorter times in day columns").
+     */
+    const time = scheduler.timeText(entry)
+    const day = scheduler.columnDate(pieces[0]?.column)
+    return {
+      entry,
+      place: pieces[0]?.style,
+      later: pieces.slice(1),
+      time,
+      seenTime: day ? scheduler.timeText(entry, day) : time,
+    }
   }),
 )
 
@@ -585,7 +598,9 @@ const draftBand = computed(() => {
   const [style] = bandsOf(
     interval && { ...interval, ...scheduler.drawnContext.value },
   )
-  return interval && style && { style, text: format.value.interval(interval) }
+  if (!interval || !style) return undefined
+  const day = scheduler.columnDate(scheduler.placesOf(interval)[0]?.column)
+  return { style, text: scheduler.intervalText(interval, day) }
 })
 
 function rowDescribedBy(entry: SchedulerEntry<TEvent>): string {
@@ -1201,7 +1216,10 @@ defineExpose<SchedulerExposed>({
         >
         <span v-if="nowPlace" data-part="now" :style="position(nowPlace)" />
       </div>
-      <template v-for="{ entry, place, later } in blocks" :key="entry.id">
+      <template
+        v-for="{ entry, place, later, time, seenTime } in blocks"
+        :key="entry.id"
+      >
         <div
           v-bind="{ ...consumerAttrs(entry), ...stateAttrs(entry) }"
           role="row"
@@ -1233,9 +1251,20 @@ defineExpose<SchedulerExposed>({
                   scheduler.isEditable(entry.event) ? undefined : 'true'
                 "
               >
-                <span :id="idFor(entry, 'time')">{{
-                  scheduler.timeText(entry)
+                <span v-if="seenTime === time" :id="idFor(entry, 'time')">{{
+                  time
                 }}</span>
+                <!-- One box for both texts, so a stylesheet finds the time in
+                     the same place. -->
+                <span v-else
+                  ><span aria-hidden="true">{{ seenTime }}</span
+                  >{{ ' '
+                  }}<span
+                    :id="idFor(entry, 'time')"
+                    :style="visuallyHiddenStyle"
+                    >{{ time }}</span
+                  ></span
+                >
                 <template v-if="scheduler.statusText(entry.id) !== undefined"
                   >{{ ' '
                   }}<span

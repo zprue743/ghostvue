@@ -54,6 +54,9 @@ const continuation = (scope: Page | Locator, id: string) =>
   scope.locator(`[data-part="continuation"][data-event-id="${id}"]`)
 const heading = (scope: Page | Locator, date: string) =>
   scope.locator(`[data-part="column-heading"][data-day="${date}"]`)
+/** The time that a day column shows, without the date of the column. */
+const seenTime = (scope: Page | Locator, id: string) =>
+  row(scope, id).locator('[data-part="time"] [aria-hidden="true"]')
 const requests = (page: Page) => page.getByTestId('requests').locator('li')
 
 async function box(target: Locator) {
@@ -97,9 +100,15 @@ test.describe('GhostScheduler day columns @component:GhostScheduler', () => {
     )
     // Three hours that cross a skipped one are four hours high.
     expect((await box(row(page, 'Release'))).height).toBeCloseTo(4 * HOUR, 0)
+    await expect(seenTime(page, 'Release')).toHaveText(
+      '1:00 AM (UTC-6) to 5:00 AM (UTC-5), 3 hours',
+    )
     await page.mouse.up()
     await expect(requests(page)).toHaveText([expected])
     await expect(row(page, 'Release')).toBeFocused()
+    await expect(seenTime(page, 'Release')).toHaveText(
+      '1:00 AM (UTC-6) to 5:00 AM (UTC-5), 3 hours',
+    )
 
     await open(page, playgroundUrl, fixture)
     await row(page, 'Release').focus()
@@ -232,9 +241,16 @@ test.describe('GhostScheduler day columns @component:GhostScheduler', () => {
       await page.mouse.move(x, y)
       await page.mouse.down()
       await page.mouse.move(x + days * width, y + hours * HOUR, { steps: 8 })
-      await page.mouse.up()
     }
+    await expect(seenTime(root, 'Release')).toHaveText(
+      '4:00 PM to 10:00 PM, 6 hours',
+    )
     await drag(row(root, 'Release').locator('[data-part="end-edge"]'), 1, -17)
+    // Still held: the end is on a date that the column does not name.
+    await expect(seenTime(root, 'Release')).toHaveText(
+      '4:00 PM to Wednesday, June 9 at 5:00 AM, 13 hours',
+    )
+    await page.mouse.up()
     await expect(requests(page)).toHaveCount(1)
     await expect(requests(page).last()).toContainText(
       'becomes 2027-06-08T16:00:00-05:00 to 2027-06-09T05:00:00-05:00',
@@ -248,11 +264,75 @@ test.describe('GhostScheduler day columns @component:GhostScheduler', () => {
       -1,
       16,
     )
+    await page.mouse.up()
     await expect(requests(page)).toHaveCount(2)
     await expect(requests(page).last()).toContainText(
       'becomes 2027-06-08T16:00:00-05:00 to 2027-06-08T21:00:00-05:00',
     )
     await expect(continuation(root, 'Release')).toHaveCount(0)
+  })
+
+  test('@cross-browser a date that the column names is not shown, and assistive technology still gets it', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await open(page, playgroundUrl, {
+      ...JUNE,
+      hour: HOUR,
+      events: [
+        ['Early', '2027-06-06T22:00', '2027-06-07T06:00'],
+        ['Raku', '2027-06-08T09:00', '2027-06-08T12:00'],
+        ['Firing', '2027-06-09T16:00', '2027-06-10T06:00'],
+      ],
+    })
+    await expect(seenTime(root, 'Raku')).toHaveText(
+      '9:00 AM to 12:00 PM, 3 hours',
+    )
+    await expect(seenTime(root, 'Firing')).toHaveText(
+      '4:00 PM to Thursday, June 10 at 6:00 AM, 14 hours',
+    )
+    // It starts on a date that has no column, so there is one text.
+    await expect(seenTime(root, 'Early')).toHaveCount(0)
+
+    // The same tree as before the shorter text.
+    for (const [title, time] of [
+      [
+        'Early',
+        'Sunday, June 6 at 10:00 PM to Monday, June 7 at 6:00 AM, 8 hours',
+      ],
+      [
+        'Raku',
+        'Tuesday, June 8 at 9:00 AM to Tuesday, June 8 at 12:00 PM, 3 hours',
+      ],
+      [
+        'Firing',
+        'Wednesday, June 9 at 4:00 PM to Thursday, June 10 at 6:00 AM, 14 hours',
+      ],
+    ] as const) {
+      const target = row(root, title)
+      await expect(target).toHaveAccessibleName(`${title} ${time}`)
+      await expect(target).toMatchAriaSnapshot(`
+        - row "${title} ${time}":
+          - rowheader "${title}"
+          - gridcell "${time} Reschedule ${title}":
+            - text: ${time}
+            - button "Reschedule ${title}"
+          - gridcell
+      `)
+    }
+
+    // The new date is in both texts as soon as the row is over its column.
+    await holdDrag(page, row(root, 'Raku'), { days: 2, hours: 1 })
+    await expect(seenTime(root, 'Raku')).toHaveText(
+      '10:00 AM to 1:00 PM, 3 hours',
+    )
+    await expect(row(root, 'Raku')).toHaveAccessibleName(
+      'Raku Thursday, June 10 at 10:00 AM to Thursday, June 10 at 1:00 PM, 3 hours',
+    )
+    await page.mouse.up()
+    await expect(seenTime(root, 'Raku')).toHaveText(
+      '10:00 AM to 1:00 PM, 3 hours',
+    )
   })
 
   test('@cross-browser drawing stays in the column of the press', async ({
@@ -271,7 +351,9 @@ test.describe('GhostScheduler day columns @component:GhostScheduler', () => {
     await page.mouse.move(column.x + 2 * column.width, top + 23 * HOUR, {
       steps: 6,
     })
-    await expect(root.locator('[data-part="draft-interval"]')).toHaveCount(1)
+    await expect(root.locator('[data-part="draft-interval"]')).toHaveText(
+      /^10:00 PM to 11:\d\d PM$/,
+    )
     await page.mouse.move(column.x + 2 * column.width, top + 24 * HOUR + 10, {
       steps: 6,
     })

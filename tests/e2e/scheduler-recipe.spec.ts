@@ -64,6 +64,21 @@ const item = (root: Locator, id: string) =>
 const timelineOf = (root: Locator) => root.locator('[data-part="timeline"]')
 const editor = (page: Page) => page.getByRole('dialog')
 
+/*
+ * Day columns with an event over midnight. Its text names the second date, so
+ * it is longer than its block, which ends with the day: the later `start` is,
+ * the shorter it is. The page does not scroll.
+ */
+const longTime = (start = '18:15') =>
+  `/scheduler-days.html?${new URLSearchParams({
+    from: '2027-06-07',
+    to: '2027-06-12',
+    hour: '20',
+    events: JSON.stringify([
+      ['Firing', `2027-06-08T${start}`, '2027-06-09T07:00'],
+    ]),
+  }).toString()}`
+
 /** The hour size in pixels, measured the way the component's probe does. */
 async function hourSize(root: Locator): Promise<number> {
   return timelineOf(root).evaluate((element) => {
@@ -427,23 +442,52 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     await page.keyboard.press('Escape')
   })
 
-  for (const { id, event, inline, shown } of [
-    { id: 'all-day-events', event: 'workshop', inline: 1100, shown: true },
-    { id: 'work-week', event: 'workshop', inline: 1100, shown: true },
+  const example = (id: string) => `/examples.html?id=scheduler/${id}`
+  for (const { name, path, event, inline, shown } of [
+    {
+      name: 'all-day-events',
+      path: example('all-day-events'),
+      event: 'workshop',
+      inline: 1100,
+      shown: true,
+    },
+    {
+      name: 'over midnight',
+      path: longTime(),
+      event: 'Firing',
+      inline: 1100,
+      shown: true,
+    },
     // One line of text would be left above the button, so the text wins.
-    { id: 'work-week', event: 'support', inline: 1100, shown: false },
-    { id: 'rooms', event: 'workshop', inline: 320, shown: false },
+    {
+      name: 'over midnight, shorter',
+      path: longTime('19:15'),
+      event: 'Firing',
+      inline: 1100,
+      shown: false,
+    },
+    {
+      name: 'rooms',
+      path: example('rooms'),
+      event: 'workshop',
+      inline: 320,
+      shown: false,
+    },
     // A lane under 7.5rem has buttons with focus only.
-    { id: 'new-appointment', event: 'wheel', inline: 320, shown: false },
+    {
+      name: 'new-appointment',
+      path: example('new-appointment'),
+      event: 'wheel',
+      inline: 320,
+      shown: false,
+    },
   ]) {
     test(
-      `a long time ends after a whole line and leaves room for a button (${id}, ${event})`,
+      `a long time ends after a whole line and leaves room for a button (${name})`,
       { tag: '@cross-browser' },
       async ({ page, playgroundUrl }) => {
         await page.setViewportSize({ width: inline, height: 1200 })
-        await page.goto(
-          new URL(`/examples.html?id=scheduler/${id}`, playgroundUrl).href,
-        )
+        await page.goto(new URL(path, playgroundUrl).href)
         const shownRow = row(page.locator('[data-ghost-scheduler]'), event)
         await expect(shownRow).toBeVisible()
         await page.evaluate(() => document.fonts.ready)
@@ -483,10 +527,8 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     { tag: '@cross-browser' },
     async ({ page, playgroundUrl }) => {
       await page.setViewportSize({ width: 1100, height: 1200 })
-      await page.goto(
-        new URL('/examples.html?id=scheduler/work-week', playgroundUrl).href,
-      )
-      const event = row(page.locator('[data-ghost-scheduler]'), 'workshop')
+      await page.goto(new URL(longTime(), playgroundUrl).href)
+      const event = row(page.locator('[data-ghost-scheduler]'), 'Firing')
       await expect(event).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
       const time = event.locator('[data-part="time"] > span').first()
@@ -530,16 +572,17 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
           `a button under a long time opens the editor each time (${name}, after a press on ${first})`,
           { tag: '@cross-browser' },
           async ({ page, playgroundUrl }) => {
-            await page.goto(
-              new URL('/examples.html?id=scheduler/work-week', playgroundUrl)
-                .href,
-            )
-            const event = row(
-              page.locator('[data-ghost-scheduler]'),
-              'workshop',
-            )
+            await page.goto(new URL(longTime(), playgroundUrl).href)
+            const event = row(page.locator('[data-ghost-scheduler]'), 'Firing')
             await expect(event).toBeVisible()
             await page.evaluate(() => document.fonts.ready)
+            const isCut = await event
+              .locator('[data-part="time"] > span')
+              .first()
+              .evaluate(
+                (element) => element.scrollHeight > element.clientHeight,
+              )
+            expect(isCut).toBe(true)
             // A real press: a locator would wait for the button to stand still.
             const press = async (target: Locator) => {
               const box = await target.boundingBox()
@@ -553,7 +596,7 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
             }
             if (first !== 'nothing') {
               if (first === 'another button') {
-                await press(page.getByRole('button', { name: 'Work week' }))
+                await press(page.getByRole('button', { name: 'days' }))
               }
               await press(event.locator('[data-part="title"]').first())
               await expect(event).toBeFocused()

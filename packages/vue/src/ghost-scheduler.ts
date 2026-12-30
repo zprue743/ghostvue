@@ -213,7 +213,11 @@ export interface SchedulerMessages {
   offsetTime: (clock: string, offset: string) => string
   /** "1 hour 30 minutes", "45 minutes", "2 hours" */
   duration: (hours: number, minutes: number) => string
-  /** Event time text in the Time cell and agenda. "9:00 AM to 10:00 AM, 1 hour" */
+  /**
+   * Event time text in the Time cell and agenda. "9:00 AM to 10:00 AM, 1 hour".
+   * Day columns call it twice: for the text that is seen, and for the one with
+   * every date that assistive technology gets.
+   */
   eventTime: (interval: string, duration: string) => string
   /** Current-time sentence in the zone description, when `now` is in the range. "Now 10:33 AM." */
   currentTime: (now: ZonedDateTime, format: SchedulerFormat) => string

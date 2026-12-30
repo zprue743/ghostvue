@@ -476,7 +476,7 @@
       },
       {
         "name": "time",
-        "description": "Event time text: the Time cell in the timeline (with the pending text, rejection reason and buttons), a line in the agenda."
+        "description": "Event time text: the Time cell in the timeline (with the pending text, rejection reason and buttons), a line in the agenda. In day columns the cell can hold two texts: the visible one without the date of its column, and the full one for assistive technology."
       },
       {
         "name": "resource",
