@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import { h, nextTick } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 
 import GhostSelect from './GhostSelect.vue'
 import GhostSelectContent from './GhostSelectContent.vue'
@@ -58,6 +58,39 @@ describe('GhostSelectContent size properties', () => {
       expect(style.getPropertyValue(HEIGHT)).toBe('')
       expect(style.getPropertyValue(WIDTH)).toBe('')
       expect(style.color).toBe('red')
+    }
+  })
+})
+
+describe('GhostSelectContent attributes', () => {
+  it('drops a tabindex from the app and leaves the one of a component host', async () => {
+    const Surface = defineComponent({
+      setup:
+        (_props, { slots }) =>
+        () =>
+          h('section', { tabindex: '0' }, slots['default']?.()),
+    })
+    for (const [as, expected] of [
+      [Surface, '0'],
+      ['div', undefined],
+    ] as const) {
+      const wrapper = mount(
+        () =>
+          h(GhostSelect, null, () =>
+            h(GhostSelectContent, {
+              as,
+              portal: false,
+              tabindex: 2,
+              title: 'Fruit',
+            }),
+          ),
+        { attachTo: document.body },
+      )
+      attached.push(wrapper)
+      await flushPromises()
+      const content = wrapper.get('[data-part="content"]')
+      expect(content.attributes('tabindex')).toBe(expected)
+      expect(content.attributes('title')).toBe('Fruit')
     }
   })
 })
