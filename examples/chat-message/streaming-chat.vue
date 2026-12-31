@@ -414,8 +414,8 @@ function jumpToLatest(event: MouseEvent): void {
 .chat__log
   :deep(
     .ghost-chat-message[data-status='streaming']
-      > [data-part='bubble']:has(> .chat__text:empty)
-  )::after {
+      > [data-part='bubble']:has(> .chat__text:empty)::after
+  ) {
   content: none;
 }
 
