@@ -252,7 +252,10 @@ onBeforeUnmount(() => {
         >
           <template #header>Assistant</template>
           <!-- Blocks are only added at the end, so the position is the key. -->
-          <div class="ghost-prose chat-markdown__reply">
+          <div
+            class="ghost-prose chat-markdown__reply"
+            style="min-inline-size: 0; overflow-wrap: anywhere"
+          >
             <template v-for="(block, index) in blocks" :key="index">
               <GhostCodeBlock
                 v-if="block.type === 'code'"
@@ -301,12 +304,6 @@ onBeforeUnmount(() => {
 section > ol > li {
   margin: 0;
   min-inline-size: 0;
-}
-
-/* Long code scrolls in its block and long words wrap. */
-.chat-markdown__reply {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
 }
 
 /* As tall as Copy, so the code stays in place when that button appears. */

@@ -227,7 +227,15 @@ function retract(): void {
             :aria-label="continues ? `${message.author}, ${time}` : undefined"
           >
             <template #avatar>
-              <span v-if="continues" class="chat-history__no-avatar" />
+              <!-- Reserve one small avatar so the group stays aligned. -->
+              <span
+                v-if="continues"
+                class="chat-history__no-avatar"
+                style="
+                  display: block;
+                  inline-size: var(--ghost-control-size-sm-min);
+                "
+              />
               <GhostAvatar
                 v-else
                 :name="message.author"
@@ -241,7 +249,11 @@ function retract(): void {
             </template>
             <bdi>{{ message.versions[shownIndex(message)]?.text }}</bdi>
             <template v-if="message.author === 'Assistant'" #footer>
-              <div class="chat-history__versions">
+              <!-- Keep each count with its version controls when the actions wrap. -->
+              <div
+                class="chat-history__versions"
+                style="padding-block-start: var(--ghost-space-inset-2xs)"
+              >
                 <div>
                   <GhostButton
                     icon-only
@@ -346,12 +358,6 @@ ol > .chat-history__continued {
   font-weight: var(--ghost-type-weight-medium);
 }
 
-/* As wide as a small avatar, so the bubbles of a group line up. */
-.chat-history__no-avatar {
-  display: block;
-  inline-size: var(--ghost-control-size-sm-min);
-}
-
 .chat-history__versions,
 .chat-history__versions > div,
 .chat-history__simulate {
@@ -359,11 +365,6 @@ ol > .chat-history__continued {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ghost-space-gap-sm);
-}
-
-/* Wrap by task before splitting the counter from its arrows or the actions. */
-.chat-history__versions {
-  padding-block-start: var(--ghost-space-inset-2xs);
 }
 
 @media (prefers-reduced-motion: reduce) {
