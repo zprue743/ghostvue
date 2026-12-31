@@ -55,7 +55,7 @@ remains the basis for keeping action targets stationary.
 > Spotlight surface takes the muted color, so it stays readable over the glow. See
 > [Text over the glow](#text-over-glow-amendment).
 
-> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** an opt-in prop that shows artwork without a pointer. See
+> **Amendment (approved 2026-12-30 for 0.12.0, implemented):** an opt-in prop that shows artwork without a pointer. See
 > [Artwork without a pointer](#artwork-at-rest-amendment).
 
 ## Purpose and user problems
@@ -80,11 +80,12 @@ Focus, selection, and status stay on the host's existing semantics.
 
 Headless `@ghostvue/vue` `GhostInteractiveSurface` / `useGhostInteractiveSurface`:
 
-| Prop / option    | Type                                         | Default         | Contract                                                                                                  |
-| ---------------- | -------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------- |
-| `as`             | `'div' \| 'article' \| 'section' \| 'aside'` | `'div'`         | Root tag on the unstyled SFC. Not an option on the composable.                                            |
-| `effects`        | `InteractiveEffect[]`                        | `['spotlight']` | Recipes on `data-interactive`. Combine accents with up to one showcase. An empty list is an explicit off. |
-| `stateAttribute` | `'data-state' \| 'data-interactive-state'`   | `'data-state'`  | Composable-only. Hosts that already own `data-state` (themed GhostButton) use `data-interactive-state`.   |
+| Prop / option    | Type                                         | Default         | Contract                                                                                                        |
+| ---------------- | -------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------- |
+| `as`             | `'div' \| 'article' \| 'section' \| 'aside'` | `'div'`         | Root tag on the unstyled SFC. Not an option on the composable.                                                  |
+| `effects`        | `InteractiveEffect[]`                        | `['spotlight']` | Recipes on `data-interactive`. Combine accents with up to one showcase. An empty list is an explicit off.       |
+| `rest`           | `InteractiveSurfaceRest`                     | `'hidden'`      | `'visible'` shows the artwork [without a pointer](#artwork-at-rest-amendment). Not an option on the composable. |
+| `stateAttribute` | `'data-state' \| 'data-interactive-state'`   | `'data-state'`  | Composable-only. Hosts that already own `data-state` (themed GhostButton) use `data-interactive-state`.         |
 
 ```ts
 export type InteractiveEffect =
@@ -96,6 +97,7 @@ export type InteractiveEffect =
   | 'x-ray'
   | 'deep-space'
 export type InteractiveSurfaceState = 'off' | 'idle' | 'tracking'
+export type InteractiveSurfaceRest = 'hidden' | 'visible'
 ```
 
 The first showcase wins. Ignore repeated names and warn in development
@@ -116,7 +118,7 @@ the types above. Native attributes fall through to the root. There is no
 `pt` object.
 
 Themed `@ghostvue/themes` `GhostInteractiveSurface` wraps the unstyled
-component in `.ghost-themed-scope` and re-exports `as` and `effects`. Visual
+component in `.ghost-themed-scope` and re-exports `as`, `effects` and `rest`. Visual
 values come from `interactive.*` tokens and scoped recipes.
 
 Spotlight uses `--ghost-interactive-spotlight-opacity` directly. The other
@@ -173,7 +175,9 @@ disabled stay on `data-state`; spotlight uses `data-interactive-state`.
 Decoration is never the sole carrier of information. The glow is
 `aria-hidden`. `prefers-reduced-motion: reduce` turns the effect fully
 off, not a fade. Coarse pointers are fully off — no static centered glow.
-Forced colors drop all decoration. Keyboard focus is unchanged.
+Forced colors drop all decoration. Keyboard focus is unchanged. With
+[`rest="visible"`](#artwork-at-rest-amendment), "off" is about the movement and
+the light: the artwork stays, without moving.
 
 ## Rendering and customization
 
@@ -363,8 +367,8 @@ with the muted color; the background and the focus ring of its button stay. `bas
 
 > [!IMPORTANT]
 > **Approved 2026-12-30 for 0.12.0** by @zprue743 in
-> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
-> It is not implemented yet.
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437) and implemented in
+> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
 
 **User task.** Someone opens a card with a drawn scene on a phone and sees the scene.
 
@@ -412,7 +416,11 @@ The guide also gets the order of the layers: host background, artwork, light, co
 | The server's markup shows the scene                                                    | It appears only after hydration                         | SSR test of `data-rest`, and a browser test without JavaScript |
 | Without the prop, markup and look are as before                                        | A new attribute in every snapshot                       | Existing snapshots and pictures                                |
 
-Not tried yet.
+These tests are in `tests/e2e/interactive-surface-rest.spec.ts`, `GhostInteractiveSurface.test.ts` and
+`ghost-interactive-surface-themed.test.ts`. The browser tests also measure the contrast of the text in the
+collection example against every pixel behind it: at least 4.5:1. When reduced motion is turned on under the
+pointer, the artwork stops at once, and the Spotlight glow fades out as it does without the prop. Not tried
+on a real phone.
 
 ### Compatibility {#artwork-at-rest-compatibility}
 

@@ -32,6 +32,18 @@
       "required": false,
       "description": "Any of the accents `spotlight`, `edge-light`, `tilt` and `magnetic`, and one showcase of `holographic`, `x-ray` and `deep-space`. Omit for Spotlight or pass [] to disable.",
       "deprecated": false
+    },
+    {
+      "name": "rest",
+      "type": "InteractiveSurfaceRest",
+      "values": [
+        "hidden",
+        "visible"
+      ],
+      "default": "hidden",
+      "required": false,
+      "description": "Whether the artwork shows while no pointer is over it. `visible` shows it still, also on touch screens and with reduced motion. Spotlight, Edge Light and the X-Ray lens always wait for a pointer.",
+      "deprecated": false
     }
   ],
   "models": [],
@@ -88,7 +100,7 @@
     "parts": [
       {
         "name": "root",
-        "description": "The element selected by as. Receives data-interactive, data-state, and --ghost-pointer-* variables."
+        "description": "The element selected by as. Receives data-interactive, data-rest, data-state, and --ghost-pointer-* variables."
       },
       {
         "name": "glow",
@@ -96,7 +108,7 @@
       },
       {
         "name": "face",
-        "description": "Decorative layer that moves independently of content."
+        "description": "Decorative layer that moves independently of content. With data-rest=\"visible\" on the root it also shows without a pointer."
       },
       {
         "name": "edge",

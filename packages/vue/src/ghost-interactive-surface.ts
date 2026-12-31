@@ -14,6 +14,9 @@ export type InteractiveSurfaceState = 'off' | 'idle' | 'tracking'
 
 export type InteractiveSurfaceElement = 'div' | 'article' | 'section' | 'aside'
 
+/** Whether the artwork shows while no pointer is over the surface. */
+export type InteractiveSurfaceRest = 'hidden' | 'visible'
+
 /**
  * Attribute that carries off/idle/tracking. Dedicated surfaces use
  * `data-state`. Hosts that already own `data-state` (themed GhostButton) use
@@ -33,6 +36,12 @@ export interface GhostInteractiveSurfaceProps {
    * @default ['spotlight']
    */
   effects?: readonly InteractiveEffect[]
+  /**
+   * `visible` shows the artwork, still, while no pointer is over the surface,
+   * also on touch screens and with reduced motion.
+   * @default 'hidden'
+   */
+  rest?: InteractiveSurfaceRest
 }
 
 /** Options for {@link useGhostInteractiveSurface}. `as` is a render concern. */
