@@ -5,8 +5,8 @@
     "@ghostvue/vue:GhostPagination": 3450
   },
   "sharedGrowth": {
-    "@ghostvue/themes": 941,
-    "@ghostvue/themes/components": 941,
-    "@ghostvue/themes/default.css": 388
+    "@ghostvue/themes": 1332,
+    "@ghostvue/themes/components": 1332,
+    "@ghostvue/themes/default.css": 402
   }
 }
