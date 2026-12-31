@@ -367,8 +367,8 @@ the server markup, with working buttons after hydration. Ids come from
 ### Mobile and touch
 
 Buttons meet `--ghost-control-touch-min` on coarse pointers, and Approve and
-Reject keep a gap between them. Long input lines wrap. Long result lines scroll
-inside the code block, keeping the page within the viewport.
+Reject keep a gap between them. Long commands and error messages wrap. Other
+results scroll inside the code block, keeping the page within the viewport.
 
 ## Performance
 

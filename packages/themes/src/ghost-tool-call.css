@@ -150,7 +150,8 @@
     padding-inline: var(--ghost-space-inset-sm);
   }
 
-  /* Approval must reveal the whole input. Only results may scroll sideways. */
+  /* Show the whole command before approval and the reason a call failed.
+   * Successful results keep their original lines for inspecting code. */
   :where(
       :is(.ghost-theme, .ghost-themed-scope)
         .ghost-tool-call
@@ -158,6 +159,13 @@
         > [data-part='content-inner']
         > [data-part='payload']
         > [data-part='input']
+        > .ghost-code-block,
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-tool-call[data-status='failed']
+        > [data-part='content']
+        > [data-part='content-inner']
+        > [data-part='payload']
+        > [data-part='output']
         > .ghost-code-block
     )
     > [data-part='viewport'] {

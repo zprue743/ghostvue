@@ -343,6 +343,23 @@ test.describe('GhostToolCall', () => {
     const overflow = (target: Locator) =>
       target.evaluate((element) => element.scrollWidth - element.clientWidth)
     expect(await overflow(viewport)).toBe(0)
+    const error = preview.locator(
+      "[data-status='failed'] [data-part='output'] [data-part='viewport']",
+    )
+    await expect(error).toContainText('within 30 seconds.')
+    expect(await overflow(error)).toBe(0)
+
+    // A successful result can be source code. Keep its lines intact.
+    const success = preview.locator(".ghost-tool-call[data-status='complete']")
+    await details(success).click()
+    const output = success.locator(
+      "[data-part='output'] [data-part='viewport']",
+    )
+    await expect(output).toBeVisible()
+    await output.locator('code').evaluate((el) => {
+      el.textContent = 'x'.repeat(200)
+    })
+    expect(await overflow(output)).toBeGreaterThan(0)
     expect(await overflow(page.locator('html'))).toBe(0)
 
     const nameBox = () =>

@@ -45,7 +45,8 @@ that is the region from
 Calls share a compact layout so you can scan a sequence of tools. The theme
 frames the request that needs a decision. Open any row with details to inspect
 or copy the full input. Long commands wrap so you can see the end before you
-approve. Long results scroll inside their own code block.
+approve. Error messages wrap too, so you can read what went wrong on a phone.
+Long lines in successful results scroll inside their own code block.
 
 | `status`            | Use it when                                                 |
 | ------------------- | ----------------------------------------------------------- |
