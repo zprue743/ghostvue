@@ -10,6 +10,13 @@ interface LayoutUpdates {
   around?: Iterable<Element>
 }
 
+/** Adds a listener until the element leaves or `setup` runs again. */
+type Listen = (
+  target: EventTarget,
+  type: string,
+  listener: (event: Event) => void,
+) => void
+
 /**
  * Keeps a measurement of a themed component right: when it mounts, when its
  * size or the width of something around it changes, when its text, its `size`
@@ -18,20 +25,26 @@ interface LayoutUpdates {
  * Write the result as a private custom property on the element. It is then
  * there before the paint, and the component does not render again.
  *
- * `signal` ends the listeners that `setup` adds.
+ * `setup` adds its listeners with `listen`. An `AbortSignal` would be shorter,
+ * but jsdom refuses the one of Node, and apps mount components in jsdom.
  */
 export function useLayoutUpdates(
   getRoot: () => HTMLElement | null,
   getSize: () => unknown,
-  setup: (root: HTMLElement, signal: AbortSignal) => LayoutUpdates,
+  setup: (root: HTMLElement, listen: Listen) => LayoutUpdates,
 ): void {
   watch(
     [getRoot, getSize] as const,
     ([root], _previous, onCleanup) => {
       if (!root) return
-      const controller = new AbortController()
-      const { signal } = controller
-      const { update, onResize, around = [] } = setup(root, signal)
+      const removals: (() => void)[] = []
+      const listen: Listen = (target, type, listener) => {
+        target.addEventListener(type, listener)
+        removals.push(() => {
+          target.removeEventListener(type, listener)
+        })
+      }
+      const { update, onResize, around = [] } = setup(root, listen)
 
       const resize = (): void => {
         update()
@@ -69,10 +82,10 @@ export function useLayoutUpdates(
       })
       // jsdom has no `fonts`.
       const fonts = document.fonts as FontFaceSet | undefined
-      fonts?.addEventListener('loadingdone', resize, { signal })
+      if (fonts) listen(fonts, 'loadingdone', resize)
 
       onCleanup(() => {
-        controller.abort()
+        for (const remove of removals) remove()
         clearTimeout(timer)
         sizes?.disconnect()
         content.disconnect()

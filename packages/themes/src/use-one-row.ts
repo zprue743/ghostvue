@@ -30,7 +30,7 @@ export function useOneRow(
   getRoot: () => HTMLElement | null,
   getSize: () => unknown,
 ): void {
-  useLayoutUpdates(getRoot, getSize, (root, signal) => {
+  useLayoutUpdates(getRoot, getSize, (root, listen) => {
     let kept: HTMLElement | undefined
 
     function update(): void {
@@ -53,19 +53,16 @@ export function useOneRow(
 
     // A press moves focus before the click. If the page left at once, the
     // pressed control would move away from the pointer and miss its click.
-    root.addEventListener(
-      'focusout',
-      () => {
-        if (!kept) return
-        for (const release of ['keyup', 'pointerup']) {
-          document.addEventListener(release, () => setTimeout(update), {
-            once: true,
-            signal,
-          })
-        }
-      },
-      { signal },
-    )
+    let left = false
+    listen(root, 'focusout', () => {
+      left = kept !== undefined
+    })
+    for (const release of ['keyup', 'pointerup']) {
+      listen(document, release, () => {
+        if (left) setTimeout(update)
+        left = false
+      })
+    }
 
     return { update, around: getAround(root) }
   })

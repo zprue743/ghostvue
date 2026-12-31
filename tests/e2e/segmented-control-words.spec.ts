@@ -224,9 +224,10 @@ test.describe('whole words in narrow controls @component:GhostSegmentedControl @
 
     // Without a segment that takes focus, the keyboard scrolls the control.
     await expect(next).toHaveAttribute('tabindex', '-1')
-    await expect(
-      page.getByRole('group', { name: 'disabled' }),
-    ).not.toHaveAttribute('tabindex')
+    await expect(page.getByRole('group', { name: 'disabled' })).toHaveAttribute(
+      'tabindex',
+      '0',
+    )
   })
 
   test('other labels and a control that was hidden are measured again', async ({

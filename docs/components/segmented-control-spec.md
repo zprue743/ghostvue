@@ -125,7 +125,7 @@ Themed exports from `@ghostvue/themes`:
 | `orientation`  | `'horizontal' \| 'vertical'`  | `'horizontal'` | Roving arrows, the root's orientation hook (see [Semantics and relationships](#semantics-and-relationships)), and the themed indicator's slide axis. |
 | `dir`          | `'ltr' \| 'rtl' \| undefined` | `undefined`    | Explicit text direction for horizontal arrow keys. Consumed as a prop: no `dir` attribute is rendered and layout does not change.                    |
 | `as`           | `string \| Component`         | `'div'`        | Root host; must not be interactive.                                                                                                                  |
-| `disabled`     | `boolean`                     | `false`        | Disables every item. A disabled control has no Tab stop.                                                                                             |
+| `disabled`     | `boolean`                     | `false`        | Disables every item. A disabled control has no Tab stop, unless it [scrolls](#whole-words-amendment).                                                |
 | `deselectable` | `boolean`                     | `false`        | When false, pressing the active segment keeps it pressed (typical view switching).                                                                   |
 
 #### `GhostSegmentedControlItem`
@@ -617,6 +617,8 @@ GhostSegmentedControl>` stops resolving for the headless export, as it did for
 > [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). Implemented in
 > [PR #1466](https://github.com/zprue743/ghostvue/pull/1466).
 > Where the text above differs, this section replaces it.
+> The rule for the Tab stop of a disabled control was added in PR #1466 and is approved
+> with its merge.
 
 In a 243px track a segment is 78px wide, and "Requests" is shown as "Reques" and "ts".
 Equal segments and `overflow-wrap: anywhere` cause it. This replaces "Constrained width"
@@ -628,6 +630,9 @@ in the layout rules for the themed recipe.
 - If the widest word still does not fit, every segment becomes as wide as that word needs and the
   control scrolls sideways inside its container. The page does not scroll. The checked
   segment is in view after mounting, and a segment that gets focus scrolls into view.
+- A control that scrolls adds no Tab stop to its segments. When every segment
+  is disabled, the scrolling control itself is the Tab stop and the arrow keys scroll it, so
+  that every label can be read with the keyboard.
 - All segments stay equally wide, because the indicator moves over equal tracks.
 - `GhostToggleGroup` breaks between words only, too.
 

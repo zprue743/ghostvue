@@ -308,7 +308,11 @@
     color: var(--ghost-surface-fg);
   }
 
+  /* The control itself has focus when it scrolls and is disabled. */
   :where(
+    .ghost-theme .ghost-segmented-control:focus-visible,
+    .ghost-themed-scope .ghost-segmented-control:focus-visible,
+    .ghost-segmented-control[data-themed]:focus-visible,
     .ghost-theme .ghost-segmented-control-item:focus-visible,
     .ghost-themed-scope .ghost-segmented-control-item:focus-visible,
     .ghost-segmented-control-item[data-themed]:focus-visible

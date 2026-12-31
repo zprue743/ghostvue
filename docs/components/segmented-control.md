@@ -269,9 +269,8 @@ fit, every segment becomes as wide as that word needs and the control scrolls
 sideways, not the page. The checked segment is in view from the start, and a
 segment that you focus or press scrolls into view.
 
-A control that scrolls is still one Tab stop. Only a disabled control that
-scrolls becomes one, in browsers that let the keyboard scroll: that way every
-label can be read.
+A control that scrolls is still one Tab stop. A disabled control has none, unless
+it scrolls: then the arrow keys move it, so that every label can be read.
 
 ## Accessibility
 

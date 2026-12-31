@@ -22,7 +22,7 @@ export function useWholeWords(
   getRoot: () => HTMLElement | null,
   getSize: () => unknown,
 ): void {
-  useLayoutUpdates(getRoot, getSize, (root, signal) => {
+  useLayoutUpdates(getRoot, getSize, (root, listen) => {
     const { style } = root
     let previousWord = 0
     let previousChecked: Element | null = null
@@ -72,12 +72,12 @@ export function useWholeWords(
         )
         style.removeProperty('--_ghost-segmented-travel')
         // Browsers put a scroll box in the Tab order. The segments are there
-        // already. When all are disabled, the box has to stay: the arrow keys
+        // already. When all are disabled, the box is the stop: the arrow keys
         // then scroll to the labels that are out of view.
         const usable = items.some(
           (item) => !item.matches(':disabled, [aria-disabled="true"]'),
         )
-        if (scrolls && usable) root.tabIndex = -1
+        if (scrolls) root.tabIndex = usable ? -1 : 0
         else root.removeAttribute('tabindex')
       }
       root.scrollLeft = scrollLeft
@@ -95,20 +95,12 @@ export function useWholeWords(
 
     // The arrow keys move focus without scrolling. A press must not move the
     // segment away from the pointer, so that one waits for the click.
-    root.addEventListener(
-      'focusin',
-      () => {
-        reveal(root.querySelector(':focus-visible'))
-      },
-      { signal },
-    )
-    root.addEventListener(
-      'click',
-      ({ target }) => {
-        reveal((target as Element).closest('.ghost-segmented-control-item'))
-      },
-      { signal },
-    )
+    listen(root, 'focusin', () => {
+      reveal(root.querySelector(':focus-visible'))
+    })
+    listen(root, 'click', ({ target }) => {
+      reveal((target as Element).closest('.ghost-segmented-control-item'))
+    })
 
     return {
       update,
