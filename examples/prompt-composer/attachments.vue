@@ -194,8 +194,8 @@ function send(draft: GhostPromptComposerDraft): void {
 </template>
 
 <style scoped>
-ol,
-ul {
+.composer-files__sent,
+.composer-files__errors {
   display: grid;
   overflow-wrap: anywhere;
   gap: var(--ghost-space-gap-xs);
@@ -204,14 +204,15 @@ ul {
   padding: 0;
 }
 
-li {
+.composer-files__sent > li,
+.composer-files__errors > li {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ghost-space-gap-sm);
   margin: 0;
 }
 
-ol span,
+.composer-files__sent span,
 .composer-files__note,
 .composer-files__waiting {
   color: var(--ghost-text-muted);

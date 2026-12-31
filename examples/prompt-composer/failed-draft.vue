@@ -92,7 +92,6 @@ const labels = { sending: 'Sending…', sent: 'Sent', failed: 'Not sent' }
     <ol
       class="composer-failed__log"
       style="
-        display: grid;
         gap: var(--ghost-space-gap-sm);
         list-style: none;
         margin: 0;
@@ -148,6 +147,10 @@ const labels = { sending: 'Sending…', sent: 'Sent', failed: 'Not sent' }
 </template>
 
 <style scoped>
+ol {
+  display: grid;
+}
+
 ol:empty {
   display: none;
 }
