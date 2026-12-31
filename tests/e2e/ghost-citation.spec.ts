@@ -237,6 +237,45 @@ test.describe('GhostCitation', () => {
     await expect(card(page)).toHaveCount(0)
   })
 
+  test('keeps punctuation with the excerpt when its language differs from the page', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const preview = await waitForExamplePreview(page, playgroundUrl, CHAT)
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+    })
+    const marker = preview.getByRole('link', {
+      name: /^Source 1: Rotate a storage key/,
+    })
+    await marker.focus()
+    const dialog = card(page)
+    const description = dialog.getByText(/^Exports stop until/)
+    await expect(description).toBeVisible()
+    await waitForAnimationsToSettle(page, '.ghost-citation-preview')
+    // Compare the period with the preceding letter on the same line.
+    const end = await description.evaluate((el) => {
+      const text = el.firstChild
+      if (!text?.textContent) throw new Error('Missing source description')
+      const last = text.textContent.trimEnd().length - 1
+      function left(node: Node, i: number) {
+        const range = document.createRange()
+        range.setStart(node, i)
+        range.setEnd(node, i + 1)
+        return range.getBoundingClientRect().left
+      }
+      return left(text, last) - left(text, last - 1)
+    })
+    expect(end).toBeGreaterThan(0)
+    await expect(dialog.getByText('docs.example.com')).toHaveCSS(
+      'direction',
+      'ltr',
+    )
+    await page.keyboard.press('Escape')
+    await expect(marker).toBeFocused()
+  })
+
   test('markers stay visible links in forced colors', async ({
     page,
     playgroundUrl,

@@ -246,7 +246,8 @@ text reads "tall [1]". The preview uses the hover card's surface, cuts the
 description after four lines, and wraps long titles. A rule separates the
 parsed destination from any title or description. The marker has a minimum
 type size of `xs` and keeps the bracketed number together in bidirectional
-text.
+text. The title and excerpt each follow their own text direction. The parsed
+hostname reads left to right.
 
 ## Environment behavior
 

@@ -76,6 +76,15 @@
       :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
       .ghost-citation-preview[data-themed]
     )
+    > :where([data-part='preview-title'], [data-part='preview-description']) {
+    /* The source can be in a different language from the conversation. */
+    unicode-bidi: plaintext;
+  }
+
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
+      .ghost-citation-preview[data-themed]
+    )
     > :where([data-part='preview-title']) {
     font-size: var(--ghost-type-size-md);
     font-weight: var(--ghost-type-weight-semibold);
@@ -101,6 +110,7 @@
     > :where([data-part='preview-host']) {
     color: var(--ghost-text-muted);
     font-size: var(--ghost-type-size-xs);
+    direction: ltr;
     unicode-bidi: isolate;
   }
 
