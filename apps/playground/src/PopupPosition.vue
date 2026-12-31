@@ -142,7 +142,8 @@ const items = [{ value: 'long', label: long }]
         <GhostMentionOption
           v-for="value in ['a', 'b', 'c']"
           :key="value"
-          :value
+          :value="value"
+          :text-value="value"
         >
           {{ long }}
         </GhostMentionOption>

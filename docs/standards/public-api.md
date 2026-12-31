@@ -386,7 +386,7 @@ withDefaults(defineProps<{ block?: boolean }>(), { block: false })
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
 > [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). Implemented in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
+> [PR #1464](https://github.com/zprue743/ghostvue/pull/1464).
 
 A popup that hangs from a trigger has the same distance and the same edge in every component, without a
 prop. Before 0.12.0 the themed distance was 0px in most components and 4px in the date picker, and the examples set
