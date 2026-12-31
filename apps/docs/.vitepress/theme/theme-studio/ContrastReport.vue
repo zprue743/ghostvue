@@ -215,8 +215,8 @@ function cellOf(pair: MeasuredPair): string {
       <p>
         Not checked: text on glass, images and decorative gradients, because its
         contrast depends on what is behind it in your app. Outline and ghost
-        buttons are checked on the page color, not on raised surfaces such as
-        dialogs.
+        buttons are checked on the page color and on raised surfaces, up to
+        dialogs. Soft buttons and badges are checked on the page color.
       </p>
     </template>
   </div>

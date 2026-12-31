@@ -67,6 +67,31 @@ export function evaluatePlainContrast(
   toneShare?: number,
 ): ContrastResult[]
 
+/** The surfaces of cards, menus and dialogs. */
+export const RAISED_SURFACES: readonly string[]
+
+/** The page and the raised surfaces. */
+export const PLAIN_SURFACES: readonly string[]
+
+/** Why a fill is also checked as a text color. */
+export const BUTTON_TEXT_REASON: string
+
+/** The color that takes the place of an exact button fill outside of buttons. */
+export interface ButtonAccent {
+  cssVar: string
+  /** A hex color, or a reference to the fill in a mode that uses the fill. */
+  value: Record<'light' | 'dark', string>
+}
+
+/**
+ * Contrast of outline and ghost Button text at rest on the page and on raised
+ * surfaces, by the tokens it comes from.
+ */
+export function evaluateButtonTextContrast(
+  tokens: { name: string; value: { light: unknown; dark: unknown } }[],
+  accents?: readonly ButtonAccent[],
+): ContrastResult[]
+
 /** The same on the surfaces of cards, menus and dialogs. */
 export function evaluateRaisedPlainContrast(
   tokens: { name: string; value: { light: unknown; dark: unknown } }[],

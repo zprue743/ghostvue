@@ -49,6 +49,12 @@
       "layer": "themed"
     },
     {
+      "id": "switch/invalid",
+      "title": "Error state",
+      "description": "Two fields in error, one with its switch off and one with it on.",
+      "layer": "themed"
+    },
+    {
       "id": "switch/form",
       "title": "Form value",
       "description": "Named switches submit while on and restore on reset.",
