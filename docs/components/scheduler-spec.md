@@ -82,7 +82,8 @@ unresolvedQuestions: []
 > time without the date that its column names. Assistive technology still gets the
 > date. The manual screen reader checks are not done yet. See [Shorter times in day columns](#scheduler-days-time).
 
-> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** the agenda lists shaded times under their day. See
+> **Amendment (approved 2026-12-30 for 0.12.0, implemented):** the agenda lists shaded times under their day. The
+> manual screen reader check is not done yet. See
 > [Shaded times under their day in the agenda](#scheduler-agenda-shaded).
 
 ## Purpose and user problems
@@ -4144,7 +4145,7 @@ touch, because the hidden text has no visible place under the finger.
 > [!IMPORTANT]
 > **Approved 2026-12-30 for 0.12.0** by @zprue743 in
 > [PR #1437](https://github.com/zprue743/ghostvue/pull/1437), with decision S33.
-> It is not implemented yet. Where this section
+> Implemented in PRLINK; the manual screen reader check is not done yet. Where this section
 > differs from [Shaded intervals](#scheduler-additions-shaded), this section applies.
 
 **User task.** A planner opens the agenda of a work week on a phone and wants to see the first appointment.
