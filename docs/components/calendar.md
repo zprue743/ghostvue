@@ -124,7 +124,7 @@ handler of your own, `GhostCalendarModelValue<'range'>` names the emitted type.
 
 Use `shallowRef` and not `ref`: `ref` unwraps the date class and loses its type.
 
-## Activation events and controlled empty {#clear-from-code}
+## Activation events and controlled empty
 
 `GhostCalendar` emits `select` with the activated `CalendarDate` once for every
 accepted activation, after `update:modelValue`. It also fires when the date is
