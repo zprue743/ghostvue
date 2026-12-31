@@ -17,7 +17,7 @@ const today = new CalendarDate(2026, 11, 17)
 </script>
 
 <template>
-  <div class="ghost-theme date-picker-controlled">
+  <div class="date-picker-controlled">
     <label for="date-picker-controlled-launch">Launch date</label>
     <GhostDatePicker
       v-slot="{ clear, pending }"
