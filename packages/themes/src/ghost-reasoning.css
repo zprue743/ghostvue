@@ -30,21 +30,38 @@
     color: inherit;
     display: inline-flex;
     font-weight: var(--ghost-type-weight-medium);
-    gap: var(--ghost-space-gap-xs);
+    gap: var(--ghost-space-gap-sm);
     inline-size: auto;
     line-height: var(--ghost-type-line-snug);
     max-inline-size: 100%;
+    min-block-size: var(--ghost-control-touch-min);
+    overflow-wrap: anywhere;
     padding: var(--ghost-space-inset-xs) 0;
   }
 
-  @media (pointer: coarse) {
-    :where(
-        :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
-        .ghost-reasoning[data-themed]
-      )
-      > :where([data-part='trigger'], [data-part='label']) {
-      min-block-size: var(--ghost-control-touch-min);
-    }
+  /* A solid point during the stream, a quiet ring at rest. Both sit
+   * directly over the rule, including when the text runs right to left. */
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
+      .ghost-reasoning[data-themed]
+    )
+    > :where([data-part='trigger'], [data-part='label'])::before {
+    block-size: 0.75em;
+    border: var(--ghost-border-hairline-width) solid currentColor;
+    border-radius: var(--ghost-radius-pill);
+    box-sizing: border-box;
+    content: '';
+    flex: none;
+    inline-size: 0.75em;
+  }
+
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
+      .ghost-reasoning[data-themed]
+    ):where([data-status='streaming'])
+    > :where([data-part='trigger'], [data-part='label'])::before {
+    background-color: currentColor;
+    color: var(--ghost-action-primary-bg);
   }
 
   @media (hover: hover) {
@@ -97,6 +114,9 @@
       var(--ghost-border-default);
     border-radius: 0;
     color: inherit;
+    margin-inline-start: calc(0.375em - var(--ghost-border-hairline-width) / 2);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
 
   /* Closer than a framed panel. Only while open: the closed row needs none. */
@@ -106,7 +126,8 @@
     )
     > :where([data-state='open'])
     > :where([data-part='content-inner']) {
-    padding-block: var(--ghost-space-inset-xs);
+    padding-block: var(--ghost-space-inset-2xs) var(--ghost-space-inset-xs);
+    padding-inline: var(--ghost-space-inset-sm) var(--ghost-space-inset-xs);
   }
 
   @starting-style {
@@ -138,6 +159,15 @@
   }
 
   @media (forced-colors: active) {
+    :where(
+      .ghost-reasoning[data-status='streaming']
+        > :is([data-part='trigger'], [data-part='label'])[data-themed]
+    )::before {
+      background-color: CanvasText;
+      color: CanvasText;
+      forced-color-adjust: none;
+    }
+
     :where(.ghost-reasoning > [data-part='trigger'][data-themed])::after {
       background: ButtonText;
       forced-color-adjust: none;

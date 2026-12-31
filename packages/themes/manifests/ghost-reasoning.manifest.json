@@ -133,7 +133,7 @@
       },
       {
         "name": "trigger",
-        "description": "Text button with a chevron. At least the touch target size on coarse pointers."
+        "description": "Text button with a chevron and a progress dot aligned with the rule."
       },
       {
         "name": "label",
@@ -173,7 +173,7 @@
       },
       {
         "name": "--ghost-control-touch-min",
-        "description": "Minimum trigger height on coarse pointers."
+        "description": "Minimum label and trigger height."
       },
       {
         "name": "--ghost-motion-duration-slow",

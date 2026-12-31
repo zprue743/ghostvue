@@ -55,8 +55,16 @@ test.describe('GhostReasoning', () => {
       // Nothing to show yet: a label, no control that opens nothing.
       await expect(root).toHaveText('Reasoning in progress')
       await expect(button).toHaveCount(0)
+      const label = root.locator('[data-part="label"]')
+      const height = await label.evaluate(
+        (el) => el.getBoundingClientRect().height,
+      )
+      expect(height).toBeGreaterThanOrEqual(44)
 
       await page.clock.runFor(STEP_MS)
+      expect(
+        await button.evaluate((el) => el.getBoundingClientRect().height),
+      ).toBe(height)
       await expect(button).toHaveAccessibleName('Reasoning in progress')
       await expect(button).toHaveAttribute('aria-expanded', 'true')
       await expect(content.getByRole('listitem')).toHaveCount(1)
