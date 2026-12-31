@@ -102,6 +102,12 @@ export interface GhostCommandPaletteProps {
    */
   closeOnEscape?: boolean
   /**
+   * Highlights the first enabled item for a query, so that Enter can run it.
+   * Nothing is highlighted for an empty query or while `loading` is true.
+   * @default false
+   */
+  highlightFirst?: boolean
+  /**
    * Overrides the loading, empty, and results-count announcements. Unset
    * fields keep the English defaults.
    * @default undefined
@@ -345,6 +351,8 @@ export interface UseGhostCommandPaletteOptions {
   disabled?: MaybeRefOrGetter<boolean | undefined>
   closeOnSelect?: MaybeRefOrGetter<boolean | undefined>
   closeOnEscape?: MaybeRefOrGetter<boolean | undefined>
+  /** Highlights the first enabled item for a query, so that Enter can run it. */
+  highlightFirst?: MaybeRefOrGetter<boolean | undefined>
   messages?: MaybeRefOrGetter<GhostComboboxMessages | undefined>
   /** Called with the open state that was asked for. */
   onOpenChange?: (open: boolean) => void

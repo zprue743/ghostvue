@@ -849,6 +849,377 @@ describe('GhostCommandPalette', () => {
   })
 })
 
+describe('GhostCommandPalette highlightFirst', () => {
+  const catalog: Command[] = [
+    { id: 'profile', label: 'Edit profile' },
+    { id: 'settings', label: 'Settings' },
+    { id: 'reset', label: 'Reset settings' },
+    { id: 'set-theme', label: 'Set theme' },
+  ]
+  const matching = (text: string) =>
+    catalog.filter(({ label }) =>
+      label.toLowerCase().includes(text.trim().toLowerCase()),
+    )
+
+  /** A palette whose app filters in its `search` handler, as most do. */
+  async function openFiltered(
+    props: Record<string, unknown> = {},
+    options: FixtureOptions = {},
+  ) {
+    const commands = options.commands ?? ref([...catalog])
+    // Changed in place, because a test can pass getters.
+    props['highlightFirst'] ??= true
+    props['onSearch'] ??= ({
+      query: text,
+    }: GhostCommandPaletteSearchPayload) => {
+      commands.value = matching(text)
+    }
+    const fixture = mountPalette({ ...options, commands, props })
+    await openPalette()
+    return { ...fixture, commands }
+  }
+
+  /** The id of the highlighted command, checked in every place it shows. */
+  function highlighted(): string | null {
+    const active = document.querySelectorAll('[data-highlighted]')
+    expect(active.length).toBeLessThan(2)
+    const option = active[0]
+    expect(input().getAttribute('aria-activedescendant')).toBe(
+      option?.id ?? null,
+    )
+    expect(
+      [...document.querySelectorAll('[aria-selected="true"]')].map(
+        ({ id }) => id,
+      ),
+    ).toEqual(option ? [option.id] : [])
+    return option?.getAttribute('data-value') ?? null
+  }
+
+  function pointer(type: string, id: string, x: number, y: number): void {
+    item(id).dispatchEvent(
+      new MouseEvent(type, {
+        bubbles: type !== 'pointerenter',
+        clientX: x,
+        clientY: y,
+      }),
+    )
+  }
+
+  it('lets Enter run the only result once, and still announces the count', async () => {
+    const { palette } = await openFiltered()
+    expect(highlighted()).toBeNull()
+
+    await typeQuery('edit')
+    expect(highlighted()).toBe('profile')
+    expect(document.activeElement).toBe(input())
+    expect(required('[data-part="announcer"]').textContent).toBe(
+      '1 results available',
+    )
+    const enter = press('Enter')
+    expect(enter.defaultPrevented).toBe(true)
+    expect(commandEvents(palette)).toEqual([{ id: 'profile' }])
+  })
+
+  it('goes to the first item in document order after every keystroke', async () => {
+    const { commands } = await openFiltered()
+    await typeQuery('set')
+    expect(highlighted()).toBe('settings')
+    press('ArrowDown')
+    await nextTick()
+    expect(highlighted()).toBe('reset')
+
+    // Typing starts again at the first item, though the chosen one still matches.
+    await typeQuery('sett')
+    expect(highlighted()).toBe('settings')
+
+    // A better match arrives in front of it, and then only the order changes.
+    commands.value = [{ id: 'new', label: 'New sett' }, ...matching('sett')]
+    await flushPromises()
+    expect(highlighted()).toBe('new')
+    commands.value = commands.value.slice().reverse()
+    await flushPromises()
+    expect(highlighted()).toBe('reset')
+  })
+
+  it('runs nothing when Enter comes before the items of the new query', async () => {
+    const { palette } = await openFiltered()
+    await typeQuery('set')
+    expect(highlighted()).toBe('settings')
+
+    const field = input()
+    field.value = 'edit'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    press('Enter')
+    expect(commandEvents(palette)).toEqual([])
+
+    await flushPromises()
+    expect(highlighted()).toBe('profile')
+    press('Enter')
+    expect(commandEvents(palette)).toEqual([{ id: 'profile' }])
+  })
+
+  it('highlights nothing for an empty query or one of spaces', async () => {
+    const { palette, commands } = await openFiltered()
+    press('Enter')
+    await typeQuery('  ')
+    expect(highlighted()).toBeNull()
+    await typeQuery('set')
+    expect(highlighted()).toBe('settings')
+    await typeQuery('')
+    expect(highlighted()).toBeNull()
+    commands.value = catalog.slice(1)
+    await flushPromises()
+    expect(highlighted()).toBeNull()
+    press('Enter')
+    expect(commandEvents(palette)).toEqual([])
+
+    // The person's own choice also works there, and stays when items change.
+    press('End')
+    commands.value = [...catalog]
+    await flushPromises()
+    expect(highlighted()).toBe('set-theme')
+
+    // A page of other commands and back, as with nested pages.
+    commands.value = [{ id: 'dark', label: 'Dark' }]
+    await flushPromises()
+    commands.value = [...catalog]
+    await flushPromises()
+    expect(highlighted()).toBeNull()
+  })
+
+  it('highlights nothing while loading, with answers that arrive out of order', async () => {
+    const commands = ref([...catalog])
+    const loading = ref(false)
+    const { begin, isLatest } = useGhostCommandPaletteAsyncSearch()
+    const answers: Record<string, () => Promise<void>> = {}
+    const commandSpy = vi.fn()
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          GhostCommandPalette,
+          {
+            defaultOpen: true,
+            highlightFirst: true,
+            loading: loading.value,
+            closeOnSelect: false,
+            onCommand: commandSpy,
+            onSearch({
+              query: text,
+              requestId,
+            }: GhostCommandPaletteSearchPayload) {
+              begin(requestId)
+              loading.value = true
+              answers[text] = async () => {
+                if (isLatest(requestId)) {
+                  commands.value = matching(text)
+                  loading.value = false
+                }
+                await flushPromises()
+              }
+            },
+          },
+          () =>
+            h(GhostCommandPaletteContent, { 'aria-label': 'Commands' }, () => [
+              h(GhostCommandPaletteInput),
+              h(GhostCommandPaletteList, null, () =>
+                commands.value.map(({ id, label }) =>
+                  h(GhostCommandPaletteItem, { key: id, id }, () => label),
+                ),
+              ),
+            ]),
+        ),
+    })
+    attached.push(mount(Host, { attachTo: document.body }))
+    await flushPromises()
+    input().focus()
+
+    await typeQuery('s')
+    await typeQuery('set')
+    expect(highlighted()).toBeNull()
+    await answers['set']?.()
+    expect(highlighted()).toBe('settings')
+
+    // Typing removes the highlight although the old items stay on screen.
+    await typeQuery('edit')
+    expect(highlighted()).toBeNull()
+    await answers['s']?.()
+    expect(highlighted()).toBeNull()
+    press('Enter')
+    expect(commandSpy).not.toHaveBeenCalled()
+
+    await answers['edit']?.()
+    expect(highlighted()).toBe('profile')
+
+    // A reload of the same query takes the highlight of the palette away.
+    loading.value = true
+    await flushPromises()
+    expect(highlighted()).toBeNull()
+    commands.value = matching('set')
+    loading.value = false
+    await flushPromises()
+    expect(highlighted()).toBe('settings')
+
+    // One the person chose stays, and arrow keys still work meanwhile.
+    loading.value = true
+    await flushPromises()
+    press('End')
+    await flushPromises()
+    expect(highlighted()).toBe('set-theme')
+    commands.value = [...catalog]
+    loading.value = false
+    await flushPromises()
+    expect(highlighted()).toBe('set-theme')
+  })
+
+  it.each([
+    [
+      'key',
+      () => {
+        press('ArrowDown')
+      },
+    ],
+    [
+      'pointer',
+      () => {
+        pointer('pointermove', 'reset', 10, 10)
+      },
+    ],
+  ])(
+    'keeps a highlight moved by %s when only the items change',
+    async (_, choose) => {
+      const { commands } = await openFiltered()
+      await typeQuery('set')
+      choose()
+      await nextTick()
+      expect(highlighted()).toBe('reset')
+
+      commands.value = [{ id: 'new', label: 'Setup' }, ...matching('set')]
+      await flushPromises()
+      expect(highlighted()).toBe('reset')
+
+      // Gone or disabled: back to the first one, and not to it again later.
+      commands.value = matching('set').map((command) => ({
+        ...command,
+        disabled: command.id === 'reset',
+      }))
+      await flushPromises()
+      expect(highlighted()).toBe('settings')
+      commands.value = matching('set')
+      await flushPromises()
+      expect(highlighted()).toBe('settings')
+      press('ArrowDown')
+      commands.value = matching('set').filter(({ id }) => id !== 'reset')
+      await flushPromises()
+      expect(highlighted()).toBe('settings')
+    },
+  )
+
+  it('does not take an item that moves under a resting pointer for a choice', async () => {
+    await openFiltered()
+    pointer('pointerenter', 'profile', 20, 20)
+    pointer('pointermove', 'profile', 20, 24)
+    await nextTick()
+    expect(highlighted()).toBe('profile')
+    await typeQuery('set')
+    // WebKit reports a move without one when the list scrolls.
+    pointer('pointerenter', 'reset', 20, 24)
+    pointer('pointermove', 'reset', 20, 24)
+    await nextTick()
+    expect(highlighted()).toBe('settings')
+    pointer('pointermove', 'reset', 21, 24)
+    await nextTick()
+    expect(highlighted()).toBe('reset')
+  })
+
+  it('skips disabled items, and highlights none when all are disabled', async () => {
+    const commands = ref<Command[]>([])
+    const { palette } = await openFiltered(
+      {
+        onSearch: ({ query: text }: GhostCommandPaletteSearchPayload) => {
+          commands.value = matching(text).map((command) => ({
+            ...command,
+            disabled: text === 'sett' || command.id === 'settings',
+          }))
+        },
+      },
+      { commands },
+    )
+    await typeQuery('set')
+    expect(highlighted()).toBe('reset')
+    await typeQuery('sett')
+    expect(highlighted()).toBeNull()
+    press('Enter')
+    expect(commandEvents(palette)).toEqual([])
+    commands.value = matching('sett')
+    await flushPromises()
+    expect(highlighted()).toBe('settings')
+  })
+
+  it('leaves Enter that ends a composition to the input method', async () => {
+    const { palette } = await openFiltered()
+    await typeQuery('set')
+    expect(highlighted()).toBe('settings')
+    press('Enter', { isComposing: true })
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- exercises the legacy `keyCode` IME signal; see is-ime-composing.ts.
+    press('Enter', { keyCode: 229 })
+    await flushPromises()
+    expect(commandEvents(palette)).toEqual([])
+    press('Enter')
+    expect(commandEvents(palette)).toEqual([{ id: 'settings' }])
+  })
+
+  it('keeps the highlight after a command that leaves the palette open', async () => {
+    const { palette, commands } = await openFiltered({ closeOnSelect: false })
+    await typeQuery('set')
+    press('Enter')
+    commands.value = [{ id: 'undo', label: 'Undo set' }, ...matching('set')]
+    await flushPromises()
+    expect(highlighted()).toBe('settings')
+    press('Enter')
+    expect(commandEvents(palette)).toEqual([
+      { id: 'settings' },
+      { id: 'settings' },
+    ])
+  })
+
+  it('highlights nothing after the app empties the query or opens again', async () => {
+    const search = ref('')
+    const { palette, commands } = await openFiltered({
+      get search() {
+        return search.value
+      },
+      closeOnSelect: false,
+      'onUpdate:search': (next: string) => {
+        search.value = next
+      },
+    })
+    await typeQuery('edit')
+    expect(highlighted()).toBe('profile')
+    // A nested page: other commands and an empty query, in one update.
+    search.value = ''
+    commands.value = [{ id: 'name', label: 'Edit name' }]
+    await flushPromises()
+    expect(highlighted()).toBeNull()
+
+    await typeQuery('edit')
+    expect(highlighted()).toBe('profile')
+    press('Escape')
+    await flushPromises()
+    await openPalette()
+    expect(highlighted()).toBeNull()
+    press('Enter')
+    expect(commandEvents(palette)).toEqual([])
+  })
+
+  it('highlights nothing after typing without the prop', async () => {
+    const { palette } = await openFiltered({ highlightFirst: false })
+    await typeQuery('edit')
+    expect(highlighted()).toBeNull()
+    press('Enter')
+    expect(commandEvents(palette)).toEqual([])
+  })
+})
+
 describe('useGhostCommandPaletteAsyncSearch', () => {
   it('discards stale responses that resolve after a newer request', async () => {
     const { begin, isLatest } = useGhostCommandPaletteAsyncSearch()

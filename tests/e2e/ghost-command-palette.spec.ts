@@ -387,6 +387,83 @@ test.describe('GhostCommandPalette', { tag }, () => {
     expect(await scrollTop()).toBe(before)
   })
 
+  test('command-palette/nested-pages: Enter runs the best match, and nothing without a query @cross-browser', async ({
+    page,
+    playgroundUrl,
+    browserName,
+  }) => {
+    await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'command-palette/nested-pages',
+    )
+    await page.getByRole('button', { name: 'Open commands' }).focus()
+    await page.keyboard.press('Enter')
+    const input = page.getByRole('combobox')
+    const options = page.getByRole('option')
+    await expect(input).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(options).toHaveCount(3)
+    await expect(input).not.toHaveAttribute('aria-activedescendant')
+
+    await page.keyboard.type('reg')
+    await expectActive(page, input, 'Change region…')
+    await expect(input).toBeFocused()
+    if (browserName === 'chromium') await axe(page)
+
+    // The new page starts with an empty query, so a second Enter runs nothing.
+    await page.keyboard.press('Enter')
+    await expect(options).toHaveText(['us-east', 'eu-west', 'ap-south'])
+    await expect(input).not.toHaveAttribute('aria-activedescendant')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('output')).toHaveText('None yet')
+
+    // No pause between the query and Enter.
+    await page.keyboard.type('eu')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('output')).toHaveText('Change region: eu-west')
+    // Focus returns at once. The exit motion can take seconds in a busy WebKit.
+    await expect(
+      page.getByRole('button', { name: 'Open commands' }),
+    ).toBeFocused()
+  })
+
+  test('command-palette/virtualized: typing goes back to the first match, also under a resting pointer @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'command-palette/virtualized',
+    )
+    await page.getByRole('button', { name: 'Find an entry' }).click()
+    const input = page.getByRole('combobox')
+    const listbox = page.getByRole('listbox')
+    const first = page.getByRole('option', { name: 'Open record 0010' })
+    const box = await listbox.boundingBox()
+    if (!box) throw new Error('The list is not laid out')
+    await page.mouse.move(box.x + 20, box.y + box.height / 2)
+    await page.mouse.move(box.x + 24, box.y + box.height / 2)
+    await listbox.evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+    })
+    await expect(input).toBeFocused()
+
+    // Fewer items and the scroll to the first one both move the list.
+    await page.keyboard.type('record 001')
+    await expect(page.getByRole('option')).toHaveCount(10)
+    await expectActive(page, input, 'Open record 0010')
+    await expect(first).toBeInViewport({ ratio: 0.9 })
+    // Long enough for the move that WebKit reports after a scroll.
+    await page.waitForTimeout(300)
+    await expectActive(page, input, 'Open record 0010')
+
+    await page.mouse.move(box.x + 28, box.y + box.height / 2)
+    await expect(first).toHaveAttribute('aria-selected', 'false')
+    await expect(input).toHaveAttribute('aria-activedescendant', /./)
+  })
+
   test('modal palette keeps a nested portaled popover usable and stays open (C4, ADR 0012)', async ({
     page,
     playgroundUrl,
