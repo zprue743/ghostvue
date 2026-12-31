@@ -61,6 +61,9 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-31 for 0.12.0, implemented):** tags with the look of `GhostTag`. See
 > [The look of a tag](#tag-look-amendment).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** the focus ring around the whole field, and disabled and read-only fields that look like the others. See
+> [Focus, disabled and read-only](#field-states-amendment).
+
 ## Purpose and user problems
 
 A Vue author needs a labelled field for editable strings such as project
@@ -647,3 +650,29 @@ This changes the themed recipe:
 | The field with one row is as tall as a `GhostInput`                           | The pill adds 2px                      | The existing size parity test               |
 
 **Compatibility.** Minor for `@ghostvue/themes`.
+
+## Focus, disabled and read-only (proposed) {#field-states-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+With focus, the ring is around the small text box inside the field and crosses its frame. A disabled field has
+the fill of a read-only one, and both still say "Add a label". This changes the themed recipe:
+
+- **Focus.** While the text box has visible focus, the ring is around the whole field, with the width, distance and colors
+  of the ring of a `GhostInput`. An invalid field has the ring in the danger color, as there. The text box has no ring of
+  its own. A remove button with focus keeps its ring, and the field then has none.
+- **Disabled.** The fill, border and text color of a disabled `GhostInput`. A read-only field keeps its fill.
+- **Placeholder.** A disabled or read-only field does not show it. If the text box has a placeholder and no text, it
+  takes no row of its own then. A draft stays visible.
+- The headless part, its attributes, names and keys stay as they are.
+
+| Must hold                                                                              | Would break it                       | Evidence                                                                                |
+| -------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------- |
+| Exactly one ring shows, on the field or on a remove button                             | The field and a button both have one | Browser test of the outlines at each stop, screenshots in light, dark and forced colors |
+| The ring follows a field with three rows of tags                                       | It is around the last row only       | Browser test that compares the boxes                                                    |
+| Fill, border and text color of a disabled field equal those of a disabled `GhostInput` | The two recipes drift apart          | Browser test that compares both on one page                                             |
+| A read-only field with a draft still shows the draft                                   | The text box shrinks to nothing      | Browser test with a draft and a full row of tags                                        |
+
+**Compatibility.** Minor for `@ghostvue/themes`, and a row in the upgrade guide.

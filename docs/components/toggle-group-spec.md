@@ -63,6 +63,9 @@ amendment below was approved separately.
 > **Amendment (approved 2026-12-26, implemented):** the type of `v-model` follows `type` and
 > the values in use. See [Model types](#toggle-group-model-types).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** a filled pressed item in forced colors. See
+> [Pressed item in forced colors](#forced-pressed-amendment).
+
 ## Purpose and user problems
 
 `GhostToggleGroup` groups related on/off toggle buttons so users can choose one
@@ -587,3 +590,22 @@ Rows in `ModelNarrowing.vue`, for the headless and the themed export:
 
 1. Narrow the emitted type by `type` and by the values of the bound model.
 2. Add no alias for `type`.
+
+## Pressed item in forced colors (proposed) {#forced-pressed-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+In forced colors a pressed item differs from the others only by the color of its border.
+
+- It has a `Highlight` fill with `HighlightText` for text and icon, as the chosen segment of
+  [`GhostSegmentedControl`](/specs/segmented-control) has. A disabled pressed item is filled with `GrayText`.
+- The focus ring stays visible beside the fill.
+- Nothing changes without forced colors.
+
+| Must hold                                                    | Would break it                | Evidence                                                                            |
+| ------------------------------------------------------------ | ----------------------------- | ----------------------------------------------------------------------------------- |
+| Pressed, not pressed, focused and disabled can be told apart | Only the border color changes | Forced colors screenshot of the four states, and the existing test for chosen items |
+
+**Compatibility.** Minor for `@ghostvue/themes`.

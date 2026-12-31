@@ -58,6 +58,9 @@ unresolvedQuestions: []
 > lowers the motion intensity, and the `active` band moves evenly. See
 > [Pace of loops](#loop-pace-amendment).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** an outline around the track in forced colors. See
+> [Track in forced colors](#forced-track-amendment).
+
 ## Purpose and user problems
 
 `GhostProgress` is a determinate progress indicator. It tells the user how far
@@ -854,3 +857,24 @@ own proposal. A separate setting for the pace of loops: the token above is one.
 **Compatibility.** Minor Changeset for `@ghostvue/themes`. An app that made its theme with
 `defineTheme` has to generate the CSS again. The build also changes the
 [motion guide](../themes/motion.md) and the paragraph on tokens above.
+
+## Track in forced colors (proposed) {#forced-track-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+In forced colors the track is `Canvas` on `Canvas`. Only the fill shows, so nobody can see how much is left.
+
+- In forced colors the track has an outline in `CanvasText`, as [`GhostMeter`](/specs/meter) has. It is outside the box, so
+  the bar keeps its size. The track stays `Canvas` and the fill `Highlight`.
+- This holds for every tone, size and state, with a value or without. A ring has the outline around
+  its outer edge.
+- Nothing changes without forced colors.
+
+| Must hold                                               | Would break it                                   | Evidence                                                   |
+| ------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------- |
+| At 0%, 30% and 100% the whole length of the track shows | 30% of a long bar looks like 100% of a short one | Forced colors screenshot of the three values, bar and ring |
+| The bar has the same box with and without forced colors | The outline moves the text below                 | Browser test of the box                                    |
+
+**Compatibility.** Minor for `@ghostvue/themes`.
