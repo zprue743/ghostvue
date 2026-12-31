@@ -45,6 +45,20 @@ sign-off stay as placeholders until a person runs the review.
 The menu family is the pilot for this format. Other families follow if the
 format works for reviewers.
 
+## Records
+
+One record can hold the results of a whole session, with one row per component
+and a column for the keyboard pass and for each screen reader. Copy the
+[template for several components](../../standards/assistive-technology-review.md#one-record-for-several-components)
+into a new file in this directory, named `<YYYY-MM-DD>-<session>.md`, and add it
+to the table below. The template at the end of each script is for a review of
+that one component.
+
+No review has been recorded yet.
+
+| Record | Version | Components | Passes |
+| ------ | ------- | ---------- | ------ |
+
 ## Running a session
 
 - Record the exact commit SHA you review (`git rev-parse HEAD`). The deployed
@@ -67,3 +81,8 @@ category `status`, add one `evidence` entry per tested pairing, credit the
 actual tester in `reviewer`, and point `reference` at the filled-in record.
 The [assistive-technology review process](../../standards/assistive-technology-review.md#manifest-integration)
 describes each field.
+
+Before the next session, run `pnpm reviews:changed`. It lists the reviewed
+components whose files
+[changed after the tested version](../../standards/assistive-technology-review.md#testing-again-after-a-change),
+and that section says what it cannot see.
