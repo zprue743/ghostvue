@@ -66,7 +66,7 @@ Headless export from `@ghostvue/vue`:
 
 - `GhostTooltipProvider` (renderless wrapper; `provide` / `inject` only)
 - Types: `GhostTooltipProviderProps`, `GhostTooltipProviderContext`
-- `ghostTooltipProviderContextKey` for advanced composition
+- Internal since 0.12.0: the context key `ghostTooltipProviderContextKey`
 
 | Prop                | Type     | Default | Contract                                                                            |
 | ------------------- | -------- | ------- | ----------------------------------------------------------------------------------- |

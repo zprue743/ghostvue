@@ -21,6 +21,11 @@ app, pass `document.documentElement` and put `class="ghost-theme"` on `<html>`.
 Every palette you offer must be [loaded](./default.md#load-palettes-on-demand)
 before you switch to it.
 
+To build the options from what is installed, `@ghostvue/themes` exports the names
+as lists: `themeNames` holds `default` and every palette in the package,
+`flagshipThemes` holds the palettes without `default`, and `tokenModes` holds
+`light` and `dark`.
+
 ## Restore the choice before the first paint {#first-paint}
 
 If your app restores the choice after it starts, the page flashes in the wrong

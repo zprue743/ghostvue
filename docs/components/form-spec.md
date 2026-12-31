@@ -130,7 +130,8 @@ resolved as `@ghostvue/vue`-only in `0.2.0`):
 
 - Component: `GhostForm`
 - Composable: `useGhostForm`
-- Context key (for `GhostField` integration): `ghostFormContextKey`
+- Internal since 0.12.0: the context key `ghostFormContextKey`, which
+  `GhostField` uses
 - Types:
   - `StandardSchemaV1` (and namespace members `Props`, `Result`,
     `SuccessResult`, `FailureResult`, `Issue`, `PathSegment`, `Options`,

@@ -47,21 +47,36 @@ const options: UseGhostCalendarOptions = {
     markUsed(selected)
   },
   onValueChange: (value) => {
-    const next: GhostCalendarValue = value
-    // @ts-expect-error emitted proposals keep the existing type and never carry null
-    const asNull: null = value
+    // A cleared selection is reported as `null`, and never as `undefined`.
+    const next: Exclude<GhostCalendarValue, undefined> | null = value
+    // @ts-expect-error a handler typed without `null` does not fit
+    const withoutNull: GhostCalendarValue = value
     markUsed(next)
-    markUsed(asNull)
+    markUsed(withoutNull)
   },
 }
 const api = useGhostCalendar(options)
 // Readers keep the existing output type: empty is `undefined`, never `null`.
 const current: GhostCalendarValue = api.modelValue.value
-// @ts-expect-error the returned model is not widened to null
+// @ts-expect-error reading never gives null
+const read: null = api.modelValue.value
+markUsed(read)
+// Either empty value clears it.
 api.modelValue.value = null
+api.modelValue.value = undefined
 // Only a calendar for several dates reports an array, and it always does.
 const several = useGhostCalendar({ selectionMode: 'multiple' })
 const chosen: readonly CalendarDate[] = several.modelValue.value
+several.modelValue.value = []
+// @ts-expect-error several dates are cleared with an empty list
+several.modelValue.value = null
+useGhostCalendar({
+  selectionMode: 'multiple',
+  onValueChange: (value) => {
+    const list: readonly CalendarDate[] = value
+    markUsed(list)
+  },
+})
 // @ts-expect-error a calendar without that mode never reports an array
 const none: readonly CalendarDate[] = useGhostCalendar({}).modelValue.value
 markUsed(chosen)

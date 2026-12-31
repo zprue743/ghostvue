@@ -95,7 +95,8 @@ Headless exports from `@ghostvue/vue`:
 - `useGhostTree` — headless composable managing selection, expansion, node registration, parent/child relationships, roving focus, arrow-key navigation, and typeahead.
 - `GhostTreeVirtualItems` — the rows of a [very long tree](#long-trees-amendment), given as data.
 - `resolveTreeDir` — pure SSR-safe helper resolving `'ltr' | 'rtl'`.
-- Types: `GhostTreeSelectionMode`, `GhostTreeValue`, `GhostTreeDirection`, `GhostTreeElement`, `GhostTreeProps`, `GhostTreeSlotProps`, `GhostTreeExposed`, `GhostTreeItemElement`, `GhostTreeItemProps`, `GhostTreeItemSlotProps`, `GhostTreeItemExposed`, `GhostTreeTriggerElement`, `GhostTreeTriggerAction`, `GhostTreeTriggerProps`, `GhostTreeTriggerSlotProps`, `GhostTreeTriggerExposed`, `GhostTreeGroupElement`, `GhostTreeGroupProps`, `GhostTreeGroupExposed`, `GhostTreeSelectPayload`, `GhostTreeTogglePayload`, `GhostTreeNodeRecord`, `UseGhostTreeOptions`, `UseGhostTreeReturn`, `GhostTreeContext`, `GhostTreeItemContext`, `ghostTreeContextKey`, `ghostTreeItemContextKey`.
+- Types: `GhostTreeSelectionMode`, `GhostTreeValue`, `GhostTreeDirection`, `GhostTreeElement`, `GhostTreeProps`, `GhostTreeSlotProps`, `GhostTreeExposed`, `GhostTreeItemElement`, `GhostTreeItemProps`, `GhostTreeItemSlotProps`, `GhostTreeItemExposed`, `GhostTreeTriggerElement`, `GhostTreeTriggerAction`, `GhostTreeTriggerProps`, `GhostTreeTriggerSlotProps`, `GhostTreeTriggerExposed`, `GhostTreeGroupElement`, `GhostTreeGroupProps`, `GhostTreeGroupExposed`, `GhostTreeSelectPayload`, `GhostTreeTogglePayload`, `GhostTreeNodeRecord`, `UseGhostTreeOptions`, `UseGhostTreeReturn`, `GhostTreeContext`, `GhostTreeItemContext`.
+- Internal since 0.12.0: the context keys `ghostTreeContextKey` and `ghostTreeItemContextKey`.
 
 Themed exports from `@ghostvue/themes`:
 
