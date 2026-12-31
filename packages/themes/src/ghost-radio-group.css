@@ -43,6 +43,20 @@
     flex-wrap: wrap;
   }
 
+  /* The targets hang out of their labels, so they need that much more room to
+     stay off the label before them. Cards keep their targets inside. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-radio-group[data-orientation='horizontal']:not(
+        :has(> .ghost-radio-card)
+      )
+  ) {
+    column-gap: calc(
+      var(--ghost-space-gap-sm) +
+        (var(--_ghost-radio-hit) - var(--ghost-action-icon-size)) / 2
+    );
+  }
+
   :where(
     .ghost-theme .ghost-radio-group-item,
     .ghost-themed-scope .ghost-radio-group-item
@@ -78,6 +92,20 @@
     place-items: center;
     position: relative;
     vertical-align: middle;
+  }
+
+  /* As on the checkbox: the circle, not its hit target, starts the line. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-radio-group-item:first-child:is(label > *, :has(+ label))
+  ) {
+    margin-inline-start: calc(
+      (
+          var(--ghost-action-icon-size) -
+            var(--_ghost-radio-hit, var(--ghost-control-size-md-min))
+        ) /
+        2
+    );
   }
 
   /*
