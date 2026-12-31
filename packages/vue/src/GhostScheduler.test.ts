@@ -5144,7 +5144,7 @@ describe('GhostScheduler shaded intervals', () => {
     expect(intervals[0]).toBe(evening)
   })
 
-  it('comes after the zone text, hidden in the timeline and visible in the agenda', async () => {
+  it('comes after the zone text, hidden in the timeline and under its day in the agenda', async () => {
     const harness = mountScheduler({ attrs: { shadedIntervals: [lunch] } })
     expect(list()?.previousElementSibling?.getAttribute('data-part')).toBe(
       'time-zone',

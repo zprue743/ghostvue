@@ -72,17 +72,6 @@
       color: var(--ghost-text-muted);
     }
 
-    /* Visible with the agenda only; the timeline draws the bands instead. */
-    & > :where([data-part='shaded-list']) {
-      color: var(--ghost-text-muted);
-      display: grid;
-      font-size: var(--ghost-type-size-xs);
-      gap: var(--ghost-space-gap-xs);
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-
     /*
      * Times, offsets and titles take their direction from their own text, so
      * an English "8:00 AM" or a period keeps its order in an RTL page. That
@@ -1263,6 +1252,21 @@
     & :where([data-part='day']) > :where([data-part='empty-day']) {
       color: var(--ghost-text-muted);
       font-size: var(--ghost-type-size-xs);
+    }
+
+    /*
+     * The shaded times of a day, above its events. Like those, a line sits at
+     * the inline start of the page. Other views hide their one list.
+     */
+    & :where([data-part='day']) > :where([data-part='shaded-list']) {
+      color: var(--ghost-text-muted);
+      display: grid;
+      font-size: var(--ghost-type-size-xs);
+      gap: var(--ghost-space-gap-xs);
+      justify-items: start;
+      list-style: none;
+      margin: 0 0 var(--ghost-space-stack-sm);
+      padding: 0;
     }
 
     & :where([data-part='agenda']) > :where([data-part='empty']) {
