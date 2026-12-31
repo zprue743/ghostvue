@@ -368,7 +368,7 @@ with the muted color; the background and the focus ring of its button stay. `bas
 > [!IMPORTANT]
 > **Approved 2026-12-30 for 0.12.0** by @zprue743 in
 > [PR #1437](https://github.com/zprue743/ghostvue/pull/1437) and implemented in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
+> [PR #1445](https://github.com/zprue743/ghostvue/pull/1445).
 
 **User task.** Someone opens a card with a drawn scene on a phone and sees the scene.
 
