@@ -127,6 +127,7 @@
   },
   "examples": [
     "diff/file-change",
+    "diff/excerpt",
     "diff/highlighted",
     "diff/changed-words",
     "diff/server-hunks",

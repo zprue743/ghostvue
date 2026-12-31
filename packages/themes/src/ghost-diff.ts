@@ -44,6 +44,11 @@ const GhostDiffComponent = defineComponent({
       type: Number as PropType<number | undefined>,
       default: undefined,
     },
+    beforeStart: {
+      type: Number as PropType<number | undefined>,
+      default: 1,
+    },
+    afterStart: { type: Number as PropType<number | undefined>, default: 1 },
     title: { type: String as PropType<string | undefined>, default: undefined },
     contextLines: { type: Number, default: 3 },
     wrap: { type: Boolean, default: false },
@@ -78,6 +83,8 @@ const GhostDiffComponent = defineComponent({
           after: props.after,
           hunks: props.hunks,
           afterLineCount: props.afterLineCount,
+          beforeStart: props.beforeStart,
+          afterStart: props.afterStart,
           title: props.title,
           contextLines: props.contextLines,
           wrap: props.wrap,
@@ -98,11 +105,19 @@ type ThemedDiff = GhostThemedComponent<
  * loses that `before` and `after` are only optional with `hunks`.
  */
 type GhostDiffInput =
-  | (Pick<GhostDiffProps, 'before' | 'after'> & {
+  | (Pick<GhostDiffProps, 'before' | 'after' | 'beforeStart' | 'afterStart'> & {
       hunks?: undefined
       afterLineCount?: undefined
     })
-  | Pick<GhostDiffHunksProps, 'before' | 'after' | 'hunks' | 'afterLineCount'>
+  | Pick<
+      GhostDiffHunksProps,
+      | 'before'
+      | 'after'
+      | 'beforeStart'
+      | 'afterStart'
+      | 'hunks'
+      | 'afterLineCount'
+    >
 
 /**
  * Themed diff: frame, header, row tints with a solid edge, muted line numbers

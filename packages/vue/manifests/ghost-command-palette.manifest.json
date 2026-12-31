@@ -65,6 +65,14 @@
       "deprecated": false
     },
     {
+      "name": "highlightFirst",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Highlights the first enabled item for a query, so that Enter can run it.",
+      "deprecated": false
+    },
+    {
       "name": "loading",
       "type": "boolean",
       "default": false,
@@ -334,6 +342,11 @@
               "spec": "tests/e2e/ghost-command-palette.spec.ts",
               "title": "GhostCommandPalette › command-palette/basic: keyboard-only activation, grouped labels, Tab trap, empty state, focus restore, and axe",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-command-palette.spec.ts",
+              "title": "GhostCommandPalette › command-palette/nested-pages: Enter runs the best match, and nothing without a query @cross-browser",
+              "package": "@ghostvue/themes"
             }
           ],
           "Escape": [

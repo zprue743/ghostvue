@@ -16,6 +16,15 @@ function changelogSection(markdown, version) {
     .trim()
 }
 
+/** How GitHub shows a release from each npm tag. */
+const releaseFlags = {
+  latest: ['--latest'],
+  next: ['--prerelease', '--latest=false'],
+  maintenance: ['--latest=false'],
+}
+
+const siblingBump = /^\s*- @ghostvue\/[\w-]+@[\w.-]+$/
+
 // GitHub refuses a release body over 125,000 characters.
 const maxNotesLength = 120_000
 
@@ -44,7 +53,9 @@ export function releaseNotes({ intro, packages, version, changelogUrl }) {
   const owners = new Map()
   const parsed = packages.map(({ name, directory, section }) => {
     const blocks = changelogBlocks(section).filter(
-      ({ text }) => !text.startsWith('- Updated dependencies'),
+      ({ text }) =>
+        !text.startsWith('- Updated dependencies') &&
+        !text.split('\n').every((line) => siblingBump.test(line)),
     )
     for (const { heading, text } of blocks) {
       if (heading) continue
@@ -170,7 +181,7 @@ export async function createRelease({
       `GhostVue ${EXPECTED_VERSION}`,
       '--notes-file',
       '-',
-      channel === 'latest' ? '--latest' : '--latest=false',
+      ...releaseFlags[channel],
     ],
     { input: notes, stdio: ['pipe', 'inherit', 'inherit'] },
   )
