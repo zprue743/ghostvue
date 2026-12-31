@@ -2069,11 +2069,88 @@ test.describe('GhostScheduler business hours, zones and scrolling @component:Gho
     await expect(
       preview.getByRole('region', { name: 'Support desk calls' }),
     ).toBeVisible()
-    await expect(list).toBeInViewport()
-    const box = await list.boundingBox()
-    expect(box?.height).toBeGreaterThan(60)
+    // One list under each day, March 11 to 17, the weekend's too.
+    await expect(list).toHaveCount(7)
+    await expect(list.first()).toBeInViewport()
+    await expect(list.first().getByRole('listitem')).toHaveText([
+      'Desk closed, 12:00 AM to 8:00 AM',
+      'Desk closed, 6:00 PM to Friday, March 12 at 8:00 AM',
+    ])
     await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
   })
+
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`@cross-browser on a phone the agenda starts with its first day, above that day's shaded times, ${dir}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const days = ['08', '09', '10', '11', '12']
+      const nights = ['08', ...days].map((day, index) => [
+        index === 0 ? '2027-02-08T00:00' : `2027-02-${day}T18:00`,
+        days[index] ? `2027-02-${days[index]}T08:00` : '2027-02-13T00:00',
+      ])
+      const lunches = days.map((day) => [
+        `2027-02-${day}T12:00`,
+        `2027-02-${day}T13:00`,
+      ])
+      const url = new URL('/scheduler-days.html', playgroundUrl)
+      for (const [name, value] of Object.entries({
+        from: '2027-02-08',
+        to: '2027-02-13',
+        view: 'agenda',
+        dir,
+        shaded: JSON.stringify([...nights, ...lunches]),
+        events: JSON.stringify([
+          ['Checkup', '2027-02-08T09:00', '2027-02-08T10:00'],
+        ]),
+      })) {
+        url.searchParams.set(name, value)
+      }
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.goto(url.href)
+      const root = page.locator('[data-ghost-scheduler]')
+      await expect(root).toHaveAttribute('data-view', 'agenda')
+
+      const boxOf = async (target: Locator) => {
+        const box = await target.boundingBox()
+        if (!box) throw new Error('Expected a box')
+        return box
+      }
+      const zone = await boxOf(root.locator('[data-part="time-zone"]'))
+      const day = root.locator('[data-part="day"]').first()
+      const heading = await boxOf(day.getByRole('heading'))
+      const above = heading.y - (zone.y + zone.height)
+      expect(above).toBeGreaterThan(0)
+      expect(above).toBeLessThan(32)
+
+      const lines = day
+        .getByRole('list', { name: 'Shaded times' })
+        .getByRole('listitem')
+      await expect(lines).toHaveText([
+        'Closed, 12:00 AM to 8:00 AM',
+        'Closed, 12:00 PM to 1:00 PM',
+        'Closed, 6:00 PM to Tuesday, February 9 at 8:00 AM',
+      ])
+      const event = day.locator('[data-part="item"]')
+      await expect(event).toBeInViewport({ ratio: 1 })
+      const lastLine = await boxOf(lines.last())
+      expect((await boxOf(event)).y).toBeGreaterThan(
+        lastLine.y + lastLine.height,
+      )
+
+      // Each line sits where its day starts, as the events do.
+      const { x, width } = await boxOf(day)
+      for (const line of await lines.all()) {
+        const box = await boxOf(line)
+        expect(
+          dir === 'ltr' ? box.x - x : x + width - (box.x + box.width),
+        ).toBeCloseTo(0, 0)
+      }
+      if (test.info().project.name === 'chromium-e2e') {
+        await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
+      }
+    })
+  }
 })
 
 /*

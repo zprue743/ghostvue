@@ -56,7 +56,8 @@ They apply to public components in `@ghostvue/vue` and themed wrappers in
   for a component to work.
 - `GlobalComponents` types ship on an intended subpath
   `@ghostvue/vue/components` for plugin and auto-import users. The main
-  entry must not augment globals.
+  entry must not augment globals. Neither the plugin nor this subpath exists yet,
+  so 1.0 has none of them. Adding them later breaks nothing.
 - `unplugin-vue-components` support is `GhostVueResolver()` from
   `@ghostvue/vue/resolver`, resolving `GhostButton` to `@ghostvue/vue`. It
   matches the plugin's resolver contract structurally and never imports the
@@ -98,8 +99,8 @@ contracts follow it. It changes no shipped API by itself.
 The rules above say how to name an API. This section fixes one answer for the
 choices that component families have made differently, so that knowing one
 family is enough to guess the next. New contracts follow it. Shipped names keep
-working: where a family differs, the exception is listed with its reason and
-when to look at it again.
+working: where a family differs, the exception is listed with its reason. The
+[exceptions are permanent](#permanent-exceptions).
 
 ### Matrix {#convention-matrix}
 
@@ -137,8 +138,8 @@ The mode decides the model type, so a consumer never narrows a union by hand:
 ```
 
 - **Exceptions.** `GhostAccordion` and `GhostToggleGroup` keep `type`. They
-  were published with it, and an alias would give one state two props. Review
-  before either becomes `stable`. `GhostFileUpload` keeps `maxFiles`, because
+  were published with it, and an alias would give one state two props.
+  `GhostFileUpload` keeps `maxFiles`, because
   its limit is a count and the model is always an array. `GhostDataTable` keeps
   `enableRowSelection`: it only ever selects several rows, so there is no mode to
   choose.
@@ -246,8 +247,7 @@ that is a container chooses between `plain` and `card`. Do not add
 - **Exceptions.** `GhostLink` adds `inline` and `subtle` and has `appearance`,
   because a link can be text or a button. `GhostToast` uses `surface` and
   `solid`, and `GhostTabsContent` and `GhostCollapsibleContent` use `framed` and
-  `plain`. Their names describe surfaces that `card` does not. Review the
-  container names before any of them becomes `stable`. `GhostProgress` and
+  `plain`. Their names describe surfaces that `card` does not. `GhostProgress` and
   `GhostSpinner` default to `accent` because they show activity.
 - **Checked by.** `GhostStatusToneConsumer.vue` and
   `GhostContentVariantConsumer.vue`, and `pnpm contrast` for the colors.
@@ -398,12 +398,46 @@ Use these names, with these meanings, whenever a contract needs the concept:
 | `select`, `close`, `activate`, `remove`       | Semantic events. Cancelable ones pass an event that has `preventDefault()`. |
 | `data-part`, `data-state`, `data-size`        | Styling hooks. Omit `data-size` for the default size.                       |
 
+### Permanent exceptions {#permanent-exceptions}
+
+> [!NOTE]
+> **Approved by @zprue743 on 2026-12-31** in
+> [PR #1441](https://github.com/zprue743/ghostvue/pull/1441).
+
+These differ from the conventions above and stay that way in 1.0. Renaming them
+would make every app change its code and give it nothing new. Several
+specifications ask for a review of the difference before the component becomes
+`stable`. This table is the result of that review, for all of them.
+
+| Component                                              | Difference that stays                                 | Reason                                                                                     |
+| ------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `GhostAccordion`                                       | `type` instead of `selectionMode`                     | Published with it. An alias would give one state two props                                 |
+| `GhostToggleGroup`                                     | `type` instead of `selectionMode`                     | As for `GhostAccordion`                                                                    |
+| `GhostToast`                                           | `variant` is `surface` or `solid`                     | A toast floats above the page, which `card` does not say                                   |
+| `GhostTabsContent`                                     | `variant` is `framed` or `plain`                      | The names describe the frame around a panel, which `card` does not                         |
+| `GhostCollapsibleContent`                              | `variant` is `framed` or `plain`                      | As for `GhostTabsContent`                                                                  |
+| [`GhostAlertDialog`](/specs/alert-dialog)              | `tone` starts as `danger`, and there is no `loading`  | Most confirmations are for something destructive. The component knows when the action runs |
+| [`GhostFloatingActionBar`](/specs/floating-action-bar) | `open` has no `defaultOpen` and no `update:open`      | The bar has no state of its own                                                            |
+| [`GhostPromptComposer`](/specs/prompt-composer)        | `busy` instead of `loading`                           | Only sending waits. The field stays in use                                                 |
+| [`GhostSplitter`](/specs/splitter)                     | `size` is a percentage, and there is no `modelValue`  | It is the size of a panel, and a splitter has no value in a form                           |
+| [`GhostSparkline`](/specs/sparkline)                   | `label` names its own root                            | The label starts a sentence that the component finishes                                    |
+| [Menu items](/specs/dropdown-menu)                     | `tone` starts as `neutral`, although they are actions | Another default would recolor every menu                                                   |
+| [`GhostRating`](/specs/rating), read-only              | <kbd>Tab</kbd> skips it                               | It is a score to read, and a page can show many of them                                    |
+| [`GhostEditable`](/specs/editable), read-only          | <kbd>Tab</kbd> skips it                               | It is then ordinary text                                                                   |
+
+The last two are about focus and not about a name. They change only if the
+[screen reader tests](./assistive-technology-review.md) before `stable` show that
+people miss the content.
+
 ### Adopting and changing a convention {#convention-changes}
 
 - A specification that differs from this section says so under "Compatibility and
-  release impact", with the reason, the owner and the point at which to review it.
-- Repository maintainers own every exception listed here. Its review trigger is
-  the one stated, or else the component's promotion to `stable`.
+  release impact", with the reason. The approval of that specification settles
+  the difference, so a component does not wait for another review of it before it
+  becomes `stable`.
+- Repository maintainers own every exception listed here. Changing a shipped one
+  is a breaking change and follows the [stability policy](./component-stability.md).
+  An exception may name a later addition as the time to look at it again.
 - Recheck the matrix for each new or renamed public prop, model, event or slot.
 - Changing a convention is a public API decision and needs maintainer approval.
   Approval here never changes a shipped component by itself. Each change is its

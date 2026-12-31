@@ -2,10 +2,14 @@
 import type {
   SchedulerEntry,
   SchedulerEvent,
-  SchedulerEventId,
   SchedulerInterval,
 } from '@ghostvue/core/scheduler'
-import { toCalendarDate, toTimeZone } from '@internationalized/date'
+import {
+  type CalendarDate,
+  toCalendarDate,
+  toTimeZone,
+  type ZonedDateTime,
+} from '@internationalized/date'
 import {
   computed,
   nextTick,
@@ -30,7 +34,6 @@ import type {
   GhostSchedulerSlots,
   SchedulerExposed,
   SchedulerSelectedInterval,
-  SchedulerView,
 } from './ghost-scheduler'
 import GhostButton from './GhostButton.vue'
 import GhostCalendarGrid from './GhostCalendarGrid.vue'
@@ -229,9 +232,6 @@ const layout = scheduler.layout
 
 const rootAttrs = computed(() => ({ class: attrs.class, style: attrs.style }))
 
-const zoneId = computed(() => `${baseId.value}-zone`)
-const emptyId = computed(() => `${baseId.value}-empty`)
-
 const isEmpty = computed(() => layout.value.entries.length === 0)
 
 const surfaceAttrs = computed(() => {
@@ -241,8 +241,8 @@ const surfaceAttrs = computed(() => {
   }
   // Every view is described by the zone label, clock changes, the selected
   // interval and the current time (spec "Semantics").
-  const ids = [zoneId.value]
-  if (props.view !== 'agenda' && isEmpty.value) ids.push(emptyId.value)
+  const ids = [idOf('zone')]
+  if (props.view !== 'agenda' && isEmpty.value) ids.push(idOf('empty'))
   const described = attrs['aria-describedby']
   merged['aria-describedby'] =
     typeof described === 'string' && described.length > 0
@@ -253,12 +253,15 @@ const surfaceAttrs = computed(() => {
 
 const flag = (value: boolean | undefined) => (value ? '' : undefined)
 
+/* The ID of a part that the scheduler has once. */
+const idOf = (part: string) => `${baseId.value}-${part}`
+
 /* SSR-stable IDs from the event's position in `events`; no random values. */
 const idFor = (entry: SchedulerEntry<TEvent>, part: string) =>
-  `${baseId.value}-${String(entry.ordinal)}-${part}`
+  idOf(`${String(entry.ordinal)}-${part}`)
 
 const headingTag = computed(() => `h${String(props.headingLevel)}`)
-const dayHeadingId = (key: string) => `${baseId.value}-day-${key}`
+const dayHeadingId = (key: string) => idOf(`day-${key}`)
 
 // ---- Zone description ----------------------------------------------------------------
 
@@ -305,6 +308,49 @@ const shaded = computed(() =>
     )
     .sort((a, b) => a.start.compare(b.start) || a.end.compare(b.end)),
 )
+
+const dateOf = (instant: ZonedDateTime) =>
+  toCalendarDate(toTimeZone(instant, scheduler.timeZone.value))
+
+/* The shown days from one date to another, which it includes. */
+const daysBetween = (first: CalendarDate, last: CalendarDate) =>
+  layout.value.days.filter(
+    ({ date }) => date.compare(first) >= 0 && date.compare(last) <= 0,
+  )
+
+/*
+ * The texts of the shaded lists: one list for each day of the agenda, else one
+ * in all. An interval is under every date that it meets, and one that ends at
+ * midnight does not meet the next. There, message functions get a `format`
+ * whose `interval` leaves out the date of the heading. Computed, because dates
+ * are slow to work out and an open editor renders on every key.
+ */
+const shadedLists = computed(() => {
+  const placed = shaded.value.map((interval) => ({
+    interval,
+    dates: daysBetween(
+      dateOf(interval.start),
+      dateOf(interval.end.subtract({ milliseconds: 1 })),
+    ),
+  }))
+  const days = props.view === 'agenda' ? layout.value.days : [undefined]
+  return days.map((day) =>
+    placed
+      .filter(({ dates }) => !day || dates.includes(day))
+      .map(({ interval }) =>
+        text.value.shadedInterval(
+          interval,
+          day
+            ? {
+                ...format.value,
+                interval: (times) => scheduler.intervalText(times, day.date),
+              }
+            : format.value,
+          scheduler.resourceById(interval.resourceId),
+        ),
+      ),
+  )
+})
 
 const nowPlace = computed(() =>
   props.now ? placeOf(instantMs(props.now)) : undefined,
@@ -427,19 +473,17 @@ const columns = computed<
  * order. Dates are compared with dates, so none moves with the display zone,
  * and one that ends before it starts has no date at all.
  */
-const allDay = computed(() => {
-  const { days } = layout.value
-  return [...props.allDayEvents]
+const allDay = computed(() =>
+  [...props.allDayEvents]
     .sort((a, b) => a.start.compare(b.start))
     .flatMap((event) => {
-      const dates = days.filter(
-        ({ date }) =>
-          date.compare(event.start) >= 0 && date.compare(event.end) <= 0,
-      )
+      const dates = daysBetween(event.start, event.end)
       const [first] = dates
-      return first ? [{ event, dates, column: days.indexOf(first) }] : []
-    })
-})
+      return first
+        ? [{ event, dates, column: layout.value.days.indexOf(first) }]
+        : []
+    }),
+)
 
 const allDayOn = (day: (typeof layout.value.days)[number]) =>
   allDay.value.filter(({ dates }) => dates.includes(day))
@@ -465,9 +509,7 @@ const columnsStyle = computed(() =>
 )
 
 const today = computed(() =>
-  props.now
-    ? toCalendarDate(toTimeZone(props.now, scheduler.timeZone.value)).toString()
-    : undefined,
+  props.now ? dateOf(props.now).toString() : undefined,
 )
 
 /*
@@ -482,6 +524,10 @@ function scrollTogether(from: HTMLElement | null, to: HTMLElement | null) {
   for (const box of [from, to]) lefts.set(box, box.scrollLeft)
 }
 
+/* The date that the column of an interval's start names, if one does. */
+const columnDateOf = (interval: SchedulerInterval) =>
+  scheduler.columnDate(scheduler.placesOf(interval)[0]?.column)
+
 /*
  * The texts of an event's times. Assistive technology always gets the full
  * one, because the headings are hidden from it. What is seen leaves out the
@@ -489,7 +535,7 @@ function scrollTogether(from: HTMLElement | null, to: HTMLElement | null) {
  */
 function timesOf(interval: SchedulerInterval) {
   const time = scheduler.timeText(interval)
-  const day = scheduler.columnDate(scheduler.placesOf(interval)[0]?.column)
+  const day = columnDateOf(interval)
   return { time, seenTime: day ? scheduler.timeText(interval, day) : time }
 }
 
@@ -611,8 +657,10 @@ const draftBand = computed(() => {
     interval && { ...interval, ...scheduler.drawnContext.value },
   )
   if (!interval || !style) return undefined
-  const day = scheduler.columnDate(scheduler.placesOf(interval)[0]?.column)
-  return { style, text: scheduler.intervalText(interval, day) }
+  return {
+    style,
+    text: scheduler.intervalText(interval, columnDateOf(interval)),
+  }
 })
 
 function rowDescribedBy(entry: SchedulerEntry<TEvent>): string {
@@ -639,25 +687,10 @@ function onResourceChange(event: Event): void {
   }
 }
 
-function onSelectClick(id: SchedulerEventId): void {
-  scheduler.toggleSelection(id)
-}
-
 // ---- Editor -----------------------------------------------------------------------------
 
 const editorOpen = computed(() => scheduler.editor.value !== null)
 const pendingOpen = computed(() => scheduler.editor.value?.phase === 'pending')
-
-const editorKey = computed(() => baseId.value)
-const editorCurrentId = computed(() => `${baseId.value}-editor-current`)
-const editorZoneId = computed(() => `${baseId.value}-editor-zone`)
-const endsAtId = computed(() => `${baseId.value}-ends-at`)
-const draftOverlapsId = computed(() => `${baseId.value}-draft-overlaps`)
-const draftOutsideRangeId = computed(
-  () => `${baseId.value}-draft-outside-range`,
-)
-const rejectionId = computed(() => `${baseId.value}-rejection`)
-const occurrenceLabelId = computed(() => `${baseId.value}-occurrence-label`)
 
 const endsAtText = computed(() => {
   const proposal = scheduler.draftProposal.value
@@ -671,27 +704,21 @@ const draftOverlapsText = computed(() => {
 
 const saveDescribedBy = computed(() => {
   const ids: string[] = []
-  if (endsAtText.value !== undefined) ids.push(endsAtId.value)
-  if (draftOverlapsText.value !== undefined) ids.push(draftOverlapsId.value)
+  if (endsAtText.value !== undefined) ids.push(idOf('ends-at'))
+  if (draftOverlapsText.value !== undefined) ids.push(idOf('draft-overlaps'))
   if (scheduler.draftNote.value !== undefined)
-    ids.push(draftOutsideRangeId.value)
-  if (scheduler.editor.value?.error !== undefined) ids.push(rejectionId.value)
+    ids.push(idOf('draft-outside-range'))
+  if (scheduler.editor.value?.error !== undefined) ids.push(idOf('rejection'))
   return ids.length > 0 ? ids.join(' ') : undefined
 })
 
 const occurrenceOptions = computed(() => {
   const typed = scheduler.editor.value?.typed
   if (typed?.kind !== 'repeated') return []
-  return [
-    {
-      value: 'first' as const,
-      label: text.value.occurrence(typed.first, 'first', format.value),
-    },
-    {
-      value: 'second' as const,
-      label: text.value.occurrence(typed.second, 'second', format.value),
-    },
-  ]
+  return (['first', 'second'] as const).map((value) => ({
+    value,
+    label: text.value.occurrence(typed[value], value, format.value),
+  }))
 })
 
 const occurrenceLabel = computed(() => {
@@ -727,7 +754,7 @@ function editorElement(): HTMLElement | null {
   for (const element of document.querySelectorAll<HTMLElement>(
     '[data-scheduler-editor]',
   )) {
-    if (element.dataset['schedulerEditor'] === editorKey.value) return element
+    if (element.dataset['schedulerEditor'] === baseId.value) return element
   }
   return null
 }
@@ -1026,8 +1053,6 @@ if (process.env.NODE_ENV !== 'production') {
   )
 }
 
-const currentView = computed<SchedulerView>(() => props.view)
-
 defineExpose<SchedulerExposed>({
   focusEvent: scheduler.focusEvent,
   openReschedule: scheduler.openReschedule,
@@ -1042,9 +1067,9 @@ defineExpose<SchedulerExposed>({
     v-bind="rootAttrs"
     data-part="root"
     data-ghost-scheduler
-    :data-view="currentView"
+    :data-view="view"
   >
-    <div :id="zoneId" data-part="time-zone">
+    <div :id="idOf('zone')" data-part="time-zone">
       <span>{{ zoneLabel }}</span>
       <template v-for="change in clockChangeTexts" :key="change.key"
         >{{ ' ' }}<span>{{ change.text }}</span></template
@@ -1056,28 +1081,22 @@ defineExpose<SchedulerExposed>({
         >{{ ' ' }}<span>{{ currentTimeText }}</span></template
       >
     </div>
-    <!-- Only the agenda shows the list, because the timeline's bands carry the
-         same labels. It stays out of the surface's description, which would
-         read every shaded time on each entry. -->
+    <!-- Hidden, because the bands carry the same labels; the agenda has a list
+         under each day instead. It stays out of the surface's description,
+         which would read every shaded time on each entry. -->
     <ul
-      v-if="shaded.length > 0"
+      v-if="view !== 'agenda' && shadedLists[0]?.length"
       role="list"
       :aria-label="text.shadedIntervals"
       data-part="shaded-list"
-      :style="currentView === 'agenda' ? undefined : visuallyHiddenStyle"
+      :style="visuallyHiddenStyle"
     >
-      <li v-for="(interval, index) in shaded" :key="index">
-        {{
-          text.shadedInterval(
-            interval,
-            format,
-            scheduler.resourceById(interval.resourceId),
-          )
-        }}
+      <li v-for="(line, index) in shadedLists[0]" :key="index">
+        {{ line }}
       </li>
     </ul>
     <ul
-      v-if="currentView === 'timeline' && allDay.length > 0"
+      v-if="view === 'timeline' && allDay.length > 0"
       role="list"
       :aria-label="text.allDayEvents"
       data-part="all-day-list"
@@ -1113,7 +1132,7 @@ defineExpose<SchedulerExposed>({
       <!-- Not in the grid, which can hold only rows. The place of a banner
            shows its dates, so their text is for a screen reader. -->
       <ul
-        v-if="currentView === 'days' && allDay.length > 0"
+        v-if="view === 'days' && allDay.length > 0"
         role="list"
         :aria-label="text.allDayEvents"
         data-part="all-day-list"
@@ -1136,7 +1155,7 @@ defineExpose<SchedulerExposed>({
       </ul>
     </div>
     <div
-      v-if="currentView !== 'agenda'"
+      v-if="view !== 'agenda'"
       ref="surface"
       v-bind="surfaceAttrs"
       role="grid"
@@ -1249,11 +1268,9 @@ defineExpose<SchedulerExposed>({
         >
           <div data-part="event">
             <div :id="idFor(entry, 'title')" role="rowheader" data-part="title">
-              <slot
-                name="event"
-                v-bind="scheduler.slotProps(entry, currentView)"
-                >{{ entry.event.title }}</slot
-              >
+              <slot name="event" v-bind="scheduler.slotProps(entry, view)">{{
+                entry.event.title
+              }}</slot>
             </div>
             <div data-part="event-details">
               <div
@@ -1312,7 +1329,7 @@ defineExpose<SchedulerExposed>({
                     scheduler.isSelected(entry.id) ? 'true' : 'false'
                   "
                   :aria-label="text.selectButton(entry.event)"
-                  @click="onSelectClick(entry.id)"
+                  @click="scheduler.toggleSelection(entry.id)"
                 >
                   <!-- Short visible text so the toggle fits a narrow block or
                        agenda item; the aria-label keeps the full "Select
@@ -1371,7 +1388,7 @@ defineExpose<SchedulerExposed>({
         </div>
       </template>
       <div v-if="isEmpty" role="row" aria-rowindex="2" data-part="row">
-        <div :id="emptyId" role="gridcell" data-part="empty">
+        <div :id="idOf('empty')" role="gridcell" data-part="empty">
           <slot name="empty" />
         </div>
       </div>
@@ -1386,7 +1403,7 @@ defineExpose<SchedulerExposed>({
     >
       <template v-if="layout.validRange">
         <section
-          v-for="day in layout.days"
+          v-for="(day, dayIndex) in layout.days"
           :key="day.key"
           tabindex="-1"
           :aria-labelledby="dayHeadingId(day.key)"
@@ -1399,6 +1416,16 @@ defineExpose<SchedulerExposed>({
             data-part="day-heading"
             >{{ format.calendarDate(day.date) }}</component
           >
+          <ul
+            v-if="shadedLists[dayIndex]?.length"
+            role="list"
+            :aria-label="text.shadedIntervals"
+            data-part="shaded-list"
+          >
+            <li v-for="(line, index) in shadedLists[dayIndex]" :key="index">
+              {{ line }}
+            </li>
+          </ul>
           <ul
             v-if="day.entries.length + allDayOn(day).length > 0"
             data-part="day-events"
@@ -1487,7 +1514,7 @@ defineExpose<SchedulerExposed>({
                   scheduler.isSelected(entry.id) ? 'true' : 'false'
                 "
                 :aria-label="text.selectButton(entry.event)"
-                @click="onSelectClick(entry.id)"
+                @click="scheduler.toggleSelection(entry.id)"
               >
                 {{ text.selectButtonLabel }}
               </button>
@@ -1508,9 +1535,9 @@ defineExpose<SchedulerExposed>({
       <GhostDialogContent
         v-if="scheduler.editor.value && scheduler.editorRecord.value"
         :portal-to="portalTo"
-        :data-scheduler-editor="editorKey"
+        :data-scheduler-editor="baseId"
         data-scheduler-part="editor"
-        :aria-describedby="`${editorCurrentId} ${editorZoneId}`"
+        :aria-describedby="`${idOf('editor-current')} ${idOf('editor-zone')}`"
         :initial-focus="initialFocus"
         :return-focus="scheduler.editorReturnElement"
       >
@@ -1518,11 +1545,11 @@ defineExpose<SchedulerExposed>({
           text.editorTitle(scheduler.editorRecord.value)
         }}</GhostDialogTitle>
         <GhostDialogDescription>
-          <span :id="editorCurrentId">{{
+          <span :id="idOf('editor-current')">{{
             text.editorCurrent(scheduler.editorRecord.value, format)
           }}</span>
           {{ ' ' }}
-          <span :id="editorZoneId">{{ zoneLabel }}</span>
+          <span :id="idOf('editor-zone')">{{ zoneLabel }}</span>
         </GhostDialogDescription>
         <form novalidate @submit="onEditorSubmit">
           <GhostField
@@ -1620,7 +1647,7 @@ defineExpose<SchedulerExposed>({
             :disabled="pendingOpen"
             data-scheduler-part="occurrence-field"
           >
-            <GhostFieldLabel :id="occurrenceLabelId">{{
+            <GhostFieldLabel :id="idOf('occurrence-label')">{{
               occurrenceLabel
             }}</GhostFieldLabel>
             <!-- Always controlled: '' names no option, so a cleared choice
@@ -1628,7 +1655,7 @@ defineExpose<SchedulerExposed>({
             <GhostFieldControl v-slot="field">
               <GhostRadioGroup
                 v-bind="field"
-                :aria-labelledby="occurrenceLabelId"
+                :aria-labelledby="idOf('occurrence-label')"
                 :model-value="scheduler.editor.value.occurrence ?? ''"
                 @update:model-value="scheduler.setOccurrence($event)"
                 @keydown="onOccurrenceKeydown"
@@ -1704,7 +1731,7 @@ defineExpose<SchedulerExposed>({
           </GhostField>
           <GhostInlineAlert
             v-if="endsAtText !== undefined"
-            :id="endsAtId"
+            :id="idOf('ends-at')"
             announce="off"
             data-scheduler-part="ends-at"
           >
@@ -1712,7 +1739,7 @@ defineExpose<SchedulerExposed>({
           </GhostInlineAlert>
           <GhostInlineAlert
             v-if="draftOverlapsText !== undefined"
-            :id="draftOverlapsId"
+            :id="idOf('draft-overlaps')"
             announce="off"
             data-scheduler-part="draft-overlaps"
           >
@@ -1720,7 +1747,7 @@ defineExpose<SchedulerExposed>({
           </GhostInlineAlert>
           <GhostInlineAlert
             v-if="scheduler.draftNote.value !== undefined"
-            :id="draftOutsideRangeId"
+            :id="idOf('draft-outside-range')"
             announce="off"
             data-tone="warning"
             data-scheduler-part="draft-outside-range"
@@ -1729,7 +1756,7 @@ defineExpose<SchedulerExposed>({
           </GhostInlineAlert>
           <GhostInlineAlert
             v-if="scheduler.editor.value.error !== undefined"
-            :id="rejectionId"
+            :id="idOf('rejection')"
             announce="off"
             data-tone="danger"
             data-scheduler-part="reschedule-error"
