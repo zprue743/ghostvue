@@ -424,6 +424,78 @@ the prop.
 **Alternatives.** 4px, so that the date picker stays in place: the popup then touches the focus ring. 8px, as most
 popovers in the examples have: far from a small trigger in a dense toolbar.
 
+### Popups at the edge of the screen (approved) {#convention-popup-edge}
+
+> [!IMPORTANT]
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). It is not implemented yet.
+
+A popup that has no room beside its trigger moves back onto the screen, but only just: on a phone, a hover card or a
+tooltip then touches the edge, and its border and corners look cut off. A long list already ends 8px before the edge.
+
+- A popup stays 8px away from the edge of the screen, or of a scrolling box that would cut it off.
+- It also flips to the other side when it would come closer than that on its own side.
+- The 8px at the other two edges move a popup and never change its `placement`. A menu whose trigger touches the
+  edge of the screen still starts at that trigger's start edge, 8px further in.
+- A popup that is too wide or too tall for 8px at both ends shares what is left between them, and is never pushed off the screen by this rule.
+- It holds for the content parts of Popover, Hover card, Tooltip, Select, Combobox, Tree select, Dropdown menu, Context
+  menu, Menubar, Date picker, Time picker, Color picker and Mention, their submenus, and the popups that other components
+  open. Headless parts have it too, because the room at the edge does not depend on a theme.
+- `flip` and `shift` keep their types and their default `true`. `true` now includes the 8px. `false` and an options object
+  work as before, so `:shift="{ padding: 0 }"` brings the old position back.
+- `useFloating` does not change. An app that positions its own box passes its own padding.
+
+| Must hold                                                                     | Would break it                            | Evidence                                                               |
+| ----------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------- |
+| At 375px each of these popups is at least 8px from both sides, in LTR and RTL | One part is forgotten                     | One browser test over a list of all parts, with triggers at both edges |
+| A menu below a trigger at `x = 0` still starts at its start edge              | The 8px make it flip to `bottom-end`      | The same test, with a trigger wider than its menu                      |
+| A popup as wide as the screen is not cut off                                  | It starts at 8px and loses 8px at the end | Browser test with a popup of 375px                                     |
+| `false` and an options object give the same position as before                | The default is merged into the object     | Unit test of the options for each part                                 |
+| A menu that opens at the pointer does not choose an item on release           | It moves under the pointer                | The existing context menu tests, at the edge of the screen             |
+
+**Migration.** Minor for `@ghostvue/vue`, and a row in the upgrade guide. Popups near an edge move by up to 8px and may flip
+8px earlier.
+
+**Alternatives.** The same default in `useFloating`: it would move boxes that apps have placed themselves. Only in the
+themed parts, as for the distance to the trigger: a headless popup would still touch the edge, and no app has a
+reason to want that.
+
+### Reaction to the mouse (approved) {#convention-hover}
+
+> [!IMPORTANT]
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). It is not implemented yet.
+
+Inputs, selects, checkboxes, tabs and buttons change a little when the mouse is over them. Other controls do not, also
+where the two kinds stand side by side. In a theme, everything a click can use reacts, in the way of its kind:
+
+| Control                                                            | On hover                                                                                   | As in    |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | -------- |
+| Textarea, Mention, Tags input, the frame of Prompt composer        | border `--ghost-border-strong`                                                             | Input    |
+| Radio, and the thumb of Slider                                     | its own tone over its fill, at `--ghost-state-layer-hover`                                 | Checkbox |
+| Toggle group item, and a Segmented control item that is not chosen | text color over its fill, at `--ghost-state-layer-hover`, and text in `--ghost-surface-fg` | Tabs     |
+| Trigger of Accordion and Collapsible                               | text color over its fill, at `--ghost-state-layer-hover`                                   | Tabs     |
+| Links in Prose                                                     | the hover color of `GhostLink`                                                             | Link     |
+
+- Only for a pointer that can hover (`@media (hover: hover)`), so nothing stays colored after a tap.
+- A disabled control does not react. A read-only field reacts as a read-only `GhostInput` does. An invalid field keeps its danger border.
+- A pressed toggle reacts too, because a click releases it. The chosen segment does not, because a click changes nothing.
+- A Collapsible trigger that renders another control, such as a button, keeps the reaction of that control.
+- Nothing moves or changes its size, and the look at rest stays the same.
+- In forced colors a tint does not show. The shape of the control and the pointer say enough there.
+
+| Must hold                                                               | Would break it                        | Evidence                                                               |
+| ----------------------------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------- |
+| Each control in the table changes on hover, and a disabled one does not | A new recipe forgets it               | One browser test over a list of controls that compares computed styles |
+| Text on the tint has 4.5:1, and a border or ring 3:1                    | Muted text on a tinted fill           | The contrast tests, in all four palettes, light and dark               |
+| After a tap on a touch screen the control looks as at rest              | The tint stays until the next tap     | Browser test with touch                                                |
+| Hover, focus and pressed can be told apart                              | The hover border hides the focus ring | Screenshot of the states beside each other                             |
+
+**Migration.** Minor for `@ghostvue/themes`. A row in the upgrade guide, for apps that compare screenshots with the mouse over a control.
+
+**Alternative.** Leave radios and sliders alone, since their target is larger than what is painted: a radio below a
+checkbox would still look dead beside it.
+
 ### Shared names {#convention-names-list}
 
 Use these names, with these meanings, whenever a contract needs the concept:
