@@ -1256,7 +1256,7 @@ export function buildRoadmapExportsMarkdown({
     '',
     '`@ghostvue/themes` (`packages/themes/src/index.ts`) value exports:',
     `${roadmapExportLines(themesExportNames)}.`,
-    'It reuses the themed component names from `@ghostvue/vue` but does not export headless-only symbols (`GhostPortal`, `GhostVisuallyHidden`, shared composables such as `useGhostId` / `useControllableState` / `useFocusScope` / `useRovingFocus` / `useDismissableLayer` / `useFloating`, `getPaginationRange`, component `useGhost*` composables, or tooltip helpers `ghostTooltipContextKey` / `mergeTooltipDescribedBy` / `resolveTooltipHtmlElement`). Type-only themed prop aliases ship alongside those values.',
+    'It reuses the themed component names from `@ghostvue/vue` but does not export headless-only symbols (`GhostPortal`, `GhostVisuallyHidden`, shared composables such as `useGhostId` / `useControllableState` / `useFocusScope` / `useRovingFocus` / `useDismissableLayer` / `useFloating`, `getPaginationRange`, or component `useGhost*` composables). Type-only themed prop aliases ship alongside those values.',
   ].join('\n')
 }
 

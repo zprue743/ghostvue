@@ -1,21 +1,15 @@
 <script setup lang="ts">
-import { provide } from 'vue'
-
 import {
-  ghostHoverCardContextKey,
   GhostHoverCard,
   GhostHoverCardContent,
   GhostHoverCardTrigger,
-  ghostTooltipContextKey,
   GhostToggleGroup,
   GhostToggleGroupItem,
   GhostTooltip,
   GhostTooltipContent,
   GhostTooltipTrigger,
   type GhostHoverCardContentSlotProps,
-  type GhostHoverCardContext,
   type GhostTooltipContentSlotProps,
-  type GhostTooltipContext,
 } from '../src'
 
 /*
@@ -30,13 +24,6 @@ function acceptId(id: string | undefined): string {
 function acceptString(id: string): string {
   return id
 }
-
-// A context that an app wrote before triggers could be shared still satisfies
-// the exported types, and its provider keeps compiling.
-declare const cardContext: Omit<GhostHoverCardContext, 'sharedTriggers'>
-declare const tooltipContext: Omit<GhostTooltipContext, 'sharedTriggers'>
-provide(ghostHoverCardContextKey, cardContext)
-provide(ghostTooltipContextKey, tooltipContext)
 
 const cardValue: GhostHoverCardContentSlotProps['value'] = undefined
 const tooltipValue: GhostTooltipContentSlotProps['value'] = undefined
