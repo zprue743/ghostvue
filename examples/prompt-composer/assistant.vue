@@ -222,15 +222,44 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section aria-label="Tideline assistant">
+  <section
+    aria-label="Tideline assistant"
+    style="
+      container-type: inline-size;
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      grid-template-columns: minmax(0, 1fr);
+      max-inline-size: 42rem;
+    "
+  >
+    <!-- Reserve scrollbar space even when a lazy route has only loaded the chat recipes. -->
     <div
       ref="log"
       v-bind="rootProps"
+      style="
+        box-sizing: border-box;
+        overscroll-behavior: contain;
+        padding-inline-end: var(--ghost-space-inset-scrollbar);
+        scrollbar-color: var(--ghost-border-strong) transparent;
+      "
       data-themed
       role="region"
       aria-label="Conversation"
     >
-      <ol role="list">
+      <ol
+        role="list"
+        style="
+          align-content: center;
+          box-sizing: border-box;
+          display: grid;
+          min-block-size: 100%;
+          grid-template-columns: minmax(0, 1fr);
+          gap: var(--ghost-space-gap-lg);
+          list-style: none;
+          margin: 0;
+          padding: var(--ghost-space-inset-xs);
+        "
+      >
         <!-- Read each chunk in the live message's slot, outside the list render. -->
         <li
           v-for="message in messages"
@@ -264,10 +293,19 @@ onBeforeUnmount(() => {
             <template #header
               ><strong>{{ message.author }}</strong></template
             >
-            <span v-if="message.author === 'You'" dir="auto">{{
-              message.text
-            }}</span>
-            <div v-else class="ghost-prose">
+            <span
+              v-if="message.author === 'You'"
+              dir="auto"
+              style="white-space: pre-wrap"
+              >{{ message.text }}</span
+            >
+            <!-- The resolver loads just the component CSS. Keep the reading size
+                 and paragraph spacing when the prose stylesheet is absent. -->
+            <div
+              v-else
+              class="ghost-prose"
+              style="font-size: var(--ghost-type-size-lg)"
+            >
               <div>
                 <GhostReasoning
                   v-if="message.steps"
@@ -288,7 +326,11 @@ onBeforeUnmount(() => {
                   @decide="decide"
                 />
               </div>
-              <p v-if="message.text" dir="auto">
+              <p
+                v-if="message.text"
+                dir="auto"
+                style="margin: var(--ghost-space-gap-sm) 0 0"
+              >
                 {{ message.text }}
                 <GhostCitation
                   v-if="message.source"
@@ -317,6 +359,7 @@ onBeforeUnmount(() => {
     }}</GhostVisuallyHidden>
     <GhostPromptComposer
       ref="composer"
+      style="grid-template-columns: minmax(0, 1fr) auto"
       default-value="Check for errors since the rollout."
       :busy="!!current"
       @send="send"
@@ -325,7 +368,15 @@ onBeforeUnmount(() => {
       <!-- Keep the jump in the same Tab order, but give it the hint's
            space so it never covers the message being read. -->
       <div>
-        <small v-show="following" :id="hint">Shift+Enter · New line</small>
+        <small
+          v-show="following"
+          :id="hint"
+          style="
+            color: var(--ghost-text-muted);
+            font-size: var(--ghost-type-size-xs);
+          "
+          >Shift+Enter · New line</small
+        >
         <GhostButton
           v-if="!following"
           size="sm"
@@ -337,6 +388,7 @@ onBeforeUnmount(() => {
         </GhostButton>
       </div>
       <GhostPromptComposerInput
+        style="grid-area: 1 / 1 / 2 / -1"
         dir="auto"
         aria-label="Message"
         :aria-describedby="hint"
@@ -352,22 +404,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-section {
-  container-type: inline-size;
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  grid-template-columns: minmax(0, 1fr);
-  max-inline-size: 42rem;
-}
-
 /* Keep the draft and its controls still while approval opens above them. */
 section > .ghost-scroll-area {
-  /* This native log uses the composable. A lazy route may not have
-     loaded the scroll-area recipe, so reserve scrollbar space here. */
-  box-sizing: border-box;
-  overscroll-behavior: contain;
-  padding-inline-end: var(--ghost-space-inset-scrollbar);
-  scrollbar-color: var(--ghost-border-strong) transparent;
   /* Fit the question, its author, and the complete disclosure together. */
   block-size: 22.5rem;
 }
@@ -378,49 +416,14 @@ section > .ghost-scroll-area {
   }
 }
 
-ol {
-  align-content: center;
-  box-sizing: border-box;
-  display: grid;
-  min-block-size: 100%;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--ghost-space-gap-lg);
-  list-style: none;
-  margin: 0;
-  padding: var(--ghost-space-inset-xs);
-}
-
 li {
   margin: 0;
-}
-
-li span {
-  white-space: pre-wrap;
-}
-
-/* The message recipe places the caret in the last paragraph. Set its
-   reading size here too, since the resolver loads only component CSS. */
-.ghost-chat-message .ghost-prose {
-  font-size: var(--ghost-type-size-lg);
-}
-
-p {
-  margin: var(--ghost-space-gap-sm) 0 0;
 }
 
 @media (pointer: coarse) {
   li :deep(a.ghost-link) {
     min-block-size: var(--ghost-control-touch-min);
   }
-}
-
-form {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-form :deep(textarea) {
-  grid-column: 1 / -1;
-  grid-row: 1;
 }
 
 form > div {
@@ -445,10 +448,5 @@ form > div:first-child :deep(button) {
   form > div:first-child :deep(button) {
     padding-inline: var(--ghost-space-inset-2xs);
   }
-}
-
-small {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-type-size-xs);
 }
 </style>
