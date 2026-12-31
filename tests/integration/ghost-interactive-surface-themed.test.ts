@@ -74,6 +74,23 @@ describe('themed GhostInteractiveSurface', () => {
     wrapper.unmount()
   })
 
+  it('passes rest on, and writes no attribute without it', async () => {
+    stubFinePointer()
+    const wrapper = mount(GhostInteractiveSurface, {
+      props: { effects: ['tilt'] },
+    })
+    const root = wrapper.get('[data-part="root"]')
+    expect(root.attributes()).not.toHaveProperty('data-rest')
+    await wrapper.setProps({ rest: 'visible' })
+    expect(root.attributes('data-rest')).toBe('visible')
+    wrapper.unmount()
+
+    const html = await renderToString(
+      h(GhostInteractiveSurface, { effects: ['tilt'], rest: 'visible' }),
+    )
+    expect(html).toContain('data-rest="visible"')
+  })
+
   it('delegates the exposed element property to the underlying surface', async () => {
     stubFinePointer()
     const wrapper = mount(GhostInteractiveSurface, {

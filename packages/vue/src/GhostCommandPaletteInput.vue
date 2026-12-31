@@ -3,9 +3,19 @@
   lang="ts"
   generic="TTarget extends GhostCommandPaletteInputElement = 'input'"
 >
-import { computed, onUnmounted, useAttrs, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  inject,
+  onUnmounted,
+  useAttrs,
+  useTemplateRef,
+  watch,
+} from 'vue'
 
-import { injectCommandPaletteContext } from './command-palette-context'
+import {
+  commandPaletteHighlightFirstKey,
+  injectCommandPaletteContext,
+} from './command-palette-context'
 import { resolveDialogHtmlElement } from './dialog-shared'
 import type {
   GhostCommandPaletteInputElement,
@@ -29,6 +39,21 @@ const { as = 'input', disabled = false } = defineProps<
 >()
 
 const context = injectCommandPaletteContext('GhostCommandPaletteInput')
+const highlightFirst = inject(commandPaletteHighlightFirstKey, () => false)
+
+/*
+ * Typed text that the parent has not applied: it is late, or it keeps another
+ * query. With `highlightFirst` every keystroke renders the input, and the query
+ * in its place would delete what the person types.
+ */
+let typedText: string | undefined
+watch(
+  [context.searchValue, context.isOpen],
+  () => {
+    typedText = undefined
+  },
+  { flush: 'sync' },
+)
 
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
@@ -116,7 +141,9 @@ const inputAttrs = computed(() => {
     if (isNativeInput.value) {
       base['type'] = attrs['type'] ?? 'text'
     }
-    base['value'] = context.searchValue.value
+    // Read first, so that a new query always renders.
+    const query = context.searchValue.value
+    base['value'] = typedText ?? query
     base['disabled'] = isEffectivelyDisabled.value
   } else {
     base['tabindex'] =
@@ -140,6 +167,9 @@ function handleInput(event: Event): void {
     target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
       ? target.value
       : ''
+  if (highlightFirst()) {
+    typedText = value
+  }
   context.setSearchFromInput(value)
 }
 

@@ -57,6 +57,7 @@ const rootProps = {
   open: undefined,
   defaultSearch: '',
   closeOnSelect: false,
+  highlightFirst: true,
   messages: { results: (count: number) => `${String(count)} commands` },
 } satisfies GhostCommandPaletteProps
 

@@ -22,9 +22,10 @@ const flagships = ['calm', 'vibrant', 'mono'] as const
   >
     <h2 id="ambient-reference-heading">Ambient interactivity</h2>
     <p>
-      Combine accents and one showcase. Effects are decoration and turn fully
-      off under
-      <code>prefers-reduced-motion</code> and coarse pointers.
+      Combine accents and one showcase. Effects are decoration and turn off
+      under
+      <code>prefers-reduced-motion</code> and coarse pointers. Only artwork with
+      <code>rest="visible"</code> stays, without moving.
     </p>
 
     <div
@@ -109,6 +110,25 @@ const flagships = ['calm', 'vibrant', 'mono'] as const
           <strong>{{ look }}</strong>
           <button type="button" @click="selected = look">
             Select {{ look }}
+          </button>
+        </GhostInteractiveSurface>
+        <!-- In the same grid, so the page below moves by whole pixels and its
+             pictures stay the same. -->
+        <GhostInteractiveSurface
+          v-for="look in showcases"
+          :key="look"
+          :effects="[look, 'spotlight', 'edge-light', 'magnetic', 'tilt']"
+          :data-testid="`rest-${look}`"
+          class="host specimen"
+          data-elevation="2"
+          rest="visible"
+        >
+          <template #background><div class="scene-sky" /></template>
+          <template #foreground><div class="scene-hill" /></template>
+          <template #reveal><div class="scene-sky" /></template>
+          <strong>{{ look }} at rest</strong>
+          <button type="button" @click="selected = 'resting ' + look">
+            Select resting {{ look }}
           </button>
         </GhostInteractiveSurface>
       </div>
@@ -225,6 +245,21 @@ const flagships = ['calm', 'vibrant', 'mono'] as const
   justify-items: start;
   min-block-size: 12rem;
   padding: var(--ghost-space-inset-md);
+}
+
+.scene-sky,
+.scene-hill {
+  position: absolute;
+  inset: 0;
+}
+
+.scene-sky {
+  background: #bfe3ff;
+}
+
+.scene-hill {
+  background: #9fd8a8;
+  clip-path: ellipse(60% 45% at 70% 100%);
 }
 
 :deep(.nested-outer) {
