@@ -104,7 +104,9 @@ test(
       expect(await style(spinbutton, `border-${side}-color`)).toBe(
         await style(frame, 'border-top-color'),
       )
-      expect(await style(spinbutton, `border-${side}-width`)).toBe('1px')
+      expect(await style(spinbutton, `border-${side}-width`)).toBe(
+        await style(frame, 'border-top-width'),
+      )
     }
     expect(await signs(frame)).toEqual([drawn, drawn])
   },

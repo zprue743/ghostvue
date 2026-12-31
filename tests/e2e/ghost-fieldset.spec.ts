@@ -113,7 +113,10 @@ test('a number field and a tag in a disabled group look disabled', async ({
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(`${playgroundUrl}/fieldset-controls.html`)
-  const number = page.getByRole('spinbutton', { name: 'Number' })
+  // One frame around the number and its buttons has the look of the field.
+  const number = page
+    .locator('.ghost-number-input')
+    .filter({ has: page.getByRole('spinbutton', { name: 'Number' }) })
   const input = page.getByRole('textbox', { name: 'Input', exact: true })
   const remove = page.getByRole('button', { name: 'Remove Open' })
   await expect(remove).toHaveCSS('opacity', '1')
