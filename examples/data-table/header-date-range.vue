@@ -246,6 +246,7 @@ function clearRange(): void {
   <GhostDataTable
     ref="invoiceTable"
     v-model:column-filters="columnFilters"
+    class="invoices"
     :data="invoices"
     :columns="columns"
     :get-row-id="(row) => row.id"
@@ -389,6 +390,9 @@ function clearRange(): void {
       <template #issued="{ value }">
         <time :datetime="value">{{ formatDay(value) }}</time>
       </template>
+      <template #id="{ value }">
+        <span class="invoice-id">{{ value }}</span>
+      </template>
       <template #amount="{ value }">
         <span class="invoice-amount">{{ currency.format(value) }}</span>
       </template>
@@ -422,9 +426,24 @@ function clearRange(): void {
   gap: var(--ghost-space-gap-xs);
 }
 
-/* Tabular figures keep the decimal places aligned down the column. */
+/* Amounts end on one line, under their heading, so sizes compare at a glance. */
 .invoice-amount {
+  display: block;
+  text-align: end;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.invoices :deep(th[data-column-id='amount']) {
+  text-align: end;
+}
+
+.invoices :deep(th[data-column-id='amount'] > button) {
+  justify-content: flex-end;
+}
+
+/* An invoice number never breaks at its hyphen. */
+.invoice-id {
   white-space: nowrap;
 }
 </style>

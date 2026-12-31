@@ -34,7 +34,7 @@ const parse: GhostDatePickerParse = (text) => {
 </script>
 
 <template>
-  <div class="ghost-theme date-picker-format">
+  <div class="date-picker-format">
     <label for="date-picker-format-appointment">Appointment</label>
     <span class="date-picker-format__row">
       <GhostDatePicker

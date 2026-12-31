@@ -16,7 +16,7 @@ const density = ref('comfortable')
 </script>
 
 <template>
-  <div class="ghost-theme">
+  <div>
     <GhostRadioGroup v-model="density" name="density" :orientation :disabled>
       <label>
         <GhostRadioGroupItem value="compact" />

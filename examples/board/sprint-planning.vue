@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import '@ghostvue/themes/recipes/board.css'
 import { computed, shallowRef, useTemplateRef } from 'vue'
 
 import {
   GhostBadge,
   GhostButton,
-  GhostCard,
   GhostDropdownMenu,
   GhostDropdownMenuContent,
   GhostDropdownMenuItem,
@@ -376,11 +376,8 @@ function loadText(row: WorkloadRow): string {
       :portal-to="portalHost ?? 'body'"
       pointer-drag
     >
-      <template #card="{ card, pending }">
-        <GhostCard
-          class="sprint-plan__card"
-          :data-pending="pending || undefined"
-        >
+      <template #card="{ card }">
+        <div class="sprint-plan__card">
           <span class="sprint-plan__title">{{ card.title }}</span>
           <span class="sprint-plan__meta">
             <GhostBadge :tone="card.assigneeId ? 'accent' : 'neutral'">{{
@@ -420,7 +417,7 @@ function loadText(row: WorkloadRow): string {
               >
             </GhostDropdownMenuContent>
           </GhostDropdownMenu>
-        </GhostCard>
+        </div>
       </template>
     </GhostBoard>
     <table class="sprint-plan__workload" data-workload>
@@ -465,7 +462,9 @@ function loadText(row: WorkloadRow): string {
 
 <!--
   Unscoped: the board renders the cards, the move button and the dialog
-  itself, so their elements never carry this file's scoped attribute.
+  itself, so their elements never carry this file's scoped attribute. Columns,
+  cards and the dialog come from the board recipe; this block only arranges
+  the page and the card content.
 -->
 <style>
 .sprint-plan {
@@ -481,61 +480,8 @@ function loadText(row: WorkloadRow): string {
   justify-content: flex-end;
 }
 
-.sprint-plan__board [data-part='region'] {
-  /* Contains the visually hidden text inside cards, so it scrolls with them. */
-  position: relative;
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  grid-auto-columns: minmax(13rem, 1fr);
-  grid-auto-flow: column;
-  overflow: auto;
-  padding: var(--ghost-space-inset-2xs);
-}
-
-.sprint-plan__board [data-part='column'] {
-  align-content: start;
-  background: var(--ghost-surface-muted-bg);
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-muted);
-  border-radius: var(--ghost-radius-lg);
-  display: grid;
-  gap: var(--ghost-space-gap-sm);
-  padding: var(--ghost-space-inset-sm);
-}
-
-.sprint-plan__board [data-part='column-heading'] {
-  align-items: baseline;
-  color: var(--ghost-text-default);
-  display: flex;
-  font-size: var(--ghost-control-size-md-font);
-  gap: var(--ghost-space-gap-xs);
-  justify-content: space-between;
-  margin: 0;
-}
-
-.sprint-plan__board [data-part='column-count'],
-.sprint-plan__board [data-part='column-empty'] {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-control-size-sm-font);
-  font-weight: normal;
-}
-
-.sprint-plan__board [data-part='cards'] {
-  display: grid;
-  gap: var(--ghost-space-gap-sm);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.sprint-plan__board [data-part='card'] {
-  display: grid;
-  gap: var(--ghost-space-gap-xs);
-  justify-items: start;
-  border-radius: var(--ghost-radius-md);
-}
-
-.sprint-plan__board [data-part='card-content'] {
-  justify-self: stretch;
+.sprint-plan__board {
+  --ghost-board-column-min-width: 13rem;
 }
 
 .sprint-plan__card {
@@ -564,15 +510,6 @@ function loadText(row: WorkloadRow): string {
   font-size: var(--ghost-control-size-sm-font);
 }
 
-.sprint-plan__board [data-part='move-status'] {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-control-size-sm-font);
-}
-
-.sprint-plan__board [data-move-error] [data-part='move-status'] {
-  color: var(--ghost-text-danger);
-}
-
 /* The app's workload summary: a plain table that reads the same records. */
 .sprint-plan__workload {
   border-collapse: collapse;
@@ -599,79 +536,5 @@ function loadText(row: WorkloadRow): string {
 .sprint-plan__workload thead th {
   color: var(--ghost-text-muted);
   font-weight: 600;
-}
-
-[data-board-part='dialog'] form {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-}
-
-[data-board-part='move-error'] {
-  border-color: var(--ghost-status-danger-border);
-  color: var(--ghost-status-danger-fg);
-}
-/*
- * Pointer drag hooks, styled by this example until the board recipe styles
- * them: the dragged card follows the pointer with `translate`, and the drop
- * indicators are pseudo-elements that take no layout space.
- */
-.sprint-plan__board [data-part='column'],
-.sprint-plan__board [data-part='card'] {
-  position: relative;
-}
-
-.sprint-plan__board [data-part='card'][data-dragging] {
-  box-shadow: var(--ghost-elevation-3-shadow);
-  cursor: grabbing;
-  translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y);
-  z-index: 2;
-}
-
-.sprint-plan__board [data-part='column'][data-drop-target] {
-  outline: var(--ghost-focus-ring-width) dashed var(--ghost-border-primary);
-  outline-offset: calc(-1 * var(--ghost-focus-ring-width));
-}
-
-.sprint-plan__board [data-part='column'][data-drop-notice='warning'] {
-  outline-color: var(--ghost-status-warning-border);
-}
-
-.sprint-plan__board [data-drop-before]::before,
-.sprint-plan__board [data-part='column'][data-drop-end]::after {
-  border-block-start: var(--ghost-focus-ring-width) solid
-    var(--ghost-border-primary);
-  content: '';
-  inset-inline: 0;
-  pointer-events: none;
-  position: absolute;
-}
-
-.sprint-plan__board [data-drop-before]::before {
-  inset-block-start: calc(-0.5 * var(--ghost-space-gap-sm) - 1px);
-}
-
-.sprint-plan__board [data-part='column'][data-drop-end]::after {
-  inset-block-end: var(--ghost-space-inset-xs);
-  inset-inline: var(--ghost-space-inset-sm);
-}
-
-/* While dragging, the notice tone wins over a late rejection's styling. */
-.sprint-plan__board [data-drop-notice='warning'] [data-part='move-status'] {
-  color: var(--ghost-status-warning-fg);
-}
-
-.sprint-plan__board [data-drop-notice='info'] [data-part='move-status'] {
-  color: var(--ghost-status-info-fg);
-}
-
-@media (forced-colors: active) {
-  .sprint-plan__board [data-part='column'][data-drop-target] {
-    outline-color: Highlight;
-  }
-
-  .sprint-plan__board [data-drop-before]::before,
-  .sprint-plan__board [data-part='column'][data-drop-end]::after {
-    border-color: Highlight;
-  }
 }
 </style>
