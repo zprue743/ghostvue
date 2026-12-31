@@ -1171,7 +1171,7 @@ Browser tests press every documented key and assert real focus with
 
 **Accessibility and AT.** Screen-reader checks (NVDA with Firefox, VoiceOver
 with Safari) of row reading, dependency descriptions, and announcements
-before the manifest leaves `experimental`.
+before the manifest becomes `stable`.
 
 **Type tests.** `GanttDependency['type']` accepts only the four named types;
 `GanttSchedule` narrows by `kind`; `GanttEditRequest['proposed']` excludes

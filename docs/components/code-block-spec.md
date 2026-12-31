@@ -1073,7 +1073,7 @@ would be a docs redesign.
 
 ### Planned manual assistive-technology checks
 
-Recorded before the manifest is promoted past `experimental`, per the
+Recorded before the manifest is promoted to `stable`, per the
 [assistive-technology review process](../standards/assistive-technology-review.md):
 
 - NVDA + Firefox and VoiceOver + Safari: "Copied" re-announces on a repeated

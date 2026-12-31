@@ -665,7 +665,7 @@ and none is claimed as verified by this specification.
   element when the response arrives, and the heading's `aria-describedby`
   supplies it ("7 now, 6 when charted") on later re-reads.
 
-**Manual checks** required before the component leaves `experimental`
+**Manual checks** required before the component becomes `stable`
 ([assistive-technology review](../standards/assistive-technology-review.md)):
 NVDA + Firefox and VoiceOver + Safari for the entry announcement including
 the summary, the switch to focus mode, per-cell reading while arrowing, Enter
@@ -1315,7 +1315,7 @@ state.
 manifest, a focus ring contrast check in the reference theme, and the manual
 checks listed under
 [Assistive technology expectations](#assistive-technology-expectations)
-before promotion beyond `experimental`.
+before promotion to `stable`.
 
 **SSR and hydration.** Server-render the fixture and hydrate without
 mismatch warnings; markup uses `initialSize` and LTR without `dir`; first
@@ -2222,7 +2222,7 @@ The implementation PR adds:
   in [Assistive technology expectations](#assistive-technology-expectations)
   add: browse mode reads the reference line text once in the summary and
   once in the caption; arrowing through cells never reads it. Recorded with
-  the existing manual review before the manifest leaves `experimental`; no
+  the existing manual review before the manifest becomes `stable`; no
   new manual gate.
 - **Docs:** a new executable example `examples/line-chart/limit-line.vue`
   (the read-only two-series data with one limit line,

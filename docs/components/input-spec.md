@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the composition amendment (one fix, no new props) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the composition amendment (one fix, no new props) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the date field amendment, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-input.manifest.json
   - packages/themes/manifests/ghost-input.manifest.json
@@ -50,6 +50,9 @@ unresolvedQuestions: []
 > method when the app changes the text, and the reasons for adding no clear button,
 > counter, spinner or mask. See [Composition and extras](#input-composition-amendment).
 > The typing fix and the two new guide examples are implemented.
+
+> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** `type="date"`, the device's own date field. See
+> [The device's own date field](#input-date-amendment).
 
 ## Purpose and user problems
 
@@ -529,3 +532,67 @@ to the Input guide: the counter, and formatting on `change`.
 
 1. Fix composition.
 2. Add no props to `GhostInput`. A mask is declined for now.
+
+## The device's own date field (approved) {#input-date-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-30 for 0.12.0** by @zprue743 in
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
+> It is not implemented yet.
+
+**User task.** Someone filters a list on a phone by "from" and "to" dates. Either one alone is useful, and
+the phone's own date wheel is the fastest way to set it.
+
+**Problem.** `type` does not accept `date`, so an app writes its own `<input type="date">` and copies
+the look and the field wiring. [`GhostDatePicker`](/specs/date-picker) covers dates with a calendar, ranges and
+unavailable days, but it is not the device's editor.
+
+### Contract {#input-date-contract}
+
+`GhostInputType` gains `'date'`. The [non-goal](#non-goals) on dates then reads: it is not a time, month, week
+or date-and-time field, and it has no calendar of its own.
+
+- **Model.** Still a `string`: the ISO date that the browser gives, such as `2026-03-15`, or `''`
+  while there is no complete date. The browser shows it in the reader's format. A string that is not an
+  ISO date shows as empty, as the browser does.
+- **While typing** the model gets every complete date on the way. Typing the year 2031 passes
+  through `0002`, `0020` and `0203`. A filter listens to the native `change` event or checks `min`. The guide shows it.
+- **A date that is half typed is never erased.** Deleting the day gives `''`, and the month and
+  year stay on screen, also with a controlled model.
+- **`min`, `max` and `step`** are native attributes and pass through, with native validation. An impossible
+  or incomplete date is `validity.badInput`, which `GhostForm` reads like any other native error.
+- **`readonly`, `disabled`, `required`, form reset and `GhostField`** work as for text. The
+  [typing fix](#input-composition) for input methods does not apply, because there is no composition.
+- **Themed.** The height, padding and border of the other sizes, also on iOS, where the native field is
+  otherwise lower and centers its text. The picker icon follows the theme's light or dark mode.
+- **Which one to use.** `GhostInput` for one known date, such as a birthday or a simple filter.
+  `GhostDatePicker` when people choose by weekday, need a range, or some days are not available.
+
+**Accessibility.** The browser's own control, with its own keys, parts and names in the browser's language. The
+component adds nothing. The visible label comes from `GhostField` or a `<label>`, as for text.
+
+### Evidence {#input-date-evidence}
+
+| Must hold                                                                            | Would break it                                  | Evidence                                                            |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------- |
+| Typing, clearing and setting a date work with a controlled and an uncontrolled model | Vue writes `''` back and erases the other parts | Browser test in Chromium, Firefox and WebKit                        |
+| A parent that refuses a change gets its date shown again                             | The field and the model differ                  | Browser test                                                        |
+| `min`, `max` and an incomplete date block a native submit, and show in `GhostForm`   | A date outside the range is sent                | Browser test                                                        |
+| The field has the height of the other inputs in each size                            | A row of filters is uneven                      | Browser test of the box in three browsers, and a check on an iPhone |
+| The icon is visible in dark mode                                                     | A black icon on a dark field                    | Pictures in light and dark                                          |
+| The other types do not change                                                        | A new rule reaches text fields                  | Existing tests and pictures                                         |
+
+**Tried so far,** in Chromium with the component as it is and a controlled model: deleting the day of
+2026-03-15 gave `''` and `badInput`, and typing 20 then gave 2026-03-20, so the other parts were kept. A
+date after `max` made the field invalid. **Not tried:** Firefox, Safari and any phone.
+
+### Compatibility {#input-date-compatibility}
+
+Minor for `@ghostvue/vue` and `@ghostvue/themes`. `GhostInputType` gains a member, so a `switch` that must
+cover every type needs one more case. The upgrade page says so.
+
+### Decision for review {#input-date-decision}
+
+**Only `date`.** Alternative: also `time`, `datetime-local`, `month` and `week`. Not every desktop browser
+has an editor for `month` and `week`, and [`GhostTimePicker`](/specs/time-picker) and
+[`GhostDateTimePicker`](/specs/date-time-picker) cover the others.

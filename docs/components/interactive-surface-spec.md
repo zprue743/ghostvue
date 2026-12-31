@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'ADR 0009 and PR #1210 cover Spotlight through 0.9.0. The maintainer approved the GhostInteractiveSurface variants implementation plan for 0.10.0 on 2026-12-27, including six built-ins, one showcase at a time and optional artwork slots. The amendment for text over the glow was accepted on 2026-12-29 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #1392: https://github.com/zprue743/ghostvue/pull/1392. Design approval only.'
+  evidence: 'ADR 0009 and PR #1210 cover Spotlight through 0.9.0. The maintainer approved the GhostInteractiveSurface variants implementation plan for 0.10.0 on 2026-12-27, including six built-ins, one showcase at a time and optional artwork slots. The amendment for text over the glow was accepted on 2026-12-29 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #1392: https://github.com/zprue743/ghostvue/pull/1392. Design approval only. On 2026-12-30 zprue743 approved the artwork without a pointer amendment, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-interactive-surface.manifest.json
   - packages/themes/manifests/ghost-interactive-surface.manifest.json
@@ -54,6 +54,9 @@ remains the basis for keeping action targets stationary.
 > **Amendment (accepted 2026-12-29 for `0.10.0`, implemented):** subtle text on a
 > Spotlight surface takes the muted color, so it stays readable over the glow. See
 > [Text over the glow](#text-over-glow-amendment).
+
+> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** an opt-in prop that shows artwork without a pointer. See
+> [Artwork without a pointer](#artwork-at-rest-amendment).
 
 ## Purpose and user problems
 
@@ -355,3 +358,72 @@ Patch for `@ghostvue/themes`. Subtle text on a Spotlight surface looks stronger,
 mode, hardly in dark mode. To keep the old color, an app sets `--ghost-text-subtle` on the surface and checks its
 contrast. The unsorted mark of a themed data table inside such a surface no longer gets stronger on hover, because it starts
 with the muted color; the background and the focus ring of its button stay. `base.css` grows by about 30 bytes with gzip, within its limit.
+
+## Artwork without a pointer (approved) {#artwork-at-rest-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-30 for 0.12.0** by @zprue743 in
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
+> It is not implemented yet.
+
+**User task.** Someone opens a card with a drawn scene on a phone and sees the scene.
+
+**Problem.** Since 0.10.0 an app can draw its own scene in `background` and `foreground`. The
+layers are hidden until a pointer arrives, and removed on touch screens and with reduced
+motion. That rule was written for the glow, which is only an answer to the pointer. For a scene it
+means an empty card. Our own collection example paints the scene a second time as a CSS background.
+
+### Contract {#artwork-at-rest-contract}
+
+| Prop   | Type                    | Default    | Contract                                               |
+| ------ | ----------------------- | ---------- | ------------------------------------------------------ |
+| `rest` | `'hidden' \| 'visible'` | `'hidden'` | Whether the artwork shows while no pointer is over it. |
+
+The headless component writes `data-rest="visible"` on the root. The default writes
+nothing, so existing markup stays the same. The themed component passes the prop on. The type is
+exported as `InteractiveSurfaceRest`. `GhostCard` and `GhostButton` do not get it, because they
+offer only Spotlight.
+
+With `rest="visible"`:
+
+- **What shows.** The `face`, which holds the Deep Space layers, the holographic bands and the
+  plate of Tilt, Magnetic and X-Ray. It has the same strength as under a pointer, so the scene does not get brighter when one
+  arrives.
+- **What stays closed.** Spotlight, Edge Light and the lens of X-Ray, with its `reveal` slot. They
+  mark where the pointer is, and there is none.
+- **At rest** the layers are centered and still. When a pointer arrives they follow it as today,
+  and settle back when it leaves.
+- **Where tracking is off,** on a touch screen, with reduced motion or before the page's
+  script has run, the layers show and nothing moves, also not by a transition. The state stays `off`.
+- **Still hidden** in forced colors, with `interactivity: 'none'`, with zero opacity, and with an empty `effects`.
+
+**Accessibility.** The layers stay `aria-hidden` and inert. Text over them is now read over the
+artwork all the time, so the app checks its contrast. The guide says so, and the examples keep 4.5:1.
+The guide also gets the order of the layers: host background, artwork, light, content.
+
+### Evidence {#artwork-at-rest-evidence}
+
+| Must hold                                                                              | Would break it                                          | Evidence                                                       |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------- |
+| A scene in the slots is painted at rest, with a coarse pointer and with reduced motion | One of the three media rules still hides the layer      | Browser test in the three modes, with pictures                 |
+| Nothing moves with a coarse pointer or with reduced motion                             | A transition runs when the page loads                   | Browser test of the computed transform and transition          |
+| The lens stays closed at rest                                                          | `reveal` shows at the corner where the pointer was last | Browser test after a pointer has left                          |
+| Forced colors and a theme without interactivity hide everything                        | Artwork under system colors                             | Browser test                                                   |
+| The server's markup shows the scene                                                    | It appears only after hydration                         | SSR test of `data-rest`, and a browser test without JavaScript |
+| Without the prop, markup and look are as before                                        | A new attribute in every snapshot                       | Existing snapshots and pictures                                |
+
+Not tried yet.
+
+### Compatibility {#artwork-at-rest-compatibility}
+
+Minor for `@ghostvue/vue` and `@ghostvue/themes`: one optional prop, one type and one
+attribute. The sentences "Coarse pointers are fully off" and "turns the effect fully off" in the
+[accessibility contract](#accessibility-contract) then apply to the movement and the light, and to the
+artwork only without `rest="visible"`.
+
+### Decisions for review {#artwork-at-rest-decisions}
+
+1. **An option, off by default.** Alternative: show filled slots at rest for everyone. It is simpler,
+   but it changes how existing apps look.
+2. **One value for the whole surface.** Alternative: a setting for each layer. No one asked for it, and
+   an app can hide a layer by leaving its slot out.

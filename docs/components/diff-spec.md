@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only. zprue743 approved the side by side and server changes amendments on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only. The amendment for texts without a change was accepted on 2026-12-28 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #1364: https://github.com/zprue743/ghostvue/pull/1364. Design approval only.'
+  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only. zprue743 approved the side by side and server changes amendments on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only. The amendment for texts without a change was accepted on 2026-12-28 under the zprue743 instruction to go ahead with 0.10.0 work without waiting for approvals, as written in PR #1364: https://github.com/zprue743/ghostvue/pull/1364. Design approval only. On 2026-12-30 zprue743 approved the amendment for the line numbers of an excerpt, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-diff.manifest.json
   - packages/vue/manifests/ghost-diff-side-by-side.manifest.json
@@ -66,6 +66,9 @@ unresolvedQuestions: []
 
 > **Amendment (approved 2026-12-28, implemented):** texts without a change, when all lines are asked
 > for. See [Texts without a change](#diff-unchanged-amendment).
+
+> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** the line numbers of an excerpt. See
+> [Line numbers of an excerpt](#diff-start-amendment).
 
 ## Purpose and user problems
 
@@ -528,7 +531,7 @@ controls of its own, so there are no touch targets to size.
 - **Types.** `before` and `after` are required; `line` slot props are typed;
   themed and headless props are assignable to each other.
 
-- **Planned manual checks**, before promotion past `experimental`: NVDA with
+- **Planned manual checks**, before promotion to `stable`: NVDA with
   Firefox and VoiceOver with Safari read a row's number, change, and text by
   table navigation and in continuous reading; a selection copied in Safari and
   Firefox holds only line text.
@@ -1194,3 +1197,67 @@ text of a file without changes, and so does one whose server sends hunks without
 With this amendment, the following also changed: "Both texts empty, or equal" under [states](#loading-empty-disabled-read-only-and-error-states),
 the sentence "A diff without changed lines has no table, so it shows no threads" under [Rows below a line](#diff-below-line), which then applies only when no line is shown, and the [non-goal](#non-goals) that says
 "every line of a file that has changes".
+
+## Line numbers of an excerpt amendment (approved) {#diff-start-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-30 for 0.12.0** by @zprue743 in
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
+> It is not implemented yet.
+
+### Problem {#diff-start-problem}
+
+An app compares two excerpts, one from line 31 of the old file and one from line 27 of the new
+one. Both sides count from 1. The numbers look like places in the files and are wrong.
+[`hunks`](#diff-hunks) has a start for each side, but it is meant for changes that a server has already computed.
+
+### Contract {#diff-start}
+
+```vue
+<GhostDiff
+  :before="oldPart"
+  :after="newPart"
+  :before-start="31"
+  :after-start="27"
+/>
+```
+
+| Prop          | Type     | Default | Contract                                       |
+| ------------- | -------- | ------- | ---------------------------------------------- |
+| `beforeStart` | `number` | `1`     | Number of the first line of `before`, 1-based. |
+| `afterStart`  | `number` | `1`     | Number of the first line of `after`, 1-based.  |
+
+`GhostDiff` and `GhostDiffSideBySide` take both. The names are those of a hunk.
+
+- **They move every number that the component gives out:** the visible ones, the hidden text of a
+  row, `beforeLine` and `afterLine` in the `line` and `belowLine` slots, and the starts in `hunk`. So a comment is
+  stored with the line number of the file.
+- **An app that cuts the texts by those numbers** subtracts `beforeStart - 1` or `afterStart - 1`. The
+  guide shows it for a highlighter and for accepting a change.
+- **Skipped lines.** A marker counts only lines of the two texts. There is no marker for the lines of the file
+  before or after the excerpt, because the component does not have them.
+- **Wrong values.** A number below 1, a fraction or `NaN` counts as 1, with a development warning.
+- **With `hunks`** the two props do not apply, and the types refuse them, as they do for the texts.
+- **Changing a start** changes the numbers and does not compare the texts again. Content below a line stays.
+
+### Evidence {#diff-start-evidence}
+
+| Must hold                                                                        | Would break it                     | Evidence                                         |
+| -------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------ |
+| Starts of 31 and 27 give the same rows as `hunks` with those starts              | One slot still counts from 1       | Unit: seeded random pairs, both layouts          |
+| The marker before the first change has the number of hidden lines of the excerpt | "33 unchanged lines" for three     | Unit: a change after line 6 with 3 context lines |
+| A value below 1, a fraction and `NaN` warn once and count as 1                   | "NaN" in a line number             | Vue test                                         |
+| A thread below a line stays when only the start changes                          | A half-written comment is lost     | Vue test, both components                        |
+| A start together with `hunks` is a type error                                    | A start that silently does nothing | Strict-template fixture, both packages           |
+| Without the props nothing changes                                                | A changed snapshot                 | Existing tests                                   |
+
+Not tried yet.
+
+### Compatibility {#diff-start-compatibility}
+
+Minor for both packages: two optional props. `@ghostvue/core/diff` does not change.
+
+### Decision for review {#diff-start-decision}
+
+**The slots get the file's numbers too.** Alternative: only the visible numbers move. Then an app reads "line 33" on
+screen and gets 3 in the slot, and stores the wrong one.

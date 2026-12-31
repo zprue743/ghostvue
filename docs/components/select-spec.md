@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'On 2026-11-29, @zprue743 explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet. On 2026-12-24 zprue743 approved the default open mark amendment with the recommended option for each of Q1–Q3, recorded in PR #989: https://github.com/zprue743/ghostvue/pull/989#discussion_r5047281740. On 2026-12-25 zprue743 approved the list size and position amendment as merged in PR #1017: https://github.com/zprue743/ghostvue/pull/1017. On 2026-12-25 zprue743 approved the clearing, searching and long lists amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation.'
+  evidence: 'On 2026-11-29, @zprue743 explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet. On 2026-12-24 zprue743 approved the default open mark amendment with the recommended option for each of Q1–Q3, recorded in PR #989: https://github.com/zprue743/ghostvue/pull/989#discussion_r5047281740. On 2026-12-25 zprue743 approved the list size and position amendment as merged in PR #1017: https://github.com/zprue743/ghostvue/pull/1017. On 2026-12-25 zprue743 approved the clearing, searching and long lists amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the amendment for labels and options before the first opening, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-select.manifest.json
   - packages/vue/manifests/ghost-select-trigger.manifest.json
@@ -97,6 +97,9 @@ behavior and the multiple-selection contract approved for implementation in
 > **Amendment (approved 2026-12-25):** patterns for clearing a choice and for long
 > lists, with no new API. See
 > [Clearing, searching and long lists](#clearing-and-searching-amendment).
+
+> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** a label and a shorter list in the server's HTML. See
+> [Labels and options before the first opening](#lazy-options-amendment).
 
 ## Purpose and user problems
 
@@ -1966,3 +1969,88 @@ the app already has.
 ### Compatibility {#clearing-and-searching-compatibility}
 
 None. No product code changes. Accessibility, keys and forms stay as specified above.
+
+## Labels and options before the first opening (approved) {#lazy-options-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-30 for 0.12.0** by @zprue743 in
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
+> It is not implemented yet.
+
+**User task.** Someone opens a page with a repository select and reads the chosen name from the first moment.
+
+**Problem.** An option tells its label only in the browser, so the server's HTML shows the
+raw value, which can be a long id. And every option of a closed list is in that HTML: about 25 KB for
+128 options. The two belong together, because the options can only be left out if the label
+comes from somewhere else. The [label slot](#select-patterns) solves the first half, once for each select.
+
+### Contract {#lazy-options-contract}
+
+| Part                 | Prop       | Type                                     | Default     | Contract                                                            |
+| -------------------- | ---------- | ---------------------------------------- | ----------- | ------------------------------------------------------------------- |
+| `GhostSelect`        | `getLabel` | `(value: string) => string \| undefined` | `undefined` | Label of a chosen value while no mounted option has it.             |
+| `GhostSelectContent` | `lazy`     | `boolean`                                | `false`     | Creates the options when the list first opens, and then keeps them. |
+
+```vue
+<GhostSelect v-model="repoId" :get-label="(id) => repos.get(id)?.name">
+  <GhostSelectTrigger><GhostSelectValue /></GhostSelectTrigger>
+  <GhostSelectContent lazy>
+    <GhostSelectOption v-for="repo in repos.values()" :key="repo.id" :value="repo.id">
+      {{ repo.name }}
+    </GhostSelectOption>
+  </GhostSelectContent>
+</GhostSelect>
+```
+
+**`getLabel`**
+
+- The label of a chosen value is, in this order: the text of its mounted option, `getLabel`,
+  the last label that an option gave, the value itself. An `undefined` or empty result goes on to the next.
+- It is called once for each chosen value, on the server and in the browser. It is synchronous and has no side
+  effects. When reactive data that it reads changes, the label follows.
+- `labels` in the `GhostSelectValue` slot has the result. In multiple mode the labels are joined as
+  today. `useGhostSelect` takes the same option.
+- It does not name options. An option keeps its own text, for typing too.
+
+**`lazy`**
+
+- The rules are those of [`lazy` on `GhostTabsContent`](/specs/tabs#tabs-lazy). The list, its `id` and its
+  relationships are always rendered. The slot content, with groups and labels, is created once, in the update that opens
+  the list. A list that starts open has its options from the start, also on the server.
+- **The first opening is like any other.** `ArrowDown`, `ArrowUp`, `Enter`, `Space` and a click open the list with focus
+  on the same option as without `lazy`. A letter typed right after that finds its option. A letter on
+  the closed trigger does nothing, as today.
+- **Position and size** are measured with the options in place, so the list does not open small and grow.
+- **Forms** do not change. The submitted value, `required` and reset come from the model and not from the options.
+- **In development** there is a warning when the default text of `GhostSelectValue` has to show the raw value of a
+  `lazy` list that has never been open. It names `getLabel` and the slot.
+
+**Accessibility.** Roles, names, keys and focus stay as specified. The closed list is already hidden from
+assistive technology, so nothing that it could read is lost.
+
+### Evidence {#lazy-options-evidence}
+
+| Must hold                                                                           | Would break it                   | Evidence                                                                    |
+| ----------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------- |
+| The server's trigger shows the label, for one value and for several                 | An id, then a jump               | SSR test, and a browser test without JavaScript                             |
+| With `lazy`, the server's HTML has no option, and hydration gives no warning        | A mismatch                       | SSR and hydration test                                                      |
+| Each of the four keys and a click open the list on the chosen option the first time | Focus on the list or on `body`   | Playwright in three browsers, with a chosen option far down                 |
+| Two letters typed quickly after the first opening find the option                   | The first letter is lost         | Playwright                                                                  |
+| The first opening has the final size and position                                   | The list jumps above the trigger | Playwright: compare the box with and without `lazy`, near the window's edge |
+| Submit, `required` and reset work before the first opening                          | An empty value is sent           | Playwright                                                                  |
+| Options stay mounted after closing                                                  | State in an option is lost       | Vue test                                                                    |
+| Without the props nothing changes                                                   | Another label wins               | Existing tests, unchanged                                                   |
+
+Not tried yet. The saving in HTML is measured in the build with the 128 options above.
+
+### Compatibility {#lazy-options-compatibility}
+
+Minor for `@ghostvue/vue` and `@ghostvue/themes`: two optional props. The reason against "Rendering only a window of a long
+list" under [Not added](#select-not-added) stands: with `lazy` every option exists while the list is open.
+
+### Decisions for review {#lazy-options-decisions}
+
+1. **A function on the root.** Alternative: a `label` prop with one text. It would need a second form for several
+   values, and the app would have to look the label up again after each choice.
+2. **`lazy` is off by default.** Alternative: on for everyone. Every app without `getLabel` or the slot would then show ids until
+   the first opening.

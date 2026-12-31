@@ -1176,8 +1176,8 @@ Browser tests assert real focus with `toBeFocused()` and accessible state.
 
 **Accessibility and AT.** Screen-reader checks (NVDA with Firefox, VoiceOver
 with Safari) of column and card reading, the Move to… name and description,
-the dialog, and every announcement in the table, before the manifest leaves
-`experimental`. Include a rejection that arrives after the anchor left: the
+the dialog, and every announcement in the table, before the manifest becomes
+`stable`. Include a rejection that arrives after the anchor left: the
 intended order is the rejection reason (polite status) and then the Position
 field error (assertive alert). If a screen reader drops the reason, the
 implementation sends the reason first and delays the re-created field's

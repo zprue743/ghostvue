@@ -344,7 +344,7 @@ readout. So hoverability under [WCAG
 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html) is
 narrower than in the line chart: keyboard focus, and a press on a point, hold the
 readout while the pointer is in the band. As for horizontal bars, a check with a screen
-magnifier at 400% is due before the component leaves `experimental`.
+magnifier at 400% is due before the component becomes `stable`.
 
 **Points on top of each other.** The readout names one and says how many others have
 their center within 4 pixels. Arrow keys and the table reach each of them.

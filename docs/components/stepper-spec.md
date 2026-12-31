@@ -867,7 +867,7 @@ the `navigation="none"` lines in
 [Assistive technology expectations](#assistive-technology-expectations). If
 the status-only check fails to announce the current step, apply the
 `currentLabel` fallback from [Semantics](#semantics-and-relationships). These
-are required before the manifest can move past `experimental`.
+are required before the manifest can move to `stable`.
 
 ## Documentation plan
 

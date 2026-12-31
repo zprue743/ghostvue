@@ -16,7 +16,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defects were fixed, which PR #893 (https://github.com/zprue743/ghostvue/pull/893) did for the grid Tab stop and the PageUp/PageDown bounds. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only. zprue743 approved the amendment for the text in the name of a day on 2026-12-28, as written in PR #1346: https://github.com/zprue743/ghostvue/pull/1346. Design approval only."
+  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defects were fixed, which PR #893 (https://github.com/zprue743/ghostvue/pull/893) did for the grid Tab stop and the PageUp/PageDown bounds. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only. zprue743 approved the amendment for the text in the name of a day on 2026-12-28, as written in PR #1346: https://github.com/zprue743/ghostvue/pull/1346. Design approval only. On 2026-12-30 zprue743 approved the amendment for reporting `null`, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation."
 manifests:
   - packages/vue/manifests/ghost-calendar.manifest.json
   - packages/vue/manifests/ghost-calendar-header.manifest.json
@@ -80,6 +80,9 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > **Amendment (approved 2026-12-28 for 0.10.0, implemented):** the text that an application
 > shows in a day becomes part of that day's name. See
 > [Text in the name of a day](#calendar-cell-text).
+
+> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** an empty calendar reports `null` from code. See
+> [An empty calendar reports `null`](#calendar-null-amendment).
 
 ## Purpose and user problems
 
@@ -904,3 +907,53 @@ dark mode.
 
 **Give a day's visible text to its name, with the date first.** Without it, the month example
 of the scheduler can show marks but no titles, or is left out of 0.10.0.
+
+## An empty calendar reports `null` (approved) {#calendar-null-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-30 for 0.12.0** by @zprue743 in
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
+> It is not implemented yet. It changes a
+> type, so it is a breaking change for some strict apps.
+
+**User task.** An app has a "Clear" button beside a calendar that it built with `useGhostCalendar`.
+
+**Problem.** The app keeps the date in a `ref` and holds the calendar empty with `null`. When it clears the
+selection with `calendar.modelValue.value = undefined`, `onValueChange` gets `undefined`. The app
+stores that, and `undefined` means [uncontrolled](#v-model-contracts). The calendar then stops following the
+app, and development reports [GHOST001](../warnings.md#ghost001). `GhostDatePicker` reports `null`, as the
+[conventions](../standards/public-api.md) ask.
+
+### Contract {#calendar-null-contract}
+
+- **`onValueChange` of `useGhostCalendar` gets `null`** when the selection becomes empty in `single` or `range` mode. In
+  `multiple` mode it still gets `[]`.
+- **`modelValue` of `useGhostCalendar` can be set to `null`** to clear it. `undefined` still does the same.
+- **Reading does not change.** `calendar.modelValue.value`, the slot prop `modelValue` and the cells' state are
+  `undefined` for an empty calendar, as before.
+- **`GhostCalendar` does not change.** People cannot clear a date in it, so `update:modelValue` never reports an empty value, and its
+  type stays the same. The date picker and the date-time picker do not change either.
+- Clearing an empty calendar reports nothing, as before.
+
+### Evidence {#calendar-null-evidence}
+
+| Must hold                                                                     | Would break it                                | Evidence                                      |
+| ----------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------- |
+| A controlled calendar that is cleared from code stays controlled and is empty | GHOST001, and the next choice ignores the app | Vue test with a `ref` that stores each report |
+| `single` and `range` report `null` once, and `multiple` reports `[]`          | Two reports, or `null` in place of a list     | Unit                                          |
+| Setting `undefined` and `null` both clear                                     | One of them throws or is ignored              | Unit                                          |
+| `update:modelValue` of `GhostCalendar` keeps its type                         | Strict templates of every app get an error    | Strict-template fixture, both packages        |
+| Date picker and date-time picker report as before                             | A cleared field reports twice                 | Existing tests, unchanged                     |
+
+Not tried yet.
+
+### Compatibility {#calendar-null-compatibility}
+
+Minor for `@ghostvue/vue`, marked as breaking in the Changeset and on the upgrade page. An `onValueChange` whose parameter is typed
+without `null` gets a type error in a strict app, and code that compares the value with `undefined` has to compare
+with `null`. Only apps that call `useGhostCalendar` themselves are affected.
+
+### Decision for review {#calendar-null-decision}
+
+**Only the report changes.** Alternative: also read `null` from `modelValue` and the slot. It is more uniform, but it breaks
+every app that draws its own calendar from the slot, for no gain in behavior.

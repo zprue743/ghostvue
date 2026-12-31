@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: '@zprue743 approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 @zprue743 approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0). On 2026-12-04 zprue743 approved the query-wide server selection amendment with the proposed option for each of QS1–QS10, recorded in PR #771: https://github.com/zprue743/ghostvue/pull/771; design approval only, no target release yet. On 2026-12-16 zprue743 approved the default expand mark amendment as written, including the `data-part="expand-glyph"` hook and the opt-in `#expandIndicator` preset layout slot; the text merged in PR #754: https://github.com/zprue743/ghostvue/pull/754, and the approval is recorded in PR #882: https://github.com/zprue743/ghostvue/pull/882. Design approval only; not merge approval of any implementation, and no target release is assigned by this approval. On 2026-12-27 zprue743 approved the report and layout amendment with TR1–TR6 as written, which also assigns 0.10.0 to the header filter-control amendment, recorded in PR #1322: https://github.com/zprue743/ghostvue/pull/1322. Design approval only; not merge approval of any implementation.'
+  evidence: '@zprue743 approved the headless spec in PR #272 and the themed addendum in PR #374 (merge 5fd3fd46). On 2026-11-29 @zprue743 approved Q1–Q5 for the 0.3.0 multi-sort addendum in chat, recorded in #585. On 2026-12-01 zprue743 approved the recommended Q1–Q3 options for the header filter-control amendment in chat, with no target release yet. On 2026-12-03 zprue743 approved the empty-state layout slots amendment (`emptyDescription`, `emptyActions`) in PR review. On 2026-12-01 zprue743 decided to keep the preset toolbar slots and the 1-based `pageIndex` as specified (see Naming decisions kept before 1.0). On 2026-12-04 zprue743 approved the query-wide server selection amendment with the proposed option for each of QS1–QS10, recorded in PR #771: https://github.com/zprue743/ghostvue/pull/771; design approval only, no target release yet. On 2026-12-16 zprue743 approved the default expand mark amendment as written, including the `data-part="expand-glyph"` hook and the opt-in `#expandIndicator` preset layout slot; the text merged in PR #754: https://github.com/zprue743/ghostvue/pull/754, and the approval is recorded in PR #882: https://github.com/zprue743/ghostvue/pull/882. Design approval only; not merge approval of any implementation, and no target release is assigned by this approval. On 2026-12-27 zprue743 approved the report and layout amendment with TR1–TR6 as written, which also assigns 0.10.0 to the header filter-control amendment, recorded in PR #1322: https://github.com/zprue743/ghostvue/pull/1322. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the row header column amendment, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-data-table.manifest.json
   - packages/vue/manifests/ghost-data-table-preset.manifest.json
@@ -110,6 +110,9 @@ approved in chat on 2026-11-23; recorded in
 > for 0.10.0): column widths and pins, filter choices with counts, nested rows and a total row.
 > All are opt-in and implemented. See the
 > [Report and layout amendment](#report-layout-amendment).
+
+> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** a column that names its row. See
+> [Row header column](#row-header-amendment).
 
 ## Purpose and user problems
 
@@ -4806,3 +4809,64 @@ interface DataTableFooterCellContext<TData> {
    choices and no built-in filter menu.
 6. **TR6: Excel export and rendering only the visible columns are left out.** Moving
    rows, browser history and CSV stay examples.
+
+## Row header column amendment (approved) {#row-header-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-30 for 0.12.0** by @zprue743 in
+> [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
+> It is not implemented yet.
+
+**User task.** A screen reader user moves down the Status column and wants to hear whose status it is.
+
+**Problem.** In a data table every body cell is a plain cell, so moving down a column reads only the
+status. [`GhostDataGrid`](/specs/data-grid) has `rowHeader` on a column, and the plain table can write
+`scope="row"`. The data table has no way to do it.
+
+### Contract {#row-header-contract}
+
+```ts
+interface DataTableColumnDef<TData> {
+  /** Renders this column's body cells as row headers. At most one column. @default false */
+  rowHeader?: boolean
+}
+```
+
+- **Markup.** `GhostDataTableTable` and `GhostDataTablePreset`, headless and themed, render that column's body cells
+  with `GhostTableHeaderCell` and `scope="row"`, so the element is `<th>`. Content, slots, widths, pins and
+  the column's place stay the same.
+- **One column.** As in the grid, the first column with `rowHeader` in `columns` is used, and development
+  warns about a second. When that column is hidden, the table has no row header. It does not choose
+  another one.
+- **Total row.** If the column has a `footerCell`, its cell in the total row is a row header too, so "Total"
+  names that row.
+- **Not affected:** the cells for selection and expanding, the detail row, rows for loading, empty and
+  skipped rows, sorting, filters, and the names of the row's checkbox and expand button.
+- **A table that the app builds itself** with `useGhostDataTable` writes the `GhostTableHeaderCell` itself. The composable
+  returns no attributes for cells today, and that does not change.
+- **Look.** The text of a row header is semibold in our themes, as it is in the plain table. Color, size,
+  alignment, and hover and selection backgrounds are those of the other cells.
+
+### Evidence {#row-header-evidence}
+
+| Must hold                                                                                 | Would break it                                    | Evidence                                           |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------- |
+| Each body row has one `rowheader` with the cell's text                                    | A `<th>` without `scope`, or two                  | Vue test of both renderers, and Playwright by role |
+| It holds with a window of rows, reordered and pinned columns, and nested rows             | The first cell is the header, whatever its column | Vue test, and Playwright on the pinned example     |
+| Hiding the column leaves a table without row headers                                      | Another column takes over                         | Vue test                                           |
+| The total row's label is a row header                                                     | "Total" is a plain cell                           | Vue test                                           |
+| A row header lines up with its column heading and takes the selected and hover background | Centered text, or a gap in a selected row         | Pictures in light, dark and forced colors          |
+| Without `rowHeader` the markup is the same                                                | A changed snapshot                                | Existing tests                                     |
+
+Not tried yet. Planned with NVDA and VoiceOver, before `stable`: moving down a column reads the row's
+name with each value.
+
+### Compatibility {#row-header-compatibility}
+
+Minor for `@ghostvue/vue` and `@ghostvue/themes`: one optional member of `DataTableColumnDef`. CSS or tests of an app that look for `td` do not
+find the cells of a column that opts in. `DataGridColumnDef` keeps its own `rowHeader` with the same meaning.
+
+### Decision for review {#row-header-decision}
+
+**The app names the column.** Alternative: take the first column by itself. In many tables that is a date or a number, and
+then every cell in the row is announced with it.
