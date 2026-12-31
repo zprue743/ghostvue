@@ -53,7 +53,18 @@ const calls: Call[] = [
 </script>
 
 <template>
-  <ul class="tool-call-statuses">
+  <ul
+    class="tool-call-statuses"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-sm);
+      max-inline-size: 36rem;
+      grid-template-columns: minmax(0, 1fr);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    "
+  >
     <li v-for="call in calls" :key="call.id">
       <GhostToolCall
         :call-id="call.id"
@@ -66,15 +77,3 @@ const calls: Call[] = [
     </li>
   </ul>
 </template>
-
-<style scoped>
-.tool-call-statuses {
-  display: grid;
-  gap: var(--ghost-space-gap-sm);
-  grid-template-columns: minmax(0, 1fr);
-  list-style: none;
-  margin: 0;
-  max-inline-size: 36rem;
-  padding: 0;
-}
-</style>

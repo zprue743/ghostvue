@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 
+import { GhostVisuallyHidden } from '@ghostvue/vue'
 import {
   GhostButton,
   GhostToolCall,
@@ -92,9 +93,18 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="tool-call-approval">
+  <div
+    class="tool-call-approval"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 36rem;
+      position: relative;
+    "
+  >
     <GhostButton
       class="tool-call-approval__start"
+      style="justify-self: start"
       size="sm"
       variant="outline"
       tone="neutral"
@@ -115,47 +125,24 @@ onBeforeUnmount(() => {
     >
       <template #label>{{ label }}</template>
       <template #footer>
-        <p v-if="problem" class="tool-call-approval__problem">
+        <p
+          v-if="problem"
+          class="tool-call-approval__problem"
+          style="margin: 0; color: var(--ghost-text-danger)"
+        >
           <bdi>{{ problem }}</bdi>
         </p>
       </template>
     </GhostToolCall>
-    <p v-if="answer" class="tool-call-approval__answer">
+    <p v-if="answer" class="tool-call-approval__answer" style="margin: 0">
       <bdi>{{ answer }}</bdi>
     </p>
-    <p role="status" class="tool-call-approval__status">{{ announcement }}</p>
+    <GhostVisuallyHidden
+      as="p"
+      role="status"
+      class="tool-call-approval__status"
+    >
+      {{ announcement }}
+    </GhostVisuallyHidden>
   </div>
 </template>
-
-<style scoped>
-.tool-call-approval {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  max-inline-size: 36rem;
-  position: relative;
-}
-
-.tool-call-approval__start {
-  justify-self: start;
-}
-
-.tool-call-approval__problem {
-  color: var(--ghost-text-danger);
-  margin: 0;
-}
-
-.tool-call-approval__answer {
-  margin: 0;
-}
-
-/* For screen readers. The page shows the same facts beside the call. */
-.tool-call-approval__status {
-  block-size: 1px;
-  clip-path: inset(50%);
-  inline-size: 1px;
-  margin: 0;
-  overflow: hidden;
-  position: absolute;
-  white-space: nowrap;
-}
-</style>

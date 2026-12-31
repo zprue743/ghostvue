@@ -72,7 +72,14 @@ const isEdit = (input: unknown): input is Edit =>
 </script>
 
 <template>
-  <div class="tool-call-edits">
+  <div
+    class="tool-call-edits"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 40rem;
+    "
+  >
     <!-- The next request takes the same place. A double click on Approve
          still decides only the first one. -->
     <GhostToolCall
@@ -99,6 +106,7 @@ const isEdit = (input: unknown): input is Edit =>
       v-if="decided.length"
       ref="list"
       class="tool-call-edits__decided"
+      style="margin: 0; padding-inline-start: 1.25em"
       aria-label="Decided edits"
       tabindex="-1"
     >
@@ -107,7 +115,7 @@ const isEdit = (input: unknown): input is Edit =>
         {{ call.decision === 'approve' ? 'approved' : 'rejected' }}
       </li>
     </ul>
-    <p role="status" class="tool-call-edits__status">
+    <p role="status" class="tool-call-edits__status" style="margin: 0">
       {{
         current
           ? `Approval needed: ${current.input.path}`
@@ -117,6 +125,7 @@ const isEdit = (input: unknown): input is Edit =>
     <GhostButton
       v-if="!current"
       class="tool-call-edits__start"
+      style="justify-self: start"
       size="sm"
       @click="startAgain"
     >
@@ -124,24 +133,3 @@ const isEdit = (input: unknown): input is Edit =>
     </GhostButton>
   </div>
 </template>
-
-<style scoped>
-.tool-call-edits {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  max-inline-size: 40rem;
-}
-
-.tool-call-edits__start {
-  justify-self: start;
-}
-
-.tool-call-edits__status {
-  margin: 0;
-}
-
-.tool-call-edits__decided {
-  margin: 0;
-  padding-inline-start: 1.25em;
-}
-</style>

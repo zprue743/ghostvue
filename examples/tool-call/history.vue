@@ -85,9 +85,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="tool-call-history">
+  <div
+    class="tool-call-history"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-sm);
+      max-inline-size: 36rem;
+    "
+  >
     <GhostButton
       class="tool-call-history__start"
+      style="justify-self: start"
       size="sm"
       variant="outline"
       tone="neutral"
@@ -130,15 +138,3 @@ onBeforeUnmount(() => {
     </GhostToolCall>
   </div>
 </template>
-
-<style scoped>
-.tool-call-history {
-  display: grid;
-  gap: var(--ghost-space-gap-sm);
-  max-inline-size: 36rem;
-}
-
-.tool-call-history__start {
-  justify-self: start;
-}
-</style>
