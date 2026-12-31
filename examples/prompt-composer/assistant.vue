@@ -354,7 +354,8 @@ section > div:first-child {
 }
 
 section > div > .ghost-scroll-area {
-  block-size: 20rem;
+  /* Fit the question, its author, and the complete disclosure together. */
+  block-size: 22.5rem;
 }
 
 @container (inline-size < 28rem) {
@@ -364,7 +365,7 @@ section > div > .ghost-scroll-area {
 }
 
 ol {
-  align-content: end;
+  align-content: center;
   box-sizing: border-box;
   display: grid;
   min-block-size: 100%;

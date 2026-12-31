@@ -344,6 +344,9 @@ test.describe('GhostPromptComposer', () => {
     })
     await field.press('Enter')
     await expect(requests).toHaveAccessibleName(/Needs approval/)
+    await expect(
+      preview.getByRole('article', { name: 'You' }).last(),
+    ).toBeInViewport({ ratio: 1 })
     await field.fill('Check again')
     await field.press('Tab')
     await expect(stopButton(preview)).toBeFocused()
