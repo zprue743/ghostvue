@@ -56,6 +56,7 @@ query. Put the best match first, because the palette does not rank your items:
 - While `loading` is `true`, the palette highlights nothing. If you search on a server, set
   `loading` in your `search` handler, before a delay of your own such as a debounce, and not
   when the request starts. Otherwise <kbd>Enter</kbd> can run a result of the last query.
+  Apply `search` itself at once, and delay only the request.
 
 [Nested pages](#nested-pages) and [Large command sets](#large-command-sets) use it.
 

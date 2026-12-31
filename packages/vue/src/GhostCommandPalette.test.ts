@@ -1069,6 +1069,16 @@ describe('GhostCommandPalette highlightFirst', () => {
     loading.value = false
     await flushPromises()
     expect(highlighted()).toBe('set-theme')
+
+    // Without a query, back from a page that is still loading.
+    await typeQuery('')
+    press('End')
+    commands.value = []
+    await flushPromises()
+    commands.value = [...catalog]
+    await flushPromises()
+    expect(loading.value).toBe(true)
+    expect(highlighted()).toBeNull()
   })
 
   it.each([
@@ -1209,6 +1219,42 @@ describe('GhostCommandPalette highlightFirst', () => {
     expect(highlighted()).toBeNull()
     press('Enter')
     expect(commandEvents(palette)).toEqual([])
+  })
+
+  it('keeps typed text that the parent applies late or changed', async () => {
+    const search = ref('')
+    const apply = vi.fn((next: string) => {
+      search.value = next.trim()
+    })
+    await openFiltered({
+      get search() {
+        return search.value
+      },
+      'onUpdate:search': (next: string) => {
+        apply(next)
+      },
+    })
+    await typeQuery('set')
+    expect(highlighted()).toBe('settings')
+    // Trimmed: the query stays the same, but the next word needs the space.
+    await typeQuery('set ')
+    expect(input().value).toBe('set ')
+    expect(highlighted()).toBe('settings')
+
+    // Late, as with a debounced ref.
+    apply.mockImplementation(() => undefined)
+    await typeQuery('set t')
+    await typeQuery('set th')
+    expect(input().value).toBe('set th')
+    search.value = 'set th'
+    await flushPromises()
+    expect(input().value).toBe('set th')
+    expect(highlighted()).toBe('set-theme')
+
+    // What the app writes itself still wins.
+    search.value = 'edit'
+    await flushPromises()
+    expect(input().value).toBe('edit')
   })
 
   it('highlights nothing after typing without the prop', async () => {

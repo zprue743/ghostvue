@@ -130,13 +130,12 @@ export function useGhostCommandPalette(
       combobox.setActiveOptionByValue(chosenId)
       return
     }
-    if (combobox.loading.value) {
-      // The choice is kept: its item can be back when loading ends.
-      combobox.setActiveOptionByValue(undefined)
-      return
+    const hasQuery = searchValue.value.trim() !== ''
+    if (!hasQuery || !combobox.loading.value) {
+      chosenId = undefined
     }
-    chosenId = undefined
-    if (!searchValue.value.trim()) {
+    if (!hasQuery || combobox.loading.value) {
+      // For a query the choice is kept: its item can be back after loading.
       combobox.setActiveOptionByValue(undefined)
     } else if (revealsFirst) {
       revealAfter(combobox.moveActiveFirst)

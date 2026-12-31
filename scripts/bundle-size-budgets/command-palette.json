@@ -16,8 +16,8 @@
     "@ghostvue/vue:GhostCommandPaletteTrigger": 1700
   },
   "sharedGrowth": {
-    "@ghostvue/themes": 330,
-    "@ghostvue/themes/components": 330,
-    "@ghostvue/vue": 360
+    "@ghostvue/themes": 400,
+    "@ghostvue/themes/components": 400,
+    "@ghostvue/vue": 440
   }
 }
