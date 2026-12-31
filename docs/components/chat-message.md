@@ -14,8 +14,9 @@ the next example shows. To style messages yourself, see
 
 Type a message and press `Enter`. The assistant's reply arrives as a typing
 indicator, shows two progress summaries, then streams in word by word with a
-[caret](#streaming-caret) at its end, and the log follows it. Scroll up while it streams: the log stops following and **Jump
-to latest** appears with a count of replies that finished while you were away.
+[caret](#streaming-caret) at its end, and the log follows it. Scroll up to pause
+following. **Jump to latest** appears beside the heading and counts replies
+that finished while you were away.
 Check **Simulate a dropped connection** to see a failed reply.
 
 The example puts the pieces together like this:
@@ -24,9 +25,9 @@ The example puts the pieces together like this:
   binds the same scrolling behavior as `GhostScrollArea` directly to a named
   region. Inside it, an `<ol role="list">` has one `<li>` per message, keyed
   by message id. The explicit `role="list"` keeps list
-  semantics in WebKit after the bullets are removed. The log is a flex child
-  with `min-block-size: 0; flex: 1`, so the composer growing shrinks the log
-  instead of the page.
+  semantics in WebKit after the bullets are removed. A `minmax(0, 1fr)` grid
+  row gives the log the remaining height. As the draft grows, the log gets
+  shorter and the chat stays the same height.
 - **Messages.** `side="end"` for the current user, `status` for arrival, and
   `typing-label` with the author's name. The reply is one message that goes
   `typing → streaming → complete` on the same component instance, so it keeps
@@ -40,11 +41,11 @@ The example puts the pieces together like this:
   text. The first summary switches the message from `typing` to `streaming`, and
   the summaries close when the reply text starts. The example hides the caret
   while the summary is the only content. It appears with the first word.
-- **Jump to latest.** A button shown while `following` is `false`. Clicking it
-  calls `scrollToBottom()`, which resumes following instantly. When it
-  was activated from the keyboard (the button matches `:focus-visible`), focus
-  moves to the composer first; a click or tap leaves focus alone so a phone's
-  keyboard does not open.
+- **Jump to latest.** The heading reserves space for the button so it never
+  covers a reply. The button comes after the log in Tab order. Activating
+  it calls `scrollToBottom()` and resumes following. A keyboard activation
+  moves focus to the composer first. A click or tap leaves focus alone so a
+  phone's keyboard stays closed.
 - **Composer.** A `<form>` with a `GhostTextarea` (`submit-on-enter`,
   `auto-resize`, `max-rows`, `readonly` while sending,
   `enterkeyhint="send"`) and a visible key hint wired through

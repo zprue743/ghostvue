@@ -464,9 +464,9 @@ components:
 The script (not shown) keeps `messages`, `draft`, `sending`, `following`,
 `unread`, and `announcement` in refs. The exact prop names of `GhostAvatar`,
 `GhostInlineAlert`, and `GhostButton` follow their current manifests; the
-build's executable example is the source of truth. The layout is a column
-whose log takes the remaining height (`min-block-size: 0; flex: 1`), so the
-composer growing shrinks the log rather than the page.
+build's executable example is the source of truth. The log takes the remaining
+height in a `minmax(0, 1fr)` grid row. It shrinks as the composer grows.
+The heading reserves room for Jump to latest so it never obscures a message.
 
 1. **Open.** The log mounts with `following` true and scrolls to the newest
    message before the first client paint (ST3). "Jump to latest" is hidden.

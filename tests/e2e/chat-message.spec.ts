@@ -214,6 +214,13 @@ test.describe('GhostChatMessage streaming chat', () => {
       'Assistant replied: Thanks for the details. I checked…',
     )
     await expect(jump).toHaveText('Jump to latest (1 new)')
+    // The unread count must not cover any part of the earlier reply.
+    const bottom = await jump.evaluate(
+      (el) => el.getBoundingClientRect().bottom,
+    )
+    expect(bottom).toBeLessThanOrEqual(
+      await log.evaluate((el) => el.getBoundingClientRect().top),
+    )
     await expect(composer).toBeFocused()
 
     // 7. Keyboard activation of Jump to latest moves focus to the composer.

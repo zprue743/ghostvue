@@ -341,15 +341,21 @@ function jumpToLatest(event: MouseEvent): void {
 
 <style scoped>
 .chat {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  /* Reserve the action's height before the first scroll away from the end. */
+  grid-template-rows:
+    minmax(var(--ghost-control-touch-min), auto) minmax(0, 1fr)
+    auto auto;
   gap: var(--ghost-space-gap-sm);
-  block-size: 30rem;
+  block-size: 32rem;
   max-inline-size: 40rem;
 }
 
 .chat__title {
+  align-self: center;
   border: 0;
+  grid-area: 1 / 1;
   font-size: var(--ghost-type-size-lg);
   font-weight: var(--ghost-type-weight-semibold);
   line-height: var(--ghost-type-line-tight);
@@ -357,13 +363,9 @@ function jumpToLatest(event: MouseEvent): void {
   padding: 0;
 }
 
-/* The log takes the remaining height, so a growing composer shrinks it. */
+/* Keep Jump after the log in Tab order, alongside its heading on screen. */
 .chat__log-frame {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-block-size: 0;
-  position: relative;
+  display: contents;
 }
 
 .chat__log {
@@ -375,7 +377,8 @@ function jumpToLatest(event: MouseEvent): void {
   scrollbar-color: var(--ghost-border-strong) transparent;
   border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
   border-radius: var(--ghost-radius-md);
-  flex: 1;
+  grid-area: 2 / 1 / 3 / -1;
+  min-inline-size: 0;
   min-block-size: 0;
 }
 
@@ -425,11 +428,15 @@ function jumpToLatest(event: MouseEvent): void {
 }
 
 .chat__jump {
-  inline-size: fit-content;
-  inset-block-end: var(--ghost-space-inset-sm);
-  inset-inline: 0;
-  margin-inline: auto;
-  position: absolute;
+  align-self: center;
+  grid-area: 1 / 2;
+  min-block-size: var(--ghost-control-touch-min);
+  white-space: normal;
+}
+
+.chat__composer,
+.chat__option {
+  grid-column: 1 / -1;
 }
 
 .chat__composer {
