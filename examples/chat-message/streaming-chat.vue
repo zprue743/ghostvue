@@ -236,6 +236,7 @@ function jumpToLatest(event: MouseEvent): void {
   <section
     class="chat"
     style="
+      container-type: inline-size;
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-rows:
@@ -296,7 +297,6 @@ function jumpToLatest(event: MouseEvent): void {
             gap: var(--ghost-space-gap-md);
             list-style: none;
             margin: 0;
-            padding: var(--ghost-space-inset-sm);
           "
           role="list"
         >
@@ -383,7 +383,6 @@ function jumpToLatest(event: MouseEvent): void {
         grid-column: 1 / -1;
         display: grid;
         gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
-        grid-template-columns: minmax(0, 1fr) auto;
         margin: 0;
       "
       @submit.prevent="send"
@@ -433,6 +432,36 @@ function jumpToLatest(event: MouseEvent): void {
 </template>
 
 <style scoped>
+.chat__messages {
+  padding: var(--ghost-space-inset-sm);
+}
+
+.chat__composer {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* A side-by-side avatar and a fixed Send column would each leave a
+   one-letter text column at large magnification. */
+@container (inline-size < 11rem) {
+  .chat__messages {
+    padding: var(--ghost-space-inset-2xs);
+  }
+
+  .chat__messages :deep(.ghost-chat-message) {
+    grid-template-areas: 'avatar' 'header' 'bubble' 'footer';
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat__composer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat__option {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
 li {
   margin: 0;
 }
