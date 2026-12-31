@@ -47,6 +47,8 @@ const CHUNK_MS = 120
 const headingId = useId()
 const hintId = useId()
 
+// One simulated clock for the saved history and new rows, whatever the local time.
+const startedAt = Date.parse('2026-03-02T09:30:00Z')
 let nextId = 1
 const messages = ref<ChatMessage[]>([
   message(ASSISTANT, false, 'Hi! How can I help with your workspace today?'),
@@ -106,15 +108,15 @@ function message(
   text: string,
   status: GhostChatMessageStatus = 'complete',
 ): ChatMessage {
-  const minutes = 30 + nextId
+  const id = nextId++
   return {
-    id: nextId++,
+    id,
     author,
     mine,
     status,
     text,
     steps: [],
-    at: `2026-03-02T09:${String(minutes).padStart(2, '0')}:00Z`,
+    at: new Date(startedAt + id * 60_000).toISOString(),
   }
 }
 
@@ -126,10 +128,6 @@ const timeFormat = new Intl.DateTimeFormat('en-US', {
 
 function formatTime(iso: string): string {
   return timeFormat.format(new Date(iso))
-}
-
-function nowIso(): string {
-  return new Date().toISOString()
 }
 
 let clearAnnouncement: ReturnType<typeof setTimeout> | undefined
@@ -160,7 +158,7 @@ function send(): void {
   const text = draft.value.trim()
   if (!text || sending.value) return
 
-  messages.value.push({ ...message(ME, true, text), at: nowIso() })
+  messages.value.push(message(ME, true, text))
   draft.value = ''
   sending.value = true
   // The user's own message is not announced; they just typed it.
@@ -170,10 +168,7 @@ function send(): void {
 function startReply(): void {
   sending.value = false
   // Each stream holds its own reactive reply, even if a later one finishes first.
-  const reply = reactive<ChatMessage>({
-    ...message(ASSISTANT, false, '', 'typing'),
-    at: nowIso(),
-  })
+  const reply = reactive(message(ASSISTANT, false, '', 'typing'))
   messages.value.push(reply)
   announce(`${ASSISTANT} is replying`)
 

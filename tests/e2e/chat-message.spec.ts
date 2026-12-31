@@ -145,6 +145,16 @@ test.describe('GhostChatMessage streaming chat', () => {
     const reply = articles.last()
     await expect(reply).toHaveAttribute('data-status', 'typing')
     await expect(reply).toContainText('Assistant is typing')
+    // The simulation continues the history instead of jumping to the local clock.
+    const dates = await log
+      .locator('time')
+      .evaluateAll((elements) =>
+        elements.map((el) => Date.parse(el.getAttribute('datetime') ?? '')),
+      )
+    expect(dates).toHaveLength(initialCount + 2)
+    for (const [index, stamp] of dates.entries()) {
+      expect(stamp).toBe((dates[0] ?? 0) + index * 60_000)
+    }
     await expect(composer).not.toHaveAttribute('readonly', '')
     await atBottom(log)
     await page.clock.runFor(ANNOUNCE_MS)
