@@ -97,7 +97,10 @@ export interface UseGhostSelectBaseReturn {
   isSelected: (value: string) => boolean
   /** Whether the option with this value is disabled. */
   isOptionDisabled: (value: string) => boolean
-  /** Text of the option with this value. */
+  /**
+   * Label of a value: the text of its option, then `getLabel`, then the last
+   * text an option gave it.
+   */
   getOptionText: (value: string) => string | undefined
   /**
    * Moves to the option whose text starts with the typed letters. Returns
@@ -249,8 +252,8 @@ export function useGhostSelect(
    *   that option changes, not when any of n siblings register. Records are
    *   replaced, never mutated, so shallow tracking is sufficient.
    * - `registryVersion` / `labelVersion` stay the coarse signals for
-   *   whole-list readers (`optionOrder`, `GhostSelectValue`); they are bumped
-   *   synchronously so public state is current right after each call.
+   *   whole-list readers such as `optionOrder`; they are bumped synchronously
+   *   so public state is current right after each call.
    */
   const optionRegistry = shallowReactive(
     new Map<string, GhostSelectOptionRecord>(),
@@ -418,7 +421,13 @@ export function useGhostSelect(
   }
 
   function getOptionText(value: string): string | undefined {
-    return optionRegistry.get(value)?.textValue ?? removedLabels.get(value)
+    const own = optionRegistry.get(value)?.textValue
+    const { getLabel } = options
+    if (own || !getLabel) {
+      return own ?? removedLabels.get(value)
+    }
+    // An empty text names nothing, so each source hands over to the next.
+    return [getLabel(value), removedLabels.get(value)].find(Boolean)
   }
 
   function endTypeahead(): void {

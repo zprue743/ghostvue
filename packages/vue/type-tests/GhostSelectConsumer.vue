@@ -13,6 +13,7 @@ const region = ref<string | undefined>('us-east')
 const labels = ref<string[]>(['bug'])
 const frozenLabels: readonly string[] = Object.freeze(['bug', 'docs'])
 const isMulti = ref(false)
+const names = new Map([['us-east', 'US East']])
 const either = ref<string | string[] | undefined>('us-east')
 
 function onSingleUpdate(value: string | undefined): void {
@@ -95,6 +96,21 @@ function onEitherUpdate(value: string | string[] | undefined): void {
     </GhostSelectContent>
   </GhostSelect>
 
+  <!-- `getLabel` gets one value in both modes; `lazy` is a bare attribute -->
+  <GhostSelect v-model="region" :get-label="(id) => names.get(id)">
+    <GhostSelectTrigger aria-label="Named region">
+      <GhostSelectValue />
+    </GhostSelectTrigger>
+    <GhostSelectContent lazy>
+      <GhostSelectOption value="us-east">US East</GhostSelectOption>
+    </GhostSelectContent>
+  </GhostSelect>
+  <GhostSelect
+    v-model="labels"
+    multiple
+    :get-label="(id) => names.get(id)?.toUpperCase()"
+  />
+
   <!-- Rejected forms -->
   <!-- @vue-expect-error array v-model requires multiple -->
   <GhostSelect v-model="labels" />
@@ -106,4 +122,6 @@ function onEitherUpdate(value: string | string[] | undefined): void {
   <GhostSelect v-model="region" multiple />
   <!-- @vue-expect-error multiple rejects non-string array members -->
   <GhostSelect multiple :default-value="[1, 2]" />
+  <!-- @vue-expect-error getLabel returns text -->
+  <GhostSelect :get-label="() => 1" />
 </template>
