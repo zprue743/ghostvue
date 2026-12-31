@@ -2,6 +2,7 @@ import {
   CalendarDate,
   CalendarDateTime,
   startOfWeek,
+  type DateValue,
 } from '@internationalized/date'
 import { mount } from '@vue/test-utils'
 import {
@@ -17,6 +18,7 @@ import { defineComponent, nextTick, ref, shallowRef } from 'vue'
 
 import {
   isCalendarRangeValue,
+  type GhostCalendarSelectionMode,
   type GhostCalendarValue,
   type UseGhostCalendarReturn,
 } from './ghost-calendar'
@@ -472,6 +474,45 @@ describe('useGhostCalendar cleared from code', () => {
     calendar.selectDate(new CalendarDate(2024, 6, 18))
     await nextTick()
     expect(describeValue(stored.value)).toBe('2024-06-18')
+    expect(warn).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  // A mode that is only known at runtime lets code write `null` for a list too.
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+  ])('clears several dates with %s as an empty list', async (_name, empty) => {
+    const mode = shallowRef<GhostCalendarSelectionMode>('multiple')
+    const stored = shallowRef<
+      GhostCalendarValue | readonly DateValue[] | null
+    >()
+    const onValueChange = vi.fn((value: typeof stored.value) => {
+      stored.value = value
+    })
+    let calendar: UseGhostCalendarReturn<GhostCalendarSelectionMode> | undefined
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          calendar = useGhostCalendar<GhostCalendarSelectionMode>({
+            selectionMode: mode,
+            modelValue: stored,
+            defaultValue: [new CalendarDate(2024, 6, 4)],
+            onValueChange,
+          })
+          return () => null
+        },
+      }),
+    )
+    if (!calendar) throw new Error('Not mounted')
+
+    calendar.modelValue.value = empty
+    await nextTick()
+    calendar.modelValue.value = empty
+    await nextTick()
+
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith([])
+    expect(calendar.modelValue.value).toEqual([])
     expect(warn).not.toHaveBeenCalled()
     wrapper.unmount()
   })

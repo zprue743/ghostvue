@@ -170,14 +170,18 @@ export function useGhostCalendar(
   >({
     get: () => readSelection(selection.value),
     set(next) {
-      // `null` and `undefined` are the same empty selection, so writing either
-      // over either is not a change worth proposing.
-      if (next == null && selection.value == null) {
+      if (next != null) {
+        selection.value = next
         return
       }
-      // Stored as `null`, the value that gets reported: a parent that applies
-      // the report is then not seen as switching modes (GHOST001).
-      selection.value = next ?? null
+      // `null` and `undefined` both clear. An empty selection stays as it is.
+      const current = selection.value
+      if (current == null || (Array.isArray(current) && current.length === 0)) {
+        return
+      }
+      // Stored as the value that gets reported: a parent that applies the
+      // report is then not seen as switching modes (GHOST001).
+      selection.value = selectionMode.value === 'multiple' ? [] : null
     },
   })
 

@@ -142,11 +142,11 @@ and `update:modelValue` proposals change nothing until the parent applies
 them. Resetting the bound value to `null` clears a pending range start, which
 is how **Clear dates** works in the studio example.
 
-With `useGhostCalendar`, set `calendar.modelValue.value = null` to clear the
-selection; `undefined` does the same. `onValueChange` then reports `null`, or
-`[]` for several dates, so a `ref` that stores each report keeps the calendar
-controlled. Reading `calendar.modelValue.value` still gives `undefined` for an
-empty calendar.
+With `useGhostCalendar`, set `calendar.modelValue.value = null` to clear a
+single date or a range; `undefined` does the same. `onValueChange` then reports
+`null`. Clear several dates with `[]`, which is also what it reports for them.
+A `ref` that stores each report keeps the calendar controlled. Reading an empty
+single date or range still gives `undefined`.
 
 ```vue
 <GhostCalendar
