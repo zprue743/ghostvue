@@ -93,7 +93,7 @@ function onReset(): void {
 
 <template>
   <GhostForm
-    class="ghost-theme date-picker-form"
+    class="date-picker-form"
     :schema="staySchema"
     :values="values"
     @submit="onSubmit"

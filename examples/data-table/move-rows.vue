@@ -83,7 +83,9 @@ const columns = [
         contain-horizontal
         scroll-label="Approval steps table"
       >
-        <template #from="{ value }">{{ currency.format(value) }}</template>
+        <template #from="{ value }">
+          <span class="approval__amount">{{ currency.format(value) }}</span>
+        </template>
         <!--
           `aria-disabled` and not `disabled`: focus stays on the button when
           its row arrives at the end.
@@ -150,6 +152,18 @@ const columns = [
 .approval {
   display: grid;
   gap: var(--ghost-space-gap-sm);
+}
+
+/* Amounts end on one line, under their heading. */
+.approval__amount {
+  display: block;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.approval :deep(th[data-column-id='from']) {
+  text-align: end;
 }
 
 .approval__move {

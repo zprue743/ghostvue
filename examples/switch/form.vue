@@ -61,20 +61,42 @@ function save(event: SubmitEvent): void {
 </script>
 
 <template>
-  <form @submit.prevent="save">
-    <label :for="digestId">Daily digest</label>
-    <GhostSwitch
-      :id="digestId"
-      v-model="enabled"
-      name="digest"
-      value="daily"
-      default-value
-      :size
-      :tone
-      :disabled
-    />
-    <GhostButton type="submit">Save</GhostButton>
-    <GhostButton type="reset" variant="ghost" tone="neutral">Reset</GhostButton>
+  <form class="digest-form" @submit.prevent="save">
+    <span class="digest-form__group">
+      <label :for="digestId">Daily digest</label>
+      <GhostSwitch
+        :id="digestId"
+        v-model="enabled"
+        name="digest"
+        value="daily"
+        default-value
+        :size
+        :tone
+        :disabled
+      />
+    </span>
+    <span class="digest-form__group">
+      <GhostButton type="submit">Save</GhostButton>
+      <GhostButton type="reset" variant="ghost" tone="neutral"
+        >Reset</GhostButton
+      >
+    </span>
     <output :for="digestId">{{ status }}</output>
   </form>
 </template>
+
+<style scoped>
+.digest-form {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-md);
+}
+
+/* The label stays with its switch, and Reset with Save, when the row wraps. */
+.digest-form__group {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--ghost-space-gap-sm);
+}
+</style>

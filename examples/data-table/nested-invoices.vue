@@ -273,8 +273,14 @@ const rows = useGhostDataTableSubRows({
   font-weight: var(--ghost-type-weight-semibold);
 }
 
-/* Tabular figures keep the decimal places aligned down the column. */
-.customers :deep(:is(td, th):last-child) {
+/* Amounts end on one line, the total included. `[colspan]` leaves the empty
+   and detail rows alone. */
+.customers :deep(:is(td, th):last-child:not([colspan])) {
+  text-align: end;
   font-variant-numeric: tabular-nums;
+}
+
+.customers :deep(th:last-child > button) {
+  justify-content: flex-end;
 }
 </style>
