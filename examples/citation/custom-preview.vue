@@ -12,8 +12,8 @@ const saved = ref(false)
 </script>
 
 <template>
-  <div class="cited-custom">
-    <p dir="auto">
+  <div class="cited-custom" style="max-inline-size: 36rem">
+    <p dir="auto" style="margin: 0">
       The cells kept 87% of their capacity after 1,000 charges
       <GhostCitation v-bind="source">
         <template #preview="{ title, host }">
@@ -31,7 +31,13 @@ const saved = ref(false)
         </template> </GhostCitation
       >.
     </p>
-    <p dir="auto">
+    <p
+      dir="auto"
+      style="
+        font-size: var(--ghost-type-size-sm);
+        margin: var(--ghost-space-gap-md) 0 0;
+      "
+    >
       Source 1:
       <GhostLink :href="source.href">{{ source.title }}</GhostLink>
     </p>
@@ -39,22 +45,8 @@ const saved = ref(false)
 </template>
 
 <style scoped>
-.cited-custom {
-  max-inline-size: 36rem;
-}
-
-.cited-custom > p {
-  margin: 0;
-}
-
-.cited-custom > p + p {
-  font-size: var(--ghost-type-size-sm);
-  margin-block-start: var(--ghost-space-gap-md);
-}
-
-/* On touch screens the source below the answer replaces the preview. */
 @media (pointer: coarse) {
-  .cited-custom > p + p :deep(a.ghost-link) {
+  p :deep(a.ghost-link) {
     max-inline-size: 100%;
     min-block-size: var(--ghost-control-touch-min);
     overflow-wrap: anywhere;

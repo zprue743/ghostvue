@@ -69,7 +69,15 @@ function answerAgain() {
 </script>
 
 <template>
-  <div class="cited-reply">
+  <div
+    class="cited-reply"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 36rem;
+      justify-items: start;
+    "
+  >
     <GhostChatMessage :key="reply.id">
       <template #avatar>
         <GhostAvatar name="Assistant" size="sm" aria-hidden="true" />
@@ -82,7 +90,11 @@ function answerAgain() {
         </template>
       </bdi>
       <template #footer>
-        <ol class="cited-reply__sources" aria-label="Sources">
+        <ol
+          class="cited-reply__sources"
+          style="margin: 0; padding-inline-start: 1.5em"
+          aria-label="Sources"
+        >
           <li v-for="source in sources" :key="source.index">
             <GhostLink :href="source.href" target="_blank">
               {{ source.title }}
@@ -103,27 +115,15 @@ function answerAgain() {
 </template>
 
 <style scoped>
-.cited-reply {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  justify-items: start;
-  max-inline-size: 36rem;
-}
-
-.cited-reply__sources {
-  margin: 0;
-  padding-inline-start: 1.5em;
-}
-
 /* Room to tap one link and not the next. */
-.cited-reply__sources :deep(a) {
+ol :deep(a) {
   max-inline-size: 100%;
   overflow-wrap: anywhere;
   padding-block: 0.25rem;
 }
 
 @media (pointer: coarse) {
-  .cited-reply__sources :deep(a) {
+  ol :deep(a) {
     min-block-size: var(--ghost-control-touch-min);
   }
 }

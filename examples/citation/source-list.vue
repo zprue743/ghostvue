@@ -30,15 +30,35 @@ const headingId = useId()
 </script>
 
 <template>
-  <div class="cited">
-    <p dir="auto">
+  <div class="cited" style="max-inline-size: 36rem">
+    <p dir="auto" style="margin: 0 0 var(--ghost-space-gap-md)">
       The tower is 330 m tall <GhostCitation v-bind="tower" /> and had 6.3
       million visitors in 2024 <GhostCitation v-bind="visitors" />. It is
       repainted about every seven years <GhostCitation v-bind="paint" />, which
       takes 60 tonnes of paint <GhostCitation v-bind="tower" />.
     </p>
-    <h2 :id="headingId" class="cited__heading">Sources</h2>
-    <ol class="cited__sources" :aria-labelledby="headingId">
+    <h2
+      :id="headingId"
+      class="cited__heading"
+      style="
+        border: 0;
+        font-size: var(--ghost-type-size-sm);
+        font-weight: var(--ghost-type-weight-semibold);
+        margin: 0 0 var(--ghost-space-gap-xs);
+        padding: 0;
+      "
+    >
+      Sources
+    </h2>
+    <ol
+      class="cited__sources"
+      style="
+        font-size: var(--ghost-type-size-sm);
+        margin: 0;
+        padding-inline-start: 1.5em;
+      "
+      :aria-labelledby="headingId"
+    >
       <li v-for="source in sources" :key="source.index">
         <GhostLink :href="source.href">
           {{ source.title ?? 'example.net' }}
@@ -49,37 +69,15 @@ const headingId = useId()
 </template>
 
 <style scoped>
-.cited {
-  max-inline-size: 36rem;
-}
-
-.cited > p {
-  margin: 0 0 var(--ghost-space-gap-md);
-}
-
-.cited__heading {
-  border: 0;
-  font-size: var(--ghost-type-size-sm);
-  font-weight: var(--ghost-type-weight-semibold);
-  margin: 0 0 var(--ghost-space-gap-xs);
-  padding: 0;
-}
-
-.cited__sources {
-  font-size: var(--ghost-type-size-sm);
-  margin: 0;
-  padding-inline-start: 1.5em;
-}
-
 /* Room to tap one link and not the next. */
-.cited__sources :deep(a) {
+ol :deep(a) {
   max-inline-size: 100%;
   overflow-wrap: anywhere;
   padding-block: 0.25rem;
 }
 
 @media (pointer: coarse) {
-  .cited__sources :deep(a) {
+  ol :deep(a) {
     min-block-size: var(--ghost-control-touch-min);
   }
 }
