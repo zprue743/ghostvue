@@ -3,8 +3,11 @@
  * with the keyboard or a screen reader. Read-only, and not part of
  * `pnpm verify`: it reports and never fails because something changed.
  *
- *   pnpm reviews:changed          # text
- *   pnpm reviews:changed --json   # machine-readable, shape versioned
+ *   pnpm reviews:changed             # text
+ *   pnpm -s reviews:changed --json   # machine-readable, shape versioned
+ *
+ * The package command writes the export registries first, because imports are
+ * followed through them.
  */
 import { fileURLToPath } from 'node:url'
 

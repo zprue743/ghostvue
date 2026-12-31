@@ -213,23 +213,28 @@ Record completed AT review evidence in the component manifest under
 ## Testing again after a change
 
 `pnpm reviews:changed` lists every reviewed component whose files changed after
-the tested version, with those files. Only these components need another look.
-Add `--json` for tools.
+the tested version, with those files. Start with these components instead of
+testing all of them again. `pnpm -s reviews:changed --json` is for tools.
 
 - It reads the `manual` and `assistiveTechnology` evidence in the manifests, so
   a result counts once it is in the manifest. For each pairing it uses the
-  latest entry.
+  latest entry. Evidence on a part is compared on its own.
 - The files of a component are its source and its parts, the modules they
-  import, the themed wrappers, and the theme stylesheets. Development warnings
-  are left out. Base styles and tokens, which every themed component uses, are
-  listed once.
+  import, the types that define its props, the themed wrappers, and the theme
+  stylesheets. Development warnings are left out. Base styles and tokens, which
+  every themed component uses, are listed once.
 - A listed file can have changed in a way nobody can notice. Read its diff
   first. Then either test the component again, or say in the pull request why
   the earlier result still holds.
-- It does not see a new version of an npm dependency, such as the positioning
-  or date library. Check those by hand.
 - A tested version that is not in your checkout is reported as such. Run
-  `git fetch --tags` first.
+  `git fetch --tags` and try again: until then nothing is known about that
+  component.
+
+It cannot see everything. Check these by hand:
+
+- a new version of an npm dependency, such as the positioning or date library;
+- components that an app or example combines, such as an input inside a field.
+  Only submenus are counted with the menus they open from.
 
 The command only reports. It changes no status and is not part of
 `pnpm verify`.

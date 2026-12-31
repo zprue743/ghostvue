@@ -48,7 +48,7 @@
     "manifests:write": "node scripts/write-component-manifests.mjs --write",
     "manifests:readiness": "node scripts/report-component-readiness.mjs",
     "keyboard-evidence": "node scripts/check-keyboard-evidence.mjs",
-    "reviews:changed": "node scripts/report-review-changes.mjs",
+    "reviews:changed": "pnpm -s registries:write >&2 && node scripts/report-review-changes.mjs",
     "registries": "node scripts/write-component-registries.mjs",
     "registries:write": "node scripts/write-component-registries.mjs --write",
     "size": "node scripts/check-bundle-size.mjs",

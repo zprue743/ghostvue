@@ -85,4 +85,4 @@ describes each field.
 Before the next session, run `pnpm reviews:changed`. It lists the reviewed
 components whose files
 [changed after the tested version](../../standards/assistive-technology-review.md#testing-again-after-a-change),
-so the others need no second test.
+and that section says what it cannot see.

@@ -101,12 +101,12 @@ const sfc = (script: string) =>
   `<script setup lang="ts">\n${script}\n</script>\n<template><div /></template>\n`
 
 const library = {
-  [`${VUE}/index.ts`]: "export * from './public-api'\n",
-  [`${VUE}/public-api.ts`]: [
-    "export { default as GhostTabs } from './GhostTabs.vue'",
-    "export { default as GhostTabsList } from './GhostTabsList.vue'",
-    "export { default as GhostCard } from './GhostCard.vue'",
-    "export { default as GhostMenu } from './GhostMenu.vue'",
+  [`${VUE}/index.ts`]: "export * from './.registries/public-api.generated'\n",
+  [`${VUE}/.registries/public-api.generated.ts`]: [
+    "export { default as GhostTabs } from '../GhostTabs.vue'",
+    "export { default as GhostTabsList } from '../GhostTabsList.vue'",
+    "export { default as GhostCard } from '../GhostCard.vue'",
+    "export { default as GhostMenu } from '../GhostMenu.vue'",
     '',
   ].join('\n'),
   [`${VUE}/GhostTabs.vue`]: sfc(
@@ -175,8 +175,10 @@ afterAll(() => {
 
 beforeEach(() => {
   git('reset', '--quiet', '--hard', base)
+  git('clean', '--quiet', '-d', '--force')
   for (const name of ['Tabs', 'Card', 'Menu'])
     review(name, [{ revision: '0.11.0' }])
+  review('Tabs', [], 'GhostTabsList')
 })
 
 describe('reviews:changed', () => {
@@ -236,11 +238,53 @@ describe('reviews:changed', () => {
     ])
   })
 
+  it('counts the types that Vue compiles into props', async () => {
+    commit({
+      [`${VUE}/GhostCard.vue`]: sfc(
+        "import type { Shape } from './types'\ndefineProps<Shape>()",
+      ),
+    })
+    const revision = git('rev-parse', 'HEAD')
+    for (const name of ['Tabs', 'Card']) review(name, [{ revision }])
+    commit({ [`${VUE}/types.ts`]: 'export interface Shape { size: string }\n' })
+    expect(await changedFiles('GhostCard')).toEqual([[`${VUE}/types.ts`]])
+    expect(await changedFiles('GhostTabs')).toEqual([[]])
+  })
+
+  it('counts a module that exports something else under the same name', async () => {
+    commit({
+      'packages/core/src/rows.ts':
+        "export { other as rows } from './other.js'\n",
+    })
+    expect(await changedFiles('GhostMenu')).toEqual([
+      ['packages/core/src/rows.ts'],
+    ])
+  })
+
+  it('keeps the review of a part next to a later one of the root', async () => {
+    const later = commit({
+      [`${VUE}/GhostTabsList.vue`]: sfc('const list = 2'),
+    })
+    review('Tabs', [{ revision: later, date: '2027-02-01' }])
+    review('Tabs', [{ revision: '0.11.0' }], 'GhostTabsList')
+    expect(await component('GhostTabs')).toMatchObject({
+      state: 'changed',
+      reviews: [
+        { pairing: 'Keyboard', files: [] },
+        {
+          pairing: 'GhostTabsList: Keyboard',
+          files: [`${VUE}/GhostTabsList.vue`],
+        },
+      ],
+    })
+  })
+
   it('leaves out types and development warnings, and lists shared styles once', async () => {
     commit({
       [`${VUE}/types.ts`]: 'export interface Shape { size: string }\n',
       [`${VUE}/dev-codes.ts`]: 'export const warn = () => null\n',
       [`${THEMES}/base.css`]: 'a {}',
+      [`${THEMES}/generated/tokens.css`]: 'a {}',
       'packages/themes/tokens/semantic.json': '{}',
     })
     const report = await readReviewChanges(root)
@@ -252,14 +296,23 @@ describe('reviews:changed', () => {
     expect(report.themeWide).toEqual([
       {
         revision: '0.11.0',
-        files: [`${THEMES}/base.css`, 'packages/themes/tokens/semantic.json'],
+        files: [
+          `${THEMES}/base.css`,
+          `${THEMES}/generated/tokens.css`,
+          'packages/themes/tokens/semantic.json',
+        ],
       },
     ])
   })
 
   it('counts changes that are not committed', async () => {
-    write({ [`${VUE}/GhostCard.vue`]: sfc('const draft = 1') })
-    expect(await changedFiles('GhostCard')).toEqual([[`${VUE}/GhostCard.vue`]])
+    write({
+      [`${VUE}/GhostCard.vue`]: sfc("import { draft } from './draft'\ndraft()"),
+      [`${VUE}/draft.ts`]: 'export const draft = () => 1\n',
+    })
+    expect(await changedFiles('GhostCard')).toEqual([
+      [`${VUE}/GhostCard.vue`, `${VUE}/draft.ts`],
+    ])
   })
 
   it('compares each pairing with the version it was last tested on', async () => {
@@ -356,6 +409,14 @@ describe('files of the real components', () => {
     expect(files.get('GhostDatePicker')).toContain(
       `${THEMES}/ghost-calendar.css`,
     )
+    // Vue compiles these types into props, and apps nest submenus in menus.
+    expect(files.get('GhostSeparator')).toContain(`${VUE}/ghost-separator.ts`)
+    expect(files.get('GhostDropdownMenu')).toContain(
+      `${VUE}/GhostSubmenuContent.vue`,
+    )
+    expect(files.get('GhostSubmenu')).toContain(
+      `${THEMES}/ghost-dropdown-menu.css`,
+    )
     expect(files.get('GhostSelect')).not.toContain(`${VUE}/GhostCalendar.vue`)
-  })
+  }, 30_000)
 })

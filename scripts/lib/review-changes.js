@@ -37,7 +37,14 @@ const DEVELOPMENT_ONLY = new Set([
  * under each component, where they would hide the components that changed.
  */
 const THEME_WIDE =
-  /^packages\/themes\/(?:tokens\/.+|src\/(?:base|recipes)\.css)$/u
+  /^packages\/themes\/(?:tokens\/.+|src\/(?:base|recipes|generated\/.+)\.css)$/u
+
+/**
+ * Families an app puts together itself, so no import links them. The menu
+ * stylesheets style submenus, and the review scripts of the menus open them.
+ */
+const SUBMENU = 'submenu'
+const FAMILIES_WITH_SUBMENUS = ['dropdown-menu', 'context-menu', 'menubar']
 
 /** "NVDA 2026.1" and "NVDA 2026.2" are the same screen reader. */
 const withoutVersion = (text = '') =>
@@ -48,25 +55,27 @@ const withoutVersion = (text = '') =>
 
 /**
  * The latest review per pairing, keyboard first. An earlier review of the same
- * pairing is history: the later one replaced it.
+ * pairing is history: the later one replaced it. A review of a part stands on
+ * its own, because a later one of the root does not replace it.
  */
-function latestReviews(manifests) {
+function latestReviews(component, manifests) {
   const latest = new Map()
   for (const category of ['manual', 'assistiveTechnology'])
     for (const manifest of manifests) {
       const { status, evidence } = resolveVerification(manifest)[category]
       for (const { environment, revision, date, reviewer } of evidence) {
         const { assistiveTechnology, browser, platform } = environment
+        const part = manifest.name === component ? '' : `${manifest.name}: `
         const pairing =
           category === 'manual'
-            ? 'Keyboard'
-            : `${assistiveTechnology} + ${browser} (${platform})`
+            ? `${part}Keyboard`
+            : `${part}${assistiveTechnology} + ${browser} (${platform})`
         const key =
           category === 'manual'
-            ? category
-            : [assistiveTechnology, browser, platform]
+            ? `${part}${category}`
+            : `${part}${[assistiveTechnology, browser, platform]
                 .map(withoutVersion)
-                .join('+')
+                .join('+')}`
         const known = latest.get(key)
         if (known && known.date > date) continue
         latest.set(key, { category, pairing, status, revision, date, reviewer })
@@ -100,9 +109,7 @@ export function buildReviewChangesReport({ manifests, filesOf, changedSince }) {
   const components = [...families]
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([component, family]) => {
-      const reviews = latestReviews(
-        family.filter(({ name }) => name === component),
-      )
+      const reviews = latestReviews(component, family)
       // Following imports is the slow part, and most need no answer.
       const files = reviews.length > 0 ? filesOf(component, family) : new Set()
       const compared = reviews.map((review) => {
@@ -156,7 +163,7 @@ export function createChangeReader(repositoryRoot) {
     } catch {
       return null
     }
-    return git([
+    const changed = git([
       'diff',
       '--name-only',
       // A renamed file is found under its new name.
@@ -166,8 +173,16 @@ export function createChangeReader(repositoryRoot) {
       '--',
       'packages',
     ])
-      .split('\0')
-      .filter(Boolean)
+    // `git diff` does not show files that were never added.
+    const added = git([
+      'ls-files',
+      '--others',
+      '--exclude-standard',
+      '-z',
+      '--',
+      'packages',
+    ])
+    return `${changed}${added}`.split('\0').filter(Boolean)
   }
   /** @type {Map<string, string[] | null>} */
   const known = new Map()
@@ -211,18 +226,25 @@ async function readFamilyStylesheets(repositoryRoot) {
 export async function createComponentFileReader(repositoryRoot) {
   const stylesheets = await readFamilyStylesheets(repositoryRoot)
   const graph = createSourceGraph(repositoryRoot)
+  const submenuParts = (await loadRepositoryManifests(repositoryRoot))
+    .filter(({ manifest }) => manifest.relations?.family === SUBMENU)
+    .map(({ manifest }) => manifest.name)
   return (component, family) => {
-    const names = [...new Set(family.map(({ name }) => name))]
+    const families = new Set(family.map(({ relations }) => relations?.family))
+    const names = new Set(family.map(({ name }) => name))
+    if (FAMILIES_WITH_SUBMENUS.some((menu) => families.has(menu)))
+      for (const name of submenuParts) names.add(name)
+    if (families.has(SUBMENU))
+      for (const menu of FAMILIES_WITH_SUBMENUS) families.add(menu)
     const files = new Set([
-      ...graph.filesOf('@ghostvue/vue', names),
-      ...graph.filesOf('@ghostvue/themes', names),
+      ...graph.filesOf('@ghostvue/vue', [...names]),
+      ...graph.filesOf('@ghostvue/themes', [...names]),
     ])
     // Without its source, a component would always read as unchanged.
     if (files.size === 0)
       throw new Error(`No package exports ${component} or its parts`)
-    for (const { relations } of family)
-      for (const file of stylesheets.get(relations?.family) ?? [])
-        files.add(file)
+    for (const name of families)
+      for (const file of stylesheets.get(name) ?? []) files.add(file)
     return files
   }
 }

@@ -5,14 +5,14 @@
  * Modules are followed import by import from the name a package exports. A
  * barrel (a module that only re-exports) is followed for the imported names
  * alone, because the package entry points would otherwise tie every component
- * to every other. Type-only imports are left out: they do not reach the
- * browser.
+ * to every other. Type-only imports are left out, except the ones Vue compiles
+ * into a component's props and events.
  */
-import { existsSync, readFileSync, statSync } from 'node:fs'
-import { join, posix } from 'node:path'
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { join, posix, relative } from 'node:path'
 
 import ts from 'typescript'
-import { parse as parseSfc } from 'vue/compiler-sfc'
+import { compileScript, parse as parseSfc } from 'vue/compiler-sfc'
 
 /** Appended to an import path without an extension, in this order. */
 const RESOLVED_SUFFIXES = ['', '.ts', '/index.ts']
@@ -36,6 +36,35 @@ function scriptOf(file, source) {
     .filter((content) => content !== undefined)
     .join('\n')
 }
+
+/**
+ * Files whose types decide a component's props and events. `defineProps<Props>()`
+ * becomes prop options, so `boolean` or `string` in `Props` changes behavior.
+ *
+ * @param {string} repositoryRoot
+ * @param {string} file
+ */
+function compiledTypeFiles(repositoryRoot, file) {
+  // The compiler looks imports up on disk, starting from this name.
+  const filename = join(repositoryRoot, file)
+  const { descriptor } = parseSfc(readFileSync(filename, 'utf8'), {
+    filename,
+    sourceMap: false,
+  })
+  if (!descriptor.scriptSetup) return []
+  return (compileScript(descriptor, { id: file }).deps ?? [])
+    .map((path) =>
+      relative(realpathSync(repositoryRoot), realpathSync(path)).replaceAll(
+        '\\',
+        '/',
+      ),
+    )
+    .filter((path) => path.startsWith('packages/'))
+}
+
+/** Entry points name every component, so a change there says nothing. */
+const PACKAGE_ENTRY =
+  /^packages\/[^/]+\/src\/(?:index\.ts|components\.ts|\.registries\/.+)$/u
 
 /** @param {ts.NodeArray<ts.ImportSpecifier | ts.ExportSpecifier>} elements */
 function runtimeNames(elements) {
@@ -143,6 +172,18 @@ export function createSourceGraph(repositoryRoot) {
     return module
   }
 
+  /** @type {Map<string, string[]>} */
+  const typeFilesByComponent = new Map()
+  /** @param {string} file */
+  const typeFilesOf = (file) => {
+    let found = typeFilesByComponent.get(file)
+    if (!found) {
+      found = compiledTypeFiles(repositoryRoot, file)
+      typeFilesByComponent.set(file, found)
+    }
+    return found
+  }
+
   /**
    * Repository path of an import, or `undefined` for an npm dependency.
    *
@@ -170,8 +211,8 @@ export function createSourceGraph(repositoryRoot) {
   }
 
   /**
-   * Files that define `name`, seen from `file`. A barrel is looked through and
-   * not returned itself.
+   * Files that define `name`, seen from `file`, with the barrels on the way: a
+   * barrel can start to export something else under the same name.
    *
    * @param {string} file
    * @param {string} name
@@ -181,7 +222,7 @@ export function createSourceGraph(repositoryRoot) {
     if (!/\.(?:ts|vue)$/u.test(file)) return [file]
     const { isBarrel, dependencies } = moduleOf(file)
     if (!isBarrel) return [file]
-    return dependencies.flatMap(({ specifier, names, reexports }) => {
+    const found = dependencies.flatMap(({ specifier, names, reexports }) => {
       if (!reexports) return []
       const target = resolve(specifier, file)
       if (target === undefined) return []
@@ -190,6 +231,9 @@ export function createSourceGraph(repositoryRoot) {
         .filter(({ exported }) => name === EVERY_EXPORT || exported === name)
         .flatMap(({ imported }) => definitionsOf(target, imported))
     })
+    return found.length === 0 || PACKAGE_ENTRY.test(file)
+      ? found
+      : [file, ...found]
   }
 
   /**
@@ -202,6 +246,7 @@ export function createSourceGraph(repositoryRoot) {
   const filesOf = (packageName, names) => {
     const entry = `packages/${packageName.replace('@ghostvue/', '')}/src/index.ts`
     const files = new Set()
+    const typeFiles = new Set()
     const queue = names.flatMap((name) => {
       const found = definitionsOf(entry, name)
       if (found.length > 0) return found
@@ -213,6 +258,10 @@ export function createSourceGraph(repositoryRoot) {
       if (files.has(file)) continue
       files.add(file)
       if (!/\.(?:ts|vue)$/u.test(file)) continue
+      if (file.endsWith('.vue'))
+        for (const typeFile of typeFilesOf(file)) typeFiles.add(typeFile)
+      // The definitions it leads to are in the queue already.
+      if (moduleOf(file).isBarrel) continue
       for (const { specifier, names: imported } of moduleOf(file)
         .dependencies) {
         const target = resolve(specifier, file)
@@ -223,7 +272,8 @@ export function createSourceGraph(repositoryRoot) {
           queue.push(...definitionsOf(target, name))
       }
     }
-    return files
+    // Only the types of these files count, not what they import.
+    return new Set([...files, ...typeFiles])
   }
 
   return { filesOf }
