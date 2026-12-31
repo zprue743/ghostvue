@@ -407,6 +407,36 @@ test.describe('GhostToolCall', () => {
     expect((await nameBox())?.x).toBeGreaterThan((await statusBox())?.x ?? 0)
   })
 
+  test('wraps commands and failures without a sideways scroll in RTL @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const preview = await waitForExamplePreview(page, playgroundUrl, STATUSES)
+    await page.locator('html').evaluate((html) => {
+      html.setAttribute('dir', 'rtl')
+    })
+    const command = preview.locator(
+      "[data-status='awaiting-approval'] [data-part='input'] [data-part='viewport']",
+    )
+    const failure = preview.locator(
+      "[data-status='failed'] [data-part='output'] [data-part='viewport']",
+    )
+    // A space at the wrap point used to hang beyond the right edge in
+    // Firefox when the LTR code inherited right alignment from the page.
+    await command.locator('code').evaluate((el) => {
+      el.textContent = 'review ' + '--include checkout-api '.repeat(12)
+    })
+    await expect(failure).toContainText('within 30 seconds.')
+    for (const viewport of [command, failure]) {
+      await expect(viewport).toBeVisible()
+      await expect(viewport).toHaveCSS('direction', 'ltr')
+      expect(
+        await viewport.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBe(0)
+    }
+  })
+
   test('shows every status as text in forced colors and does not pulse with reduced motion', async ({
     page,
     playgroundUrl,

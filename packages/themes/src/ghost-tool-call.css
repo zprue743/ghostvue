@@ -172,6 +172,9 @@
     > [data-part='viewport'] {
     overflow-wrap: anywhere;
     padding-block-end: var(--ghost-space-inset-sm);
+    /* Use the viewport's LTR start. Inheriting right alignment can leave
+     * a hanging space on a wrapped line wide enough to cause scrolling. */
+    text-align: start;
     white-space: pre-wrap;
   }
 
