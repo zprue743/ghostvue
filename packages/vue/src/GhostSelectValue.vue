@@ -17,7 +17,7 @@ if (!injected) {
 }
 const context: GhostSelectContext = injected
 
-const slots = defineSlots<{
+defineSlots<{
   default?: (props: GhostSelectValueSlotProps) => unknown
   placeholder?: () => unknown
 }>()
@@ -34,14 +34,20 @@ const slotProps = computed<GhostSelectValueSlotProps>(() => {
   return { values, labels }
 })
 
-const displayText = computed(() => {
+// Not from `slots`: a wrapper can forward a slot that nobody filled.
+let showsDefaultText = false
+
+/** Called by the template only where no slot content takes its place. */
+function defaultText(): string | undefined {
   const { labels } = slotProps.value
   if (labels.length === 0) {
     return context.placeholder.value
   }
-  const separator = context.messages.value?.listSeparator ?? ', '
-  return labels.join(separator)
-})
+  if (process.env.NODE_ENV !== 'production') {
+    showsDefaultText = true
+  }
+  return labels.join(context.messages.value?.listSeparator ?? ', ')
+}
 
 const hasSelection = computed(() => context.selectedValues.value.length > 0)
 
@@ -52,7 +58,7 @@ if (process.env.NODE_ENV !== 'production') {
     if (
       unnamed !== undefined &&
       context.optionsPending.value &&
-      !slots.default
+      showsDefaultText
     ) {
       logGhostCode('GHOST300', { value: unnamed })
       stop()
@@ -63,7 +69,7 @@ if (process.env.NODE_ENV !== 'production') {
 
 <template>
   <span data-part="value" :data-state="hasSelection ? 'checked' : undefined">
-    <slot v-if="hasSelection" v-bind="slotProps">{{ displayText }}</slot>
-    <slot v-else name="placeholder">{{ displayText }}</slot>
+    <slot v-if="hasSelection" v-bind="slotProps">{{ defaultText() }}</slot>
+    <slot v-else name="placeholder">{{ defaultText() }}</slot>
   </span>
 </template>

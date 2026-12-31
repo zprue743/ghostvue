@@ -2048,6 +2048,9 @@ assistive technology, so nothing that it could read is lost.
 Measured in the build: the server's HTML of a themed select with 128 options and UUIDs as values is 25.1 KB, and
 0.8 KB with `lazy`, before compression.
 
+The call count holds for each time the labels are worked out. A choice in multiple mode asks for every value again,
+and so does an update of the parent when `getLabel` is an inline function, which is new then.
+
 ### Compatibility {#lazy-options-compatibility}
 
 Minor for `@ghostvue/vue` and `@ghostvue/themes`: two optional props. The reason against "Rendering only a window of a long

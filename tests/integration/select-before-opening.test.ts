@@ -274,6 +274,32 @@ describe.each(packages)(
       expect(document.activeElement?.textContent).toBe('Banana')
     })
 
+    it.each([true, false])(
+      'skips a disabled first option in a list without a trigger (lazy %s)',
+      async (lazy) => {
+        const open = ref(false)
+        wrappers.push(
+          mount(
+            defineComponent({
+              components: parts as unknown as Record<string, Component>,
+              setup: () => ({ lazy, open }),
+              template: `<GhostSelect v-model:open="open">
+              <GhostSelectContent :portal="false" :lazy="lazy">
+                <GhostSelectOption value="a" disabled>Apple</GhostSelectOption>
+                <GhostSelectOption value="b">Banana</GhostSelectOption>
+              </GhostSelectContent>
+            </GhostSelect>`,
+            }),
+            { attachTo: document.body },
+          ),
+        )
+        await flushPromises()
+        open.value = true
+        await flushPromises()
+        expect(document.activeElement?.textContent).toBe('Banana')
+      },
+    )
+
     it('submits, resets and checks required before the first opening', async () => {
       const { component, state } = repoSelect(
         parts,
@@ -312,6 +338,20 @@ describe.each(packages)(
       expect(message).toContain('"91d04a55"')
       expect(message).toContain('getLabel')
       expect(message).toContain('default slot')
+    })
+
+    it('warns through a wrapper that forwards a slot nobody filled', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const { component } = repoSelect(
+        parts,
+        { getLabel: undefined },
+        '',
+        '<slot name="value" />',
+      )
+      const { trigger } = await render(component)
+      expect(trigger.text()).toBe('91d04a55')
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(String(warn.mock.calls[0]?.[0])).toContain('GHOST300')
     })
 
     it.each<[string, Partial<State>, string, string]>([

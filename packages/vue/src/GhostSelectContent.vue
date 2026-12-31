@@ -238,20 +238,14 @@ function resolveInitialOption(): HTMLElement | null {
   if (!listbox) {
     return null
   }
-  const focused = focusedOption()
-  if (focused) {
-    return focused
-  }
   const enabled = [
     ...listbox.querySelectorAll<HTMLElement>(
       '[role="option"]:not([aria-disabled="true"])',
     ),
   ]
-  const selected = enabled.find(
-    (option) => option.getAttribute('aria-selected') === 'true',
-  )
   return (
-    selected ??
+    focusedOption() ??
+    enabled.find((option) => option.getAttribute('aria-selected') === 'true') ??
     (context.openFocusFromEnd.value ? enabled.at(-1) : enabled[0]) ??
     null
   )
@@ -366,14 +360,16 @@ const portalDirection = usePortalDirection(props)
 const contentAttrs = computed(() => {
   // Closed content stays mounted, so an exit only delays `hidden`.
   const present = isPresent.value
+  // Left out and not `undefined`, which would remove the one of a component host.
+  const rest: Record<string, unknown> = { ...attrs }
+  delete rest['tabindex']
 
   // Attributes of the app come first: the ones the list sets itself win.
   return {
-    ...attrs,
+    ...rest,
     ...portalDirection(),
     id: contentId.value,
     role: attrs['role'] ?? 'presentation',
-    tabindex: undefined,
     // Library class first so consumer class bindings (string, array, object)
     // merge with it instead of being dropped.
     class: ['ghost-select-content', attrs.class],

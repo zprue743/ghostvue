@@ -92,8 +92,9 @@ export interface GhostSelectProps<
   messages?: GhostSelectMessages | undefined
   /**
    * Label of a chosen value while no mounted option has it, such as on the
-   * server or before a `lazy` list first opens. Called once for each chosen
-   * value. Return `undefined` for a value you cannot name.
+   * server or before a `lazy` list first opens. Called for each chosen value
+   * whenever the labels are worked out, so keep it fast. Return `undefined`
+   * for a value you cannot name.
    */
   getLabel?: ((value: string) => string | undefined) | undefined
 }
