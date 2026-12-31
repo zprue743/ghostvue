@@ -64,7 +64,7 @@ unresolvedQuestions: []
 > dates, application columns, long charts, and functions for slack, cascades and
 > roll-ups are implemented. See [0.10.0 additions](#gantt-additions-0-10).
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** more room for the timeline and shorter rows. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** more room for the timeline and shorter rows. See
 > [More room for the timeline](#timeline-room-amendment).
 
 ## Purpose and user problems

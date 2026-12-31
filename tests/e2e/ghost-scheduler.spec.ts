@@ -197,6 +197,12 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     await expect(dateField(page)).toHaveValue('2027-06-08')
     await expect(timeField(page)).toHaveValue('11:00 AM')
     await expectNoAxeViolations(page, { include: '[role="dialog"]' })
+    // Tab reaches Cancel before Save.
+    await cancelButton(page).focus()
+    await page.keyboard.press('Tab')
+    await expect(saveButton(page)).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(cancelButton(page)).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(editor(page)).toHaveCount(0)
     await expect(row(grid, 'review')).toBeFocused()

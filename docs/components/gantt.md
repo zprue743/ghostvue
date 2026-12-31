@@ -472,7 +472,8 @@ Localization stays collapsed, so its tasks print on no page.
   `--ghost-gantt-task-width` your page sets; to print a wider one, change
   `taskWidth` and the 37rem in `timelineWidth` together. If you pass
   [`columns`](#columns), put the sum of the widths there: Dates is 13rem,
-  Dependencies 14rem and each of your own 8rem. Below 1rem a day,
+  Dependencies 14rem and each of your own 8rem. In a chart below 60rem, such as
+  one on portrait paper, Dates is 9rem and Dependencies 8.375rem. Below 1rem a day,
   the preview hides the day numbers.
 - **Pages.** Each page sets `--ghost-gantt-window-start` and
   `--ghost-gantt-window-rows` from the number of rows that fit under its
@@ -594,8 +595,10 @@ In 0.9.0 and earlier, import it after
   (`data-ghost-density`).
 - **Geometry.** Set `--ghost-gantt-day-width` and `--ghost-gantt-row-height` on
   the chart or any ancestor to change the size; the recipe only reads them,
-  with a default by density and [time scale](#time-scale). Rows have a fixed height, so long error messages or
-  dependency lists are clipped; raise the row height if yours need more lines.
+  with a default by density and [time scale](#time-scale). Rows have a fixed height with room for
+  two lines of text. Longer dates, dependencies and error messages end with an
+  ellipsis, and screen readers still read all of them. Raise the row height to
+  show more lines.
 - **Task column.** Set `--ghost-gantt-task-width` to a CSS length, such as
   `16rem`, on the chart or any ancestor when long titles wrap. The default is
   `10rem`, or `8rem` in a narrow chart (below 40rem). A narrow chart also
@@ -608,7 +611,12 @@ In 0.9.0 and earlier, import it after
   the today line, non-working days, progress, baselines and focused rows each
   have a treatment that does not rely on color alone, including under forced colors. Drop transitions stop under
   reduced motion.
-- **Narrow charts.** The root is an inline-size container. Below 40rem the
+- **Edit dates.** With a mouse, the button covers the end of the Dates cell
+  while its row is hovered or has the focus. On a touch screen it always
+  shows, on a line of its own, so rows are taller there. Screen readers find
+  it at all times.
+- **Narrow charts.** The root is an inline-size container. Below 60rem the
+  Dates and Dependencies columns are narrower, to leave room for the timeline. Below 40rem the
   Dates, Dependencies and your own columns are hidden visually but still read by screen
   readers, the Task column stays put, and the timeline scrolls inside the
   chart. In a flex or grid layout, give the chart a width (for example
@@ -619,8 +627,8 @@ In 0.9.0 and earlier, import it after
   restyle them. The editor is themed when the theme host is on `<html>` or
   `<body>`, or when `portalTo` names an element inside a theme scope.
 - **Print.** Under `@media print` the chart stops scrolling, nothing is
-  sticky, controls are hidden, fills always print and rows shrink to two text
-  lines unless you set a row height. See [Print a timeline](#print).
+  sticky, controls are hidden, fills always print and rows are two text lines
+  tall unless you set a row height. See [Print a timeline](#print).
 - **Overrides.** Every rule is in the `ghostvue-theme` layer with zero
   specificity, so any rule of yours wins, even a single class selector.
 

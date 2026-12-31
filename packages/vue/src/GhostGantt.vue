@@ -1010,9 +1010,6 @@ defineExpose<GanttExposed>({
               >{{ gantt.fieldErrors.value[field] }}</span
             >
           </div>
-          <button type="submit" class="ghost-button" data-part="save">
-            {{ text.save }}
-          </button>
           <button
             type="button"
             class="ghost-button"
@@ -1021,6 +1018,9 @@ defineExpose<GanttExposed>({
             @click="gantt.cancelEditor()"
           >
             {{ text.cancel }}
+          </button>
+          <button type="submit" class="ghost-button" data-part="save">
+            {{ text.save }}
           </button>
         </form>
       </GhostDialogContent>
