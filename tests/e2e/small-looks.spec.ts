@@ -111,6 +111,41 @@ test('twelve PIN boxes fit a phone', async ({ page, playgroundUrl }) => {
   expect(fits).toEqual({ inside: true, scrolls: false })
 })
 
+const NARROW = {
+  'a table cell': '<table><tbody><tr><td slot></td></tr></tbody></table>',
+  'a grid column':
+    '<div style="display: grid; grid-template-columns: 1fr" slot></div>',
+  'a flex row': '<div style="display: flex"><div slot></div></div>',
+}
+
+for (const [name, markup] of Object.entries(NARROW)) {
+  test(`twelve PIN boxes do not widen ${name} on a phone`, async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 700 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'pin-input/sign-in-code',
+    )
+    await preview.locator('.ghost-pin-input').evaluate((element) => {
+      const cell = element.querySelector('[data-part="cell"]')
+      for (let index = 6; index < 12; index += 1) {
+        if (cell) element.append(cell.cloneNode(true))
+      }
+    })
+    const cells = await placePin(preview, markup)
+    expect(cells).toHaveLength(12)
+    expect(cells[0]?.height).toBeGreaterThan(30)
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0)
+  })
+}
+
 const MENUS = ['dropdown', 'context', 'menubar'] as const
 
 for (const kind of MENUS) {
@@ -222,6 +257,29 @@ for (const density of ['comfortable', 'compact', 'spacious'] as const) {
     expect(crumb.height).toBeCloseTo(item.height, 0)
   })
 }
+
+test('breadcrumb menu links keep their spaces and stay hidden', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'breadcrumb/collapsed',
+  )
+  await preview.locator('.ghost-breadcrumb-ellipsis').click()
+  const links = page.locator('.ghost-breadcrumb-ellipsis-content > a')
+  await links.first().evaluate((link) => {
+    link.innerHTML = 'Release <code>v2</code> notes'
+  })
+  await expect(links.first()).toHaveText('Release v2 notes', {
+    useInnerText: true,
+  })
+  await links.nth(1).evaluate((link) => {
+    link.setAttribute('hidden', '')
+  })
+  await expect(links.nth(1)).toBeHidden()
+})
 
 test('data table sort and expand buttons show the hand', async ({
   page,

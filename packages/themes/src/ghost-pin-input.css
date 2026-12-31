@@ -42,10 +42,11 @@
   }
 
   /*
-   * Boxes shrink together, so twelve of them still fit a phone. The size is a
-   * width and not a flex basis: the field takes its own width from the widths
-   * of its boxes, and a basis would leave only the width of their characters.
-   * The smallest box is one digit and its border.
+   * Boxes shrink together, so twelve of them still fit a phone. The field takes
+   * its width from its boxes, and each box from the one track inside it: full
+   * size where there is room, one digit and the border at the least. A fixed
+   * width would hold open a table cell or a grid column around the field, and a
+   * flex basis leaves only the width of the characters.
    */
   :where(
     .ghost-theme .ghost-pin-input > [data-part='cell'],
@@ -58,10 +59,13 @@
       var(--_ghost-pin-input-border-color);
     border-radius: var(--ghost-action-radius);
     box-sizing: border-box;
-    display: inline-flex;
+    display: inline-grid;
     flex: 0 1 auto;
-    inline-size: var(--_ghost-pin-input-size);
+    grid-auto-flow: column;
+    grid-template-columns: minmax(1ch, var(--_ghost-pin-input-size));
     justify-content: center;
+    justify-items: center;
+    max-inline-size: var(--_ghost-pin-input-size);
     min-inline-size: calc(1ch + 2 * var(--ghost-border-hairline-width));
 
     @media (prefers-reduced-motion: no-preference) {

@@ -146,10 +146,10 @@
       > .ghost-breadcrumb-link,
     .ghost-breadcrumb-ellipsis-content[data-themed] > .ghost-breadcrumb-link
   ) {
-    align-items: center;
+    /* Not flex: the text keeps its spaces, and `hidden` keeps hiding. */
+    align-content: center;
     border-radius: var(--ghost-radius-sm);
     box-sizing: border-box;
-    display: flex;
     /* Text and rows of the size the menus have. */
     font-size: var(--ghost-control-size-sm-font);
     min-block-size: var(--ghost-control-size-sm-min);
