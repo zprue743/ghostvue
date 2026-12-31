@@ -65,6 +65,12 @@ const builtIn: Popup[] = [
   },
 ]
 
+function popupOf(kind: string): Popup {
+  const popup = [...parts, ...builtIn].find((entry) => entry.kind === kind)
+  if (!popup) throw new Error(`No popup ${kind}`)
+  return popup
+}
+
 async function openPopup(
   page: Page,
   playgroundUrl: string,
@@ -248,7 +254,7 @@ test('a mention list is 6px further away than one with no distance', async ({
   page,
   playgroundUrl,
 }) => {
-  const mention = parts.find(({ kind }) => kind === 'mention') as Popup
+  const mention = popupOf('mention')
   for (const at of ['middle', 'bottom']) {
     const top = async (query: Record<string, string>) => {
       const content = await openPopup(page, playgroundUrl, mention, {
@@ -267,9 +273,7 @@ for (const kind of ['hover-card', 'tooltip', 'citation']) {
     page,
     playgroundUrl,
   }) => {
-    const popup = [...parts, ...builtIn].find(
-      (entry) => entry.kind === kind,
-    ) as Popup
+    const popup = popupOf(kind)
     const content = await openPopup(page, playgroundUrl, popup)
     const { from, to } = await measure(
       page.locator(popup.anchor ?? ANCHOR),
@@ -297,7 +301,7 @@ test('the focus ring of a trigger does not reach its popup', async ({
 }) => {
   // The field, or the button, keeps the focus while these are open.
   for (const kind of ['combobox', 'tooltip']) {
-    const popup = parts.find((entry) => entry.kind === kind) as Popup
+    const popup = popupOf(kind)
     await openPopup(page, playgroundUrl, {
       ...popup,
       open: async () => {

@@ -28,7 +28,9 @@ const parts = {
 
 type Name = keyof typeof parts
 
-let received: Record<string, unknown> | undefined
+const themed = Themed as unknown as Record<Name, Component>
+
+let received: Record<string, unknown> = {}
 for (const name of Object.keys(parts) as Name[]) {
   const definition = Headless[name] as {
     setup?: unknown
@@ -46,9 +48,10 @@ for (const name of Object.keys(parts) as Name[]) {
 }
 
 function positionOf(name: Name, props: Record<string, unknown> = {}) {
-  received = undefined
-  mount(() => h(Themed[name] as Component, props)).unmount()
-  return { offset: received?.['offset'], placement: received?.['placement'] }
+  received = {}
+  mount(() => h(themed[name], props)).unmount()
+  const { offset, placement } = received
+  return { offset, placement }
 }
 
 describe.each(Object.entries(parts) as [Name, string][])(
