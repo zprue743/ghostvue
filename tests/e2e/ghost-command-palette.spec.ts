@@ -440,7 +440,7 @@ test.describe('GhostCommandPalette', { tag }, () => {
     await page.getByRole('button', { name: 'Find an entry' }).click()
     const input = page.getByRole('combobox')
     const listbox = page.getByRole('listbox')
-    const first = page.getByRole('option', { name: 'Open record 0010' })
+    const first = page.getByRole('option', { name: 'Open record 0001' })
     const box = await listbox.boundingBox()
     if (!box) throw new Error('The list is not laid out')
     await page.mouse.move(box.x + 20, box.y + box.height / 2)
@@ -450,14 +450,15 @@ test.describe('GhostCommandPalette', { tag }, () => {
     })
     await expect(input).toBeFocused()
 
-    // Fewer items and the scroll to the first one both move the list.
-    await page.keyboard.type('record 001')
-    await expect(page.getByRole('option')).toHaveCount(10)
-    await expectActive(page, input, 'Open record 0010')
+    // The list stays long, so the scroll to the first item moves it under the
+    // pointer. WebKit then reports a move of the pointer.
+    await page.keyboard.type('record 00')
+    await expect(page.getByRole('option')).toHaveCount(40)
+    await expectActive(page, input, 'Open record 0001')
     await expect(first).toBeInViewport({ ratio: 0.9 })
     // Long enough for the move that WebKit reports after a scroll.
     await page.waitForTimeout(300)
-    await expectActive(page, input, 'Open record 0010')
+    await expectActive(page, input, 'Open record 0001')
 
     await page.mouse.move(box.x + 28, box.y + box.height / 2)
     await expect(first).toHaveAttribute('aria-selected', 'false')
