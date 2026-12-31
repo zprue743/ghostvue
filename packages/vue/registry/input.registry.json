@@ -61,6 +61,12 @@
       "layer": "themed"
     },
     {
+      "id": "input/date-filter",
+      "title": "Date filter",
+      "description": "Two optional dates with the device's own date field, and a button that clears both.",
+      "layer": "themed"
+    },
+    {
       "id": "input/unit-suffix",
       "title": "Unit suffix",
       "description": "A visible unit beside the input, read as the first description and never submitted.",

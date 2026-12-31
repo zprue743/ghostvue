@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/transfer.css": 1000,
-    "@ghostvue/themes:GhostTransfer": 9800,
-    "@ghostvue/vue:GhostTransfer": 9200
+    "@ghostvue/themes:GhostTransfer": 9900,
+    "@ghostvue/vue:GhostTransfer": 9300
   }
 }

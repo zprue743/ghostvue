@@ -179,7 +179,7 @@ export function useGhostPasswordInput(
     return {
       id: inputId.value,
       type: revealed.value ? 'text' : 'password',
-      value: root.value,
+      value: root.value ?? '',
       defaultValue: root.defaultValue,
       disabled: root.disabled,
       readonly: root.readonly,

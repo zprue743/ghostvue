@@ -13,6 +13,8 @@ its status line under the month only while it has text.
 Values are date-only [`CalendarDate`](https://react-spectrum.adobe.com/internationalized/date/CalendarDate.html)
 objects (years 0001–9999), the same type `GhostCalendar` uses. JavaScript
 `Date`, timestamps, time zones, and date-time values are not accepted.
+For one known date, such as a birthday, or a simple filter, the device's own field may
+be enough: [`GhostInput type="date"`](./input.md#date).
 For a time of day, use [`GhostTimePicker`](./time-picker.md). For a date and a time as
 one value, use [`GhostDateTimePicker`](./date-time-picker.md).
 

@@ -86,6 +86,37 @@ sample filters a local list of reports and announces the match count:
 
 <GhostExample id="input/search" />
 
+## Dates {#date}
+
+`type="date"` is the device's own date field: a date wheel or calendar on a phone, and
+a field with a calendar button in a desktop browser.
+
+<GhostExample id="input/date-filter" />
+
+- **Which one to use.** Use `GhostInput` for one known date, such as a birthday, or for
+  a simple filter. Use [`GhostDatePicker`](./date-picker.md) when people choose by
+  weekday, need a range, or some days are not available.
+- **The value** is an ISO date such as `2026-03-15`, or `''` while there is no complete
+  date. The browser shows it in the reader's own format. A string that is not an ISO
+  date shows as empty.
+- **Dates on the way.** While someone types the year 2026, most browsers give the dates
+  `0002`, `0020` and `0202` first. Set `min` to the earliest date that makes sense, and
+  skip anything before it, as the example does. Waiting for the native `change` event
+  is not enough: Chrome and Edge send it for each of those dates too.
+- **Half-typed dates stay.** Deleting the day gives `''`, and the month and year stay on
+  the screen. Setting the model to `''` then changes nothing, because it is `''`
+  already. To clear the field too, use a reset button in a form, as the example does.
+- **`min`, `max` and `step`** are native attributes. A date out of range, an incomplete
+  date and an impossible one block a native submit, and also a
+  [`GhostForm`](./form.md) without a schema. A schema gets `''` for a half-typed date
+  and can't tell it from an empty field. Add `:novalidate="false"` to let the browser
+  check first.
+- **Read-only.** Firefox gives no focus to a read-only date field, so keyboard users skip
+  it there. The date is still submitted.
+
+For the time of day use [`GhostTimePicker`](./time-picker.md), and for both together
+[`GhostDateTimePicker`](./date-time-picker.md).
+
 ## Add a prefix, unit, or button {#add-a-unit-icon-or-clear-button}
 
 `GhostInput` has no slots. To put a prefix, a unit or a button in the same frame,
@@ -166,7 +197,7 @@ doesn't fit stays as it was typed and gets an error, so nothing is lost. The sub
 handler formats again, because a value set by your own code fires no `change`.
 
 For numbers use [`GhostNumberInput`](./number-input.md), for dates
-[`GhostDatePicker`](./date-picker.md), and for one-time codes
+[`type="date"`](#date) or [`GhostDatePicker`](./date-picker.md), and for one-time codes
 [`GhostPinInput`](./pin-input.md).
 
 ## Enter a duration (mm:ss) {#duration}
@@ -276,15 +307,15 @@ The components on this page also set `[aria-invalid]`; you can select on them to
 
 <!-- Source: packages/vue/manifests/ghost-input.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                                                                             | Default  | Description                                                                                                          |
-| -------------- | -------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| `defaultValue` | `string`                                                                         | `""`     | Initial uncontrolled value. Later changes are ignored. Also the form-reset seed.                                     |
-| `disabled`     | `boolean`                                                                        | `false`  | Applies native disabled semantics, prevents editing and sequential focus, and omits the field from form submit.      |
-| `invalid`      | `boolean`                                                                        | `false`  | Consumer-owned validity. Sets aria-invalid and data-state=invalid. Does not mirror native ValidityState.             |
-| `modelValue`   | `string`                                                                         | —        | Controlled value. Omit for uncontrolled mode. An empty string is a real controlled value, not unset.                 |
-| `readonly`     | `boolean`                                                                        | `false`  | Applies native readonly semantics. The field stays focusable and is submitted, but cannot be edited.                 |
-| `required`     | `boolean`                                                                        | `false`  | Applies the native required constraint.                                                                              |
-| `type`         | `GhostInputType` `'email' \| 'password' \| 'search' \| 'tel' \| 'text' \| 'url'` | `"text"` | Native text-like type (text, search, email, password, tel, url). Checkbox, radio, file, and number are out of scope. |
+| Prop           | Type                                                                                       | Default  | Description                                                                                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultValue` | `string`                                                                                   | `""`     | Initial uncontrolled value. Later changes are ignored. Also the form-reset seed.                                                                                                                                           |
+| `disabled`     | `boolean`                                                                                  | `false`  | Applies native disabled semantics, prevents editing and sequential focus, and omits the field from form submit.                                                                                                            |
+| `invalid`      | `boolean`                                                                                  | `false`  | Consumer-owned validity. Sets aria-invalid and data-state=invalid. Does not mirror native ValidityState.                                                                                                                   |
+| `modelValue`   | `string`                                                                                   | —        | Controlled value. Omit for uncontrolled mode. An empty string is a real controlled value, not unset.                                                                                                                       |
+| `readonly`     | `boolean`                                                                                  | `false`  | Applies native readonly semantics. The field stays focusable and is submitted, but cannot be edited.                                                                                                                       |
+| `required`     | `boolean`                                                                                  | `false`  | Applies the native required constraint.                                                                                                                                                                                    |
+| `type`         | `GhostInputType` `'date' \| 'email' \| 'password' \| 'search' \| 'tel' \| 'text' \| 'url'` | `"text"` | Native text-like type (text, search, email, password, tel, url), or date for the device's own date field with an ISO date as the model. Checkbox, radio, file, number, and the other date and time types are out of scope. |
 
 <!-- @generated docs-api:vue/ghost-input end -->
 

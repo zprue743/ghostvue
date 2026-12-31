@@ -1,11 +1,12 @@
 import type { InputHTMLAttributes, MaybeRefOrGetter } from 'vue'
 
 /**
- * HTML text-like types only. `number` belongs to GhostNumberInput; checkbox,
- * radio, file, and temporal widgets are separate primitives.
+ * HTML text-like types, and `date` for the device's own date field. `number`
+ * belongs to GhostNumberInput; checkbox, radio, file, and the other date and
+ * time types are out of scope.
  */
 export type GhostInputType =
-  'text' | 'search' | 'email' | 'password' | 'tel' | 'url'
+  'text' | 'search' | 'email' | 'password' | 'tel' | 'url' | 'date'
 
 /**
  * Unstyled {@link GhostInput} props. `@vue-ignore` keeps native attributes as
@@ -53,7 +54,8 @@ export interface GhostInputProps extends /* @vue-ignore */ Omit<
   required?: boolean
 
   /**
-   * Native text-like type.
+   * Native text-like type, or `date`. With `date` the model is an ISO date such
+   * as `2026-03-15`, or `''` while no complete date is entered.
    * @default 'text'
    */
   type?: GhostInputType

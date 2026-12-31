@@ -7,7 +7,7 @@
     "@ghostvue/themes:GhostDataTableTable": 5750,
     "@ghostvue/vue:GhostDataTable": 9400,
     "@ghostvue/vue:GhostDataTableColumnResizer": 2100,
-    "@ghostvue/vue:GhostDataTablePreset": 17850,
+    "@ghostvue/vue:GhostDataTablePreset": 17900,
     "@ghostvue/vue:GhostDataTableTable": 5350,
     "@ghostvue/vue:GhostDataTableViewport": 8600
   },

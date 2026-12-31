@@ -2,6 +2,7 @@ import {
   computed,
   toValue,
   type ComputedRef,
+  type VNode,
   type WritableComputedRef,
 } from 'vue'
 
@@ -12,7 +13,8 @@ import { useControllableState } from './use-controllable-state'
 export interface GhostInputRootProps {
   class: 'ghost-input'
   type: GhostInputType
-  value: string
+  /** The current text. Absent with `type="date"`, which the hooks below fill. */
+  value?: string
   defaultValue: string
   disabled: boolean | undefined
   readonly: boolean | undefined
@@ -24,6 +26,12 @@ export interface GhostInputRootProps {
   onCompositionstart: (event: Event) => void
   onCompositionend: (event: Event) => void
   onBlur: (event: Event) => void
+  /** `type="date"` only: the date for server markup, never written again. */
+  '^value'?: string
+  /** `type="date"` only: shows the model. */
+  onVnodeMounted?: (vnode: VNode) => void
+  /** `type="date"` only: shows the model. */
+  onVnodeUpdated?: (vnode: VNode) => void
 }
 
 /**
@@ -63,6 +71,25 @@ export function useGhostInput(options: UseGhostInputOptions = {}): {
   const isInvalid = computed(() => Boolean(toValue(options.invalid)))
   const isRequired = computed(() => Boolean(toValue(options.required)))
 
+  const initialValue = value.value
+
+  /**
+   * Vue copies a bound `value` into the attribute on every render. In Firefox a
+   * changed attribute makes a date field drop the parts of a half-typed date, so
+   * a date writes the property alone, and only when it differs. A half-typed
+   * date reads as `''`, like its model, and stays on screen.
+   */
+  function dateBindings(text: string): Partial<GhostInputRootProps> {
+    const show = ({ el }: VNode): void => {
+      if (el && el['value'] !== text) el['value'] = text
+    }
+    return {
+      '^value': initialValue,
+      onVnodeMounted: show,
+      onVnodeUpdated: show,
+    }
+  }
+
   const composition = useComposedText<HTMLInputElement>({
     isField: (target) => target instanceof HTMLInputElement,
     model: () => value.value,
@@ -96,7 +123,9 @@ export function useGhostInput(options: UseGhostInputOptions = {}): {
   const rootProps = computed((): GhostInputRootProps => ({
     class: 'ghost-input',
     type: toValue(options.type) ?? 'text',
-    value: composition.composedText.value ?? value.value,
+    ...(toValue(options.type) === 'date'
+      ? dateBindings(value.value)
+      : { value: composition.composedText.value ?? value.value }),
     defaultValue: seed,
     disabled: isDisabled.value || undefined,
     readonly: isReadonly.value || undefined,

@@ -32,18 +32,19 @@
     },
     {
       "name": "type",
-      "type": "'text' | 'search' | 'email' | 'password' | 'tel' | 'url'",
+      "type": "'text' | 'search' | 'email' | 'password' | 'tel' | 'url' | 'date'",
       "values": [
         "text",
         "search",
         "email",
         "password",
         "tel",
-        "url"
+        "url",
+        "date"
       ],
       "default": "text",
       "required": false,
-      "description": "Native text-like type, forwarded to the unstyled GhostInput.",
+      "description": "Native text-like type or date, forwarded to the unstyled GhostInput.",
       "deprecated": false
     },
     {
@@ -285,6 +286,7 @@
     "input/themed",
     "input/states",
     "input/search",
+    "input/date-filter",
     "input/unit-suffix",
     "input/clearable-search",
     "input/duration",
