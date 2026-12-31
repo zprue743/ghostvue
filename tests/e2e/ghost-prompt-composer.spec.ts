@@ -187,6 +187,39 @@ test.describe('GhostPromptComposer', () => {
     await expect(sendButton(preview)).toBeEnabled()
   })
 
+  for (const id of [MODEL, 'prompt-composer/assistant'] as const) {
+    test(`fits the busy controls at double text size in ${id}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      const preview = await waitForExamplePreview(page, playgroundUrl, id)
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%'
+      })
+      if (id === MODEL) {
+        await preview.getByRole('combobox', { name: 'Model' }).click()
+        await page.getByRole('option', { name: 'Quick' }).click()
+        await input(preview).fill('Check the release')
+      }
+      await input(preview).press('Enter')
+      const stop = stopButton(preview)
+      await expect(stop).toBeVisible()
+      const form = preview.locator('form')
+      expect(await form.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
+        0,
+      )
+      const stopBox = await boxOf(stop)
+      const sendBox = await boxOf(sendButton(preview))
+      expect(
+        stopBox.x + stopBox.width <= sendBox.x ||
+          stopBox.y + stopBox.height <= sendBox.y,
+      ).toBe(true)
+      await stop.press('Space')
+      await expect(input(preview)).toBeFocused()
+    })
+  }
+
   test('keeps Send anchored beside the model and count when Stop appears', async ({
     page,
     playgroundUrl,

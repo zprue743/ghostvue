@@ -162,6 +162,20 @@ onBeforeUnmount(stop)
 
   .composer-model__select {
     inline-size: 100%;
+    min-inline-size: 0;
+  }
+}
+
+/* When text is enlarged, leave a full line for the count and wrap actions. */
+@container (inline-size < 13rem) {
+  .composer-model__tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .composer-model__tools > div:last-child {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-inline-size: 100%;
   }
 }
 </style>
