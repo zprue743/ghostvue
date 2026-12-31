@@ -232,17 +232,59 @@ function jumpToLatest(event: MouseEvent): void {
 </script>
 
 <template>
-  <section class="chat" :aria-labelledby="headingId">
-    <h2 :id="headingId" class="chat__title">Support chat</h2>
+  <!-- Reserve room for Jump before the first scroll away from the end. -->
+  <section
+    class="chat"
+    style="
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows:
+        minmax(var(--ghost-control-touch-min), auto) minmax(0, 1fr)
+        auto auto;
+      gap: var(--ghost-space-gap-sm);
+      block-size: 32rem;
+      max-inline-size: 40rem;
+    "
+    :aria-labelledby="headingId"
+  >
+    <h2
+      :id="headingId"
+      class="chat__title"
+      style="
+        align-self: center;
+        border: 0;
+        grid-area: 1 / 1;
+        font-size: var(--ghost-type-size-lg);
+        font-weight: var(--ghost-type-weight-semibold);
+        line-height: var(--ghost-type-line-tight);
+        margin: 0;
+        padding: 0;
+      "
+    >
+      Support chat
+    </h2>
     <!-- Keep Jump after the log in Tab order, alongside the heading on screen. -->
     <div class="chat__log-frame" style="display: contents">
       <!-- Keep the region named even when the first disclosure takes over
            the tab stop. Changing its role can restyle the entire history. -->
+      <!-- Reserve scrollbar space even when a lazy route has only loaded the chat recipes. -->
       <div
         ref="log"
         class="chat__log"
         data-themed
         v-bind="rootProps"
+        style="
+          border: var(--ghost-border-hairline-width) solid
+            var(--ghost-border-default);
+          border-radius: var(--ghost-radius-md);
+          grid-area: 2 / 1 / 3 / -1;
+          min-inline-size: 0;
+          min-block-size: 0;
+          box-sizing: border-box;
+          overscroll-behavior: contain;
+          padding-inline-end: var(--ghost-space-inset-scrollbar);
+          scrollbar-color: var(--ghost-border-strong) transparent;
+        "
         role="region"
         aria-label="Conversation"
       >
@@ -285,13 +327,17 @@ function jumpToLatest(event: MouseEvent): void {
               <GhostReasoning
                 v-if="entry.steps.length"
                 class="chat__reasoning"
+                style="margin-block-end: var(--ghost-space-gap-xs)"
                 :status="
                   entry.status === 'streaming' && !entry.text
                     ? 'streaming'
                     : 'complete'
                 "
               >
-                <ul class="chat__steps">
+                <ul
+                  class="chat__steps"
+                  style="list-style: none; margin: 0; padding: 0"
+                >
                   <li v-for="step in entry.steps" :key="step">{{ step }}</li>
                 </ul>
               </GhostReasoning>
@@ -312,6 +358,12 @@ function jumpToLatest(event: MouseEvent): void {
       <GhostButton
         v-if="!following"
         class="chat__jump"
+        style="
+          align-self: center;
+          grid-area: 1 / 2;
+          min-block-size: var(--ghost-control-touch-min);
+          white-space: normal;
+        "
         size="sm"
         variant="soft"
         tone="neutral"
@@ -327,6 +379,7 @@ function jumpToLatest(event: MouseEvent): void {
       class="chat__composer"
       style="
         align-items: end;
+        grid-column: 1 / -1;
         display: grid;
         gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
         grid-template-columns: minmax(0, 1fr) auto;
@@ -367,6 +420,7 @@ function jumpToLatest(event: MouseEvent): void {
       style="
         align-items: center;
         display: inline-flex;
+        grid-column: 1 / -1;
         font-size: var(--ghost-type-size-sm);
         gap: var(--ghost-space-gap-xs);
       "
@@ -378,43 +432,6 @@ function jumpToLatest(event: MouseEvent): void {
 </template>
 
 <style scoped>
-.chat {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  /* Reserve the action's height before the first scroll away from the end. */
-  grid-template-rows:
-    minmax(var(--ghost-control-touch-min), auto) minmax(0, 1fr)
-    auto auto;
-  gap: var(--ghost-space-gap-sm);
-  block-size: 32rem;
-  max-inline-size: 40rem;
-}
-
-h2 {
-  align-self: center;
-  border: 0;
-  grid-area: 1 / 1;
-  font-size: var(--ghost-type-size-lg);
-  font-weight: var(--ghost-type-weight-semibold);
-  line-height: var(--ghost-type-line-tight);
-  margin: 0;
-  padding: 0;
-}
-
-.chat__log {
-  /* This native log uses the composable. A lazy route may not have
-     loaded the scroll-area recipe, so reserve scrollbar space here. */
-  box-sizing: border-box;
-  overscroll-behavior: contain;
-  padding-inline-end: var(--ghost-space-inset-scrollbar);
-  scrollbar-color: var(--ghost-border-strong) transparent;
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
-  border-radius: var(--ghost-radius-md);
-  grid-area: 2 / 1 / 3 / -1;
-  min-inline-size: 0;
-  min-block-size: 0;
-}
-
 li {
   margin: 0;
 }
@@ -422,16 +439,6 @@ li {
 .chat__author {
   color: var(--ghost-surface-fg);
   font-weight: var(--ghost-type-weight-medium);
-}
-
-.chat__reasoning {
-  margin-block-end: var(--ghost-space-gap-xs);
-}
-
-ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
 }
 
 .chat__text {
@@ -446,18 +453,6 @@ ul {
       > [data-part='bubble']:has(> .chat__text:empty)::after
   ) {
   content: none;
-}
-
-.chat__jump {
-  align-self: center;
-  grid-area: 1 / 2;
-  min-block-size: var(--ghost-control-touch-min);
-  white-space: normal;
-}
-
-form,
-label {
-  grid-column: 1 / -1;
 }
 
 @media (pointer: coarse) {
