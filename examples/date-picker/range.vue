@@ -154,6 +154,8 @@ const today = new CalendarDate(2026, 11, 17)
   box-sizing: border-box;
   color: var(--ghost-surface-fg, CanvasText);
   display: grid;
+  /* The popup opens in <body>, so it does not take this example's font. */
+  font-family: var(--ghost-type-family-sans, inherit);
   gap: 0.5rem;
   inline-size: max-content;
   max-block-size: var(--ghost-date-picker-available-height);

@@ -22,7 +22,7 @@ const today = new CalendarDate(2026, 11, 17)
 </script>
 
 <template>
-  <div class="ghost-theme">
+  <div>
     <GhostDialog>
       <GhostDialogTrigger :as="GhostButton" variant="outline">
         Schedule reminder

@@ -311,6 +311,9 @@ async function markSent(current: DataTableSelection): Promise<void> {
         select-all-label="Select all invoices on this page"
         :row-selection-label="(rowId) => `Select invoice ${String(rowId)}`"
       >
+        <template #id="{ value }">
+          <span class="invoice-id">{{ value }}</span>
+        </template>
         <template
           #bulkActions="{
             selection: current,
@@ -416,10 +419,16 @@ async function markSent(current: DataTableSelection): Promise<void> {
   justify-self: stretch;
 }
 
-/* Tabular figures keep the decimal places aligned down the column. */
+/* Amounts end on one line, under their heading, so sizes compare at a glance. */
 .invoice-amount {
+  display: block;
+  text-align: end;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.bulk-invoices :deep(th[data-column-id='amount']) {
+  text-align: end;
 }
 
 .bulk-invoices__request pre {
@@ -427,5 +436,10 @@ async function markSent(current: DataTableSelection): Promise<void> {
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-all;
+}
+
+/* An invoice number never breaks at its hyphen. */
+.invoice-id {
+  white-space: nowrap;
 }
 </style>

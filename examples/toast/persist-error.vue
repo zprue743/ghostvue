@@ -69,7 +69,7 @@ function publish(api: UseGhostToastReturn) {
             The first try to publish fails in this example, so the error toast
             shows above the open dialog.
           </GhostDialogDescription>
-          <label for="release-notes">Notes</label>
+          <label class="toast-example-label" for="release-notes">Notes</label>
           <GhostTextarea id="release-notes" v-model="notes" />
           <!-- Tab stays inside an open dialog, so the toast cannot hold the
                only Retry. The toast announces the failure; this text is not a
@@ -90,6 +90,11 @@ function publish(api: UseGhostToastReturn) {
 
 <!-- Not scoped: the viewport is teleported, outside this component's scope. -->
 <style>
+/* The dialog is headless, so the label needs its own line above the field. */
+.toast-example-label {
+  display: block;
+}
+
 .toast-example-viewport {
   position: fixed;
   inset-block-end: 1rem;
