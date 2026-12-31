@@ -627,7 +627,8 @@ test double, has to add the method.
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457), and implemented in 0.12.0.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457), and
+> implemented in PR [#1467](https://github.com/zprue743/ghostvue/pull/1467).
 > Where the text above differs, this section replaces it.
 
 A tag in the field is a dark block with white text. The same label in `GhostTag` is a pale pill with dark text.

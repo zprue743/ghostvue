@@ -496,7 +496,8 @@ package total has to be raised together with the other `0.9.0` work.
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457), and implemented in 0.12.0.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457), and
+> implemented in PR [#1467](https://github.com/zprue743/ghostvue/pull/1467).
 > Where the text above differs, this section replaces it.
 
 The two buttons are gray boxes with a gap on both sides of the input, so one field looks like three. This changes
