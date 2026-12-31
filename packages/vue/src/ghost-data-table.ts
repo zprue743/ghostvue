@@ -54,6 +54,15 @@ export interface DataTableColumnDef<TData> {
    * show has a `footerCell` and the table shows at least one row.
    */
   footerCell?: (context: DataTableFooterCellContext<TData>) => VNodeChild
+  /**
+   * `GhostDataTableTable` and `GhostDataTablePreset` render this column's body
+   * cells as row headers (`th` with `scope="row"`), and its total cell too when
+   * it has a `footerCell`. At most one column: the first one is used, and
+   * development warns about a second. While that column is hidden, the table
+   * has no row header.
+   * @default false
+   */
+  rowHeader?: boolean
   enableSorting?: boolean
   enableColumnFilter?: boolean
   /**

@@ -136,6 +136,59 @@ paints the label through the content's `[data-state="open"]` hook.
 The same provider timing with unstyled toolbar buttons: hover **Undo**, wait
 for its tip, then move to **Redo** to see the delay skipped.
 
+### Your own markup with `useGhostTooltip` {#use-ghost-tooltip}
+
+`useGhostTooltip` from `@ghostvue/vue` holds the open state and the ids. The
+delay, the position and closing on `Escape` are yours, and a
+`GhostTooltipProvider` has no effect on it:
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from 'vue'
+import {
+  useDismissableLayer,
+  useFloating,
+  useGhostTooltip,
+} from '@ghostvue/vue'
+
+const trigger = useTemplateRef<HTMLElement>('trigger')
+const content = useTemplateRef<HTMLElement>('content')
+
+const { isOpen, open, close, triggerId, contentId } = useGhostTooltip()
+const { x, y, strategy } = useFloating(trigger, content, {
+  placement: 'top',
+  offset: 6,
+})
+useDismissableLayer(content, { onDismiss: close })
+</script>
+
+<template>
+  <span @pointerenter="open" @pointerleave="close">
+    <button
+      :id="triggerId"
+      ref="trigger"
+      type="button"
+      :aria-describedby="isOpen ? contentId : undefined"
+      @focus="open"
+      @blur="close"
+    >
+      Archive
+    </button>
+    <span
+      v-if="isOpen"
+      :id="contentId"
+      ref="content"
+      role="tooltip"
+      :style="{ position: strategy, left: `${x}px`, top: `${y}px` }"
+    >
+      Moves the project out of the list
+    </span>
+  </span>
+</template>
+```
+
+The wrapper around both keeps the tooltip open while the pointer is on its text.
+
 ### Styling hooks
 
 <!-- @generated docs-api:styling/ghost-tooltip begin -->

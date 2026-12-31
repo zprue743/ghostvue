@@ -69,6 +69,155 @@ and delegates horizontal trigger navigation to `useRovingFocus`. Each menu reuse
 `useGhostMenubarMenu` (overlay stack + `useGhostMenuCollection` for item
 keyboard behavior).
 
+### Your own markup with `useGhostMenubar` {#use-ghost-menubar}
+
+`useGhostMenubar` from `@ghostvue/vue` connects the menus of a bar: arrow keys
+move between the triggers, and opening one menu closes the others. It takes the
+element of the bar. Each trigger needs `data-part="trigger"`, and each menu
+registers itself. Share the result with your menus:
+
+```vue
+<!-- AppMenubar.vue -->
+<script setup lang="ts">
+import { provide, useTemplateRef } from 'vue'
+import { useGhostMenubar } from '@ghostvue/vue'
+
+import AppMenu from './AppMenu.vue'
+import { menubarKey } from './menubar-key'
+
+const host = useTemplateRef<HTMLElement>('host')
+provide(menubarKey, useGhostMenubar(host))
+</script>
+
+<template>
+  <div ref="host" role="menubar" aria-label="Editor">
+    <AppMenu label="File" :items="['New', 'Open']" />
+    <AppMenu label="Edit" :items="['Undo', 'Redo']" />
+  </div>
+</template>
+```
+
+```ts
+// menubar-key.ts
+import type { InjectionKey } from 'vue'
+import type { useGhostMenubar } from '@ghostvue/vue'
+
+export const menubarKey: InjectionKey<ReturnType<typeof useGhostMenubar>> =
+  Symbol('menubar')
+```
+
+```vue
+<!-- AppMenu.vue -->
+<script setup lang="ts">
+import { inject, nextTick, onUnmounted, useTemplateRef, watch } from 'vue'
+import {
+  focusFirstMenuItem,
+  focusLastMenuItem,
+  useDismissableLayer,
+  useFloating,
+  useGhostMenubarMenu,
+  useGhostMenuCollection,
+} from '@ghostvue/vue'
+
+import { menubarKey } from './menubar-key'
+
+defineProps<{ label: string; items: string[] }>()
+
+const bar = inject(menubarKey)
+const trigger = useTemplateRef<HTMLElement>('trigger')
+const menu = useTemplateRef<HTMLElement>('menu')
+const { isOpen, open, close, toggle, triggerId, contentId } =
+  useGhostMenubarMenu()
+const { x, y, strategy } = useFloating(trigger, menu, {
+  placement: 'bottom-start',
+})
+
+let focusLast = false
+function openAt(last: boolean) {
+  focusLast = last
+  open()
+}
+
+const id = Symbol('menu')
+bar?.registerMenu(id, {
+  triggerElement: trigger,
+  isOpen,
+  open,
+  close,
+  setFocusLastOnOpen: (last) => {
+    focusLast = last
+  },
+})
+onUnmounted(() => bar?.unregisterMenu(id))
+
+watch(isOpen, async (opened) => {
+  if (!opened) return
+  await nextTick()
+  if (!menu.value) return
+  if (focusLast) focusLastMenuItem(menu.value)
+  else focusFirstMenuItem(menu.value)
+  focusLast = false
+})
+
+function closeAndReturn() {
+  close()
+  trigger.value?.focus()
+}
+
+useGhostMenuCollection(menu, { onClose: close })
+useDismissableLayer(menu, { onDismiss: closeAndReturn, ignore: trigger })
+
+function moveToNextMenu(event: KeyboardEvent) {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  event.preventDefault()
+  if (trigger.value) bar?.openAdjacentMenu(trigger.value, event.key)
+}
+</script>
+
+<template>
+  <button
+    :id="triggerId"
+    ref="trigger"
+    type="button"
+    role="menuitem"
+    data-part="trigger"
+    aria-haspopup="menu"
+    :aria-expanded="isOpen"
+    :tabindex="bar?.triggerTabStop.value === trigger ? 0 : -1"
+    @click="toggle"
+    @keydown.down.prevent="openAt(false)"
+    @keydown.up.prevent="openAt(true)"
+  >
+    {{ label }}
+  </button>
+  <Teleport to="body">
+    <div
+      v-if="isOpen"
+      :id="contentId"
+      ref="menu"
+      role="menu"
+      tabindex="-1"
+      :aria-labelledby="triggerId"
+      :style="{ position: strategy, left: `${x}px`, top: `${y}px` }"
+      @keydown="moveToNextMenu"
+    >
+      <div
+        v-for="item in items"
+        :key="item"
+        role="menuitem"
+        tabindex="-1"
+        @click="closeAndReturn"
+      >
+        {{ item }}
+      </div>
+    </div>
+  </Teleport>
+</template>
+```
+
+A menu that `openAdjacentMenu` opens gets `setFocusLastOnOpen(false)` first, so
+that it starts at its first item.
+
 ### Styling hooks
 
 <!-- @generated docs-api:styling/ghost-menubar begin -->
