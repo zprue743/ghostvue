@@ -51,4 +51,13 @@ const saved = ref(false)
   font-size: var(--ghost-type-size-sm);
   margin-block-start: var(--ghost-space-gap-md);
 }
+
+/* On touch screens the source below the answer replaces the preview. */
+@media (pointer: coarse) {
+  .cited-custom > p + p :deep(a.ghost-link) {
+    max-inline-size: 100%;
+    min-block-size: var(--ghost-control-touch-min);
+    overflow-wrap: anywhere;
+  }
+}
 </style>

@@ -184,6 +184,14 @@ test.describe('GhostCitation', () => {
     )
     await page.waitForTimeout(900)
     await expect(card(page)).toHaveCount(0)
+
+    const custom = await waitForExamplePreview(page, playgroundUrl, CUSTOM)
+    const source = custom.getByRole('link', {
+      name: 'Battery life after 1,000 charge cycles',
+      exact: true,
+    })
+    await expect(source).toBeVisible()
+    expect((await source.boundingBox())?.height).toBeGreaterThanOrEqual(44)
     await context.close()
   })
 
