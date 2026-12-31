@@ -524,6 +524,8 @@ and is safe to call during SSR.
   out of both the accessible name and typeahead.
 - Do not put buttons, links, or other focusable controls inside an item. The
   item is the only focus target.
+- A themed selected row has a fill and a bar at its start, as the options of
+  GhostSelect have, so color alone does not carry the selection.
 - In forced-colors mode, selected rows use `Highlight` / `HighlightText` and
   disabled rows `GrayText`. Checkbox rows keep the row plain and use the same
   colors for the box.
