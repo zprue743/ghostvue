@@ -30,7 +30,7 @@ const calls = ref<Call[]>([
   {
     id: 'check-key',
     tool: 'check_storage_key',
-    input: { bucket: 'northwind-exports' },
+    input: { bucket: 'northstar-exports' },
     status: 'failed',
     result: 'The key was not accepted.',
   },

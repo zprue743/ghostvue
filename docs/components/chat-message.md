@@ -76,7 +76,7 @@ when a reply grows or the footer takes several lines.
 | `streaming` | The default slot as it grows, chunk by chunk. |
 
 The dots are hidden from assistive technology; a screen reader reads
-`typingLabel` instead ("Grace Hopper is typing"). The themed dots pulse, and
+`typingLabel` instead ("Tideline is typing"). The themed dots pulse, and
 are static under `prefers-reduced-motion: reduce`. The component never changes
 `status` on its own and never times out; when a stream stops, set `complete`
 and show the error in the `footer` slot. Delivery state (sent, failed, read)
@@ -172,7 +172,7 @@ up to your app.
   it has the same author and the same day. Work that out on every render, and a
   message that comes or goes regroups its neighbors.
 - **A continued message keeps its name.** It has no `header`, so give it an
-  `aria-label` such as "Ada, 10:43". An empty element of the avatar's size in the
+  `aria-label` such as "Northstar Studio, 10:43". An empty element of the avatar's size in the
   `avatar` slot keeps the bubbles in line.
 - **Keep the id of the chosen version, not its position.** Show the newest
   version until someone chooses. Whoever asks for a new version gets to see it; a
@@ -198,7 +198,7 @@ it; if you render HTML from a model with `v-html`, sanitize it yourself.
 
 - **One article per message.** The root is an `<article>`. With a `header`
   slot it is named by the header (`aria-labelledby`), so screen-reader article
-  navigation reads "Ada, 10:42" for each message. A consumer `aria-label` or
+  navigation reads "Northstar Studio, 10:42" for each message. A consumer `aria-label` or
   `aria-labelledby` replaces that name. Without a header the article has no
   name, which is valid. If you regroup messages, the name follows the
   header as it appears or disappears on the same article.

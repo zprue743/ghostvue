@@ -882,9 +882,9 @@ test.describe('GhostChatMessage days, groups and versions', () => {
     ).toHaveCount(2)
     // The first message after midnight has its author again.
     expect(await names()).toEqual([
-      'Ada Lovelace,23:41',
-      'Ada Lovelace, 23:43',
-      'Ada Lovelace,00:02',
+      'Northstar Studio,23:41',
+      'Northstar Studio, 23:43',
+      'Northstar Studio,00:02',
       'You,08:15',
       'Assistant,08:16',
     ])
@@ -903,20 +903,20 @@ test.describe('GhostChatMessage days, groups and versions', () => {
     await button('Load earlier').click()
     expect((await names()).slice(0, 4)).toEqual([
       'You,23:30',
-      'Ada Lovelace,23:39',
-      'Ada Lovelace, 23:41',
-      'Ada Lovelace, 23:43',
+      'Northstar Studio,23:39',
+      'Northstar Studio, 23:41',
+      'Northstar Studio, 23:43',
     ])
 
     // Without its first message, the next one starts the group.
     await button('Take back').click()
     expect((await names()).slice(0, 3)).toEqual([
       'You,23:30',
-      'Ada Lovelace,23:41',
-      'Ada Lovelace, 23:43',
+      'Northstar Studio,23:41',
+      'Northstar Studio, 23:43',
     ])
     await button('Receive a message').click()
-    expect((await names()).at(-1)).toBe('Ada Lovelace,08:20')
+    expect((await names()).at(-1)).toBe('Northstar Studio,08:20')
     await scanAxe(page, 'chat-message/history')
   })
 })
@@ -1144,7 +1144,7 @@ test.describe('GhostChatMessage headless example', () => {
     await expect(
       preview.getByRole('article', { name: /^You/ }).getByText('Read'),
     ).toBeVisible()
-    await expect(preview.getByText('Maya Okafor is typing')).toHaveCount(1)
+    await expect(preview.getByText('Northstar Studio is typing')).toHaveCount(1)
     await expect(
       preview.locator('.ghost-chat-message[data-status="typing"]'),
     ).toHaveCount(1)

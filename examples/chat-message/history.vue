@@ -24,13 +24,13 @@ interface Message {
   versions: Version[]
 }
 
-const ADA = 'Ada Lovelace'
+const TEAM = 'Northstar Studio'
 const ME = 'You'
 
 const messages = ref<Message[]>([
   {
     id: 3,
-    author: ADA,
+    author: TEAM,
     at: '2026-03-02T23:41:00Z',
     versions: [
       { id: 1, text: 'The export finished, but the totals look wrong.' },
@@ -38,13 +38,13 @@ const messages = ref<Message[]>([
   },
   {
     id: 4,
-    author: ADA,
+    author: TEAM,
     at: '2026-03-02T23:43:00Z',
     versions: [{ id: 1, text: 'March is counted twice.' }],
   },
   {
     id: 5,
-    author: ADA,
+    author: TEAM,
     at: '2026-03-03T00:02:00Z',
     versions: [{ id: 1, text: 'It happens in the preview too.' }],
   },
@@ -156,7 +156,7 @@ function loadEarlier(): void {
     },
     {
       id: nextId++,
-      author: ADA,
+      author: TEAM,
       at: '2026-03-02T23:39:00Z',
       versions: [{ id: 1, text: 'Two minutes left.' }],
     },
@@ -169,14 +169,14 @@ function receive(): void {
   reply?.versions.push({ id: nextId++, text: 'Fixed: export totals.' })
   messages.value.push({
     id: nextId++,
-    author: ADA,
+    author: TEAM,
     at: '2026-03-03T08:20:00Z',
     versions: [{ id: 1, text: 'I added a shorter one.' }],
   })
 }
 
 function retract(): void {
-  const index = messages.value.findIndex(({ author }) => author === ADA)
+  const index = messages.value.findIndex(({ author }) => author === TEAM)
   if (index !== -1) messages.value.splice(index, 1)
 }
 </script>
@@ -284,7 +284,7 @@ function retract(): void {
         Receive a message and a version
       </GhostButton>
       <GhostButton size="sm" variant="outline" @click="retract">
-        Take back Ada's first message
+        Take back the first team message
       </GhostButton>
     </div>
   </div>

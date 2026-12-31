@@ -59,7 +59,7 @@ const messages = ref<ChatMessage[]>([
   message(
     ME,
     true,
-    'Workspace "Northwind ops". The last one came on Sunday night.',
+    'The Northstar Studio workspace. The last one came on Sunday night.',
   ),
   message(
     ASSISTANT,

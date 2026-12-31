@@ -4,7 +4,7 @@ import { GhostAvatar, GhostChatMessage } from '@ghostvue/themes'
 const messages = [
   {
     id: 1,
-    author: 'Ada Lovelace',
+    author: 'Northstar Studio',
     mine: false,
     at: '2026-03-02T10:42:00Z',
     time: '10:42',

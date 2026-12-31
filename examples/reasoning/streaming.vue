@@ -14,7 +14,7 @@ interface Step {
 
 /** Written for the reader, not a model's raw output. */
 const SUMMARIES = [
-  'Read the export log for Northwind ops',
+  'Read the export log for Northstar Studio',
   'Compared it with the last successful run on Sunday',
   'Found that the storage key was rotated on Monday',
 ]

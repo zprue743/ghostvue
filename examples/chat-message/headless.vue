@@ -4,7 +4,7 @@ import { GhostAvatar, GhostChatMessage } from '@ghostvue/vue'
 const messages = [
   {
     id: 1,
-    author: 'Maya Okafor',
+    author: 'Northstar Studio',
     mine: false,
     at: '2026-03-02T14:05:00Z',
     time: '14:05',
@@ -44,16 +44,19 @@ const messages = [
       </GhostChatMessage>
     </li>
     <li>
-      <GhostChatMessage status="typing" typing-label="Maya Okafor is typing">
+      <GhostChatMessage
+        status="typing"
+        typing-label="Northstar Studio is typing"
+      >
         <template #avatar>
           <GhostAvatar
             class="chat-headless__avatar"
-            name="Maya Okafor"
+            name="Northstar Studio"
             aria-hidden="true"
           />
         </template>
         <template #header>
-          <span class="chat-headless__author">Maya Okafor</span>
+          <span class="chat-headless__author">Northstar Studio</span>
         </template>
       </GhostChatMessage>
     </li>

@@ -15,12 +15,12 @@ import { GhostAvatar, GhostChatMessage } from '@ghostvue/themes'
     </li>
     <li>
       <!-- The same instance later switches to streaming, then complete. -->
-      <GhostChatMessage status="typing" typing-label="Grace Hopper is typing">
+      <GhostChatMessage status="typing" typing-label="Tideline is typing">
         <template #avatar>
-          <GhostAvatar name="Grace Hopper" size="sm" aria-hidden="true" />
+          <GhostAvatar name="Tideline" size="sm" aria-hidden="true" />
         </template>
         <template #header>
-          <span class="chat-typing__author">Grace Hopper</span>
+          <span class="chat-typing__author">Tideline</span>
         </template>
       </GhostChatMessage>
     </li>
