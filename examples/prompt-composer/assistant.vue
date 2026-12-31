@@ -305,14 +305,11 @@ onBeforeUnmount(() => {
           </li>
         </ol>
       </div>
-      <GhostButton
-        v-if="!following"
-        size="sm"
-        tone="neutral"
-        variant="outline"
-        @click="jump"
-        >Jump to latest</GhostButton
-      >
+      <div v-if="!following">
+        <GhostButton size="sm" tone="neutral" variant="soft" @click="jump">
+          Jump to latest
+        </GhostButton>
+      </div>
     </div>
     <GhostVisuallyHidden role="status" aria-atomic="true">{{
       announcement
@@ -387,7 +384,8 @@ p {
   margin-block-start: var(--ghost-space-gap-sm);
 }
 
-section > div > button {
+/* Position a real box even when the themed button has a scope wrapper. */
+section > div > .ghost-scroll-area + div {
   inset-block-end: var(--ghost-space-inset-xs);
   inset-inline: 0;
   margin-inline: auto;

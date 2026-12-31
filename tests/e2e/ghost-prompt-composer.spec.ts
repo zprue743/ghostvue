@@ -214,6 +214,39 @@ test.describe('GhostPromptComposer', () => {
     ).toHaveAttribute('href', 'https://tideline.example/checkout-api/traffic')
   })
 
+  test('keeps the draft still and leaves reading focus alone until Jump to latest', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const field = input(preview)
+    const log = preview.getByRole('region', { name: 'Conversation' })
+    const source = log.getByRole('link', { name: /^\[1\] Deployment/ })
+    const top = (await boxOf(field)).y
+    await field.press('Enter')
+    await source.focus()
+    await log.evaluate((el) => {
+      el.scrollTop = 0
+    })
+    const jump = preview.getByRole('button', { name: 'Jump to latest' })
+    await expect(jump).toBeVisible()
+    await expect(
+      log.getByRole('button', { name: 'Approve Read request metrics' }),
+    ).toBeAttached()
+    await expect(source).toBeFocused()
+    expect((await boxOf(field)).y).toBeCloseTo(top, 0)
+    await jump.press('Enter')
+    await expect(jump).toBeHidden()
+    await expect(field).toBeFocused()
+    await expect(log).toHaveAttribute('data-stuck', 'true')
+    expect((await boxOf(field)).y).toBeCloseTo(top, 0)
+  })
+
   test('cancels an outstanding approval and rejects the next request independently', async ({
     page,
     playgroundUrl,
