@@ -34,7 +34,8 @@ import {
  * `all` one chart for each recipe, and `slotted` charts in the empty text of
  * others. `crowded` is a line chart that also has labels beside its lines,
  * `values` a bar chart with the value above each bar, and `axes` a combo chart
- * with an axis on both sides.
+ * with an axis on both sides. `weeks` and `months` are line charts whose last
+ * point has a short and a long label.
  *
  * The `my-chart` class only gives the cascade test a single-class consumer
  * selector to aim at.
@@ -70,6 +71,27 @@ const series = computed<(LineChartSeries & BarChartSeries)[]>(() =>
     }),
   })),
 )
+
+const labelled = {
+  weeks: Array.from({ length: 13 }, (_, i) => `Week ${String(i + 1)}`),
+  months: ['August', 'September', 'October', 'November', 'December'].map(
+    (month) => `${month} 2027`,
+  ),
+}
+const isLabelled = (kind: string): kind is keyof typeof labelled =>
+  Object.hasOwn(labelled, kind)
+const axisPoints = (kind: keyof typeof labelled): LineChartPoint[] =>
+  labelled[kind].map((label) => ({ key: label, label }))
+const axisSeries = (kind: keyof typeof labelled): LineChartSeries[] => [
+  {
+    key: 'all',
+    label: 'All',
+    values: labelled[kind].map((pointKey, i) => ({
+      pointKey,
+      value: (i + 1) * props.factor,
+    })),
+  },
+]
 
 /* From 7.8 down. Whether a label fits above the first bar depends on the width
  * of the bars, and decides whether the axis ends at 8 or at 10. */
@@ -182,6 +204,14 @@ const slices: GhostPieChartSlice[] = Array.from({ length: 12 }, (_, i) => ({
       :series="series"
       direct-labels="always"
       y-label="Requests"
+    />
+    <GhostLineChart
+      v-else-if="isLabelled(kind)"
+      class="my-chart"
+      label="Requests"
+      :points="axisPoints(kind)"
+      :series="axisSeries(kind)"
+      direct-labels="never"
     />
     <GhostBarChart
       v-else-if="kind === 'values'"

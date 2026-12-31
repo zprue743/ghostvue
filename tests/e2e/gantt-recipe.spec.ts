@@ -762,6 +762,104 @@ test.describe('Gantt recipe room for the timeline @component:GhostGantt', () => 
     })
   }
 
+  test('the clamp leaves room for the underline of a rejected task', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    const title = row(chart, 'Review').locator('[data-part="title"]')
+    const text = title.locator('> span')
+    // The underline ends about 3px below the line, and `overflow` clips at the padding edge.
+    expect(
+      await text.evaluate(
+        (element) =>
+          element.clientHeight -
+          Number.parseFloat(getComputedStyle(element).lineHeight),
+      ),
+    ).toBeGreaterThanOrEqual(2.5)
+    // The text stays where it is in other rows.
+    const middle = async (locator: Locator) => {
+      const box = await boxOf(locator)
+      return box.y + box.height / 2
+    }
+    const line = await boxOf(text)
+    expect(line.y + (line.height - 3) / 2).toBeCloseTo(await middle(title), 0)
+  })
+
+  const LONG =
+    'International shipping and customs documentation for returning customers'
+
+  for (const [name, host] of [
+    ['', {}],
+    [' in compact rows', { density: 'compact' }],
+    [' right to left', { dir: 'rtl' }],
+  ] as const) {
+    test(`a long task name shows its first words and whole lines${name} @cross-browser`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const chart = await openAt(page, playgroundUrl, '', host)
+      // A parent has an expand button in front of its name, Docs has none.
+      const renamed = [`${LONG} at home`, `${LONG} abroad`] as const
+      await page.evaluate(([release, docs]) => {
+        const { ganttFixture } = window as unknown as {
+          ganttFixture: { rename: (id: string, title: string) => void }
+        }
+        ganttFixture.rename('release', release)
+        ganttFixture.rename('docs', docs)
+      }, renamed)
+
+      for (const media of ['screen', 'print'] as const) {
+        await page.emulateMedia({ media })
+        for (const title of renamed) {
+          // The whole name stays the name of the row and its first cell.
+          const cell = row(chart, title).locator('[data-part="title"]')
+          const shown = await cell.evaluate((element) => {
+            const text = element.querySelector('span:not([data-part])')
+            const node = text?.firstChild
+            if (!text || !node) throw new Error('No title')
+            const range = document.createRange()
+            range.setStart(node, 0)
+            range.setEnd(node, 'International'.length)
+            const word = range.getBoundingClientRect()
+            const outer = element.getBoundingClientRect()
+            const box = text.getBoundingClientRect()
+            return {
+              wordInside:
+                word.top >= outer.top - 1 &&
+                word.bottom <= outer.bottom + 1 &&
+                word.left >= outer.left &&
+                word.right <= outer.right,
+              boxInside: box.top >= outer.top && box.bottom <= outer.bottom,
+              lines:
+                box.height /
+                Number.parseFloat(getComputedStyle(text).lineHeight),
+              cut: text.scrollHeight > text.clientHeight + 1,
+            }
+          })
+          expect(shown, `${media} ${title}`).toMatchObject({
+            wordInside: true,
+            boxInside: true,
+            cut: true,
+          })
+          expect(shown.lines).toBeGreaterThan(0.9)
+          expect(shown.lines).toBeCloseTo(Math.round(shown.lines), 1)
+        }
+      }
+
+      // More room, more lines: nothing is cut in the end.
+      await page.emulateMedia({ media: 'screen' })
+      await page.addStyleTag({
+        content: '.release-plan-chart { --ghost-gantt-row-height: 12rem; }',
+      })
+      expect(
+        await row(chart, renamed[1])
+          .locator('[data-part="title"] > span')
+          .evaluate((text) => text.scrollHeight <= text.clientHeight + 1),
+      ).toBe(true)
+    })
+  }
+
   test('Edit dates shows on hover and on keyboard focus of the row, as a full target @cross-browser', async ({
     page,
     playgroundUrl,
