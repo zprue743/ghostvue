@@ -36,6 +36,49 @@ import { wcagContrastRatio } from '../support/wcag-contrast'
 
 const tokensDir = resolve(process.cwd(), 'packages/themes/tokens')
 
+describe('disabled fill', () => {
+  // A disabled field must not be the brightest box of a form. The dark fill used
+  // to be 2.2:1 against the page, the light one is 1.4:1.
+  const themes = [
+    ...FLAGSHIP_THEME_INPUTS,
+    { name: 'acme', primary: '#0f766e' },
+    { name: 'tinted', primary: '#e11d48', neutralTint: 1 },
+  ].map((input) => ({
+    name: input.name,
+    tokens: async () => defineTheme(input).tokens,
+  }))
+
+  it.each([
+    {
+      name: 'default',
+      tokens: async () => (await compileThemeTokens(tokensDir)).tokens,
+    },
+    ...themes,
+  ])('stays close to every surface in $name', async ({ tokens }) => {
+    const all = await tokens()
+    for (const mode of ['light', 'dark'] as const) {
+      const read = (token: string) =>
+        all.find((entry) => entry.name === token)?.value[mode] ?? ''
+      const fill = read('action.disabled.bg')
+      for (const surface of [
+        'surface.bg',
+        'surface.subtle.bg',
+        'elevation.1.bg',
+        'elevation.4.bg',
+      ]) {
+        expect(
+          wcagContrastRatio(fill, read(surface)),
+          `${mode}, ${surface}`,
+        ).toBeLessThan(1.6)
+      }
+      expect(
+        wcagContrastRatio(read('action.disabled.fg'), fill),
+        mode,
+      ).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+})
+
 describe('semantic contrast gate', () => {
   it('pairs every text token with the canvas and every *.fg with matching *.bg', () => {
     const pairs = contrastPairs([

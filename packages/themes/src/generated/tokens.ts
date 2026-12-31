@@ -104,7 +104,7 @@ export const tokens = {
     description: "Unavailable action background. Desaturated; still meets WCAG AA with action.disabled.fg.",
     value: {
       light: "#d9dee6",
-      dark: "#464b50",
+      dark: "#2e3135",
     },
   },
   "action.disabled.border": {

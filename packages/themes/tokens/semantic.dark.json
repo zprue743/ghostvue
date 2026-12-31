@@ -561,7 +561,7 @@
     "disabled": {
       "bg": {
         "$type": "color",
-        "$value": "{color.neutral.dark.800}"
+        "$value": "{color.neutral.dark.900}"
       },
       "fg": {
         "$type": "color",

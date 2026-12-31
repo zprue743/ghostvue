@@ -61,7 +61,7 @@
 
   :where(:where([data-ghost-theme='calm'])) {
     --ghost-action-danger-gradient-to: var(--_ghost-light, #900009)var(--_ghost-dark, #ff908d);
-    --ghost-action-disabled-bg: var(--_ghost-light, #d5e0e3)var(--_ghost-dark, #444c4e);
+    --ghost-action-disabled-bg: var(--_ghost-light, #d5e0e3)var(--_ghost-dark, #2d3233);
     --ghost-action-disabled-border: var(--_ghost-light, #b6c8cc)var(--_ghost-dark, #5c686a);
     --ghost-action-disabled-fg: var(--_ghost-light, #26464d)var(--_ghost-dark, #cfdfe2);
     --ghost-action-highlight: var(--_ghost-light, inset 0px 0.5px 0px 0px oklch(1 0.008 213.303574/ 0.16))var(--_ghost-dark, inset 0px 0.5px 0px 0px oklch(1 0.005 213.303574/ 0.12));
@@ -133,7 +133,7 @@
   @scope (:where([data-ghost-theme='calm'])) to (.ghost-theme, [data-ghost-theme]) {
     :where([data-ghost-mode]) {
       --ghost-action-danger-gradient-to: var(--_ghost-light, #900009)var(--_ghost-dark, #ff908d);
-      --ghost-action-disabled-bg: var(--_ghost-light, #d5e0e3)var(--_ghost-dark, #444c4e);
+      --ghost-action-disabled-bg: var(--_ghost-light, #d5e0e3)var(--_ghost-dark, #2d3233);
       --ghost-action-disabled-border: var(--_ghost-light, #b6c8cc)var(--_ghost-dark, #5c686a);
       --ghost-action-disabled-fg: var(--_ghost-light, #26464d)var(--_ghost-dark, #cfdfe2);
       --ghost-action-highlight: var(--_ghost-light, inset 0px 0.5px 0px 0px oklch(1 0.008 213.303574/ 0.16))var(--_ghost-dark, inset 0px 0.5px 0px 0px oklch(1 0.005 213.303574/ 0.12));
