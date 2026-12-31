@@ -508,6 +508,16 @@ function editorReturnTarget(): HTMLElement | null {
   white-space: nowrap;
 }
 
+/* Hours in the table end on one line, under their headings. */
+.workload :deep(th:is([data-column-id='known'], [data-column-id='available'])),
+.workload :deep(td > .workload__number) {
+  text-align: end;
+}
+
+.workload :deep(td > .workload__number) {
+  display: block;
+}
+
 .workload-detail {
   display: grid;
   gap: var(--ghost-space-gap-sm);
