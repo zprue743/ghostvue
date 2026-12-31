@@ -243,7 +243,10 @@ The themed recipe draws a small raised marker that does not change the line
 height and stays `display: inline`, so it is not pushed to a line of its own. It
 keeps the brackets, so the marker is not recognizable by color alone and copied
 text reads "tall [1]". The preview uses the hover card's surface, cuts the
-description after four lines, and wraps long titles.
+description after four lines, and wraps long titles. A rule separates the
+parsed destination from any title or description. The marker has a minimum
+type size of `xs` and keeps the bracketed number together in bidirectional
+text.
 
 ## Environment behavior
 
@@ -260,7 +263,8 @@ open.
   (`#source-1`) are a good choice where readers should see the entry before
   leaving the page.
 - On coarse pointers the recipe enlarges the marker's target with padding that
-  does not move the text. Inline links are exempt from the minimum target size,
+  does not move the text. The focus ring sits inside that padding. The
+  examples give source list links a full touch target. Inline links are exempt from the minimum target size,
   so this is a help, not a guarantee.
 
 ## Performance

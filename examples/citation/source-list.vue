@@ -73,6 +73,14 @@ const headingId = useId()
 
 /* Room to tap one link and not the next. */
 .cited__sources :deep(a) {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
   padding-block: 0.25rem;
+}
+
+@media (pointer: coarse) {
+  .cited__sources :deep(a) {
+    min-block-size: var(--ghost-control-touch-min);
+  }
 }
 </style>

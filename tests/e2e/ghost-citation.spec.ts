@@ -161,6 +161,13 @@ test.describe('GhostCitation', () => {
       SOURCE_LIST,
     )
     const marker = preview.locator('p').getByRole('link', { name: VISITORS })
+    const links = preview
+      .getByRole('list', { name: 'Sources' })
+      .getByRole('link')
+    await expect(links).toHaveCount(3)
+    for (const link of await links.all()) {
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    }
     // The larger target does not push the text apart.
     const box = await marker.boundingBox()
     expect(box?.height).toBeGreaterThanOrEqual(24)

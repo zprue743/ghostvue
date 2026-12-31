@@ -19,6 +19,9 @@ A tap on a touch screen follows the link and shows no preview. The list of
 sources below the text is where those readers find the full titles, so add one
 to every page that cites. For long texts, consider pointing the markers at that
 list, with `href="#source-1"`, so readers see the entry before they leave.
+The examples give each source link at least 44px of height on touch screens.
+In the preview, the site below the divider comes from the address, even if
+the supplied title mentions a different site.
 
 ## Which addresses are linked {#addresses}
 

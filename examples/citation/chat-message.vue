@@ -115,6 +115,14 @@ function answerAgain() {
 
 /* Room to tap one link and not the next. */
 .cited-reply__sources :deep(a) {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
   padding-block: 0.25rem;
+}
+
+@media (pointer: coarse) {
+  .cited-reply__sources :deep(a) {
+    min-block-size: var(--ghost-control-touch-min);
+  }
 }
 </style>

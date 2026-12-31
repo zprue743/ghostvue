@@ -10,8 +10,11 @@
   ) {
     border-radius: var(--ghost-radius-sm);
     color: var(--ghost-text-muted);
-    font-size: 0.75em;
-    font-weight: var(--ghost-type-weight-medium);
+    font-size: max(0.75em, var(--ghost-type-size-xs));
+    font-weight: var(--ghost-type-weight-semibold);
+    /* Keep the brackets and number together in mixed-direction prose. */
+    direction: ltr;
+    unicode-bidi: embed;
     inset-block-start: -0.4em;
     line-height: 0;
     position: relative;
@@ -28,9 +31,10 @@
   :where(
     :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
     a.ghost-citation[data-themed]
-  ):where(:hover, :focus-visible) {
+  ):where(:hover, :focus-visible, [data-state='open']) {
     color: var(--_ghost-accent-primary, var(--ghost-action-primary-bg-hover));
     text-decoration: underline;
+    text-underline-offset: 0.12em;
   }
 
   :where(
@@ -48,8 +52,11 @@
       :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
       a.ghost-citation[data-themed]
     ) {
-      margin-inline: -0.5em;
-      padding: 0.75em 0.5em;
+      margin-inline: -0.625em;
+      /* Draw the ring inside the extra hit area, clear of the line above. */
+      outline-offset: -0.5em;
+      padding-block: 0.45em 0.85em;
+      padding-inline: 0.625em;
     }
   }
 
@@ -58,6 +65,8 @@
     .ghost-citation-preview[data-themed]
   ) {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    line-height: var(--ghost-type-line-normal);
     gap: var(--ghost-space-gap-xs);
     max-inline-size: min(20rem, calc(100vw - 2 * var(--ghost-space-inset-md)));
     overflow-wrap: anywhere;
@@ -68,6 +77,7 @@
       .ghost-citation-preview[data-themed]
     )
     > :where([data-part='preview-title']) {
+    font-size: var(--ghost-type-size-md);
     font-weight: var(--ghost-type-weight-semibold);
   }
 
@@ -76,6 +86,7 @@
       .ghost-citation-preview[data-themed]
     )
     > :where([data-part='preview-description']) {
+    color: var(--ghost-text-muted);
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 4;
@@ -89,6 +100,20 @@
     )
     > :where([data-part='preview-host']) {
     color: var(--ghost-text-muted);
+    font-size: var(--ghost-type-size-xs);
+    unicode-bidi: isolate;
+  }
+
+  /* Separate the actual destination from the supplied title and excerpt. */
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
+      .ghost-citation-preview[data-themed]
+    )
+    > :where([data-part='preview-host']:not(:first-child)) {
+    border-block-start: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-default);
+    margin-block-start: var(--ghost-space-gap-xs);
+    padding-block-start: var(--ghost-space-inset-xs);
   }
 
   @media (forced-colors: active) {
@@ -98,6 +123,7 @@
       a.ghost-citation[data-themed]
     ) {
       color: LinkText;
+      outline-color: Highlight;
     }
 
     :where(
