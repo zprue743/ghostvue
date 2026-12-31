@@ -11,6 +11,7 @@ import {
   evaluateSoftContrast,
   evaluateSolidContrast,
   formatContrastReport,
+  WCAG_AA_GRAPHICS,
 } from './lib/contrast.js'
 import { defineTheme, FLAGSHIP_THEME_INPUTS } from './lib/define-theme.js'
 
@@ -33,10 +34,28 @@ const catalogs = [
   })),
 ]
 
+/*
+ * The filled circle of a finished GhostStepper step, on the page and in cards.
+ * Its check is `status.success.bg` on `status.success.fg`, a text pair already.
+ */
+const finishedStepPairs = [
+  'surface.bg',
+  'surface.muted.bg',
+  'elevation.1.bg',
+  'elevation.2.bg',
+  'elevation.3.bg',
+].map((bg) => ({
+  fg: 'status.success.fg',
+  bg,
+  reason: 'finished step',
+  minimum: WCAG_AA_GRAPHICS,
+}))
+
 let failed = false
 for (const catalog of catalogs) {
   const results = [
     ...evaluateContrast(catalog.tokens),
+    ...evaluateContrast(catalog.tokens, finishedStepPairs),
     ...evaluateSoftContrast(catalog.tokens),
     ...evaluatePlainContrast(catalog.tokens),
     ...evaluateRaisedPlainContrast(catalog.tokens),

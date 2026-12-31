@@ -410,8 +410,8 @@ test.describe('docs example previews', () => {
     const triggerStyles = await selected.evaluate((el) => {
       const computed = getComputedStyle(el)
       return {
-        borderTopColor: computed.borderTopColor,
-        borderTopWidth: computed.borderTopWidth,
+        markColor: getComputedStyle(el, '::after').borderBottomColor,
+        markWidth: getComputedStyle(el, '::after').borderBottomWidth,
         paddingBlockStart: computed.paddingBlockStart,
         paddingInlineStart: computed.paddingInlineStart,
       }
@@ -422,8 +422,8 @@ test.describe('docs example previews', () => {
     expect(Number.parseFloat(triggerStyles.paddingInlineStart)).toBeGreaterThan(
       0,
     )
-    expect(Number.parseFloat(triggerStyles.borderTopWidth)).toBeGreaterThan(0)
-    expect(isTransparentColor(triggerStyles.borderTopColor)).toBe(false)
+    expect(Number.parseFloat(triggerStyles.markWidth)).toBeGreaterThan(0)
+    expect(isTransparentColor(triggerStyles.markColor)).toBe(false)
 
     const listBox = await list.boundingBox()
     const panelBox = await panel.boundingBox()

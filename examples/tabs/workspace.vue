@@ -25,7 +25,7 @@ interface TabLabels {
 /*
  * Deterministic local copy, all in English. The layout switch stresses the
  * strip without translations: "Long" uses wordy tab names so the
- * strip wraps, and "RTL" sets `dir="rtl"` on the example, where
+ * strip scrolls on a phone, and "RTL" sets `dir="rtl"` on the example, where
  * ArrowLeft moves to the next tab. Names, emails, and dates stay fixed so
  * screenshots and tests never depend on the clock or the network.
  */
@@ -300,17 +300,10 @@ function setLayout(value: string | undefined): void {
   min-inline-size: 0;
 }
 
-/*
- * Long labels wrap inside their tab instead of widening the
- * strip; the themed list already wraps whole tabs onto a new row.
- */
 .workspace__tab {
   align-items: center;
   display: inline-flex;
   gap: var(--ghost-space-gap-xs);
-  max-inline-size: 100%;
-  overflow-wrap: anywhere;
-  text-align: start;
 }
 
 .workspace__count {

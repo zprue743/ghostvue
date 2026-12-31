@@ -558,8 +558,11 @@ test.describe('docs showcases at 200% text', () => {
               'button, input, select, textarea, a[href], [role="combobox"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"]',
             )
             for (const control of controls) {
-              // Content inside a scroll region is reached by scrolling it.
-              const scroller = control.parentElement?.closest('[role="region"]')
+              // Content inside a scroll region or a long tab strip is reached
+              // by scrolling it.
+              const scroller = control.parentElement?.closest(
+                '[role="region"], [role="tablist"]',
+              )
               if (scroller && root.contains(scroller)) continue
               const box = control.getBoundingClientRect()
               if (box.width === 0 && box.height === 0) continue
