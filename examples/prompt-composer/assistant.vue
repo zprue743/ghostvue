@@ -384,8 +384,14 @@ li span {
   white-space: pre-wrap;
 }
 
+/* The message recipe places the caret in the last paragraph. Set its
+   reading size here too, since the resolver loads only component CSS. */
+.ghost-chat-message .ghost-prose {
+  font-size: var(--ghost-type-size-lg);
+}
+
 p {
-  margin-block-start: var(--ghost-space-gap-sm);
+  margin: var(--ghost-space-gap-sm) 0 0;
 }
 
 /* Position a real box even when the themed button has a scope wrapper. */

@@ -135,6 +135,10 @@ space. On a phone the avatar sits beside the header, leaving the full width
 below for the answer and its sources. Plain messages keep their bubbles. See the
 [deployment assistant](./prompt-composer.md#assistant) for a complete thread.
 
+If you load only component styles with the resolver, import
+`@ghostvue/themes/recipes/prose.css` for Markdown typography.
+[`default.css` already includes it](../themes/prose.md).
+
 - **Read all of the text again on each chunk.** A chunk can end inside a fence, a
   link or a word. Keep the whole text in the message and work the blocks out from
   it.
