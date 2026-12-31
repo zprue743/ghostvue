@@ -62,6 +62,28 @@
     opacity: 1;
   }
 
+  /*
+   * Phones draw a date in a box of its own. iOS makes it lower than the text of
+   * other inputs, centers it, and leaves almost no width while it is empty.
+   */
+  :where(
+    .ghost-theme .ghost-input,
+    .ghost-themed-scope .ghost-input
+  )::-webkit-date-and-time-value {
+    margin: 0;
+    min-block-size: 1lh;
+    min-inline-size: 10ch;
+    text-align: inherit;
+  }
+
+  /* Safari pads the date parts, which outgrew the spacious `lg` minimum. */
+  :where(
+    .ghost-theme .ghost-input,
+    .ghost-themed-scope .ghost-input
+  )::-webkit-datetime-edit {
+    padding-block: 0;
+  }
+
   :where(
     .ghost-theme .ghost-input[data-size='sm'],
     .ghost-themed-scope .ghost-input[data-size='sm']

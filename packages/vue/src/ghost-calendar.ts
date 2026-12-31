@@ -46,6 +46,16 @@ export type GhostCalendarSelection<
   Mode extends GhostCalendarSelectionMode = 'single' | 'range',
 > = Mode extends 'multiple' ? readonly CalendarDate[] : GhostCalendarValue
 
+/** What clears or changes a selection. Only `multiple` mode has no `null`. */
+type GhostCalendarSelectionWrite<Mode extends GhostCalendarSelectionMode> =
+  Mode extends 'multiple' ? readonly CalendarDate[] : GhostCalendarValue | null
+
+/** What {@link useGhostCalendar} reports. An empty selection is `null` or `[]`. */
+type GhostCalendarSelectionReport<Mode extends GhostCalendarSelectionMode> =
+  Mode extends 'multiple'
+    ? readonly CalendarDate[]
+    : NonNullable<GhostCalendarValue> | null
+
 export type GhostCalendarHeaderElement = string | Component
 export type GhostCalendarHeadingElement = string | Component
 export type GhostCalendarNavButtonElement = string | Component
@@ -60,8 +70,8 @@ export interface GhostCalendarProps {
    * Controlled selection. Omit (or pass `undefined`) for uncontrolled state.
    * `null` is an explicitly controlled empty selection: the calendar renders
    * nothing selected, ignores `defaultValue`, and only changes when the parent
-   * applies an `update:modelValue` proposal. Slots and emitted payloads still
-   * report empty as `undefined`, or as `[]` in `multiple` mode.
+   * applies an `update:modelValue` proposal. Slots still report empty as
+   * `undefined`, or as `[]` in `multiple` mode.
    */
   modelValue?: GhostCalendarValue | readonly DateValue[] | null
   defaultValue?: GhostCalendarValue | readonly DateValue[]
@@ -151,8 +161,8 @@ export interface UseGhostCalendarOptions<
 > {
   /**
    * Controlled selection. `undefined` is uncontrolled; `null` is a controlled
-   * empty selection. The returned `modelValue` and `onValueChange` payloads
-   * normalize empty to `undefined`, or to `[]` in `multiple` mode.
+   * empty selection. The returned `modelValue` reads empty as `undefined`, and
+   * `onValueChange` reports it as `null`. Both give `[]` in `multiple` mode.
    */
   modelValue?: MaybeRefOrGetter<
     GhostCalendarValue | readonly DateValue[] | null
@@ -170,8 +180,11 @@ export interface UseGhostCalendarOptions<
   defaultVisibleMonth?: MaybeRefOrGetter<CalendarDate | undefined>
   today?: MaybeRefOrGetter<CalendarDate | undefined>
   disabled?: MaybeRefOrGetter<boolean>
-  /** Called with the new value. */
-  onValueChange?: (value: GhostCalendarSelection<Mode>) => void
+  /**
+   * Called with the new value. A cleared selection is `null`, or `[]` in
+   * `multiple` mode, so a stored report keeps the calendar controlled.
+   */
+  onValueChange?: (value: GhostCalendarSelectionReport<Mode>) => void
   /**
    * Called once for every accepted date activation, after the selection
    * proposal (`onValueChange`) and focus update. It fires even when the
@@ -188,7 +201,14 @@ export interface UseGhostCalendarOptions<
 export interface UseGhostCalendarReturn<
   Mode extends GhostCalendarSelectionMode = 'single' | 'range',
 > {
-  modelValue: WritableComputedRef<GhostCalendarSelection<Mode>>
+  /**
+   * The selection. Empty reads as `undefined`, or as `[]` in `multiple` mode.
+   * Set `null` or `undefined` to clear a single date or a range.
+   */
+  modelValue: WritableComputedRef<
+    GhostCalendarSelection<Mode>,
+    GhostCalendarSelectionWrite<Mode>
+  >
   visibleMonth: WritableComputedRef<CalendarDate>
   selectionMode: ComputedRef<GhostCalendarSelectionMode>
   locale: ComputedRef<string>

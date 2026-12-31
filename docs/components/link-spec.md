@@ -98,9 +98,10 @@ included in the public type and fall through to the root host, and a consumer
   `target="_blank"`; other tokens the consumer set are kept. This applies to
   native and component hosts.
 
-Named ESM exports: `GhostLink`, `useGhostLink`, `resolveGhostLinkHtmlElement`,
-`mergeLinkRel`, and the types `GhostLinkProps`, `GhostLinkElement`,
-`GhostLinkExposed`, `UseGhostLinkOptions`, and `GhostLinkRootProps`.
+Named ESM exports: `GhostLink`, `useGhostLink`, and the types `GhostLinkProps`,
+`GhostLinkElement`, `GhostLinkExposed`, `UseGhostLinkOptions`, and
+`GhostLinkRootProps`. The helpers `resolveGhostLinkHtmlElement` and
+`mergeLinkRel` are internal since 0.12.0.
 `useGhostLink({ as, disabled, external, href, target, rel })` returns
 `isDisabled`, `isNativeAnchor`, `isComponentHost`, `showExternalIndicator`,
 `showNewTabHint`, and `rootProps` (the attributes to bind on a custom host);
