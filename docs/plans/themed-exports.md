@@ -63,8 +63,7 @@ The list is exact; a name that `@ghostvue/themes` already exports stays as it
 is. It holds the types a consumer writes in app code that uses the component.
 `useGhostForm` comes along because it drives a native `<form>` around the same
 themed fields, as `useGhostToast` and `useGhostSelect` do for their families.
-Context keys and composables for building your own markup, such as
-`ghostTooltipProviderContextKey` and `useGhostTableRow`, stay in
+Composables for building your own markup, such as `useGhostTableRow`, stay in
 `@ghostvue/vue`.
 
 These are re-exports. There is no wrapper, no new prop, no new default and no

@@ -142,13 +142,13 @@ export function useGhostCalendar(
   )
   // `null` must reach useControllableState unchanged: it is the only way a
   // parent can hold the calendar controlled while empty (`undefined` means
-  // uncontrolled). Public readers below normalize it back to `undefined` so
-  // existing slot, return, and emitted value types stay unchanged.
+  // uncontrolled). Readers normalize it back to `undefined`; `onValueChange`
+  // reports `null`, so that a parent which stores the report stays in control.
   const selection = useControllableState<SuppliedValue>({
     prop: () => toValue(options.modelValue),
     defaultValue: () => toValue(options.defaultValue),
     onChange: (next) => {
-      options.onValueChange?.(readSelection(next))
+      options.onValueChange?.(readSelection(next) ?? null)
     },
   })
 
@@ -164,13 +164,22 @@ export function useGhostCalendar(
       : ((value ?? undefined) as GhostCalendarValue)
   }
 
-  const modelValue = computed<GhostCalendarSelection<AnyMode>>({
+  const modelValue = computed<
+    GhostCalendarSelection<AnyMode>,
+    SuppliedValue | undefined
+  >({
     get: () => readSelection(selection.value),
     set(next) {
-      // Controlled-empty `null` and `undefined` are the same empty selection;
-      // writing one over the other is not a change worth proposing.
-      if (next === undefined && selection.value === null) {
-        return
+      // `null` and `undefined` both clear. An empty selection stays as it is.
+      if (next == null) {
+        const current = selection.value as
+          { length?: number } | null | undefined
+        if (!current || current.length === 0) {
+          return
+        }
+        // Stored as the value that gets reported: a parent that applies the
+        // report is then not seen as switching modes (GHOST001).
+        next = selectionMode.value === 'multiple' ? [] : null
       }
       selection.value = next
     },
