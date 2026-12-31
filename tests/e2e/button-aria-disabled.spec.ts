@@ -89,6 +89,17 @@ for (const { mode, forcedColors } of schemes) {
     expect(disabled).toHaveLength(variants.length * tones.length)
     expect(disabled).not.toEqual(rest)
 
+    // A ghost button has no box at rest, so it gets none here. In forced colors
+    // every button has a border.
+    const drawn = variants.flatMap((variant) => tones.map(() => variant))
+    for (const [index, { background, border }] of disabled.entries()) {
+      if (forcedColors === 'active') break
+      const hasBox = drawn[index] !== 'ghost'
+      const clear = 'rgba(0, 0, 0, 0)'
+      if (hasBox) expect(border).not.toBe(clear)
+      else expect([background, border]).toEqual([clear, clear])
+    }
+
     for (const id of ['button', 'pressed', 'link']) {
       expect(await looks(controls(id)), id).toEqual(disabled)
     }

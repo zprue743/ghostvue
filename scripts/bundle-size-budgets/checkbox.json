@@ -1,7 +1,12 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/checkbox.css": 1300,
+    "@ghostvue/themes/recipes/checkbox.css": 1400,
     "@ghostvue/themes:GhostCheckbox": 2500,
     "@ghostvue/vue:GhostCheckbox": 2000
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes": 560,
+    "@ghostvue/themes/components": 560,
+    "@ghostvue/themes/default.css": 583
   }
 }

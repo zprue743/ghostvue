@@ -218,13 +218,6 @@ function removeMessage(id: string | undefined, verb: string): void {
   white-space: nowrap;
 }
 
-/* A selected option has its own text color in forced colors. */
-@media (forced-colors: active) {
-  .mail-list-example__meta {
-    color: inherit;
-  }
-}
-
 .mail-list-example__pane {
   border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
   border-radius: var(--ghost-radius-lg);
