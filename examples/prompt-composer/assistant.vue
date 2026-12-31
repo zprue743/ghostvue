@@ -356,6 +356,12 @@ section {
 
 /* Keep the draft and its controls still while approval opens above them. */
 section > .ghost-scroll-area {
+  /* This native log uses the composable. A lazy route may not have
+     loaded the scroll-area recipe, so reserve scrollbar space here. */
+  box-sizing: border-box;
+  overscroll-behavior: contain;
+  padding-inline-end: var(--ghost-space-inset-scrollbar);
+  scrollbar-color: var(--ghost-border-strong) transparent;
   /* Fit the question, its author, and the complete disclosure together. */
   block-size: 22.5rem;
 }
