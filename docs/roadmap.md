@@ -84,29 +84,35 @@ recipes for six more [charts](./components/pie-chart.md), new
 Windows contrast themes. [Upgrade to 0.10.0](./upgrade-to-0-10.md) lists what an
 app has to change.
 
+0.11.0 added [Theme Studio](./themes/studio.md), a page on this site that changes
+the theme of a realistic app live and exports it as one CSS file, and 72 more values that
+[`defineTheme`](./themes/define-theme.md) can set exactly. A route now downloads
+only the components that it uses, 34 more components moved to
+[beta](./standards/component-stability.md), and long tables, the
+[data grid](./components/data-grid.md), and the
+[Scheduler](./components/scheduler.md) got faster. [Upgrade to 0.11.0](./upgrade-to-0-11.md)
+lists what an app has to change.
+
 ## In development
 
-0.11.0 adds a way to design a theme in the browser, and makes what 0.9.0 and
-0.10.0 added dependable. It adds no new components.
-[Upgrade to 0.11.0](./upgrade-to-0-11.md) lists what an app has to change.
+0.12.0 settles the API of the existing components on the way to 1.0. It adds no new
+components. This list can still change.
 
-- **Theme Studio**: [a page on this site](./themes/studio.md) that shows a
-  realistic app, changes its theme live, checks the contrast, and exports one
-  CSS file for your app. The same file opens again to keep editing.
-- **Themes**: [`defineTheme`](./themes/define-theme.md) sets 72 more values
-  exactly, such as button colors, type sizes, motion, and chart colors, and
-  reports every problem as data.
-- **Smaller pages**: a route downloads only the components that it uses, with
-  the same imports.
-- **Beta**: 34 more components moved to
+- **Search and forms**: Enter runs the best match in the
+  [command palette](./components/command-palette.md), an
+  [input](./components/input.md) for the device's own date field, and a
+  [select](./components/select.md) that shows its label before it first opens.
+- **Tables, code, and planning**: a column that names its row in the
+  [DataTable](./components/data-table.md), the real line numbers of an excerpt in
+  the [diff](./components/diff.md), and shaded times under their day in the agenda of
+  the [Scheduler](./components/scheduler.md).
+- **Themes**: a visible error state for checkboxes, radio groups, and switches,
+  artwork on [interactive surfaces](./components/interactive-surface.md) without a
+  pointer, and fixes for light brand colors.
+- **Beta**: the last six experimental components move to
   [beta](./standards/component-stability.md).
-- **Charts and Scheduler**: room for long value labels, undistorted charts on
-  paper, and shorter times in the day columns of the
-  [Scheduler](./components/scheduler.md).
-- **Vue 3.6**: type checks and tests pass with its release candidate.
-- **Fixes**: speed of long tables, the [data grid](./components/data-grid.md),
-  and the Scheduler, buttons with only `aria-disabled`, danger text in dark
-  dialogs, and small screens.
+- **Toward 1.0**: what the 1.0 promise covers, and release candidates to try
+  before a release.
 
 ## Component implementation history
 
