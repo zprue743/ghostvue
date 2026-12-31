@@ -35,34 +35,37 @@ const scans = [
       panel receives native `hidden` once that motion finishes.
     -->
     <GhostCollapsible v-slot="{ open: isOpen }" v-model:open="open">
-      <GhostCollapsibleTrigger data-themed>
-        {{ isOpen ? 'Hide scan history' : 'Show scan history' }}
-      </GhostCollapsibleTrigger>
-      <GhostCollapsibleContent data-themed>
-        <div
-          class="shipment-history__scroll"
-          role="region"
-          aria-label="Carrier scans"
-          tabindex="0"
-        >
-          <table class="shipment-history__table">
-            <thead>
-              <tr>
-                <th scope="col">Time</th>
-                <th scope="col">Location</th>
-                <th scope="col">Event</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="scan in scans" :key="scan.time">
-                <td>{{ scan.time }}</td>
-                <td>{{ scan.location }}</td>
-                <td>{{ scan.event }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </GhostCollapsibleContent>
+      <!-- One grid row, so the panel joins its trigger without a gap. -->
+      <div>
+        <GhostCollapsibleTrigger data-themed>
+          {{ isOpen ? 'Hide scan history' : 'Show scan history' }}
+        </GhostCollapsibleTrigger>
+        <GhostCollapsibleContent data-themed>
+          <div
+            class="shipment-history__scroll"
+            role="region"
+            aria-label="Carrier scans"
+            tabindex="0"
+          >
+            <table class="shipment-history__table">
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">Location</th>
+                  <th scope="col">Event</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="scan in scans" :key="scan.time">
+                  <td>{{ scan.time }}</td>
+                  <td>{{ scan.location }}</td>
+                  <td>{{ scan.event }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </GhostCollapsibleContent>
+      </div>
     </GhostCollapsible>
     <span class="shipment-history__meta">
       Delivery window: today, 2–6 PM.

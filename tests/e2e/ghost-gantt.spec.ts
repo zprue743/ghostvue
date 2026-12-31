@@ -300,8 +300,16 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(build).toBeFocused()
 
-    // Structural validation keeps the editor open.
+    // Tab reaches Cancel before Save.
     await page.keyboard.press('Enter')
+    await finish.focus()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeFocused()
+
+    // Structural validation keeps the editor open.
     await finish.fill('2027-06-02')
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(dialog).toBeVisible()

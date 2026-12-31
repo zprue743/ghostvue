@@ -9,7 +9,7 @@ import { expect } from './playground'
  * group and Remove, scheduler Reschedule and Select).
  *
  * Contrast is measured against the first opaque background behind the button,
- * because the outline button itself is transparent. Hover and focus are read
+ * because the outline button itself is transparent or has that same color. Hover and focus are read
  * through the button recipe's `data-visual-state` freeze hook, so the check
  * does not depend on pointer position or the focus-visible heuristic; the
  * attribute is removed again before returning, and transitions are finished
@@ -17,6 +17,8 @@ import { expect } from './playground'
  */
 export interface QuietButtonPaint {
   background: string
+  /** The first opaque background behind the button. */
+  behind: string
   backgroundImage: string
   boxShadow: string
   /** Label against what is behind the button. */
@@ -64,6 +66,7 @@ export async function quietButtonPaint(
     const style = getComputedStyle(element)
     const rest = {
       background: style.backgroundColor,
+      behind,
       backgroundImage: style.backgroundImage,
       boxShadow: style.boxShadow,
       text: ratio(style.color, behind),
@@ -93,15 +96,19 @@ export async function quietButtonPaint(
 }
 
 /**
- * Asserts the quiet outline look: transparent, no gradient or shadow, a 4.5:1
+ * Asserts the quiet outline look: transparent (or `filled` with the color
+ * behind it, for a button that covers text), no gradient or shadow, a 4.5:1
  * label, a visible hover layer and a solid 3:1 focus ring.
  */
 export async function expectQuietButton(
   target: Locator,
   label: string,
+  { filled = false }: { filled?: boolean } = {},
 ): Promise<void> {
   const paint = await quietButtonPaint(target)
-  expect(paint.background, label).toBe('rgba(0, 0, 0, 0)')
+  expect(paint.background, label).toBe(
+    filled ? paint.behind : 'rgba(0, 0, 0, 0)',
+  )
   expect(paint.backgroundImage, label).toBe('none')
   expect(paint.boxShadow, label).toBe('none')
   expect(paint.text, `${label} text`).toBeGreaterThanOrEqual(4.5)
@@ -120,6 +127,9 @@ export async function expectQuietButtonDefers(
   label: string,
 ): Promise<void> {
   const page = target.page()
+  const rest = await target.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  )
   const style = await page.addStyleTag({
     content: `.ghost-theme ${selector} { --ghost-button-background: rgb(1, 2, 3); }`,
   })
@@ -130,7 +140,7 @@ export async function expectQuietButtonDefers(
   await style.evaluate((node) => {
     node.parentNode?.removeChild(node)
   })
-  await expect(target, label).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(target, label).toHaveCSS('background-color', rest)
   await page.emulateMedia({ forcedColors: 'active' })
   const forced = await target.evaluate((element) => {
     const computed = getComputedStyle(element)

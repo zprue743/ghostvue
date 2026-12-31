@@ -16,6 +16,11 @@ const OWNED_PATHS: Record<string, string> = {
     ':is(.ghost-listbox, .ghost-listbox > .ghost-listbox-group) > .ghost-listbox-option',
 }
 
+// The check of chosen options needs the list around a themed option too. The
+// options of a transfer are the only ones it reaches through a theme host.
+const CHECKED_OPTION =
+  ".ghost-listbox[aria-multiselectable='true'] .ghost-listbox-option:is( [data-themed], :is(.ghost-theme, .ghost-themed-scope) .ghost-transfer * )"
+
 function partSelectors(css: string): string[] {
   const source = css.replace(/\/\*[\s\S]*?\*\//g, '')
   const selectors: string[] = []
@@ -52,6 +57,7 @@ describe('GhostListbox theme CSS', () => {
       seen.add(part)
       // The themed wrapper marks its own element; that path needs no anchor.
       if (selector.startsWith(`.ghost-listbox-${part}[data-themed]`)) continue
+      if (selector.startsWith(CHECKED_OPTION)) continue
       expect(selector).toMatch(/^:is\(\.ghost-theme, \.ghost-themed-scope\) /)
       expect(selector).toContain(OWNED_PATHS[part])
     }

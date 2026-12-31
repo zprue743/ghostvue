@@ -60,6 +60,14 @@ async function replaceText(page: Page, text: string): Promise<void> {
   await page.keyboard.type(text)
 }
 
+/** From the last field, Tab reaches Cancel and then Save. */
+async function tabToSave(page: Page): Promise<void> {
+  await page.keyboard.press('Tab')
+  await expect(cancelButton(page)).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(saveButton(page)).toBeFocused()
+}
+
 test.describe('GhostScheduler @component:GhostScheduler', () => {
   test('timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys', async ({
     page,
@@ -224,8 +232,7 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     await page.keyboard.press('Tab')
     await expect(timeField(page)).toBeFocused()
     await replaceText(page, '11:00 AM')
-    await page.keyboard.press('Tab')
-    await expect(saveButton(page)).toBeFocused()
+    await tabToSave(page)
     await expect(saveButton(page)).toHaveAccessibleDescription(
       'Ends 12:00 PM. 1 hour. Overlaps Design review.',
     )
@@ -277,6 +284,7 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     await expect(row(grid, 'workshop')).toContainText('9:00 AM to 10:00 AM')
     await expectNoAxeViolations(page, { include: '[role="dialog"]' })
 
+    await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Shift+Tab')
     await expect(timeField(page)).toBeFocused()
     await replaceText(page, '2:00 PM')
@@ -333,8 +341,7 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     await expect(timeField(page)).toBeFocused()
     await replaceText(page, '10:15 PM')
     await expect(outsideNote(page)).toHaveCount(0)
-    await page.keyboard.press('Tab')
-    await expect(saveButton(page)).toBeFocused()
+    await tabToSave(page)
     const late =
       'Starts Wednesday, June 9 at 10:15 PM, outside the times shown.'
     await expect(outsideNote(page)).toBeVisible()
@@ -351,6 +358,7 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
 
     // Fixing the date clears the note and its status text.
     await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Shift+Tab')
     await expect(timeField(page)).toBeFocused()
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Shift+Tab')
@@ -361,8 +369,7 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     await expect(editorStatus(page)).toHaveText('')
     await page.keyboard.press('Tab')
     await expect(timeField(page)).toBeFocused()
-    await page.keyboard.press('Tab')
-    await expect(saveButton(page)).toBeFocused()
+    await tabToSave(page)
     await page.keyboard.press('Enter')
     await expect(saveButton(page)).toHaveText('Rescheduling…')
     await expect(editor(page)).toHaveCount(0)
@@ -458,8 +465,7 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     await page.keyboard.press('Tab')
     await expect(timeField(page)).toBeFocused()
     await replaceText(page, '10:00 AM')
-    await page.keyboard.press('Tab')
-    await expect(saveButton(page)).toBeFocused()
+    await tabToSave(page)
     await expect(
       editor(page).locator('[data-scheduler-part="draft-overlaps"]'),
     ).toHaveText('Overlaps South comet watch.')

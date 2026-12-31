@@ -51,6 +51,18 @@ const cases: readonly ForcedColorsCase[] = [
   // Tabs and accordions.
   { id: 'tabs/themed' },
   { id: 'accordion/themed' },
+  {
+    id: 'collapsible/themed',
+    open: async (page) => {
+      const trigger = page.getByRole('button', { name: /^Reveal inventory/ })
+      // By keyboard, so no pointer rests on it.
+      await trigger.press('Enter')
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      return page.getByTestId('ghost-example-preview')
+    },
+  },
+  // Upload states: the tones are gone; the icon and the words remain.
+  { id: 'file-upload/upload-queue' },
   // Progress and sliders.
   { id: 'progress/themed' },
   { id: 'slider/vertical' },

@@ -326,6 +326,10 @@ const listboxAttrs = computed(() => ({
   // role="listbox" popup, rather than the presentational positioning wrapper.
   id: ghostComboboxListboxId(contentId.value),
   role: presentsListbox.value ? 'listbox' : undefined,
+  'aria-multiselectable':
+    presentsListbox.value && context.multiple.value
+      ? ('true' as const)
+      : undefined,
   'aria-labelledby': presentsListbox.value ? context.inputId.value : undefined,
   'aria-busy': context.loading.value ? true : undefined,
   'aria-hidden': isOpen.value ? undefined : true,

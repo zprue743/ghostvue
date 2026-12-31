@@ -72,11 +72,15 @@
     "parts": [
       {
         "name": "trigger",
-        "description": "Full-width disclosure button with surface border tokens."
+        "description": "Full-width disclosure button with surface border tokens. Its ::after paints a default chevron in currentColor that points down when closed and up when open; set content: none on it to remove the mark. A trigger rendered as another themed control has none."
+      },
+      {
+        "name": "expand-indicator",
+        "description": "Consumer opt-in: decorative artwork placed as a direct child of the trigger with this data-part turns the default chevron off. Mark it aria-hidden."
       },
       {
         "name": "content",
-        "description": "In-flow panel with inset padding and optional height motion."
+        "description": "In-flow panel with inset padding and optional height motion. A framed panel right after its trigger shares one border with it while open."
       }
     ],
     "states": [
@@ -97,6 +101,10 @@
       {
         "name": "--ghost-border-default",
         "description": "Trigger and panel borders."
+      },
+      {
+        "name": "--ghost-action-icon-size",
+        "description": "Size of the trigger's default chevron."
       },
       {
         "name": "--ghost-motion-duration-moderate",

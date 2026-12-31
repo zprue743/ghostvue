@@ -62,7 +62,7 @@ unresolvedQuestions:
 > **Amendment (approved 2026-12-26):** focus that survives closing and an opt-in `lazy`
 > prop, both implemented, are specified in the [Panel content and focus amendment](#panel-content-amendment).
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a default disclosure mark, and one edge when open. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** a default disclosure mark, and one edge when open. See
 > [Default disclosure mark](#default-mark-amendment).
 
 ## Purpose and user problems
@@ -85,8 +85,10 @@ relationships, and SSR-stable markup without reimplementing disclosure wiring.
   `GhostDialog`).
 - DataTable row expansion state machines or server-driven lazy load. Consumers
   own data; this primitive only toggles visibility.
-- Built-in heading styles, chevron icons, or animation presets beyond optional
-  theme CSS driven by `data-state` and `prefers-reduced-motion`.
+- Built-in heading styles, chevron icons in headless `@ghostvue/vue`, or animation
+  presets beyond optional theme CSS driven by `data-state` and
+  `prefers-reduced-motion`. The themed trigger has a
+  [default mark](#default-mark-amendment).
 
 ## Public API
 
@@ -488,7 +490,7 @@ on it.
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457), and implemented.
 > Where the text above differs, this section replaces it.
 
 A themed trigger is a bordered row of text. Nothing shows that it opens something. The accordion had the

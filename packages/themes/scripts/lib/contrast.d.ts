@@ -12,6 +12,8 @@ export interface ContrastPair {
   minimum: number
 }
 
+/** Status text and edge of a file upload item with a `data-tone`. */
+export function uploadTonePairs(): ContrastPair[]
 /** Text on recessed fills, which `defineTheme` checks when it has overrides. */
 export const RECESSED_TEXT_PAIRS: readonly ContrastPair[]
 /** The focus color on the page, which `defineTheme` checks with overrides. */

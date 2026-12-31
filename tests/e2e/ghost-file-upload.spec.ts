@@ -750,6 +750,42 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
     expect((await look()).fill).not.toBe(idle.fill)
   })
 
+  test('the themed trigger is as wide as its text, unless the app sets a width @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const trigger = await openExample(
+      page,
+      playgroundUrl,
+      'file-upload/preview',
+    )
+    const widthIn = (display: string, inlineSize = '') =>
+      trigger.evaluate(
+        (element, styles) => {
+          const parent = element.parentElement
+          if (!parent) throw new Error('The trigger has no parent')
+          parent.style.display = styles.display
+          parent.style.flexDirection = 'column'
+          element.style.inlineSize = styles.inlineSize
+          return (
+            element.getBoundingClientRect().width /
+            parent.getBoundingClientRect().width
+          )
+        },
+        { display, inlineSize },
+      )
+    const shares = [
+      await widthIn('grid'),
+      await widthIn('flex'),
+      await widthIn('block'),
+    ]
+    for (const share of shares) {
+      expect(share).toBeLessThan(0.5)
+      expect(share).toBeCloseTo(shares[0] ?? 0, 2)
+    }
+    expect(await widthIn('grid', '100%')).toBeCloseTo(1, 2)
+  })
+
   test('themed parts render forced-colors system colors', async ({
     page,
     playgroundUrl,

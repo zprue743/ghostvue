@@ -59,7 +59,7 @@ unresolvedQuestions: []
 > [composite trigger amendment](/specs/context-menu#composite-trigger-amendment)
 > in the context menu spec, approved with this spec.
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a check for chosen options when several can be chosen. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** a check for chosen options when several can be chosen. See
 > [Check for several chosen options](/specs/select#option-check-amendment) in the Select specification.
 
 ## Purpose and user problems

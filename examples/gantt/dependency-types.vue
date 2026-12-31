@@ -79,6 +79,6 @@ const dependencies: readonly GanttDependency[] = [
 /* Rows with room for two links, and days narrow enough to see every task. */
 .magazine-plan {
   --ghost-gantt-day-width: 1.5rem;
-  --ghost-gantt-row-height: 5rem;
+  --ghost-gantt-row-height: 7.25rem;
 }
 </style>

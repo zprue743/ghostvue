@@ -43,7 +43,8 @@
       .ghost-avatar-group
       > :is([data-part='item'], [data-part='overflow'])
   ) {
-    border-radius: var(--ghost-radius-pill);
+    /* Round as the avatars are, also in a theme with square pills. */
+    border-radius: calc(var(--_ghost-avatar-group-size) / 2);
     box-shadow: 0 0 0 calc(var(--ghost-border-hairline-width) * 2)
       var(--ghost-avatar-group-ring, var(--ghost-surface-bg));
     display: flex;
@@ -73,7 +74,7 @@
       in oklab,
       var(--_ghost-accent-neutral, var(--ghost-action-neutral-bg))
         calc(100% * var(--ghost-state-mix-soft)),
-      var(--ghost-surface-bg)
+      var(--ghost-elevation-5-bg)
     );
     block-size: var(--_ghost-avatar-group-size);
     border-radius: inherit;

@@ -36,11 +36,12 @@ const checks = [
       </template>
 
       <GhostCollapsible v-slot="{ open: isOpen }" v-model:open="open">
-        <div class="release-disclosure__body">
-          <GhostCollapsibleTrigger>
+        <!-- Without a gap, the button and the open panel share one frame. -->
+        <div>
+          <GhostCollapsibleTrigger data-themed>
             {{ isOpen ? 'Hide verification log' : 'Show verification log' }}
           </GhostCollapsibleTrigger>
-          <GhostCollapsibleContent>
+          <GhostCollapsibleContent data-themed>
             <ul class="release-disclosure__list">
               <li
                 v-for="check in checks"
@@ -90,11 +91,6 @@ const checks = [
   color: var(--ghost-text-muted);
   font-size: var(--ghost-type-size-sm);
   line-height: var(--ghost-type-line-normal);
-}
-
-.release-disclosure__body {
-  display: grid;
-  gap: var(--ghost-space-gap-sm);
 }
 
 .release-disclosure__list {
