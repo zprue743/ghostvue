@@ -182,6 +182,31 @@ for (const forcedColors of ['none', 'active'] as const) {
   })
 }
 
+test('your own order of the parts has one line between two parts', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await gotoLooks(page, playgroundUrl)
+  // The input, then both buttons.
+  const lines = await frameOf(page, 'Own markup').evaluate((root) => {
+    const color = getComputedStyle(root).borderTopColor
+    return [...root.querySelectorAll('button, input:not([type=hidden])')].map(
+      (part) => {
+        const css = getComputedStyle(part)
+        const line = (side: 'Left' | 'Right') =>
+          css[`border${side}Width`] === '1px' &&
+          css[`border${side}Color`] === color
+        return [line('Left'), line('Right')]
+      },
+    )
+  })
+  expect(lines.slice(0, 3)).toEqual([
+    [false, true],
+    [false, false],
+    [true, false],
+  ])
+})
+
 test('content in a slot replaces the sign', async ({ page, playgroundUrl }) => {
   await gotoLooks(page, playgroundUrl)
   const icons = await signs(frameOf(page, 'Icons'))
@@ -251,25 +276,52 @@ for (const width of [1280, 375]) {
   })
 }
 
-test.describe('on a touch screen', () => {
-  test.use({ hasTouch: true, isMobile: true })
+for (const deviceScaleFactor of [1, 2]) {
+  test.describe(`on a touch screen at scale ${String(deviceScaleFactor)}`, () => {
+    test.use({ hasTouch: true, isMobile: true, deviceScaleFactor })
 
-  test('each button of the number input is at least 44px by 44px', async ({
-    page,
-    playgroundUrl,
-  }) => {
-    await gotoLooks(page, playgroundUrl)
-    const boxes = await page
-      .locator('.ghost-number-input__button')
-      .evaluateAll((buttons) =>
-        buttons.map((button) => {
-          const { width, height } = button.getBoundingClientRect()
-          return Math.min(width, height)
-        }),
-      )
-    expect(boxes.length).toBeGreaterThan(20)
-    for (const box of boxes) expect(box).toBeGreaterThanOrEqual(44)
+    test('each button of the number input is at least 44px by 44px', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await gotoLooks(page, playgroundUrl)
+      const boxes = await page
+        .locator('.ghost-number-input__button')
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const { width, height } = button.getBoundingClientRect()
+            return Math.min(width, height)
+          }),
+        )
+      expect(boxes.length).toBeGreaterThan(20)
+      for (const box of boxes) expect(box).toBeGreaterThanOrEqual(44)
+    })
   })
+}
+
+test('a tag on several lines keeps its text away from its border', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await gotoLooks(page, playgroundUrl)
+  const { lines, above, below } = await page
+    .locator('.tags-long [data-part=tag]')
+    .evaluate((tag) => {
+      const label = tag.querySelector('span')
+      if (!label) throw new Error('No label')
+      const range = document.createRange()
+      range.selectNodeContents(label)
+      const text = range.getBoundingClientRect()
+      const box = tag.getBoundingClientRect()
+      return {
+        lines: range.getClientRects().length,
+        above: text.top - box.top,
+        below: box.bottom - text.bottom,
+      }
+    })
+  expect(lines).toBeGreaterThanOrEqual(3)
+  expect(above).toBeGreaterThanOrEqual(4)
+  expect(below).toBeGreaterThanOrEqual(4)
 })
 
 /** What a tag looks like, with its remove button. */

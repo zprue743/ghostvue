@@ -711,7 +711,7 @@ test.describe('docs example previews', () => {
       stage.evaluate((element, names) => {
         return [
           ...element.querySelectorAll(
-            'button, input:not([type="hidden"]), select, textarea',
+            'button, input:not([type="hidden"]), select, textarea, .ghost-number-input',
           ),
         ].map((control) => {
           const style = getComputedStyle(control)
@@ -760,9 +760,11 @@ test.describe('docs example previews', () => {
         const hostChrome = await chromeIn(hostStage)
         expect(docsChrome.length, `${id} renders controls`).toBeGreaterThan(0)
         expect(docsChrome, `${id} control chrome (${mode})`).toEqual(hostChrome)
-        // Native or recipe chrome, never VitePress's bare-text reset.
+        // Native or recipe chrome, never VitePress's bare-text reset. The only
+        // text input here is the number input, whose frame has the chrome.
         for (const control of docsChrome) {
           if (
+            control.tag === 'input[text]' ||
             control.tag === 'input[radio]' ||
             control.tag === 'input[checkbox]'
           ) {

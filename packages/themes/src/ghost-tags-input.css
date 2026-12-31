@@ -119,6 +119,11 @@
     > :where(span) {
     min-inline-size: 0;
     overflow-wrap: anywhere;
+    /* Fills one row, and keeps a longer tag clear of the round corners. */
+    padding-block: calc(
+      (var(--_ghost-tags-input-tag) - 1em * var(--ghost-type-line-tight)) / 2 -
+        1px
+    );
     padding-inline: var(--_ghost-tags-input-tag-padding);
   }
 

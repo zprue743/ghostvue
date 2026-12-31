@@ -108,7 +108,6 @@
     appearance: none;
     background-color: transparent;
     border: 0 solid var(--_ghost-number-input-border-color);
-    border-inline-end-width: var(--ghost-border-hairline-width);
     border-radius: 0;
     box-sizing: border-box;
     color: inherit;
@@ -135,7 +134,21 @@
     );
   }
 
-  /* Your own markup may start with the input, which then has the frame there. */
+  /*
+   * A line between two parts, in any order: your own markup may start or end
+   * with the input, which then has the frame there.
+   */
+  :where(
+    .ghost-theme
+      .ghost-number-input
+      > .ghost-number-input__input:has(+ .ghost-number-input__button),
+    .ghost-themed-scope
+      .ghost-number-input
+      > .ghost-number-input__input:has(+ .ghost-number-input__button)
+  ) {
+    border-inline-end-width: var(--ghost-border-hairline-width);
+  }
+
   :where(
     .ghost-theme
       .ghost-number-input
@@ -188,16 +201,46 @@
   }
 
   :where(
-    .ghost-theme .ghost-number-input > [data-part='decrement'],
-    .ghost-themed-scope .ghost-number-input > [data-part='decrement']
+    .ghost-theme
+      .ghost-number-input
+      > .ghost-number-input__button
+      + .ghost-number-input__button,
+    .ghost-themed-scope
+      .ghost-number-input
+      > .ghost-number-input__button
+      + .ghost-number-input__button
+  ) {
+    border-inline-start-color: var(--_ghost-number-input-border-color);
+  }
+
+  /*
+   * A browser can draw a thinner hairline of the frame wider than it is. The
+   * target still has to reach its outer edge.
+   */
+  @media (pointer: coarse) {
+    :where(
+      .ghost-theme .ghost-number-input > .ghost-number-input__button,
+      .ghost-themed-scope .ghost-number-input > .ghost-number-input__button
+    ) {
+      margin-block: calc(-2 * var(--ghost-border-hairline-width));
+    }
+  }
+
+  :where(
+    .ghost-theme .ghost-number-input > .ghost-number-input__button:first-child,
+    .ghost-themed-scope
+      .ghost-number-input
+      > .ghost-number-input__button:first-child
   ) {
     border-start-start-radius: var(--ghost-action-radius);
     border-end-start-radius: var(--ghost-action-radius);
   }
 
   :where(
-    .ghost-theme .ghost-number-input > [data-part='increment'],
-    .ghost-themed-scope .ghost-number-input > [data-part='increment']
+    .ghost-theme .ghost-number-input > .ghost-number-input__button:last-of-type,
+    .ghost-themed-scope
+      .ghost-number-input
+      > .ghost-number-input__button:last-of-type
   ) {
     border-start-end-radius: var(--ghost-action-radius);
     border-end-end-radius: var(--ghost-action-radius);
@@ -381,6 +424,19 @@
       /* This mode would show the transparent border. */
       border-width: 0;
       color: ButtonText;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-number-input
+        > .ghost-number-input__button
+        + .ghost-number-input__button,
+      .ghost-themed-scope
+        .ghost-number-input
+        > .ghost-number-input__button
+        + .ghost-number-input__button
+    ) {
+      border-inline-start-width: var(--ghost-border-hairline-width);
     }
 
     :where(

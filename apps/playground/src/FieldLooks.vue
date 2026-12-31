@@ -118,6 +118,12 @@ const {
 
     <section aria-labelledby="tags-title">
       <h2 id="tags-title">Tags</h2>
+      <GhostTagsInput
+        aria-label="Long label"
+        class="tags-long"
+        :default-value="['Needs a review from the platform team']"
+        style="inline-size: 180px"
+      />
       <div v-for="size in sizes" :key="size" class="row">
         <GhostTagsInput
           :aria-label="`Labels ${size}`"
