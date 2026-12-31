@@ -317,12 +317,20 @@ test.describe('GhostPromptComposer', () => {
     })
     const jump = preview.getByRole('button', { name: 'Jump to latest' })
     await expect(jump).toBeVisible()
+    const visibleLog = await boxOf(log)
+    expect((await boxOf(jump)).y).toBeGreaterThanOrEqual(
+      visibleLog.y + visibleLog.height,
+    )
+    await expect(field).toHaveAccessibleDescription('Shift+Enter · New line')
     await expect(
       log.getByRole('button', { name: 'Approve Read request metrics' }),
     ).toBeAttached()
     await expect(source).toBeFocused()
     expect((await boxOf(field)).y).toBeCloseTo(top, 0)
-    await jump.press('Enter')
+    await field.focus()
+    await page.keyboard.press('Shift+Tab')
+    await expect(jump).toBeFocused()
+    await page.keyboard.press('Enter')
     await expect(jump).toBeHidden()
     await expect(field).toBeFocused()
     await expect(log).toHaveAttribute('data-stuck', 'true')

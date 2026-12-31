@@ -30,6 +30,9 @@ with the sentence. Leave the surrounding controls in the page's direction.
 
 The reply holds its own progress, tool request and source. Its slot reads
 the arriving text, so older messages stay still as the answer grows.
+Scroll up to read an earlier reply. **Jump to latest** takes the place of
+the shortcut hint and leaves the whole conversation visible. Press it with
+the keyboard to return to the draft.
 
 Keep the log outside live regions. Announce the start, the approval request and
 the outcome once each. When you wire up a real tool, check the call ID and the

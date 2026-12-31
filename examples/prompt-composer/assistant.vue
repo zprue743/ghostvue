@@ -217,101 +217,94 @@ onBeforeUnmount(() => {
 
 <template>
   <section aria-label="Tideline assistant">
-    <div>
-      <div
-        ref="log"
-        v-bind="rootProps"
-        data-themed
-        role="region"
-        aria-label="Conversation"
-      >
-        <ol role="list">
-          <!-- Read each chunk in the live message's slot, outside the list render. -->
-          <li
-            v-for="message in messages"
-            :key="message.id"
-            v-memo="[message.status, message.source, message.stopped]"
+    <div
+      ref="log"
+      v-bind="rootProps"
+      data-themed
+      role="region"
+      aria-label="Conversation"
+    >
+      <ol role="list">
+        <!-- Read each chunk in the live message's slot, outside the list render. -->
+        <li
+          v-for="message in messages"
+          :key="message.id"
+          v-memo="[message.status, message.source, message.stopped]"
+        >
+          <GhostChatMessage
+            :side="message.author === 'You' ? 'end' : 'start'"
+            :status="message.status"
+            typing-label="Tideline is typing"
           >
-            <GhostChatMessage
-              :side="message.author === 'You' ? 'end' : 'start'"
-              :status="message.status"
-              typing-label="Tideline is typing"
-            >
-              <template v-if="message.author === 'Tideline'" #avatar>
-                <GhostAvatar name="Tideline" size="sm" aria-hidden="true">
-                  <template #fallback>
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.7"
-                      stroke-linecap="round"
-                    >
-                      <path
-                        d="M2 8c5 0 5-5 10-5m-10 9c7 0 8-8 16-8M3 16c7 0 8-8 15-8m-9 9c3-1 5-5 9-5"
-                      />
-                    </svg>
-                  </template>
-                </GhostAvatar>
-              </template>
-              <template #header
-                ><strong>{{ message.author }}</strong></template
-              >
-              <span v-if="message.author === 'You'" dir="auto">{{
-                message.text
-              }}</span>
-              <div v-else class="ghost-prose">
-                <div>
-                  <GhostReasoning
-                    v-if="message.steps"
-                    :status="
-                      message.status === 'streaming' && !message.call
-                        ? 'streaming'
-                        : 'complete'
-                    "
+            <template v-if="message.author === 'Tideline'" #avatar>
+              <GhostAvatar name="Tideline" size="sm" aria-hidden="true">
+                <template #fallback>
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
                   >
-                    <div v-for="step in message.steps" :key="step">
-                      <bdi>{{ step }}</bdi>
-                    </div>
-                  </GhostReasoning>
-                  <GhostToolCall
-                    v-if="message.call"
-                    :call-id="String(message.id)"
-                    v-bind="message.call"
-                    @decide="decide"
-                  />
-                </div>
-                <p v-if="message.text" dir="auto">
-                  {{ message.text }}
-                  <GhostCitation
-                    v-if="message.source"
-                    :index="1"
-                    v-bind="message.source"
-                    target="_blank"
-                  />
-                </p>
-              </div>
-              <template v-if="message.stopped || message.source" #footer>
-                <GhostLink
-                  v-if="message.source"
-                  :href="message.source.href"
-                  target="_blank"
+                    <path
+                      d="M2 8c5 0 5-5 10-5m-10 9c7 0 8-8 16-8M3 16c7 0 8-8 15-8m-9 9c3-1 5-5 9-5"
+                    />
+                  </svg>
+                </template>
+              </GhostAvatar>
+            </template>
+            <template #header
+              ><strong>{{ message.author }}</strong></template
+            >
+            <span v-if="message.author === 'You'" dir="auto">{{
+              message.text
+            }}</span>
+            <div v-else class="ghost-prose">
+              <div>
+                <GhostReasoning
+                  v-if="message.steps"
+                  :status="
+                    message.status === 'streaming' && !message.call
+                      ? 'streaming'
+                      : 'complete'
+                  "
                 >
-                  <bdi>[1] {{ message.source.title }}</bdi>
-                </GhostLink>
-                <span v-else>Stopped</span>
-              </template>
-            </GhostChatMessage>
-          </li>
-        </ol>
-      </div>
-      <div v-if="!following">
-        <GhostButton size="sm" tone="neutral" variant="soft" @click="jump">
-          Jump to latest
-        </GhostButton>
-      </div>
+                  <div v-for="step in message.steps" :key="step">
+                    <bdi>{{ step }}</bdi>
+                  </div>
+                </GhostReasoning>
+                <GhostToolCall
+                  v-if="message.call"
+                  :call-id="String(message.id)"
+                  v-bind="message.call"
+                  @decide="decide"
+                />
+              </div>
+              <p v-if="message.text" dir="auto">
+                {{ message.text }}
+                <GhostCitation
+                  v-if="message.source"
+                  :index="1"
+                  v-bind="message.source"
+                  target="_blank"
+                />
+              </p>
+            </div>
+            <template v-if="message.stopped || message.source" #footer>
+              <GhostLink
+                v-if="message.source"
+                :href="message.source.href"
+                target="_blank"
+              >
+                <bdi>[1] {{ message.source.title }}</bdi>
+              </GhostLink>
+              <span v-else>Stopped</span>
+            </template>
+          </GhostChatMessage>
+        </li>
+      </ol>
     </div>
     <GhostVisuallyHidden role="status" aria-atomic="true">{{
       announcement
@@ -323,6 +316,20 @@ onBeforeUnmount(() => {
       @send="send"
       @stop="stop"
     >
+      <!-- Keep the jump in the same Tab order, but give it the hint's
+           space so it never covers the message being read. -->
+      <div>
+        <small v-show="following" :id="hint">Shift+Enter · New line</small>
+        <GhostButton
+          v-if="!following"
+          size="sm"
+          tone="neutral"
+          variant="soft"
+          @click="jump"
+        >
+          Jump to latest
+        </GhostButton>
+      </div>
       <GhostPromptComposerInput
         dir="auto"
         aria-label="Message"
@@ -331,7 +338,6 @@ onBeforeUnmount(() => {
         enterkeyhint="send"
       />
       <div>
-        <small :id="hint">Shift+Enter · New line</small>
         <GhostPromptComposerStop />
         <GhostPromptComposerSubmit />
       </div>
@@ -349,17 +355,13 @@ section {
 }
 
 /* Keep the draft and its controls still while approval opens above them. */
-section > div:first-child {
-  position: relative;
-}
-
-section > div > .ghost-scroll-area {
+section > .ghost-scroll-area {
   /* Fit the question, its author, and the complete disclosure together. */
   block-size: 22.5rem;
 }
 
 @container (inline-size < 28rem) {
-  section > div > .ghost-scroll-area {
+  section > .ghost-scroll-area {
     block-size: 26rem;
   }
 }
@@ -394,31 +396,42 @@ p {
   margin: var(--ghost-space-gap-sm) 0 0;
 }
 
-/* Position a real box even when the themed button has a scope wrapper. */
-section > div > .ghost-scroll-area + div {
-  inset-block-end: var(--ghost-space-inset-xs);
-  inset-inline: 0;
-  margin-inline: auto;
-  position: absolute;
-  inline-size: fit-content;
-}
-
 @media (pointer: coarse) {
   li :deep(a.ghost-link) {
     min-block-size: var(--ghost-control-touch-min);
   }
 }
 
+form {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+form :deep(textarea) {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
 form > div {
   align-items: center;
   display: flex;
   gap: var(--ghost-space-gap-sm);
-  justify-content: flex-end;
+  grid-row: 2;
+}
+
+form > div:first-child :deep(button) {
+  min-block-size: var(--ghost-control-touch-min);
+  min-inline-size: var(--ghost-control-touch-min);
+  white-space: normal;
+}
+
+@container (inline-size < 18rem) {
+  form > div:first-child :deep(button) {
+    padding-inline: var(--ghost-space-inset-2xs);
+  }
 }
 
 small {
   color: var(--ghost-text-muted);
   font-size: var(--ghost-type-size-xs);
-  margin-inline-end: auto;
 }
 </style>
