@@ -62,6 +62,7 @@ onBeforeUnmount(stop)
       @stop="stop"
     >
       <GhostPromptComposerInput
+        dir="auto"
         aria-label="Message"
         placeholder="Write a prompt"
         enterkeyhint="send"
@@ -93,7 +94,7 @@ onBeforeUnmount(stop)
           </GhostSelect>
         </div>
         <span :id="countId" class="composer-model__count">
-          {{ count }}
+          <bdi>{{ count }}</bdi>
         </span>
         <div>
           <GhostPromptComposerStop />
@@ -101,7 +102,9 @@ onBeforeUnmount(stop)
         </div>
       </div>
     </GhostPromptComposer>
-    <p class="composer-model__sent" role="status">{{ sent }}</p>
+    <p class="composer-model__sent" role="status">
+      <bdi>{{ sent }}</bdi>
+    </p>
   </div>
 </template>
 

@@ -82,7 +82,7 @@ const labels = { sending: 'Sending…', sent: 'Sent', failed: 'Not sent' }
   <div class="composer-failed">
     <ol class="composer-failed__log" role="list" aria-label="Messages">
       <li v-for="entry in log" :key="entry.id">
-        <span class="composer-failed__text">{{ entry.text }}</span>
+        <span class="composer-failed__text" dir="auto">{{ entry.text }}</span>
         <span class="composer-failed__status">{{ labels[entry.status] }}</span>
         <GhostButton
           v-if="entry.status === 'failed'"
@@ -97,10 +97,13 @@ const labels = { sending: 'Sending…', sent: 'Sent', failed: 'Not sent' }
       </li>
     </ol>
     <GhostInlineAlert v-if="notice" tone="danger" role="alert">
-      <template #message>{{ notice }}</template>
+      <template #message
+        ><bdi>{{ notice }}</bdi></template
+      >
     </GhostInlineAlert>
     <GhostPromptComposer ref="composer" v-model="draft" @send="send">
       <GhostPromptComposerInput
+        dir="auto"
         aria-label="Message"
         placeholder="Write a message"
         enterkeyhint="send"
@@ -115,6 +118,7 @@ const labels = { sending: 'Sending…', sent: 'Sent', failed: 'Not sent' }
 <style scoped>
 .composer-failed {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   font-size: var(--ghost-type-size-sm);
   gap: var(--ghost-space-gap-md);
   max-inline-size: 36rem;
@@ -141,6 +145,7 @@ const labels = { sending: 'Sending…', sent: 'Sent', failed: 'Not sent' }
 }
 
 .composer-failed__text {
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 

@@ -83,8 +83,10 @@ function send(draft: GhostPromptComposerDraft): void {
   <div class="composer-files">
     <ol v-if="sent.length" class="composer-files__sent" aria-label="Sent">
       <li v-for="(message, index) in sent" :key="index">
-        {{ message.text }}
-        <span v-for="name in message.names" :key="name">{{ name }}</span>
+        <bdi v-if="message.text">{{ message.text }}</bdi>
+        <span v-for="name in message.names" :key="name" dir="auto">{{
+          name
+        }}</span>
       </li>
     </ol>
     <GhostPromptComposer
@@ -108,12 +110,12 @@ function send(draft: GhostPromptComposerDraft): void {
             :file="entry.file"
           >
             <div>
-              <span>{{ entry.file.name }}</span>
+              <span dir="auto">{{ entry.file.name }}</span>
               <span
                 v-if="uploads.get(entry.file) === 'uploading'"
                 class="composer-files__note"
               >
-                Uploading…
+                <bdi>Uploading…</bdi>
               </span>
               <strong v-else-if="uploads.get(entry.file) === 'failed'"
                 >Upload failed</strong
@@ -142,7 +144,7 @@ function send(draft: GhostPromptComposerDraft): void {
       </GhostFileUploadDropzone>
       <ul v-if="rejections.length" class="composer-files__errors">
         <li v-for="(rejection, index) in rejections" :key="index">
-          {{ rejection.message }}
+          <bdi>{{ rejection.message }}</bdi>
         </li>
       </ul>
       <div class="composer-files__tools">
@@ -164,7 +166,7 @@ function send(draft: GhostPromptComposerDraft): void {
           Attach
         </GhostFileUploadTrigger>
         <span :id="waitingId" class="composer-files__waiting" role="status">
-          {{ waiting }}
+          <bdi v-if="waiting">{{ waiting }}</bdi>
         </span>
         <GhostPromptComposerSubmit :aria-describedby="waitingId" />
       </div>

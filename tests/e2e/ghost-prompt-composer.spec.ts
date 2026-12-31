@@ -688,6 +688,45 @@ test.describe('GhostPromptComposer', () => {
     },
   )
 
+  test('keeps long text, a restored draft and the token count readable in an RTL composer', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const rtl = () =>
+      page.evaluate(() => {
+        document.documentElement.dir = 'rtl'
+      })
+    const failed = await waitForExamplePreview(page, playgroundUrl, FAILED)
+    await rtl()
+    const field = input(failed)
+    await field.press('Enter')
+    await expect(field).toHaveValue('Is the harbor open on Sunday?')
+    await expect(field).toHaveCSS('direction', 'ltr')
+    const long = 'x'.repeat(180)
+    await field.fill(long)
+    await field.press('Enter')
+    await field.fill('ما التالي؟')
+    await expect(
+      failed.getByRole('button', { name: 'Retry: ' + long }),
+    ).toBeVisible()
+    await expect(field).toBeFocused()
+    await expect(field).toHaveCSS('direction', 'rtl')
+    expect(await failed.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
+      0,
+    )
+
+    const picker = await waitForExamplePreview(page, playgroundUrl, MODEL)
+    await rtl()
+    await input(picker).fill('Next step?')
+    await expect(
+      picker.getByText('3 of 40 tokens.', { exact: true }),
+    ).toHaveCSS('direction', 'ltr')
+    await expect(sendButton(picker)).toHaveAccessibleDescription(
+      '3 of 40 tokens.',
+    )
+  })
+
   test('restores a failed draft, or offers Retry next to a newer one', async ({
     page,
     playgroundUrl,

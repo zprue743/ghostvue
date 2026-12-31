@@ -102,8 +102,12 @@ function send({ text, files }: GhostPromptComposerDraft): void {
   <div class="composer-mentions">
     <ol v-if="sent.length" class="composer-mentions__sent" aria-label="Sent">
       <li v-for="(message, index) in sent" :key="index">
-        <span class="composer-mentions__text">{{ message.text }}</span>
-        <span class="composer-mentions__details">{{ message.details }}</span>
+        <span class="composer-mentions__text" dir="auto">{{
+          message.text
+        }}</span>
+        <span class="composer-mentions__details"
+          ><bdi>{{ message.details }}</bdi></span
+        >
       </li>
     </ol>
     <GhostPromptComposer
@@ -118,7 +122,7 @@ function send({ text, files }: GhostPromptComposerDraft): void {
           :key="entry.id"
           :file="entry.file"
         >
-          <span>{{ entry.file.name }}</span>
+          <span dir="auto">{{ entry.file.name }}</span>
           <GhostFileUploadItemRemove>
             <span aria-hidden="true">×</span>
           </GhostFileUploadItemRemove>
@@ -133,6 +137,7 @@ function send({ text, files }: GhostPromptComposerDraft): void {
       >
         <GhostMentionInput
           :as="GhostPromptComposerInput"
+          dir="auto"
           aria-label="Message"
           placeholder="@ for a document, / for a command"
           enterkeyhint="send"
@@ -203,6 +208,7 @@ function send({ text, files }: GhostPromptComposerDraft): void {
 .composer-mentions__details,
 .composer-mentions__loading {
   color: var(--ghost-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .composer-mentions__loading {
