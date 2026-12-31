@@ -234,7 +234,8 @@ function jumpToLatest(event: MouseEvent): void {
 <template>
   <section class="chat" :aria-labelledby="headingId">
     <h2 :id="headingId" class="chat__title">Support chat</h2>
-    <div class="chat__log-frame">
+    <!-- Keep Jump after the log in Tab order, alongside the heading on screen. -->
+    <div class="chat__log-frame" style="display: contents">
       <!-- Keep the region named even when the first disclosure takes over
            the tab stop. Changing its role can restyle the entire history. -->
       <div
@@ -245,7 +246,17 @@ function jumpToLatest(event: MouseEvent): void {
         role="region"
         aria-label="Conversation"
       >
-        <ol class="chat__messages" role="list">
+        <ol
+          class="chat__messages"
+          style="
+            display: grid;
+            gap: var(--ghost-space-gap-md);
+            list-style: none;
+            margin: 0;
+            padding: var(--ghost-space-inset-sm);
+          "
+          role="list"
+        >
           <!-- Rows are append-only. The slot tracks text and steps itself.
                Only these two fields change the row's props or slots. -->
           <li
@@ -312,7 +323,17 @@ function jumpToLatest(event: MouseEvent): void {
     <GhostVisuallyHidden role="status" aria-atomic="true">
       {{ announcement }}
     </GhostVisuallyHidden>
-    <form class="chat__composer" @submit.prevent="send">
+    <form
+      class="chat__composer"
+      style="
+        align-items: end;
+        display: grid;
+        gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
+        grid-template-columns: minmax(0, 1fr) auto;
+        margin: 0;
+      "
+      @submit.prevent="send"
+    >
       <GhostTextarea
         ref="composer"
         v-model="draft"
@@ -328,11 +349,28 @@ function jumpToLatest(event: MouseEvent): void {
         :aria-describedby="hintId"
       />
       <GhostButton type="submit" :loading="sending">Send</GhostButton>
-      <p :id="hintId" class="chat__hint">
+      <p
+        :id="hintId"
+        class="chat__hint"
+        style="
+          margin: 0;
+          color: var(--ghost-text-muted);
+          font-size: var(--ghost-type-size-sm);
+          grid-column: 1 / -1;
+        "
+      >
         Enter to send, Shift+Enter for a new line
       </p>
     </form>
-    <label class="chat__option">
+    <label
+      class="chat__option"
+      style="
+        align-items: center;
+        display: inline-flex;
+        font-size: var(--ghost-type-size-sm);
+        gap: var(--ghost-space-gap-xs);
+      "
+    >
       <GhostCheckbox v-model="dropNextReply" size="sm" />
       Simulate a dropped connection on the next reply
     </label>
@@ -352,7 +390,7 @@ function jumpToLatest(event: MouseEvent): void {
   max-inline-size: 40rem;
 }
 
-.chat__title {
+h2 {
   align-self: center;
   border: 0;
   grid-area: 1 / 1;
@@ -361,11 +399,6 @@ function jumpToLatest(event: MouseEvent): void {
   line-height: var(--ghost-type-line-tight);
   margin: 0;
   padding: 0;
-}
-
-/* Keep Jump after the log in Tab order, alongside its heading on screen. */
-.chat__log-frame {
-  display: contents;
 }
 
 .chat__log {
@@ -382,15 +415,7 @@ function jumpToLatest(event: MouseEvent): void {
   min-block-size: 0;
 }
 
-.chat__messages {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  list-style: none;
-  margin: 0;
-  padding: var(--ghost-space-inset-sm);
-}
-
-.chat__messages > li {
+li {
   margin: 0;
 }
 
@@ -403,14 +428,10 @@ function jumpToLatest(event: MouseEvent): void {
   margin-block-end: var(--ghost-space-gap-xs);
 }
 
-.chat__steps {
+ul {
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-.chat__steps > li {
-  margin: 0;
 }
 
 .chat__text {
@@ -434,17 +455,9 @@ function jumpToLatest(event: MouseEvent): void {
   white-space: normal;
 }
 
-.chat__composer,
-.chat__option {
+form,
+label {
   grid-column: 1 / -1;
-}
-
-.chat__composer {
-  align-items: end;
-  display: grid;
-  gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
-  grid-template-columns: minmax(0, 1fr) auto;
-  margin: 0;
 }
 
 @media (pointer: coarse) {
@@ -455,22 +468,8 @@ function jumpToLatest(event: MouseEvent): void {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chat__composer :deep(.ghost-button) {
+  form :deep(.ghost-button) {
     transition: none;
   }
-}
-
-.chat__hint {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-type-size-sm);
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
-.chat__option {
-  align-items: center;
-  display: inline-flex;
-  font-size: var(--ghost-type-size-sm);
-  gap: var(--ghost-space-gap-xs);
 }
 </style>

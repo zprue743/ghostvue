@@ -219,8 +219,26 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="chat-markdown" aria-label="Status page chat">
-    <ol class="chat-markdown__log" role="list">
+  <section
+    class="chat-markdown"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 40rem;
+    "
+    aria-label="Status page chat"
+  >
+    <ol
+      class="chat-markdown__log"
+      style="
+        display: grid;
+        gap: var(--ghost-space-gap-md);
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      "
+      role="list"
+    >
       <li>
         <GhostChatMessage side="end">
           <template #header>You</template>
@@ -255,7 +273,10 @@ onBeforeUnmount(() => {
       </li>
     </ol>
     <GhostVisuallyHidden role="status">{{ announcement }}</GhostVisuallyHidden>
-    <div class="chat-markdown__actions">
+    <div
+      class="chat-markdown__actions"
+      style="display: flex; gap: var(--ghost-space-gap-sm)"
+    >
       <GhostButton
         size="sm"
         variant="outline"
@@ -277,21 +298,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.chat-markdown {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  max-inline-size: 40rem;
-}
-
-.chat-markdown__log {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.chat-markdown__log > li {
+section > ol > li {
   margin: 0;
   min-inline-size: 0;
 }
@@ -305,11 +312,6 @@ onBeforeUnmount(() => {
 /* As tall as Copy, so the code stays in place when that button appears. */
 .chat-markdown__reply :deep([data-part='language']) {
   line-height: var(--ghost-control-size-sm-min);
-}
-
-.chat-markdown__actions {
-  display: flex;
-  gap: var(--ghost-space-gap-sm);
 }
 
 @media (prefers-reduced-motion: reduce) {

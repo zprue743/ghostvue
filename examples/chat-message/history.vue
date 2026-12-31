@@ -182,11 +182,41 @@ function retract(): void {
 </script>
 
 <template>
-  <div class="chat-history">
-    <p class="chat-history__note"><bdi>All times are in UTC.</bdi></p>
+  <div
+    class="chat-history"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 36rem;
+    "
+  >
+    <p
+      class="chat-history__note"
+      style="
+        font-size: var(--ghost-type-size-sm);
+        color: var(--ghost-text-muted);
+        margin: 0;
+      "
+    >
+      <bdi>All times are in UTC.</bdi>
+    </p>
     <section v-for="day in days" :key="day.name">
-      <h2 class="chat-history__day">{{ day.name }}</h2>
-      <ol class="chat-history__messages" role="list">
+      <h2
+        class="chat-history__day"
+        style="
+          font-size: var(--ghost-type-size-sm);
+          color: var(--ghost-surface-fg);
+          margin: 0 0 var(--ghost-space-gap-sm);
+          text-align: center;
+        "
+      >
+        {{ day.name }}
+      </h2>
+      <ol
+        class="chat-history__messages"
+        style="display: grid; list-style: none; margin: 0; padding: 0"
+        role="list"
+      >
         <li
           v-for="{ message, time, continues } in day.items"
           :key="message.id"
@@ -299,41 +329,15 @@ function retract(): void {
 </template>
 
 <style scoped>
-.chat-history {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  max-inline-size: 36rem;
-}
-
-.chat-history__note {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-type-size-sm);
+ol > li {
   margin: 0;
 }
 
-.chat-history__day {
-  color: var(--ghost-surface-fg);
-  font-size: var(--ghost-type-size-sm);
-  margin: 0 0 var(--ghost-space-gap-sm);
-  text-align: center;
-}
-
-.chat-history__messages {
-  display: grid;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.chat-history__messages > li {
-  margin: 0;
-}
-
-.chat-history__messages > li + li {
+ol > li + li {
   margin-block-start: var(--ghost-space-gap-md);
 }
 
-.chat-history__messages > .chat-history__continued {
+ol > .chat-history__continued {
   margin-block-start: var(--ghost-space-gap-xs);
 }
 

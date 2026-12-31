@@ -22,7 +22,18 @@ const messages = [
 </script>
 
 <template>
-  <ol class="chat-sides" role="list">
+  <ol
+    class="chat-sides"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-inline-size: 36rem;
+    "
+    role="list"
+  >
     <li v-for="message in messages" :key="message.id">
       <GhostChatMessage :side="message.mine ? 'end' : 'start'">
         <template #avatar>
@@ -39,16 +50,7 @@ const messages = [
 </template>
 
 <style scoped>
-.chat-sides {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  list-style: none;
-  margin: 0;
-  max-inline-size: 36rem;
-  padding: 0;
-}
-
-.chat-sides > li {
+li {
   margin: 0;
 }
 
