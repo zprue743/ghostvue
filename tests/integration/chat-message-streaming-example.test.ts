@@ -80,3 +80,46 @@ it.each([
     }
   },
 )
+
+it('groups a burst, discards pending words on Stop and flushes the next answer in full', async () => {
+  vi.useFakeTimers()
+  // Drive network callbacks independently of the display clock. Multiple
+  // chunks can arrive before a long conversation has time to paint again.
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
+  const wrapper = mount(Assistant)
+  const begin = async () => {
+    await wrapper.get('textarea').setValue('Read the request metrics')
+    await wrapper.get('form').trigger('submit')
+    await vi.advanceTimersByTimeAsync(2200)
+    await wrapper.get('[data-part="approve"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(1100)
+    return wrapper.get('li:last-child > article')
+  }
+
+  try {
+    const first = await begin()
+    expect(first.get('p').text()).toBe('Six')
+    clock.mockReturnValue(55)
+    await vi.advanceTimersByTimeAsync(200)
+    const visible = first.get('p').text()
+    expect(visible).toContain('Six of 12,000 requests')
+    await wrapper.get('[data-part="stop"]').trigger('click')
+    expect(first.text()).toContain('Stopped')
+
+    const second = await begin()
+    expect(second.get('p').text()).toBe('Six')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(second.attributes('data-status')).toBe('complete')
+    expect(second.get('p').text()).toContain(
+      'Six of 12,000 requests failed since the rollout. The error rate is 0.05%, well below the 1% alert threshold.',
+    )
+    expect(second.get('p a').attributes('href')).toBe(
+      'https://tideline.example/checkout-api/traffic',
+    )
+    expect(first.find('p a').exists()).toBe(false)
+    expect(first.get('p').text()).toBe(visible)
+  } finally {
+    wrapper.unmount()
+    clock.mockRestore()
+  }
+})

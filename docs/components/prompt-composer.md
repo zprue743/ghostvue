@@ -30,6 +30,12 @@ with the sentence. Leave the surrounding controls in the page's direction.
 
 The reply holds its own progress, tool request and source. Its slot reads
 the arriving text, so older messages stay still as the answer grows.
+For fast streams, show the first word immediately and group words that
+arrive within 50 ms of each update. This limits how often the scroll area
+has to check which links and buttons are reachable by Tab. Write the full
+text before marking the reply complete. If the reader presses Stop, keep
+what was visible and discard the rest.
+
 Scroll up to read an earlier reply. **Jump to latest** takes the place of
 the shortcut hint and leaves the whole conversation visible. Press it with
 the keyboard to return to the draft.

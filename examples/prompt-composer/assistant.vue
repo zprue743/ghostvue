@@ -174,14 +174,25 @@ function decide({ callId, input, decision }: GhostToolCallDecideEvent): void {
       'Six of 12,000 requests failed since the rollout. The error rate is 0.05%, well below the 1% alert threshold.'.split(
         ' ',
       )
+    // Paint the first word immediately. When words arrive in a burst, group
+    // the rest so a long log only has to check its tab stops once per batch.
+    let text = ''
+    let nextPaint = 0
+    let index = 0
     const stream = (): void => {
-      const word = words.shift()
+      const word = words[index++]
       if (word === undefined) {
+        reply.text = text
         reply.source = traffic
         finish(reply)
         return
       }
-      reply.text += (reply.text ? ' ' : '') + word
+      text += (text ? ' ' : '') + word
+      const now = performance.now()
+      if (now >= nextPaint) {
+        reply.text = text
+        nextPaint = now + 50
+      }
       later(reply, 75, stream)
     }
     stream()
