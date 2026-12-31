@@ -28,6 +28,14 @@
       "deprecated": false
     },
     {
+      "name": "lazy",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Creates the options when the list first opens, and then keeps them.\nPass `getLabel` to `GhostSelect` too, so the trigger can name the\nchosen value before that.",
+      "deprecated": false
+    },
+    {
       "name": "offset",
       "type": "boolean | GhostSelectOffsetOptions",
       "required": false,

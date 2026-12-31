@@ -324,6 +324,13 @@ html:has(.theme-studio[data-settings='below']) {
   stroke-width: 0.08;
 }
 
+/* SVG strokes keep their own color in forced colors: white on white here. */
+@media (forced-colors: active) {
+  .theme-setting__curve path + path {
+    stroke: CanvasText;
+  }
+}
+
 .theme-setting__mode {
   color: var(--ghost-text-muted);
 }

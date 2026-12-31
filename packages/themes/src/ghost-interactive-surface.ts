@@ -4,6 +4,7 @@ import {
   GhostInteractiveSurface as GhostUnstyledInteractiveSurface,
   type InteractiveEffect,
   type InteractiveSurfaceElement,
+  type InteractiveSurfaceRest,
   type GhostInteractiveSurfaceExposed,
 } from '@ghostvue/vue'
 
@@ -21,6 +22,10 @@ const GhostInteractiveSurfaceComponent = defineComponent({
     effects: {
       type: Array as PropType<readonly InteractiveEffect[]>,
       default: () => ['spotlight'],
+    },
+    rest: {
+      type: String as PropType<InteractiveSurfaceRest>,
+      default: 'hidden',
     },
   },
   setup(props, { slots, expose }) {
@@ -40,6 +45,7 @@ const GhostInteractiveSurfaceComponent = defineComponent({
           ref: inner,
           as: props.as,
           effects: props.effects,
+          rest: props.rest,
         },
         slots,
       )
@@ -59,5 +65,6 @@ export const GhostInteractiveSurface =
 export type {
   InteractiveEffect,
   InteractiveSurfaceElement,
+  InteractiveSurfaceRest,
   GhostInteractiveSurfaceExposed,
 }

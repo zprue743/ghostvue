@@ -5,6 +5,7 @@
 >
 import {
   computed,
+  inject,
   nextTick,
   onMounted,
   onUnmounted,
@@ -14,7 +15,10 @@ import {
 } from 'vue'
 
 import { disabledClickGuard } from './disabled-click-guard'
-import { injectCommandPaletteContext } from './command-palette-context'
+import {
+  commandPaletteHighlightFirstKey,
+  injectCommandPaletteContext,
+} from './command-palette-context'
 import { logGhostCode } from './dev-codes'
 import {
   createDialogPartExposed,
@@ -25,6 +29,7 @@ import type {
   GhostCommandPaletteItemExposed,
 } from './ghost-command-palette'
 import type { GhostAsAttributes } from './ghost-host-attributes'
+import { movedPointer } from './moved-pointer'
 import { createRegistrationOwner } from './registration-owner'
 import { useGhostId } from './use-ghost-id'
 
@@ -57,6 +62,7 @@ const {
 >()
 
 const context = injectCommandPaletteContext('GhostCommandPaletteItem')
+const highlightFirst = inject(commandPaletteHighlightFirstKey, () => false)
 
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
@@ -189,8 +195,18 @@ function handleClick(event: MouseEvent): void {
   context.activateCommand(id)
 }
 
-function handlePointerMove(): void {
-  if (context.isItemDisabled(id)) {
+// Whether the list moved this item under a pointer that rests.
+let cameToPointer = false
+
+function handlePointerEnter(event: PointerEvent): void {
+  cameToPointer = !movedPointer(event)
+}
+
+function handlePointerMove(event: PointerEvent): void {
+  // WebKit also reports a move when the list scrolls under the pointer. That is
+  // no choice, and must not take the highlight from the first item.
+  cameToPointer = !movedPointer(event) && cameToPointer
+  if (context.isItemDisabled(id) || (cameToPointer && highlightFirst())) {
     return
   }
   context.setActiveItem(id)
@@ -208,6 +224,7 @@ defineExpose<GhostCommandPaletteItemExposed>(
     v-bind="itemAttrs"
     @mousedown="handleMouseDown"
     @click="handleClick"
+    @pointerenter="handlePointerEnter"
     @pointermove="handlePointerMove"
   >
     <slot />

@@ -249,8 +249,9 @@ describe('ghost diagnostic codes', () => {
       // Reserved range GHOST125–GHOST127: GhostField
       | 'GHOST126'
       | 'GHOST127'
-      // Reserved range GHOST136–GHOST136: GhostDiff
+      // Reserved range GHOST136–GHOST137: GhostDiff
       | 'GHOST136'
+      | 'GHOST137'
       // Reserved range GHOST140–GHOST140: GhostNavigationShell
       | 'GHOST140'
       // Reserved range GHOST150–GHOST159: GhostBarChart
@@ -373,6 +374,8 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST291'
       // Reserved range GHOST295–GHOST299: GhostButton as a link
       | 'GHOST295'
+      // Reserved range GHOST300–GHOST304: GhostSelect
+      | 'GHOST300'
     >()
   })
 

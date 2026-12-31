@@ -958,7 +958,7 @@ GhostField with label "{label}" contains no element with its control ID, so the 
 
 Related: [./components/field.md#label-the-control](./components/field.md#label-the-control)
 
-<!-- Reserved range GHOST136–GHOST136: GhostDiff -->
+<!-- Reserved range GHOST136–GHOST137: GhostDiff -->
 
 ## GHOST136
 
@@ -967,6 +967,14 @@ Related: [./components/field.md#label-the-control](./components/field.md#label-t
 GhostDiff contextLines is {value}, so 3 is used. Pass a whole number of 0 or more, or Infinity to show every line.
 
 Related: [./components/diff.md](./components/diff.md)
+
+## GHOST137
+
+**Warning:** Invalid GhostDiff beforeStart or afterStart
+
+GhostDiff {name} is {value}, which is not a whole number of 1 or more, so that side counts from 1.
+
+Related: [./components/diff.md#excerpts](./components/diff.md#excerpts)
 
 <!-- Reserved range GHOST140–GHOST140: GhostNavigationShell -->
 
@@ -1829,6 +1837,16 @@ Related: [./components/inline-alert.md#named-slots](./components/inline-alert.md
 GhostButton received {attributes}, but it always renders a native button, so it is not a link and nothing navigates. For a link that looks like a button, use GhostLink with appearance="button" and pass as, href or to there.
 
 Related: [./components/button.md#links](./components/button.md#links)
+
+<!-- Reserved range GHOST300–GHOST304: GhostSelect -->
+
+## GHOST300
+
+**Warning:** Raw value shown for a lazy GhostSelect list
+
+GhostSelectValue shows the value "{value}", because its lazy list has no options before it first opens. Pass getLabel to GhostSelect and return a label for this value, or give GhostSelectValue a default slot with the label.
+
+Related: [./components/select.md#lazy](./components/select.md#lazy)
 
 ## Retired codes
 

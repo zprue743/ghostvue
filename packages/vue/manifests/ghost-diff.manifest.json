@@ -30,10 +30,26 @@
       "deprecated": false
     },
     {
+      "name": "afterStart",
+      "type": "number",
+      "default": 1,
+      "required": false,
+      "description": "Number of the first line of `after`, 1-based, like `beforeStart` for the\nnew text.\nNot used with `hunks`, which have a start of their own.",
+      "deprecated": false
+    },
+    {
       "name": "before",
       "type": "string",
       "required": false,
       "description": "The old text. An empty string means there was no text, so every line of\n`after` is added (a new file).\nNot used with `hunks`.",
+      "deprecated": false
+    },
+    {
+      "name": "beforeStart",
+      "type": "number",
+      "default": 1,
+      "required": false,
+      "description": "Number of the first line of `before`, 1-based, for an excerpt of a file.\nMoves every old line number that is shown or given to a slot. A number\nbelow 1, a fraction or `NaN` warns in development and counts as 1.\nNot used with `hunks`, which have a start of their own.",
       "deprecated": false
     },
     {
