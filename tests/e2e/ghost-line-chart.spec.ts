@@ -652,6 +652,44 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     }
   })
 
+  test('linked charts: the last week label is whole on a phone', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // The label is centered on the last point, so half of it can lie beyond
+    // the chart. The example has to leave that room, or its box cuts it off.
+    for (const width of [375, 390]) {
+      await page.setViewportSize({ width, height: 800 })
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'line-chart/linked-charts',
+      )
+      for (const chart of ['line', 'bar']) {
+        const label = preview
+          .locator(`[data-ghost-${chart}-chart] svg text`)
+          .filter({ hasText: /^Week / })
+          .last()
+        // Thinned ticks could end earlier and pass without testing anything.
+        await expect(label).toHaveText('Week 10')
+        await expect
+          .poll(
+            () =>
+              label.evaluate((element) => {
+                // The first box around the label that cuts off what leaves it.
+                let box: Element | null = element.closest('div')
+                while (box && getComputedStyle(box).overflowX === 'visible')
+                  box = box.parentElement
+                const edge = box?.getBoundingClientRect().right ?? innerWidth
+                return element.getBoundingClientRect().right - edge
+              }),
+            `${chart} chart at ${String(width)}`,
+          )
+          .toBeLessThanOrEqual(0)
+      }
+    }
+  })
+
   test('the themed recipe does not reach a chart in a slot', async ({
     page,
     playgroundUrl,
