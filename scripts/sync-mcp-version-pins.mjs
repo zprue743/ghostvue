@@ -12,6 +12,8 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { format, resolveConfig } from 'prettier'
+
 /**
  * Pages with pinned examples. Fixtures and plans that name an old version on
  * purpose are not listed.
@@ -41,7 +43,10 @@ export async function syncMcpVersionPins(root) {
     const before = await readFile(file, 'utf8')
     const after = before.replaceAll(PIN, `@ghostvue/mcp@${version}`)
     if (after === before) continue
-    await writeFile(file, after)
+    // A candidate's longer version can push a config example past the line
+    // width, and the format check would then fail the version pull request.
+    const options = await resolveConfig(file)
+    await writeFile(file, await format(after, { ...options, filepath: file }))
     changed.push(path)
   }
   return { version, changed }

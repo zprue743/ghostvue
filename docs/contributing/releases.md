@@ -452,7 +452,8 @@ again.
 3. [Publish it](#publish-an-approved-version) like any stable version. It goes to
    `latest`, and its docs go live.
 4. `next` still points at the last candidate. The owner of the npm packages moves
-   it, signed in with 2FA, once for each of the six:
+   it, signed in with 2FA, once for each of the six. The publish workflow cannot
+   do it, because its npm permission covers publishing only:
 
    ```bash
    npm dist-tag add @ghostvue/vue@1.0.0 next

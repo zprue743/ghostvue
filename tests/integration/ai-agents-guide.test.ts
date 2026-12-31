@@ -1,11 +1,12 @@
 /** @vitest-environment node */
 
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 import { Linter } from 'eslint'
 import vue from 'eslint-plugin-vue'
+import { check, resolveConfig } from 'prettier'
 import { describe, expect, it } from 'vitest'
 
 import ghostvue from '../../packages/eslint-plugin/src/index.js'
@@ -131,6 +132,47 @@ describe('@ghostvue/mcp version pins', () => {
     expect(scripts['postchangeset']).toBe(
       'node scripts/sync-mcp-version-pins.mjs',
     )
+  })
+
+  it('keeps a page formatted when a candidate makes a config line too long', async () => {
+    const workspace = await mkdtemp(join(tmpdir(), 'ghostvue-mcp-pins-'))
+    try {
+      const path = 'docs/tooling/mcp-server.md'
+      const page = join(workspace, path)
+      const setVersion = (version: string) =>
+        writeFile(
+          join(workspace, 'packages/mcp/package.json'),
+          JSON.stringify({ version }),
+        )
+      for (const file of MCP_VERSION_PIN_PATHS) {
+        await mkdir(dirname(join(workspace, file)), { recursive: true })
+        await cp(join(root, file), join(workspace, file))
+      }
+
+      await cp(
+        join(root, '.prettierrc.json'),
+        join(workspace, '.prettierrc.json'),
+      )
+
+      await setVersion('1.0.0-rc.1')
+      await syncMcpVersionPins(workspace)
+      const candidate = await readFile(page, 'utf8')
+      expect(candidate).toContain('@ghostvue/mcp@1.0.0-rc.1')
+      expect(
+        await check(candidate, {
+          ...(await resolveConfig(page)),
+          filepath: page,
+        }),
+      ).toBe(true)
+
+      await setVersion(mcpPackage.version)
+      await syncMcpVersionPins(workspace)
+      expect(await readFile(page, 'utf8')).toBe(
+        await readFile(join(root, path), 'utf8'),
+      )
+    } finally {
+      await rm(workspace, { recursive: true, force: true })
+    }
   })
 
   it('moves stale pins, prereleases included, to a raised version', async () => {
