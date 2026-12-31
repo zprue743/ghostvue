@@ -709,7 +709,7 @@ Changesets for both packages, new manifests, and `packages` in this file gains
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
 > [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). Implemented in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). Where the text above differs, this section replaces it.
+> [PR #1471](https://github.com/zprue743/ghostvue/pull/1471). Where the text above differs, this section replaces it.
 
 A date input and its calendar button are two boxes with a gap. In a narrow
 container the button drops to a line of its own. The pickers cannot fix this alone: their roots

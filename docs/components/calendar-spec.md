@@ -964,7 +964,7 @@ every app that draws its own calendar from the slot, for no gain in behavior.
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
 > [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). Implemented in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM). Where the text above differs, this section replaces it.
+> [PR #1471](https://github.com/zprue743/ghostvue/pull/1471). Where the text above differs, this section replaces it.
 
 The days of a range are single squares with gaps between them. This changes the themed recipe only.
 
