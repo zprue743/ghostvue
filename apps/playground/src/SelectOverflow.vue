@@ -31,7 +31,8 @@ const query = new URLSearchParams(location.search)
 const top = Number(query.get('top') ?? 60)
 const width = query.get('width')
 const count = Number(query.get('count') ?? 50)
-const selected = (query.get('selected') ?? '40').split(',')
+// `selected=` chooses nothing.
+const selected = (query.get('selected') ?? '40').split(',').filter(Boolean)
 const multiple = query.has('multiple')
 const isHeadless = query.has('headless')
 const isNested = query.has('nested')
@@ -39,14 +40,14 @@ const placement = query.get('placement') as headless.GhostSelectPlacement | null
 
 const parts = isHeadless ? headless : themed
 const value = shallowRef<string | string[] | undefined>(
-  multiple ? selected : selected[0] || undefined,
+  multiple ? selected : selected[0],
 )
 const resetTo = multiple ? ['7'] : value.value && '7'
 const saved = ref('')
 
 function save(event: Event): void {
   const form = event.currentTarget as HTMLFormElement
-  saved.value = new FormData(form).getAll('option').join(', ')
+  saved.value = new FormData(form).getAll('option').map(String).join(', ')
 }
 const contentProps = placement ? { placement } : {}
 </script>
