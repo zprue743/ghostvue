@@ -150,11 +150,14 @@ export function exampleSourceNamesComponent(source, name) {
 
 /**
  * Components of the same family whose own template renders `manifest`'s
- * component, such as `GhostCalendarGrid` for `GhostCalendarCell`. An app gets
- * such a part without writing it, and cannot write it when it is not exported
- * (`GhostSegmentedControlIndicator`), so an example that renders one of these
- * components is its executable evidence. Only the template counts: a component
- * that merely imports the part does not show it.
+ * component, such as `GhostCalendarGrid` for `GhostCalendarCell`. An app nearly
+ * always gets such a part without writing it, and cannot write it when it is
+ * not exported (`GhostSegmentedControlIndicator`), so an example that renders
+ * one of these components is its executable evidence. Only the template counts:
+ * a component that merely imports the part does not show it. A template can
+ * render the part in one branch only, so
+ * `tests/integration/family-rendered-examples.test.ts` mounts each such example
+ * and looks for the part.
  *
  * @param {string} repositoryRoot
  * @param {Record<string, any>} manifest

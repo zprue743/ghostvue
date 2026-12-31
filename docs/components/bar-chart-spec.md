@@ -52,7 +52,7 @@ unresolvedQuestions: []
 > positions follow the label font size, and the geometry variables also take
 > `rem`. See [Text size](#bar-chart-text-size).
 
-> **Additions (approved 2026-12-25, implemented except for image export):**
+> **Additions (approved 2026-12-25, implemented):**
 > grouped and percent layouts, value labels, reference lines and bands, a legend
 > that hides series, linked charts and image export. See
 > [0.9.0 additions](#bar-chart-additions).
@@ -775,8 +775,7 @@ plot height in `--ghost-bar-chart-plot-height`, and the number of rows in
 ## 0.9.0 additions (approved) {#bar-chart-additions}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25, implemented except for
-> image export.** The text merged in
+> **Approved by @zprue743 on 2026-12-25, implemented.** The text merged in
 > [PR #1099](https://github.com/zprue743/ghostvue/pull/1099), after an independent review, is accepted as
 > written, with decisions B10 to B14. Where it differs from the [non-goals](#non-goals)
 > and decisions above, this section applies. This is design approval only and not
