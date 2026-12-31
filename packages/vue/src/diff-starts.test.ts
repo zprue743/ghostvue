@@ -150,25 +150,26 @@ describe.each([
     ).toEqual(['3 unchanged lines'])
   })
 
-  it.each([0, -4, 2.5, Number.NaN, Infinity])(
-    'counts a start of %s as 1 and warns once',
-    async (value) => {
-      const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
-      const { wrapper } = mountDiff(component, {
-        before,
-        after,
-        beforeStart: value,
-      })
-      await wrapper.setProps({ title: 'a.ts' })
-      const plain = mountDiff(component, { before, after })
-      expect(cells(wrapper)).toEqual(cells(plain.wrapper))
-      expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
-        expect.stringContaining(
-          `[ghostvue GHOST137] GhostDiff beforeStart is ${String(value)},`,
-        ),
-      ])
-    },
-  )
+  it.each(
+    (['beforeStart', 'afterStart'] as const).flatMap((name) =>
+      [0, -4, 2.5, Number.NaN, Infinity].map((value) => [name, value] as const),
+    ),
+  )('counts a %s of %s as 1 and warns once', async (name, value) => {
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
+    const { wrapper } = mountDiff(component, {
+      before,
+      after,
+      [name]: value,
+    })
+    await wrapper.setProps({ title: 'a.ts' })
+    const plain = mountDiff(component, { before, after })
+    expect(cells(wrapper)).toEqual(cells(plain.wrapper))
+    expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
+      expect.stringContaining(
+        `[ghostvue GHOST137] GhostDiff ${name} is ${String(value)},`,
+      ),
+    ])
+  })
 
   it('keeps what is below a line when only a start changes', async () => {
     let mounts = 0

@@ -177,8 +177,8 @@ nothing.
 
 `hunk` has the position of the change in the diff as `index`, and the lines it
 replaces: `beforeStart`, `beforeCount`, `afterStart` and `afterCount`. While
-`before` and `after` stay the same, so do these numbers, also when
-`context-lines` changes.
+`before`, `after` and their [starts](#excerpts) stay the same, so do these
+numbers, also when `context-lines` changes.
 
 While the code scrolls sideways, the content stays in view. It starts at the left
 like the table; on a right-to-left page, set `dir` on your own element. When
@@ -242,6 +242,9 @@ of the file. `GhostDiffSideBySide` takes both props too.
     afterStart: hunk.afterStart - afterStart + 1,
   })
   ```
+
+  A stored `hunk` has the numbers of the starts it was read with. When a start
+  changes, drop your stored decisions, as for a changed text.
 
 - **Markers** count only lines of the two texts. There is none for the lines of
   the file before or after an excerpt, because the diff does not have them.
