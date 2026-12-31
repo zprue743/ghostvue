@@ -146,8 +146,15 @@
       > .ghost-breadcrumb-link,
     .ghost-breadcrumb-ellipsis-content[data-themed] > .ghost-breadcrumb-link
   ) {
+    align-items: center;
     border-radius: var(--ghost-radius-sm);
-    padding: var(--ghost-space-inset-xs);
+    box-sizing: border-box;
+    display: flex;
+    /* Text and rows of the size the menus have. */
+    font-size: var(--ghost-control-size-sm-font);
+    min-block-size: var(--ghost-control-size-sm-min);
+    padding: var(--ghost-control-size-sm-padding-block)
+      var(--ghost-space-inset-sm);
   }
 
   /*

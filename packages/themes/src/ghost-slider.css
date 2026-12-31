@@ -152,7 +152,8 @@
     .ghost-themed-scope .ghost-slider [data-part='range']
   ) {
     background-color: var(--_ghost-slider-fill);
-    border-radius: inherit;
+    /* Round like the track. The other end lies under a thumb. */
+    border-radius: var(--ghost-radius-pill);
     pointer-events: none;
   }
 

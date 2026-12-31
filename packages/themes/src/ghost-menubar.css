@@ -43,6 +43,13 @@
       }
     }
 
+    /* A group lays out its rows as the menu does: as wide, and as far apart. */
+    & > :where([role='group']:not([hidden])) {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ghost-space-gap-xs);
+    }
+
     & > :where([data-part='label']),
     & > :where([role='group']) > :where([data-part='label']) {
       color: var(--ghost-text-muted);
