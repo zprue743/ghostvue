@@ -199,6 +199,80 @@ before your own design work. Supply your own styles for the
 
 <GhostExample id="tabs/vertical" />
 
+### Your own markup with `useGhostTabs` {#use-ghost-tabs}
+
+`useGhostTabs` from `@ghostvue/vue` holds the selected tab. Register each tab and
+panel with its id, so that `tabStopValue` knows which tab `Tab` goes to and the
+first tab that is not disabled is selected when you give no value.
+`useRovingFocus` adds the arrow keys:
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from 'vue'
+import { useGhostId, useGhostTabs, useRovingFocus } from '@ghostvue/vue'
+
+const tabs = [
+  { value: 'profile', label: 'Profile', text: 'Your name and photo' },
+  { value: 'billing', label: 'Billing', text: 'Your plan and invoices' },
+]
+
+const id = useGhostId('settings')
+const list = useTemplateRef<HTMLElement>('list')
+const {
+  select,
+  isSelected,
+  tabStopValue,
+  registerTrigger,
+  registerPanel,
+  getTriggerId,
+  getPanelId,
+} = useGhostTabs()
+
+for (const { value } of tabs) {
+  registerTrigger(value, `${id.value}-tab-${value}`, false)
+  registerPanel(value, `${id.value}-panel-${value}`)
+}
+
+useRovingFocus(list)
+</script>
+
+<template>
+  <div ref="list" role="tablist" aria-label="Settings">
+    <button
+      v-for="tab in tabs"
+      :id="getTriggerId(tab.value)"
+      :key="tab.value"
+      type="button"
+      role="tab"
+      :aria-selected="isSelected(tab.value)"
+      :aria-controls="getPanelId(tab.value)"
+      :tabindex="tabStopValue === tab.value ? 0 : -1"
+      @click="select(tab.value)"
+      @focus="select(tab.value)"
+    >
+      {{ tab.label }}
+    </button>
+  </div>
+  <div
+    v-for="tab in tabs"
+    :id="getPanelId(tab.value)"
+    :key="tab.value"
+    role="tabpanel"
+    tabindex="0"
+    :aria-labelledby="getTriggerId(tab.value)"
+    :hidden="!isSelected(tab.value)"
+  >
+    {{ tab.text }}
+  </div>
+</template>
+```
+
+- When a tab can come and go, call `unregisterTrigger` and `unregisterPanel` as it
+  leaves. When a tab can be disabled, call `setTriggerDisabled`.
+- `activationMode`, `orientation` and `dir` come back as you passed them, for your
+  listeners and for `useRovingFocus`. For `activationMode: 'manual'`, leave out the
+  `focus` listener.
+
 ### Styling hooks
 
 <!-- @generated docs-api:styling/ghost-tabs begin -->
