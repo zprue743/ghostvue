@@ -76,7 +76,7 @@ function send({ text, files }: GhostPromptComposerDraft): void {
             font-size: 1rem;
             inline-size: 100%;
             min-block-size: 3rem;
-            padding: 0.625rem;
+            padding: 0.625rem 0;
             resize: vertical;
           "
           dir="auto"

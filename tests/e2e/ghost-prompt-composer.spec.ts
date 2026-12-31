@@ -79,6 +79,18 @@ test.describe('GhostPromptComposer', () => {
       'prompt-composer/headless',
     )
     const field = preview.getByRole('textbox', { name: 'Question' })
+    const attach = preview.getByRole('button', { name: 'Attach' })
+    const inset = await field.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return (
+        Number.parseFloat(style.paddingLeft) +
+        Number.parseFloat(style.borderLeftWidth)
+      )
+    })
+    expect((await boxOf(field)).x + inset).toBeCloseTo(
+      (await boxOf(attach)).x,
+      0,
+    )
     await preview
       .locator('input[type=file]')
       .setInputFiles(
