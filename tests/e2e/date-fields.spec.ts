@@ -42,7 +42,7 @@ const examples = [
   'date-picker/rtl',
   'date-time-picker/meeting',
   'time-picker/basic',
-]
+] as const
 
 for (const width of [320, 375]) {
   test(`the button stays on the line of its input at ${String(width)}px`, async ({

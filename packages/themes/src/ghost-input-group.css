@@ -106,44 +106,6 @@
     --_ghost-input-group-end: var(--_ghost-input-group-padding-inline);
   }
 
-  /*
-   * One class of specificity, where a recipe root has none, so the frame wins
-   * over the GhostInput recipe whichever stylesheet loads last. Only the
-   * group's own control matches: a direct child, or a themed one inside its
-   * scope span. An input in an addon's inline popover keeps its own frame.
-   */
-  .ghost-input:where(
-    .ghost-theme .ghost-input-group > .ghost-themed-scope > *,
-    .ghost-themed-scope .ghost-input-group > .ghost-themed-scope > *
-  ),
-  input:where(
-    .ghost-theme .ghost-input-group > *,
-    .ghost-themed-scope .ghost-input-group > *
-  ) {
-    align-self: stretch;
-    animation: none;
-    appearance: none;
-    background-color: transparent;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    box-sizing: border-box;
-    color: inherit;
-    cursor: inherit;
-    /* Half the frame first, then the rest: text wraps only past the other half. */
-    flex: 1 1 50%;
-    font: inherit;
-    font-feature-settings: inherit;
-    letter-spacing: inherit;
-    margin: 0;
-    min-block-size: 0;
-    min-inline-size: 50%;
-    outline: none;
-    padding-block: var(--_ghost-input-group-padding-block);
-    padding-inline: var(--_ghost-input-group-start, var(--ghost-space-gap-sm))
-      var(--_ghost-input-group-end, var(--ghost-space-gap-sm));
-  }
-
   :where(
     .ghost-theme .ghost-input-group-text,
     .ghost-themed-scope .ghost-input-group-text
@@ -168,61 +130,6 @@
   ):not(:where(.ghost-input-group [data-part='content'] *)) {
     flex: none;
     margin-inline: var(--ghost-space-gap-xs);
-  }
-
-  /*
-   * The button of a date or time input. It is as tall as the frame, border
-   * included, so its target is the control height. Its fill is smaller and
-   * drawn on a pseudo-element, and its ring follows that fill.
-   */
-  :is(.ghost-date-picker-trigger, .ghost-time-picker-trigger):where(
-    .ghost-theme .ghost-input-group > *,
-    .ghost-themed-scope .ghost-input-group > *
-  ) {
-    align-self: stretch;
-    background: none;
-    border: 0;
-    color: var(--_ghost-input-group-text-color);
-    flex: none;
-    font: inherit;
-    isolation: isolate;
-    margin: calc(-1 * var(--ghost-border-hairline-width));
-    margin-inline-start: 0;
-    min-block-size: 0;
-    min-inline-size: var(--_ghost-input-group-min-size);
-    padding: 0 var(--ghost-space-gap-sm);
-    position: relative;
-
-    &::before {
-      border-radius: var(--ghost-radius-sm);
-      content: '';
-      inset: var(--ghost-space-inset-2xs);
-      position: absolute;
-      z-index: -1;
-    }
-
-    &:is(:hover, [data-state='open']) {
-      color: var(--_ghost-input-group-color);
-    }
-
-    &:is(:hover, [data-state='open'])::before {
-      background-color: var(--ghost-surface-muted-bg);
-    }
-
-    &:focus-visible {
-      box-shadow: none;
-      outline-offset: calc(
-        -1 * (var(--ghost-space-inset-2xs) + var(--ghost-focus-ring-width))
-      );
-    }
-
-    &:disabled {
-      color: var(--ghost-action-disabled-fg);
-    }
-
-    &:disabled::before {
-      background: none;
-    }
   }
 
   :where(
@@ -338,13 +245,6 @@
       color: FieldText;
     }
 
-    :is(.ghost-date-picker-trigger, .ghost-time-picker-trigger):where(
-        .ghost-theme .ghost-input-group > *,
-        .ghost-themed-scope .ghost-input-group > *
-      ):disabled {
-      color: GrayText;
-    }
-
     :where(
       .ghost-theme
         .ghost-input-group:is(
@@ -399,6 +299,116 @@
       box-shadow: 0 0 0 var(--ghost-focus-ring-offset)
         var(--ghost-focus-ring-contrast);
       outline-offset: var(--ghost-focus-ring-offset);
+    }
+  }
+}
+
+/*
+ * What the frame takes from its own control and button. In an app that loads
+ * recipes one by one, a recipe that another one requires is in a lower layer:
+ * this one below the date picker, whose own frame would win. So these rules are
+ * in no such layer.
+ */
+@layer ghostvue-theme /* direct */ {
+  /*
+   * One class of specificity, where a recipe root has none, so the frame wins
+   * over the GhostInput recipe whichever stylesheet loads last. Only the
+   * group's own control matches: a direct child, or a themed one inside its
+   * scope span. An input in an addon's inline popover keeps its own frame.
+   */
+  .ghost-input:where(
+    .ghost-theme .ghost-input-group > .ghost-themed-scope > *,
+    .ghost-themed-scope .ghost-input-group > .ghost-themed-scope > *
+  ),
+  input:where(
+    .ghost-theme .ghost-input-group > *,
+    .ghost-themed-scope .ghost-input-group > *
+  ) {
+    align-self: stretch;
+    animation: none;
+    appearance: none;
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    box-sizing: border-box;
+    color: inherit;
+    cursor: inherit;
+    /* Half the frame first, then the rest: text wraps only past the other half. */
+    flex: 1 1 50%;
+    font: inherit;
+    font-feature-settings: inherit;
+    letter-spacing: inherit;
+    margin: 0;
+    min-block-size: 0;
+    min-inline-size: 50%;
+    outline: none;
+    padding-block: var(--_ghost-input-group-padding-block);
+    padding-inline: var(--_ghost-input-group-start, var(--ghost-space-gap-sm))
+      var(--_ghost-input-group-end, var(--ghost-space-gap-sm));
+  }
+
+  /*
+   * The button of a date or time input. It is as tall as the frame, border
+   * included, so its target is the control height. Its fill is smaller and
+   * drawn on a pseudo-element, and its ring follows that fill.
+   */
+  :is(.ghost-date-picker-trigger, .ghost-time-picker-trigger):where(
+    .ghost-theme .ghost-input-group > *,
+    .ghost-themed-scope .ghost-input-group > *
+  ) {
+    align-self: stretch;
+    background: none;
+    border: 0;
+    color: var(--_ghost-input-group-text-color);
+    flex: none;
+    font: inherit;
+    isolation: isolate;
+    margin: calc(-1 * var(--ghost-border-hairline-width));
+    margin-inline-start: 0;
+    min-block-size: 0;
+    min-inline-size: var(--_ghost-input-group-min-size);
+    padding: 0 var(--ghost-space-gap-sm);
+    position: relative;
+
+    &::before {
+      border-radius: var(--ghost-radius-sm);
+      content: '';
+      inset: var(--ghost-space-inset-2xs);
+      position: absolute;
+      z-index: -1;
+    }
+
+    &:is(:hover, [data-state='open']) {
+      color: var(--_ghost-input-group-color);
+    }
+
+    &:is(:hover, [data-state='open'])::before {
+      background-color: var(--ghost-surface-muted-bg);
+    }
+
+    &:focus-visible {
+      box-shadow: none;
+      outline-offset: calc(
+        -1 * (var(--ghost-space-inset-2xs) + var(--ghost-focus-ring-width))
+      );
+    }
+
+    &:disabled {
+      color: var(--ghost-action-disabled-fg);
+    }
+
+    &:disabled::before {
+      background: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :is(.ghost-date-picker-trigger, .ghost-time-picker-trigger):where(
+        .ghost-theme .ghost-input-group > *,
+        .ghost-themed-scope .ghost-input-group > *
+      ):disabled {
+      color: GrayText;
     }
   }
 }
