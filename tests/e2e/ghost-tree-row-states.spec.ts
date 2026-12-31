@@ -136,18 +136,18 @@ for (const example of [
       ['rtl', '90deg'],
     ] as const) {
       const wrong = await tree.evaluate(
-        (root, [direction, closedTurn]) => {
-          root.setAttribute('data-dir', direction)
+        (root, turns) => {
+          root.setAttribute('data-dir', turns.dir)
           const [first] = root.querySelectorAll('[data-open]')
           if (!first) throw new Error('Expected a chevron')
           // Not every example starts with both states.
           return ['true', 'false'].filter((open) => {
             first.setAttribute('data-open', open)
             const turn = getComputedStyle(first).rotate
-            return turn !== (open === 'true' ? '0deg' : closedTurn)
+            return turn !== (open === 'true' ? '0deg' : turns.closed)
           })
         },
-        [dir, closed],
+        { dir, closed },
       )
       expect(wrong, dir).toEqual([])
     }
