@@ -22,7 +22,12 @@ const messages: Partial<GhostCitationMessages> = {
   <p
     class="citation-headless"
     dir="auto"
-    style="line-height: 1.8; margin: 0; max-inline-size: 30rem"
+    style="
+      container-type: inline-size;
+      line-height: 1.8;
+      margin: 0;
+      max-inline-size: 30rem;
+    "
   >
     High water is at 14:20 and the wind stays below 10 knots.
     <GhostCitation
@@ -37,7 +42,6 @@ const messages: Partial<GhostCitationMessages> = {
         margin-inline-end: 0.25em;
         padding: 0.1em 0.6em;
         text-decoration: none;
-        white-space: nowrap;
       "
       :messages="messages"
       v-bind="source"
@@ -48,6 +52,21 @@ const messages: Partial<GhostCitationMessages> = {
 </template>
 
 <style scoped>
+.citation-headless__marker {
+  white-space: nowrap;
+}
+
+/* Let a long host name break inside its marker at large text sizes. */
+@container (inline-size < 11rem) {
+  .citation-headless__marker {
+    box-sizing: border-box;
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
 a:is(:hover, :focus-visible) {
   outline: 2px solid currentcolor;
 }
