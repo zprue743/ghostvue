@@ -30,6 +30,8 @@ describe('themed GhostDiff', () => {
         after: '1\n2\nx\n',
         title: 'a.ts',
         contextLines: 0,
+        beforeStart: 31,
+        afterStart: 27,
         wrap: true,
         messages: { skipped: (count: number) => `skipped ${String(count)}` },
       },
@@ -47,6 +49,10 @@ describe('themed GhostDiff', () => {
       '3',
       'x',
     ])
+    expect(wrapper.get('[data-part="before-line"]').text()).toBe('33')
+    expect(wrapper.findAll('[data-part="after-line"]').at(-1)?.text()).toBe(
+      '29',
+    )
     expect(wrapper.get('button').text()).toBe('Accept')
     expect(wrapper.get('[data-part="below"]').text()).toBe('Change 0')
 
@@ -66,6 +72,8 @@ describe('themed GhostDiffSideBySide', () => {
         after: '1\n2\nx\n',
         title: 'a.ts',
         contextLines: 0,
+        beforeStart: 31,
+        afterStart: 27,
         messages: { skipped: (count: number) => `skipped ${String(count)}` },
       },
       attrs: { class: 'sample', id: 'diff', wrap: false },
@@ -91,6 +99,10 @@ describe('themed GhostDiffSideBySide', () => {
       '3',
       'x',
     ])
+    expect(wrapper.get('[data-part="before-line"]').text()).toBe('33')
+    expect(wrapper.findAll('[data-part="after-line"]').at(-1)?.text()).toBe(
+      '29',
+    )
     expect(wrapper.get('button').text()).toBe('Accept')
     expect(wrapper.get('[data-part="below"]').text()).toBe('Change 0')
 

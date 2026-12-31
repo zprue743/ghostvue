@@ -109,6 +109,23 @@ markUsed([count, rejected, words])
   <!-- @vue-expect-error afterLineCount belongs to hunks. -->
   <GhostDiff before="a" after="b" :after-line-count="9" />
 
+  <!-- Two excerpts with the numbers of their files. -->
+  <GhostDiff before="a" after="b" :before-start="31" :after-start="27" />
+  <GhostDiffSideBySide
+    before="a"
+    after="b"
+    :before-start="31"
+    :after-start="27"
+  />
+  <!-- @vue-expect-error A start belongs to two texts. -->
+  <GhostDiff :hunks="hunks" :before-start="31" />
+  <!-- @vue-expect-error A start belongs to two texts. -->
+  <GhostDiff :hunks="hunks" :after-start="27" />
+  <!-- @vue-expect-error A start belongs to two texts. -->
+  <GhostDiffSideBySide :hunks="hunks" :before-start="31" />
+  <!-- @vue-expect-error A start belongs to two texts. -->
+  <GhostDiffSideBySide :hunks="hunks" :after-start="27" />
+
   <GhostDiffSideBySide before="a" after="b" :min-width="900">
     <template #belowLine="{ line, hunk }">
       {{ line.text }} {{ hunk?.index }}

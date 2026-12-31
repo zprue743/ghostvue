@@ -177,8 +177,8 @@ nothing.
 
 `hunk` has the position of the change in the diff as `index`, and the lines it
 replaces: `beforeStart`, `beforeCount`, `afterStart` and `afterCount`. While
-`before` and `after` stay the same, so do these numbers, also when
-`context-lines` changes.
+`before`, `after` and their [starts](#excerpts) stay the same, so do these
+numbers, also when `context-lines` changes.
 
 While the code scrolls sideways, the content stays in view. It starts at the left
 like the table; on a right-to-left page, set `dir` on your own element. When
@@ -205,6 +205,53 @@ Store a thread with its side and line number: `beforeLine` for a removed line,
 `afterLine` for any other. A thread on a skipped line is not shown, so the example
 shows every line while the file has threads. That also works when no change is left: with `Infinity` the
 lines stay. When a text changes, line numbers can move, so move the threads with them.
+
+## Show the line numbers of an excerpt {#excerpts}
+
+<GhostExample id="diff/excerpt" />
+
+When `before` and `after` are parts of larger files, say where each part starts.
+`before-start` and `after-start` are the numbers of their first lines, 1 by
+default:
+
+```vue
+<GhostDiff
+  :before="oldPart"
+  :after="newPart"
+  :before-start="31"
+  :after-start="27"
+/>
+```
+
+They move every number the diff gives out: the ones on screen, `beforeLine` and
+`afterLine` in the `line` and `belowLine` slots, and `beforeStart` and
+`afterStart` of `hunk`. So a [comment](#comments) is stored with the line number
+of the file. `GhostDiffSideBySide` takes both props too.
+
+- **Code that cuts your texts by these numbers** has to subtract the start
+  again. In the [highlighter](#highlight), a removed line is
+  `beforeLines[line.beforeLine - beforeStart]`, and any other line is
+  `afterLines[line.afterLine - afterStart]`.
+- **To build the [accepted text](#accept-reject)** of the excerpts, give
+  `applyReview` numbers that count from 1:
+
+  ```ts
+  const inExcerpt = (hunk: GhostDiffHunk): GhostDiffHunk => ({
+    ...hunk,
+    beforeStart: hunk.beforeStart - beforeStart + 1,
+    afterStart: hunk.afterStart - afterStart + 1,
+  })
+  ```
+
+  A stored `hunk` has the numbers of the starts it was read with. When a start
+  changes, drop your stored decisions, as for a changed text.
+
+- **Markers** count only lines of the two texts. There is none for the lines of
+  the file before or after an excerpt, because the diff does not have them.
+- **A start below 1, a fraction or `NaN`** counts as 1, with a development
+  warning.
+- **With [`hunks`](#hunks)** these props do not apply, because each hunk has its
+  own starts.
 
 ## Show changes from a server {#hunks}
 
@@ -429,16 +476,18 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-diff.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop             | Type                             | Default | Description                                                                                                                                                                                                                                           |
-| ---------------- | -------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `after`          | `string`                         | —       | The new text. An empty string means every line of `before` is removed (a deleted file). Not used with `hunks`.                                                                                                                                        |
-| `afterLineCount` | `number`                         | —       | Number of lines in the whole new text. Only used with `hunks`: when lines follow the last hunk, a marker says how many. Without it, nothing is shown there.                                                                                           |
-| `before`         | `string`                         | —       | The old text. An empty string means there was no text, so every line of `after` is added (a new file). Not used with `hunks`.                                                                                                                         |
-| `contextLines`   | `number`                         | `3`     | Unchanged lines kept on each side of a change. A whole number of 0 or more, or `Infinity` to show every line, also when nothing changed. Any other value warns in development and `3` is used.                                                        |
-| `hunks`          | `readonly GhostDiffSourceHunk[]` | —       | Changes that are already computed, in order, in place of `before` and `after`. Every given line is shown, also when none of them changed, so `contextLines` has no effect. An empty array means that nothing changed. To change it, pass a new array. |
-| `messages`       | `Partial<GhostDiffMessages>`     | `"{}"`  | Text overrides, merged over the defaults. Read at render.                                                                                                                                                                                             |
-| `title`          | `string`                         | —       | Header title, usually a file name. Also part of the table's accessible name, so pass it when a page has more than one diff. Replaces the native `title` attribute.                                                                                    |
-| `wrap`           | `boolean`                        | `false` | `false` keeps each line on one row and scrolls sideways. `true` wraps long lines, which suits prose. Spaces and tabs are preserved in both.                                                                                                           |
+| Prop             | Type                             | Default | Description                                                                                                                                                                                                                                                                |
+| ---------------- | -------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `after`          | `string`                         | —       | The new text. An empty string means every line of `before` is removed (a deleted file). Not used with `hunks`.                                                                                                                                                             |
+| `afterLineCount` | `number`                         | —       | Number of lines in the whole new text. Only used with `hunks`: when lines follow the last hunk, a marker says how many. Without it, nothing is shown there.                                                                                                                |
+| `afterStart`     | `number`                         | `1`     | Number of the first line of `after`, 1-based, like `beforeStart` for the new text. Not used with `hunks`, which have a start of their own.                                                                                                                                 |
+| `before`         | `string`                         | —       | The old text. An empty string means there was no text, so every line of `after` is added (a new file). Not used with `hunks`.                                                                                                                                              |
+| `beforeStart`    | `number`                         | `1`     | Number of the first line of `before`, 1-based, for an excerpt of a file. Moves every old line number that is shown or given to a slot. A number below 1, a fraction or `NaN` warns in development and counts as 1. Not used with `hunks`, which have a start of their own. |
+| `contextLines`   | `number`                         | `3`     | Unchanged lines kept on each side of a change. A whole number of 0 or more, or `Infinity` to show every line, also when nothing changed. Any other value warns in development and `3` is used.                                                                             |
+| `hunks`          | `readonly GhostDiffSourceHunk[]` | —       | Changes that are already computed, in order, in place of `before` and `after`. Every given line is shown, also when none of them changed, so `contextLines` has no effect. An empty array means that nothing changed. To change it, pass a new array.                      |
+| `messages`       | `Partial<GhostDiffMessages>`     | `"{}"`  | Text overrides, merged over the defaults. Read at render.                                                                                                                                                                                                                  |
+| `title`          | `string`                         | —       | Header title, usually a file name. Also part of the table's accessible name, so pass it when a page has more than one diff. Replaces the native `title` attribute.                                                                                                         |
+| `wrap`           | `boolean`                        | `false` | `false` keeps each line on one row and scrolls sideways. `true` wraps long lines, which suits prose. Spaces and tabs are preserved in both.                                                                                                                                |
 
 | Slot        | Slot props                                                | Description                                                                                                                                                                                                                   |
 | ----------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -455,16 +504,18 @@ Select on these attributes instead of element structure. They are stable public 
 
 <!-- Source: packages/vue/manifests/ghost-diff-side-by-side.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop             | Type                             | Default | Description                                                                                                                                                                                                                                           |
-| ---------------- | -------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `after`          | `string`                         | —       | The new text. An empty string means every line of `before` is removed (a deleted file). Not used with `hunks`.                                                                                                                                        |
-| `afterLineCount` | `number`                         | —       | Number of lines in the whole new text. Only used with `hunks`: when lines follow the last hunk, a marker says how many. Without it, nothing is shown there.                                                                                           |
-| `before`         | `string`                         | —       | The old text. An empty string means there was no text, so every line of `after` is added (a new file). Not used with `hunks`.                                                                                                                         |
-| `contextLines`   | `number`                         | `3`     | Unchanged lines kept on each side of a change. A whole number of 0 or more, or `Infinity` to show every line, also when nothing changed. Any other value warns in development and `3` is used.                                                        |
-| `hunks`          | `readonly GhostDiffSourceHunk[]` | —       | Changes that are already computed, in order, in place of `before` and `after`. Every given line is shown, also when none of them changed, so `contextLines` has no effect. An empty array means that nothing changed. To change it, pass a new array. |
-| `messages`       | `Partial<GhostDiffMessages>`     | `"{}"`  | Text overrides, merged over the defaults. Read at render.                                                                                                                                                                                             |
-| `minWidth`       | `number`                         | `720`   | The component's own width in pixels from which it shows two sides. Narrower, it shows the one column of `GhostDiff`, wrapped.                                                                                                                         |
-| `title`          | `string`                         | —       | Header title, usually a file name. Also part of the table's accessible name, so pass it when a page has more than one diff. Replaces the native `title` attribute.                                                                                    |
+| Prop             | Type                             | Default | Description                                                                                                                                                                                                                                                                |
+| ---------------- | -------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `after`          | `string`                         | —       | The new text. An empty string means every line of `before` is removed (a deleted file). Not used with `hunks`.                                                                                                                                                             |
+| `afterLineCount` | `number`                         | —       | Number of lines in the whole new text. Only used with `hunks`: when lines follow the last hunk, a marker says how many. Without it, nothing is shown there.                                                                                                                |
+| `afterStart`     | `number`                         | `1`     | Number of the first line of `after`, 1-based, like `beforeStart` for the new text. Not used with `hunks`, which have a start of their own.                                                                                                                                 |
+| `before`         | `string`                         | —       | The old text. An empty string means there was no text, so every line of `after` is added (a new file). Not used with `hunks`.                                                                                                                                              |
+| `beforeStart`    | `number`                         | `1`     | Number of the first line of `before`, 1-based, for an excerpt of a file. Moves every old line number that is shown or given to a slot. A number below 1, a fraction or `NaN` warns in development and counts as 1. Not used with `hunks`, which have a start of their own. |
+| `contextLines`   | `number`                         | `3`     | Unchanged lines kept on each side of a change. A whole number of 0 or more, or `Infinity` to show every line, also when nothing changed. Any other value warns in development and `3` is used.                                                                             |
+| `hunks`          | `readonly GhostDiffSourceHunk[]` | —       | Changes that are already computed, in order, in place of `before` and `after`. Every given line is shown, also when none of them changed, so `contextLines` has no effect. An empty array means that nothing changed. To change it, pass a new array.                      |
+| `messages`       | `Partial<GhostDiffMessages>`     | `"{}"`  | Text overrides, merged over the defaults. Read at render.                                                                                                                                                                                                                  |
+| `minWidth`       | `number`                         | `720`   | The component's own width in pixels from which it shows two sides. Narrower, it shows the one column of `GhostDiff`, wrapped.                                                                                                                                              |
+| `title`          | `string`                         | —       | Header title, usually a file name. Also part of the table's accessible name, so pass it when a page has more than one diff. Replaces the native `title` attribute.                                                                                                         |
 
 | Slot        | Slot props                                                | Description                                                                                                                                                                                                                   |
 | ----------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

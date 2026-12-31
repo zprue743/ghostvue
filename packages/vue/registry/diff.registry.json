@@ -31,6 +31,12 @@
       "layer": "themed"
     },
     {
+      "id": "diff/excerpt",
+      "title": "Line numbers of an excerpt",
+      "description": "Two excerpts of a module that start at different lines, shown with the line numbers of their files.",
+      "layer": "themed"
+    },
+    {
       "id": "diff/highlighted",
       "title": "Highlighted lines",
       "description": "The line slot renders tokens made from the old and the new file, picked by line number.",
