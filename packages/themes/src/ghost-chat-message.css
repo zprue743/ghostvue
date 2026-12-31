@@ -163,10 +163,12 @@
       )
     ) {
     background-color: transparent;
+    /* Keep the same inset without a forced-color border touching the text. */
+    border: 0;
     border-radius: 0;
     inline-size: 100%;
     max-inline-size: 48rem;
-    padding: 0;
+    padding: var(--ghost-border-hairline-width);
   }
 
   /* On a phone the avatar would take a quarter of the space for a command

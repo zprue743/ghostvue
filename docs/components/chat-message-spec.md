@@ -344,8 +344,9 @@ Themed CSS under `.ghost-theme` / `.ghost-themed-scope`:
   `currentColor` and stay underlined so they keep contrast on the primary
   background. `pnpm contrast` must pass for both pairs in every theme and
   mode.
-- A 1px transparent border on the bubble, so bubbles stay outlined in forced
-  colors mode.
+- A 1px transparent border keeps filled bubbles outlined in forced colors.
+  The transparent reading column keeps the same inset without an outline,
+  so its text and controls stay clear of the edges.
 - Long unbroken strings (URLs, tokens) wrap with `overflow-wrap: anywhere`.
 - Typing dots rise and fade in sequence within a single line. Under
   `prefers-reduced-motion: reduce` they are static, as `GhostSpinner`'s

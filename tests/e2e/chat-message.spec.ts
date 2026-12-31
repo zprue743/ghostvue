@@ -437,6 +437,28 @@ test.describe('GhostChatMessage themed recipe', () => {
     }
   })
 
+  test('keeps forced-color outlines around the prompt and out of the reading column', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const prompt = preview.getByRole('article', { name: 'You' })
+    const reply = preview.getByRole('article', { name: 'Tideline' })
+    await expect(prompt.locator('[data-part="bubble"]')).toHaveCSS(
+      'border-top-style',
+      'solid',
+    )
+    await expect(reply.locator('[data-part="bubble"]')).toHaveCSS(
+      'border-top-style',
+      'none',
+    )
+  })
+
   test('gives a structured phone reply the space below its avatar in both directions', async ({
     page,
     playgroundUrl,
