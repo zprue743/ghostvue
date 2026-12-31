@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostBoard",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless board over app-owned columns and cards: columns render as headed sections and cards as ordered lists inside one named, focusable scroll region. With lanes and cardLane, each lane is a headed section that holds every column. Each movable card offers a native Move to… button that opens a modal dialog with Column and Position fields, and Lane first on a board with lanes; confirming calls requestMove once with stable IDs ({ cardId, fromColumnId, toColumnId, placement }, with fromLaneId and toLaneId when the board has lanes) and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. Pointer and touch dragging (pointerDrag, on by default; false turns it off) ends in the same requestMove; Move to… stays the keyboard and assistive-technology path. The drag hooks show nothing without CSS: the @ghostvue/themes/recipes/board.css recipe or your own rules style them. The board never sorts, clones or mutates records, keeps focus on a card by ID through reorders, and announces outcomes. Screen reader review of dragging with NVDA and Firefox and with VoiceOver and Safari is pending.",
   "summary": "Headless issue board with an accessible Move to… dialog.",
   "relations": {

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostScatterChart",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless SVG scatter chart. Places every record by two of its numbers, in series with their own points; with sizeLabel a third number sets the area of the mark, which makes it a bubble chart. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells from the lowest x to the highest) with one roving Tab stop: Left and Right follow x within a series, Up and Down go to the nearest x in another series and back to the same point. The axes fit the shown points and need not include 0, unless a fixed domain is given. A readout band above the plot names the inspected point, its numbers and how many more points are at the same place. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or the table emits activate with the application's own record. Up to 500 points in up to 8 series. The chart calculates no trend, correlation or bins.",
   "summary": "Headless SVG scatter and bubble chart with keyboard inspection and drill-down activation.",
   "relations": {

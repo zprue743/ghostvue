@@ -209,7 +209,10 @@ Enforced by `pnpm manifests`:
 - `examples` lists at least one executable example. An example counts when it
   is in the component's own `examples/<name>/` directory or renders the
   component (its tag or a value import), so a compound part can list a family
-  example.
+  example. A part that another component of its family renders for the app can
+  list an example that renders that component, as `GhostCalendarCell` does with
+  one that renders `GhostCalendarGrid`. A test mounts these examples and
+  checks that the part is there.
 - The component and every prop, model, event, slot, slot prop, and exposed
   member has a written description, not the generated placeholder text.
 - `accessibility.verification.automatedKeyboard` is `passed` when the

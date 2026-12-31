@@ -76,7 +76,8 @@
     "select/themed",
     "select/size",
     "select/optional-choice",
-    "select/lazy-options"
+    "select/lazy-options",
+    "select/grouped"
   ],
   "spec": {
     "path": "docs/components/select-spec.md",

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostSelectGroup",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Groups related options. A GhostSelectLabel inside it names the group.",
   "summary": "Labelled group of related options.",
   "relations": {

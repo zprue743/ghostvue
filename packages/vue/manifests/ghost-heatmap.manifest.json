@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostHeatmap",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless heatmap: a table of shaded cells with a number for each pair of a row (series) and a column (point), such as weekday and hour. It is a native table with role grid and one roving Tab stop, so it needs no second table of exact values. Two to five levels with round ends cover the numbers; valueDomain fixes the range and thresholds sets the levels. The level is an attribute, the legend says what each one stands for, and the colors come from the stylesheet. Every cell's name has its row, its column and its number. With showValues off, a readout above the grid shows the inspected cell. A missing value has no level and says No data, so it never looks like a 0. A focused cell is scrolled clear of row headers that stay in view. Activatable values emit activate.",
   "summary": "Headless table of shaded cells with keyboard access to every number.",
   "relations": {
