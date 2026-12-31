@@ -470,31 +470,32 @@ test.describe('docs example previews', () => {
     await page.goto(`${docsUrl}/components/number-input.html`)
     const numberInput = previewOf('number-input/themed').getByRole('spinbutton')
     await expect(numberInput).toBeVisible()
-    const inputStyles = await numberInput.evaluate((el) => {
+    // One frame around the number and its buttons has the border and the ring.
+    const numberFrame = previewOf('number-input/themed').locator(
+      '.ghost-number-input',
+    )
+    const frameStyles = await numberFrame.evaluate((el) => {
       const computed = getComputedStyle(el)
       return {
         borderTopColor: computed.borderTopColor,
         borderTopWidth: computed.borderTopWidth,
-        paddingInlineStart: computed.paddingInlineStart,
       }
     })
-    expect(Number.parseFloat(inputStyles.borderTopWidth)).toBeGreaterThan(0)
-    expect(Number.parseFloat(inputStyles.paddingInlineStart)).toBeGreaterThan(0)
-    expect(isTransparentColor(inputStyles.borderTopColor)).toBe(false)
+    expect(Number.parseFloat(frameStyles.borderTopWidth)).toBeGreaterThan(0)
+    expect(isTransparentColor(frameStyles.borderTopColor)).toBe(false)
+    await expect(numberInput).not.toHaveCSS('padding-inline-start', '0px')
 
     // The themed focus treatment uses a solid outline ring with contrast offset.
     await numberInput.focus()
-    await expect(numberInput).toHaveCSS('outline-style', 'solid')
+    await expect(numberFrame).toHaveCSS('outline-style', 'solid')
 
     // Themed invalid state still overrides the default border color.
-    await previewOf('number-input/themed')
-      .locator('.ghost-number-input')
-      .evaluate((el) => {
-        el.setAttribute('data-state', 'invalid')
-      })
-    await expect(numberInput).not.toHaveCSS(
+    await numberFrame.evaluate((el) => {
+      el.setAttribute('data-state', 'invalid')
+    })
+    await expect(numberFrame).not.toHaveCSS(
       'border-top-color',
-      inputStyles.borderTopColor,
+      frameStyles.borderTopColor,
     )
 
     // Headless demos stay unthemed: native control chrome, no recipe.
@@ -710,7 +711,7 @@ test.describe('docs example previews', () => {
       stage.evaluate((element, names) => {
         return [
           ...element.querySelectorAll(
-            'button, input:not([type="hidden"]), select, textarea',
+            'button, input:not([type="hidden"]), select, textarea, .ghost-number-input',
           ),
         ].map((control) => {
           const style = getComputedStyle(control)
@@ -759,9 +760,11 @@ test.describe('docs example previews', () => {
         const hostChrome = await chromeIn(hostStage)
         expect(docsChrome.length, `${id} renders controls`).toBeGreaterThan(0)
         expect(docsChrome, `${id} control chrome (${mode})`).toEqual(hostChrome)
-        // Native or recipe chrome, never VitePress's bare-text reset.
+        // Native or recipe chrome, never VitePress's bare-text reset. The only
+        // text input here is the number input, whose frame has the chrome.
         for (const control of docsChrome) {
           if (
+            control.tag === 'input[text]' ||
             control.tag === 'input[radio]' ||
             control.tag === 'input[checkbox]'
           ) {

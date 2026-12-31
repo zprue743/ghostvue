@@ -11,7 +11,8 @@ import {
 /*
  * Control size parity for the themed controls that take `size`
  * (segmented control, toggle group, tab list, select trigger, combobox input
- * and trigger, date and time picker input and trigger, tags input). The fixture page renders one start-aligned toolbar per density
+ * and trigger, date and time picker input and trigger, number input, tags input).
+ * The fixture page renders one start-aligned toolbar per density
  * and size, each holding a GhostButton and GhostInput beside those controls, so
  * they are measured at their own height. See the control size amendment in the
  * specs of the controls.
@@ -37,6 +38,7 @@ const controls = [
   'date-picker-trigger',
   'time-picker-input',
   'time-picker-trigger',
+  'ghost-number-input',
   'tags-input-empty',
   'tags-input-one',
 ] as const
@@ -58,11 +60,13 @@ async function toolbarHeights(
   return page.getByTestId(`toolbar-${density}-${size}`).evaluate((toolbar) => {
     const heights: Record<string, number> = {}
     for (const element of toolbar.querySelectorAll<HTMLElement>(
-      '[data-control], .tags',
+      '[data-control], .ghost-number-input, .tags',
     )) {
       const name =
         element.dataset['control'] ??
-        [...element.classList].find((name) => name.startsWith('tags-')) ??
+        [...element.classList].find((name) =>
+          /^(tags|ghost-number)-/.test(name),
+        ) ??
         ''
       const measured =
         name === 'tabs-list'
@@ -403,11 +407,11 @@ test.describe('control sizes on coarse pointers', () => {
           .evaluate((toolbar) =>
             [
               ...toolbar.querySelectorAll<HTMLElement>(
-                '[data-control="segmented-control"] button, [data-control="toggle-group"] button, [role="tab"], [role="combobox"], [data-control="combobox-trigger"], [data-control^="date-picker"], [data-control="time-picker-trigger"], .tags, [data-part="remove"]',
+                '[data-control="segmented-control"] button, [data-control="toggle-group"] button, [role="tab"], [role="combobox"], [data-control="combobox-trigger"], [data-control^="date-picker"], [data-control="time-picker-trigger"], .ghost-number-input__button, .tags, [data-part="remove"]',
               ),
             ].map((target) => target.getBoundingClientRect().height),
           )
-        expect(targets.length, `${density} ${size}`).toBe(16)
+        expect(targets.length, `${density} ${size}`).toBe(18)
         for (const height of targets) {
           expect(height, `${density} ${size}`).toBeGreaterThanOrEqual(44)
         }

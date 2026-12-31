@@ -661,6 +661,250 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
 })
 
 /*
+ * docs/components/gantt-spec.md#timeline-room-amendment. The width is the one
+ * of a chart in a docs page.
+ */
+test.describe('Gantt recipe room for the timeline @component:GhostGantt', () => {
+  const editDates = (chart: Locator, title: string) =>
+    row(chart, title).locator('[data-part="edit-button"]')
+
+  const openAt = async (
+    page: Page,
+    playgroundUrl: string,
+    css: string,
+    host: Host = {},
+  ) => {
+    const chart = await openRecipe(page, playgroundUrl, host)
+    await page.addStyleTag({ content: `.release-plan-chart { ${css} }` })
+    return chart
+  }
+
+  const boxOf = async (locator: Locator) => {
+    const box = await locator.boundingBox()
+    if (!box) throw new Error('Not rendered')
+    return box
+  }
+
+  test('the timeline has at least 40% of a chart 734px wide, and rows fit two lines @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openAt(page, playgroundUrl, 'inline-size: 734px;')
+    const outer = await boxOf(chart)
+    expect(outer.width).toBeCloseTo(734, 0)
+    const timeline = await boxOf(
+      chart.locator('[data-part="header"] > [data-part="timeline"]'),
+    )
+    expect(outer.x + outer.width - timeline.x).toBeGreaterThanOrEqual(
+      0.4 * outer.width,
+    )
+    const heights = await chart.evaluate((treegrid) =>
+      Array.from(
+        treegrid.querySelectorAll('[data-part="row"]'),
+        (element) => element.getBoundingClientRect().height,
+      ),
+    )
+    expect(heights.length).toBeGreaterThan(5)
+    expect(Math.max(...heights)).toBeLessThanOrEqual(60)
+  })
+
+  for (const width of [734, 1200]) {
+    test(`each dependency starts a line and shows whole lines only at ${String(width)}px @cross-browser`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const chart = await openAt(
+        page,
+        playgroundUrl,
+        `inline-size: ${String(width)}px;`,
+      )
+      const cell = row(chart, 'Launch').locator('[data-part="dependencies"]')
+      const texts = () =>
+        cell.evaluate((element) =>
+          Array.from(element.children, (child) => child.textContent),
+        )
+      const whole = await texts()
+      expect(whole).toHaveLength(2)
+      const lines = () =>
+        cell.evaluate((element) => {
+          const outer = element.getBoundingClientRect()
+          return {
+            // Lines clip at the padding edge.
+            room: element.clientHeight,
+            inside:
+              element.clientTop > 0 &&
+              element.clientHeight + 2 * element.clientTop <= outer.height + 1,
+            shown: Array.from(element.children, (child) => {
+              const line = Number.parseFloat(getComputedStyle(child).lineHeight)
+              const box = child.getBoundingClientRect()
+              return {
+                lines: box.height / line,
+                top: (box.top - outer.top - element.clientTop) / line,
+                cut: child.scrollHeight > child.clientHeight + 1,
+              }
+            }),
+          }
+        })
+      const two = await lines()
+      expect(two.inside).toBe(true)
+      expect(two.shown[0]?.lines).toBeCloseTo(1, 1)
+      expect(two.shown[1]?.lines).toBeCloseTo(1, 1)
+      expect(two.shown[1]?.top).toBeCloseTo(1, 0)
+      expect(two.shown[1]?.cut).toBe(true)
+
+      // More room, more lines: nothing is cut in the end.
+      await page.addStyleTag({
+        content: '.release-plan-chart { --ghost-gantt-row-height: 12rem; }',
+      })
+      const more = await lines()
+      expect(more.shown.map((shown) => shown.cut)).toEqual([false, false])
+      expect(await texts()).toEqual(whole)
+    })
+  }
+
+  test('Edit dates shows on hover and on keyboard focus of the row, as a full target @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openAt(page, playgroundUrl, 'inline-size: 734px;')
+    const design = row(chart, 'Design')
+    const button = editDates(chart, 'Design')
+    const height = (await boxOf(design)).height
+
+    const expectShown = async (title: string) => {
+      const target = editDates(chart, title)
+      await expect(target).toHaveCSS('opacity', '1')
+      const box = await boxOf(target)
+      const cell = await boxOf(row(chart, title).locator('[data-part="dates"]'))
+      expect(box.height).toBeGreaterThanOrEqual(24)
+      expect(box.width).toBeGreaterThanOrEqual(24)
+      expect(box.y).toBeGreaterThanOrEqual(cell.y - 0.5)
+      expect(box.y + box.height).toBeLessThanOrEqual(cell.y + cell.height + 0.5)
+      expect(box.x + box.width).toBeLessThanOrEqual(cell.x + cell.width)
+      // Nothing is over it, and the dates do not show through it.
+      expect(
+        await target.evaluate((element) => {
+          const { left, top, width, height } = element.getBoundingClientRect()
+          return element.contains(
+            document.elementFromPoint(left + width / 2, top + height / 2),
+          )
+        }),
+      ).toBe(true)
+      await expect(target).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    }
+
+    // At rest only its paint is gone.
+    await expect(button).toHaveCSS('opacity', '0')
+    await expect(
+      design.getByRole('button', { name: 'Edit dates for Design' }),
+    ).toHaveCount(1)
+
+    await design.locator('[data-part="title"]').hover()
+    await expectShown('Design')
+    expect((await boxOf(design)).height).toBe(height)
+    await expect(editDates(chart, 'Build')).toHaveCSS('opacity', '0')
+
+    await page.mouse.move(0, 0)
+    await expect(button).toHaveCSS('opacity', '0')
+    await design.focus()
+    await expectShown('Design')
+    await page.keyboard.press('ArrowDown')
+    await expect(row(chart, 'Build')).toBeFocused()
+    await expect(button).toHaveCSS('opacity', '0')
+    await expectShown('Build')
+
+    await design.hover()
+    await button.click()
+    await expect(
+      page.getByRole('dialog', { name: 'Edit dates: Design' }),
+    ).toBeVisible()
+  })
+
+  test('Edit dates leaves the reason of a rejected edit in view @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openAt(page, playgroundUrl, 'inline-size: 1200px;')
+    const review = row(chart, 'Review')
+    await review.focus()
+    const button = await boxOf(editDates(chart, 'Review'))
+    const reason = await boxOf(review.locator('[data-part="error"]'))
+    expect(button.y + button.height).toBeLessThanOrEqual(reason.y + 1)
+    const box = await boxOf(review)
+    expect(reason.y + reason.height).toBeLessThanOrEqual(box.y + box.height)
+  })
+
+  test("an app's row height and Task width win", async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openAt(
+      page,
+      playgroundUrl,
+      'inline-size: 734px; --ghost-gantt-row-height: 120px; --ghost-gantt-task-width: 200px;',
+    )
+    for (const title of ['Design', 'Build', 'Review']) {
+      const box = await boxOf(row(chart, title))
+      expect(box.height, title).toBeCloseTo(120, 1)
+      const task = await boxOf(row(chart, title).locator('[data-part="title"]'))
+      expect(task.width, title).toBeCloseTo(200, 1)
+    }
+    // Connectors are laid out in whole rows of the same height.
+    const design = await boxOf(
+      row(chart, 'Design').locator('[data-part="bar"]'),
+    )
+    const build = await boxOf(row(chart, 'Build').locator('[data-part="bar"]'))
+    expect(build.y - design.y).toBeCloseTo(120, 1)
+  })
+
+  test.describe('touch', () => {
+    test.use({
+      viewport: { width: 1000, height: 900 },
+      isMobile: true,
+      hasTouch: true,
+    })
+
+    test('Edit dates always shows on a line of its own', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const chart = await openAt(page, playgroundUrl, 'inline-size: 734px;')
+      expect(
+        await page.evaluate(() => matchMedia('(pointer: coarse)').matches),
+      ).toBe(true)
+      for (const title of ['Design', 'Build', 'Review']) {
+        const button = editDates(chart, title)
+        await expect(button).toHaveCSS('opacity', '1')
+        const box = await boxOf(button)
+        const outer = await boxOf(row(chart, title))
+        const dates = await boxOf(
+          row(chart, title).locator('[data-part="dates"] > :first-child'),
+        )
+        expect(box.height, title).toBeGreaterThanOrEqual(44)
+        expect(box.y, title).toBeGreaterThanOrEqual(dates.y + dates.height)
+        expect(dates.y, title).toBeGreaterThanOrEqual(outer.y - 0.5)
+        expect(box.y + box.height, title).toBeLessThanOrEqual(
+          outer.y + outer.height,
+        )
+      }
+      const reason = await boxOf(
+        row(chart, 'Review').locator('[data-part="error"]'),
+      )
+      const button = await boxOf(editDates(chart, 'Review'))
+      const review = await boxOf(row(chart, 'Review'))
+      expect(reason.y).toBeGreaterThanOrEqual(button.y + button.height)
+      expect(reason.y + reason.height).toBeLessThanOrEqual(
+        review.y + review.height + 0.5,
+      )
+
+      // Paper has no buttons, so its rows are two lines tall.
+      await page.emulateMedia({ media: 'print' })
+      expect((await boxOf(row(chart, 'Design'))).height).toBeLessThanOrEqual(60)
+    })
+  })
+})
+
+/*
  * docs/components/gantt-spec.md#gantt-recipe-contract: Edit dates repeats on
  * every row, so the recipe paints it as a neutral outline button; the
  * editor's Save stays the solid primary.
@@ -680,6 +924,8 @@ test.describe('Gantt recipe per-row buttons @component:GhostGantt', () => {
           await expectQuietButton(
             editDates(chart, title),
             `${theme} ${mode} ${title}`,
+            // It can cover the dates, so it is filled like its row.
+            { filled: true },
           )
         }
       }
