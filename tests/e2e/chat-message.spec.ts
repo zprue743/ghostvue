@@ -793,6 +793,22 @@ test.describe('GhostChatMessage days, groups and versions', () => {
     }
   }
 
+  test('wraps version actions as a pair on a phone', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const { previous, next, reply } = await openHistory(page, playgroundUrl)
+    const retry = reply.getByRole('button', { name: 'Try again' })
+    const remove = reply.getByRole('button', { name: 'Remove version' })
+    const row = (button: Locator) =>
+      button.evaluate((el) => el.getBoundingClientRect().top)
+    await previous.press('Enter')
+    await expect(previous).toBeFocused()
+    expect(await row(previous)).toBeCloseTo(await row(next), 0)
+    expect(await row(retry)).toBeCloseTo(await row(remove), 0)
+  })
+
   test('keeps a version number in reading order when the controls mirror', async ({
     page,
     playgroundUrl,

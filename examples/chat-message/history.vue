@@ -212,57 +212,65 @@ function retract(): void {
             <bdi>{{ message.versions[shownIndex(message)]?.text }}</bdi>
             <template v-if="message.author === 'Assistant'" #footer>
               <div class="chat-history__versions">
-                <GhostButton
-                  icon-only
-                  size="sm"
-                  tone="neutral"
-                  variant="ghost"
-                  aria-label="Previous version"
-                  :aria-disabled="
-                    shownIndex(message) === 0 ? 'true' : undefined
-                  "
-                  @click="choose(message, shownIndex(message) - 1)"
-                >
-                  <span class="chat-history__arrow" aria-hidden="true">←</span>
-                </GhostButton>
-                <bdi
-                  >{{ shownIndex(message) + 1 }} of
-                  {{ message.versions.length }}</bdi
-                >
-                <GhostButton
-                  icon-only
-                  size="sm"
-                  tone="neutral"
-                  variant="ghost"
-                  aria-label="Next version"
-                  :aria-disabled="
-                    shownIndex(message) === message.versions.length - 1
-                      ? 'true'
-                      : undefined
-                  "
-                  @click="choose(message, shownIndex(message) + 1)"
-                >
-                  <span class="chat-history__arrow" aria-hidden="true">→</span>
-                </GhostButton>
-                <GhostButton
-                  size="sm"
-                  tone="neutral"
-                  variant="ghost"
-                  @click="rewrite(message)"
-                >
-                  Try again
-                </GhostButton>
-                <GhostButton
-                  size="sm"
-                  tone="neutral"
-                  variant="ghost"
-                  :aria-disabled="
-                    message.versions.length === 1 ? 'true' : undefined
-                  "
-                  @click="removeVersion(message)"
-                >
-                  Remove version
-                </GhostButton>
+                <div>
+                  <GhostButton
+                    icon-only
+                    size="sm"
+                    tone="neutral"
+                    variant="ghost"
+                    aria-label="Previous version"
+                    :aria-disabled="
+                      shownIndex(message) === 0 ? 'true' : undefined
+                    "
+                    @click="choose(message, shownIndex(message) - 1)"
+                  >
+                    <span class="chat-history__arrow" aria-hidden="true"
+                      >←</span
+                    >
+                  </GhostButton>
+                  <bdi
+                    >{{ shownIndex(message) + 1 }} of
+                    {{ message.versions.length }}</bdi
+                  >
+                  <GhostButton
+                    icon-only
+                    size="sm"
+                    tone="neutral"
+                    variant="ghost"
+                    aria-label="Next version"
+                    :aria-disabled="
+                      shownIndex(message) === message.versions.length - 1
+                        ? 'true'
+                        : undefined
+                    "
+                    @click="choose(message, shownIndex(message) + 1)"
+                  >
+                    <span class="chat-history__arrow" aria-hidden="true"
+                      >→</span
+                    >
+                  </GhostButton>
+                </div>
+                <div>
+                  <GhostButton
+                    size="sm"
+                    tone="neutral"
+                    variant="ghost"
+                    @click="rewrite(message)"
+                  >
+                    Try again
+                  </GhostButton>
+                  <GhostButton
+                    size="sm"
+                    tone="neutral"
+                    variant="ghost"
+                    :aria-disabled="
+                      message.versions.length === 1 ? 'true' : undefined
+                    "
+                    @click="removeVersion(message)"
+                  >
+                    Remove version
+                  </GhostButton>
+                </div>
               </div>
             </template>
           </GhostChatMessage>
@@ -341,11 +349,17 @@ function retract(): void {
 }
 
 .chat-history__versions,
+.chat-history__versions > div,
 .chat-history__simulate {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ghost-space-gap-xs);
+  gap: var(--ghost-space-gap-sm);
+}
+
+/* Wrap by task before splitting the counter from its arrows or the actions. */
+.chat-history__versions {
+  padding-block-start: var(--ghost-space-inset-2xs);
 }
 
 @media (prefers-reduced-motion: reduce) {
