@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useId } from 'vue'
 
 import {
   GhostBadge,
@@ -7,6 +7,7 @@ import {
   GhostContextMenu,
   GhostContextMenuCheckboxItem,
   GhostContextMenuContent,
+  GhostContextMenuGroup,
   GhostContextMenuItem,
   GhostContextMenuLabel,
   GhostContextMenuRadioGroup,
@@ -49,6 +50,8 @@ const files = ref<ProjectFile[]>([
     pinned: false,
   },
 ])
+
+const labelId = useId()
 
 const density = ref<'compact' | 'comfortable'>('comfortable')
 const statusMessage = ref(
@@ -139,36 +142,42 @@ function setDensity(value: string): void {
             :aria-label="`Actions for ${file.name}`"
             data-testid="context-themed-content"
           >
-            <GhostContextMenuLabel>{{ file.name }}</GhostContextMenuLabel>
-            <GhostContextMenuSeparator decorative />
-            <GhostSubmenu>
-              <GhostSubmenuTrigger>Open with</GhostSubmenuTrigger>
-              <GhostSubmenuContent>
-                <GhostContextMenuItem @select="openFile(file, 'Preview')">
-                  Preview
-                </GhostContextMenuItem>
-                <GhostContextMenuItem @select="openFile(file, 'Editor')">
-                  Editor
-                </GhostContextMenuItem>
-              </GhostSubmenuContent>
-            </GhostSubmenu>
-            <GhostContextMenuItem @select="duplicateFile(file)">
-              Duplicate
-            </GhostContextMenuItem>
-            <GhostContextMenuSeparator decorative />
-            <GhostContextMenuCheckboxItem
-              :checked="file.pinned"
-              @update:checked="setPinned(file, $event)"
-            >
-              <!-- Replaces the theme's check mark. Kept while unpinned, so the
-                label does not move. -->
-              <span data-part="item-indicator" aria-hidden="true">
-                <svg v-if="file.pinned" class="pin-mark" viewBox="0 0 16 16">
-                  <path d="M5.5 2.5h5M6.5 2.5v4l-2 3h7l-2-3v-4M8 9.5v4" />
-                </svg>
-              </span>
-              Pin to top
-            </GhostContextMenuCheckboxItem>
+            <!-- These commands act on the file, and View below on the whole list.
+              A group with a name tells screen readers which is which. -->
+            <GhostContextMenuGroup :aria-labelledby="`${labelId}-${file.id}`">
+              <GhostContextMenuLabel :id="`${labelId}-${file.id}`">
+                {{ file.name }}
+              </GhostContextMenuLabel>
+              <GhostContextMenuSeparator decorative />
+              <GhostSubmenu>
+                <GhostSubmenuTrigger>Open with</GhostSubmenuTrigger>
+                <GhostSubmenuContent>
+                  <GhostContextMenuItem @select="openFile(file, 'Preview')">
+                    Preview
+                  </GhostContextMenuItem>
+                  <GhostContextMenuItem @select="openFile(file, 'Editor')">
+                    Editor
+                  </GhostContextMenuItem>
+                </GhostSubmenuContent>
+              </GhostSubmenu>
+              <GhostContextMenuItem @select="duplicateFile(file)">
+                Duplicate
+              </GhostContextMenuItem>
+              <GhostContextMenuSeparator decorative />
+              <GhostContextMenuCheckboxItem
+                :checked="file.pinned"
+                @update:checked="setPinned(file, $event)"
+              >
+                <!-- Replaces the theme's check mark. Kept while unpinned, so the
+                  label does not move. -->
+                <span data-part="item-indicator" aria-hidden="true">
+                  <svg v-if="file.pinned" class="pin-mark" viewBox="0 0 16 16">
+                    <path d="M5.5 2.5h5M6.5 2.5v4l-2 3h7l-2-3v-4M8 9.5v4" />
+                  </svg>
+                </span>
+                Pin to top
+              </GhostContextMenuCheckboxItem>
+            </GhostContextMenuGroup>
             <GhostContextMenuSeparator decorative />
             <GhostSubmenu>
               <GhostSubmenuTrigger>View</GhostSubmenuTrigger>

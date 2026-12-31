@@ -16,7 +16,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defects were fixed, which PR #893 (https://github.com/zprue743/ghostvue/pull/893) did for the grid Tab stop and the PageUp/PageDown bounds. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only. zprue743 approved the amendment for the text in the name of a day on 2026-12-28, as written in PR #1346: https://github.com/zprue743/ghostvue/pull/1346. Design approval only. On 2026-12-30 zprue743 approved the amendment for reporting `null`, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation."
+  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defects were fixed, which PR #893 (https://github.com/zprue743/ghostvue/pull/893) did for the grid Tab stop and the PageUp/PageDown bounds. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only. zprue743 approved the amendment for the text in the name of a day on 2026-12-28, as written in PR #1346: https://github.com/zprue743/ghostvue/pull/1346. Design approval only. On 2026-12-30 zprue743 approved the amendment for reporting `null`, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the amendment for a range as one band, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation."
 manifests:
   - packages/vue/manifests/ghost-calendar.manifest.json
   - packages/vue/manifests/ghost-calendar-header.manifest.json
@@ -83,6 +83,9 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 
 > **Amendment (approved 2026-12-30 for 0.12.0, implemented):** an empty calendar reports `null` from code. See
 > [An empty calendar reports `null`](#calendar-null-amendment).
+
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a range reads as one band, and the date picker has a drawn close mark. See
+> [A range as one band](#range-band-amendment).
 
 ## Purpose and user problems
 
@@ -955,3 +958,30 @@ with `null`. Only apps that call `useGhostCalendar` themselves are affected.
 
 **Only the report changes.** Alternative: also read `null` from `modelValue` and the slot. It is more uniform, but it breaks
 every app that draws its own calendar from the slot, for no gain in behavior.
+
+## A range as one band (approved) {#range-band-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> Where the text above differs, this section replaces it.
+
+The days of a range are single squares with gaps between them. This changes the themed recipe only.
+
+- The days between start and end are joined into one band per week. Start and end keep their
+  strong fill and round only their outer corners. The band stops at the edges of a week row, and at the first and last
+  day of the month. In RTL it is mirrored.
+- The highlighted, disabled, unavailable and focused looks still show on top of the band. In forced
+  colors the band has an outline.
+- The size of a day and the target size stay.
+- The close button of the [date picker](/specs/date-picker) shows a cross painted in CSS, as on
+  `GhostTag`, instead of the character `×`, under rules 2 and 3 of [ADR 0013](../adr/0013-icon-strategy.md).
+  Its name stays.
+
+| Must hold                                                                   | Would break it                            | Evidence                                       |
+| --------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------- |
+| No gap between neighboring days of a range over three weeks, in LTR and RTL | A 2px line of background between two days | Browser test of the painted boxes, screenshots |
+| Today, a disabled day and a focused day can be told apart inside the band   | The band covers the mark of today         | Screenshots in light, dark and forced colors   |
+| A single date looks as it does today                                        | A square corner on a single date          | Existing screenshots, unchanged                |
+
+**Compatibility.** Minor for `@ghostvue/themes`. No markup changes.

@@ -67,7 +67,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-28, implemented):** texts without a change, when all lines are asked
 > for. See [Texts without a change](#diff-unchanged-amendment).
 
-> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** the line numbers of an excerpt. See
+> **Amendment (approved 2026-12-30, implemented):** the line numbers of an excerpt. See
 > [Line numbers of an excerpt](#diff-start-amendment).
 
 ## Purpose and user problems

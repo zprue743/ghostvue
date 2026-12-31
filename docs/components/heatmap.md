@@ -5,7 +5,7 @@ as a table of shaded cells. The shade shows the pattern, and the exact number is
 cell.
 
 Import it from `@ghostvue/vue`. The full contract is the
-[GhostHeatmap specification](/specs/heatmap). The component is `experimental`.
+[GhostHeatmap specification](/specs/heatmap). The component is `beta`.
 
 <GhostExample id="heatmap/weekdays-by-hours" />
 

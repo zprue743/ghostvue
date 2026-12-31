@@ -13,7 +13,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: '@zprue743 approved the GHO-106 design plan in chat on 2026-11-17 (recorded in GHO-210), including its six review points. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
+  evidence: '@zprue743 approved the GHO-106 design plan in chat on 2026-11-17 (recorded in GHO-210), including its six review points. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. On 2026-12-31 zprue743 approved the status look amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-file-upload.manifest.json
   - packages/vue/manifests/ghost-file-upload-dropzone.manifest.json
@@ -88,6 +88,9 @@ decisions.
 > **Amendment (approved 2026-12-26, implemented):** `addFiles` on the component, so that
 > pasting, folders and the camera can use the same checks. See [More ways to add
 > files](#file-upload-amendment), which wins where it differs.
+
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** `data-tone` on an item, and a quieter trigger. See
+> [Status look of an item](#item-tone-amendment).
 
 ## Purpose and user problems
 
@@ -983,3 +986,40 @@ component offers no props for them, and `addFiles` takes files from any source.
 1. Pass `addFiles` on in the slot and the template ref.
 2. Show paste, folder, camera and preview as examples.
 3. No cropping in `0.9.0`.
+
+## Status look of an item (approved) {#item-tone-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> Where the text above differs, this section replaces it.
+
+In a queue "Uploaded", "Failed" and "Canceled" look the same. The upload is the app's
+([Non-goals](#non-goals)), so the component cannot know the status. The recipe can offer the look.
+
+- **`data-tone` on `GhostFileUploadItem`** is a documented styling hook that the app sets: `success`, `warning` or
+  `danger`. No attribute means neutral. It is not a prop, and the headless part gives it no meaning.
+- The tone colors the item's edge. A child with `data-part="item-status"` gets the readable text
+  color of the tone.
+- **Color is never the only sign.** The app shows the status in words, with an icon if it likes. The queue example does both.
+- **Trigger.** The themed `GhostFileUploadTrigger` is as wide as its text and looks like a
+  neutral outline button. Today it is a dark bar over the full width, stronger than the page's own
+  primary button. An app that sets a width keeps it.
+
+```vue
+<GhostFileUploadItem :file="file" data-tone="danger">
+  <span>{{ file.name }}</span>
+  <span data-part="item-status">Failed. Check your connection.</span>
+</GhostFileUploadItem>
+```
+
+| Must hold                                                                     | Would break it                               | Evidence                                   |
+| ----------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------ |
+| Failed and uploaded rows differ by icon and words, not only by color          | Two rows that differ by a red and green edge | Screenshot of the example in forced colors |
+| Status text has 4.5:1 and the edge 3:1 on the item, in each palette           | Pale green text                              | `pnpm contrast` pairs for the three tones  |
+| Without `data-tone` an item looks as it does today                            | A new edge color on every list               | Existing screenshots of the other examples |
+| The trigger is as wide as its text in a grid, a flex column and a plain block | It stretches again in a grid                 | Browser test in the three layouts          |
+
+**Compatibility.** Minor for `@ghostvue/themes`. Triggers get narrower and lighter.
+
+**Alternative:** a `tone` prop. It would look as if the component tracked the upload.

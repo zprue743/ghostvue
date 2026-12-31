@@ -518,7 +518,9 @@ pnpm examples:inventory --json                   # machine-readable
 Each component manifest's `examples` array lists the ids that belong to
 that `Ghost*` contract. `pnpm manifests` fails when a listed id has no
 file, when a file is listed on no manifest, or when an id's component
-segment does not match the manifest `name`.
+segment does not match the manifest `name` and the example does not render the
+component. [The beta requirements](../standards/component-stability.md#beta) say
+when an example counts for a part.
 
 ## Typecheck, playground, and e2e
 

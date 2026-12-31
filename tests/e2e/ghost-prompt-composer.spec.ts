@@ -68,6 +68,437 @@ const paste = (field: Locator, names: string[], text: string) =>
   )
 
 test.describe('GhostPromptComposer', () => {
+  test('keeps the headless example operable with a long filename and a busy draft', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/headless',
+    )
+    const field = preview.getByRole('textbox', { name: 'Question' })
+    const attach = preview.getByRole('button', { name: 'Attach' })
+    const inset = await field.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return (
+        Number.parseFloat(style.paddingLeft) +
+        Number.parseFloat(style.borderLeftWidth)
+      )
+    })
+    expect((await boxOf(field)).x + inset).toBeCloseTo(
+      (await boxOf(attach)).x,
+      0,
+    )
+    await preview
+      .locator('input[type=file]')
+      .setInputFiles(
+        textFile('checkout-api-request-log-from-the-latest-deployment.txt'),
+      )
+    await expect(preview.getByRole('button', { name: /^Remove/ })).toBeVisible()
+    await field.fill('How many requests?')
+    for (const state of ['ready', 'busy']) {
+      if (state === 'busy') await field.press('Enter')
+      await expect(field).toBeFocused()
+      for (const target of [
+        field,
+        ...(await preview.getByRole('button').all()),
+      ]) {
+        const box = await boxOf(target)
+        expect(box.height).toBeGreaterThanOrEqual(44)
+        expect(box.width).toBeGreaterThanOrEqual(44)
+      }
+      expect(
+        await preview.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBe(0)
+    }
+    await expect(preview.getByText(/with 1 file\.$/)).toBeVisible()
+    await stopButton(preview).press('Space')
+    await expect(field).toBeFocused()
+    await expect(stopButton(preview)).toHaveCount(0)
+  })
+
+  test('aligns draft and Attach and preserves space for long uploads at phone width', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const preview = await waitForExamplePreview(page, playgroundUrl, FILES)
+    const attach = preview.getByRole('button', { name: 'Attach' })
+    const form = preview.locator('form')
+    const field = input(preview)
+    await preview
+      .locator('input[type=file]')
+      .setInputFiles([
+        textFile('traffic.txt'),
+        textFile(
+          'production-requests-since-the-last-successful-deployment.txt',
+        ),
+      ])
+    const retry = preview.getByRole('button', { name: /^Retry / })
+    await expect(retry).toBeVisible()
+    for (const dir of ['ltr', 'rtl']) {
+      await page.evaluate((direction) => {
+        document.documentElement.dir = direction
+      }, dir)
+      const start = await field.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const style = getComputedStyle(el)
+        const inset =
+          Number.parseFloat(style.paddingInlineStart) +
+          Number.parseFloat(style.borderInlineStartWidth)
+        return style.direction === 'rtl' ? box.right - inset : box.left + inset
+      })
+      const shortName = await boxOf(
+        preview.getByText('traffic.txt', { exact: true }),
+      )
+      const remove = await boxOf(
+        preview.getByRole('button', { name: 'Remove traffic.txt' }),
+      )
+      expect(shortName.y + shortName.height / 2).toBeCloseTo(
+        remove.y + remove.height / 2,
+        0,
+      )
+      const box = await boxOf(attach)
+      expect(start).toBeCloseTo(dir === 'rtl' ? box.x + box.width : box.x, 0)
+      for (const control of [
+        attach,
+        retry,
+        sendButton(preview),
+        preview.getByRole('button', { name: 'Remove traffic.txt' }),
+      ]) {
+        const size = await boxOf(control)
+        expect(size.width).toBeGreaterThanOrEqual(44)
+        expect(size.height).toBeGreaterThanOrEqual(44)
+      }
+      expect(
+        await retry.evaluate((element) => {
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          return range.getClientRects().length
+        }),
+      ).toBe(1)
+      expect(await form.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
+        0,
+      )
+    }
+    await retry.press('Enter')
+    await expect(sendButton(preview)).toBeEnabled()
+  })
+
+  for (const id of [MODEL, 'prompt-composer/assistant'] as const) {
+    test(`fits the busy controls at double text size in ${id}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      const preview = await waitForExamplePreview(page, playgroundUrl, id)
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%'
+      })
+      if (id === MODEL) {
+        await preview.getByRole('combobox', { name: 'Model' }).click()
+        await page.getByRole('option', { name: 'Quick' }).click()
+        await input(preview).fill('Check the release')
+      }
+      await input(preview).press('Enter')
+      const stop = stopButton(preview)
+      await expect(stop).toBeVisible()
+      const form = preview.locator('form')
+      expect(await form.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
+        0,
+      )
+      const stopBox = await boxOf(stop)
+      const sendBox = await boxOf(sendButton(preview))
+      expect(
+        stopBox.x + stopBox.width <= sendBox.x ||
+          stopBox.y + stopBox.height <= sendBox.y,
+      ).toBe(true)
+      await stop.press('Space')
+      await expect(input(preview)).toBeFocused()
+    })
+  }
+
+  test('keeps Send anchored beside the model and count when Stop appears', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const preview = await waitForExamplePreview(page, playgroundUrl, MODEL)
+    await preview.getByRole('combobox', { name: 'Model' }).click()
+    await page.getByRole('option', { name: 'Quick' }).click()
+    await input(preview).fill('Check the release')
+    const before = await boxOf(sendButton(preview))
+    await input(preview).press('Enter')
+    await expect(stopButton(preview)).toBeVisible()
+    await expect(stopButton(preview)).toHaveCSS('animation-name', 'none')
+    await expect(sendButton(preview)).toHaveCSS('transition-duration', '0s')
+    await expect(stopButton(preview)).toHaveCSS('transition-duration', '0s')
+    const busy = await boxOf(sendButton(preview))
+    expect(busy.x).toBeCloseTo(before.x, 0)
+    expect(busy.y).toBeCloseTo(before.y, 0)
+    await stopButton(preview).press('Space')
+    await expect(input(preview)).toBeFocused()
+    expect((await boxOf(sendButton(preview))).x).toBeCloseTo(before.x, 0)
+  })
+
+  test('reads a tool request and its cited reply without interrupting the next draft @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    await expect(
+      preview.getByRole('article', { name: 'You' }).first(),
+    ).toBeInViewport({ ratio: 1 })
+    const field = input(preview)
+    const reply = preview.getByRole('article', { name: 'Tideline' }).last()
+    const notice = preview.locator('section > [role="status"]')
+    const question = await field.inputValue()
+    const before = await boxOf(field)
+    await field.press('Enter')
+    await expect(
+      preview.getByRole('article', { name: 'You' }).last(),
+    ).toContainText(question)
+    await expect(notice).toHaveText('Tideline is replying')
+    await expect(
+      reply.getByRole('button', { name: 'Reasoning in progress' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+    await field.fill('And the previous release?')
+    await field.press('Enter')
+    await expect(notice).toHaveText('Approval needed to read request metrics')
+    expect((await boxOf(field)).y).toBeCloseTo(before.y, 0)
+    await expect(
+      reply.getByRole('button', { name: 'Reasoning' }),
+    ).toHaveAttribute('aria-expanded', 'false')
+    await expect(field).toBeFocused()
+    await expect(
+      reply.getByText('checkout-api · us-east · since 14:08 UTC'),
+    ).toBeVisible()
+    const trigger = reply.getByRole('button', { name: /^Read request metrics/ })
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    await reply
+      .getByRole('button', { name: 'Approve Read request metrics' })
+      .press('Space')
+    await expect(trigger).toBeFocused()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await expect(reply).toContainText('Six of 12,000')
+    await expect(notice).not.toContainText('Six of')
+    await expect(notice).toHaveText('Tideline replied')
+    await expect(trigger).toBeFocused()
+    await expect(field).toHaveValue('And the previous release?')
+    expect((await boxOf(field)).y).toBeCloseTo(before.y, 0)
+    await expect(
+      reply.getByRole('button', { name: 'Reasoning' }),
+    ).toHaveAttribute('aria-expanded', 'false')
+    const marker = reply.getByRole('link', { name: /^Source 1: Error rates/ })
+    await marker.focus()
+    await expect(
+      page.getByRole('dialog', { name: /Error rates/ }),
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(marker).toBeFocused()
+    await expect(marker).toHaveAttribute('aria-expanded', 'false')
+    await expect(
+      reply.getByRole('link', { name: /^\[1\] Error rates/ }),
+    ).toHaveAttribute('href', 'https://tideline.example/checkout-api/traffic')
+  })
+
+  test('keeps the direction of a prompt independent of the conversation', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const field = input(preview)
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+    })
+    await expect(field).toHaveCSS('direction', 'ltr')
+    await expect(
+      preview.getByText('Which release is live in production?'),
+    ).toHaveCSS('direction', 'ltr')
+    const question = 'هل بدأ النشر؟'
+    await field.fill(question)
+    await expect(field).toHaveCSS('direction', 'rtl')
+    await field.press('Enter')
+    await page.evaluate(() => {
+      document.documentElement.dir = 'ltr'
+    })
+    await expect(preview.getByText(question, { exact: true })).toHaveCSS(
+      'direction',
+      'rtl',
+    )
+    await expect(field).toBeFocused()
+  })
+
+  test('honors a reader moving back before the first frame of a new turn', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const log = preview.getByRole('region', { name: 'Conversation' })
+    const source = log.getByRole('link', { name: /^\[1\] Deployment/ })
+    // Reproduce a reader moving to an older source in the same turn as
+    // the new messages arrive, before the log's first resize notification.
+    await source.evaluate((link) => {
+      const region = link.closest('[role="region"]')
+      const list = link.closest('ol')
+      if (!region || !list) throw new Error('Missing conversation')
+      const observer = new MutationObserver(() => {
+        observer.disconnect()
+        queueMicrotask(() => {
+          link.focus()
+          region.scrollTop = 0
+        })
+      })
+      observer.observe(list, { childList: true })
+    })
+    await input(preview).press('Enter')
+    await expect(source).toBeFocused()
+    await expect(
+      preview.getByRole('button', { name: 'Jump to latest' }),
+    ).toBeVisible()
+    await expect(log).toHaveAttribute('data-stuck', 'false')
+    expect(await log.evaluate((el) => el.scrollTop)).toBe(0)
+  })
+
+  test('keeps the draft still and leaves reading focus alone until Jump to latest', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const field = input(preview)
+    const log = preview.getByRole('region', { name: 'Conversation' })
+    const source = log.getByRole('link', { name: /^\[1\] Deployment/ })
+    const top = (await boxOf(field)).y
+    await field.press('Enter')
+    await source.focus()
+    await log.evaluate((el) => {
+      el.scrollTop = 0
+    })
+    const jump = preview.getByRole('button', { name: 'Jump to latest' })
+    await expect(jump).toBeVisible()
+    const visibleLog = await boxOf(log)
+    expect((await boxOf(jump)).y).toBeGreaterThanOrEqual(
+      visibleLog.y + visibleLog.height,
+    )
+    await expect(field).toHaveAccessibleDescription('Shift+Enter · New line')
+    await expect(
+      log.getByRole('button', { name: 'Approve Read request metrics' }),
+    ).toBeAttached()
+    await expect(source).toBeFocused()
+    expect((await boxOf(field)).y).toBeCloseTo(top, 0)
+    await field.focus()
+    await page.keyboard.press('Shift+Tab')
+    await expect(jump).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(jump).toBeHidden()
+    await expect(field).toBeFocused()
+    await expect(log).toHaveAttribute('data-stuck', 'true')
+    expect((await boxOf(field)).y).toBeCloseTo(top, 0)
+  })
+
+  test('keeps Stop still when a narrow transcript scrolls away from the pending request', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 844 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const log = preview.getByRole('region', { name: 'Conversation' })
+    const question = log.getByRole('article', { name: 'You' }).last()
+    // Focus scrolls the preview page on a short screen. Measure the send
+    // transition once the keyboard user is in the composer.
+    await input(preview).focus()
+    await expect(input(preview)).toBeFocused()
+    const send = await boxOf(sendButton(preview))
+    expect((await boxOf(question)).y).toBeGreaterThanOrEqual(
+      (await boxOf(log)).y,
+    )
+    await input(preview).press('Enter')
+    await expect(
+      log.getByRole('button', { name: 'Approve Read request metrics' }),
+    ).toBeInViewport()
+    expect((await boxOf(question)).y).toBeGreaterThanOrEqual(
+      (await boxOf(log)).y,
+    )
+    expect(await boxOf(sendButton(preview))).toEqual(send)
+    const before = await boxOf(stopButton(preview))
+    await log.evaluate((el) => {
+      el.scrollTop = 0
+    })
+    const jump = preview.getByRole('button', { name: 'Jump to latest' })
+    await expect(jump).toBeVisible()
+    expect((await boxOf(stopButton(preview))).y).toBeCloseTo(before.y, 0)
+    for (const control of [jump, stopButton(preview), sendButton(preview)]) {
+      const { width, height } = await boxOf(control)
+      expect(width).toBeGreaterThanOrEqual(44)
+      expect(height).toBeGreaterThanOrEqual(44)
+    }
+    await expect(input(preview)).toBeFocused()
+  })
+
+  test('cancels an outstanding approval and rejects the next request independently', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const field = input(preview)
+    const requests = preview.getByRole('button', {
+      name: /^Read request metrics/,
+    })
+    await field.press('Enter')
+    await expect(requests).toHaveAccessibleName(/Needs approval/)
+    await expect(
+      preview.getByRole('article', { name: 'You' }).last(),
+    ).toBeInViewport({ ratio: 1 })
+    await field.fill('Check again')
+    await field.press('Tab')
+    await expect(stopButton(preview)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(field).toBeFocused()
+    await expect(requests).toHaveAccessibleName(/Cancelled/)
+    await expect(preview.getByText('Stopped', { exact: true })).toBeVisible()
+    await field.press('Enter')
+    await preview
+      .getByRole('button', { name: 'Reject Read request metrics' })
+      .press('Enter')
+    await expect(requests.last()).toBeFocused()
+    await expect(requests.last()).toHaveAccessibleName(/Rejected/)
+    await expect(preview.getByText(/No request data was read/)).toBeVisible()
+    await expect(
+      preview.getByRole('link', { name: /^Source 1: Error rates/ }),
+    ).toHaveCount(0)
+    await expectNoViolations(page, 'cancelled and rejected requests')
+  })
+
   test(
     'sends once with a held Enter, keeps the next draft, and hands focus back from Stop',
     { tag: '@cross-browser' },
@@ -388,6 +819,45 @@ test.describe('GhostPromptComposer', () => {
       await expect(status).toHaveText('Sent to careful: Plan a walk')
     },
   )
+
+  test('keeps long text, a restored draft and the token count readable in an RTL composer', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const rtl = () =>
+      page.evaluate(() => {
+        document.documentElement.dir = 'rtl'
+      })
+    const failed = await waitForExamplePreview(page, playgroundUrl, FAILED)
+    await rtl()
+    const field = input(failed)
+    await field.press('Enter')
+    await expect(field).toHaveValue('Is the harbor open on Sunday?')
+    await expect(field).toHaveCSS('direction', 'ltr')
+    const long = 'x'.repeat(180)
+    await field.fill(long)
+    await field.press('Enter')
+    await field.fill('ما التالي؟')
+    await expect(
+      failed.getByRole('button', { name: 'Retry: ' + long }),
+    ).toBeVisible()
+    await expect(field).toBeFocused()
+    await expect(field).toHaveCSS('direction', 'rtl')
+    expect(await failed.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
+      0,
+    )
+
+    const picker = await waitForExamplePreview(page, playgroundUrl, MODEL)
+    await rtl()
+    await input(picker).fill('Next step?')
+    await expect(
+      picker.getByText('3 of 40 tokens.', { exact: true }),
+    ).toHaveCSS('direction', 'ltr')
+    await expect(sendButton(picker)).toHaveAccessibleDescription(
+      '3 of 40 tokens.',
+    )
+  })
 
   test('restores a failed draft, or offers Retry next to a newer one', async ({
     page,

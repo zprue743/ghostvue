@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-gantt.manifest.json
 sections:
@@ -63,6 +63,9 @@ unresolvedQuestions: []
 > **Additions (approved 2026-12-27 for 0.10.0):** drawing links and first
 > dates, application columns, long charts, and functions for slack, cascades and
 > roll-ups are implemented. See [0.10.0 additions](#gantt-additions-0-10).
+
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** more room for the timeline and shorter rows. See
+> [More room for the timeline](#timeline-room-amendment).
 
 ## Purpose and user problems
 
@@ -2532,3 +2535,38 @@ the gestures and a long chart with real connectors were not tried.
 5. **D18: Dates cannot be left out or moved.** Alternative: any order, with a second place for
    the **Edit dates** button.
 6. **D19: The row window is a separate import.** Alternative: a boolean, which adds its code to every chart.
+
+## More room for the timeline (approved) {#timeline-room-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> Where the text above differs, this section replaces it.
+
+In a chart 734px wide the three columns take 592px, and four days are left. Rows are 92px tall because of the
+dependency text. This changes the opt-in recipe `gantt.css`. Columns, messages, names and
+the three size variables stay.
+
+- **Dependencies.** Each one starts on its own line. The cell shows as many full lines as the row has room for, and
+  ends a longer text with an ellipsis. The whole text stays in the page, so a screen reader reads all of it. An app that sets a larger
+  `--ghost-gantt-row-height` shows more lines. Print shows two lines.
+- **Rows** fit two lines of text. In the comfortable density and with a fine pointer that is at most 60px.
+- **Columns.** In a container under 60rem, Dates and Dependencies are narrower, so that the timeline gets at least 40% of a chart 734px wide with the default columns.
+  Under 40rem they are hidden from view, as today.
+- **Edit dates.** With a fine pointer the button covers the end of the Dates cell while the row is hovered or has
+  focus, instead of taking a line of its own in every row. With a coarse pointer it always shows, and rows are as tall as it needs.
+  It stays in the accessibility tree at all times.
+
+| Must hold                                                                                     | Would break it                         | Evidence                                      |
+| --------------------------------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------- |
+| The timeline gets at least 40% of 734px, and rows of the release plan are at most 60px        | The Dates cell wraps and the row grows | Browser test of the boxes                     |
+| The text of each dependency is complete in the accessibility tree                             | The text itself is shortened           | Existing tests of the descriptions, unchanged |
+| Edit dates shows on hover, on keyboard focus of the row and always on touch, as a full target | A button that only a mouse can find    | Browser test with keyboard and both pointers  |
+| Connectors, drag previews, the today line and printed pages line up with the rows             | A connector ends beside its bar        | Existing geometry and print tests             |
+| An app's `--ghost-gantt-row-height` and `--ghost-gantt-task-width` win                        | The new default overrides them         | Browser test with both set                    |
+
+**Compatibility.** Minor for `@ghostvue/themes`. Charts without their own row height get shorter.
+
+**Alternative:** keep Edit dates in every row. The rows then stay at about 80px.
+
+**Not now:** labels beside or in the bars. They need their own text rules and wait for 1.1.

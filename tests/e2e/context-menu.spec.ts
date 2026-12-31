@@ -50,6 +50,13 @@ for (const dir of ['ltr', 'rtl'] as const) {
       await row.focus()
       await page.keyboard.press('Shift+F10')
       await expect(openWith).toBeFocused()
+      // The group holds the commands of this file, and not the list's View.
+      const fileGroup = openMenu.getByRole('group', { name: 'Token audit.csv' })
+      await expect(fileGroup.getByRole('menuitem')).toHaveText([
+        'Open with',
+        'Duplicate',
+      ])
+      await expect(fileGroup.getByRole('menuitemcheckbox')).toHaveCount(1)
       await scanMenus()
       await page.keyboard.press(forward)
       await expect(

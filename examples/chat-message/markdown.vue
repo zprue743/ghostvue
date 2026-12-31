@@ -219,12 +219,30 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="chat-markdown" aria-label="Status page chat">
-    <ol class="chat-markdown__log" role="list">
+  <section
+    class="chat-markdown"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 40rem;
+    "
+    aria-label="Status page chat"
+  >
+    <ol
+      class="chat-markdown__log"
+      style="
+        display: grid;
+        gap: var(--ghost-space-gap-md);
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      "
+      role="list"
+    >
       <li>
         <GhostChatMessage side="end">
           <template #header>You</template>
-          How do I show which release is live?
+          <bdi>How do I show which release is live?</bdi>
         </GhostChatMessage>
       </li>
       <li v-if="reply" :key="reply.id">
@@ -234,7 +252,10 @@ onBeforeUnmount(() => {
         >
           <template #header>Assistant</template>
           <!-- Blocks are only added at the end, so the position is the key. -->
-          <div class="ghost-prose chat-markdown__reply">
+          <div
+            class="ghost-prose chat-markdown__reply"
+            style="min-inline-size: 0; overflow-wrap: anywhere"
+          >
             <template v-for="(block, index) in blocks" :key="index">
               <GhostCodeBlock
                 v-if="block.type === 'code'"
@@ -242,12 +263,12 @@ onBeforeUnmount(() => {
                 :language="block.language"
                 :copyable="block.closed || !replying"
               />
-              <ul v-else-if="block.type === 'list'">
+              <ul v-else-if="block.type === 'list'" dir="auto">
                 <li v-for="(item, position) in block.items" :key="position">
                   <InlineText :source="item" />
                 </li>
               </ul>
-              <p v-else><InlineText :source="block.text" /></p>
+              <p v-else dir="auto"><InlineText :source="block.text" /></p>
             </template>
           </div>
           <template v-if="reply.stopped" #footer>Stopped</template>
@@ -255,7 +276,10 @@ onBeforeUnmount(() => {
       </li>
     </ol>
     <GhostVisuallyHidden role="status">{{ announcement }}</GhostVisuallyHidden>
-    <div class="chat-markdown__actions">
+    <div
+      class="chat-markdown__actions"
+      style="display: flex; flex-wrap: wrap; gap: var(--ghost-space-gap-sm)"
+    >
       <GhostButton
         size="sm"
         variant="outline"
@@ -277,29 +301,9 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.chat-markdown {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  max-inline-size: 40rem;
-}
-
-.chat-markdown__log {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.chat-markdown__log > li {
+section > ol > li {
   margin: 0;
   min-inline-size: 0;
-}
-
-/* Long code scrolls in its block and long words wrap. */
-.chat-markdown__reply {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
 }
 
 /* As tall as Copy, so the code stays in place when that button appears. */
@@ -307,8 +311,10 @@ onBeforeUnmount(() => {
   line-height: var(--ghost-control-size-sm-min);
 }
 
-.chat-markdown__actions {
-  display: flex;
-  gap: var(--ghost-space-gap-sm);
+@media (prefers-reduced-motion: reduce) {
+  .chat-markdown__actions :deep(.ghost-button),
+  .chat-markdown__actions :deep(.ghost-button::after) {
+    transition: none;
+  }
 }
 </style>

@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "zprue743 approved the whole specification on 2026-12-01, on the condition that every change recommended by the first spec review is applied; this PR applies all of them, including the three review decisions (value type `TStep['value']`, no uncontrolled programmatic move in 0.4.0, the GhostForm superseded-result follow-up as non-blocking). Recorded in PR #707: https://github.com/zprue743/ghostvue/pull/707. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. zprue743 approved the no current step amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only."
+  evidence: "zprue743 approved the whole specification on 2026-12-01, on the condition that every change recommended by the first spec review is applied; this PR applies all of them, including the three review decisions (value type `TStep['value']`, no uncontrolled programmatic move in 0.4.0, the GhostForm superseded-result follow-up as non-blocking). Recorded in PR #707: https://github.com/zprue743/ghostvue/pull/707. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. zprue743 approved the no current step amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only. On 2026-12-31 zprue743 approved the connected steps amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation."
 manifests:
   - packages/vue/manifests/ghost-stepper.manifest.json
   - packages/themes/manifests/ghost-stepper.manifest.json
@@ -55,6 +55,9 @@ unresolvedQuestions: []
 
 > **Amendment (approved 2026-12-27, implemented):** a read-only stepper can say that no
 > step is current. See [No current step](#no-current-step-amendment).
+
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a line from step to step, and filled finished steps. See
+> [Connected and finished steps](#connected-steps-amendment).
 
 ## Purpose and user problems
 
@@ -1020,3 +1023,27 @@ from the app. A `status` prop for the whole stepper.
 
 **Compatibility.** Minor Changeset for `@ghostvue/vue`. The guide shows a job that
 finishes.
+
+## Connected and finished steps (approved) {#connected-steps-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> Where the text above differs, this section replaces it.
+
+In a vertical stepper the connector is a 16px dash in a space of 51px. A finished step is paler than an open one. This changes the
+themed recipe:
+
+- The connector runs from circle to circle, with a gap of at most 4px at each end, beside a description of any length. The same holds for the
+  horizontal stepper in a narrow container.
+- A finished step is filled with the `status-success` color and shows a check painted in CSS, under rules 2 and 3 of
+  [ADR 0013](../adr/0013-icon-strategy.md). Content in the `indicator` slot replaces it. The headless part still renders its text.
+
+| Must hold                                                                   | Would break it                         | Evidence                                         |
+| --------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------ |
+| The line ends at most 4px from both circles, with and without descriptions  | A long description leaves a hole       | Browser test of the boxes, each size and density |
+| Finished, current, open, invalid and disabled steps differ in forced colors | The check is a background              | Screenshots                                      |
+| Check and circle have 3:1                                                   | White on pale green                    | `pnpm contrast`                                  |
+| The text for screen readers stays                                           | "Completed" is gone with the character | Existing tests, unchanged                        |
+
+**Compatibility.** Minor for `@ghostvue/themes`.

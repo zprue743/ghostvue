@@ -9,7 +9,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'On 2026-11-29 the requester for issue #465 approved this design in the task conversation for PR #560: “approved, go with your recommendations on all three”. This covers the themed documentation recipe with no new exports, adjacent parts that keep their own border and focus ring, and a clear button in the Tab order. zprue743 approved the component amendment (GhostInputGroup and GhostInputGroupText) on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation.'
+  evidence: 'On 2026-11-29 the requester for issue #465 approved this design in the task conversation for PR #560: “approved, go with your recommendations on all three”. This covers the themed documentation recipe with no new exports, adjacent parts that keep their own border and focus ring, and a clear button in the Tab order. zprue743 approved the component amendment (GhostInputGroup and GhostInputGroupText) on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the amendment for date and time inputs in one frame, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-input-group.manifest.json
   - packages/vue/manifests/ghost-input-group-text.manifest.json
@@ -50,6 +50,9 @@ unresolvedQuestions: []
 **Status:** The recipe below is approved and shipped. The
 [component amendment](#input-group-component-amendment) at the end was
 approved on 2026-12-25 for `0.9.0` and adds the components.
+
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a frame for date and time inputs with their trigger. See
+> [Date and time inputs in one frame](#picker-frame-amendment).
 
 ## Purpose and user problems
 
@@ -700,3 +703,54 @@ Changesets for both packages, new manifests, and `packages` in this file gains
 2. The component draws one attached frame, where the approved design kept
    separate borders. The recipe remains for the separate look.
 3. The group passes props through its slot, so `GhostInput` does not change.
+
+## Date and time inputs in one frame (approved) {#picker-frame-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> Where the text above differs, this section replaces it.
+
+A date input and its calendar button are two boxes with a gap. In a narrow
+container the button drops to a line of its own. The pickers cannot fix this alone: their roots
+render no element, so the app owns the gap. `GhostInputGroup` already draws one
+frame around an input and a button, but it does not support the pickers.
+
+- **Supported controls** now include `GhostDatePickerInput` and `GhostTimePickerInput`, with
+  `GhostDatePickerTrigger` or `GhostTimePickerTrigger` beside it. There is no new part or prop.
+
+  ```vue
+  <GhostFieldControl v-slot="field">
+    <GhostInputGroup v-bind="field" v-slot="control">
+      <GhostDatePickerInput v-bind="control" />
+      <GhostDatePickerTrigger aria-label="Choose a date" />
+    </GhostInputGroup>
+  </GhostFieldControl>
+  ```
+
+- **Look.** Input and trigger give up their own border, background and radius, and take the size
+  of the group. The trigger stays on the line of the input at any width. Its icon has a
+  hover fill inside the frame. Everything in [Themed wrapper](#input-group-themed) applies, the
+  focus rings too.
+- **Range.** Each input has its own group. The trigger sits in the group of the end date.
+- **Popup.** It opens at the start edge of the frame, also when the trigger opened it. The headless pickers look for the group for this.
+- **Without a group** input and trigger look as they do today, except that a trigger with text uses
+  the theme's font. Today it shows the browser's.
+- The built-in date and time editors of the date-time picker, Scheduler, Gantt and query builder show
+  the same frame. They may add the group element for it. All guides and examples
+  with a date or time field use the group.
+
+| Must hold                                                                     | Would break it                                           | Evidence                                                  |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------- |
+| Group, date input and time input are as tall as a `GhostInput` of that size   | A picker 2px taller than the input beside it             | The size parity browser fixture, with rows for the groups |
+| At 320px and 375px the trigger is on the line of its input, also for a range  | A lone calendar button below two dates                   | Browser test of the boxes on the themed examples          |
+| Exactly one focus ring shows, on the frame or on the trigger                  | A ring around the input inside the frame                 | Browser test, screenshots in forced colors                |
+| Pressing the trigger opens the popup once, and closing returns focus as today | The group's press handler moves focus to the input first | The existing picker tests, run once more inside a group   |
+| Name, description and error of the field reach the input                      | The hint is on the frame                                 | Browser test by role and name                             |
+| `GhostDatePickerInput` without a group renders as before                      | The group's rules reach an input outside it              | Existing screenshots, unchanged                           |
+
+**Compatibility.** Minor for `@ghostvue/themes`, and for `@ghostvue/vue`. Built-in editors look
+different. An app's own fields change only when it adds the group.
+
+**Alternative:** pull the trigger over the input with CSS, without a group. It works only when the
+app has no gap between them, and nearly every example has one.

@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "zprue743 approved this specification on 2026-12-01, directing that every change recommended by an independent model review be applied first; all recommended changes were applied before approval was recorded in PR #708: https://github.com/zprue743/ghostvue/pull/708. Covers the composite trigger amendment to the context menu specification. The accessible-name guidance for rich option rows (full row text, identifying words first) was amended at zprue743's direction in PR #723: https://github.com/zprue743/ghostvue/pull/723. The removal recovery rule (anchored on the removed option's surviving successor, with options inserted at the slot in the same update first) was amended at zprue743's direction in the same PR. Design approval only; not merge approval of any implementation or release inclusion."
+  evidence: "zprue743 approved this specification on 2026-12-01, directing that every change recommended by an independent model review be applied first; all recommended changes were applied before approval was recorded in PR #708: https://github.com/zprue743/ghostvue/pull/708. Covers the composite trigger amendment to the context menu specification. The accessible-name guidance for rich option rows (full row text, identifying words first) was amended at zprue743's direction in PR #723: https://github.com/zprue743/ghostvue/pull/723. The removal recovery rule (anchored on the removed option's surviving successor, with options inserted at the slot in the same update first) was amended at zprue743's direction in the same PR. Design approval only; not merge approval of any implementation or release inclusion. On 2026-12-31 zprue743 approved the option check amendment of the Select specification, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation."
 manifests:
   - packages/vue/manifests/ghost-listbox.manifest.json
   - packages/vue/manifests/ghost-listbox-option.manifest.json
@@ -58,6 +58,9 @@ unresolvedQuestions: []
 > `GhostContextMenuTrigger`, recorded as the
 > [composite trigger amendment](/specs/context-menu#composite-trigger-amendment)
 > in the context menu spec, approved with this spec.
+
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a check for chosen options when several can be chosen. See
+> [Check for several chosen options](/specs/select#option-check-amendment) in the Select specification.
 
 ## Purpose and user problems
 

@@ -7,8 +7,7 @@
  */
 @layer ghostvue-theme {
   :where(
-    :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
-    .ghost-reasoning[data-themed]
+    .ghost-reasoning:is([data-themed], .ghost-theme *, .ghost-themed-scope *)
   ) {
     color: var(--ghost-text-muted);
     font-family: var(--ghost-type-family-sans);
@@ -18,8 +17,7 @@
 
   /* The plain label has the button's box, so nothing moves when it arrives. */
   :where(
-      :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
-      .ghost-reasoning[data-themed]
+      .ghost-reasoning:is([data-themed], .ghost-theme *, .ghost-themed-scope *)
     )
     > :where([data-part='trigger'], [data-part='label']) {
     align-items: center;
@@ -30,29 +28,56 @@
     color: inherit;
     display: inline-flex;
     font-weight: var(--ghost-type-weight-medium);
-    gap: var(--ghost-space-gap-xs);
+    gap: var(--ghost-space-gap-sm);
     inline-size: auto;
     line-height: var(--ghost-type-line-snug);
     max-inline-size: 100%;
+    min-block-size: var(--ghost-control-touch-min);
+    overflow-wrap: anywhere;
     padding: var(--ghost-space-inset-xs) 0;
   }
 
-  @media (pointer: coarse) {
-    :where(
-        :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
-        .ghost-reasoning[data-themed]
-      )
-      > :where([data-part='trigger'], [data-part='label']) {
-      min-block-size: var(--ghost-control-touch-min);
-    }
+  /* Match the space the chevron and its gap will take. Otherwise the first
+   * step can wrap a label that just fit before it became a button. */
+  :where(
+    .ghost-reasoning:is([data-themed], .ghost-theme *, .ghost-themed-scope *)
+      > [data-part='label']
+  ) {
+    padding-inline-end: calc(1em + var(--ghost-space-gap-sm));
+  }
+
+  /* A solid point during the stream, a quiet ring at rest. Both sit
+   * directly over the rule, including when the text runs right to left. */
+  :where(
+      .ghost-reasoning:is([data-themed], .ghost-theme *, .ghost-themed-scope *)
+    )
+    > :where([data-part='trigger'], [data-part='label'])::before {
+    block-size: 0.75em;
+    border: var(--ghost-border-hairline-width) solid currentColor;
+    border-radius: var(--ghost-radius-pill);
+    box-sizing: border-box;
+    content: '';
+    flex: none;
+    inline-size: 0.75em;
+  }
+
+  :where(
+      .ghost-reasoning:is(
+          [data-themed],
+          .ghost-theme *,
+          .ghost-themed-scope *
+        )[data-status='streaming']
+    )
+    > :where([data-part='trigger'], [data-part='label'])::before {
+    background-color: currentColor;
+    color: var(--_ghost-accent-primary, var(--ghost-action-primary-bg));
   }
 
   @media (hover: hover) {
     :where(
-        :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
-        .ghost-reasoning[data-themed]
-      )
-      > :where([data-part='trigger']:hover) {
+      .ghost-reasoning:is([data-themed], .ghost-theme *, .ghost-themed-scope *)
+        > [data-part='trigger']:hover
+    ) {
       color: var(--ghost-surface-fg);
     }
   }
@@ -88,25 +113,27 @@
   }
 
   :where(
-      :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
-      .ghost-reasoning[data-themed]
-    )
-    > :where([data-part='content']) {
+    .ghost-reasoning:is([data-themed], .ghost-theme *, .ghost-themed-scope *)
+      > [data-part='content']
+  ) {
     border: 0;
     border-inline-start: var(--ghost-border-hairline-width) solid
       var(--ghost-border-default);
     border-radius: 0;
     color: inherit;
+    margin-inline-start: calc(0.375em - var(--ghost-border-hairline-width) / 2);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
 
   /* Closer than a framed panel. Only while open: the closed row needs none. */
   :where(
-      :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
-      .ghost-reasoning[data-themed]
+      .ghost-reasoning:is([data-themed], .ghost-theme *, .ghost-themed-scope *)
     )
     > :where([data-state='open'])
     > :where([data-part='content-inner']) {
-    padding-block: var(--ghost-space-inset-xs);
+    padding-block: var(--ghost-space-inset-2xs) var(--ghost-space-inset-xs);
+    padding-inline: var(--ghost-space-inset-sm) var(--ghost-space-inset-xs);
   }
 
   @starting-style {
@@ -127,9 +154,12 @@
 
     /* Between two text colors, so the label is readable at every moment. */
     :where(
-        :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
-        .ghost-reasoning[data-themed]
-      ):where([data-status='streaming'])
+        .ghost-reasoning:is(
+            [data-themed],
+            .ghost-theme *,
+            .ghost-themed-scope *
+          )[data-status='streaming']
+      )
       > :where([data-part='trigger'], [data-part='label']) {
       animation: ghost-reasoning-pulse
         calc(var(--ghost-motion-duration-slow) * 4)
@@ -138,6 +168,19 @@
   }
 
   @media (forced-colors: active) {
+    :where(
+      .ghost-reasoning:is(
+          [data-themed],
+          .ghost-theme *,
+          .ghost-themed-scope *
+        )[data-status='streaming']
+        > :is([data-part='trigger'], [data-part='label'])
+    )::before {
+      background-color: CanvasText;
+      color: CanvasText;
+      forced-color-adjust: none;
+    }
+
     :where(.ghost-reasoning > [data-part='trigger'][data-themed])::after {
       background: ButtonText;
       forced-color-adjust: none;

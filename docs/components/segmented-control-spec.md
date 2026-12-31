@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. On 2026-12-31 zprue743 approved the amendment for whole words, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-segmented-control.manifest.json
   - packages/vue/manifests/ghost-segmented-control-item.manifest.json
@@ -65,6 +65,9 @@ amendment below was approved separately.
 > **Amendment (approved 2026-12-26, implemented):** the type of `v-model` follows the values
 > in use, and the highlight slides on a spring. See [Model types and
 > motion](#segmented-control-amendment), which wins where it differs.
+
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** labels break between words only. See
+> [Whole words in a narrow control](#whole-words-amendment).
 
 ## Purpose and user problems
 
@@ -605,3 +608,35 @@ GhostSegmentedControl>` stops resolving for the headless export, as it did for
 
 1. Narrow the emitted type by the bound model and `deselectable`.
 2. Move the highlight on the gentle spring.
+
+## Whole words in a narrow control (approved) {#whole-words-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> Where the text above differs, this section replaces it.
+
+In a 243px track a segment is 78px wide, and "Requests" is shown as "Reques" and "ts".
+Equal segments and `overflow-wrap: anywhere` cause it. This replaces "Constrained width"
+in the layout rules for the themed recipe.
+
+- A label wraps between words, never inside a word.
+- A word that is wider than its segment first takes the segment's inline padding, down to
+  `space.inset.2xs` on each side.
+- If the widest word still does not fit, every segment becomes as wide as that word needs and the
+  control scrolls sideways inside its container. The page does not scroll. The checked
+  segment is in view after mounting, and a segment that gets focus scrolls into view.
+- All segments stay equally wide, because the indicator moves over equal tracks.
+- `GhostToggleGroup` breaks between words only, too.
+
+| Must hold                                                                                | Would break it                                  | Evidence                                                    |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------- |
+| No word of the themed examples is broken at 320px and 375px, at each size and density    | "Reques" on one line and "ts" on the next       | Browser test on the line boxes of each word. It fails today |
+| The indicator covers the checked segment while the control scrolls, both ways and in RTL | The indicator stays behind after a scroll       | Browser test of both boxes                                  |
+| At 200% text size every label can be read                                                | The last label is cut off and cannot be reached | Browser test at a doubled root font size                    |
+| The focus ring is not cut off by the scrolling box                                       | Half a ring at the first segment                | Screenshot in light, dark and forced colors                 |
+
+**Compatibility.** Minor for `@ghostvue/themes`. Controls that fit look as they do today.
+
+**Alternative:** stack the segments when they don't fit. The control then changes its
+height with the width of the page, and with it everything below.

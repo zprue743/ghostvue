@@ -30,6 +30,16 @@ async function centerOf(target: Locator): Promise<{ x: number; y: number }> {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
+async function focusRingBottom(trigger: Locator): Promise<number> {
+  await expect(trigger).toBeFocused()
+  return trigger.evaluate((el) => {
+    const style = getComputedStyle(el)
+    const width = Number.parseFloat(style.outlineWidth)
+    const offset = Number.parseFloat(style.outlineOffset)
+    return el.getBoundingClientRect().bottom + offset + width
+  })
+}
+
 async function expectNoViolations(page: Page, label: string): Promise<void> {
   await waitForAnimationsToSettle(page, "[data-part='content']")
   const results = await new AxeBuilder({ page })
@@ -39,6 +49,90 @@ async function expectNoViolations(page: Page, label: string): Promise<void> {
 }
 
 test.describe('GhostToolCall', () => {
+  test('keeps the custom approval and the settled trigger large enough to tap', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'tool-call/headless',
+    )
+    const checkbox = preview.getByRole('checkbox', { name: 'Always allow' })
+    await checkbox.press('Space')
+    await expect(checkbox).toBeChecked()
+    const targets = preview.locator('button, label')
+    for (const target of await targets.all()) {
+      expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    }
+    await preview.getByRole('button', { name: 'Do not send' }).press('Enter')
+    await expect(details(preview)).toBeFocused()
+    await expect(details(preview)).toHaveAccessibleName(/Rejected/)
+    expect(
+      (await details(preview).boundingBox())?.height,
+    ).toBeGreaterThanOrEqual(44)
+  })
+
+  test('keeps tool headers readable beside the avatar and fits decisions on touch screens', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    await preview.getByRole('textbox').press('Enter')
+    const request = preview.locator(
+      '.ghost-tool-call[data-status="awaiting-approval"]',
+    )
+    await expect(approveIn(request)).toBeVisible()
+    const input = request.locator('[data-part="input"] [data-part="viewport"]')
+    await expect(input).toContainText('since 14:08 UTC')
+    await waitForAnimationsToSettle(page, "[data-part='content']")
+    await details(request).focus()
+    const ringBottom = await focusRingBottom(details(request))
+    const inputTop = await request
+      .locator('[data-part="input"]')
+      .evaluate((el) => el.getBoundingClientRect().top)
+    expect(inputTop).toBeGreaterThanOrEqual(ringBottom)
+    const name = details(request).locator('[data-part="name"]')
+    const status = details(request).locator('[data-part="status"]')
+    for (const direction of ['ltr', 'rtl']) {
+      await page.evaluate((dir) => {
+        document.documentElement.dir = dir
+      }, direction)
+      // All three words may stack, but each must fit on a single line.
+      const lines = await name.evaluate(
+        (el) =>
+          el.getBoundingClientRect().height /
+          Number.parseFloat(getComputedStyle(el).lineHeight),
+      )
+      expect(lines).toBeLessThan(3.1)
+      for (const control of [
+        details(request),
+        approveIn(request),
+        rejectIn(request),
+      ]) {
+        const box = await control.boundingBox()
+        expect(box?.width).toBeGreaterThanOrEqual(44)
+        expect(box?.height).toBeGreaterThanOrEqual(44)
+      }
+      expect(
+        await input.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBe(0)
+    }
+    // Translation can expand a normally short status or make it one long word.
+    await status.evaluate((el) => {
+      el.textContent = 'RequiresConfirmationBeforeRunning'
+    })
+    expect(
+      await request.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBe(0)
+  })
+
   test(
     'asks without taking focus, decides once per request, and keeps focus on the call',
     { tag: '@cross-browser' },
@@ -103,11 +197,16 @@ test.describe('GhostToolCall', () => {
     playgroundUrl,
   }) => {
     const history = await waitForExamplePreview(page, playgroundUrl, HISTORY)
-    await details(history).last().focus()
+    const trigger = details(history).last()
+    const retry = history.getByRole('button', {
+      name: 'Retry check_storage_key',
+    })
+    await trigger.focus()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    const ringBottom = await focusRingBottom(trigger)
+    expect((await retry.boundingBox())?.y).toBeGreaterThan(ringBottom)
     await page.keyboard.press('Tab')
-    await expect(
-      history.getByRole('button', { name: 'Retry check_storage_key' }),
-    ).toBeFocused()
+    await expect(retry).toBeFocused()
 
     for (const key of ['Enter', 'Space']) {
       const preview = await waitForExamplePreview(page, playgroundUrl, APPROVAL)
@@ -278,6 +377,23 @@ test.describe('GhostToolCall', () => {
     const overflow = (target: Locator) =>
       target.evaluate((element) => element.scrollWidth - element.clientWidth)
     expect(await overflow(viewport)).toBe(0)
+    const error = preview.locator(
+      "[data-status='failed'] [data-part='output'] [data-part='viewport']",
+    )
+    await expect(error).toContainText('within 30 seconds.')
+    expect(await overflow(error)).toBe(0)
+
+    // A successful result can be source code. Keep its lines intact.
+    const success = preview.locator(".ghost-tool-call[data-status='complete']")
+    await details(success).click()
+    const output = success.locator(
+      "[data-part='output'] [data-part='viewport']",
+    )
+    await expect(output).toBeVisible()
+    await output.locator('code').evaluate((el) => {
+      el.textContent = 'x'.repeat(200)
+    })
+    expect(await overflow(output)).toBeGreaterThan(0)
     expect(await overflow(page.locator('html'))).toBe(0)
 
     const nameBox = () =>
@@ -289,6 +405,60 @@ test.describe('GhostToolCall', () => {
       html.setAttribute('dir', 'rtl')
     })
     expect((await nameBox())?.x).toBeGreaterThan((await statusBox())?.x ?? 0)
+  })
+
+  test('wraps commands and failures without a sideways scroll in RTL @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const preview = await waitForExamplePreview(page, playgroundUrl, STATUSES)
+    await page.locator('html').evaluate((html) => {
+      html.setAttribute('dir', 'rtl')
+    })
+    const command = preview.locator(
+      "[data-status='awaiting-approval'] [data-part='input'] [data-part='viewport']",
+    )
+    const failure = preview.locator(
+      "[data-status='failed'] [data-part='output'] [data-part='viewport']",
+    )
+    // A space at the wrap point used to hang beyond the right edge in
+    // Firefox when the LTR code inherited right alignment from the page.
+    await command.locator('code').evaluate((el) => {
+      el.textContent = 'review ' + '--include checkout-api '.repeat(12)
+    })
+    await expect(failure).toContainText('within 30 seconds.')
+    for (const viewport of [command, failure]) {
+      await expect(viewport).toBeVisible()
+      await expect(viewport).toHaveCSS('direction', 'ltr')
+      expect(
+        await viewport.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBe(0)
+    }
+  })
+
+  test('shows decision focus immediately under reduced motion @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const preview = await waitForExamplePreview(page, playgroundUrl, STATUSES)
+    const approve = approveIn(preview)
+    const reject = rejectIn(preview)
+    await approve.focus()
+    await expect(approve).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(reject).toBeFocused()
+    for (const action of [approve, reject]) {
+      await expect(action).toHaveCSS('transition-duration', '0s')
+      expect(
+        await action.evaluate(
+          (el) => getComputedStyle(el, '::after').transitionDuration,
+        ),
+      ).toBe('0s')
+    }
+    await page.keyboard.press('Shift+Tab')
+    await expect(approve).toBeFocused()
   })
 
   test('shows every status as text in forced colors and does not pulse with reduced motion', async ({

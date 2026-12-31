@@ -4,7 +4,7 @@ import { GhostAvatar, GhostChatMessage } from '@ghostvue/themes'
 const messages = [
   {
     id: 1,
-    author: 'Ada Lovelace',
+    author: 'Northstar Studio',
     mine: false,
     at: '2026-03-02T10:42:00Z',
     time: '10:42',
@@ -22,7 +22,18 @@ const messages = [
 </script>
 
 <template>
-  <ol class="chat-sides" role="list">
+  <ol
+    class="chat-sides"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-inline-size: 36rem;
+    "
+    role="list"
+  >
     <li v-for="message in messages" :key="message.id">
       <GhostChatMessage :side="message.mine ? 'end' : 'start'">
         <template #avatar>
@@ -32,23 +43,14 @@ const messages = [
           <span class="chat-sides__author">{{ message.author }}</span>
           <time :datetime="message.at">{{ message.time }}</time>
         </template>
-        {{ message.text }}
+        <bdi>{{ message.text }}</bdi>
       </GhostChatMessage>
     </li>
   </ol>
 </template>
 
 <style scoped>
-.chat-sides {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  list-style: none;
-  margin: 0;
-  max-inline-size: 36rem;
-  padding: 0;
-}
-
-.chat-sides > li {
+li {
   margin: 0;
 }
 

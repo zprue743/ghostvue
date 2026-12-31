@@ -46,6 +46,28 @@ async function expectNoViolations(page: Page, label: string): Promise<void> {
 }
 
 test.describe('GhostReasoning', () => {
+  test('keeps the headless disclosure and checkbox touchable as work completes', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'reasoning/headless',
+    )
+    const toggle = preview.getByRole('button')
+    const option = preview.getByRole('checkbox', { name: 'Work is complete' })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    expect(
+      (await preview.locator('label').boundingBox())?.height,
+    ).toBeGreaterThanOrEqual(44)
+    await option.press('Space')
+    await expect(option).toBeFocused()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  })
+
   test(
     'streams with focus on the button, then closes without losing it',
     { tag: '@cross-browser' },
@@ -55,8 +77,16 @@ test.describe('GhostReasoning', () => {
       // Nothing to show yet: a label, no control that opens nothing.
       await expect(root).toHaveText('Reasoning in progress')
       await expect(button).toHaveCount(0)
+      const label = root.locator('[data-part="label"]')
+      const height = await label.evaluate(
+        (el) => el.getBoundingClientRect().height,
+      )
+      expect(height).toBeGreaterThanOrEqual(44)
 
       await page.clock.runFor(STEP_MS)
+      expect(
+        await button.evaluate((el) => el.getBoundingClientRect().height),
+      ).toBe(height)
       await expect(button).toHaveAccessibleName('Reasoning in progress')
       await expect(button).toHaveAttribute('aria-expanded', 'true')
       await expect(content.getByRole('listitem')).toHaveCount(1)
@@ -85,6 +115,25 @@ test.describe('GhostReasoning', () => {
       await expect(preview.locator('[aria-busy]')).toHaveCount(0)
     },
   )
+
+  test('reserves space for the chevron before the first step in a narrow column @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { root, button } = await ask(page, playgroundUrl)
+    // The label alone fits on one line here. Its chevron would force a wrap.
+    await root.evaluate((el) => {
+      el.style.inlineSize = '9.5rem'
+    })
+    const height = await root
+      .locator('[data-part="label"]')
+      .evaluate((el) => el.getBoundingClientRect().height)
+    await page.clock.runFor(STEP_MS)
+    await expect(button).toBeVisible()
+    expect(
+      await button.evaluate((el) => el.getBoundingClientRect().height),
+    ).toBe(height)
+  })
 
   test('keeps the reader closed state while more summaries arrive', async ({
     page,
@@ -168,6 +217,24 @@ test.describe('GhostReasoning', () => {
     },
   )
 
+  test('keeps the progress dot visible before and after the first step in forced colors', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    const { root } = await ask(page, playgroundUrl)
+    for (const part of ['label', 'trigger']) {
+      const colors = await root
+        .locator(`[data-part="${part}"]`)
+        .evaluate((el) => ({
+          fill: getComputedStyle(el, '::before').backgroundColor,
+          text: getComputedStyle(el).color,
+        }))
+      expect(colors.fill).toBe(colors.text)
+      await page.clock.runFor(STEP_MS)
+    }
+  })
+
   test('keeps readable, enabled-looking text in forced colors', async ({
     page,
     playgroundUrl,
@@ -184,6 +251,25 @@ test.describe('GhostReasoning', () => {
       return { button: getComputedStyle(element).color, canvasText }
     })
     expect(colors.button).toBe(colors.canvasText)
+  })
+
+  test('keeps the question button still with reduced motion @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const { preview, button } = await ask(page, playgroundUrl)
+    const again = preview.getByRole('button', { name: 'Ask again' })
+    await expect(again).toBeFocused()
+    await expect(again).toHaveCSS('transition-duration', '0s')
+    expect(
+      await again.evaluate(
+        (el) => getComputedStyle(el, '::after').transitionDuration,
+      ),
+    ).toBe('0s')
+    await page.clock.runFor(STEP_MS)
+    await again.press('Tab')
+    await expect(button).toBeFocused()
   })
 
   test('stops the pulse and the chevron turn under reduced motion', async ({
