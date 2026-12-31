@@ -278,7 +278,7 @@ onBeforeUnmount(() => {
     <GhostVisuallyHidden role="status">{{ announcement }}</GhostVisuallyHidden>
     <div
       class="chat-markdown__actions"
-      style="display: flex; gap: var(--ghost-space-gap-sm)"
+      style="display: flex; flex-wrap: wrap; gap: var(--ghost-space-gap-sm)"
     >
       <GhostButton
         size="sm"
