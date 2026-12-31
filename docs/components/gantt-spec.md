@@ -2540,7 +2540,8 @@ the gestures and a long chart with real connectors were not tried.
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457).
+> Implemented in [PR #1465](https://github.com/zprue743/ghostvue/pull/1465).
 > Where the text above differs, this section replaces it.
 
 In a chart 734px wide the three columns take 592px, and four days are left. Rows are 92px tall because of the
