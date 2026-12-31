@@ -533,13 +533,6 @@ function unassign(): void {
   line-height: var(--ghost-type-line-snug);
 }
 
-/* A selected option has its own text color in forced colors. */
-@media (forced-colors: active) {
-  .assignee-option__meta {
-    color: inherit;
-  }
-}
-
 .assignee-option__check {
   block-size: 1rem;
   fill: none;
