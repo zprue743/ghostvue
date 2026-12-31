@@ -7,6 +7,8 @@ import { useLayoutUpdates } from './use-layout-updates'
 const NARROWEST =
   'display:grid;grid-auto-flow:column;grid-auto-columns:min-content;--_ghost-segmented-padding-inline:0px;--_ghost-segmented-wrap:normal'
 
+const CHECKED = '[aria-pressed="true"]'
+
 /**
  * Tells the recipe of the segmented control how wide the longest word of its
  * labels is. CSS can't find that out: equal segments need the largest of the
@@ -20,14 +22,16 @@ export function useWholeWords(
   getRoot: () => HTMLElement | null,
   getSize: () => unknown,
 ): void {
-  useLayoutUpdates(getRoot, getSize, (root) => {
+  useLayoutUpdates(getRoot, getSize, (root, signal) => {
     const { style } = root
     let previousWord = 0
+    let previousChecked: Element | null = null
 
     function update(): void {
       const items = [
         ...root.querySelectorAll<HTMLElement>('.ghost-segmented-control-item'),
       ]
+      const checked = root.querySelector(CHECKED)
       const before = style.cssText
       const { scrollLeft } = root
       const { display, flexDirection, width, height } = getComputedStyle(root)
@@ -55,37 +59,62 @@ export function useWholeWords(
             '--_ghost-segmented-word',
             `${String(word + 0.1)}px`,
           )
-          // The highlight takes its new place at once.
-          style.setProperty('--_ghost-segmented-travel', '0s')
+          // The highlight stays on its segment, and slides only to another.
+          if (checked === previousChecked || !previousChecked) {
+            style.setProperty('--_ghost-segmented-travel', '0s')
+          }
         }
+        previousChecked = checked
+        const scrolls = root.scrollWidth > root.clientWidth
         style.setProperty(
           '--_ghost-segmented-overflow',
-          root.scrollWidth > root.clientWidth ? 'auto' : 'visible',
+          scrolls ? 'auto' : 'visible',
         )
         style.removeProperty('--_ghost-segmented-travel')
+        // Browsers put a scroll box in the Tab order. The segments are there
+        // already. When all are disabled, the box has to stay: the arrow keys
+        // then scroll to the labels that are out of view.
+        const usable = items.some(
+          (item) => !item.matches(':disabled, [aria-disabled="true"]'),
+        )
+        if (scrolls && usable) root.tabIndex = -1
+        else root.removeAttribute('tabindex')
       }
       root.scrollLeft = scrollLeft
     }
 
     /** Scrolls the control only. `scrollIntoView` would move the page too. */
-    function reveal(): void {
-      const segment = root.querySelector<HTMLElement>(
-        root.contains(document.activeElement)
-          ? ':focus'
-          : '[aria-pressed="true"]',
-      )
-      if (segment) {
-        root.scrollLeft =
-          segment.offsetLeft + (segment.offsetWidth - root.clientWidth) / 2
+    function reveal(segment: HTMLElement | null): void {
+      if (!segment) return
+      const start = segment.offsetLeft - root.scrollLeft
+      const room = root.clientWidth - segment.offsetWidth
+      if (start < 0 || start > room) {
+        root.scrollLeft = segment.offsetLeft - room / 2
       }
     }
 
-    // The arrow keys move focus without scrolling. A press on a segment must
-    // not move it away from the pointer, so only visible focus counts.
-    root.addEventListener('focusin', () => {
-      if (root.querySelector(':focus-visible')) reveal()
-    })
+    // The arrow keys move focus without scrolling. A press must not move the
+    // segment away from the pointer, so that one waits for the click.
+    root.addEventListener(
+      'focusin',
+      () => {
+        reveal(root.querySelector(':focus-visible'))
+      },
+      { signal },
+    )
+    root.addEventListener(
+      'click',
+      ({ target }) => {
+        reveal((target as Element).closest('.ghost-segmented-control-item'))
+      },
+      { signal },
+    )
 
-    return { update, onResize: reveal }
+    return {
+      update,
+      onResize() {
+        reveal(root.querySelector(':focus') ?? root.querySelector(CHECKED))
+      },
+    }
   })
 }

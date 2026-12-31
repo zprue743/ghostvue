@@ -16,6 +16,7 @@ const densities = ['compact', 'comfortable', 'spacious'] as const
 const sizes = ['sm', 'md', 'lg'] as const
 const labels = ref(['Requests', 'Latency', 'Errors', 'Past due'])
 const shown = ref(true)
+const grown = ref('Errors')
 </script>
 
 <template>
@@ -79,6 +80,28 @@ const shown = ref(true)
         {{ label }}
       </GhostToggleGroupItem>
     </GhostToggleGroup>
+    <GhostSegmentedControl
+      disabled
+      default-value="Errors"
+      aria-label="disabled"
+    >
+      <GhostSegmentedControlItem
+        v-for="label in labels"
+        :key="label"
+        :value="label"
+      >
+        {{ label }}
+      </GhostSegmentedControlItem>
+    </GhostSegmentedControl>
+    <GhostSegmentedControl v-model="grown" aria-label="grows">
+      <GhostSegmentedControlItem
+        v-for="label in ['Requests', 'Latency', 'Errors']"
+        :key="label"
+        :value="label"
+      >
+        {{ label }}{{ grown === label ? '(selected)' : '' }}
+      </GhostSegmentedControlItem>
+    </GhostSegmentedControl>
     <div v-show="shown">
       <GhostSegmentedControl default-value="Past due" aria-label="hidden">
         <GhostSegmentedControlItem

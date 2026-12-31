@@ -37,8 +37,17 @@ const sizes = ['sm', 'md', 'lg'] as const
       <template #next><span aria-hidden="true">C</span></template>
       <template #last><span aria-hidden="true">D</span></template>
     </GhostPagination>
+    <div class="row-center">
+      <div>
+        <GhostPagination
+          :page-count="40"
+          :default-page="15"
+          aria-label="centered"
+        />
+      </div>
+    </div>
     <div class="row-footer">
-      <p>1,234 invoices</p>
+      <p data-testid="beside">1,234 invoices</p>
       <GhostPagination
         :page-count="40"
         :default-page="15"
@@ -52,6 +61,11 @@ const sizes = ['sm', 'md', 'lg'] as const
 .row-box {
   display: grid;
   gap: 8px;
+}
+
+.row-center {
+  display: flex;
+  justify-content: center;
 }
 
 .row-footer {

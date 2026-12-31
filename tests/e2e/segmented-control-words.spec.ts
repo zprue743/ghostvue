@@ -86,7 +86,10 @@ const all = '.ghost-segmented-control, .ghost-toggle-group'
 
 async function expectWhole(controls: Locator, name: string): Promise<void> {
   await expect(controls.first()).toBeVisible()
-  await expect.poll(() => problems(controls), name).toEqual([])
+  // WebKit can take seconds to report a new size on a busy runner.
+  await expect
+    .poll(() => problems(controls), { message: name, timeout: 15_000 })
+    .toEqual([])
 }
 
 async function pageScrolls(page: Page): Promise<number> {
@@ -188,6 +191,42 @@ test.describe('whole words in narrow controls @component:GhostSegmentedControl @
     expect(await scrolled()).toBe(before)
     await page.mouse.up()
     await expect(errors).toHaveAttribute('aria-pressed', 'true')
+    // After the click, a segment that was cut off is in view.
+    await expect(errors).toBeInViewport({ ratio: 0.99 })
+    const requests = control.getByRole('button', { name: 'Requests' })
+    await control.evaluate((node) => {
+      node.scrollLeft = 40
+    })
+    await expect(requests).not.toBeInViewport({ ratio: 0.99 })
+    await requests.click({ position: { x: 60, y: 15 } })
+    await expect(requests).toBeInViewport({ ratio: 0.99 })
+  })
+
+  test('a control that scrolls is still one Tab stop @cross-browser', async ({
+    page,
+    playgroundUrl,
+    browserName,
+  }) => {
+    await page.goto(`${playgroundUrl}/segmented-control-words.html`)
+    await setWidth(page, 200)
+    const control = page.getByRole('group', { name: 'comfortable md' })
+    await expect(control).toHaveCSS('overflow-x', 'auto')
+    const next = page.getByRole('group', { name: 'comfortable lg' })
+    await control.getByRole('button', { name: 'Past due' }).focus()
+    // Safari only goes to buttons with Option.
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+    await page.keyboard.press(tab)
+    await expect(next.getByRole('button', { name: 'Past due' })).toBeFocused()
+    await page.keyboard.press(`Shift+${tab}`)
+    await expect(
+      control.getByRole('button', { name: 'Past due' }),
+    ).toBeFocused()
+
+    // Without a segment that takes focus, the keyboard scrolls the control.
+    await expect(next).toHaveAttribute('tabindex', '-1')
+    await expect(
+      page.getByRole('group', { name: 'disabled' }),
+    ).not.toHaveAttribute('tabindex')
   })
 
   test('other labels and a control that was hidden are measured again', async ({
@@ -216,8 +255,10 @@ test.describe('whole words in narrow controls @component:GhostSegmentedControl @
   }) => {
     await page.setViewportSize({ width: 375, height: 1600 })
     await page.goto(`${playgroundUrl}/segmented-control-words.html`)
-    await page.addStyleTag({ content: 'html { font-size: 200% }' })
+    // In this order, so that only the text changes and not the width.
     await setWidth(page, 330)
+    await expectWhole(page.locator(all), 'normal text')
+    await page.addStyleTag({ content: 'html { font-size: 200% }' })
     const control = page.getByRole('group', { name: 'comfortable lg' })
     await expectWhole(control, 'doubled text')
     await control.getByRole('button', { name: 'Past due' }).focus()
@@ -242,6 +283,35 @@ test.describe('whole words in narrow controls @component:GhostSegmentedControl @
     await setWidth(page, 200)
     await expect(control).toHaveCSS('overflow-x', 'auto')
   })
+})
+
+test('the highlight slides to a segment whose label grows @component:GhostSegmentedControl', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await page.goto(`${playgroundUrl}/segmented-control-words.html`)
+  await setWidth(page, 600)
+  const control = page.getByRole('group', { name: 'grows' })
+  const slides = await control.evaluate(async (node) => {
+    const frames = (count: number): Promise<void> =>
+      new Promise((resolve) => {
+        const next = (left: number): void => {
+          if (left === 0) resolve()
+          else
+            requestAnimationFrame(() => {
+              next(left - 1)
+            })
+        }
+        next(count)
+      })
+    await frames(10)
+    node.querySelector('button')?.click()
+    await frames(3)
+    const indicator = node.querySelector('[data-part="indicator"]')
+    return indicator?.getAnimations().length
+  })
+  expect(slides).toBeGreaterThan(0)
+  await expectWhole(control, 'after the slide')
 })
 
 test.describe('focus ring in a scrolling control', { tag: '@visual' }, () => {

@@ -175,8 +175,56 @@ test.describe('themed pagination in one row @component:GhostPagination', () => {
     await expect(focused).toBeVisible()
 
     // It makes room as soon as focus is somewhere else.
-    await pager.getByRole('button', { name: 'Next page' }).focus()
+    await page.keyboard.press('Shift+Tab')
     await expect.poll(() => names(pager)).toEqual(five)
+  })
+
+  test('a page that makes room does not move the pressed control away', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await gotoRow(page, playgroundUrl, 600)
+    const pager = page.getByRole('navigation', { name: 'md' })
+    await pager.getByRole('button', { name: 'Page 16' }).focus()
+    await setWidth(page, 240)
+    await expect(pager.getByRole('button', { name: 'Page 40' })).toBeHidden()
+    // Not `click()`, which waits until the control stands still.
+    const next = await pager
+      .getByRole('button', { name: 'Next page' })
+      .boundingBox()
+    if (!next) throw new Error('missing control')
+    await page.mouse.move(next.x + next.width / 2, next.y + next.height / 2)
+    await page.mouse.down()
+    await page.waitForTimeout(100)
+    await page.mouse.up()
+    await expect
+      .poll(() => names(pager))
+      .toEqual(five.map((name) => name.replace('15', '16')))
+  })
+
+  test('the pages come back in a box that fits its content @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await gotoRow(page, playgroundUrl, 600)
+    const centered = page.getByRole('navigation', { name: 'centered' })
+    const footer = page.getByRole('navigation', { name: 'footer' })
+    await expect.poll(async () => (await names(centered)).length).toBe(9)
+    await setWidth(page, 230)
+    await expect.poll(() => names(centered)).toEqual(five)
+    await setWidth(page, 600)
+    await expect.poll(async () => (await names(centered)).length).toBe(9)
+
+    // Other content in the row gives the room back.
+    const beside = page.getByTestId('beside')
+    await beside.evaluate((node) => {
+      node.style.flex = '0 0 350px'
+    })
+    await expect.poll(() => names(footer)).toEqual(five)
+    await beside.evaluate((node) => {
+      node.style.flex = ''
+    })
+    await expect.poll(async () => (await names(footer)).length).toBe(9)
   })
 
   test('the pages beside other content in a flex row do not disappear', async ({

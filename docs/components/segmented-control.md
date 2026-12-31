@@ -267,7 +267,11 @@ A label wraps between words, never inside one. When a word is wider than its
 segment, the segments first give up padding. If the longest word still does not
 fit, every segment becomes as wide as that word needs and the control scrolls
 sideways, not the page. The checked segment is in view from the start, and a
-segment that gets focus from the keyboard scrolls into view.
+segment that you focus or press scrolls into view.
+
+A control that scrolls is still one Tab stop. Only a disabled control that
+scrolls becomes one, in browsers that let the keyboard scroll: that way every
+label can be read.
 
 ## Accessibility
 

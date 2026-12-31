@@ -126,12 +126,12 @@
   /*
    * The pages that make room when the row does not fit, see `use-one-row.ts`.
    * Without the edge controls, the first and the last page stay: they are the
-   * second control from each end. So does a page that has focus.
+   * second control from each end. A page that has focus has a value of its own.
    */
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
       .ghost-pagination__list
-      > :not(:nth-child(2), :nth-last-child(2), :focus-within):has(
+      > :not(:nth-child(2), :nth-last-child(2)):has(
         > :is(
           [data-part='ellipsis'],
           [data-part='page']:not([aria-current='page'])
