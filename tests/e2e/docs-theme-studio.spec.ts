@@ -374,6 +374,27 @@ test.describe('Theme Studio', () => {
     ).toBeVisible()
   })
 
+  test('draws each curve in the text color in forced colors', async ({
+    page,
+    docsUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    await openStudio(page, docsUrl)
+    await openSection(page, 'Curves and springs')
+    // SVG strokes keep their own color in forced colors, so the drawing has to
+    // ask for the system one. The second path is the curve itself.
+    const curve = page.locator('.theme-setting__curve path + path').first()
+    const text = await curve.evaluate((path) => {
+      const probe = path.ownerDocument.createElement('span')
+      probe.style.color = 'CanvasText'
+      path.ownerDocument.body.append(probe)
+      const { color } = getComputedStyle(probe)
+      probe.remove()
+      return color
+    })
+    await expect(curve).toHaveCSS('stroke', text)
+  })
+
   test('works from the keyboard alone', async ({ page, docsUrl }) => {
     const app = await openStudio(page, docsUrl)
     await page.getByRole('button', { name: 'Theme settings' }).focus()
