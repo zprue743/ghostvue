@@ -424,6 +424,19 @@ function jumpToLatest(event: MouseEvent): void {
   margin: 0;
 }
 
+@media (pointer: coarse) {
+  .chat__input {
+    font-size: max(1rem, var(--ghost-type-size-lg));
+    min-block-size: var(--ghost-control-touch-min);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat__composer :deep(.ghost-button) {
+    transition: none;
+  }
+}
+
 .chat__hint {
   color: var(--ghost-text-muted);
   font-size: var(--ghost-type-size-sm);

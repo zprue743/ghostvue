@@ -348,6 +348,12 @@ function retract(): void {
   gap: var(--ghost-space-gap-xs);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .chat-history__versions :deep(.ghost-button) {
+    transition: none;
+  }
+}
+
 [dir='rtl'] .chat-history__arrow {
   display: inline-block;
   scale: -1 1;
