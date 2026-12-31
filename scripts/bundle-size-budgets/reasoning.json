@@ -5,6 +5,6 @@
     "@ghostvue/vue:GhostReasoning": 4300
   },
   "sharedGrowth": {
-    "@ghostvue/themes/default.css": 88
+    "@ghostvue/themes/default.css": 83
   }
 }
