@@ -95,6 +95,60 @@ repository-relative path):
 - **Follow-up issues:** `<None or links to GitHub issues>`
 ```
 
+## One record for several components
+
+A test session usually covers many components in one sitting. Use this template
+when the same person, version, and setup apply to all of them. It replaces the
+single-component template and covers all three test passes: keyboard only, NVDA,
+and VoiceOver. Save it as
+`docs/contributing/reviews/<YYYY-MM-DD>-<session>.md`.
+
+- **One version per record.** Start a new record when you test a newer version.
+- **One row per component.** Every result is `pass`, `fail`, or `not tested`.
+  Never leave a cell empty, and never copy a result from another row or column.
+- **A `fail` needs a finding** with the step, what was expected, what happened,
+  and the issue that tracks it.
+- **Keep a pass that did not run** in both tables. Write `not tested` in its
+  column, and the reason in its row under "Setup".
+
+```markdown
+# Review: <session name>
+
+- **Version:** `<git-sha-or-package-version>`
+- **Steps:** `<link to the test steps that were followed>`
+- **Coordinator & final sign-off:** @zprue743 (`<pending | approved YYYY-MM-DD>`)
+
+## Setup
+
+| Pass               | Date           | Tester            | OS version               | Browser version      | Screen reader version |
+| ------------------ | -------------- | ----------------- | ------------------------ | -------------------- | --------------------- |
+| Keyboard           | `<YYYY-MM-DD>` | `<GitHub handle>` | `<e.g. Windows 11 24H2>` | `<e.g. Firefox 140>` | none                  |
+| NVDA + Firefox     | `<YYYY-MM-DD>` | `<GitHub handle>` | `<e.g. Windows 11 24H2>` | `<e.g. Firefox 140>` | `<e.g. NVDA 2025.1>`  |
+| VoiceOver + Safari | `<YYYY-MM-DD>` | `<GitHub handle>` | `<e.g. macOS 15.4>`      | `<e.g. Safari 18.4>` | VoiceOver             |
+
+## Results
+
+| Component          | Package                             | Keyboard                     | NVDA + Firefox               | VoiceOver + Safari           | Finding        |
+| ------------------ | ----------------------------------- | ---------------------------- | ---------------------------- | ---------------------------- | -------------- |
+| `<GhostComponent>` | `<@ghostvue/vue, @ghostvue/themes>` | `<pass / fail / not tested>` | `<pass / fail / not tested>` | `<pass / fail / not tested>` | `<none, or 1>` |
+
+## Conditional pairings
+
+| Pairing                  | Components              | Outcome                    | Versions, or why excluded |
+| ------------------------ | ----------------------- | -------------------------- | ------------------------- |
+| JAWS + Chrome            | `<all, or their names>` | `<pass / fail / excluded>` | `<required>`              |
+| VoiceOver + Safari (iOS) | `<all, or their names>` | `<pass / fail / excluded>` | `<required>`              |
+| TalkBack + Chrome        | `<all, or their names>` | `<pass / fail / excluded>` | `<required>`              |
+
+## Findings
+
+1. `<GhostComponent>`, `<pass>`, step `<number>`: expected `<text>`, got `<text>`. Issue: `<link>`
+```
+
+The keyboard column becomes `manual` evidence in the component's manifest, and
+each screen-reader column becomes one `assistiveTechnology` entry. All of them
+point `reference` at the same record.
+
 ## Manifest integration
 
 Record completed AT review evidence in the component manifest under
@@ -155,6 +209,30 @@ Record completed AT review evidence in the component manifest under
   }
 }
 ```
+
+## Testing again after a change
+
+`pnpm reviews:changed` lists every reviewed component whose files changed after
+the tested version, with those files. Only these components need another look.
+Add `--json` for tools.
+
+- It reads the `manual` and `assistiveTechnology` evidence in the manifests, so
+  a result counts once it is in the manifest. For each pairing it uses the
+  latest entry.
+- The files of a component are its source and its parts, the modules they
+  import, the themed wrappers, and the theme stylesheets. Development warnings
+  are left out. Base styles and tokens, which every themed component uses, are
+  listed once.
+- A listed file can have changed in a way nobody can notice. Read its diff
+  first. Then either test the component again, or say in the pull request why
+  the earlier result still holds.
+- It does not see a new version of an npm dependency, such as the positioning
+  or date library. Check those by hand.
+- A tested version that is not in your checkout is reported as such. Run
+  `git fetch --tags` first.
+
+The command only reports. It changes no status and is not part of
+`pnpm verify`.
 
 ## Promoting a component to `stable`
 
