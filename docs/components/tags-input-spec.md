@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: '@zprue743 approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. zprue743 approved the 0.9.0 size amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only. The 0.10.0 blur method amendment is accepted under the instruction zprue743 gave on 2026-12-28 to go ahead with 0.10.0 work without waiting for approvals; zprue743 has not read its text. It was reviewed by an independent agent and is recorded in PR #1369: https://github.com/zprue743/ghostvue/pull/1369. Design approval only. On 2026-12-31 zprue743 approved the tag look amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
+  evidence: '@zprue743 approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. zprue743 approved the 0.9.0 size amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only. The 0.10.0 blur method amendment is accepted under the instruction zprue743 gave on 2026-12-28 to go ahead with 0.10.0 work without waiting for approvals; zprue743 has not read its text. It was reviewed by an independent agent and is recorded in PR #1369: https://github.com/zprue743/ghostvue/pull/1369. Design approval only. On 2026-12-31 zprue743 approved the tag look amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the focus, disabled and read-only amendment, as written in PR #1472: https://github.com/zprue743/ghostvue/pull/1472. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-tags-input.manifest.json
   - packages/themes/manifests/ghost-tags-input.manifest.json
@@ -60,6 +60,9 @@ unresolvedQuestions: []
 
 > **Amendment (approved 2026-12-31 for 0.12.0, implemented):** tags with the look of `GhostTag`. See
 > [The look of a tag](#tag-look-amendment).
+
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** the focus ring around the whole field, and disabled and read-only fields that look like the others. See
+> [Focus, disabled and read-only](#field-states-amendment).
 
 ## Purpose and user problems
 
@@ -647,3 +650,30 @@ This changes the themed recipe:
 | The field with one row is as tall as a `GhostInput`                           | The pill adds 2px                      | The existing size parity test               |
 
 **Compatibility.** Minor for `@ghostvue/themes`.
+
+## Focus, disabled and read-only (approved) {#field-states-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). It is not implemented yet.
+> Where the text above differs, this section replaces it.
+
+With focus, the ring is around the small text box inside the field and crosses its frame. A disabled field has
+the fill of a read-only one, and both still say "Add a label". This changes the themed recipe:
+
+- **Focus.** While the text box has visible focus, the ring is around the whole field, with the width, distance and colors
+  of the ring of a `GhostInput`. An invalid field has the ring in the danger color, as there. The text box has no ring of
+  its own. A remove button with focus keeps its ring, and the field then has none.
+- **Disabled.** The fill, border and text color of a disabled `GhostInput`. A read-only field keeps its fill.
+- **Placeholder.** A disabled or read-only field does not show it. If the text box has a placeholder and no text, it
+  takes no row of its own then. A draft stays visible.
+- The headless part, its attributes, names and keys stay as they are.
+
+| Must hold                                                                              | Would break it                       | Evidence                                                                                |
+| -------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------- |
+| Exactly one ring shows, on the field or on a remove button                             | The field and a button both have one | Browser test of the outlines at each stop, screenshots in light, dark and forced colors |
+| The ring follows a field with three rows of tags                                       | It is around the last row only       | Browser test that compares the boxes                                                    |
+| Fill, border and text color of a disabled field equal those of a disabled `GhostInput` | The two recipes drift apart          | Browser test that compares both on one page                                             |
+| A read-only field with a draft still shows the draft                                   | The text box shrinks to nothing      | Browser test with a draft and a full row of tags                                        |
+
+**Compatibility.** Minor for `@ghostvue/themes`, and a row in the upgrade guide.
