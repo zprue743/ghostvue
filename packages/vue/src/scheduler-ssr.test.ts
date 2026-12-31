@@ -137,6 +137,14 @@ function render(
             view,
             selectedEvents: ['workshop'],
             selectedInterval: { start: june8('09:00'), end: june8('10:00') },
+            // The first evening and night, so the agenda has it on two dates.
+            shadedIntervals: [
+              {
+                label: 'Closed',
+                start: fixture.range.start.add({ hours: 18 }),
+                end: fixture.range.start.add({ hours: 32 }),
+              },
+            ],
             now: fixture.range.start.add({ hours: 10 }),
             requestReschedule: () => ({ status: 'accepted' as const }),
           }),
