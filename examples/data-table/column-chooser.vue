@@ -234,11 +234,7 @@ function reset(): void {
             >
               Columns
             </GhostPopoverTrigger>
-            <GhostPopoverContent
-              :offset="8"
-              placement="bottom-end"
-              aria-label="Columns"
-            >
+            <GhostPopoverContent placement="bottom-end" aria-label="Columns">
               <div class="columns">
                 <div
                   class="columns__scroll"

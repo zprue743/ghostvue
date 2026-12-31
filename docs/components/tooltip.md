@@ -25,6 +25,10 @@ inset padding, and small type tokens. Tooltip content uses
 `pointer-events: none` so it never intercepts pointer input unless hoverable
 content is enabled.
 
+The themed tip opens 6px above its trigger and is centered on it. Set `placement` or
+`offset` on `GhostTooltipContent` to move it, for example `placement="right"` beside
+an icon rail.
+
 ## Timing and the shared provider {#shared-provider-and-skip-delay}
 
 A tooltip waits `delayDuration` before it opens and `closeDelay` (300 ms by

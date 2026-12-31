@@ -50,7 +50,7 @@ function triggerAction(message: string): void {
               >
                 Copy SHA
               </GhostTooltipTrigger>
-              <GhostTooltipContent placement="top" :offset="8">
+              <GhostTooltipContent>
                 Copy deployment commit 8c41f2a
               </GhostTooltipContent>
             </GhostTooltip>
@@ -65,7 +65,7 @@ function triggerAction(message: string): void {
               >
                 Rebuild
               </GhostTooltipTrigger>
-              <GhostTooltipContent placement="top" :offset="8">
+              <GhostTooltipContent>
                 Re-run build with cached dependencies
               </GhostTooltipContent>
             </GhostTooltip>
@@ -87,7 +87,7 @@ function triggerAction(message: string): void {
           >
             ?
           </GhostTooltipTrigger>
-          <GhostTooltipContent placement="bottom" :offset="8">
+          <GhostTooltipContent placement="bottom">
             95th percentile response time over the last 24 hours.
           </GhostTooltipContent>
         </GhostTooltip>

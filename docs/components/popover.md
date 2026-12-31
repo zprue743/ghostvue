@@ -70,6 +70,12 @@ Without a theme, the content gives your CSS the same two hooks:
 - A popover that scrolls cuts off a menu or list rendered inside it with
   `:portal="false"`. Keep the default portal, or set `strategy="fixed"` on it.
 
+### Position {#position}
+
+The themed popover opens 6px below its trigger and is centered on it. Set `placement`
+or `offset` on `GhostPopoverContent` to move it, for example
+`placement="bottom-start"` to line up the start edges.
+
 ## Advanced: headless composition
 
 ### Basic use

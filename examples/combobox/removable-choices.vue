@@ -60,7 +60,7 @@ function remove(id: string): void {
             placeholder="Search people"
             spellcheck="false"
           />
-          <GhostComboboxContent :offset="6">
+          <GhostComboboxContent>
             <GhostComboboxOption
               v-for="person in matches"
               :key="person.id"

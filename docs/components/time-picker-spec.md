@@ -20,6 +20,7 @@ manifests:
   - packages/themes/manifests/ghost-time-picker.manifest.json
   - packages/themes/manifests/ghost-time-picker-input.manifest.json
   - packages/themes/manifests/ghost-time-picker-trigger.manifest.json
+  - packages/themes/manifests/ghost-time-picker-content.manifest.json
 sections:
   purpose:
     applicable: true
@@ -158,7 +159,8 @@ needs no second copy.
   `size` and `block`, as on `GhostInput`.
 - **Trigger** is a `<button type="button">` named by `messages.trigger`.
 - **Content** takes the placement and portal props of
-  [`GhostComboboxContent`](/specs/combobox), with `placement` `bottom-start`.
+  [`GhostComboboxContent`](/specs/combobox), with `placement` `bottom-start`. With
+  the theme, `offset` defaults to `6`; see [Popup position](../standards/public-api.md#convention-popup-position).
   Slot `option`: `{ time: Time, text: string, selected: boolean, disabled: boolean }`.
 
 ```ts

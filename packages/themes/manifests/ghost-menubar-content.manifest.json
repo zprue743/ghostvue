@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "handwritten",
+  "name": "GhostMenubarContent",
+  "package": "@ghostvue/themes",
+  "status": "beta",
+  "description": "Themed GhostMenubarContent with the ghost-menubar-content surface. The menu opens 6px below the trigger, lined up with its start edge.",
+  "summary": "The list of actions shown under a menubar menu.",
+  "relations": {
+    "family": "menubar",
+    "root": "GhostMenubar",
+    "wraps": {
+      "name": "GhostMenubarContent",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "offset",
+      "type": "boolean | GhostMenubarOffsetOptions",
+      "default": 6,
+      "required": false,
+      "description": "Distance from the trigger, in pixels or as Floating UI offsets. 6px keeps the menu clear of the focus ring; the headless default is no distance.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the rendered element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Rendered DOM element, or `null` before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the rendered element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "Raised, bordered menu surface. It scrolls when its items do not fit."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "menu",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-labelledby"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/menubar-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-17, together with the rest of the menus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only."
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "handwritten",
+  "name": "GhostMentionContent",
+  "package": "@ghostvue/themes",
+  "status": "beta",
+  "description": "Themed GhostMentionContent with the ghost-mention-content surface. The list opens 6px below the character that opened it, lined up with its start edge.",
+  "summary": "Popup list of suggestions at the caret.",
+  "relations": {
+    "family": "mention",
+    "root": "GhostMention",
+    "wraps": {
+      "name": "GhostMentionContent",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "offset",
+      "type": "boolean | GhostComboboxOffsetOptions",
+      "default": 6,
+      "required": false,
+      "description": "Distance from the character that opened it, in pixels or as Floating UI offsets. 6px keeps the list clear of the focus ring; the headless default is no distance.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The list surface. `null` while no suggestion is active."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "Raised, bordered list surface. It scrolls when its options do not fit."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "listbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/mention-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

@@ -129,7 +129,7 @@ function markEdited(): void {
                   <path d="m4 6 4 4 4-4" />
                 </svg>
               </GhostSelectTrigger>
-              <GhostSelectContent :offset="6">
+              <GhostSelectContent>
                 <GhostSelectOption
                   v-for="option in plans"
                   :key="option.value"
@@ -169,7 +169,7 @@ function markEdited(): void {
                     <path d="m4 6 4 4 4-4" />
                   </svg>
                 </GhostSelectTrigger>
-                <GhostSelectContent :offset="6">
+                <GhostSelectContent>
                   <GhostSelectOption
                     v-for="option in cycles"
                     :key="option.value"
@@ -203,7 +203,7 @@ function markEdited(): void {
                     <path d="m4 6 4 4 4-4" />
                   </svg>
                 </GhostSelectTrigger>
-                <GhostSelectContent :offset="6">
+                <GhostSelectContent>
                   <GhostSelectOption
                     v-for="option in currencies"
                     :key="option.value"
@@ -244,7 +244,7 @@ function markEdited(): void {
                   <path d="m4 6 4 4 4-4" />
                 </svg>
               </GhostSelectTrigger>
-              <GhostSelectContent :offset="6">
+              <GhostSelectContent>
                 <GhostSelectOption
                   v-for="option in deliveries"
                   :key="option.value"
@@ -276,7 +276,7 @@ function markEdited(): void {
                   <path d="m4 6 4 4 4-4" />
                 </svg>
               </GhostSelectTrigger>
-              <GhostSelectContent :offset="6">
+              <GhostSelectContent>
                 <GhostSelectOption value="gb">
                   United Kingdom (VAT registered)
                 </GhostSelectOption>

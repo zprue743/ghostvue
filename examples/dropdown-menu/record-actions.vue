@@ -248,7 +248,6 @@ function undoArchive(): void {
               <GhostDropdownMenuContent
                 class="record-menu"
                 placement="bottom-end"
-                :offset="4"
               >
                 <GhostDropdownMenuGroup aria-label="Edit">
                   <GhostDropdownMenuItem @select="startEdit(record)">

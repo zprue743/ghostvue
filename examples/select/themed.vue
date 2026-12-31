@@ -21,7 +21,7 @@ const sort = ref<string | undefined>('updated')
         <GhostSelectTrigger aria-labelledby="toolbar-sort-label">
           <GhostSelectValue />
         </GhostSelectTrigger>
-        <GhostSelectContent :offset="6">
+        <GhostSelectContent>
           <GhostSelectOption value="updated">Last updated</GhostSelectOption>
           <GhostSelectOption value="name">Name</GhostSelectOption>
           <GhostSelectOption value="owner">Owner</GhostSelectOption>
@@ -35,7 +35,7 @@ const sort = ref<string | undefined>('updated')
         <GhostSelectTrigger aria-labelledby="toolbar-rows-label">
           <GhostSelectValue />
         </GhostSelectTrigger>
-        <GhostSelectContent :offset="6">
+        <GhostSelectContent>
           <GhostSelectOption value="10">10 rows</GhostSelectOption>
           <GhostSelectOption value="25">25 rows</GhostSelectOption>
           <GhostSelectOption value="50">50 rows</GhostSelectOption>

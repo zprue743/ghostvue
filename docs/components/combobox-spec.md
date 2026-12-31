@@ -207,6 +207,10 @@ Same floating/portal props as `GhostSelectContent`:
 | `portal`    | `boolean`                               | `true`       | Teleport the content while it is open. Closed content is inline. |
 | `portalTo`  | `GhostPortalTarget`                     | `'body'`     | Teleport target.                                                 |
 
+The themed `GhostComboboxContent` defaults to `offset` `6` and
+`placement="bottom-start"`. The defaults here are the headless ones. See [Popup
+position](../standards/public-api.md#convention-popup-position).
+
 The content is positioned against `GhostComboboxInput`. The listbox is an
 inner element (`data-part="listbox"`) that the input's and trigger's
 `aria-controls` reference.

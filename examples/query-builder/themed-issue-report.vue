@@ -522,7 +522,7 @@ const today = new CalendarDate(2026, 12, 6)
               >
                 <GhostSelectValue />
               </GhostSelectTrigger>
-              <GhostSelectContent :offset="6">
+              <GhostSelectContent>
                 <GhostSelectOption
                   v-for="option in slot.field.options"
                   :key="option.value"
@@ -553,7 +553,7 @@ const today = new CalendarDate(2026, 12, 6)
               >
                 <GhostSelectValue />
               </GhostSelectTrigger>
-              <GhostSelectContent :offset="6">
+              <GhostSelectContent>
                 <GhostSelectOption value="yes">Yes</GhostSelectOption>
                 <GhostSelectOption value="no">No</GhostSelectOption>
               </GhostSelectContent>

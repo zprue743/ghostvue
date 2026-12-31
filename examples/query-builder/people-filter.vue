@@ -281,7 +281,7 @@ async function openSaved() {
                   spellcheck="false"
                   @vue:unmounted="searches.delete(slot.rule.id)"
                 />
-                <GhostComboboxContent :offset="6">
+                <GhostComboboxContent>
                   <GhostComboboxOption
                     v-for="person in resultsOf(slot)"
                     :key="person.value"

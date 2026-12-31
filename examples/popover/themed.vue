@@ -13,7 +13,7 @@ import {
     <GhostPopoverTrigger :as="GhostButton" variant="outline">
       Share settings
     </GhostPopoverTrigger>
-    <GhostPopoverContent :offset="8" placement="bottom-start">
+    <GhostPopoverContent placement="bottom-start">
       <div class="popover-panel">
         <p class="popover-heading">Workspace access</p>
         <p class="popover-copy">Anyone with the link can view this draft.</p>

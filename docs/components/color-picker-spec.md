@@ -15,6 +15,7 @@ approval:
 manifests:
   - packages/themes/manifests/ghost-color-picker-trigger.manifest.json
   - packages/themes/manifests/ghost-color-picker.manifest.json
+  - packages/themes/manifests/ghost-color-picker-content.manifest.json
   - packages/vue/manifests/ghost-color-picker-content.manifest.json
   - packages/vue/manifests/ghost-color-picker-panel.manifest.json
   - packages/vue/manifests/ghost-color-picker-trigger.manifest.json
@@ -122,8 +123,10 @@ Both packages export the same names.
 #### Other parts
 
 `GhostColorPickerTrigger` takes `as` (default `button`) and `disabled`, as
-`GhostPopoverTrigger` does. `GhostColorPickerContent` takes the positioning and
-portal props of [GhostPopoverContent](/specs/popover#ghostpopovercontent).
+`GhostPopoverTrigger` does. `GhostColorPickerContent` takes the positioning and portal
+props of [GhostPopoverContent](/specs/popover#ghostpopovercontent). With the theme,
+`offset` defaults to `6` and `placement` to `bottom-start`; see [Popup
+position](../standards/public-api.md#convention-popup-position).
 `GhostColorPickerPanel` has no props. The themed trigger adds `size`
 (`'sm' | 'md' | 'lg'`, default `md`) and `block` (default `false`).
 

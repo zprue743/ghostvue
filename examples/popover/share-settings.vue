@@ -162,7 +162,6 @@ function setLinkRole(value: unknown): void {
           -->
           <GhostPopoverContent
             :portal="false"
-            :offset="8"
             :shift="{ padding: 8 }"
             :flip="{ padding: 8 }"
             placement="bottom-end"

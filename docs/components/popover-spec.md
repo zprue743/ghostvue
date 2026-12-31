@@ -18,6 +18,7 @@ manifests:
   - packages/vue/manifests/ghost-popover-content.manifest.json
   - packages/vue/manifests/ghost-popover-close.manifest.json
   - packages/themes/manifests/ghost-popover.manifest.json
+  - packages/themes/manifests/ghost-popover-content.manifest.json
 sections:
   purpose:
     applicable: true
@@ -136,6 +137,10 @@ Native attributes and listeners fall through to the rendered root element.
 | `strategy`  | `Strategy` (`'absolute' \| 'fixed'`)                 | `'absolute'` | CSS positioning strategy passed to `useFloating`.                          |
 | `portal`    | `boolean`                                            | `true`       | Renders content through `GhostPortal` when `true`, or inline when `false`. |
 | `portalTo`  | `GhostPortalTarget`                                  | `'body'`     | Teleport target passed to `GhostPortal` when `portal` is `true`.           |
+
+The themed `GhostPopoverContent` defaults to `offset` `6` and `placement="bottom"`.
+The defaults here are the headless ones. See [Popup
+position](../standards/public-api.md#convention-popup-position).
 
 Native attributes and listeners fall through to the floating content element.
 

@@ -793,7 +793,7 @@ function exportInvoices(): void {
               <GhostSelectTrigger :aria-labelledby="`${prefix}-status-label`">
                 <GhostSelectValue />
               </GhostSelectTrigger>
-              <GhostSelectContent placement="bottom-start" :offset="6">
+              <GhostSelectContent>
                 <GhostSelectOption
                   v-for="value in invoiceStatuses"
                   :key="value"

@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "handwritten",
+  "name": "GhostTooltipContent",
+  "package": "@ghostvue/themes",
+  "status": "beta",
+  "description": "Themed GhostTooltipContent with the ghost-tooltip-content surface. The tooltip opens 6px centered above the trigger.",
+  "summary": "Short hint text that appears beside its trigger.",
+  "relations": {
+    "family": "tooltip",
+    "root": "GhostTooltip",
+    "wraps": {
+      "name": "GhostTooltipContent",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "offset",
+      "type": "boolean | GhostTooltipOffsetOptions",
+      "default": 6,
+      "required": false,
+      "description": "Distance from the trigger, in pixels or as Floating UI offsets. 6px keeps the tooltip clear of the focus ring; the headless default is no distance.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the rendered tooltip element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Rendered tooltip element, or `null` when it is not mounted."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the rendered tooltip element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "Small raised surface with small text."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "tooltip",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/tooltip-spec.md",
+    "status": "approved",
+    "evidence": "Approved for minimal `GhostTooltip` (GHO-79). zprue743 approved the shared tooltip amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only."
+  }
+}

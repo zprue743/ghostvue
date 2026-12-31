@@ -224,11 +224,11 @@ every size. On touch screens every size keeps a 44px target.
 
 ### List size and position {#list-size-and-position}
 
-The themed list opens under the input, lined up with its start edge (the right edge in
-RTL), and is at least as wide as the input. Set `placement` on `GhostComboboxContent` to
-move it. A longer option widens the list up to the window's width, then wraps. A long
-list is also capped to the room on the side of the input it opened on, and the arrow
-keys, `Home` and `End` scroll it to the active option.
+The themed list opens 6px under the input, lined up with its start edge (the right
+edge in RTL), and is at least as wide as the input. Set `placement` or `offset` on
+`GhostComboboxContent` to move it. A longer option widens the list up to the window's
+width, then wraps. A long list is also capped to the room on the side of the input it
+opened on, and the arrow keys, `Home` and `End` scroll it to the active option.
 
 If your own border wraps both the input and the trigger, the list still follows the
 input. Set `min-inline-size` on the list to match your wrapper.

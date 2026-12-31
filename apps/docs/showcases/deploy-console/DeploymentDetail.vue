@@ -123,9 +123,7 @@ const serving = computed(
               />
             </svg>
           </GhostTooltipTrigger>
-          <GhostTooltipContent placement="top" :offset="6"
-            >Copy deployment ID</GhostTooltipContent
-          >
+          <GhostTooltipContent>Copy deployment ID</GhostTooltipContent>
         </GhostTooltip>
       </div>
     </header>

@@ -91,7 +91,7 @@ onBeforeUnmount(stop)
             >
               <GhostSelectValue />
             </GhostSelectTrigger>
-            <GhostSelectContent :offset="6">
+            <GhostSelectContent>
               <GhostSelectOption
                 v-for="option in models"
                 :key="option.value"

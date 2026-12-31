@@ -30,7 +30,7 @@ const GhostMenubarContentComponent = defineComponent({
       type: [Number, Object, Boolean] as PropType<
         GhostMenubarOffsetOptions | boolean | undefined
       >,
-      default: undefined,
+      default: 6,
     },
     flip: {
       type: [Boolean, Object] as PropType<boolean | GhostMenubarFlipOptions>,

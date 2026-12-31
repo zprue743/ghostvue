@@ -16,6 +16,7 @@ manifests:
   - packages/vue/manifests/ghost-tooltip-trigger.manifest.json
   - packages/vue/manifests/ghost-tooltip-content.manifest.json
   - packages/themes/manifests/ghost-tooltip.manifest.json
+  - packages/themes/manifests/ghost-tooltip-content.manifest.json
 sections:
   purpose:
     applicable: true
@@ -138,6 +139,10 @@ Native attributes and listeners fall through to the rendered root element.
 | `strategy`  | `Strategy` (`'absolute' \| 'fixed'`)                 | `'absolute'` | CSS positioning strategy passed to `useFloating`.                          |
 | `portal`    | `boolean`                                            | `true`       | Renders content through `GhostPortal` when `true`, or inline when `false`. |
 | `portalTo`  | `GhostPortalTarget`                                  | `'body'`     | Teleport target passed to `GhostPortal` when `portal` is `true`.           |
+
+The themed `GhostTooltipContent` defaults to `offset` `6` and `placement="top"`. The
+defaults here are the headless ones. See [Popup
+position](../standards/public-api.md#convention-popup-position).
 
 Native attributes and listeners fall through to the floating content element.
 

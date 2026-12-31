@@ -125,7 +125,7 @@ function jump(next: number | null | undefined): void {
             <GhostSelectTrigger id="orders-size" size="sm">
               <GhostSelectValue />
             </GhostSelectTrigger>
-            <GhostSelectContent :offset="6">
+            <GhostSelectContent>
               <GhostSelectOption
                 v-for="option in pageSizes"
                 :key="option"

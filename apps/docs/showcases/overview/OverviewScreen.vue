@@ -138,7 +138,7 @@ const info = [
                 <GhostSelectTrigger aria-labelledby="overview-project">
                   <GhostSelectValue />
                 </GhostSelectTrigger>
-                <GhostSelectContent :offset="6">
+                <GhostSelectContent>
                   <GhostSelectOption
                     v-for="name in projects"
                     :key="name"
@@ -226,7 +226,7 @@ const info = [
               >
                 <GhostIcon :path="info" />
               </GhostTooltipTrigger>
-              <GhostTooltipContent :offset="8">
+              <GhostTooltipContent>
                 Updated every hour. Credits are not included.
               </GhostTooltipContent>
             </GhostTooltip>
@@ -255,7 +255,7 @@ const info = [
                 >
                   <GhostIcon :path="more" />
                 </GhostDropdownMenuTrigger>
-                <GhostDropdownMenuContent :offset="6">
+                <GhostDropdownMenuContent>
                   <GhostDropdownMenuItem
                     @select="toast({ title: 'Rollouts paused' })"
                     >Pause all</GhostDropdownMenuItem

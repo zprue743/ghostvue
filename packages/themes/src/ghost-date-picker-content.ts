@@ -26,7 +26,7 @@ const GhostDatePickerContentComponent = defineComponent({
       type: [Number, Object, Boolean] as PropType<
         GhostPopoverOffsetOptions | boolean | undefined
       >,
-      default: 4,
+      default: 6,
     },
     flip: {
       type: [Boolean, Object] as PropType<boolean | GhostPopoverFlipOptions>,

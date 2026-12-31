@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "handwritten",
+  "name": "GhostTreeSelectContent",
+  "package": "@ghostvue/themes",
+  "status": "beta",
+  "description": "Themed GhostTreeSelectContent with the ghost-tree-select-content surface. The list opens 6px below the trigger, lined up with its start edge.",
+  "summary": "Popup of a tree select, with a search field and a tree.",
+  "relations": {
+    "family": "tree-select",
+    "root": "GhostTreeSelect",
+    "wraps": {
+      "name": "GhostTreeSelectContent",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "offset",
+      "type": "boolean | GhostPopoverOffsetOptions",
+      "default": 6,
+      "required": false,
+      "description": "Distance from the trigger, in pixels or as Floating UI offsets. 6px keeps the list clear of the focus ring; the headless default is no distance.",
+      "deprecated": false
+    },
+    {
+      "name": "placement",
+      "type": "Placement",
+      "values": [
+        "bottom",
+        "bottom-end",
+        "bottom-start",
+        "left",
+        "left-end",
+        "left-start",
+        "right",
+        "right-end",
+        "right-start",
+        "top",
+        "top-end",
+        "top-start"
+      ],
+      "default": "bottom-start",
+      "required": false,
+      "description": "Preferred side and alignment relative to the trigger. The themed list lines up with the start edge of the trigger; the headless default is `bottom`, which centers it.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The rendered element, or null before mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "Raised, bordered popup around the search field and the tree."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "dialog",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/tree-select-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the available height amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only. The 0.10.0 narrowed v-model type amendment is accepted under the instruction zprue743 gave on 2026-12-28 to go ahead with 0.10.0 work without waiting for approvals; zprue743 has not read its text. It was reviewed by an independent agent and is recorded in PR #1369: https://github.com/zprue743/ghostvue/pull/1369. Design approval only."
+  }
+}

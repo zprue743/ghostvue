@@ -246,7 +246,7 @@ function moveSelected(toColumnId: BoardColumnId): void {
           :disabled="selectedCards.length === 0"
           >Move {{ selectedCards.length }} selected</GhostDropdownMenuTrigger
         >
-        <GhostDropdownMenuContent placement="bottom-end" :offset="4">
+        <GhostDropdownMenuContent placement="bottom-end">
           <GhostDropdownMenuItem
             v-for="column in columns"
             :key="column.id"

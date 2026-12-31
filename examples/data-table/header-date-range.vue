@@ -300,7 +300,6 @@ function clearRange(): void {
           <!-- In a portal, so the table's scroll container cannot clip it. -->
           <GhostPopoverContent
             :aria-label="`Filter ${label}`"
-            :offset="8"
             placement="bottom-end"
             portal
           >

@@ -213,6 +213,12 @@ menu that needs it, because a scrolling menu can cut off what sticks out of it:
 }
 ```
 
+### Position {#position}
+
+The themed menu opens 6px from its trigger, lined up with its start edge (the right
+edge in RTL). Set `placement` or `offset` on `GhostDropdownMenuContent` to move it,
+for example `placement="bottom-end"` for a button at the end of a row.
+
 ## Advanced: headless composition
 
 Teams that bring their own design system can import the same parts from

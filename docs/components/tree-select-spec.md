@@ -15,6 +15,7 @@ approval:
 manifests:
   - packages/themes/manifests/ghost-tree-select-trigger.manifest.json
   - packages/themes/manifests/ghost-tree-select.manifest.json
+  - packages/themes/manifests/ghost-tree-select-content.manifest.json
   - packages/vue/manifests/ghost-tree-select-content.manifest.json
   - packages/vue/manifests/ghost-tree-select-trigger.manifest.json
   - packages/vue/manifests/ghost-tree-select-value.manifest.json
@@ -184,10 +185,12 @@ have.
 
 #### Other parts
 
-`GhostTreeSelectTrigger` takes `as` (default `button`) and `disabled`, and its
-themed version takes `size` (`'sm' | 'md' | 'lg'`, default `md`) and `block`, as
-`GhostSelectTrigger` does. `GhostTreeSelectContent` takes the positioning and
-portal props of [GhostPopoverContent](/specs/popover#ghostpopovercontent).
+`GhostTreeSelectTrigger` takes `as` (default `button`) and `disabled`, and its themed
+version takes `size` (`'sm' | 'md' | 'lg'`, default `md`) and `block`, as
+`GhostSelectTrigger` does. `GhostTreeSelectContent` takes the positioning and portal
+props of [GhostPopoverContent](/specs/popover#ghostpopovercontent). With the theme,
+`offset` defaults to `6` and `placement` to `bottom-start`; see [Popup
+position](../standards/public-api.md#convention-popup-position).
 
 ### v-model contracts
 

@@ -4,7 +4,7 @@
   "name": "GhostSelectContent",
   "package": "@ghostvue/themes",
   "status": "beta",
-  "description": "Themed GhostSelectContent with the ghost-select-content surface. The list opens under the trigger, lined up with its start edge, and is at least as wide as the trigger.",
+  "description": "Themed GhostSelectContent with the ghost-select-content surface. The list opens 6px under the trigger, lined up with its start edge, and is at least as wide as the trigger.",
   "summary": "Styled popup list of options for the select.",
   "relations": {
     "family": "select",
@@ -15,6 +15,14 @@
     }
   },
   "props": [
+    {
+      "name": "offset",
+      "type": "boolean | GhostSelectOffsetOptions",
+      "default": 6,
+      "required": false,
+      "description": "Distance from the trigger, in pixels or as Floating UI offsets. 6px keeps the list clear of the focus ring; the headless default is no distance.",
+      "deprecated": false
+    },
     {
       "name": "placement",
       "type": "GhostSelectPlacement",

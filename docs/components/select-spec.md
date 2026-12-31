@@ -197,6 +197,10 @@ Themed `@ghostvue/themes`:
 | `portalTo`                    | `GhostPortalTarget`   | `'body'`               | Teleport target.                                                                           |
 | `lazy`                        | `boolean`             | `false`                | Creates the options when the list first opens. See [the contract](#lazy-options-contract). |
 
+The themed `GhostSelectContent` defaults to `offset` `6` and
+`placement="bottom-start"`. The defaults here are the headless ones. See [Popup
+position](../standards/public-api.md#convention-popup-position).
+
 #### `GhostSelectOption`
 
 | Prop        | Type      | Default | Contract                                                         |
