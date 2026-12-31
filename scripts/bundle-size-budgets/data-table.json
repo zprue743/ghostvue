@@ -3,19 +3,19 @@
     "@ghostvue/themes/recipes/data-table.css": 4400,
     "@ghostvue/themes:GhostDataTable": 10200,
     "@ghostvue/themes:GhostDataTableColumnResizer": 2200,
-    "@ghostvue/themes:GhostDataTablePreset": 18350,
+    "@ghostvue/themes:GhostDataTablePreset": 20200,
     "@ghostvue/themes:GhostDataTableTable": 5750,
     "@ghostvue/vue:GhostDataTable": 9400,
     "@ghostvue/vue:GhostDataTableColumnResizer": 2100,
-    "@ghostvue/vue:GhostDataTablePreset": 17850,
+    "@ghostvue/vue:GhostDataTablePreset": 19700,
     "@ghostvue/vue:GhostDataTableTable": 5350,
     "@ghostvue/vue:GhostDataTableViewport": 8600
   },
   "sharedGrowth": {
-    "@ghostvue/themes": 3915,
-    "@ghostvue/themes/components": 3915,
-    "@ghostvue/themes/default.css": 1507,
-    "@ghostvue/vue": 3772,
-    "@ghostvue/vue/resolver": 19
+    "@ghostvue/themes": 4554,
+    "@ghostvue/themes/components": 4554,
+    "@ghostvue/themes/default.css": 1759,
+    "@ghostvue/vue": 5110,
+    "@ghostvue/vue/resolver": 23
   }
 }

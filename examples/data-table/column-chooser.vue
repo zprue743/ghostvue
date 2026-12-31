@@ -27,7 +27,8 @@ interface Invoice {
 
 const helper = defineDataTableColumns<Invoice>()
 const columns = [
-  helper.accessorKey('customer', { header: 'Customer' }),
+  // The customer names the row, so a screen reader reads it with each value.
+  helper.accessorKey('customer', { header: 'Customer', rowHeader: true }),
   helper.accessorKey('id', { header: 'Invoice' }),
   helper.accessorKey('status', { header: 'Status' }),
   helper.accessorKey('due', { header: 'Due' }),

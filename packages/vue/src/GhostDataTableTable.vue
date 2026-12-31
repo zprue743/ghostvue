@@ -196,13 +196,15 @@ function renderCell(cell: DataTableRenderedCell): VNodeChild {
           <GhostTableCell :colspan="rendered.headers.length" />
         </GhostTableRow>
         <GhostTableRow v-else v-bind="item.rowProps">
-          <GhostTableCell
+          <component
+            :is="cell.isRowHeader ? GhostTableHeaderCell : GhostTableCell"
             v-for="cell in item.cells"
             :key="cell.columnId"
             v-bind="sizing?.cells.get(cell.columnId)"
+            :scope="cell.isRowHeader ? 'row' : undefined"
           >
             <CellContent :render="() => renderCell(cell)" />
-          </GhostTableCell>
+          </component>
         </GhostTableRow>
       </template>
     </GhostTableBody>

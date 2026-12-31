@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="TData">
 import { isGlobalFilterColumn } from '@ghostvue/core/table'
-import { computed, provide, shallowRef, watch } from 'vue'
+import { computed, provide, shallowRef, watch, watchEffect } from 'vue'
 
 import { useDataTableSlotBindings } from './data-table-slot-bindings'
 import type {
@@ -19,6 +19,7 @@ import {
   getDataTableSelectionAnnouncementContext,
   useGhostDataTable,
 } from './use-ghost-data-table'
+import { logGhostCode } from './dev-codes'
 import { useGhostId } from './use-ghost-id'
 
 /*
@@ -73,6 +74,17 @@ function toAnnouncementEntries(
       direction: entry.desc ? 'desc' : 'asc',
       priority: index + 1,
     }
+  })
+}
+
+// The renderers use the first `rowHeader` column, so a second one does nothing.
+if (process.env.NODE_ENV !== 'production') {
+  const reported = new Set<string>()
+  watchEffect(() => {
+    const [first, other] = props.columns.filter((column) => column.rowHeader)
+    if (!first || !other || reported.has(other.id)) return
+    reported.add(other.id)
+    logGhostCode('GHOST073', { first: first.id, other: other.id })
   })
 }
 

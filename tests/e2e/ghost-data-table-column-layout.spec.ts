@@ -86,12 +86,9 @@ test.describe('DataTable column chooser @component:GhostDataTablePreset', () => 
     await expect(later).toBeFocused()
     await expectColumns(table, ['Due', 'Invoice', 'Customer', 'Amount'])
     // Cells follow their headers.
-    await expect(table.locator('tbody tr').first().locator('td')).toHaveText([
-      '2026-12-31',
-      'INV-2057',
-      'Orbit Analytics',
-      '$4,200.00',
-    ])
+    await expect(
+      table.locator('tbody tr').first().locator('th, td'),
+    ).toHaveText(['2026-12-31', 'INV-2057', 'Orbit Analytics', '$4,200.00'])
     await expectNoAxeViolations(page)
 
     await page.keyboard.press('Escape')

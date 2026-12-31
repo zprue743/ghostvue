@@ -1346,6 +1346,36 @@ function closeCustomer(id: string): void {
 }
 ```
 
+## Name each row {#row-headers}
+
+Set `rowHeader: true` on the column that says which row is which, such as a
+name or a customer. A screen reader then reads that cell with every other value,
+so someone who moves down **Status** hears whose status it is.
+
+```ts
+const columns = [
+  helper.accessorKey('customer', { header: 'Customer', rowHeader: true }),
+  helper.accessorKey('status', { header: 'Status' }),
+]
+```
+
+`GhostDataTablePreset` and `GhostDataTableTable` render the column's body cells
+as `th` with `scope="row"`. The content, the column's place, its width and its
+pin stay the same. With a theme the text is semibold. The
+[column chooser](#choose-columns) names its rows by customer.
+
+- **One column.** The first column with `rowHeader` in `columns` is used, and
+  development warns about a second. While that column is hidden, the table has
+  no row header.
+- **In the [total row](#total-row)**, the column's cell is a row header too when
+  it has a `footerCell`, so a label such as "Total" names that row.
+- **Keep the name short.** A button or link in the cell, such as the toggle of
+  [nested rows](#nested-rows), is read as part of the row's name.
+- **Your own CSS and tests** that look for `td` do not find these cells.
+- **In a table that you compose yourself**, write
+  `<GhostTableHeaderCell scope="row">` for that cell. The option changes only the
+  two renderers.
+
 ## Show a total row {#total-row}
 
 A column with a `footerCell` adds a total row below the others, in

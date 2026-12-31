@@ -111,7 +111,7 @@ approved in chat on 2026-11-23; recorded in
 > All are opt-in and implemented. See the
 > [Report and layout amendment](#report-layout-amendment).
 
-> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** a column that names its row. See
+> **Amendment (approved 2026-12-30 for 0.12.0, implemented):** a column that names its row. See
 > [Row header column](#row-header-amendment).
 
 ## Purpose and user problems

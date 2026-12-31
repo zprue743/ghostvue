@@ -675,7 +675,8 @@
   },
   "warnings": [
     "GHOST001",
-    "GHOST044"
+    "GHOST044",
+    "GHOST073"
   ],
   "styling": {
     "parts": [],

@@ -536,6 +536,13 @@ export const ghostCodes = {
       'The GhostDataTableColumnResizer for column "{columnId}" is not inside an element with data-column-id, so it cannot read the width of any column. Put it in the headerControl slot of GhostDataTableTable or GhostDataTablePreset, or set data-column-id on each header cell of your own table.',
     relatedDocs: './components/data-table.md#column-widths-and-pins',
   },
+  GHOST073: {
+    level: 'warn',
+    title: 'More than one GhostDataTable row header column',
+    message:
+      'GhostDataTable columns "{first}" and "{other}" both set rowHeader. Only the first is rendered as the row header.',
+    relatedDocs: './components/data-table.md#row-headers',
+  },
   // Reserved range GHOST077–GHOST086: GhostGantt
   GHOST077: {
     level: 'warn',

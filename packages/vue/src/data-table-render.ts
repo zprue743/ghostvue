@@ -7,6 +7,7 @@ import {
 
 import GhostTableCell from './GhostTableCell.vue'
 import GhostTableFoot from './GhostTableFoot.vue'
+import GhostTableHeaderCell from './GhostTableHeaderCell.vue'
 import GhostTableRow from './GhostTableRow.vue'
 import type { DataTableColumnSizing } from './data-table-column-sizing'
 import type {
@@ -67,6 +68,8 @@ export interface DataTableRenderSortOptions {
 
 export interface DataTableRenderedCell {
   columnId: string
+  /** The cell of the `rowHeader` column, which names its row. */
+  isRowHeader: boolean
   /** Built on demand, so `value` is read only when a slot renders it. */
   slotProps: () => Record<string, unknown>
   /** Column `cell` hook output, or the display string of the value. */
@@ -99,7 +102,11 @@ export interface DataTableRenderedFoot {
   rowProps: DataTableFooterRowProps
   /** Inside a viewport, where the row stays in view. */
   isSticky: boolean
-  cells: { id: string; render: (() => VNodeChild) | undefined }[]
+  cells: {
+    id: string
+    isRowHeader: boolean
+    render: (() => VNodeChild) | undefined
+  }[]
 }
 
 export interface DataTableRenderedTable<TRowExtra> {
@@ -166,6 +173,7 @@ function renderRow<TData, TRowExtra>(
   bindings: GhostDataTableSlotProps<TData>,
   row: DataTableSlotRow<TData>,
   ids: readonly string[] | undefined,
+  rowHeaderId: string | undefined,
   extendRow: (row: DataTableSlotRow<TData>) => TRowExtra,
 ): DataTableRenderedRow<TRowExtra> {
   return {
@@ -174,6 +182,7 @@ function renderRow<TData, TRowExtra>(
     rowProps: bindings.getRowProps(row.rowId),
     cells: pick(row.cells, (cell) => cell.column.id, ids).map((cell) => ({
       columnId: cell.column.id,
+      isRowHeader: cell.column.id === rowHeaderId,
       slotProps: () => {
         const value = cell.getValue()
         return {
@@ -211,6 +220,11 @@ export function renderDataTable<TData, TRowExtra>(
   matchingRows: () => readonly DataTableRow<TData>[],
 ): DataTableRenderedTable<TRowExtra> {
   const headers = pick(bindings.headers, (header) => header.id, ids)
+  // From every column of the root, not only the rendered ones: while the
+  // named column is hidden, no other one takes over.
+  const rowHeaderId = bindings.headers.find(
+    (header) => header.column.rowHeader,
+  )?.id
   return {
     tableRootProps: bindings.tableRootProps,
     headerRowProps: bindings.headerRowProps,
@@ -247,6 +261,8 @@ export function renderDataTable<TData, TRowExtra>(
             isSticky: bindings.isVirtualized,
             cells: headers.map(({ id, column }) => ({
               id,
+              // Only with a `footerCell`, so no header cell is ever empty.
+              isRowHeader: id === rowHeaderId && Boolean(column.footerCell),
               render:
                 column.footerCell &&
                 (() => column.footerCell?.({ column, rows: matchingRows() })),
@@ -263,7 +279,7 @@ export function renderDataTable<TData, TRowExtra>(
                   spacerProps: item.spacerProps,
                 }
               : {
-                  ...renderRow(bindings, item.row, ids, extendRow),
+                  ...renderRow(bindings, item.row, ids, rowHeaderId, extendRow),
                   type: 'row',
                   key: item.key,
                 },
@@ -346,12 +362,17 @@ export const DataTableFoot: FunctionalComponent<{
   sizing: DataTableColumnSizing | undefined
   controls?: number
 }> = ({ foot, sizing, controls = 0 }) => {
-  const cell = (key: string | number, render?: () => VNodeChild) => {
+  const cell = (
+    key: string | number,
+    render?: () => VNodeChild,
+    isRowHeader?: boolean,
+  ) => {
     const pinned = sizing?.cells.get(key)
     return h(
-      GhostTableCell,
+      isRowHeader ? GhostTableHeaderCell : GhostTableCell,
       {
         key,
+        ...(isRowHeader && { scope: 'row' as const }),
         ...pinned,
         style: [
           pinned?.style,
@@ -364,7 +385,9 @@ export const DataTableFoot: FunctionalComponent<{
   return h(GhostTableFoot, null, () =>
     h(GhostTableRow, foot.rowProps, () => [
       ...Array.from({ length: controls }, (_, index) => cell(index)),
-      ...foot.cells.map(({ id, render }) => cell(id, render)),
+      ...foot.cells.map(({ id, render, isRowHeader }) =>
+        cell(id, render, isRowHeader),
+      ),
     ]),
   )
 }
